@@ -1,5 +1,6 @@
 import {
   type CommandInput,
+  COMPTES_COPY as copy,
   type LocalState,
   newId,
   runCommand,
@@ -13,6 +14,7 @@ import {
   FIXTURE_DEVICE_ID,
   stateFromWorld,
 } from "@pocket/shared/fixtures/state-from-world";
+import { TestStore } from "@pocket/shared/views/testing";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -60,6 +62,7 @@ const ui = vi.hoisted(() => {
     saved: vi.fn(),
     corrected: vi.fn(),
     state: null as LocalState | null,
+    meta: { lastHlc: "" },
     get current() {
       if (!this.state) throw Error("missing fixture");
       return this.state;
@@ -94,6 +97,7 @@ vi.mock("@/data/local-store", () => ({
       return ui.state;
     },
     run: ui.run,
+    meta: ui.meta,
   }),
   useBundle: (read: (state: LocalState) => unknown) => read(ui.current),
 }));
@@ -147,16 +151,28 @@ const ctx = {
   deviceId: FIXTURE_DEVICE_ID,
   newId,
 };
-function write(cmd: CommandInput) {
-  return runCommand(ui.current, cmd, ctx);
+let ledger: TestStore;
+function write(cmd: CommandInput, options?: { beforeEmit?: () => void }) {
+  const result = runCommand(ui.current, cmd, ctx);
+  if ("writes" in result && result.writes.length) {
+    ledger.apply(result.writes);
+    ui.state = ledger.state;
+    const tx = result.writes.find((w) => w.kind === "transaction");
+    if (tx)
+      ui.meta.lastHlc = ui.current.record("transaction", tx.id)?.hlc ?? "";
+    options?.beforeEmit?.();
+  }
+  return result;
 }
 beforeEach(() => {
   vi.clearAllMocks();
   ui.controls.clear();
   ui.words.clear();
   ui.spoken.clear();
-  ui.state = stateFromWorld(W);
-  ui.run.mockImplementation(async (cmd: CommandInput) => write(cmd));
+  ledger = new TestStore(W);
+  ui.state = ledger.state;
+  ui.meta.lastHlc = "";
+  ui.run.mockImplementation(write);
 });
 function control(name: string) {
   const value = ui.controls.get(name);
@@ -261,6 +277,129 @@ it.each<[AccountSheetRequest, string, string, string]>([
     }
   },
 );
+
+it.each(["C’est fait", "Ignorer"])(
+  "keeps the slip if an earlier queued edit changes it after the %s tap",
+  async (action) => {
+    const screen = await mount(sheet({ kind: "pending", id }));
+    try {
+      ui.run.mockImplementationOnce((cmd: CommandInput, options) => {
+        ledger.put("pendingTransfer", {
+          ...ledger.get("pendingTransfer", id),
+          amount: 9000,
+        });
+        ui.state = ledger.state;
+        return write(cmd, options);
+      });
+      await live(() => press(action));
+      expect(ledger.get("pendingTransfer", id)).toMatchObject({
+        amount: 9000,
+        doneAt: null,
+      });
+      expect(ui.saved).not.toHaveBeenCalled();
+      expect(ui.close).not.toHaveBeenCalled();
+      expect(ui.cue).not.toHaveBeenCalled();
+      expect(ui.words.has("90 €")).toBe(true);
+      expect(control("error").message).toBe(copy.changedTransfer);
+      expect(control("error").onRetry).toBeUndefined();
+      await live(() => press(action));
+      expect(ui.saved).toHaveBeenCalledOnce();
+    } finally {
+      await screen.unmount();
+    }
+  },
+);
+
+it.each(["C’est fait", "Ignorer"])(
+  "retires a failed %s retry when sync changes the displayed amount",
+  async (action) => {
+    const request = { kind: "pending" as const, id };
+    const screen = await mount(sheet(request));
+    try {
+      ui.run.mockResolvedValueOnce({ error: "invalid", message: "Refus" });
+      await live(() => press(action));
+      const retry = control("error").onRetry;
+      expect(control("error").message).toBe("Refus");
+      ledger.put("pendingTransfer", {
+        ...ledger.get("pendingTransfer", id),
+        amount: 9000,
+      });
+      ui.state = ledger.state;
+      await screen.rerender(sheet(request));
+      expect(ui.words.has("90 €")).toBe(true);
+      expect(control("error").message).toBeNull();
+      await live(() => retry());
+      expect(ui.run).toHaveBeenCalledOnce();
+      expect(ui.saved).not.toHaveBeenCalled();
+      expect(ui.close).not.toHaveBeenCalled();
+      await live(() => press(action));
+      expect(ui.run).toHaveBeenCalledTimes(2);
+      expect(ui.close).toHaveBeenCalledOnce();
+    } finally {
+      await screen.unmount();
+    }
+  },
+);
+
+it.each<
+  [AccountSheetRequest, string, "transaction" | "pendingTransfer" | "source"]
+>([
+  [{ kind: "correct", id: main }, "Corriger le solde", "transaction"],
+  [{ kind: "allocate", id: bank }, "Voyage", "transaction"],
+  [{ kind: "transfer", draft }, "Noter le virement", "transaction"],
+  [{ kind: "pending", id }, "C’est fait", "transaction"],
+  [{ kind: "pending", id }, "C’est fait", "pendingTransfer"],
+  [{ kind: "pending", id }, "Ignorer", "source"],
+])(
+  "keeps a newer revision after %j (%s) if sync runs before the save promise resolves",
+  async (request, action, changed) => {
+    const source = ledger.get("pendingTransfer", id)?.sourceTransactionId;
+    if (!source) throw Error("missing expense");
+    const screen = await mount(sheet(request));
+    try {
+      ui.run.mockImplementationOnce((cmd: CommandInput, options) => {
+        const outcome = write(cmd, options);
+        if ("error" in outcome) throw Error(outcome.message);
+        const tx = outcome.writes.find((w) => w.kind === "transaction");
+        if (changed === "pendingTransfer")
+          ledger.put("pendingTransfer", ledger.get("pendingTransfer", id));
+        else {
+          const key = changed === "source" ? source : tx?.id;
+          if (!key) throw Error("missing transaction");
+          ledger.put("transaction", ledger.get("transaction", key));
+        }
+        ui.state = ledger.state;
+        return outcome;
+      });
+      if (request.kind !== "pending") await live(() => press("2"));
+      await live(() => press(action));
+      await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+      expect(ui.run).toHaveBeenCalledOnce();
+      expect(ui.show).toHaveBeenLastCalledWith({ message: copy.changedRecord });
+    } finally {
+      await screen.unmount();
+    }
+  },
+);
+
+it("protects the confirmed transaction if a pending edit is ahead of Undo in the queue", async () => {
+  const screen = await mount(sheet({ kind: "pending", id }));
+  try {
+    await live(() => press("C’est fait"));
+    const transactionId = ui.run.mock.calls[0]?.[0].body.transactionId;
+    ui.run.mockImplementationOnce((cmd: CommandInput, options) => {
+      ledger.put("pendingTransfer", ledger.get("pendingTransfer", id));
+      ui.state = ledger.state;
+      return write(cmd, options);
+    });
+    await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+    expect(ui.run).toHaveBeenCalledTimes(2);
+    expect(ledger.get("transaction", transactionId)).not.toBeNull();
+    expect(ui.show).toHaveBeenLastCalledWith({ message: copy.changedRecord });
+  } finally {
+    await screen.unmount();
+  }
+});
 
 it("checks an unchanged loan and never offers undo for a verification", async () => {
   const view = await mount(sheet({ kind: "correct", id: loan }));
@@ -481,7 +620,7 @@ it("shows a committed write once and keeps its undo on the exact accepted id", a
   const command = ui.run.mock.calls[0]?.[0];
   expect(command.type).toBe("transfer.done");
   expect(ui.run).toHaveBeenCalledOnce();
-  await live(() => wait.resolve(write(command)));
+  await live(() => wait.resolve(write(command, ui.run.mock.calls[0]?.[1])));
   expect(await result).toBe(true);
   expect(ui.cue).toHaveBeenCalledOnce();
   expect(ui.saved).toHaveBeenCalledWith(id, "done");
@@ -492,6 +631,14 @@ it("shows a committed write once and keeps its undo on the exact accepted id", a
   expect(ui.run.mock.calls[1]?.[0]).toEqual({
     type: "transaction.delete",
     id: command.body.transactionId,
+    ifUnchanged: [
+      {
+        kind: "transaction",
+        id: command.body.transactionId,
+        revision: expect.any(String),
+      },
+      { kind: "pendingTransfer", id, revision: expect.any(String) },
+    ],
   });
   await view.unmount();
 });

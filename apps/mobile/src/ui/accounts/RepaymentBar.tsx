@@ -35,8 +35,13 @@ export function RepaymentBar({
 }: ComptesBar & { scroll: RefObject<ScrollViewInstance | null> }) {
   const ref = useRef<HostInstance>(null);
   useEffect(() => {
-    if (!focus || !scroll.current || !ref.current) return;
-    const cancel = revealBar(scroll.current, ref.current);
+    if (!focus || !ref.current) return;
+    // Reveal a deep link. Closing with Back only restores focus on the
+    // collapsed bar, leaving the scroll anchor where the user put it.
+    const cancel =
+      open && scroll.current
+        ? revealBar(scroll.current, ref.current)
+        : undefined;
     let active = true;
     focusOn(
       () =>
@@ -45,9 +50,9 @@ export function RepaymentBar({
     );
     return () => {
       active = false;
-      cancel();
+      cancel?.();
     };
-  }, [focus, scroll]);
+  }, [focus, open, scroll]);
   return (
     <View collapsable={false} ref={ref}>
       <SpendingBar

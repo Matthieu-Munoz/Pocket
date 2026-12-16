@@ -3,6 +3,7 @@ import {
   type AccountCorrectResponse,
   type CommandInput,
   type ComptesPot,
+  COMPTES_COPY as copy,
   type LocalState,
   newId,
   runCommand,
@@ -18,6 +19,7 @@ import {
   stateFromRecords,
   stateFromWorld,
 } from "@pocket/shared/fixtures/state-from-world";
+import { TestStore } from "@pocket/shared/views/testing";
 import { motion } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -202,6 +204,7 @@ function write(cmd: CommandInput) {
   return runCommand(required(ui.state), cmd, ctx);
 }
 let view: Live | undefined;
+let ledger: TestStore;
 beforeEach(() => {
   vi.clearAllMocks();
   drawn.length = 0;
@@ -210,8 +213,19 @@ beforeEach(() => {
   ui.controls.clear();
   ui.pot = null;
   ui.focused = true;
-  ui.state = stateFromWorld(W);
-  ui.run.mockImplementation(async (cmd: CommandInput) => write(cmd));
+  ledger = new TestStore(W);
+  ui.state = ledger.state;
+  ui.run.mockImplementation(
+    async (cmd: CommandInput, options?: { beforeEmit?: () => void }) => {
+      const outcome = write(cmd);
+      if ("writes" in outcome && outcome.writes.length) {
+        ledger.apply(outcome.writes);
+        ui.state = ledger.state;
+        options?.beforeEmit?.();
+      }
+      return outcome;
+    },
+  );
 });
 afterEach(async () => {
   await view?.unmount();
@@ -286,7 +300,7 @@ it("toggles Home on a savings account, with undo, and opens its own pot", async 
     item.onPress();
   });
   expect(ui.run).toHaveBeenCalledOnce();
-  expect(ui.run).toHaveBeenCalledWith({
+  expect(ui.run.mock.calls[0]?.[0]).toEqual({
     type: "account.star",
     id: bank,
     body: { starred: !item.checked },
@@ -296,9 +310,32 @@ it("toggles Home on a savings account, with undo, and opens its own pot", async 
     type: "account.star",
     id: bank,
     body: { starred: item.checked },
+    ifUnchanged: [{ kind: "account", id: bank, revision: expect.any(String) }],
   });
   expect(ui.haptic).not.toHaveBeenCalledWith("confirm");
 });
+
+it.each(["visibility", "archive pot", "archive account"])(
+  "keeps a later edit when undoing %s",
+  async (action) => {
+    const pot = action === "archive pot";
+    view = await mount(
+      pot ? potPage() : <ComptesDetail kind="account" id={bank} />,
+    );
+    await live(() => press("Plus d’actions"));
+    if (action === "visibility") await live(() => press("Visible à l’accueil"));
+    else {
+      await live(() => press("Archiver"));
+      await live(() => control("confirm").onConfirm());
+    }
+    if (pot) ledger.put("pot", ledger.get("pot", voyage));
+    else ledger.put("account", ledger.get("account", bank));
+    ui.state = ledger.state;
+    await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+    expect(ui.run).toHaveBeenCalledOnce();
+    expect(ui.show).toHaveBeenLastCalledWith({ message: copy.changedRecord });
+  },
+);
 
 it("tries the goal locally, retargets rapid taps, and cancels before Back", async () => {
   vi.useFakeTimers();
@@ -363,7 +400,10 @@ it("retains a failed trial, locks the saving step, then retries once offline wit
   expect(ui.show.mock.calls[0]?.[0].message).toBe(change.saved);
   expect(ui.haptic).toHaveBeenCalledExactlyOnceWith("confirm");
   await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
-  expect(ui.run).toHaveBeenLastCalledWith(change.undo);
+  expect(ui.run).toHaveBeenLastCalledWith({
+    ...change.undo,
+    ifUnchanged: [{ kind: "line", id: line, revision: expect.any(String) }],
+  });
   expect(ui.haptic).toHaveBeenCalledOnce();
 });
 
@@ -451,12 +491,16 @@ it("opens a pot payment and prefilled transfer, edits the pot and offers archive
     control("confirm").onConfirm();
   });
   expect(ui.run).toHaveBeenCalledOnce();
-  expect(ui.run).toHaveBeenCalledWith({ type: "pot.archive", id: voyage });
+  expect(ui.run.mock.calls[0]?.[0]).toEqual({
+    type: "pot.archive",
+    id: voyage,
+  });
   expect(ui.back).toHaveBeenCalledOnce();
   await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
   expect(ui.run).toHaveBeenLastCalledWith({
     type: "pot.unarchive",
     id: voyage,
+    ifUnchanged: [{ kind: "pot", id: voyage, revision: expect.any(String) }],
   });
 });
 
@@ -570,7 +614,7 @@ it.each([2, 4])(
     view = await mount(<ComptesDetail kind="account" id={bank} />);
     await live(() => press("Plus d’actions"));
     await live(() => press("Visible à l’accueil"));
-    expect(ui.run).toHaveBeenCalledWith({
+    expect(ui.run.mock.calls[0]?.[0]).toEqual({
       type: "account.star",
       id: bank,
       body: { starred: true },

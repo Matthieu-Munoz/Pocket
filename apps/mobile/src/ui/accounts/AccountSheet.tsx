@@ -1,7 +1,6 @@
 import {
   type AccountCorrectResponse,
   COMPTES_COPY as copy,
-  correctionSaved,
   type Id,
   type LocalState,
   newId,
@@ -16,7 +15,6 @@ import { useLatestState } from "../add/useLatestState";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { FormError } from "../plan/FormError";
-import { runOn } from "../plan/local-api";
 import { ResultStrip } from "../pocket/ResultStrip";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
@@ -38,6 +36,8 @@ import {
 } from "./account-sheet-model";
 import {
   type PendingSaved,
+  saveCorrection,
+  saveWithUndo,
   useAccountSave,
   usePendingTransfer,
 } from "./account-sheet-save";
@@ -95,13 +95,10 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
     });
   }
 
-  const pending = usePendingTransfer(
-    (id, action) => {
-      onPendingSaved?.(id, action);
-      close();
-    },
-    live?.kind === "pending" ? live : undefined,
-  );
+  const pending = usePendingTransfer((id, action) => {
+    onPendingSaved?.(id, action);
+    close();
+  });
   const save = useAccountSave<{ potId: Id | null }>(
     async (store, { potId }) => {
       const attempt = latest();
@@ -135,9 +132,12 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
       if (current.kind === "correct") {
         if (!current.command) return null;
         accept(current);
-        const result = await runOn<"account.correct">(store, current.command);
+        const { result, receipt } = await saveCorrection(
+          store,
+          current.command,
+        );
         correction.current = result;
-        return correctionSaved(result);
+        return receipt;
       }
       const choice =
         current.kind === "transfer"
@@ -152,8 +152,10 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
       )
         return null;
       accept(current);
-      await runOn<"transaction.upsert">(store, choice.command);
-      return { message: choice.saved, undo: choice.undo };
+      return saveWithUndo(store, choice.command, {
+        message: choice.saved,
+        undo: choice.undo,
+      });
     },
     close,
   );
@@ -232,7 +234,10 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
     if (view.kind !== "pending" || locked()) return;
     leaveAfterSave.current = leave;
     setSubmitted(view);
-    void pending.submit(view.id, action);
+    void pending.submit(view.id, action, {
+      title: view.title,
+      amount: view.amount,
+    });
   };
   // Keep the action in sight. On shorter windows or with enlarged type
   // the keypad scrolls with the fields so it cannot consume their viewport.
@@ -289,10 +294,13 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
         <View style={styles.body}>
           <FormError
             message={(save.error ?? pending.error)?.message ?? null}
-            onRetry={() => {
-              if (pending.error) submitPending(leave, pending.error.action);
-              else if (save.error) submit(leave, save.error.action.potId);
-            }}
+            onRetry={
+              pending.error
+                ? pending.retry
+                : () => {
+                    if (save.error) submit(leave, save.error.action.potId);
+                  }
+            }
           />
           {view.kind === "pending" ? (
             <PendingDetails view={view} />

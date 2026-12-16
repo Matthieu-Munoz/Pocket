@@ -1,6 +1,5 @@
 import {
   ACCOUNT_KIND_LABELS,
-  ApiError,
   archiveChoice,
   balancesAsOf,
   type ComptesView,
@@ -37,7 +36,11 @@ import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { type ReaderRef, useReadingDismissal } from "./AccountDayReader";
 import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
-import { type PendingSaved, useAccountSave } from "./account-sheet-save";
+import {
+  type PendingSaved,
+  saveWithUndo,
+  useAccountSave,
+} from "./account-sheet-save";
 import { ComptesSections, type ComptesSectionsProps } from "./ComptesSections";
 import { RepaymentBar } from "./RepaymentBar";
 import {
@@ -81,13 +84,12 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
   const page = useBundle(read);
   const view = page?.view;
   const remove = useAccountSave<Archive>(
-    async (store, choice) => {
-      const answer = await store.run(choice.save);
-      if ("error" in answer)
-        throw new ApiError(400, answer.error, answer.message);
-      if (!answer.writes.length) return null;
-      return { message: choice.saved, undo: choice.undo, quiet: true };
-    },
+    (store, choice) =>
+      saveWithUndo(store, choice.save, {
+        message: choice.saved,
+        undo: choice.undo,
+        quiet: true,
+      }),
     () => {
       setOpen(null);
       setFocus(null);
@@ -106,15 +108,17 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
   const active =
     open && view?.debts?.rows.some((d) => d.id === open) ? open : null;
   useEffect(() => {
-    if (view && open && !active) {
-      setOpen(null);
-      setFocus(null);
-    }
-  }, [active, open, view]);
-  useLoanBack(!!active && !sheet && !ask && !menu, () => {
+    if (!view) return;
+    if (open && !active) setOpen(null);
+    if (focus && !view.debts?.rows.some((d) => d.id === focus)) setFocus(null);
+  }, [active, focus, open, view]);
+  // Back listeners run newest first. A sync must leave this one below a
+  // day the reader pinned after the panel opened.
+  const closeLoan = useCallback(() => {
     setOpen(null);
-    setFocus(null);
-  });
+    setFocus(active);
+  }, [active]);
+  useLoanBack(!!active && !sheet && !ask && !menu, closeLoan);
   const onSaved = useCallback<PendingSaved>(
     (id, action) => setSaved({ id, action }),
     [],
@@ -185,7 +189,13 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
                 setAsk(archiveChoice(page.bundle, "loan", id))
               }
               renderPot={renderPot}
-              renderBar={(props) => <RepaymentBar {...props} scroll={scroll} />}
+              renderBar={(props) => (
+                <RepaymentBar
+                  {...props}
+                  focus={props.focus || (!open && focus === props.row.id)}
+                  scroll={scroll}
+                />
+              )}
             />
             {remove.error ? (
               <FormError

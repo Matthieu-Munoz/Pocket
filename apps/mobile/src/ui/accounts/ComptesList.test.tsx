@@ -1,10 +1,15 @@
-import type { LocalState } from "@pocket/shared";
+import {
+  type CommandInput,
+  COMPTES_COPY as copy,
+  type LocalState,
+} from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
-import type { ReactNode } from "react";
+import { TestStore } from "@pocket/shared/views/testing";
+import { isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type Live, live, mount } from "@/test/live-render";
 import { ComptesList, type ListPocketProps } from "./ComptesList";
@@ -12,6 +17,7 @@ import type { ComptesSectionsProps } from "./ComptesSections";
 import type { ComptesRequest } from "./useComptesRequest";
 
 let state = stateFromWorld(W);
+let ledger: TestStore;
 const host = vi.hoisted(() => ({
   pick: null as null | ((request: ComptesRequest) => void),
   close: null as null | (() => void),
@@ -24,6 +30,7 @@ const host = vi.hoisted(() => ({
   confirm: vi.fn(),
   sheet: vi.fn(),
   saved: vi.fn(),
+  show: vi.fn(),
   retry: vi.fn(),
   loading: vi.fn(),
   ready: true,
@@ -42,6 +49,12 @@ vi.mock("react-native-safe-area-context", () => ({
 }));
 vi.mock("@/data/today", () => ({ deviceToday: () => W.today }));
 vi.mock("@/data/local-store", () => ({
+  useLocalStore: () => ({
+    get state() {
+      return state;
+    },
+    run: host.saved,
+  }),
   useBundle: (read: (s: LocalState) => unknown) =>
     host.ready ? read(state) : null,
 }));
@@ -111,12 +124,12 @@ vi.mock("./AccountSheet", () => ({
     return null;
   },
 }));
-vi.mock("./account-sheet-save", () => ({
-  useAccountSave: () => ({
-    error: null,
-    isBusy: () => false,
-    submit: host.saved,
-  }),
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({ show: host.show }),
+}));
+vi.mock("../plan/useOnline", () => ({
+  writeErrorMessage: (error: Error) => error.message,
 }));
 vi.mock("./useComptesRequest", () => ({
   useComptesRequest: (_: unknown, fn: typeof host.pick) => {
@@ -142,8 +155,19 @@ vi.mock("./AccountDayReader", () => ({
 let root: Live;
 let pocket: ListPocketProps;
 beforeEach(() => {
-  state = stateFromWorld(W);
+  ledger = new TestStore(W);
+  state = ledger.state;
   vi.clearAllMocks();
+  host.saved.mockImplementation(
+    async (cmd: CommandInput, options?: { beforeEmit?: () => void }) => {
+      const outcome = ledger.run(cmd);
+      if ("writes" in outcome && outcome.writes.length) {
+        state = ledger.state;
+        options?.beforeEmit?.();
+      }
+      return outcome;
+    },
+  );
   host.view = null;
   host.buttons.clear();
   host.ready = true;
@@ -212,6 +236,18 @@ it("asks before removing a loan, and uses the same sheets from the list", async 
   await live(() => host.view?.onSheet(request));
   expect(host.sheet).toHaveBeenCalledWith(expect.objectContaining({ request }));
 });
+it("doesn’t undo a loan archive over a newer edit", async () => {
+  await render();
+  const id = X.accounts.pretAuto;
+  await live(() => host.view?.onDeleteLoan(id));
+  await live(() => host.confirm.mock.calls.at(-1)?.[0].onConfirm());
+  ledger.put("account", ledger.get("account", id));
+  state = ledger.state;
+  await live(() => host.show.mock.calls[0]?.[0].action.onPress());
+  expect(host.saved).toHaveBeenCalledOnce();
+  expect(host.show).toHaveBeenLastCalledWith({ message: copy.changedRecord });
+});
+
 it("keeps loading still and exposes retry after a failed open", async () => {
   host.ready = false;
   await render();
@@ -221,6 +257,49 @@ it("keeps loading still and exposes retry after a failed open", async () => {
   await render();
   await live(() => host.buttons.get("Retry")?.());
   expect(host.retry).toHaveBeenCalledOnce();
+});
+
+function barFocus(id: string) {
+  const view = host.view;
+  const row = view?.view.debts?.rows.find((d) => d.id === id);
+  if (!view || !row) throw Error("missing bar");
+  const open = view.openLoan === id;
+  const bar = view.renderBar({
+    row,
+    open,
+    focus: open && view.focusLoan === id,
+    onToggle: () => view.onToggleLoan(row.id),
+    children: null,
+  });
+  if (!isValidElement<{ focus: boolean }>(bar))
+    throw Error("missing repayment bar");
+  return bar.props.focus;
+}
+
+it("keeps the Back subscription below a pinned reader across sync and returns focus only to the closed bar", async () => {
+  await render();
+  const id = X.accounts.pretAuto;
+  const other = X.accounts.pretEtudiant;
+  await live(() => host.view?.onToggleLoan(id));
+  const close = host.close;
+  expect(close).not.toBeNull();
+  expect(barFocus(id)).toBe(false);
+  state = stateFromWorld(W);
+  await root.rerender(
+    <ComptesList
+      renderPot={() => null}
+      renderPocket={() => null}
+      loading={null}
+    />,
+  );
+  expect(host.close).toBe(close);
+  await live(() => host.close?.());
+  expect(host.view?.openLoan).toBeNull();
+  expect(barFocus(id)).toBe(true);
+  expect(barFocus(other)).toBe(false);
+  await live(() => host.view?.onToggleLoan(other));
+  expect(barFocus(id)).toBe(false);
+  expect(barFocus(other)).toBe(false);
 });
 
 it("releases Back when sync removes the expanded loan", async () => {

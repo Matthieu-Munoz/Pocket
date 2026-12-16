@@ -2996,9 +2996,9 @@
       "controls.button.cancel"
     ],
     "reason": "Reuse sheets, field selection and computed feedback. Confirm haptics only after save.",
-    "evidence": "51 focused tests and mobile typecheck. Kept the reserved result area and keypad. Prior Android 17 build verified rapid entry at 320–390 dp. Multiline alignment and TalkBack on new layout pending.",
+    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
     "area": "accounts",
-    "digest": "d559eb06843e7392f3f1e2deb552a831932baea8edf0665502b101583191dc05"
+    "digest": "91d07dfa2966983519e31c16d70889a89e93e2941f93543eb79240b42ef0f6ce"
   },
   "apps/mobile/src/ui/accounts/AccountSheetKeys.tsx": {
     "decision": "reuse",
@@ -3020,9 +3020,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Only a successful write calls back to the slip owner. Ignore is quiet.",
-    "evidence": "Stale transfer, double tap, rejection and undo tests. All 7 shared slip, 12 web and 30 Android sheet cases passed. Live departure pending integration.",
+    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
     "area": "accounts",
-    "digest": "70d37ffdbff7ab2af05104d1f66468ad922c488769ea68f9dbed00205fcebef9"
+    "digest": "d947852f0b4132556c38a4bd6ad32cc0e2c5766129db695acffd9c7ecd34768a"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "reuse",
@@ -3158,9 +3158,9 @@
       "accounts.line.read-a-day"
     ],
     "reason": "Use the native menu and confirmation. A loan captures Back only when the page is focused and no dialog is open.",
-    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
     "area": "accounts",
-    "digest": "1fb5a431bd6706e996f9be9deddab162b6e5fa503909ff182631821529c5c30e"
+    "digest": "09a4e01ab01c67043cfcaac22ebe8067e1ecb34cf6910034753ef49706109ab4"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "reuse",
@@ -3294,9 +3294,9 @@
     "decision": "reuse",
     "ids": ["accounts.loan.open-in-place"],
     "reason": "Use home.lines.open with the shared SpendingBar and Unfold. Only a direct link scrolls to the loan.",
-    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
     "area": "accounts",
-    "digest": "7d7703f7229e1d3233a996e5a5009f9a211abcad1e778a0ce0e07c6caf7c9d66"
+    "digest": "e99c34476da8ed4f693a608bbf163f2a3af91fdfac3bff67ec15157a908f65fa"
   },
   "apps/mobile/src/ui/accounts/ArchivedScreen.tsx": {
     "decision": "reuse",

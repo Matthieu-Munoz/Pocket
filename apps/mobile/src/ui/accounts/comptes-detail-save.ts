@@ -1,8 +1,6 @@
 import {
   ACCOUNTS_COPY,
-  ApiError,
   type Cents,
-  type CommandInput,
   type ComptesSelection,
   comptesPage,
   COMPTES_COPY as copy,
@@ -11,6 +9,7 @@ import {
   potTrial,
 } from "@pocket/shared";
 import { deviceToday } from "@/data/today";
+import { saveWithUndo } from "./account-sheet-save";
 
 export type DetailAction =
   | { kind: "monthly"; lineId: Id; amount: Cents }
@@ -24,14 +23,6 @@ export async function saveDetail(
   subject: ComptesSelection,
   action: DetailAction,
 ) {
-  async function written(command: CommandInput, beforeEmit?: () => void) {
-    const result = beforeEmit
-      ? await store.run(command, { beforeEmit })
-      : await store.run(command);
-    if ("error" in result)
-      throw new ApiError(400, result.error, result.message);
-    return result.writes.length > 0;
-  }
   const today = deviceToday();
   const { id } = subject;
   const {
@@ -46,15 +37,13 @@ export async function saveDetail(
     const change = trial?.editor?.change;
     const { lineId, amount } = action;
     if (!change || change.save.body.amount !== amount) return null;
-    // Capture this write's revision before subscribers can merge another
-    // edit. The monthly editor checks the active account, pot and unique line.
-    let version: string | undefined;
-    const committed = await written(change.save, () => {
-      version = store.state.record("line", lineId)?.hlc;
+    const committed = await saveWithUndo(store, change.save, {
+      message: change.saved,
+      undo: change.undo,
     });
+    // The monthly editor also checks the active account, pot and unique line.
     function stillSaved() {
-      if (!version || store.state.record("line", lineId)?.hlc !== version)
-        return false;
+      if (!committed || committed.undoProblem?.()) return false;
       const current = comptesPage(store.state, deviceToday(), subject).view
         .detail;
       return (
@@ -65,33 +54,38 @@ export async function saveDetail(
     }
     if (!committed || !stillSaved()) return null;
     return {
-      message: change.saved,
-      undo: change.undo,
+      ...committed,
       undoProblem: () => (stillSaved() ? null : copy.changedLine),
     };
   }
   if (action.kind === "visibility") {
     const visibility = detail.kind === "account" ? detail.visibility : null;
-    if (
-      !visibility ||
-      visibility.command.body.starred !== action.starred ||
-      !(await written(visibility.command))
-    )
+    if (!visibility || visibility.command.body.starred !== action.starred)
       return null;
-    return { message: visibility.message, undo: visibility.undo, quiet: true };
+    return saveWithUndo(store, visibility.command, {
+      message: visibility.message,
+      undo: visibility.undo,
+      quiet: true,
+    });
   }
   if (subject.kind === "account") {
-    if (!(await written({ type: "account.archive", id }))) return null;
-    return {
-      message: ACCOUNTS_COPY.accountArchived,
-      undo: { type: "account.unarchive" as const, id },
-      quiet: true,
-    };
+    return saveWithUndo(
+      store,
+      { type: "account.archive", id },
+      {
+        message: ACCOUNTS_COPY.accountArchived,
+        undo: { type: "account.unarchive", id },
+        quiet: true,
+      },
+    );
   }
-  if (!(await written({ type: "pot.archive", id }))) return null;
-  return {
-    message: copy.potArchived,
-    undo: { type: "pot.unarchive" as const, id },
-    quiet: true,
-  };
+  return saveWithUndo(
+    store,
+    { type: "pot.archive", id },
+    {
+      message: copy.potArchived,
+      undo: { type: "pot.unarchive", id },
+      quiet: true,
+    },
+  );
 }
