@@ -189,7 +189,7 @@ Set axes with `font-variation-settings` per style, and `font-feature-settings: "
 | `PocketNum-Pencil`      | wght 450, ROND 60, slnt −10, opsz 16   | pencil amounts at body sizes          |
 | `PocketNum-PencilLarge` | wght 550, ROND 60, slnt −10, opsz 28   | pencil amounts at title/display sizes |
 | `PocketHero-SemiBold`   | wght 600, wdth 110, ROND 100, opsz 144 | `amount.hero`, `amount.entry`         |
-| `PocketHero-Medium`     | wght 500, wdth 110, ROND 100, opsz 72  | `amount.heroCents`                    |
+| `PocketHero-Medium`     | wght 550, wdth 110, ROND 100, opsz 72  | `amount.heroCents`                    |
 | `PocketKey-Medium`      | wght 500, ROND 100, opsz 28            | `amount.key`                          |
 
 Tabular figures on Android: `fontVariant: ['tabular-nums']` in React Native; `fontFeatureSettings = "tnum"` in Compose.

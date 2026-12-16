@@ -6,6 +6,7 @@ export * from "./ahead";
 export * from "./checkin";
 export * from "./close";
 export * from "./home";
+export * from "./home-objects";
 export * from "./line-header";
 export * from "./month-input";
 export * from "./months";

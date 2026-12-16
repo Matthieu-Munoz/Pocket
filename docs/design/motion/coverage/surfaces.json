@@ -662,19 +662,35 @@
     "baseline": true
   },
   "apps/mobile/src/ui/bars/Headers.tsx": {
+    "decision": "reuse",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
+    "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
     "area": "navigation",
-    "digest": "2efa6f0bc0ba19f804f7ddff2c2a3e3d73e55b886b568fda10aa33df22713a14",
-    "baseline": true
+    "digest": "2704435fe5d4e9c603bf713ba8f4168a7bf89af55800ae8c7d094ac2a9e49424"
   },
   "apps/mobile/src/ui/bars/MonthCapsule.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "navigation.month.press-previous-or-next-month"
+    ],
+    "reason": "The keys' fill no longer changes under scroll; press and step motion untouched",
+    "evidence": "MonthCapsule.test.tsx and month-capsule.test.tsx pass",
     "area": "navigation",
-    "digest": "880f5fa35d3884064ee41a52853d9745347ba3309a4a6f86bb91e2eeadf4b697",
-    "baseline": true
+    "digest": "4ee67120f2d71191be5d7712a5c2df6b9ec9fccef8dd51ce698609a1f46e6a7d"
   },
   "apps/mobile/src/ui/bars/MonthHeading.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "navigation.month.press-previous-or-next-month",
+      "navigation.month.swipe-the-month-heading-left-or-right"
+    ],
+    "reason": "The name eases to 21/26 and the sync icon stays beside it; swipe and month change untouched",
+    "evidence": "MonthHeading, HomeHeader and month-header tests pass. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
     "area": "navigation",
-    "digest": "f829248c26c4f8477233bd2d2301fe2c92b81be9c8714481581c876aa5509533",
-    "baseline": true
+    "digest": "f8721259f87061a325644fece76c1354fecd184efc780c0c7f4aee211d0c8f1e"
   },
   "apps/mobile/src/ui/bars/MonthListSheet.tsx": {
     "area": "navigation",
@@ -1247,9 +1263,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/Screen.tsx": {
+    "decision": "reuse",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
+    "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
     "area": "controls",
-    "digest": "777c3953327f711f0f98d1c2522e82c608b0b94ad472b7862358c9e061ceab7e",
-    "baseline": true
+    "digest": "5ad2e298400e54007b9c72d7b4ef1690aa1ceabc23ba2641b3761f79fe0784d1"
   },
   "apps/mobile/src/ui/system/SearchField.tsx": {
     "area": "controls",
@@ -1603,17 +1622,18 @@
   "apps/web/src/app/globals.css": {
     "decision": "reuse",
     "ids": [
+      "navigation.header.keep-the-page-colour",
       "recovery.skeleton.open-tes-12-mots",
       "controls.arrival.open-a-new-destination",
-      "controls.button.press",
       "controls.button.cancel",
-      "controls.disabled.try-an-unavailable-action",
-      "controls.pending.submit-a-slow-request"
+      "controls.button.press",
+      "controls.pending.submit-a-slow-request",
+      "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "Keep press, hit area and loading behavior. Restrict the opacity exception to the live recovery action row. Preserve all other screen arrivals.",
-    "evidence": "Recovery contrast failed in the full run. Eight focused Playwright cases passed after scoping the action arrival, including both motion settings and Axe.",
+    "reason": "The quiet header's fade replaces the grey background transition. The pending slot and the recovery action arrival are untouched",
+    "evidence": "globals.test.ts asserts the fade, reduced motion and no grey; the recovery cases passed on main before this merge",
     "area": "controls",
-    "digest": "eb3952656a14d7188e672140b4573c66a6c6951833ee668504d5efb31658bba8",
+    "digest": "3176c95d975539e607865bb4b36f9278a55e1c99f925512f8f27c8d4fd54bbe2",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -2047,24 +2067,47 @@
     "digest": "8c9e1556ce2932f0464e2f247e9bcf91841a4fa237d17133e5f04d22ea5d6988"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "navigation.month.press-previous-or-next-month"
+    ],
+    "reason": "The keys' fill no longer changes under scroll; press and step motion untouched",
+    "evidence": "MonthCapsule.test.tsx and month-capsule.test.tsx pass",
     "area": "navigation",
-    "digest": "c3d0b3cbd3b6ae6daa6d6ba02e567d396e9ca00599ea1e63b8f5d94c0ce23fc3",
-    "baseline": true
+    "digest": "1f81bb6c695b90fdf5a6f80f8f12b9ea4aa309594f5108790a0fe8f02fa88752"
   },
   "apps/web/src/ui/bars/month-header.tsx": {
+    "decision": "reuse",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "Every sticky header keeps the page's colour over an 18px fade; Accueil's row eases to 58px",
+    "evidence": "globals.test.ts, month-header.test.tsx and shell.test.tsx pass. Safari unchecked",
     "area": "navigation",
-    "digest": "6bbfacde558c8de2e513130538325d2cea4fb1ca192b292d6fe4e51d81fd6204",
-    "baseline": true
+    "digest": "891d32cc84de6b7fd1153129cf4e8c008602ec3cb6684b63080b750a96d7fe0c"
   },
   "apps/web/src/ui/bars/month-heading.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "navigation.month.press-previous-or-next-month",
+      "navigation.month.swipe-the-month-heading-left-or-right"
+    ],
+    "reason": "The name eases to 21/26 and the sync icon stays beside it; swipe and month change untouched",
+    "evidence": "MonthHeading, HomeHeader and month-header tests pass. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
     "area": "navigation",
-    "digest": "ee41c5d9457c20893217a95a25337f8af545f13e7a5f754f63584aec1ec6dce4",
-    "baseline": true
+    "digest": "fadca5e09951eda6df767bdd2bd97f01f358e4b09a7d080343fddc9043339b9f"
   },
   "apps/web/src/ui/bars/month-name.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "navigation.month.press-previous-or-next-month",
+      "navigation.month.swipe-the-month-heading-left-or-right"
+    ],
+    "reason": "The name eases to 21/26 and the sync icon stays beside it; swipe and month change untouched",
+    "evidence": "MonthHeading, HomeHeader and month-header tests pass. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
     "area": "navigation",
-    "digest": "16cf7da2d9840f1c406d8813f8c5bcd1ce43f356349bbb5d0bb9637616e83526",
-    "baseline": true
+    "digest": "00d0d8206d4f35c029265a60fea9ac62732de57d06b80359fb4670f4d9e2e8b1"
   },
   "apps/web/src/ui/bars/pending-badge-feed.tsx": {
     "area": "navigation",
@@ -2080,12 +2123,12 @@
     "digest": "1622d196108296a4d0a6e20e863533acd3491bf8e3cb95b06d85ef8ce732d9e1"
   },
   "apps/web/src/ui/bars/scroll-flags.tsx": {
-    "decision": "extend",
-    "ids": ["navigation.header.scroll-under-a-top-bar-and-back"],
-    "reason": "Account for the height the sticky header just lost before expanding again. Retain the Android header spring.",
-    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
+    "decision": "reuse",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "Every sticky header keeps the page's colour over an 18px fade; Accueil's row eases to 58px",
+    "evidence": "globals.test.ts, month-header.test.tsx and shell.test.tsx pass. Safari unchecked",
     "area": "navigation",
-    "digest": "d5158a3c0a9ebaae02ad19e74ecb01ae21a386697778277f56e706d7aa371810"
+    "digest": "b5c50f5b6eb8b9bb025aa5d015e5711a59b6edbd1af2910f4f5a66a39c118b6a"
   },
   "apps/web/src/ui/checkin/checkin-loading.tsx": {
     "area": "check-in",
@@ -2093,10 +2136,14 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
-    "decision": "unchanged",
-    "ids": ["check-in.finish.terminer-the-weekly-review"],
+    "decision": "reuse",
+    "ids": [
+      "check-in.chip.assign-a-line-to-an-unplanned-transaction",
+      "check-in.finish.terminer-the-weekly-review",
+      "controls.retry.retry-a-failed-request"
+    ],
     "reason": "The month line reads the forecast instead of the available amount; no trigger, timing or layout changes",
-    "evidence": "apps/web/e2e/check-in.spec.ts, checkin-screen.test.tsx and CheckInScreen.test.tsx; Android device check pending",
+    "evidence": "checkin-screen.test.tsx passes; earlier chart and undo evidence still applies. Spoken review and Android device check pending",
     "area": "check-in",
     "digest": "c288550e2604865387efbc69a87717c8a1c13c60647d97fbf60a502498f8981a"
   },
@@ -2482,9 +2529,12 @@
     "digest": "2e22c78c00f0545ffe9761d292e8ae4e7295f603876cf9985589018c1e8eb0b1"
   },
   "apps/web/src/ui/system/app-bar-flag.tsx": {
+    "decision": "reuse",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "Every sticky header keeps the page's colour over an 18px fade; Accueil's row eases to 58px",
+    "evidence": "globals.test.ts, month-header.test.tsx and shell.test.tsx pass. Safari unchecked",
     "area": "controls",
-    "digest": "1667b2bdabb49860ce8f8ee6873072beb6e3be2e40ffa0d84655dfb87d13c9b2",
-    "baseline": true
+    "digest": "9b9e01f410790281daac58eef67df4fcf1e4f6bea64e7fe8aabf1abfda6ef379"
   },
   "apps/web/src/ui/system/button.tsx": {
     "decision": "reuse",
@@ -2670,9 +2720,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/top-app-bar.tsx": {
+    "decision": "reuse",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "Every sticky header keeps the page's colour over an 18px fade; Accueil's row eases to 58px",
+    "evidence": "globals.test.ts, month-header.test.tsx and shell.test.tsx pass. Safari unchecked",
     "area": "controls",
-    "digest": "dfc5ebcb861f8e974e676063001ad4b1ece7013387364ea8649b65860db4ded6",
-    "baseline": true
+    "digest": "68ac83835fc58290729fa12661ae798825e4c121cb70dbcf57d41827ab641c83"
   },
   "apps/web/src/ui/system/wordmark.tsx": {
     "area": "controls",
@@ -2681,11 +2734,14 @@
   },
   "docs/design/tokens.json": {
     "decision": "extend",
-    "ids": ["controls.pending.submit-a-slow-request"],
-    "reason": "Share the documented 300 ms threshold across CSS and Android. The threshold affects only the visual arc.",
-    "evidence": "Regenerated token outputs and 47 token tests passed.",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "Adds the header's height, fade and compact type, and the objects' colours and sizes; no duration, spring or easing changed",
+    "evidence": "Token tests pass after pnpm tokens",
     "area": "controls",
-    "digest": "469e751b4e7cb4a060f4bbd49cbf36d9a936f61560dd298e274efcf3b26d35a8"
+    "digest": "c62c0d3904ecd859eb81a58a491d4f3a8f076816c38beb60f2227dbf872790f9"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
@@ -2771,5 +2827,13 @@
     "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
     "digest": "bf3d9231d49986bd255557c9c45eae398949b3e020842cc1a590faa629860bd8"
+  },
+  "apps/mobile/src/ui/bars/HeaderEdge.tsx": {
+    "decision": "reuse",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
+    "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
+    "area": "navigation",
+    "digest": "fc2f217c4927f140f613ae6b0671be3071257fb9abe3cfcdc3c0318dc4e95225"
   }
 }

@@ -159,7 +159,7 @@ function barOf(
     actions: current ? actionsOf(cover) : [],
   });
 
-  if (planned === 0 && (kind === "future" || p.spent === 0)) {
+  if (planned === 0 && (kind === "future" || p.spent <= 0)) {
     const none = current ? "Rien de prévu ce mois-ci" : "Rien de prévu";
     return {
       ...bar,

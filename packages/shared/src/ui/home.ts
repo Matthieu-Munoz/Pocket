@@ -1266,9 +1266,7 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
     capped,
     helper:
       capped && source
-        ? limit < source.room
-          ? `${formatMoney(limit)} au maximum pour couvrir le dépassement`
-          : `${formatMoney(source.room)} au maximum sur ${source.name}`
+        ? `${formatMoney(Math.min(limit, source.room))} au maximum sur ${source.name}`
         : null,
     button:
       source && amount !== null

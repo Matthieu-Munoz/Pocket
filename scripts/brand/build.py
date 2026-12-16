@@ -529,7 +529,7 @@ FONT_INSTANCES = {
     "PocketNum-Pencil": {"wght": 450, "ROND": 60, "slnt": -10, "opsz": 16},
     "PocketNum-PencilLarge": {"wght": 550, "ROND": 60, "slnt": -10, "opsz": 28},
     "PocketHero-SemiBold": {"wght": 600, "wdth": 110, "ROND": 100, "opsz": 144},
-    "PocketHero-Medium": {"wght": 500, "wdth": 110, "ROND": 100, "opsz": 72},
+    "PocketHero-Medium": {"wght": 550, "wdth": 110, "ROND": 100, "opsz": 72},
     "PocketHero-Pencil": {"wght": 550, "wdth": 110, "ROND": 100, "slnt": -10, "opsz": 144},
     "PocketKey-Medium": {"wght": 500, "ROND": 100, "opsz": 28},
 }

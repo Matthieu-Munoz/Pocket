@@ -1244,7 +1244,7 @@ describe("moveSheetView (Move money sheet)", () => {
     });
     expect(v.amount).toBe(1000);
     expect(v.capped).toBe(true);
-    expect(v.helper).toBe(`10${NB}€ au maximum pour couvrir le dépassement`);
+    expect(v.helper).toBe(`10${NB}€ au maximum sur Cadeaux`);
   });
   it("no source at all: the closing sentence; savings alone are still offered", () => {
     const none = {

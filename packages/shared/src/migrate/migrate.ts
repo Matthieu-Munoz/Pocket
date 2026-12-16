@@ -81,7 +81,6 @@ export type MigrationStore = {
   ): Promise<CommandOutcome<ResultOf<T>>>;
 };
 
-/** The check passed with: today's month's left to spend and its last day. */
 /** _Reste à dépenser_ and the month's last day. */
 export type MigrationHero = { forecast: Cents; until: IsoDate };
 
@@ -135,9 +134,9 @@ export type MigrationDeps = {
 };
 
 /**
- * What both servers work out the same way. Not `forecast`, `perDay` and
- * `leftThisWeek`: an older server has no forecast and divides the available
- * amount.
+ * What is compared. Not `forecast`, `perDay` and `leftThisWeek`: they follow
+ * from these. The web and the apps ship together, so both sides send a
+ * `forecast` (`leftToSpendSchema` requires it).
  */
 const FIGURES: (keyof LeftToSpend)[] = [
   "expectedIncome",

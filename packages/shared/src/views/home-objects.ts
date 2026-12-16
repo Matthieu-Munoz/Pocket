@@ -22,6 +22,8 @@ import {
   accountObjects,
   accountPathView,
   accountSheetView,
+  type FigureView,
+  figureView,
   type ObjectAccount,
   potsView,
   type SlipFacts,
@@ -40,6 +42,7 @@ import { getTransactionOf } from "./services";
 type HomeMonth = Extract<HomeBundle, { kind: "month" }>;
 
 export type HomeObjects = {
+  figure: FigureView;
   /** With the device's own part (`SlipDevice`), `slipsView`'s input. */
   slips: SlipFacts;
   lines: ReturnType<typeof spendingBars>;
@@ -82,6 +85,12 @@ function homeObjectsOnce(
     info.month === current ? shown : monthInputWithRules(state, rules, current);
   const isCurrent = home.monthKind === "current";
   return {
+    figure: figureView({
+      ...summary,
+      kind: home.monthKind,
+      pots: home.pots,
+      pace: home.pace,
+    }),
     slips: slipFacts(state, home, forecast),
     lines: spendingBars({
       kind: home.monthKind,
