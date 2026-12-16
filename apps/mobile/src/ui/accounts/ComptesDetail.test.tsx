@@ -1,4 +1,5 @@
 import {
+  ACCOUNTS_COPY,
   type CommandInput,
   type ComptesPot,
   type LocalState,
@@ -17,6 +18,7 @@ import {
 } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import type { AccountSheetRequest } from "./AccountSheet";
 import { ComptesDetail } from "./ComptesDetail";
@@ -24,6 +26,7 @@ import { ComptesDetail } from "./ComptesDetail";
 // Use the shared ledger and local commands, replacing the native controls only.
 type Control = {
   onPress: () => void;
+  variant?: string;
   disabled?: boolean;
   onRetry: () => void;
   onConfirm: () => void;
@@ -66,6 +69,10 @@ const ui = vi.hoisted(() => {
 });
 vi.mock("react-native", async () => ({
   ...(await import("@/test/native-host")).reactNative,
+  View: (p: Control) =>
+    p.accessibilityLabel === ACCOUNTS_COPY.potsOverSpoken(2000)
+      ? ui.record()(p)
+      : p.children,
   AccessibilityInfo: { announceForAccessibility: ui.say },
   BackHandler: {
     addEventListener: (_: string, handle: () => boolean) => {
@@ -88,6 +95,7 @@ vi.mock("expo-router", async () => {
       replace: ui.replace,
       canGoBack: () => true,
     },
+    useLocalSearchParams: () => ({ id: X.accounts.compteCourant }),
     useIsFocused: () => ui.focused,
     useFocusEffect: (callback: () => void) => useEffect(callback, [callback]),
   };
@@ -206,7 +214,9 @@ function potPage() {
 }
 
 it("only links past rows, keeps the full history and starts both account sheets", async () => {
-  view = await mount(<ComptesDetail kind="account" id={main} />);
+  view = await mount(<AccountRoute />);
+  expect(control("Corriger le solde").variant).toBe("tonal");
+  expect(control("Virement").variant).toBe("text");
   await live(() => press("Plus d’actions"));
   expect(ui.controls.has("Visible à l’accueil")).toBe(false);
   expect([...ui.controls.keys()].some((k) => k.includes("Électricité"))).toBe(
@@ -626,3 +636,19 @@ it.each(["amount", "revision"])(
     );
   },
 );
+
+it("opens the allocation sheet from the loose savings row", async () => {
+  view = await mount(<ComptesDetail kind="account" id={bank} />);
+  const loose = [...ui.controls.keys()].find((k) => k.includes("sans poche"));
+  await live(() => press(required(loose)));
+  expect(control("sheet").request).toEqual({ kind: "allocate", id: bank });
+});
+it("reads the exact over-balance and offers no allocation when funds run short", async () => {
+  const funds = W.accounts.map((a) =>
+    a.id === bank ? { ...a, startingBalance: a.startingBalance - 22332 } : a,
+  );
+  ui.state = stateFromWorld({ ...W, accounts: funds });
+  view = await mount(<ComptesDetail kind="account" id={bank} />);
+  const notice = control(ACCOUNTS_COPY.potsOverSpoken(2000));
+  expect(notice.onPress).toBeUndefined();
+});

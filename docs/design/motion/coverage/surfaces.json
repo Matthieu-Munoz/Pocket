@@ -40,9 +40,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/accounts/[id]/index.tsx": {
+    "decision": "native",
+    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
+    "reason": "The account keeps its native stack route. Only the screen content changes.",
+    "evidence": "ComptesDetail tests mount this route and exercise account actions and history. Device Back remains open.",
     "area": "accounts",
-    "digest": "eb6e180222614dee46f94e666c374f69bfc8ec875a99c91db968c567513e2860",
-    "baseline": true
+    "digest": "4f52fd641945f8343f9b2235249d030c40bc1375309f79d1e1d7d419b61c0e39"
   },
   "apps/mobile/src/app/accounts/archived.tsx": {
     "area": "accounts",
@@ -400,9 +403,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/accounts/AccountDetails.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "accounts.detail.changer-lepargne-or-modifier-la-mensualite",
+      "sync.remote.edit",
+      "sync.quiet.receive-an-automatic-date-or-list-change"
+    ],
+    "reason": "Only pot, loan and archived screens remain here. Their existing presentation is unchanged.",
+    "evidence": "Android accounts suite includes prior pot cases and new account route tests. Final removal follows the Home parts.",
     "area": "accounts",
-    "digest": "4ef44cec2ca6ed6f8e15033454202df9750a7b1074e88ec64c78c204505146ec",
-    "baseline": true
+    "digest": "cd9f17c0b106716f36b5b0192bf36bce8d286dd2c0c6debc309c466612bbb72d"
   },
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
     "decision": "reuse",
@@ -3111,9 +3121,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Keep trials local and announce the saved value only after success. Level motion belongs to Home’s filled pocket.",
-    "evidence": "20 new detail and dated row tests pass including stepper, retry and stale line. Pending integrated level and device review.",
+    "evidence": "Android suite covers the account route, savings overage spoken label and accessible loose allocation. Device feedback remains open.",
     "area": "accounts",
-    "digest": "89c96359042ca43cd57cd46756ea51bc0b669c0b078a0c76750ce18d43898d83"
+    "digest": "e1dbab90231cc9cfb1b325bce81ca7a22f28b0d990f4adffe652d52306e8a3cc"
   },
   "apps/mobile/src/ui/accounts/PotEditor.tsx": {
     "decision": "reuse",

@@ -229,6 +229,7 @@ function Page(props: Props) {
             {detail.kind === "account" ? (
               <AccountContent
                 detail={detail}
+                onAllocate={() => setRequest({ kind: "allocate", id })}
                 onCorrect={() => setRequest({ kind: "correct", id })}
                 onTransfer={transfer ? send : undefined}
                 busy={busy}
@@ -296,11 +297,13 @@ function Page(props: Props) {
 function AccountContent({
   detail,
   onCorrect,
+  onAllocate,
   onTransfer,
   busy,
 }: {
   detail: Account;
   onCorrect: () => void;
+  onAllocate: () => void;
   onTransfer: (() => void) | undefined;
   busy: boolean;
 }) {
@@ -348,15 +351,20 @@ function AccountContent({
             <DetailRow
               key={pot.id}
               label={pot.name}
-              amount={pot.balance}
+              amount={pot.exactBalance}
               spoken={pot.spoken}
               onPress={() => openPot(pot.id)}
             />
           ))}
           <DetailRow
             label={savings.loose < 0 ? savings.looseText : copy.loose}
-            amount={savings.loose < 0 ? undefined : formatMoney(savings.loose)}
+            amount={
+              savings.loose < 0
+                ? undefined
+                : formatMoney(savings.loose, { centsMode: "always" })
+            }
             spoken={savings.looseSpoken}
+            onPress={savings.allocate && !busy ? onAllocate : undefined}
           />
           {!savings.pots.length ? (
             <Button

@@ -1,12 +1,10 @@
-// Account, pot and loan details (accounts.md § Account detail, § Pot
+// Pot and loan details (accounts.md § Pot
 // detail, § Loan detail): the small TopAppBar with the name and `more_vert`,
 // the balance in amount.display ink, then the sections. From the local
 // store; every write is a command, offline too (local-first plan, Task RMP1).
 import {
   ACCOUNTS_COPY,
-  type Account,
   accountRowView,
-  type Cents,
   ERROR_MESSAGES,
   type Id,
 } from "@pocket/shared";
@@ -52,7 +50,7 @@ import {
   unarchivePotSteps,
 } from "./archived-model";
 import { ACCOUNT_ICONS, potAvatar } from "./comptes-model";
-import { accountDetail, loanDetail, potDetail } from "./detail-model";
+import { loanDetail, potDetail } from "./detail-model";
 import {
   AccountRowItem,
   FactRow,
@@ -66,11 +64,9 @@ import {
   openEditPot,
   openLineEditor,
   openPayWithPot,
-  openPot,
   openTransaction,
   openTransferFrom,
 } from "./routes";
-import { StarButton, useStar } from "./StarButton";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -172,155 +168,6 @@ function Hero({
         </Text>
       ) : null}
     </View>
-  );
-}
-
-function AccountStar(props: { account: Account; main: boolean }) {
-  return <StarButton star={useStar(props.account, props.main)} />;
-}
-
-/** Archive with undo (_Compte archivé_, _Annuler_). */
-function useArchive() {
-  const snackbar = useSnackbar();
-  return (id: Id) =>
-    settle(api.accountsArchive({ params: { id } }), {
-      done: () => {
-        goBack();
-        snackbar.show({
-          message: ACCOUNTS_COPY.accountArchived,
-          action: {
-            label: PLAN_COPY.undo,
-            onPress: () =>
-              settle(api.accountsUnarchive({ params: { id } }), {
-                failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
-              }),
-          },
-        });
-      },
-      failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
-    });
-}
-
-// ---- account ----
-
-export function AccountDetailScreen({ id }: { id: Id }) {
-  const today = deviceToday();
-  const { data } = usePocketData(today);
-  const acc = usePocketAccounts(data);
-  const archive = useArchive();
-  const detail = useMemo(
-    () => (data ? accountDetail(data, acc, id, today) : null),
-    [data, acc, id, today],
-  );
-  const [correcting, setCorrecting] = useState(false);
-  if (!data) return <Screen onBack={goBack} />;
-  if (!detail) return <NotFound />;
-  const { account } = detail;
-  const archived = account.archivedAt !== null;
-  const menu: MenuItem[] = archived
-    ? []
-    : [
-        {
-          label: ACCOUNTS_COPY.edit,
-          onPress: () => openEditAccount(id),
-        },
-        {
-          label: ACCOUNTS_COPY.archive,
-          onPress: () => archive(id),
-        },
-      ];
-  return (
-    <>
-      <DetailFrame
-        title={account.name}
-        menu={menu}
-        star={
-          archived ? null : (
-            <AccountStar
-              account={account}
-              main={data.settings.defaultAccountId === id}
-            />
-          )
-        }
-      >
-        <Hero
-          cents={account.balance}
-          caption={
-            archived
-              ? `${detail.kindLabel}, ${ACCOUNTS_COPY.archived.toLocaleLowerCase("fr-FR")}`
-              : detail.kindLabel
-          }
-          note={detail.checked}
-        />
-        {!archived ? (
-          <View style={styles.buttons}>
-            <Button
-              variant="tonal"
-              label={ACCOUNTS_COPY.correct.title}
-              onPress={() => setCorrecting(true)}
-            />
-            <Button
-              variant="text"
-              label={ACCOUNTS_COPY.transfer}
-              onPress={() => openTransferFrom(id)}
-            />
-          </View>
-        ) : null}
-        {detail.inAccount ? (
-          <>
-            <SectionTitle>{ACCOUNTS_COPY.sections.inAccount}</SectionTitle>
-            {detail.inAccount.pots.map((p) => (
-              <ListRow
-                key={p.id}
-                leading={<PotAvatar look={p.avatar} />}
-                title={p.name}
-                trailing={
-                  <MoneyText cents={p.balance} kind="real" centsMode="always" />
-                }
-                sub={p.owedNote}
-                subTone="pencil"
-                onPress={() => openPot(p.id)}
-              />
-            ))}
-            {detail.inAccount.unassigned < 0 ? (
-              // Pots over the balance: the sentence, no negative figure
-              // (accounts.md, audit item 14).
-              <ListRow
-                leading={<View style={styles.avatarSpace} />}
-                title={ACCOUNTS_COPY.potsOver(
-                  -detail.inAccount.unassigned as Cents,
-                )}
-                spoken={ACCOUNTS_COPY.potsOverSpoken(
-                  -detail.inAccount.unassigned as Cents,
-                )}
-              />
-            ) : (
-              <ListRow
-                leading={<View style={styles.avatarSpace} />}
-                title={ACCOUNTS_COPY.unassigned}
-                trailing={
-                  <MoneyText
-                    cents={detail.inAccount.unassigned}
-                    kind="real"
-                    centsMode="always"
-                  />
-                }
-              />
-            )}
-          </>
-        ) : null}
-        <History days={detail.history} />
-      </DetailFrame>
-      {correcting ? (
-        <CorrectSheet
-          accountId={id}
-          name={account.name}
-          current={account.balance}
-          loan={false}
-          onClose={() => setCorrecting(false)}
-        />
-      ) : null}
-    </>
   );
 }
 
