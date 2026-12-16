@@ -141,6 +141,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     [objects.slips, device],
   );
   const read = useSheet<ReadSheet>();
+  const { open: readOpen, shown: reading, close: closeRead } = read;
   const ask = useSheet<AskSheet>();
   // Who waits for what the second sheet asks: `true` once saved, `false`
   // when it was closed.
@@ -166,6 +167,12 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const transferOf = (id: Id) =>
     data.pendingTransfers.find((transfer) => transfer.id === id);
 
+  /** Out of a sheet: closed first, so Back finds Home without it. */
+  const leave = (href: string) => {
+    closeRead();
+    router.push(href);
+  };
+
   const act = (slip: HomeSlip): Promise<boolean> | undefined => {
     const { action } = slip;
     switch (action.kind) {
@@ -181,13 +188,13 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         return transfer && writes.transferDone(transfer).then(() => true);
       }
       case "restart":
-        router.push("/setup/already");
+        leave("/setup/already");
         break;
       case "close":
-        router.push(closeHref(action.month));
+        leave(closeHref(action.month));
         break;
       case "checkIn":
-        router.push(checkInBannerTarget(action.week).href);
+        leave(checkInBannerTarget(action.week).href);
         break;
     }
     return undefined;
@@ -195,7 +202,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   // The last one saved from _À faire_: the list closes, and the focus goes to
   // the figure, as it does from the stack.
-  const { open: readOpen, shown: reading, close: closeRead } = read;
   const emptied = readOpen && reading?.kind === "todo" && slips.length === 0;
   const toFigure = useRef(false);
   useEffect(() => {
@@ -205,18 +211,27 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   }, [emptied, closeRead]);
   // A closing sheet gives the focus back to what opened it (its own effect
   // runs before this one); gone with what was saved, the figure takes it.
+  // Once per closing: Home shown again runs this too, and stays as it was.
+  const closing = useRef(false);
   useEffect(() => {
-    if (readOpen || ask.open || reading === null) return;
+    if (readOpen || ask.open) {
+      closing.current = true;
+      return;
+    }
+    if (!closing.current) return;
+    closing.current = false;
     const lost = document.activeElement === document.body;
     if (toFigure.current || lost) figure.current?.focus();
     toFigure.current = false;
-  }, [readOpen, ask.open, reading]);
+  }, [readOpen, ask.open]);
+  // Left with one open, Home has no focus to give when it is shown again.
+  useEffect(
+    () => () => {
+      closing.current = false;
+    },
+    [],
+  );
 
-  /** Out of a sheet: closed first, so Back finds Home without it. */
-  const leave = (href: string) => {
-    read.close();
-    router.push(href);
-  };
   const quietly = (write: Promise<unknown>) => void write.catch(writes.say);
 
   const onTicket = (ticket: TicketView, choice: TicketChoice) => {

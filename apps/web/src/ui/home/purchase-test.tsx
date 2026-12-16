@@ -10,7 +10,7 @@ import {
   OBJECTS_COPY,
   type PurchaseWhen,
 } from "@pocket/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import {
   ObjectSheet,
@@ -85,11 +85,15 @@ export function PurchaseTest({ opening }: { opening: number }) {
   if (live?.kind === "month" && live !== kept) setKept(live);
   const data = live?.kind === "month" ? live : kept;
 
+  // Each opening once: its effects run again when the app's screens are shown
+  // after a page outside them.
   const { show } = test;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each opening
+  const opened = useRef(0);
   useEffect(() => {
+    if (opened.current === opening) return;
+    opened.current = opening;
     show("now");
-  }, [opening]);
+  }, [opening, show]);
 
   if (!data) return null;
   const next = addMonths(data.current, 1);

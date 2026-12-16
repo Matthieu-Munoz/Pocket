@@ -8,7 +8,9 @@ import { IconButton } from "@/ui/system/icon-button";
  * The sheet an object opens, named after what was pressed (pocket-objects
  * § Sheet rows): the native `<dialog>`, at the bottom under 600, 430 wide
  * and centred above. Escape, the scrim and _Fermer_ close it, and the focus
- * goes back to what opened it.
+ * goes back to what opened it. A screen left with it open takes it along:
+ * Next keeps that screen mounted and hidden, where a modal dialog would hold
+ * the next page inert.
  */
 export function ObjectSheet({
   open,
@@ -26,15 +28,14 @@ export function ObjectSheet({
   useKeyboardInset(ref, open);
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      // The field a sheet asks for (`data-sheet-focus`), else _Fermer_.
-      dialog
-        .querySelector<HTMLElement>("[data-sheet-focus]")
-        ?.focus({ preventScroll: true });
-    }
-    if (!open && dialog.open) dialog.close();
+    if (!dialog || !open) return;
+    dialog.showModal();
+    // The field a sheet asks for (`data-sheet-focus`), else _Fermer_.
+    dialog
+      .querySelector<HTMLElement>("[data-sheet-focus]")
+      ?.focus({ preventScroll: true });
+    // Its `close` event tells the owner, hidden or not.
+    return () => dialog.close();
   }, [open]);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the click is the scrim's; Escape closes from the keyboard

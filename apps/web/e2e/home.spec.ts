@@ -127,6 +127,25 @@ const add = (page: Page) =>
     .filter({ visible: true })
     .first();
 
+const tab = (page: Page, name: string) =>
+  page
+    .getByRole("navigation", { name: "Navigation principale" })
+    .getByRole("link", { name, exact: true })
+    .filter({ visible: true });
+/** What is drawn in the bars under `root` whose corners aren't their bar's. */
+const squareFills = (root: Locator) =>
+  root.evaluate((el) =>
+    [...el.querySelectorAll(".obj-bar")].flatMap((bar) =>
+      [...bar.querySelectorAll(".obj-level, .obj-hatch")]
+        .filter(
+          (fill) =>
+            getComputedStyle(fill).borderRadius !==
+            getComputedStyle(bar).borderRadius,
+        )
+        .map(() => bar.textContent),
+    ),
+  );
+
 /** Presses twice in one task, before React renders anything. */
 const twice = (button: Locator) =>
   button.evaluate((el: HTMLElement) => {
@@ -147,6 +166,8 @@ test("décembre: the figure, what waits, the lines, what comes and the accounts"
   await expect(front(page)).toContainText("68 € aujourd’hui");
   await expect(bar(page, "Sorties")).toContainText("dépassé");
   await expect(bar(page, "Hors plan")).toContainText("3 dépenses");
+  await expect(page.locator("main .obj-bar .obj-level").first()).toBeVisible();
+  expect(await squareFills(page.locator("main"))).toEqual([]);
   // Due today, it is a slip: never a ticket too.
   await expect(ticket(page, "Téléphone")).toBeVisible();
   await expect(ticket(page, "Électricité")).toHaveCount(0);
@@ -196,7 +217,7 @@ test("a phone shows the pocket and the first lines above the dock; from 840 two 
     }
   }
   await page.goto("/?month=2026-11");
-  await expect(homePocket(page)).toBeVisible();
+  await expect(homePocket(page, "Il restait")).toBeVisible();
   expect((await at(homePocket(page))).width).toBeLessThanOrEqual(540);
 });
 
@@ -487,6 +508,33 @@ test("the figure, the pace, an account: each opens its sheet, and Back finds Hom
   await page.goBack();
   await expect(homeForecast(page)).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+  // Where the person left it: the sheet closed before has nothing to give back.
+  await page.waitForTimeout(300);
+  await expect(homeForecast(page)).not.toBeFocused();
+});
+
+test("Back under an open sheet: the page it finds works, and Home comes back without it", async ({
+  page,
+}) => {
+  await page.goto("/plan");
+  await tab(page, "Accueil").click();
+  await homeForecast(page).click();
+  await expect(
+    page.getByRole("dialog", { name: "D’où vient ton reste" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/plan/);
+  await tab(page, "Rapports").click({ trial: true, timeout: 5000 });
+  await page.goForward();
+  await expect(homeForecast(page)).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(homeForecast(page)).not.toBeFocused();
+  // It opens again.
+  await homeForecast(page).click();
+  await expect(
+    page.getByRole("dialog", { name: "D’où vient ton reste" }),
+  ).toBeVisible();
 });
 
 test("a bar opens on its sentence; Rattraper takes from one line, once, then Annuler", async ({
@@ -504,6 +552,7 @@ test("a bar opens on its sentence; Rattraper takes from one line, once, then Ann
     .click();
   const sheet = page.getByRole("dialog", { name: "Rattraper 20 €" });
   await expect(sheet).toContainText("Sur quelle ligne les prendre ?");
+  expect(await squareFills(sheet)).toEqual([]);
   await expectAccessible(page, "Home, Rattraper");
   await shoot(page, "sheet-cover");
   await twice(sheet.getByRole("button", { name: /Cadeaux/ }));
@@ -617,6 +666,31 @@ test.describe("four things wait", () => {
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await expect(front(page)).toHaveCount(0);
     await expect(homeForecast(page)).toBeFocused();
+  });
+
+  test("Clôturer in À faire: the sheet closes, the close can be used, and Back finds Home without it", async ({
+    page,
+    account,
+  }) => {
+    await runOnRelay(
+      account.pocketId,
+      { type: "month.reopen", month: "2026-11" } as never,
+      TODAY,
+    );
+    await page.goto("/");
+    await homePocket(page)
+      .getByRole("button", { name: "et 3 autres" })
+      .click({ position: { x: 40, y: 12 } });
+    const todo = page.getByRole("dialog", { name: "À faire" });
+    await todo.getByRole("button", { name: /^Clôturer/ }).click();
+    await expect(page).toHaveURL("/close/2026-11");
+    await page
+      .getByRole("button", { name: /^Valider/ })
+      .first()
+      .click({ trial: true, timeout: 5000 });
+    await page.goBack();
+    await expect(homeForecast(page)).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
   });
 });
 
@@ -828,6 +902,34 @@ test.describe("Tester un achat", () => {
     await snackbar(page).getByRole("button", { name: "Annuler" }).click();
     await expect(bar(page, "Vélo")).toHaveCount(0);
     await expect(homePocket(page)).toContainText("582,35 €");
+  });
+
+  test("closed, it stays closed: out of the app's screens and back", async ({
+    page,
+  }) => {
+    await page.goto("/settings");
+    const settings = page.getByRole("heading", { name: "Réglages", level: 1 });
+    await expect(settings).toBeVisible();
+    const test = page.getByRole("dialog", { name: "Tester un achat" });
+    for (const closing of ["Escape", "Back"]) {
+      await tryPrice(page, "120");
+      if (closing === "Escape") {
+        await page.keyboard.press("Escape");
+        await expect(test).toBeHidden();
+        await page.getByRole("link", { name: "Confidentialité" }).click();
+        await expect(page).toHaveURL("/confidentialite");
+        await page.goBack();
+      } else {
+        // Left open: it goes with the screens it was over.
+        await page.evaluate(() => history.forward());
+        await expect(page).toHaveURL("/confidentialite");
+        await page.getByRole("link").first().click({ trial: true });
+        await page.goBack();
+      }
+      await expect(settings).toBeVisible();
+      await page.waitForTimeout(500);
+      await expect(test).toBeHidden();
+    }
   });
 
   test("in three: Paiement en plusieurs fois, filled in", async ({ page }) => {
