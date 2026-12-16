@@ -289,6 +289,8 @@ Each step waits for the owner's word: push; merge into `main`; back up productio
 
 The owner found the shipped Home too far from the prototype, and it was: the parts had been compared by eye. Every text's size, weight, position and colour was then measured in both, on the web, in sixteen states, phone and desktop, light and dark. Fixed on web and Android: the big figure's width and tracking, Pocket's keypad in the sheets that ask for an amount, centred buttons and their size, the plain option strip, weights in sheets and opened bars, the slip behind, the pots' surface line, ticket names cut too early, today's spike on the account path, next month's sentence under the header, Android's sheet headers. What still differs: the approved list in the spec, the deployed header and dock, and the person's own names, icons and order.
 
+`8e0745a1`, on the owner's word, 16 December 2026: pushed to `main`, production backed up (`pocket-20261216-215058.sql.gz`), web deployed, APK published (`versionCode` 2100), both read back from production. `pnpm verify --docker` stopped on one timing test (`LineEditorScreen`, 40 ms, untouched here, three passes out of three alone); its slow parts then passed one after the other: 411 browser tests, unit tests, motion, Android bundle, Docker images. The release build ran on an emulator with the example month. Not checked: a physical phone, Safari and Firefox, production's Home with a real account.
+
 ## Motion report
 
 | Interaction                                          | Decision                                                                                           | Web                  | Android              |
