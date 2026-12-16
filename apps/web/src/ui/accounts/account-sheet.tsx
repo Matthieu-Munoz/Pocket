@@ -128,6 +128,7 @@ function OpenSheet({
   const [failure, setFailure] = useState<{
     action: SheetAction;
     message: string;
+    pending?: { title: string; amount: string };
   } | null>(null);
   const [saving, setSaving] = useState<{
     action: SheetAction;
@@ -146,6 +147,16 @@ function OpenSheet({
   // The local subscription may notify before the write resolves. Hold
   // whatever was submitted on screen until the writer answers.
   const view = saving?.view ?? live;
+  // A sync changed the question. Require a fresh confirmation of the
+  // new amount instead of offering a retry of the previous one.
+  if (
+    failure?.pending &&
+    view?.kind === "pending" &&
+    (failure.pending.title !== view.title ||
+      failure.pending.amount !== view.amount)
+  ) {
+    setFailure(null);
+  }
   const missing = view?.kind === "gone" ? view.message : null;
 
   useEffect(() => {
@@ -214,7 +225,14 @@ function OpenSheet({
       } catch (error) {
         blocked.current = false;
         setSaving(null);
-        setFailure({ action, message: apiErrorMessage(error) });
+        setFailure({
+          action,
+          message: apiErrorMessage(error),
+          pending:
+            view.kind === "pending"
+              ? { title: view.title, amount: view.amount }
+              : undefined,
+        });
       }
     });
   };
