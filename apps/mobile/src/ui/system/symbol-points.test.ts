@@ -30,8 +30,13 @@ describe("the symbol code points", () => {
     expect(named.filter((n) => !(n in SYMBOL_POINTS))).toEqual([]);
   });
 
-  it("cover the group icons, the chevrons and ⋮", () => {
-    for (const icon of [...GROUP_ICONS, "chevron_right", "more_vert"])
+  it("cover the group icons, the chevrons, ⋮ and _Tester un achat_", () => {
+    for (const icon of [
+      ...GROUP_ICONS,
+      "chevron_right",
+      "more_vert",
+      "shopping_bag",
+    ])
       expect(SYMBOL_POINTS[icon], icon).toBeTypeOf("number");
   });
 });

@@ -91,7 +91,14 @@ export type PocketToken =
   | "heroSwipe"
   | "onHeroSwipe"
   | "navIndicator"
-  | "onNavIndicator";
+  | "onNavIndicator"
+  | "slip"
+  | "slipBehind"
+  | "slipFar"
+  | "past"
+  | "onPast"
+  | "path"
+  | "pathLine";
 export type PocketColors = Record<PocketToken, string>;
 
 export type GroupColor =
@@ -110,7 +117,8 @@ export type GroupRole =
   | "onContainer"
   | "accent"
   | "fill"
-  | "onFill";
+  | "onFill"
+  | "track";
 export type GroupColors = Record<GroupRole, string>;
 
 /** The full role map per scheme: pass all of it to Expo UI's `Host colorOverrides`. */
@@ -350,6 +358,13 @@ export const pocket: Record<Scheme, PocketColors> = {
     onHeroSwipe: "#211B00",
     navIndicator: "#FFE255",
     onNavIndicator: "#534600",
+    slip: "#FFFFFF",
+    slipBehind: "#E7E5F8",
+    slipFar: "#DCD9F2",
+    past: "#2B2F57",
+    onPast: "#FFFFFF",
+    path: "#E0E0FF",
+    pathLine: "#3A47E7",
   },
   dark: {
     ink: "#E2E1EE",
@@ -379,6 +394,13 @@ export const pocket: Record<Scheme, PocketColors> = {
     onHeroSwipe: "#211B00",
     navIndicator: "#534600",
     onNavIndicator: "#FFE255",
+    slip: "#252746",
+    slipBehind: "#191C3A",
+    slipFar: "#141733",
+    past: "#1B1F45",
+    onPast: "#FFFFFF",
+    path: "#1B2052",
+    pathLine: "#9AA2FF",
   },
   highContrastLight: {
     ink: "#000000",
@@ -408,6 +430,13 @@ export const pocket: Record<Scheme, PocketColors> = {
     onHeroSwipe: "#FFFFFF",
     navIndicator: "#554900",
     onNavIndicator: "#FFFFFF",
+    slip: "#FFFFFF",
+    slipBehind: "#FFFFFF",
+    slipFar: "#FFFFFF",
+    past: "#2F3039",
+    onPast: "#FFFFFF",
+    path: "#F4F2FF",
+    pathLine: "#000A99",
   },
   highContrastDark: {
     ink: "#FFFFFF",
@@ -437,6 +466,13 @@ export const pocket: Record<Scheme, PocketColors> = {
     onHeroSwipe: "#000000",
     navIndicator: "#DEC22D",
     onNavIndicator: "#0F0B00",
+    slip: "#363959",
+    slipBehind: "#363959",
+    slipFar: "#363959",
+    past: "#363959",
+    onPast: "#FFFFFF",
+    path: "#0D102E",
+    pathLine: "#F0EEFF",
   },
 };
 
@@ -448,6 +484,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#717881",
       fill: "#CAD5E5",
       onFill: "#353C44",
+      track: "#E6E6F3",
     },
     dark: {
       container: "#2E353E",
@@ -455,6 +492,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#AAB1BB",
       fill: "#485361",
       onFill: "#E2E9F4",
+      track: "#1F233E",
     },
     highContrastLight: {
       container: "#E8EEF9",
@@ -462,6 +500,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#404750",
       fill: "#CAD5E5",
       onFill: "#353C44",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#2E353E",
@@ -469,6 +508,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#AAB1BB",
       fill: "#485361",
       onFill: "#E2E9F4",
+      track: "#0D102E",
     },
   },
   bleuet: {
@@ -478,6 +518,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#4A79B5",
       fill: "#BCD6FF",
       onFill: "#003C70",
+      track: "#E4E7F8",
     },
     dark: {
       container: "#24364D",
@@ -485,6 +526,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#85B3F2",
       fill: "#3B5476",
       onFill: "#DDE9FF",
+      track: "#1D2341",
     },
     highContrastLight: {
       container: "#E6EEFF",
@@ -492,6 +534,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#0A4880",
       fill: "#BCD6FF",
       onFill: "#003C70",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#24364D",
@@ -499,6 +542,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#85B3F2",
       fill: "#3B5476",
       onFill: "#DDE9FF",
+      track: "#0D102E",
     },
   },
   lagon: {
@@ -508,6 +552,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#318289",
       fill: "#8FE2EA",
       onFill: "#004248",
+      track: "#DCE9F4",
     },
     dark: {
       container: "#0F3A3E",
@@ -515,6 +560,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#70BDC4",
       fill: "#1D5A60",
       onFill: "#A8F5FD",
+      track: "#19243E",
     },
     highContrastLight: {
       container: "#D8F3F6",
@@ -522,6 +568,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#004F55",
       fill: "#8FE2EA",
       onFill: "#004248",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#0F3A3E",
@@ -529,6 +576,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#70BDC4",
       fill: "#1D5A60",
       onFill: "#A8F5FD",
+      track: "#0D102E",
     },
   },
   menthe: {
@@ -538,6 +586,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#488360",
       fill: "#A0E3B8",
       onFill: "#004528",
+      track: "#DFE9EB",
     },
     dark: {
       container: "#1C3B29",
@@ -545,6 +594,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#81BE97",
       fill: "#2F5B42",
       onFill: "#B7F6CD",
+      track: "#1B2439",
     },
     highContrastLight: {
       container: "#DCF4E1",
@@ -552,6 +602,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#125133",
       fill: "#A0E3B8",
       onFill: "#004528",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#1C3B29",
@@ -559,6 +610,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#81BE97",
       fill: "#2F5B42",
       onFill: "#B7F6CD",
+      track: "#0D102E",
     },
   },
   olive: {
@@ -568,6 +620,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#737C35",
       fill: "#D1DB88",
       onFill: "#383F00",
+      track: "#E7E7E3",
     },
     dark: {
       container: "#333714",
@@ -575,6 +628,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#ADB768",
       fill: "#505624",
       onFill: "#E5EF9A",
+      track: "#202335",
     },
     highContrastLight: {
       container: "#EEF1CC",
@@ -582,6 +636,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#434B06",
       fill: "#D1DB88",
       onFill: "#383F00",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#333714",
@@ -589,6 +644,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#ADB768",
       fill: "#505624",
       onFill: "#E5EF9A",
+      track: "#0D102E",
     },
   },
   mimosa: {
@@ -598,6 +654,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#917400",
       fill: "#F1D279",
       onFill: "#4A3900",
+      track: "#EDE6E1",
     },
     dark: {
       container: "#40330D",
@@ -605,6 +662,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#D4AC22",
       fill: "#62511A",
       onFill: "#FFE6A6",
+      track: "#222334",
     },
     highContrastLight: {
       container: "#FDEDC6",
@@ -612,6 +670,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#574400",
       fill: "#F1D279",
       onFill: "#4A3900",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#40330D",
@@ -619,6 +678,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#D4AC22",
       fill: "#62511A",
       onFill: "#FFE6A6",
+      track: "#0D102E",
     },
   },
   abricot: {
@@ -628,6 +688,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#AD6615",
       fill: "#FFCA9C",
       onFill: "#5B3100",
+      track: "#EFE5E7",
     },
     dark: {
       container: "#4B2E12",
@@ -635,6 +696,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#F19E4B",
       fill: "#724921",
       onFill: "#FFE3CD",
+      track: "#252135",
     },
     highContrastLight: {
       container: "#FFEADB",
@@ -642,6 +704,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#6B3B00",
       fill: "#FFCA9C",
       onFill: "#5B3100",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#4B2E12",
@@ -649,6 +712,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#F19E4B",
       fill: "#724921",
       onFill: "#FFE3CD",
+      track: "#0D102E",
     },
   },
   cacao: {
@@ -658,6 +722,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#966E59",
       fill: "#FFC9AC",
       onFill: "#533422",
+      track: "#EFE4E9",
     },
     dark: {
       container: "#4C2D1C",
@@ -665,6 +730,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#D5A78E",
       fill: "#76472B",
       onFill: "#FFE2D5",
+      track: "#252136",
     },
     highContrastLight: {
       container: "#FFEAE0",
@@ -672,6 +738,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#603F2C",
       fill: "#FFC9AC",
       onFill: "#533422",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#4C2D1C",
@@ -679,6 +746,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#D5A78E",
       fill: "#76472B",
       onFill: "#FFE2D5",
+      track: "#0D102E",
     },
   },
   pivoine: {
@@ -688,6 +756,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#AB5E87",
       fill: "#FFC4DF",
       onFill: "#642349",
+      track: "#EFE4F2",
     },
     dark: {
       container: "#4B2B3B",
@@ -695,6 +764,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#EC96C2",
       fill: "#72445B",
       onFill: "#FFE0EC",
+      track: "#25213D",
     },
     highContrastLight: {
       container: "#FFE8F0",
@@ -702,6 +772,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#722F55",
       fill: "#FFC4DF",
       onFill: "#642349",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#4B2B3B",
@@ -709,6 +780,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#EC96C2",
       fill: "#72445B",
       onFill: "#FFE0EC",
+      track: "#0D102E",
     },
   },
   lilas: {
@@ -718,6 +790,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#836CA7",
       fill: "#E1CBFF",
       onFill: "#463067",
+      track: "#EAE5F8",
     },
     dark: {
       container: "#3B2F4C",
@@ -725,6 +798,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#BFA5E4",
       fill: "#5B4B74",
       onFill: "#F1E3FF",
+      track: "#212240",
     },
     highContrastLight: {
       container: "#F5EAFF",
@@ -732,6 +806,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#523C73",
       fill: "#E1CBFF",
       onFill: "#463067",
+      track: "#F4F2FF",
     },
     highContrastDark: {
       container: "#3B2F4C",
@@ -739,6 +814,7 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
       accent: "#BFA5E4",
       fill: "#5B4B74",
       onFill: "#F1E3FF",
+      track: "#0D102E",
     },
   },
 };
@@ -811,6 +887,13 @@ export const type = {
     letterSpacing: 0,
     fontVariationSettings: '"ROND" 100',
   },
+  headlineSmallCompact: {
+    fontSize: 21,
+    lineHeight: 26,
+    fontWeight: 550,
+    letterSpacing: 0,
+    fontVariationSettings: '"ROND" 100',
+  },
   titleLarge: {
     fontSize: 22,
     lineHeight: 28,
@@ -878,7 +961,7 @@ export const type = {
     heroCents: {
       fontSize: 32,
       lineHeight: 68,
-      fontWeight: 500,
+      fontWeight: 550,
       fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 72',
       fontFeatureSettings: '"tnum", "lnum"',
     },
@@ -938,6 +1021,121 @@ export const type = {
       fontVariationSettings: '"wdth" 110, "ROND" 100',
       fontFeatureSettings: '"tnum", "lnum"',
     },
+    figure: {
+      fontSize: 80,
+      lineHeight: 58,
+      fontWeight: 600,
+      letterSpacing: -2,
+      fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 144',
+      fontFeatureSettings: '"tnum", "lnum"',
+      minFontSize: 22,
+    },
+    figureLong: {
+      fontSize: 64,
+      lineHeight: 58,
+      fontWeight: 600,
+      letterSpacing: -1.6,
+      fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 144',
+      fontFeatureSettings: '"tnum", "lnum"',
+      minFontSize: 22,
+    },
+    figureNarrow: {
+      fontSize: 70,
+      lineHeight: 58,
+      fontWeight: 600,
+      letterSpacing: -1.75,
+      fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 144',
+      fontFeatureSettings: '"tnum", "lnum"',
+      minFontSize: 22,
+    },
+    figureCents: {
+      fontSize: 36,
+      lineHeight: 58,
+      fontWeight: 550,
+      letterSpacing: 0,
+      fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 72',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    figureCentsLong: {
+      fontSize: 30,
+      lineHeight: 58,
+      fontWeight: 550,
+      letterSpacing: 0,
+      fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 72',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    figureCentsNarrow: {
+      fontSize: 31,
+      lineHeight: 58,
+      fontWeight: 550,
+      letterSpacing: 0,
+      fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 72',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    path: {
+      fontSize: 30,
+      lineHeight: 36,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 60',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    opened: {
+      fontSize: 26,
+      lineHeight: 30,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 60',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    level: {
+      fontSize: 24,
+      lineHeight: 30,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 60',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    pace: {
+      fontSize: 23,
+      lineHeight: 28,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 60',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    account: {
+      fontSize: 18,
+      lineHeight: 23,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 60',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    ticket: {
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 60',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    pot: {
+      fontSize: 17,
+      lineHeight: 23,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 60',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    ticketDate: {
+      fontSize: 34,
+      lineHeight: 40,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"wdth" 108, "ROND" 100',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
     pencilModifier: {
       fontVariationSettings: '"slnt" -10',
       fontWeightDelta: -50,
@@ -972,7 +1170,9 @@ export const corner = {
   extraSmall: 4,
   small: 8,
   medium: 12,
+  slip: 14,
   large: 16,
+  pocket: 18,
   largeIncreased: 20,
   extraLarge: 28,
   extraLargeIncreased: 32,
@@ -1018,6 +1218,8 @@ export const size = {
   dock: 64,
   dockIndicator: 40,
   monthHeader: 66,
+  monthHeaderCompact: 58,
+  headerFade: 18,
   topAppBarCompact: 56,
   monthStrip: 54,
   monthCapsule: 40,
@@ -1064,6 +1266,30 @@ export const size = {
   switchThumbPressed: 28,
   emptyStateMaxWidth: 320,
   syncIcon: 14,
+  pocketArc: 42,
+  pocketInset: 20,
+  slip: 62,
+  slipTip: 82,
+  slipBehind: 30,
+  pagerDot: 8,
+  pagerDotCurrent: 20,
+  pocketRow: 53,
+  spendingBar: 46,
+  spendingBarGap: 7,
+  barSlant: 5,
+  ticket: 134,
+  ticketWrapped: 124,
+  ticketStub: 56,
+  ticketPerforation: 5,
+  objectGap: 9,
+  pathCard: 176,
+  pathLine: 112,
+  levelCard: 118,
+  level: 12,
+  potPocketWidth: 82,
+  potPocketHeight: 64,
+  secondAction: 52,
+  sectionGap: 22,
 } as const;
 
 /** Window size classes: the lower bound of each, in dp (04-layout). */
@@ -1078,6 +1304,7 @@ export const breakpoint = {
 /** Opacities that aren't a state layer's (those are `motion.stateLayer`). */
 export const opacity = {
   textSelection: 0.4,
+  pathTint: 0.16,
 } as const;
 
 /** Elevation levels in dp, and the scrim opacity. */

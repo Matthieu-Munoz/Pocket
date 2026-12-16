@@ -16,6 +16,10 @@ describe("materialSymbolsHref", () => {
     );
   });
 
+  it("has the second action's icon (07-iconography: _Tester un achat_)", () => {
+    expect(ICON_NAMES).toContain("shopping_bag");
+  });
+
   it("has no duplicate in the app's list", () => {
     expect(new Set(ICON_NAMES).size).toBe(ICON_NAMES.length);
   });

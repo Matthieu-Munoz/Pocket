@@ -15,6 +15,7 @@ export const FONT_FILES = [
   "PocketNum-PencilLarge",
   "PocketHero-SemiBold",
   "PocketHero-Medium",
+  "PocketHero-Pencil",
   "PocketKey-Medium",
 ] as const;
 export type FontFile = (typeof FONT_FILES)[number];
@@ -49,17 +50,42 @@ export function textStyle(role: TypeRole): TextRoleStyle {
 /** Real amounts are ink, planned ones pencil (03-typography § Pencil and ink). */
 export type AmountKind = "real" | "planned";
 
-/** The amount styles `MoneyText` renders; hero, entry and key have their own components. */
+/**
+ * The amount styles `MoneyText` renders, the Pocket objects' included; hero,
+ * figure, entry, key and a ticket's date have their own components.
+ */
 export type MoneyStyle = Extract<
   AmountStyle,
-  "display" | "title" | "body" | "small" | "caption"
+  | "display"
+  | "title"
+  | "body"
+  | "small"
+  | "caption"
+  | "path"
+  | "opened"
+  | "level"
+  | "pace"
+  | "account"
+  | "ticket"
+  | "pot"
 >;
 
 export type AmountRoleStyle = TextRoleStyle & {
   fontVariant: ["tabular-nums"];
 };
 
-const LARGE: ReadonlySet<MoneyStyle> = new Set(["display", "title"]);
+/** Weight 600 (550 in pencil); the others are 500 (450). */
+const LARGE: ReadonlySet<MoneyStyle> = new Set([
+  "display",
+  "title",
+  "path",
+  "opened",
+  "level",
+  "pace",
+  "account",
+  "ticket",
+  "pot",
+]);
 
 function amountFont(
   style: MoneyStyle,
