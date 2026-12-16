@@ -337,6 +337,7 @@ describe("VersionRow", () => {
     const kv = new Map<string, string>();
     return {
       installed: { versionCode: 100, versionName: "0.1.0" },
+      packageName: "fr.pocket",
       apkUrl: "http://server/pocket.apk",
       now: () => 0,
       store: {
@@ -351,6 +352,11 @@ describe("VersionRow", () => {
       clearDownloads: () => {},
       download: async () => FILE,
       sha256: async () => R.sha256,
+      inspectArchive: async () => ({
+        packageName: "fr.pocket",
+        versionCode: R.versionCode,
+        sameSigner: true,
+      }),
       deleteFile: () => {},
       canInstall: async () => true,
       openInstaller: async () => {},

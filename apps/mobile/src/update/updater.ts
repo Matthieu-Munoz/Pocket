@@ -25,6 +25,8 @@ import {
 export type UpdaterDeps = {
   /** The running build: `versionCode` and `versionName`. */
   installed: { versionCode: number; versionName: string };
+  /** The running app's package name: an update must carry the same. */
+  packageName: string;
   /** The APK's address (`/pocket.apk` on the server). */
   apkUrl: string;
   now: () => number;
@@ -47,6 +49,16 @@ export type UpdaterDeps = {
   ) => Promise<string>;
   /** The file's SHA-256, hex. */
   sha256: (file: string) => Promise<string>;
+  /**
+   * What the APK says it is, read by Android without installing it: its
+   * package name, version code, and whether its signer is the running app's.
+   * Null when it can't be read (or nothing can read it: then nothing installs).
+   */
+  inspectArchive: (file: string) => Promise<{
+    packageName: string;
+    versionCode: number;
+    sameSigner: boolean;
+  } | null>;
   deleteFile: (file: string) => void;
   /** Whether Android lets Pocket install apps (its _Installer des applis inconnues_ allowance). */
   canInstall: () => Promise<boolean>;
@@ -323,6 +335,27 @@ export function createUpdater(deps: UpdaterDeps): Updater {
         // An unreadable file is a mismatch.
       }
       if (hash.toLowerCase() !== release.sha256.toLowerCase()) {
+        deps.deleteFile(file);
+        dispatch({ type: "mismatch" });
+        return;
+      }
+      // The server gives both the file and its hash, so a matching hash says
+      // nothing of where the file comes from. Android refuses another key
+      // only for the same package name: a lookalike under another name would
+      // install beside Pocket. So the file must be Pocket itself, at the
+      // record's version, signed with this app's key.
+      let archive: Awaited<ReturnType<UpdaterDeps["inspectArchive"]>> = null;
+      try {
+        archive = await deps.inspectArchive(file);
+      } catch {
+        // Unreadable: not Pocket's.
+      }
+      if (
+        archive === null ||
+        archive.packageName !== deps.packageName ||
+        archive.versionCode !== release.versionCode ||
+        !archive.sameSigner
+      ) {
         deps.deleteFile(file);
         dispatch({ type: "mismatch" });
         return;

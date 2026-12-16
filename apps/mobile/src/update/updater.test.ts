@@ -32,6 +32,11 @@ type Fake = UpdaterDeps & {
   /** Whether Android lets Pocket install apps (canRequestPackageInstalls). */
   allowed: boolean;
   clock: number;
+  /** What the APK says it is (PocketPackage): null when it can't be read. */
+  archive:
+    | { packageName: string; versionCode: number; sameSigner: boolean }
+    | null
+    | Error;
 };
 
 function fake(installed = 100): Fake {
@@ -43,7 +48,9 @@ function fake(installed = 100): Fake {
     downloadFails: false,
     allowed: true,
     clock: NOW,
+    archive: { packageName: "fr.pocket", versionCode: 101, sameSigner: true },
     installed: { versionCode: installed, versionName: "0.1.0" },
+    packageName: "fr.pocket",
     apkUrl: "http://server/pocket.apk",
     now: () => f.clock,
     store: {
@@ -74,6 +81,11 @@ function fake(installed = 100): Fake {
     sha256: async (file) => {
       f.log.push(`sha ${file}`);
       return f.hash;
+    },
+    inspectArchive: async (file) => {
+      f.log.push(`inspect ${file}`);
+      if (f.archive instanceof Error) throw f.archive;
+      return f.archive;
     },
     deleteFile: (file) => {
       f.log.push(`delete ${file}`);
@@ -254,6 +266,7 @@ describe("install", () => {
       "clear",
       "download http://server/pocket.apk 101",
       `sha ${file}`,
+      `inspect ${file}`,
       "allowed true",
       `install ${file}`,
     ]);
@@ -278,6 +291,11 @@ describe("install", () => {
     const u = await available();
     f.published = release(102, "d".repeat(64));
     f.hash = "d".repeat(64);
+    f.archive = {
+      packageName: "fr.pocket",
+      versionCode: 102,
+      sameSigner: true,
+    };
     await u.install();
     expect(f.log).toContain("download http://server/pocket.apk 102");
     expect(f.log).toContain("install file:///cache/pocket-102.apk");
@@ -324,6 +342,37 @@ describe("install", () => {
     });
     expect(f.log).toContain("delete file:///cache/pocket-101.apk");
     expect(f.log.some((l) => l.startsWith("install"))).toBe(false);
+  });
+
+  it("a file that isn't Pocket signed with this app's key, at the record's version, installs nothing", async () => {
+    // The server gives both the file and its hash: a matching hash says
+    // nothing of where the file comes from. Android only refuses another
+    // key for the same package name; a lookalike under another would
+    // install beside Pocket (security review, 16 December).
+    const good = {
+      packageName: "fr.pocket",
+      versionCode: 101,
+      sameSigner: true,
+    };
+    for (const archive of [
+      { ...good, packageName: "fr.pocket.other" },
+      { ...good, sameSigner: false },
+      { ...good, versionCode: 100 },
+      null,
+      new Error("unreadable"),
+    ]) {
+      f = fake();
+      f.archive = archive;
+      const u = await available();
+      await u.install();
+      expect(u.get().status).toEqual({
+        kind: "failed",
+        release: release(101),
+        reason: "check",
+      });
+      expect(f.log).toContain("delete file:///cache/pocket-101.apk");
+      expect(f.log.some((l) => l.startsWith("install"))).toBe(false);
+    }
   });
 
   it("compares the hash whatever its case", async () => {

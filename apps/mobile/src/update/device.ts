@@ -2,7 +2,9 @@
 // (expo-application), the release route, a small key-value store
 // (expo-sqlite's), the cache folder and the file's SHA-256 (expo-file-system)
 // and Android's installer (expo-intent-launcher: `ACTION_VIEW` on the file's
-// content URI, with `REQUEST_INSTALL_PACKAGES` from app.config.ts). Whether
+// content URI, with `REQUEST_INSTALL_PACKAGES` from app.config.ts), once the
+// local PocketPackage module has read the file as Pocket itself, at the
+// record's version, signed with this app's key. Whether
 // Pocket may install apps is asked first (expo-device), so Pocket's own
 // sentence and _Ouvrir les réglages_ show instead of Android's dialog.
 import { ApiError, type AppRelease } from "@pocket/shared";
@@ -13,6 +15,7 @@ import * as IntentLauncher from "expo-intent-launcher";
 import Storage from "expo-sqlite/kv-store";
 import { API_URL, api } from "@/data/api";
 import { syncLocalNow } from "@/data/local-store";
+import { inspectArchive } from "../../modules/pocket-package";
 import { createUpdater, type Updater } from "./updater";
 
 /** The release record's answer, or the outbox's send, never waits longer than this. */
@@ -79,6 +82,8 @@ export function updater(): Updater {
   if (instance) return instance;
   instance = createUpdater({
     installed: INSTALLED,
+    // Unknown (never on a device): no file is Pocket's, nothing installs.
+    packageName: Application.applicationId ?? "",
     apkUrl: `${API_URL}/pocket.apk`,
     now: () => Date.now(),
     store: {
@@ -107,6 +112,7 @@ export function updater(): Updater {
       return file.uri;
     },
     sha256: (file) => new File(file).digest("SHA-256"),
+    inspectArchive,
     deleteFile: (file) => {
       const f = new File(file);
       if (f.exists) f.delete();
