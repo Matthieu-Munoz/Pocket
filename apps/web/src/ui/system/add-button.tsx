@@ -141,9 +141,12 @@ export function AddButton({
   );
 
   if (href && !flat) {
+    // Add must open offline. Ask for the full dialog, even when the
+    // surrounding page uses partial prefetching.
     return (
       <Link
         href={href}
+        prefetch={true}
         aria-label={ADD_BUTTON_NAME}
         data-add-button=""
         className={classes}
