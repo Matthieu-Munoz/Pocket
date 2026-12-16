@@ -69,10 +69,10 @@ describe("row types match the domain schemas field for field", () => {
     expectTypeOf<
       typeof s.monthStartRules.$inferSelect
     >().toEqualTypeOf<MonthStartRuleRow>();
-    // `monthStart` has no column: an account's own month (owner round 3) lives
-    // in the sealed records only.
+    // `monthStart` (an account's own month) and `starred` (Home's account
+    // pages) have no column: they live in the sealed records only.
     expectTypeOf<typeof s.accounts.$inferSelect>().toEqualTypeOf<
-      Omit<Account, "monthStart">
+      Omit<Account, "monthStart" | "starred">
     >();
     expectTypeOf<typeof s.pots.$inferSelect>().toEqualTypeOf<Pot>();
     expectTypeOf<typeof s.groups.$inferSelect>().toEqualTypeOf<Group>();
@@ -141,9 +141,9 @@ describe("seedExampleWorld", () => {
     ).toEqual(W.rules);
     // No `monthStart` column: the web's legacy services read it as `[]`.
     const accountRows = await db.select().from(s.accounts);
-    expect(byId(accountRows.map((a) => ({ ...a, monthStart: [] })))).toEqual(
-      byId(W.accounts),
-    );
+    expect(
+      byId(accountRows.map((a) => ({ ...a, monthStart: [], starred: false }))),
+    ).toEqual(byId(W.accounts));
     expect(byId(await db.select().from(s.pots))).toEqual(byId(W.pots));
     expect(byId(await db.select().from(s.groups))).toEqual(byId(W.groups));
     expect(byId(await db.select().from(s.lines))).toEqual(
