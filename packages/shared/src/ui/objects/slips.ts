@@ -384,7 +384,7 @@ export function transferFact(
   };
 }
 
-export function transferSlip(t: SlipTransfer): HomeSlip {
+export function transferSlip(t: SlipTransfer) {
   const amount = formatMoney(t.amount);
   const said = spokenMoney(t.amount);
   const where = t.out ? `de la poche ${t.pot}` : `dans la poche ${t.pot}`;
@@ -395,7 +395,7 @@ export function transferSlip(t: SlipTransfer): HomeSlip {
         (t.kind === "leftoverToPot"
           ? `Le reste ${withDe(monthWord(t.month))}.`
           : `Pour couvrir ${monthWord(t.month)}.`);
-  return slip({
+  return {
     id: `transfer:${t.id}`,
     key: "transfer",
     title: `${t.out ? "Reprendre" : "Mettre"} ${amount}`,
@@ -407,5 +407,5 @@ export function transferSlip(t: SlipTransfer): HomeSlip {
       choices: [{ kind: "ignore", label: "Ignorer" }],
     },
     action: { kind: "transfer", id: t.id },
-  });
+  } satisfies HomeSlip;
 }
