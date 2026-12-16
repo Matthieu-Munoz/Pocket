@@ -16,7 +16,6 @@ import {
   ERROR_MESSAGES,
   forgetWordsThatDontOpen,
   type Id,
-  idFor,
   type LocalRecord,
   type LocalState,
   moveToNewKey,
@@ -32,12 +31,13 @@ import { api } from "@/lib/api";
 import { KeyStore, type LocalStoreHandle, storeDatabaseName } from "@/local";
 import { defaultIndexedDb, deleteDatabase } from "@/local/idb";
 import { remembersKey } from "./remember";
+import { rotationKeyId, rotationStateItem } from "./rotation-key";
 import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
 
 const provider = webCryptoProvider(globalThis.crypto);
-const stateKey = (pocketId: Id) => `pocket.rotation.${pocketId}`;
-const keyIdOf = (pocketId: Id) => idFor("meta", ["keys-ux/rotation", pocketId]);
+const stateKey = rotationStateItem;
+const keyIdOf = rotationKeyId;
 /** The snackbar the page shows after the reload (_Pixel 6 retiré, nouvelle clé en place_). */
 export const ROTATION_DONE = "pocket.rotation.done";
 

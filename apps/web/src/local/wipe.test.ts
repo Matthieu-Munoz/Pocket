@@ -4,7 +4,11 @@ import { hexToBytes, type Id } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
+import { forgetfulKey } from "@/keys/remember";
+import { rotationKeyId, rotationStateItem } from "@/keys/rotation-key";
+import { PhraseVault } from "@/keys/vault";
 import { IndexedDbAdapter, storeDatabaseName } from "./adapter";
+import { pendingEnvelopeItem } from "./first-envelope";
 import { KeyStore } from "./key";
 import { unsentInBrowser, wipeBrowserStore } from "./wipe";
 
@@ -34,6 +38,51 @@ describe("wipeBrowserStore", () => {
     expect(await after.recall(POCKET)).toBeNull();
     expect(await after.recall(OTHER)).not.toBeNull();
     after.close();
+  });
+
+  it("forgets the words made here, an unfinished rotation and the Pocket's marks, and only its own", async () => {
+    const idb = new IDBFactory();
+    const words = Array.from({ length: 12 }, (_, i) => `mot${i}`);
+    const vault = new PhraseVault({ indexedDB: idb });
+    await vault.keep(POCKET, words, { remember: true });
+    await vault.keep(OTHER, words, { remember: true });
+    const keys = new KeyStore({ indexedDB: idb });
+    await keys.keep(rotationKeyId(POCKET), key, { remember: true });
+    await keys.keep(rotationKeyId(OTHER), key, { remember: true });
+    keys.close();
+    const items = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => items.get(k) ?? null,
+      removeItem: (k: string) => void items.delete(k),
+    };
+    for (const id of [POCKET, OTHER]) {
+      items.set(rotationStateItem(id), "{}");
+      items.set(pendingEnvelopeItem(id), "1");
+      items.set(`pocket.turnedOffHere.${id}`, "{}");
+      items.set(forgetfulKey(id), "1");
+    }
+
+    await wipeBrowserStore(POCKET, idb, storage);
+
+    const read = new PhraseVault({ indexedDB: idb });
+    expect(await read.read(POCKET)).toBeNull();
+    expect((await read.read(OTHER))?.words).toEqual(words);
+    const after = new KeyStore({ indexedDB: idb });
+    expect(await after.recall(rotationKeyId(POCKET))).toBeNull();
+    expect(await after.recall(rotationKeyId(OTHER))).not.toBeNull();
+    after.close();
+    // A browser that keeps nothing still keeps nothing.
+    expect([...items.keys()].sort()).toEqual(
+      [
+        forgetfulKey(POCKET),
+        ...[OTHER].flatMap((id) => [
+          rotationStateItem(id),
+          pendingEnvelopeItem(id),
+          `pocket.turnedOffHere.${id}`,
+          forgetfulKey(id),
+        ]),
+      ].sort(),
+    );
   });
 });
 

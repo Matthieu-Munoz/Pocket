@@ -1,24 +1,57 @@
 // Sign-out and deletion (design §8.5): this browser's copy of a Pocket goes,
-// its encrypted store and its remembered key. Another tab still holding the
-// store closes its connection when asked (`onversionchange`), so the
-// deletion goes through once it has. Before a sign-out, `unsentInBrowser`
-// counts what this browser's outbox holds (no relay has it yet).
+// its encrypted store and its remembered key, and with them what else the
+// browser kept of it: the 12 words made here (with them and the Google
+// account, the budget opens), an unfinished rotation's key and step, the
+// pending envelope and the turned-off mark. Whether the browser remembers
+// anything stays: one that keeps nothing still keeps nothing. Another tab
+// still holding the store closes its connection when asked
+// (`onversionchange`), so the deletion goes through once it has. Before a
+// sign-out, `unsentInBrowser` counts what this browser's outbox holds (no
+// relay has it yet).
 import type { Id } from "@pocket/shared";
+import { rotationKeyId, rotationStateItem } from "@/keys/rotation-key";
+import { PhraseVault, phraseVault } from "@/keys/vault";
+import { turnedOffKey } from "@/sync-mode/logic";
 import { storeDatabaseName } from "./adapter";
+import { pendingEnvelopeItem } from "./first-envelope";
 import { defaultIndexedDb, deleteDatabase, requestResult } from "./idb";
 import { KeyStore } from "./key";
 
+type Items = Pick<Storage, "removeItem">;
+
+function browserItems(): Items | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** `idb` and `items` for tests; the page's IndexedDB, vault and localStorage otherwise. */
 export async function wipeBrowserStore(
   pocketId: Id,
-  idb: IDBFactory = defaultIndexedDb(),
+  idb?: IDBFactory,
+  items: Items | null = browserItems(),
 ): Promise<void> {
-  const keys = new KeyStore({ indexedDB: idb });
+  const factory = idb ?? defaultIndexedDb();
+  const keys = new KeyStore({ indexedDB: factory });
   try {
     await keys.forget(pocketId);
+    await keys.forget(rotationKeyId(pocketId));
   } finally {
     keys.close();
   }
-  await deleteDatabase(idb, storeDatabaseName(pocketId));
+  // The page's own vault also holds words kept for the tab only.
+  await (idb ? new PhraseVault({ indexedDB: idb }) : phraseVault()).forget(
+    pocketId,
+  );
+  for (const item of [
+    rotationStateItem(pocketId),
+    pendingEnvelopeItem(pocketId),
+    turnedOffKey(pocketId),
+  ])
+    items?.removeItem(item);
+  await deleteDatabase(factory, storeDatabaseName(pocketId));
 }
 
 /**

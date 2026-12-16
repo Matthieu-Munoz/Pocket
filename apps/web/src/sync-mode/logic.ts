@@ -105,7 +105,8 @@ export type TurnedOffHere = {
   kept: boolean;
 };
 
-const turnedOffKey = (pocketId: Id) => `pocket.turnedOffHere.${pocketId}`;
+export const turnedOffKey = (pocketId: Id): string =>
+  `pocket.turnedOffHere.${pocketId}`;
 
 export function readTurnedOffHere(
   storage: Pick<Storage, "getItem">,
