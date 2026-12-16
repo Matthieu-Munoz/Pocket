@@ -3,3 +3,4 @@
 // formatted, spoken names and an action as data. Pure.
 export * from "./copy";
 export * from "./slips";
+export * from "./spending-bars";
