@@ -27,7 +27,7 @@ vi.mock("../system/Button", async () => {
     ),
   };
 });
-vi.mock("../system/AmountField", () => ({ AmountField: () => null }));
+vi.mock("./AmountEntry", () => ({ AmountEntry: () => null }));
 vi.mock("../system/SegmentedButtons", () => ({
   SegmentedButtons: ({ onChange }: { onChange: (v: string) => void }) => {
     chosen.change = onChange;

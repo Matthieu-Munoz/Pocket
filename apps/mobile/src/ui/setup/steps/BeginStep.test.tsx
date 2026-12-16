@@ -17,7 +17,7 @@ type Props = Record<string, unknown>;
 const seen = vi.hoisted(() => ({
   world: null as FirstMonthStore | null,
   today: "",
-  help: undefined as string | undefined,
+  help: undefined as string | null | undefined,
   strip: null as Props | null,
   buttons: null as Props | null,
   boxes: new Map<string, Props>(),
@@ -110,7 +110,7 @@ vi.mock("../frame", () => ({
     },
   }),
   StepLayout: (p: {
-    help?: string;
+    help?: string | null;
     children: ReactNode;
     bottom: ReactNode;
   }) => {
@@ -288,11 +288,20 @@ describe("the last step (§1.3)", () => {
 
   it("4 January: nothing to come, the balances and _Commencer_; the salary may be in already", async () => {
     const world = await open("2027-01-04");
-    expect(seen.help).toBe("Rien d’autre n’est prévu ce mois-ci.");
+    // Courses still plans 10 €: its row says it, no sentence does.
+    expect(seen.help).toBeNull();
     expect(ticked()).toEqual([["Salaire, le 5", false]]);
     expect(seen.strip?.amount).toBe(120000 - 1000);
     await commencer();
     expect(world.left("2027-01-04" as IsoDate)).toBe(120000 - 1000);
+  });
+
+  it("nothing planned at all: the sentence says it", async () => {
+    const world = await open("2027-01-04");
+    await live(() =>
+      world.api.linesDelete({ params: { id: world.ids.courses } }),
+    );
+    expect(seen.help).toBe("Rien d’autre n’est prévu ce mois-ci.");
   });
 
   it("31 December: the salary received early leaves the figure, whatever was received", async () => {

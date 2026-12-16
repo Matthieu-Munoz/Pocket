@@ -1,11 +1,10 @@
-// The budget's rows (pocket-components § Line row, § Upcoming row, § Avatars):
-// a spending line with its progress, a due or upcoming item, and Hors plan.
-// Each row is one focus stop speaking the home-shared sentence; its action
-// (_Prendre sur une autre ligne_, _Valider_) is its own target and a
+// The budget's rows outside Home (pocket-components § Line row, § Upcoming
+// row, § Avatars): a weekly line of the check-in with its progress, a due or
+// upcoming item of the check-in and the close. Each row is one focus stop
+// speaking the home-shared sentence; _Valider_ is its own target and a
 // TalkBack custom action. Real figures are ink, planned ones pencil; no
-// colour change when over: the hatch and the amount say it. In the
-// current month lead with what is left, then show actual vs planned.
-import { type Group, HOME_COPY, lineRowMeta } from "@pocket/shared";
+// colour change when over: the hatch and the amount say it.
+import type { Group } from "@pocket/shared";
 import { corner, motion, size, space, type } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -85,74 +84,35 @@ function useRowTop() {
     : { top: styles.top, name: styles.nameColumn, amounts: styles.amounts };
 }
 
-/** A spending line (Line row, Home variants: monthly, weekly, future). */
+/** A spending line and its week (Line row, the check-in's variant). */
 export function LineRow({
   row,
   onPress,
-  onMove,
 }: {
   row: HomeLineRow;
   onPress: () => void;
-  onMove: () => void;
 }) {
   const theme = useTheme();
   const { view } = row;
-  const meta = lineRowMeta(view);
   const press = useRowPress();
   const rowTop = useRowTop();
   const accent = row.group
     ? theme.group(row.group.color).accent
     : theme.colors.primary;
-  const muted = theme.colors.onSurfaceVariant;
-  const remaining = view.remaining;
-  const stacked = stacksAt(useWindowDimensions().fontScale);
-  const trailingStyle = amountTextStyle(
-    remaining ? "small" : "body",
-    view.trailing.kind === "planned" ? "planned" : "real",
-  );
-  const trailing =
-    view.trailing.kind === "words" ? (
-      <Text style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}>
-        {view.trailing.text}
-      </Text>
-    ) : (
-      <Text
-        style={[
-          trailingStyle,
-          {
-            color:
-              view.trailing.kind === "planned"
-                ? theme.pocket.pencil
-                : theme.pocket.ink,
-          },
-        ]}
-      >
-        {widenSeparators(view.trailing.text, trailingStyle)}
-      </Text>
-    );
+  const real = amountTextStyle("body", "real");
   return (
     <Pressable
       accessible
       accessibilityRole="button"
       accessibilityLabel={view.spoken}
-      accessibilityActions={
-        view.move !== null
-          ? [{ name: "move", label: HOME_COPY.move }]
-          : undefined
-      }
-      onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === "move") onMove();
-      }}
       onPress={onPress}
       {...press}
       style={styles.row}
     >
       <Avatar group={row.group} />
       <View style={styles.text}>
-        <View style={[rowTop.top, remaining && !stacked && styles.wrap]}>
-          <View
-            style={remaining && !stacked ? styles.currentName : rowTop.name}
-          >
+        <View style={rowTop.top}>
+          <View style={rowTop.name}>
             <Text
               style={[
                 textStyle("bodyLarge"),
@@ -161,50 +121,34 @@ export function LineRow({
             >
               {view.name}
             </Text>
-            {meta ? (
-              <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-                {meta}
-              </Text>
-            ) : null}
           </View>
-          <View style={[rowTop.amounts, remaining && styles.currentAmounts]}>
-            {remaining ? (
+          <View style={rowTop.amounts}>
+            {view.trailing.kind === "words" ? (
               <Text
                 style={[
-                  textStyle("titleMedium"),
-                  !stacked && styles.alignEnd,
-                  {
-                    color:
-                      remaining.tone === "over"
-                        ? theme.pocket.over
-                        : theme.pocket.ink,
-                  },
+                  textStyle("bodyMedium"),
+                  { color: theme.pocket.pencil },
                 ]}
               >
-                {widenSeparators(remaining.text, textStyle("titleMedium"))}
+                {view.trailing.text}
               </Text>
             ) : (
-              trailing
+              <Text style={[real, { color: theme.pocket.ink }]}>
+                {widenSeparators(view.trailing.text, real)}
+              </Text>
             )}
             {view.plan ? (
-              <View
-                style={[
-                  styles.planRow,
-                  remaining && styles.wrap,
-                  remaining && !stacked && styles.spent,
-                ]}
-              >
-                {remaining ? trailing : null}
+              <View style={styles.planRow}>
                 {view.overTag ? (
                   // `+20 €` before _sur 60 €_ (round 2, item 7): not spoken
                   // on its own, the row's label says it.
                   <OverTag text={view.overTag} />
                 ) : null}
                 <Text
-                  numberOfLines={remaining ? undefined : 1}
+                  numberOfLines={1}
                   style={[
                     amountTextStyle("small", "planned"),
-                    remaining ? styles.currentAmounts : styles.noShrink,
+                    styles.noShrink,
                     { color: theme.pocket.pencil },
                   ]}
                 >
@@ -213,9 +157,6 @@ export function LineRow({
                     amountTextStyle("small", "planned"),
                   )}
                 </Text>
-                {view.rollover ? (
-                  <Icon name="redo" size={size.iconInline} color={muted} />
-                ) : null}
               </View>
             ) : null}
           </View>
@@ -225,34 +166,17 @@ export function LineRow({
             <LineBar values={view.bar} accent={accent} />
           </View>
         ) : null}
-        {view.monthLine ? (
-          <Text style={[textStyle("bodySmall"), { color: muted }]}>
-            <Text style={{ color: theme.pocket.ink }}>
-              {widenSeparators(view.monthLine.spent, textStyle("bodySmall"))}
-            </Text>
-            {" sur "}
-            <Text style={{ color: theme.pocket.pencil }}>
-              {widenSeparators(view.monthLine.planned, textStyle("bodySmall"))}
-            </Text>
-            {" ce mois-ci"}
-          </Text>
-        ) : null}
-        {view.carriedNote ? (
-          <Text style={[textStyle("bodySmall"), { color: muted }]}>
-            {widenSeparators(view.carriedNote, textStyle("bodySmall"))}
-          </Text>
-        ) : null}
         {view.sentence?.tone === "over" ? (
           <OverSentence text={view.sentence.text} />
         ) : view.sentence ? (
-          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: theme.colors.onSurfaceVariant },
+            ]}
+          >
             {widenSeparators(view.sentence.text, textStyle("bodyMedium"))}
           </Text>
-        ) : null}
-        {view.move !== null ? (
-          <View style={styles.action}>
-            <Button variant="text" label={HOME_COPY.move} onPress={onMove} />
-          </View>
         ) : null}
       </View>
     </Pressable>
@@ -376,13 +300,7 @@ export function UpcomingRow({
 }
 
 /** A section title (`titleMedium`, a heading for TalkBack). */
-export function SectionTitle({
-  children,
-  note,
-}: {
-  children: ReactNode;
-  note?: string;
-}) {
+export function SectionTitle({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View style={styles.section}>
@@ -392,13 +310,6 @@ export function SectionTitle({
       >
         {children}
       </Text>
-      {note ? (
-        <Text
-          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        >
-          {note}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -428,11 +339,6 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: space[1] },
   top: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   nameColumn: { flex: 1 },
-  currentName: { flexGrow: 1, flexBasis: 96 },
-  currentAmounts: { maxWidth: "100%" },
-  alignEnd: { textAlign: "right" },
-  wrap: { flexWrap: "wrap" },
-  spent: { justifyContent: "flex-end" },
   topStacked: { flexDirection: "column", gap: 0 },
   amountsStacked: { alignItems: "flex-start" },
   amounts: { alignItems: "flex-end", flexShrink: 0 },
@@ -443,7 +349,6 @@ const styles = StyleSheet.create({
   metaIcon: { marginStart: space[1] },
   noShrink: { flexShrink: 0 },
   trailingButton: { alignSelf: "flex-end" },
-  action: { alignItems: "flex-start", marginStart: -space[4] },
   metaAndAction: { flexDirection: "row", alignItems: "center", gap: space[2] },
   metaWords: { flex: 1 },
   // The 48dp target takes the meta line's height: it reaches over the name's
@@ -457,7 +362,6 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: space[4],
     paddingTop: space[4],
-    gap: space[1],
     paddingBottom: space[1],
   },
 });

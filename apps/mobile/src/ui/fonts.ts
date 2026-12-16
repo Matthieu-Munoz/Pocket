@@ -47,6 +47,12 @@ export function textStyle(role: TypeRole): TextRoleStyle {
   };
 }
 
+/** A role's planned words, slanted as the planned amounts are. */
+export const pencilTextStyle = (role: TypeRole): TextRoleStyle => ({
+  ...textStyle(role),
+  fontFamily: "PocketNum-Pencil",
+});
+
 /** Real amounts are ink, planned ones pencil (03-typography § Pencil and ink). */
 export type AmountKind = "real" | "planned";
 

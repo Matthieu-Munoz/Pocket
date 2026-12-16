@@ -17,12 +17,11 @@ import {
 import {
   amountOf,
   beginBody,
-  beginStrip,
   beginTotal,
   emptyDraft,
   isTicked,
   lineText,
-  otherRows,
+  tickedAmounts,
 } from "./begin";
 
 const d = (date: string) => date as IsoDate;
@@ -142,7 +141,16 @@ describe("what changes on the step", () => {
   const sums = (s: FirstMonthStore, draft = emptyDraft) => {
     const step = preview(s, today);
     const ctx = { today, now: nowOf(today), deviceId: newId(), newId };
-    const others = otherRows(s.store.state, step, draft, ctx);
+    const {
+      left: pinned,
+      planned,
+      pots,
+    } = beginResult(
+      s.store.state,
+      beginBody(step, draft),
+      ctx,
+      tickedAmounts(step, draft),
+    );
     const rows =
       step.lines
         .filter((l) => isTicked(l, draft))
@@ -150,9 +158,9 @@ describe("what changes on the step", () => {
           (sum, l) => sum + (l.kind === "income" ? 1 : -1) * amountOf(l, draft),
           beginTotal(step, draft),
         ) +
-      others.pots.reduce((sum, p) => sum + p.amount, 0) -
-      others.planned;
-    return { others, rows, pinned: result(s, beginBody(step, draft), today) };
+      pots.reduce((sum, p) => sum + p.amount, 0) -
+      planned;
+    return { others: { planned, pots }, rows, pinned };
   };
 
   it("what the lines still plan makes the rows add up to the figure, and to Home's", async () => {
@@ -203,15 +211,6 @@ describe("what changes on the step", () => {
     expect(unticked.others.pots).toEqual([]);
     expect(unticked.rows).toBe(unticked.pinned);
     await confirm(s, beginBody(preview(s, today), emptyDraft), today);
-  });
-
-  it("the pinned figure: Il manque and a positive amount below zero", () => {
-    expect(beginStrip(88100)).toEqual({
-      label: "Reste à dépenser aujourd’hui",
-      amount: 88100,
-    });
-    expect(beginStrip(0).label).toBe("Reste à dépenser aujourd’hui");
-    expect(beginStrip(-5215)).toEqual({ label: "Il manque", amount: 5215 });
   });
 
   it("sends only what changed, and every balance", async () => {

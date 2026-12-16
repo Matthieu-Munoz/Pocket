@@ -958,9 +958,9 @@
     "decision": "native",
     "ids": ["plan.sheet.ajouter-une-ligne"],
     "reason": "Android opens the same native line editor from Comptes with prefilled fields.",
-    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
+    "evidence": "Merged Home’s saved-month feedback with Comptes pot prefill. Android line editor tests pass.",
     "area": "plan",
-    "digest": "b44e721394df1be7a7c78b8c6a56e85b01974f67b7580c81caf9e5f52f35a338"
+    "digest": "68c6c9099e3667a11f6c315fd2dffa0c274ad16ac2caeef853370c1a40c55558"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "area": "plan",
@@ -1203,9 +1203,9 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Clear optional inputs intentionally and keep errors on invalid nonempty amounts. Keep field feedback unchanged.",
-    "evidence": "The AmountField and savings form tests cover optional clears and required blanks. Hardware input remains open.",
+    "evidence": "41 tests on merged input, text entry, stack and line editor including optional clear and invalid text.",
     "area": "controls",
-    "digest": "59be00e166d4f504358337530b710c203f620c8e36dee09d551cb41ccfa7135d"
+    "digest": "636217de8d5f9ffb5f33a7708338943e5292037129d9dfed603e2008f90142a8"
   },
   "apps/mobile/src/ui/system/BottomBar.tsx": {
     "area": "controls",

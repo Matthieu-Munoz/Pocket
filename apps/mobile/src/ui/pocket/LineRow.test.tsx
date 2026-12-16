@@ -1,5 +1,4 @@
-// Home leads with the remaining amount or overage in the current month.
-// Past months retain their original tag and hatch.
+// A line over its plan: the tag, the hatch and the words, never a colour.
 import {
   type Line,
   type LineProgress,
@@ -82,13 +81,11 @@ const row = (
         group: null,
         month: ctx.month,
         view: lineProgressView(progress(spent, planned), sorties, {
-          home: true,
           ...ctx,
           kind,
         }),
       }}
       onPress={() => {}}
-      onMove={() => {}}
     />,
   );
 
@@ -141,30 +138,19 @@ describe("LineRow over its plan in a closed month (Sorties, 80 € of 60 €)", 
 });
 
 describe("LineRow at or under its plan", () => {
-  it("leads with what is left and keeps actual vs planned together under it", () => {
-    const tree = row(2200, 3500);
-    const left = tree.text(`13${NB}€ restants`);
-    const spent = tree.text(`22,00${NB}€`);
-    const plan = tree.text(`sur 35${NB}€`);
-    expect(tree.nodes.indexOf(left)).toBeLessThan(tree.nodes.indexOf(spent));
-    expect(Number(left.style.fontSize)).toBeGreaterThan(
-      Number(spent.style.fontSize),
-    );
-    expect(tree.commonParent(spent, plan).style.flexDirection).toBe("row");
-  });
   it("has no tag when spent exactly", () => {
     const tree = row(6000, 6000);
     expect(tree.nodes.some((n) => n.text.startsWith("+"))).toBe(false);
     expect(tree.text("Tout est dépensé").style).toMatchObject({
-      color: light.pocket.ink,
+      color: light.colors.onSurfaceVariant,
     });
   });
 });
 
 describe("LineRow with a zero plan and spending", () => {
-  it("leads with the overage and keeps the zero plan", () => {
+  it("says the overage and keeps the zero plan", () => {
     const tree = row(3800, 0);
-    expect(tree.text(`38${NB}€ de dépassement`)).toBeDefined();
+    expect(tree.text(`38${NB}€ de plus que prévu`)).toBeDefined();
     expect(tree.text(`sur 0${NB}€`)).toBeDefined();
   });
 });

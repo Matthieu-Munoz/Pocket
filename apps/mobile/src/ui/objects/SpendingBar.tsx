@@ -14,7 +14,7 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountTextStyle, pencilTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -312,7 +312,9 @@ function Bar({
           <View style={large ? styles.lines : styles.line}>
             <Text
               style={[
-                textStyle("titleMedium"),
+                pencil
+                  ? pencilTextStyle("titleMedium")
+                  : textStyle("titleMedium"),
                 styles.name,
                 { color: pencil ? pocket.pencil : colors.onSurface },
               ]}

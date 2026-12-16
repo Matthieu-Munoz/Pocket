@@ -6,7 +6,6 @@
 import {
   ACCOUNTS_COPY,
   budgetMonthOf,
-  type Cents,
   type DueItem,
   dueSkippedMessage,
   dueValidatedMessage,
@@ -16,6 +15,7 @@ import {
   type IsoDate,
   type MonthKey,
   movedMessage,
+  transferDoneMessage,
 } from "@pocket/shared";
 import { useMemo, useRef } from "react";
 import { deviceToday } from "@/data/today";
@@ -24,7 +24,6 @@ import { pendingItem } from "../accounts/comptes-model";
 import { rulesOrDefault } from "../plan/plan-data";
 import { localApi } from "../plan/pocket-store";
 import type { SheetMove } from "../pocket/MoveSheet";
-import { takenBackMessage } from "../pocket/sheet-copy";
 import type { ValidateResult } from "../pocket/ValidateSheet";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
@@ -129,11 +128,15 @@ export function useHomeWrites(data: LocalData) {
   }, [snackbar]);
 }
 
-/** _180 € sur ton compte courant_, taken back; else _Virement noté_. */
+/** _180 € sur ton compte courant_, taken back; _126,40 € dans la poche Voyage_. */
 function doneMessage(data: LocalData, id: Id): string {
   const pending = data.pendingTransfers.find((p) => p.id === id);
-  const to = data.accounts.find((a) => a.id === pending?.toAccountId);
-  return pending && pending.fromPotId !== null && to?.kind === "current"
-    ? takenBackMessage(pending.amount as Cents)
-    : ACCOUNTS_COPY.doneMessage;
+  if (!pending) return ACCOUNTS_COPY.doneMessage;
+  const pot = data.pots.find((p) => p.id === pending.toPotId);
+  return transferDoneMessage(
+    pending.amount,
+    pot && pending.fromPotId === null
+      ? { pot: pot.name }
+      : { account: data.accounts.find((a) => a.id === pending.toAccountId) },
+  );
 }

@@ -134,8 +134,8 @@ export function StepLayout({
   bottom,
   children,
 }: {
-  /** In place of the step's help (step 6 with nothing to come). */
-  help?: string;
+  /** In place of the step's help (step 6 with nothing to come); null: none. */
+  help?: string | null;
   errorBox: ReactNode;
   bottom: ReactNode;
   children: ReactNode;
@@ -144,6 +144,7 @@ export function StepLayout({
   const { step, steps, help, skipped, restart } = useSetup();
   const index = steps.indexOf(step) + 1;
   const progress = stepLabel(step, steps);
+  const sentence = ownHelp === undefined ? help : ownHelp;
   return (
     <>
       <ScreenScrollView
@@ -173,11 +174,16 @@ export function StepLayout({
         >
           {STEP_TITLES[step]}
         </Text>
-        <Text
-          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        >
-          {ownHelp ?? help}
-        </Text>
+        {sentence === null ? null : (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {sentence}
+          </Text>
+        )}
         {errorBox}
         <View style={styles.body}>{children}</View>
       </ScreenScrollView>
