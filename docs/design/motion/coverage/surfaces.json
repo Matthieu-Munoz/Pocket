@@ -1923,12 +1923,13 @@
       "accounts.toggle.set-the-default-account",
       "accounts.insert.restore-from-comptes-archives",
       "controls.button.press",
-      "controls.button.cancel"
+      "controls.button.cancel",
+      "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Reuse account and pot forms in one existing dialog for the first savings account. Preserve discard and retry.",
-    "evidence": "23 focused tests cover creation, month retry, cancellation and archive restoration. Browser focus and device checks pending.",
+    "evidence": "Web form tests cover invalid optional figures, cleared goals, edited amounts and stale parents. Real browser navigation pending.",
     "area": "accounts",
-    "digest": "dd8ded0e592023e3e7dbc01b38932a6616a721238ef8c174041ccfca363aed9d"
+    "digest": "009b881532cf2d822c621176d3df31b481c7fc09fa0051ed4901d433030fd6f0"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "area": "accounts",

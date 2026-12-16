@@ -10,6 +10,8 @@ import {
   accountStartDayOf,
   type Cents,
   COMPTES_COPY,
+  type Id,
+  type Pot,
 } from "@pocket/shared";
 import {
   type AccountSave,
@@ -26,6 +28,16 @@ export type AccountFormSave = Omit<AccountSave, "account" | "balance"> & {
   startDay: number | null | undefined;
 };
 
+function activeAccount(
+  current: Account | null | undefined,
+  kind: Account["kind"],
+) {
+  if (!current || current.archivedAt || current.kind !== kind) {
+    throw new ApiError(409, "conflict", COMPTES_COPY.goneAccount);
+  }
+  return current;
+}
+
 export async function saveAccountForm(
   store: SetupStore,
   save: AccountFormSave,
@@ -34,46 +46,86 @@ export async function saveAccountForm(
   const { run } = store;
   const id = account?.id ?? save.ids.account;
   const current = store.state().get("account", id);
-  if ((account && !current) || current?.archivedAt) {
-    throw new ApiError(409, "conflict", COMPTES_COPY.goneAccount);
-  }
-  const defaultAccountId =
-    store.state().all("settings")[0]?.defaultAccountId ?? null;
+  if (account || current) activeAccount(current, save.kind);
   // A new account can already be visible after only the first write.
   // Keep the setup writer for changed fields and a loan’s linked bill.
   const storedCreation =
     save.kind !== "loan" &&
     current?.name === save.name &&
     current.startingBalance === save.balance;
-  if (account || storedCreation) {
-    if (account && save.name !== account.name && current?.name !== save.name) {
+  if (account) {
+    if (save.name !== account.name && current?.name !== save.name) {
       await run({
         type: "account.patch",
         id: account.id,
         body: { name: save.name },
       });
     }
-    if (
-      save.isDefault &&
-      id !== save.defaultAccountId &&
-      id !== defaultAccountId
-    ) {
-      await run({
-        type: "settings.patch",
-        body: { defaultAccountId: id },
-      });
-    }
-  } else if (save.balance !== null) {
+  } else if (!storedCreation && save.balance !== null) {
     await saveAccount(store, {
       ...save,
-      defaultAccountId,
+      // Check the account is still active before each subsequent write.
+      isDefault: false,
       account: null,
       balance: save.balance,
     });
   }
-  if (save.kind === "loan" || startDay === undefined) return;
-  // As it is now: an earlier press may have stored it, or another device.
-  const stored = store.state().get("account", id)?.monthStart ?? [];
-  if (accountStartDayOf(accountStartChoice(stored)) === startDay) return;
-  await run({ type: "account.monthStart", id, body: { startDay } });
+  const latest = () =>
+    activeAccount(store.state().get("account", id), save.kind);
+  let saved = latest();
+  if (save.kind === "loan") return;
+  if (
+    save.isDefault &&
+    id !== save.defaultAccountId &&
+    id !== store.state().all("settings")[0]?.defaultAccountId
+  ) {
+    await run({ type: "settings.patch", body: { defaultAccountId: id } });
+    saved = latest();
+  }
+  if (
+    startDay !== undefined &&
+    accountStartDayOf(accountStartChoice(saved.monthStart)) !== startDay
+  ) {
+    await run({ type: "account.monthStart", id, body: { startDay } });
+    latest();
+  }
+}
+
+/** Recheck the selected account and pot together, just before dispatch.
+ * A retry keeps its original id and cannot move an already created pot. */
+export async function savePotForm(
+  store: SetupStore,
+  save: {
+    id: Id;
+    accountId: Id;
+    /** Only a new pot has an editable opening balance. */
+    startingBalance: Cents | null;
+    fields: Pick<Pot, "name" | "icon" | "targetAmount" | "targetMonth">;
+  },
+) {
+  const { id, accountId, startingBalance, fields } = save;
+  const state = store.state();
+  activeAccount(state.get("account", accountId), "savings");
+  const pot = state.get("pot", id);
+  if (!pot && startingBalance !== null) {
+    await store.run({
+      type: "pot.create",
+      body: { id, accountId, startingBalance, ...fields },
+    });
+    return;
+  }
+  if (!pot || pot.archivedAt || pot.accountId !== accountId) {
+    throw new ApiError(409, "conflict", COMPTES_COPY.gonePot);
+  }
+  if (
+    pot.name === fields.name &&
+    pot.icon === fields.icon &&
+    pot.targetAmount === fields.targetAmount &&
+    pot.targetMonth === fields.targetMonth &&
+    (startingBalance === null || pot.startingBalance === startingBalance)
+  )
+    return;
+  const body =
+    startingBalance === null ? fields : { ...fields, startingBalance };
+  await store.run({ type: "pot.patch", id, body });
 }

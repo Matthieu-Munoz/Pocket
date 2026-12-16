@@ -2,11 +2,18 @@
 // round 3, Task U1): a select and its live sentence, not on a loan.
 import type { AccountMonthStart, MonthKey } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
+import { readMoneyInput } from "@/ui/system/money-field-logic";
 import { SnackbarProvider } from "@/ui/system/snackbar";
-import { AccountDialog, type AccountSheet, PotDialog } from "./dialogs";
+import {
+  AccountDialog,
+  type AccountSheet,
+  PotDialog,
+  useOptionalAmount,
+} from "./dialogs";
 import { seedAccountsData } from "./seed-data";
 
 vi.mock("next/navigation", () => ({
@@ -34,6 +41,53 @@ const edit = (id: string, monthStart: AccountMonthStart[] = []) => {
 };
 const CARD = X.accounts.carteTitresRestaurant;
 const DEC = "2026-12" as MonthKey;
+
+// Replay MoneyField's capture and parsed change in the same render.
+function AmountDraft({
+  initial,
+  changes,
+}: {
+  initial: number | null;
+  changes: string[];
+}) {
+  const field = useOptionalAmount(initial);
+  const [index, setIndex] = useState(0);
+  const text = changes[index];
+  if (text !== undefined) {
+    const parsed = readMoneyInput(text);
+    field.input.onChangeCapture({ currentTarget: { value: text } });
+    field.input.onValueChange(
+      "cents" in parsed ? parsed.cents : null,
+      "error" in parsed ? parsed.error : null,
+    );
+    setIndex(index + 1);
+  }
+  return (
+    <output data-dirty={field.dirty}>{field.error ?? field.input.value}</output>
+  );
+}
+
+describe("optional loan payments and pot goals", () => {
+  function draft(initial: number | null, ...changes: string[]) {
+    return renderToStaticMarkup(
+      <AmountDraft initial={initial} changes={changes} />,
+    );
+  }
+
+  it("keeps an unreadable monthly payment dirty, and clears the error after correction", () => {
+    expect(draft(null, "abc")).toContain(
+      'data-dirty="true">Indique un montant',
+    );
+    expect(draft(null, "0")).toContain("supérieur à 0");
+    expect(draft(null, "12,345", "12,34")).toContain('data-dirty="true">1234');
+  });
+
+  it("distinguishes a malformed target from clearing it on purpose", () => {
+    expect(draft(1000, "12,345")).toContain("Deux chiffres après la virgule");
+    expect(draft(1000, "12,345", "")).toContain('data-dirty="true"></output>');
+    expect(draft(null, "abc", "")).toContain('data-dirty="false"></output>');
+  });
+});
 
 describe("the account dialog's Début du mois", () => {
   it("a new account: Comme le budget, the 31 days, the month as it is", () => {
@@ -112,6 +166,24 @@ describe("creating a pot", () => {
     expect(html).toContain("Objectif");
     expect(html).toContain(`<option value="${CARD}" selected="">`);
     expect(html).not.toContain("Début du mois");
+  });
+
+  it("does not silently replace a requested parent that is no longer available", () => {
+    const accounts = seed.accounts.map((a) =>
+      a.id === CARD
+        ? {
+            ...a,
+            kind: "savings" as const,
+            archivedAt: "2026-12-01T10:00:00.000Z",
+          }
+        : a,
+    );
+    const html = renderPot(
+      { ...seed, accounts },
+      { pot: null, accountId: CARD },
+    );
+    expect(html).toContain("Dans le compte");
+    expect(html).toContain("Ce compte n’existe plus");
   });
 
   it("leaves an existing pot on its edit form, including if its parent is missing", () => {

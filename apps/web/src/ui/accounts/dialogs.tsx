@@ -22,7 +22,6 @@ import {
 } from "@pocket/shared";
 import { type RefObject, useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { invalidFields } from "@/ui/plan/form-errors";
 import {
@@ -47,7 +46,7 @@ import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
-import { saveAccountForm } from "./account-save";
+import { saveAccountForm, savePotForm } from "./account-save";
 import { saveOnce } from "./account-sheet-model";
 import { type AccountsData, potColor } from "./accounts-view";
 import { archivedList } from "./archived";
@@ -254,7 +253,36 @@ const DAY_OPTIONS = [
   })),
 ];
 
-const ACCOUNT_FIELDS = ["name", "balance", "dueDay", "endMonth"] as const;
+const ACCOUNT_FIELDS = [
+  "name",
+  "balance",
+  "monthly",
+  "dueDay",
+  "endMonth",
+] as const;
+
+/** MoneyField returns null for empty and malformed amounts alike. Capture
+ * whether the input was cleared before it reports its parsed value. */
+export function useOptionalAmount(initial: Cents | null) {
+  const [value, setValue] = useState(initial);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [empty, setEmpty] = useState(initial === null);
+  const error = empty ? null : problem;
+  return {
+    dirty: value !== initial || error !== null,
+    error,
+    input: {
+      value,
+      onChangeCapture: (event: { currentTarget: { value: string } }) => {
+        setEmpty(event.currentTarget.value.trim() === "");
+      },
+      onValueChange: (cents: Cents | null, message: string | null) => {
+        setValue(cents);
+        setProblem(message);
+      },
+    },
+  };
+}
 
 export type AccountSheet =
   | { mode: "new"; loan: boolean }
@@ -317,14 +345,14 @@ function AccountForm({
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
   const account = sheet.mode === "edit" ? sheet.account : null;
-  const [kind, setKind] = useState<AccountKind>(
+  const initialKind =
     account?.kind ??
-      (sheet.mode === "new" && sheet.loan
-        ? "loan"
-        : onSavingsSaved
-          ? "savings"
-          : "current"),
-  );
+    (sheet.mode === "new" && sheet.loan
+      ? "loan"
+      : onSavingsSaved
+        ? "savings"
+        : "current");
+  const [kind, setKind] = useState<AccountKind>(initialKind);
   const loan = kind === "loan";
   const initialName = account?.name ?? ACCOUNT_KIND_LABELS[kind];
   const [name, setName] = useState(initialName);
@@ -332,7 +360,8 @@ function AccountForm({
     account ? account.balance : null,
   );
   const [balanceError, setBalanceError] = useState<string | null>(null);
-  const [monthly, setMonthly] = useState<Cents | null>(null);
+  const payment = useOptionalAmount(null);
+  const monthly = payment.input.value;
   const [dueDay, setDueDay] = useState("");
   const [endMonth, setEndMonth] = useState<MonthKey | "">("");
   const wasDefault = account !== null && account.id === data.defaultAccountId;
@@ -347,9 +376,10 @@ function AccountForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [submit] = useState(saveOnce);
   const dirty =
+    kind !== initialKind ||
     name !== initialName ||
-    (account === null && balance !== null) ||
-    monthly !== null ||
+    (account === null && (balance !== null || balanceError !== null)) ||
+    payment.dirty ||
     dueDay !== "" ||
     endMonth !== "" ||
     start !== storedStart ||
@@ -361,6 +391,10 @@ function AccountForm({
     group: newId(),
     line: newId(),
   }));
+  const typeLocked =
+    saving ||
+    Boolean(onSavingsSaved) ||
+    data.accounts.some((a) => a.id === ids.account);
   const ends = loanEndMonthOptions(data.current);
 
   const loanLine = (groupId: string) =>
@@ -387,6 +421,7 @@ function AccountForm({
     if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
     if (account === null && balance === null)
       next.balance = balanceError ?? SCHEMA_MESSAGES.amountMissing;
+    if (loan && payment.error) next.monthly = payment.error;
     if (loan && monthly !== null) {
       const check = loanLine(data.groups[0]?.id ?? "");
       if (!check.ok) {
@@ -449,13 +484,13 @@ function AccountForm({
         <Select
           label="Type"
           value={kind}
-          readOnly={saving || Boolean(onSavingsSaved)}
+          readOnly={typeLocked}
           options={KINDS.map((k) => ({
             value: k,
             label: ACCOUNT_KIND_LABELS[k],
           }))}
           onChange={(event) => {
-            if (saving) return;
+            if (typeLocked) return;
             const next = event.target.value as AccountKind;
             // The name follows the type until it is typed.
             if (name === ACCOUNT_KIND_LABELS[kind])
@@ -490,10 +525,11 @@ function AccountForm({
       {loan && account === null ? (
         <>
           <MoneyField
+            id={`${uid}-monthly`}
             label="Mensualité"
-            value={monthly}
+            {...payment.input}
             readOnly={saving}
-            onValueChange={(cents) => setMonthly(cents)}
+            errorText={errors.monthly ? (payment.error ?? "") : null}
           />
           <Select
             id={`${uid}-dueDay`}
@@ -538,7 +574,7 @@ function AccountForm({
         <Switch
           label="Compte par défaut"
           checked={isDefault}
-          disabled={wasDefault}
+          disabled={wasDefault || data.defaultAccountId === ids.account}
           onChange={(on) => {
             if (!saving) setIsDefault(on);
           }}
@@ -571,14 +607,11 @@ export function PotDialog({
   // Undefined is closed or editing, null means a savings account is needed.
   const [parent, setParent] = useState<Id | null>();
   if (sheet?.pot === null && parent === undefined) {
-    const savings = data.accounts.filter(
+    const first = data.accounts.find(
       (a) => a.kind === "savings" && a.archivedAt === null,
     );
-    setParent(
-      savings.find((a) => a.id === sheet.accountId)?.id ??
-        savings[0]?.id ??
-        null,
-    );
+    // Keep an unavailable selection visible until the owner picks another.
+    setParent(first ? (sheet.accountId ?? first.id) : null);
   } else if (sheet?.pot !== null && parent !== undefined) {
     setParent(undefined);
   }
@@ -628,7 +661,7 @@ function PotForm({
   data: AccountsData;
   onDone: () => void;
 }) {
-  const { run, state } = useStoreWriter();
+  const store = useStoreWriter();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
@@ -640,7 +673,8 @@ function PotForm({
   const missingAccount = !savings.some((a) => a.id === accountId);
   const [balance, setBalance] = useState<Cents | null>(0);
   const [balanceError, setBalanceError] = useState<string | null>(null);
-  const [target, setTarget] = useState<Cents | null>(pot?.targetAmount ?? null);
+  const goal = useOptionalAmount(pot?.targetAmount ?? null);
+  const target = goal.input.value;
   const [targetMonth, setTargetMonth] = useState<MonthKey | "">(
     pot?.targetMonth ?? "",
   );
@@ -659,7 +693,7 @@ function PotForm({
     name !== (pot?.name ?? "") ||
     accountId !== firstAccount ||
     (pot === null && balance !== 0) ||
-    target !== (pot?.targetAmount ?? null) ||
+    goal.dirty ||
     targetMonth !== (pot?.targetMonth ?? "") ||
     icon !== ((pot?.icon as IconName | undefined) ?? "savings");
   const { close, discard } = useFormClose(formRef, dirty, saving, onDone);
@@ -674,18 +708,11 @@ function PotForm({
 
   const write = async () => {
     setSubmitted(true);
-    if (pot && !data.pots.some((p) => p.id === pot.id && !p.archivedAt)) {
-      setFormError(COMPTES_COPY.gonePot);
-      return;
-    }
-    if (missingAccount) {
-      setFormError(COMPTES_COPY.goneAccount);
-      return;
-    }
     setFormError(null);
-    const wrong = invalidFields(["name", "balance"] as const, {
+    const wrong = invalidFields(["name", "balance", "target"] as const, {
       name: name.trim() === "" ? "x" : null,
       balance: pot === null && balance === null ? "x" : null,
+      target: goal.error,
     });
     if (wrong.length > 0) {
       invalid.report(wrong.map((f) => `${uid}-${f}`));
@@ -699,19 +726,12 @@ function PotForm({
       targetMonth: target === null || targetMonth === "" ? null : targetMonth,
     };
     try {
-      if (pot) {
-        await run({ type: "pot.patch", id: pot.id, body: fields });
-      } else {
-        const id = newPotId;
-        const created = { ...fields, startingBalance: balance ?? 0 };
-        await createOrPatch({
-          id,
-          list: async () => state().all("pot"),
-          create: () =>
-            run({ type: "pot.create", body: { id, ...created, accountId } }),
-          patch: () => run({ type: "pot.patch", id, body: created }),
-        });
-      }
+      await savePotForm(store, {
+        id: pot?.id ?? newPotId,
+        accountId,
+        startingBalance: pot ? null : balance,
+        fields,
+      });
       onDone();
     } catch (problem) {
       setFormError(apiErrorMessage(problem));
@@ -779,10 +799,11 @@ function PotForm({
         />
       ) : null}
       <MoneyField
+        id={`${uid}-target`}
         label="Objectif (facultatif)"
-        value={target}
+        {...goal.input}
         readOnly={saving}
-        onValueChange={(cents) => setTarget(cents)}
+        errorText={submitted ? (goal.error ?? "") : null}
       />
       {target !== null ? (
         <Select
