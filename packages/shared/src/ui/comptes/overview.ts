@@ -120,7 +120,7 @@ export function comptesView(
   b: AccountsBundle,
   input: MonthInput,
   paths: ReadonlyMap<Id, AccountForecast>,
-  selected?: Selection,
+  selected?: Selection | "lead",
   requestedTransfer?: string,
 ) {
   const active = b.accounts.filter((a) => a.archivedAt === null);
@@ -223,6 +223,13 @@ export function comptesView(
     archives:
       b.accounts.some((a) => a.archivedAt !== null) ||
       b.pots.some((p) => p.archivedAt !== null),
-    detail: selected ? detail(selected) : null,
+    detail:
+      selected === "lead"
+        ? lead
+          ? detail({ kind: "account", id: lead.id })
+          : null
+        : selected
+          ? detail(selected)
+          : null,
   };
 }

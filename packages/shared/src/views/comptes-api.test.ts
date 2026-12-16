@@ -2,8 +2,10 @@ import { expect, it } from "vitest";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import {
   type ComptesSelection,
+  comptesPage,
   comptesRead,
   pathScale,
+  potTrial,
   readingAt,
   stepReading,
   transferPreview,
@@ -57,4 +59,26 @@ it("lets either app read the low point, preview a transfer, save once and undo o
   const undone = comptesRead(store.state, W.today, choice);
   expect(undone.warnings).toEqual(before.warnings);
   expect(undone.line?.end.balance).toBe(line.end.balance);
+});
+
+it("opens the leader by default on wide screens and isolates a pot trial from both saved figures", () => {
+  const store = new TestStore(W, W.today);
+  const read = comptesPage(store.state, W.today, "lead");
+  expect(read.view.detail).toMatchObject({
+    kind: "account",
+    account: { id: read.view.everyday.lead?.id },
+  });
+  expect(read.bundle.pending).toHaveLength(read.view.badge.count);
+  expect(comptesPage(store.state, W.today).view.detail).toBeNull();
+  const { view, input } = comptesPage(store.state, W.today, {
+    kind: "pot",
+    id: X.pots.voyage,
+  });
+  if (view.detail?.kind !== "pot") throw Error("missing detail");
+  const tile = view.detail.pot;
+  const draft = potTrial(input, W.today, tile.id, 23000);
+  expect(draft?.editor?.change?.keep).toBe("Garder 230 €");
+  expect(draft?.balance).toBe(tile.balance);
+  expect(tile.editor?.amount).toBe(20000);
+  expect(potTrial({ ...input, pots: [] }, W.today, tile.id, 23000)).toBeNull();
 });
