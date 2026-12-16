@@ -2943,9 +2943,9 @@
       "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "138 web account tests. Offline Chromium exercised all four sheets at 320–1440 with Escape, including 200% and dark. Physical devices pending.",
+    "evidence": "Stale transfer, double tap, rejection and undo tests. All 7 shared slip, 12 web and 30 Android sheet cases passed. Live departure pending integration.",
     "area": "accounts",
-    "digest": "e8ccc02f85f98f47d98f7831085632c23064f475f04c6957d21fde8d499b78d5"
+    "digest": "57c772432addad67a00d169616c731a54d45b52e4cc0fd938e6cbc5eb1b73d7e"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "reuse",
@@ -3017,9 +3017,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Only a successful write calls back to the slip owner. Ignore is quiet.",
-    "evidence": "Android AccountSheet, 29 cases covering busy, repeat, concurrent confirmation, refusal, retry and own receipt. Only the successful write reports true to the slip.",
+    "evidence": "Stale transfer, double tap, rejection and undo tests. All 7 shared slip, 12 web and 30 Android sheet cases passed. Live departure pending integration.",
     "area": "accounts",
-    "digest": "9bcd0a5172515c70bc4904d4d4af6cfa6fbb4ce7a46f8dd1e6be17054c1a17bf"
+    "digest": "70d37ffdbff7ab2af05104d1f66468ad922c488769ea68f9dbed00205fcebef9"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "reuse",

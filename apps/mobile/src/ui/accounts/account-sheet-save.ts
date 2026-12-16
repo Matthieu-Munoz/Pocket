@@ -6,6 +6,7 @@ import {
   type Id,
   type LocalStore,
   newId,
+  type PendingShown,
   pendingReview,
 } from "@pocket/shared";
 import { useEffect, useRef, useState } from "react";
@@ -114,7 +115,7 @@ export function useAccountSave<K extends NonNullable<unknown>>(
 
 type PendingAction = "done" | "ignore";
 export type PendingSaved = (id: Id, action: PendingAction) => void;
-type PendingChoice = { id: Id; action: PendingAction };
+type PendingChoice = { id: Id; action: PendingAction; shown?: PendingShown };
 
 /** Use the same command and the same undo on the front slip and its sheet.
  * A concurrent confirmation returns the existing transaction with no writes.
@@ -124,15 +125,10 @@ export function usePendingTransfer(
   shown?: { title: string; amount: string },
 ) {
   const save = useAccountSave<PendingChoice>(
-    async (store, { id, action }) => {
+    async (store, { id, action, shown: seen }) => {
       const b = accountsBundle(store.state, { today: deviceToday() });
-      const review = pendingReview(b, id, newId());
-      if (
-        !review ||
-        (shown &&
-          (shown.title !== review.title || shown.amount !== review.amount))
-      )
-        return null;
+      const review = pendingReview(b, id, newId(), seen ?? shown);
+      if (!review) return null;
       const choice = review[action];
       const result = await store.run(choice.command);
       if ("error" in result)
@@ -151,7 +147,8 @@ export function usePendingTransfer(
     error: save.error
       ? { ...save.error.action, message: save.error.message }
       : null,
-    submit: (id: Id, action: PendingAction) => save.submit({ id, action }),
+    submit: (id: Id, action: PendingAction, seen?: PendingShown) =>
+      save.submit({ id, action, shown: seen }),
     retry: save.retry,
     isBusy: save.isBusy,
   };

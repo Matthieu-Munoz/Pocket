@@ -11,6 +11,7 @@ import {
   type LocalState,
   MINUS,
   newId,
+  type PendingShown,
   pendingReview,
   SCHEMA_MESSAGES,
   type TransferDraft,
@@ -221,12 +222,14 @@ export async function savePending(
   writer: SheetWriter,
   id: Id,
   action: PendingAction,
+  shown?: PendingShown,
 ) {
   const tx = newId();
   const review = pendingReview(
     accountsBundle(writer.latest(), { today: writer.today }),
     id,
     tx,
+    shown,
   );
   if (!review) throw conflict(copy.goneTransfer);
   if (action === "done") {

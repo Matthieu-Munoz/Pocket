@@ -188,3 +188,14 @@ it("dates a partial pot payment by the expense and the waiting slip by its own c
   const review = pendingReview(b, id, newId);
   expect(review?.expenseAmount).toBeNull();
 });
+it("checks the transfer words that were on screen before applying a decision", () => {
+  const slip = comptesSlips(b, []).front;
+  const review = pendingReview(b, id, newId);
+  if (!slip || !review) throw Error("missing slip");
+  expect(pendingReview(b, id, newId, slip)).toEqual(review);
+  expect(pendingReview(b, id, newId, review)).toEqual(review);
+  expect(
+    pendingReview(b, id, newId, { ...slip, detail: "de la poche Voiture" }),
+  ).toBeNull();
+  expect(pendingReview(b, id, newId, { ...review, amount: "1 €" })).toBeNull();
+});

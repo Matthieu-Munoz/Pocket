@@ -313,3 +313,19 @@ describe("Comptes sheets", () => {
     expect(store.get("transaction", sibling)).not.toBeNull();
   });
 });
+it("does not confirm or ignore a transfer revised since the slip or sheet was read", async () => {
+  const { writer, submitted } = environment();
+  await expect(
+    savePending(writer, pending, "done", {
+      title: "Reprendre 1 €",
+      detail: "de la poche Voyage",
+    }),
+  ).rejects.toThrow();
+  await expect(
+    savePending(writer, pending, "ignore", {
+      title: "De Voyage à Compte courant",
+      amount: "1 €",
+    }),
+  ).rejects.toThrow();
+  expect(submitted).toHaveLength(0);
+});

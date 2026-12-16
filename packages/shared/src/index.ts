@@ -46,7 +46,7 @@ export {
   transferPlaces,
   transferStart,
 } from "./ui/comptes/sheets";
-export { pendingReview } from "./ui/comptes/slips";
+export { type PendingShown, pendingReview } from "./ui/comptes/slips";
 // Owner round 4: the first month started from today's balances.
 export * from "./ui/first-month";
 // A transfer's two lines in an account's or pot's history (web and Android).

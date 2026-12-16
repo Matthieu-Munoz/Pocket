@@ -49,9 +49,18 @@ export function comptesSlips(
   return { ...stackSlips(all), focusId: front?.id ?? null };
 }
 
+export type PendingShown =
+  | { title: string; detail: string | null }
+  | { title: string; amount: string };
+
 /** Re-read the active transfer at press time. The undo of a confirmation
  * must only ever refer to this submit's own transaction id. */
-export function pendingReview(b: AccountsBundle, id: Id, transactionId: Id) {
+export function pendingReview(
+  b: AccountsBundle,
+  id: Id,
+  transactionId: Id,
+  shown?: PendingShown,
+) {
   const t = b.pending.find((p) => p.id === id && !p.doneAt && !p.deletedAt);
   if (!t) return null;
   const f = fact(b, t);
@@ -64,6 +73,15 @@ export function pendingReview(b: AccountsBundle, id: Id, transactionId: Id) {
   if (!account || !f.pot) return null;
   const from = f.out ? f.pot : account;
   const to = f.out ? account : f.pot;
+  const title = `${capitalize(withDe(from))} à ${to}`;
+  const amount = formatMoney(t.amount);
+  if (shown) {
+    if ("detail" in shown) {
+      const slip = transferSlip(f);
+      if (shown.title !== slip.title || shown.detail !== slip.detail)
+        return null;
+    } else if (shown.title !== title || shown.amount !== amount) return null;
+  }
   const existing = pendingRowView(
     t,
     { account, pot: f.pot, expense: f.expense, forExpense: f.expense },
@@ -78,8 +96,8 @@ export function pendingReview(b: AccountsBundle, id: Id, transactionId: Id) {
           ? `Reste ${withDe(month)}`
           : `Pour couvrir ${month}`);
   return {
-    title: `${capitalize(withDe(from))} à ${to}`,
-    amount: formatMoney(t.amount),
+    title,
+    amount,
     spoken: spokenMoney(t.amount),
     reason,
     label: f.kind === "potRepay" ? "Payés avec la poche" : null,

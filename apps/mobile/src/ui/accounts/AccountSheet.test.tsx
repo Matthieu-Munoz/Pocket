@@ -621,3 +621,17 @@ it.each([
     }
   },
 );
+it("keeps a transfer slip if its visible amount was superseded", async () => {
+  const screen = await mount(<Stack />);
+  await live(async () => {
+    expect(
+      await pending.submit(id, "done", {
+        title: "Reprendre 1 €",
+        detail: "de la poche Voyage",
+      }),
+    ).toBe(false);
+  });
+  expect(ui.run).not.toHaveBeenCalled();
+  expect(ui.cue).not.toHaveBeenCalled();
+  await screen.unmount();
+});

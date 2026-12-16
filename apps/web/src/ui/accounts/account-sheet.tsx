@@ -5,6 +5,7 @@ import {
   type Id,
   MINUS,
   newId,
+  type PendingShown,
   pressLook,
   type TransferDraft,
 } from "@pocket/shared";
@@ -46,7 +47,11 @@ type Transfer = Extract<Visible, { kind: "transfer" }>;
 type Props = {
   sheet: AccountSheetRequest | null;
   onClose: () => void;
-  onPending: (id: Id, action: PendingAction) => Promise<void>;
+  onPending: (
+    id: Id,
+    action: PendingAction,
+    shown?: PendingShown,
+  ) => Promise<void>;
 };
 
 function useSheetWriter(): SheetWriter {
@@ -88,7 +93,8 @@ function useSheetWriter(): SheetWriter {
 export function usePendingSave(): Props["onPending"] {
   const writer = useSheetWriter();
   const [once] = useState(saveOnce);
-  return (id, action) => once(id, () => savePending(writer, id, action));
+  return (id, action, shown) =>
+    once(id, () => savePending(writer, id, action, shown));
 }
 
 export function AccountSheets({ sheet, ...props }: Props) {
@@ -184,6 +190,7 @@ function OpenSheet({
           await onPending(
             view.done.command.id,
             action === "done" ? "done" : "ignore",
+            view,
           );
         } else {
           await saveSheet(writer, tx, sheet, view.raw, action);
