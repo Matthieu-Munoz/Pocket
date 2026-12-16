@@ -264,7 +264,8 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
       <View style={styles.action}>
         <Button
           variant="primary"
-          fullWidth
+          fullWidth={view.kind === "transfer"}
+          style={view.kind === "correct" ? styles.correctionAction : undefined}
           label={view.kind === "transfer" ? copy.saveTransfer : view.button}
           disabled={
             busy || (view.kind === "transfer" ? !view.valid : !view.command)
@@ -326,6 +327,8 @@ function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
               {view.kind === "correct" ? (
                 <View
                   style={{
+                    alignItems: "center",
+                    justifyContent: "center",
                     minHeight:
                       space[1] +
                       (stacksAt(fontScale) ? 3 : 2) *
@@ -481,6 +484,7 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   action: { gap: space[3] },
+  correctionAction: { alignSelf: "center", maxWidth: "100%" },
   title: { flex: 1 },
   under: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[2] },
   row: {

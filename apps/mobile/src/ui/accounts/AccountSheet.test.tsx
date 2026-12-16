@@ -35,6 +35,8 @@ type Props = {
   value: string;
   children?: ReactNode;
   label?: string;
+  fullWidth?: boolean;
+  style?: { minHeight?: number; alignSelf?: string; maxWidth?: string };
   message?: string;
   accessibilityLabel?: string;
   sentence?: string;
@@ -68,12 +70,8 @@ vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   return {
     ...reactNative,
-    View: ({
-      children,
-      accessibilityLabel,
-      style,
-    }: Props & { style?: { minHeight?: number } }) => {
-      if (style?.minHeight) ui.reservation(style.minHeight, children == null);
+    View: ({ children, accessibilityLabel, style }: Props) => {
+      if (style?.minHeight) ui.reservation(style, children == null);
       if (accessibilityLabel) ui.spoken.add(accessibilityLabel);
       return children;
     },
@@ -666,7 +664,7 @@ it.each([1, 2])(
     const app = await mount(sheet({ kind: "correct", id: main }));
     try {
       const room = ui.reservation.mock.calls.at(-1)?.[0];
-      expect(room).toBeGreaterThanOrEqual(2 * 20 * fontScale);
+      expect(room.minHeight).toBeGreaterThanOrEqual(2 * 20 * fontScale);
       ui.reservation.mockClear();
       ui.controls.delete("result");
       await live(() => press("Effacer"));
@@ -678,6 +676,34 @@ it.each([1, 2])(
       expect(control("result").sentence).toContain("Ajustement");
     } finally {
       device.fontScale = scale;
+      await app.unmount();
+    }
+  },
+);
+
+it.each([1, 2])(
+  "centres the correction result and a compact action at %i×",
+  async (fontScale) => {
+    const before = { ...device };
+    Object.assign(device, { width: 320, fontScale });
+    const app = await mount(sheet({ kind: "correct", id: main }));
+    try {
+      for (const label of ["C’est le bon", "Corriger le solde"]) {
+        if (label === "Corriger le solde") await live(() => press("9"));
+        expect(control(label).fullWidth).toBeFalsy();
+        expect(control(label).style).toMatchObject({
+          alignSelf: "center",
+          maxWidth: "100%",
+        });
+        expect(ui.reservation.mock.calls.at(-1)?.[0]).toMatchObject({
+          alignItems: "center",
+          justifyContent: "center",
+        });
+      }
+      await app.rerender(sheet({ kind: "transfer", draft }));
+      expect(control("Noter le virement").fullWidth).toBe(true);
+    } finally {
+      Object.assign(device, before);
       await app.unmount();
     }
   },

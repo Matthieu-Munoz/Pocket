@@ -2996,9 +2996,9 @@
       "controls.button.cancel"
     ],
     "reason": "Reuse sheets, field selection and computed feedback. Confirm haptics only after save.",
-    "evidence": "88 correction, detail and shared digit tests. Android 17 emulator verified the earlier release plus amount and result spacing fixes, 320/360/390 dp at 100% and 200%, and four rapid eight-tap entries after clearing. Device roll and TalkBack pending.",
+    "evidence": "51 focused tests and mobile typecheck. Kept the reserved result area and keypad. Prior Android 17 build verified rapid entry at 320–390 dp. Multiline alignment and TalkBack on new layout pending.",
     "area": "accounts",
-    "digest": "a67c29af317574f923eeb248e7699468b7d6e0a32fdc0c035987e9719b1d9dd3"
+    "digest": "d559eb06843e7392f3f1e2deb552a831932baea8edf0665502b101583191dc05"
   },
   "apps/mobile/src/ui/accounts/AccountSheetKeys.tsx": {
     "decision": "reuse",
