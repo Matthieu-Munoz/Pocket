@@ -730,9 +730,9 @@
     "decision": "reuse",
     "ids": ["navigation.header.keep-the-page-colour"],
     "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
-    "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
+    "evidence": "The 320 dp 200% emulator run showed truncation. All eight header tests passed after allowing the Comptes action to wrap. Existing Review of the quiet header on scroll stands. No new movement. Physical device and TalkBack pending.",
     "area": "navigation",
-    "digest": "2704435fe5d4e9c603bf713ba8f4168a7bf89af55800ae8c7d094ac2a9e49424"
+    "digest": "94526f0255a5f079b8630786820b015bf16776cae9c254b9c98d103faf77116d"
   },
   "apps/mobile/src/ui/bars/MonthCapsule.tsx": {
     "decision": "reuse",

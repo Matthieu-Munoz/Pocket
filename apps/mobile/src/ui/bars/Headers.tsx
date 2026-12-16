@@ -333,7 +333,6 @@ export function TitleHeader({
       <View style={styles.grow}>
         <Text
           accessibilityRole="header"
-          numberOfLines={1}
           style={[textStyle("headlineSmall"), { color: colors.onSurface }]}
         >
           {title}
@@ -347,7 +346,9 @@ export function TitleHeader({
           <RangeLine range={subtitle} sync={status.view} onSync={status.open} />
         </View>
       </View>
-      {actions ? <View style={styles.actions}>{actions}</View> : null}
+      {actions ? (
+        <View style={[styles.actions, styles.titleActions]}>{actions}</View>
+      ) : null}
       {status.sheet}
     </View>
   );
@@ -361,7 +362,8 @@ const styles = StyleSheet.create({
     paddingEnd: space[1],
     gap: space["1half"],
   },
-  titleOnly: { minHeight: size.monthHeader },
+  titleOnly: { minHeight: size.monthHeader, flexWrap: "wrap" },
+  titleActions: { marginStart: "auto" },
   noActions: { paddingEnd: space[4] },
   bigHeader: { paddingBottom: space[2] },
   secondRow: {

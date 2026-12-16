@@ -72,7 +72,7 @@ vi.mock("./MonthHeading", () => ({
   ),
 }));
 
-const { HomeHeader, MonthStripHeader } = await import("./Headers");
+const { HomeHeader, MonthStripHeader, TitleHeader } = await import("./Headers");
 
 const FIFTH = [
   { fromMonth: "2026-01" as MonthKey, startDay: 5 },
@@ -178,4 +178,19 @@ describe("the sync icon on Accueil's compact header", () => {
     // At large text the range has its own row.
     expect(draw(0, 2)).toBeNull();
   });
+});
+
+it("lets Ajouter wrap below the Comptes title instead of ellipsizing it at large text", () => {
+  const tree = render(
+    <TitleHeader
+      title="Comptes"
+      subtitle="Soldes au 10 déc."
+      actions={<Text>Ajouter</Text>}
+    />,
+  );
+  const title = tree.text("Comptes");
+  expect(tree.commonParent(title, tree.text("Ajouter")).style.flexWrap).toBe(
+    "wrap",
+  );
+  expect(title.props.numberOfLines).toBeUndefined();
 });
