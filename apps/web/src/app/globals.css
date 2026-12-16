@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@pocket/tokens/css";
+@import "../ui/objects/objects.css";
 
 /*
  * Pocket web base styles. Every color, size, corner and motion value comes
