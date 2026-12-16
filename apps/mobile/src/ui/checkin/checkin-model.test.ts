@@ -9,6 +9,7 @@ import {
   budgetMonthRange,
   type CheckIn,
   type IsoDate,
+  type MonthKey,
   type Transaction,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
@@ -23,6 +24,7 @@ import {
   clockOn,
   homeCheckIn,
   homeCheckInAt,
+  monthLine,
   otherLineSections,
   reviewDay,
   unplannedRow,
@@ -325,9 +327,37 @@ describe("checkInView (the example week, Sunday 13 December 19:05)", () => {
       title: "Reste à dépenser en décembre",
       leftToSpend: 50045,
       perDay: "21,75 € par jour jusqu’au 4 janvier",
-      // TalkBack hears the figure in words (10-accessibility § Money).
-      perDaySpoken: "21 euros 75 par jour jusqu’au 4 janvier",
+      // TalkBack hears the figures in words (10-accessibility § Money).
+      spoken:
+        "Reste à dépenser en décembre, 500 euros 45. 21 euros 75 par jour jusqu’au 4 janvier.",
     });
+  });
+
+  it("a short month: Il manque, alone; nothing left or the last day: no pace", () => {
+    const line = (forecast: number, perDay: number) =>
+      monthLine(
+        {
+          month: "2026-12" as MonthKey,
+          leftToSpend: forecast,
+          forecast,
+          perDay,
+          monthEnd: "2027-01-04" as IsoDate,
+        },
+        null,
+      );
+    expect(line(-5215, 0)).toEqual({
+      title: "Il manque 52,15\u00a0€ en décembre",
+      leftToSpend: null,
+      perDay: null,
+      spoken: "Il manque 52 euros 15 en décembre.",
+    });
+    expect(line(0, 0)).toEqual({
+      title: "Reste à dépenser en décembre",
+      leftToSpend: 0,
+      perDay: null,
+      spoken: "Reste à dépenser en décembre, 0 euro.",
+    });
+    expect(line(50045, 50045).perDay).toBeNull();
   });
 
   it("La semaine prochaine: Netflix and Prêt étudiant", () => {

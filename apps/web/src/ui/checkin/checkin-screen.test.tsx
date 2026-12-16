@@ -223,6 +223,24 @@ describe("CheckInScreen, the example week", () => {
     expect(seen).toContain("21,75 € par jour jusqu’au 4 janvier");
   });
 
+  it("a short month: Il manque, alone; nothing left or the last day: no pace", () => {
+    const monthOf = (forecast: number, perDay: number) =>
+      text(
+        render(
+          data({
+            monthReminder: { ...review.monthReminder, forecast, perDay },
+          }),
+        ),
+      );
+    const short = monthOf(-5215, 0);
+    expect(short).toContain("Il manque 52,15 € en décembre");
+    expect(short).not.toContain("Reste à dépenser");
+    expect(short).not.toContain("par jour");
+    expect(monthOf(0, 0)).toContain("Reste à dépenser en décembre");
+    expect(monthOf(0, 0)).not.toContain("par jour");
+    expect(monthOf(50045, 50045)).not.toContain("par jour");
+  });
+
   it("Hors plan à ranger: each row with its chips as a toolbar, then Autre…", () => {
     expect(seen).toContain("Donne-leur une ligne si tu veux.");
     expect(seen).toContain("Pharmacie");

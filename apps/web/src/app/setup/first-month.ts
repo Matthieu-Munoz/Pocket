@@ -3,16 +3,23 @@
 // body of `month.begin` it makes. The lines, the dates and the pinned figure
 // are the shared ones (`beginPreview`, `beginResult`). Pure.
 import {
+  budgetMonthOf,
   type Cents,
   dayLabel,
+  FIRST_MONTH_COPY,
   type Id,
   type IsoDate,
   type IsoDateTime,
   type LineKind,
   type LocalState,
+  ledgerRules,
+  ledgerWithWrites,
+  leftToSpend,
   type MonthBegin,
+  monthInputFor,
   newId,
   parseIsoDate,
+  runCommand,
   spokenMoney,
 } from "@pocket/shared";
 import { type BeginStep, beginPreview, beginResult } from "@/lib/first-month";
@@ -137,6 +144,37 @@ export const beginFigure = (
 ): Cents =>
   // Run in memory only: the device is never stored.
   beginResult(state, body, { today, now, deviceId: newId(), newId }).left;
+
+/** 09-content § Starting from today's balances. */
+export const STILL_PLANNED = "Dépenses au fil du mois, encore prévues";
+
+/**
+ * What the spending lines still plan once this draft is confirmed, which the
+ * pinned figure takes off too: with it the step's rows add up to the figure.
+ */
+export function stillPlanned(
+  state: LocalState,
+  body: MonthBegin,
+  today: IsoDate,
+  now: IsoDateTime,
+): Cents {
+  // Run in memory only: the device is never stored.
+  const ctx = { today, now, deviceId: newId(), newId };
+  const out = runCommand(state, { type: "month.begin", body }, ctx);
+  const after =
+    "error" in out ? state : ledgerWithWrites(state, out.writes, ctx);
+  const rules = ledgerRules(after);
+  if (rules.length === 0) return 0;
+  const month = budgetMonthOf(today, rules);
+  const figures = leftToSpend(monthInputFor(after, month), today);
+  return figures.leftToSpend - figures.forecast;
+}
+
+/** The pinned figure as Home says it: below zero, _Il manque_ and a positive amount. */
+export const beginStrip = (left: Cents): { label: string; amount: Cents } =>
+  left < 0
+    ? { label: "Il manque", amount: -left }
+    : { label: FIRST_MONTH_COPY.left, amount: left };
 
 /** _le 20_, _le 1er_: each day comes once in a budget month. */
 export const lineWhen = ({ dueDate }: { dueDate: IsoDate }): string =>

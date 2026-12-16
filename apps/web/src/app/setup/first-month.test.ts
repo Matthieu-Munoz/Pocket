@@ -4,16 +4,20 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { firstMonthWorld } from "@/ui/first-month/first-month.testing";
 import {
+  amountOf,
   beginBody,
   beginFigure,
   beginStep,
+  beginStrip,
   EMPTY_DRAFT,
+  isTicked,
   leaveDraft,
   lineSpoken,
   lineWhen,
   missingBalance,
   openingTotal,
   signedAmount,
+  stillPlanned,
 } from "./first-month";
 
 const { accounts: A, lines: L } = exampleIds;
@@ -53,6 +57,45 @@ describe("the last step's draft (design §1.3)", () => {
     };
     expect(openingTotal(step, cash)).toBe(117000);
     expect(figure(cash)).toBe(105400 - 20300);
+  });
+
+  it("what the lines still plan makes the rows add up to the figure, whatever changes", () => {
+    const planned = (draft = EMPTY_DRAFT) =>
+      stillPlanned(state, beginBody(step, draft), day("2026-12-15"), NOW);
+    const rows = (draft = EMPTY_DRAFT) =>
+      openingTotal(step, draft) +
+      step.lines
+        .filter((l) => isTicked(l, draft))
+        .reduce((sum, l) => sum + signedAmount(l.kind, amountOf(l, draft)), 0) -
+      planned(draft);
+    // 300 € over 21 of the month's 31 days.
+    expect(planned()).toBe(20300);
+    expect(rows()).toBe(figure());
+    const changed = {
+      ...EMPTY_DRAFT,
+      balances: new Map([[A.especes as Id, cents(2000)]]),
+      ticks: new Map([[L.telephone as Id, false]]),
+      amounts: new Map([[L.epargneGenerale as Id, cents(15000)]]),
+    };
+    expect(planned(changed)).toBe(20300);
+    expect(rows(changed)).toBe(figure(changed));
+    // No spending line, no row.
+    const none = stateFromWorld({
+      ...firstMonthWorld({ current: 115000, cash: 5000 }),
+      lines: firstMonthWorld().lines.filter((l) => l.id !== L.courses),
+    });
+    expect(
+      stillPlanned(none, beginBody(step, EMPTY_DRAFT), day("2026-12-15"), NOW),
+    ).toBe(0);
+  });
+
+  it("the pinned figure: Il manque and a positive amount below zero", () => {
+    expect(beginStrip(88100)).toEqual({
+      label: "Reste à dépenser aujourd’hui",
+      amount: 88100,
+    });
+    expect(beginStrip(0).label).toBe("Reste à dépenser aujourd’hui");
+    expect(beginStrip(-5215)).toEqual({ label: "Il manque", amount: 5215 });
   });
 
   it("an emptied balance is asked for, and counts as it was until then", () => {

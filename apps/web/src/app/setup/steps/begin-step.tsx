@@ -31,6 +31,7 @@ import {
   beginBody,
   beginFigure,
   beginStep,
+  beginStrip,
   EMPTY_DRAFT,
   isTicked,
   leaveDraft,
@@ -38,7 +39,9 @@ import {
   lineWhen,
   missingBalance,
   openingTotal,
+  STILL_PLANNED,
   signedAmount,
+  stillPlanned,
   typeBalance,
   typedBalance,
 } from "../first-month";
@@ -78,7 +81,12 @@ export function BeginStep({
       const now = new Date(Date.now() + offset).toISOString() as IsoDateTime;
       const step = beginStep(state, today, now);
       const body = beginBody(step, draft);
-      return { step, body, left: beginFigure(state, body, today, now) };
+      return {
+        step,
+        body,
+        left: beginFigure(state, body, today, now),
+        planned: stillPlanned(state, body, today, now),
+      };
     },
     [today, offset, draft],
   );
@@ -97,7 +105,7 @@ export function BeginStep({
     [],
   );
   if (!read) return null;
-  const { step, body, left } = read;
+  const { step, body, left, planned } = read;
   const saving = busy !== null;
   const fieldId = (accountId: Id) => `${uid}-balance-${accountId}`;
 
@@ -144,7 +152,7 @@ export function BeginStep({
           }}
         />
 
-        {step.lines.length > 0 ? (
+        {step.lines.length > 0 || planned > 0 ? (
           <ul className="-mx-4 flex flex-col">
             {step.lines.map((line) => {
               const ticked = isTicked(line, draft);
@@ -176,6 +184,23 @@ export function BeginStep({
                 </li>
               );
             })}
+            {/* Not a line to tick: what Home takes off too, so the rows add
+                up to the pinned figure. */}
+            {planned > 0 ? (
+              <li className="flex min-h-list-one-line flex-wrap items-center gap-x-4 py-2 ps-4 pe-15">
+                <span className="min-w-0 flex-1 max-[18.75rem]:basis-full text-body-large text-on-surface">
+                  {STILL_PLANNED}
+                </span>
+                <MoneyText
+                  cents={-planned}
+                  sign="ledger"
+                  centsMode="hideZero"
+                  style="pencil"
+                  className="ms-auto"
+                  inRow
+                />
+              </li>
+            ) : null}
           </ul>
         ) : null}
 
@@ -236,12 +261,7 @@ export function BeginStep({
         continueLabel={restart ? C.restart : C.begin}
         backHref={restart ? "/" : undefined}
         before={
-          <ResultStrip
-            label={C.left}
-            amount={left}
-            kind="real"
-            size="display"
-          />
+          <ResultStrip {...beginStrip(left)} kind="real" size="display" />
         }
       />
     </>

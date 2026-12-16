@@ -22,6 +22,7 @@ import {
   checkInMonthTitle,
   checkInPerDayText,
   checkInRangeText,
+  checkInShortText,
   checkInStraddleText,
   checkInTotalSpoken,
   checkInUnplannedMeta,
@@ -206,16 +207,55 @@ export type CheckInView = {
   /** The month in one line. */
   month: {
     title: string;
-    leftToSpend: Cents;
-    perDay: string;
-    /** The same, the figure in words for TalkBack (10-accessibility § Money). */
-    perDaySpoken: string;
+    /** Null in a short month: _Il manque 52,15 € en décembre_, alone. */
+    leftToSpend: Cents | null;
+    /** Null when there is no pace, as on Home. */
+    perDay: string | null;
+    /** The whole, its figures in words for TalkBack (10-accessibility § Money). */
+    spoken: string;
   };
   /** Straddle, first week and late-change notes, in that order. */
   notes: string[];
   /** Next week's dated lines as Upcoming rows. */
   nextWeek: HomeUpcomingRow[];
 };
+
+/**
+ * The month in one line: Home's figure and its pace. Below zero, _Il manque_
+ * alone; with nothing left or on the month's last day, no pace (there it is
+ * the whole figure). `since`: _depuis le 15 décembre_, the first month.
+ */
+export function monthLine(
+  { month, forecast, perDay, monthEnd }: WeekReview["monthReminder"],
+  since: string | null,
+): CheckInView["month"] {
+  const inWords = (text: string, cents: Cents) =>
+    text.replace(formatMoney(cents), spokenMoney(cents));
+  if (forecast < 0) {
+    const short = checkInShortText(forecast, month);
+    return {
+      title: short,
+      leftToSpend: null,
+      perDay: null,
+      spoken: `${inWords(short, -forecast)}.`,
+    };
+  }
+  const title = since
+    ? `${checkInMonthTitle(month)}, ${since}`
+    : checkInMonthTitle(month);
+  const pace =
+    forecast > 0 && perDay < forecast
+      ? checkInPerDayText(perDay, monthEnd)
+      : null;
+  return {
+    title,
+    leftToSpend: forecast,
+    perDay: pace,
+    spoken:
+      `${title}, ${spokenMoney(forecast)}.` +
+      (pace ? ` ${inWords(pace, perDay)}.` : ""),
+  };
+}
 
 /** A weekly line's week as Home's Line row, without the month's line or the move. */
 function weeklyLineRow(
@@ -305,23 +345,7 @@ export function checkInView(
           },
     nothingSpent: review.spent === 0 ? CHECKIN_COPY.nothingSpent : null,
     lines,
-    month: {
-      title: since
-        ? `${checkInMonthTitle(review.monthReminder.month)}, ${since}`
-        : checkInMonthTitle(review.monthReminder.month),
-      leftToSpend: review.monthReminder.forecast,
-      perDay: checkInPerDayText(
-        review.monthReminder.perDay,
-        review.monthReminder.monthEnd,
-      ),
-      perDaySpoken: checkInPerDayText(
-        review.monthReminder.perDay,
-        review.monthReminder.monthEnd,
-      ).replace(
-        formatMoney(review.monthReminder.perDay),
-        spokenMoney(review.monthReminder.perDay),
-      ),
-    },
+    month: monthLine(review.monthReminder, since),
     notes,
     nextWeek,
   };

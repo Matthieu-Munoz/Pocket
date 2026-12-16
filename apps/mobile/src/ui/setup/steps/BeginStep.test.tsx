@@ -212,6 +212,14 @@ describe("the last step (§1.3)", () => {
     });
   });
 
+  it("one more row, what Courses still plans; a short month reads Il manque", async () => {
+    await open("2026-12-15");
+    expect(seen.texts).toContain("Dépenses au fil du mois, encore prévues");
+    await type("Modifier le solde de Compte courant", 0);
+    // 50 − 16 − 100 − 203 = −269 €.
+    expect(seen.strip).toMatchObject({ label: "Il manque", amount: 26900 });
+  });
+
   it("the figure follows a tick, a balance and an amount, then Home has it", async () => {
     const world = await open("2026-12-15");
     await tick("Téléphone, le 20", false);

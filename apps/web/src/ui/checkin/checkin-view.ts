@@ -178,6 +178,15 @@ export function checkInFigureTitle(
     : checkInMonthTitle(month);
 }
 
+/**
+ * Whether the month's pace shows, as on Home: not when nothing is left, nor on
+ * the month's last day (there the pace is the whole figure).
+ */
+export const hasPace = ({
+  forecast,
+  perDay,
+}: WeekReview["monthReminder"]): boolean => forecast > 0 && perDay < forecast;
+
 /** How many suggested lines a hors plan row offers before _Autre…_. */
 const CHIP_LINES = 2;
 
