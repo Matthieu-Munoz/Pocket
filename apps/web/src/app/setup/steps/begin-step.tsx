@@ -10,10 +10,10 @@ import {
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useClockOffset } from "@/local/react";
-import { noteRestarted } from "@/ui/home/restarted";
 import { useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { useLoadedBundle, useRun } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
+import { noteRestarted } from "@/ui/pocket/restarted";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { TOTAL_AMOUNT, TOTAL_LABEL } from "@/ui/pocket/total-row";
 import { Button } from "@/ui/system/button";

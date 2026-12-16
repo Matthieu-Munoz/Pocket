@@ -9,7 +9,7 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
 import { cx } from "@/ui/system/cx";
-import { barGeometry } from "./home-view";
+import { barGeometry } from "./budget-rows";
 
 /** Lengths move on the standard spring, never past their value (06 § Other changes); reduced motion: instant. */
 const MOVES =

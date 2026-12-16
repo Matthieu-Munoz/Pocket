@@ -7,7 +7,7 @@ import {
   lastToRest,
   rollColumns,
   type ShownHero,
-} from "./hero-motion-logic";
+} from "./figure-motion-logic";
 
 const DEC = "2026-12" as MonthKey;
 const shown: ShownHero = {

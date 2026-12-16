@@ -27,14 +27,14 @@ import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { validateCorrection } from "@/ui/home/home-view";
+import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { validateCorrection } from "@/ui/pocket/budget-rows";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import {
   type ValidateBody,
   ValidateDialog,
   type ValidateTarget,
-} from "@/ui/home/validate-dialog";
-import { GroupAvatar } from "@/ui/plan/group-avatar";
-import { MoneyInText } from "@/ui/pocket/money-text";
+} from "@/ui/pocket/validate-dialog";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";

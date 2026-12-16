@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
-import { OverBand } from "@/ui/home/line-bar";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { OverBand } from "@/ui/pocket/line-bar";
 import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
 import { TOTAL_AMOUNT, TOTAL_LABEL } from "@/ui/pocket/total-row";
 import { CrossFade } from "@/ui/system/cross-fade";

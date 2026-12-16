@@ -1,5 +1,5 @@
 // The number settles (06-motion § The signature moment): what Home's hero
-// plays when its figure changes. Pure; hero-motion.tsx draws it.
+// plays when its figure changes. Pure; figure-motion.tsx draws it.
 import type { MonthKey } from "@pocket/shared";
 
 /** The figure as last drawn: its text and its box's edges. */

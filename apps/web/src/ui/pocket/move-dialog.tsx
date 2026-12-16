@@ -25,6 +25,15 @@ import { RadioGroup } from "@/ui/system/radio-group";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { restoreOverrides } from "./undo";
 
+/** A move the page offers: its target, the amount to prefill, its sources. */
+export type MoveOffer = {
+  target: Id | null;
+  /** The month the money moves in: the line's own, else the one shown. */
+  month: MonthKey;
+  over: Cents;
+  sources: MoveSources;
+};
+
 /** What _Prendre sur une autre ligne_ opens on. */
 export type MoveRequest = {
   /** The over line; null from a negative hero. */

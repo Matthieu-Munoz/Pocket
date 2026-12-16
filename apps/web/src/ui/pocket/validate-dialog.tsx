@@ -25,7 +25,7 @@ import {
   type HomePot,
   validateDefaults,
   validatePotLine,
-} from "./home-view";
+} from "./budget-rows";
 
 export type ValidateTarget = {
   item: DueItem;

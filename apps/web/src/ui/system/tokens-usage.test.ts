@@ -110,7 +110,7 @@ describe("globals.css reads only variables that exist", () => {
     "--font-material-symbols",
     "--i",
     "--icon-",
-    // The hero's roll (ui/home/hero-motion, hero-card).
+    // The hero's roll (ui/objects/figure-motion).
     "--from",
     "--to",
     "--roll-delay",

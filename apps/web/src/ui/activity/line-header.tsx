@@ -10,11 +10,11 @@ import {
   type MonthKey,
 } from "@pocket/shared";
 import { useId, useState } from "react";
-import type { MoveOffer } from "@/ui/home/home-data";
-import { HomeLineRow } from "@/ui/home/home-line-row";
-import { planLineHref } from "@/ui/home/home-view";
-import { type MoveLine, useMoveMoney } from "@/ui/home/move-dialog";
 import { OverrideDialog } from "@/ui/plan/overrides-section";
+import { planLineHref } from "@/ui/pocket/budget-rows";
+import { HomeLineRow } from "@/ui/pocket/home-line-row";
+import type { MoveOffer } from "@/ui/pocket/move-dialog";
+import { type MoveLine, useMoveMoney } from "@/ui/pocket/move-dialog";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { Menu, type MenuItem } from "@/ui/system/menu";

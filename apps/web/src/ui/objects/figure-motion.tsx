@@ -15,7 +15,7 @@ import {
   heroMotion,
   type RollColumn,
   type ShownHero,
-} from "./hero-motion-logic";
+} from "./figure-motion-logic";
 
 /**
  * The figure each card showed last (the month's, an account page's), kept when

@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
-import { OverTag } from "@/ui/home/line-bar";
+import { OverTag } from "@/ui/pocket/line-bar";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { SearchField } from "@/ui/system/search-field";

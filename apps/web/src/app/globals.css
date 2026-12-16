@@ -956,7 +956,7 @@ dialog::backdrop {
 /* The number settles (06-motion § The signature moment): a hero digit's 0-9
    strip rolls from its old digit (--from) to the new one (--to), rightmost
    first (--i), the swipe following a number that gets narrower. Only drawn
-   when motion is allowed (ui/home/hero-motion). */
+   when motion is allowed (ui/objects/figure-motion). */
 .m-hero-digit {
   translate: 0 calc(var(--to) * -10%);
   animation: pocket-digit-roll var(--duration-spatial-default)
