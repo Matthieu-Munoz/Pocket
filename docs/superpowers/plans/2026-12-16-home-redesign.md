@@ -91,7 +91,7 @@ After Hc the session finished the reviews' points and removed the old Home: `her
 - Setup's last step lists what a pot pays (_Payé avec la poche Épargne générale_, _+16 €_) and what the spending lines still plan, so its rows add up to its figure. With only that left to come, the step shows no help sentence.
 - Android: the second action answers a hold and TalkBack's action only. React Native's hover and key events are off.
 
-**For the gate:** two JavaScript budgets in `first-load.spec.ts` are over by less than 0.2 kB (`/confidentialite`, `/reports`), because they had 69 and 10 bytes left. They are set again once, after wave Hc, from the final weights.
+**Page weight:** the first-load limits of six pages in `first-load.spec.ts` went up by 2 to 5 kB, set once from the final weights.
 
 The yellow lid of a pot that reached its goal is an option, off by default. Home doesn't turn it on without the owner's word.
 
@@ -287,15 +287,21 @@ Each step waits for the owner's word: push; merge into `main`; back up productio
 
 | Interaction                                          | Decision                                                                                           | Web                  | Android              |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | -------------------- |
-| `home.pocket.turn-the-page`                          | New, approved 16 December; retires `home.accounts.swipe`, `select`, `keyboard`, `reorder`, `recap` | not built            | not built            |
-| `navigation.header.keep-the-page-colour`             | Change, approved 16 December; retires `navigation.header.scroll-under-a-top-bar-and-back`          | not built            | not built            |
-| `navigation.add.second-action`                       | New, approved 16 December                                                                          | not built            | not built            |
-| `home.slips.put-away`, `home.slips.bring-forward`    | New, approved 16 December; retires `home.banner.*`                                                 | not built            | not built            |
-| `home.objects.press`                                 | New, approved 16 December                                                                          | not built            | not built            |
-| `home.lines.open`                                    | New, approved 16 December                                                                          | not built            | not built            |
+| `home.pocket.turn-the-page`                          | New, approved 16 December; retires `home.accounts.swipe`, `select`, `keyboard`, `reorder`, `recap` | partial              | partial              |
+| `navigation.header.keep-the-page-colour`             | Change, approved 16 December; retires `navigation.header.scroll-under-a-top-bar-and-back`          | partial              | partial              |
+| `navigation.add.second-action`                       | New, approved 16 December                                                                          | partial              | partial              |
+| `home.slips.put-away`, `home.slips.bring-forward`    | New, approved 16 December; retires `home.banner.*`                                                 | partial              | partial              |
+| `home.objects.press`                                 | New, approved 16 December                                                                          | partial              | partial              |
+| `home.lines.open`                                    | New, approved 16 December                                                                          | partial              | partial              |
 | `home.balance.*`, `home.bar.*`, `navigation.month.*` | Reused as approved                                                                                 | partial, as recorded | partial, as recorded |
 
-**Checks so far:** `pnpm motion:build`, `motion:check` and `motion:test` pass with the six previews, normal and reduced, light and dark. No device evidence: nothing is built.
+_Partial_: built and covered by tests, with device evidence still missing, as the catalogue records it.
+
+**Checks:** `pnpm motion:build`, `motion:check` and `motion:test` pass; `motion:impact --base main` lists the touched files, each with its receipt in `coverage/surfaces.json`.
+
+**Device evidence:** a release build on an emulator, offline, with example data: the slip coming forward, the hold on + with its slide and lift, the figure moving after an expense, _Annuler_, Back, reduced motion, large text. No physical phone yet, so haptics, the feel of the hold and predictive back are unproven.
+
+**Known gaps:** once, the new figure showed for one frame before rolling. A spent-out line's stripes keep their old height when the text size changes while the app is open.
 
 ## Follow-ups, not in this phase
 

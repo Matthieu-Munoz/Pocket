@@ -428,6 +428,7 @@ test.describe("the restart of a first month under way", () => {
     await expect(pinned(page)).toContainText("881,00 €");
     await expectAccessible(page, "the restart's step");
     await shoot(page, "restart-step");
+    // Exact: Home, kept under the step, has the slip _Repartir d’aujourd’hui ?_.
     await page
       .getByRole("button", { name: "Repartir d’aujourd’hui", exact: true })
       .click();
@@ -493,6 +494,7 @@ test.describe("the restart of a first month under way", () => {
   };
   const restart = async (page: Page, figure: string) => {
     await expect(pinned(page)).toContainText(figure);
+    // Exact: Home, kept under the step, has the slip _Repartir d’aujourd’hui ?_.
     await page
       .getByRole("button", { name: "Repartir d’aujourd’hui", exact: true })
       .click();
