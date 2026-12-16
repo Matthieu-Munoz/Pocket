@@ -34,24 +34,26 @@
 
 ## Waves and exclusive ownership
 
-| Wave | Lane | Files owned |
-| --- | --- | --- |
-| A | path and warning | New `packages/shared/src/engine/comptes-{path,warning}.ts` and tests |
-| A | savings and debts | New `engine/comptes-{pot,debt}.ts` and tests |
-| A | read views | New `ui/comptes/*.ts`, `views/comptes.ts` and tests, outside Home’s barrels and `ui/objects` |
-| B after Hb | integration | Comptes additions to `docs/design/tokens.json`, `packages/tokens` generators, generated files and tests, shared barrels and path adapter only after Ha. Update proposed names in 04-layout and pocket-objects against the merged parts |
-| B after Hb | web-parts then android-parts | Each platform’s `src/ui/objects` and tests, kit examples, on its own platform only |
-| C | web | `apps/web/src/ui/accounts/**`, `app/(app)/accounts/**`, activity links and transaction handoff. E2E and Plan prefill only after Hc |
-| C | Android | `apps/mobile/src/ui/accounts/**`, `app/(tabs)/accounts.tsx`, `app/loans/[id].tsx`, `ui/activity/{routes,session,ActivityScreen}.*` and tests. Plan prefill and setup only after Hc |
-| C after Hc | cleanup | `packages/shared/src/ui/accounts.ts`, shared copy consumers, setup and check-in copy, obsolete exports and tests after both screens land |
-| All | integration writer | Plan, design docs, catalogue, evidence, generated references and gate |
+| Wave       | Lane                         | Files owned                                                                                                                                                                                                                            |
+| ---------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A          | path and warning             | New `packages/shared/src/engine/comptes-{path,warning}.ts` and tests                                                                                                                                                                   |
+| A          | savings and debts            | New `engine/comptes-{pot,debt}.ts` and tests                                                                                                                                                                                           |
+| A          | read views                   | New `ui/comptes/*.ts`, `views/comptes.ts`, `views/comptes-transfer.ts` and tests, outside Home’s barrels and `ui/objects`                                                                                                              |
+| B after Hb | integration                  | Comptes additions to `docs/design/tokens.json`, `packages/tokens` generators, generated files and tests, shared barrels and path adapter only after Ha. Update proposed names in 04-layout and pocket-objects against the merged parts |
+| B after Hb | web-parts then android-parts | Each platform’s `src/ui/objects` and tests, kit examples, on its own platform only                                                                                                                                                     |
+| C          | web                          | `apps/web/src/ui/accounts/**`, `app/(app)/accounts/**`, activity links and transaction handoff. E2E and Plan prefill only after Hc                                                                                                     |
+| C          | Android                      | `apps/mobile/src/ui/accounts/**`, `app/(tabs)/accounts.tsx`, `app/loans/[id].tsx`, `ui/activity/{routes,session,ActivityScreen}.*` and tests. Plan prefill and setup only after Hc                                                     |
+| C after Hc | cleanup                      | `packages/shared/src/ui/accounts.ts`, shared copy consumers, setup and check-in copy, obsolete exports and tests after both screens land                                                                                               |
+| All        | integration writer           | Plan, design docs, catalogue, evidence, generated references and gate                                                                                                                                                                  |
 
 ## Wave A — shared logic, new files only
 
-- [ ] **A1** Test `accountPast(account, rows, today)` with 0, 3 and 30 previous days, deleted and before-Pocket rows, transfers both ways, adjustments and the starting day. Use `accountBalance` and `input.history ?? input.transactions` so held rows still move the balance. Join strictly before Home’s first point. Consume Home’s structural point contract until Ha. Never synthesize a forecast. Test two points at the same date, real then planned, due and overdue today and last-day undated cents. Keep point identity by index. Dated rows followed by the undated sum must reconcile exactly.
-- [ ] **A2** Test `accountWarnings(bundle, paths)` with 0, −1, −5000 and −5001 cents, already below, planned today (_dès aujourd’hui_), tomorrow and own month end. Current accounts only, main first, deepest gap rounded up by 5000. Rank available pots without a goal, loose savings, goal pots, bill pots, then another current account with positive room throughout. Largest first within each group, stable ties. Test no source, largest partial source and the actual uncovered gap. Limit each source to real funds, reserve owed money and leave at least one cent in the other current account. Test that withdrawing from a bill pot can reduce cover. Re-read the destination path with the hypothetical transfer before reporting its end and uncovered shortfall. Keep badge and transfers separate. Test a same-account allocation with null origin pot, a destination pot in that account and a positive amount no greater than loose savings.
-- [ ] **A3** Test `potPlan(pot, input, today, draft?)` against `potTargetPace`. Exactly one live monthly line, next tens from 1000 cents, 200 → 230, paid month, override, target rounded up to whole euros, no target month (+6), passed goal, bill, zero and several lines. Preview by changing only that line in a copy. Use the first eligible unsatisfied month. For _Viser_ isolate adjustable payments by comparing two projected amounts. Fixed overrides stay fixed, no adjustable payment means no shortcut, and the smallest whole-euro amount at or above the 10 € floor must actually reach the target. For a passed target reconstruct the amount at its month end. Test `debtRows(bundle, input)` against `loanProgress` and `instalmentProgress`. Unknown total gives no level, paid gives full. Compare to `milestones` on a payment override. Read actual scheduled amounts as À venir does and continue the schedule beyond a prematurely ended line. Trials add 5000 or 10000 on a live monthly payment and use the same schedule. No trial for one payment, no payment or split purchase. Show a discrepancy above one month.
-- [ ] **A4** Test `comptesView(bundle, input, paths)` and `comptesRead(state, today, ...)` on the example and own-month fixtures. Use `accountsBundle`, `monthInputWithRules`, history and Home’s supplied paths. Test main savings, no everyday account, one everyday account, negatives, archived rows, seven pots, one total per kind, no pot double-counting, split debt included. Produce ready labels, actions, checked dates, ten past movements, upcoming rows, warnings, trial results and spoken values. Use Home’s actual selection for visibility feedback at integration. The adapter after Ha checks every path end against `accountsLeft` on real fixtures.
+- [x] **A1** Test `accountPast(account, rows, today)` with 0, 3 and 30 previous days, deleted and before-Pocket rows, transfers both ways, adjustments and the starting day. Use `accountBalance` and `input.history ?? input.transactions` so held rows still move the balance. Join strictly before Home’s first point. Consume Home’s structural point contract until Ha. Never synthesize a forecast. Test two points at the same date, real then planned, due and overdue today and last-day undated cents. Keep point identity by index. Dated rows followed by the undated sum must reconcile exactly.
+- [x] **A2** Test `accountWarnings(bundle, paths)` with 0, −1, −5000 and −5001 cents, already below, planned today (_dès aujourd’hui_), tomorrow and own month end. Current accounts only, main first, deepest gap rounded up by 5000. Rank available pots without a goal, loose savings, goal pots, bill pots, then another current account with positive room throughout. Largest first within each group, stable ties. Test no source, largest partial source and the actual uncovered gap. Limit each source to real funds, reserve owed money and leave at least one cent in the other current account. Test that withdrawing from a bill pot can reduce cover. Re-read the destination path with the hypothetical transfer before reporting its end and uncovered shortfall. Keep badge and transfers separate. Test a same-account allocation with null origin pot, a destination pot in that account and a positive amount no greater than loose savings.
+- [x] **A3** Test `potPlan(pot, input, today, draft?)` against `potTargetPace`. Exactly one live monthly line, next tens from 1000 cents, 200 → 230, paid month, override, target rounded up to whole euros, no target month (+6), passed goal, bill, zero and several lines. Preview by changing only that line in a copy. Use the first eligible unsatisfied month. For _Viser_ isolate adjustable payments by comparing two projected amounts. Fixed overrides stay fixed, no adjustable payment means no shortcut, and the smallest whole-euro amount at or above the 10 € floor must actually reach the target. For a passed target reconstruct the amount at its month end. Test `debtRows(bundle, input)` against `loanProgress` and `instalmentProgress`. Unknown total gives no level, paid gives full. Compare to `milestones` on a payment override. Read actual scheduled amounts as À venir does and continue the schedule beyond a prematurely ended line. Trials add 5000 or 10000 on a live monthly payment and use the same schedule. No trial for one payment, no payment or split purchase. Show a discrepancy above one month.
+- [x] **A4** Test `comptesView(bundle, input, paths)` and `comptesRead(state, today, ...)` on the example and own-month fixtures. Use `accountsBundle`, `monthInputWithRules`, history and Home’s supplied paths. Test main savings, no everyday account, one everyday account, negatives, archived rows, seven pots, one total per kind, no pot double-counting, split debt included. Produce ready labels, actions, checked dates, ten past movements, upcoming rows, warnings, trial results and spoken values. Pass the forecast into both the read and transfer preview.
+
+- [ ] **Integration after Ha** Connect Home’s actual path, slips and selection for visibility feedback. Compare every path end with `accountsLeft` to the cent on real fixtures. Verify the sign of undated amounts, both readings today, bill cover after a transfer and ordering at both Home limits.
 
 ## Wave B — options on the merged parts
 
@@ -77,17 +79,28 @@ Stop before anything leaves the machine. Only with the owner’s explicit word a
 
 ## Motion report
 
-| ID | Decision | Web | Android |
-| --- | --- | --- | --- |
-| `accounts.line.read-a-day` | Direct tracking, return on drag release, pin on tap | missing | missing |
-| `accounts.pot.change-the-monthly-amount` | 250 ms, immediate reduced | missing | missing |
-| `accounts.ink.cest-fait` | Use `home.slips.put-away` after success | missing | missing |
-| `accounts.loan.open-in-place` | Use `home.lines.open` | missing | missing |
-| `accounts.detail.open-an-account-savings-pocket-or-loan` | Account and pot only | existing custom | native |
-| `home.objects.press`, `home.slips.bring-forward`, `home.balance.local` | Reuse approved owners | pending | pending |
+| ID                                                                     | Decision                                            | Web             | Android |
+| ---------------------------------------------------------------------- | --------------------------------------------------- | --------------- | ------- |
+| `accounts.line.read-a-day`                                             | Direct tracking, return on drag release, pin on tap | missing         | missing |
+| `accounts.pot.change-the-monthly-amount`                               | 250 ms, immediate reduced                           | missing         | missing |
+| `accounts.ink.cest-fait`                                               | Use `home.slips.put-away` after success             | missing         | missing |
+| `accounts.loan.open-in-place`                                          | Use `home.lines.open`                               | missing         | missing |
+| `accounts.detail.open-an-account-savings-pocket-or-loan`               | Account and pot only                                | existing custom | native  |
+| `home.objects.press`, `home.slips.bring-forward`, `home.balance.local` | Reuse approved owners                               | pending         | pending |
 
 The owner approved all four Comptes uses on 16 December 2026. Reduced changes are immediate. Preserve native dialogs, focus and Back. Loading blocks, lid, passive rows and remote feedback stay free of new movement. Android CONFIRM once on a successful save, none while reading. No web haptics. Recheck all applicable IDs per surface with `motion:find`, record impact and `motion:record` including deletions, regenerate and rerun checks. No verification from previews alone.
 
 ## Outcome before wave A
 
 `debfa99d` merged Home through `0aaabdb4` and the locked folder from `556f9f50` with the README notes restored. Both prototypes passed local Chrome behaviour and screenshot runs with network blocked and local substitute fonts, including Home’s pager and hit zones. `2c92df1e` recorded the motions. Build, check and test passed (21 tests, 79 specimens, 329 links, four flows, offline axe, full and reduced). Impact against main reported no affected surfaces. No app or device evidence yet.
+
+## Outcome of wave A
+
+The independent reader checked the plan against the code before implementation and reviewed the shared changes. All 75 Comptes tests passed at `e28ce7d0`.
+
+- `9c29c28f`, `ac9377e5` and `d3385550` join up to 30 days of history to the supplied forecast. They keep today’s two readings separate. A projected overdraft today says _dès aujourd’hui_.
+- `f404b54b` and `d2371df2` use the existing savings and repayment schedules for the previews. Fixed overrides stay fixed and split purchases count in debt.
+- `774ced35` and `faa39918` supply the local read and preview an unsaved transfer on a copy of the ledger. Following review, `dcf15389` and `e28ce7d0` retain the warning’s funding limits after edits and distinguish leftover transfers in history, including _Reste d’août_.
+- `05e42c66` checks the approved marker and pot timing offline. The motion table above still needs evidence from both apps. The existing entries stay active until the replacement screens merge.
+
+Home’s last recorded outcome at `0aaabdb4` has Ha running and Hb waiting. Tests use supplied points and real account end balances. The production connection to Home’s forecast waits for Ha. Wave B waits for both platform parts in Hb. Only then add the path on blue and opt into the reached pot’s yellow lid on Comptes. No screen changes, device evidence or release gate yet.
