@@ -24,8 +24,10 @@ export async function saveDetail(
   subject: ComptesSelection,
   action: DetailAction,
 ) {
-  async function written(command: CommandInput) {
-    const result = await store.run(command);
+  async function written(command: CommandInput, beforeEmit?: () => void) {
+    const result = beforeEmit
+      ? await store.run(command, { beforeEmit })
+      : await store.run(command);
     if ("error" in result)
       throw new ApiError(400, result.error, result.message);
     return result.writes.length > 0;
@@ -42,27 +44,31 @@ export async function saveDetail(
       return null;
     const trial = potTrial(input, today, id, action.amount);
     const change = trial?.editor?.change;
-    if (
-      !change ||
-      change.save.body.amount !== action.amount ||
-      !(await written(change.save))
-    )
-      return null;
-    // The local commit or a merge can notify subscribers before run resolves.
-    const pot = store.state.get("pot", id);
-    const line = store.state.get("line", action.lineId);
-    if (
-      !pot ||
-      pot.archivedAt ||
-      store.state.get("account", pot.accountId)?.archivedAt !== null ||
-      !line ||
-      line.archivedAt ||
-      line.potId !== id ||
-      line.kind !== "savings" ||
-      line.frequency !== "monthly"
-    )
-      return null;
-    return { message: change.saved, undo: change.undo };
+    const { lineId, amount } = action;
+    if (!change || change.save.body.amount !== amount) return null;
+    // Capture this write's revision before subscribers can merge another
+    // edit. The monthly editor checks the active account, pot and unique line.
+    let version: string | undefined;
+    const committed = await written(change.save, () => {
+      version = store.state.record("line", lineId)?.hlc;
+    });
+    function stillSaved() {
+      if (!version || store.state.record("line", lineId)?.hlc !== version)
+        return false;
+      const current = comptesPage(store.state, deviceToday(), subject).view
+        .detail;
+      return (
+        current?.kind === "pot" &&
+        current.pot.editor?.lineId === lineId &&
+        current.pot.editor.amount === amount
+      );
+    }
+    if (!committed || !stillSaved()) return null;
+    return {
+      message: change.saved,
+      undo: change.undo,
+      undoProblem: () => (stillSaved() ? null : copy.changedLine),
+    };
   }
   if (action.kind === "visibility") {
     const visibility = detail.kind === "account" ? detail.visibility : null;

@@ -11,6 +11,8 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import {
   FIXTURE_DEVICE_ID,
+  recordsFromWorld,
+  stateFromRecords,
   stateFromWorld,
 } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
@@ -304,7 +306,7 @@ it("retains a failed trial, locks the saving step, then retries once offline wit
     press(change.keep);
   });
   expect(ui.run).toHaveBeenCalledOnce();
-  expect(ui.run).toHaveBeenCalledWith(change.save);
+  expect(ui.run.mock.calls[0]?.[0]).toEqual(change.save);
   expect(control("pot-increase").disabled).toBe(true);
   await live(() => {
     expect(ui.onBack?.()).toBe(true);
@@ -316,6 +318,7 @@ it("retains a failed trial, locks the saving step, then retries once offline wit
   expect(ui.pot?.editor?.amount).toBe(19000);
   expect(control("error").message).toBe("refus");
   expect(ui.haptic).not.toHaveBeenCalled();
+  commitAmount(change.save.body.amount);
   await live(() => {
     control("error").onRetry();
   });
@@ -551,3 +554,75 @@ it("leaves a detail only once even on a double press", async () => {
   });
   expect(ui.back).toHaveBeenCalledOnce();
 });
+
+function syncedAmount(amount: number, newRevision = false) {
+  const records = recordsFromWorld({
+    ...W,
+    lines: W.lines.map((l) => (l.id === line ? { ...l, amount } : l)),
+  });
+  if (newRevision) {
+    const newer = required(
+      records.find((r) => r.kind === "line" && r.id === line),
+    );
+    newer.hlc = `1900000000000-0001-${FIXTURE_DEVICE_ID}`;
+  }
+  return stateFromRecords(records);
+}
+
+// Publish the accepted edit before resolving, like the app's LocalStore.
+function commitAmount(amount: number, wait?: Promise<void>) {
+  ui.run.mockImplementationOnce(
+    async (command: CommandInput, options?: { beforeEmit?: () => void }) => {
+      const outcome = write(command);
+      ui.state = syncedAmount(amount);
+      options?.beforeEmit?.();
+      await wait;
+      return outcome;
+    },
+  );
+}
+
+it.each(["amount", "revision"])(
+  "does not confirm a monthly edit superseded by a new %s before run resolves",
+  async (kind) => {
+    view = await mount(potPage());
+    await live(() => press("pot-increase"));
+    const change = required(ui.pot?.editor?.change);
+    const wait = Promise.withResolvers<void>();
+    commitAmount(change.save.body.amount, wait.promise);
+    await live(() => press(change.keep));
+    ui.state =
+      kind === "amount"
+        ? syncedAmount(30000)
+        : syncedAmount(change.save.body.amount, true);
+    await view.rerender(potPage());
+    await live(() => {
+      wait.resolve();
+    });
+    expect(ui.show).not.toHaveBeenCalledWith(
+      expect.objectContaining({ message: change.saved }),
+    );
+    expect(ui.haptic).not.toHaveBeenCalled();
+  },
+);
+
+it.each(["amount", "revision"])(
+  "keeps a newer %s when Undo is pressed on a previous receipt",
+  async (kind) => {
+    view = await mount(potPage());
+    await live(() => press("pot-increase"));
+    const change = required(ui.pot?.editor?.change);
+    commitAmount(change.save.body.amount);
+    await live(() => press(change.keep));
+    expect(ui.show.mock.calls[0]?.[0].message).toBe(change.saved);
+    ui.state =
+      kind === "amount"
+        ? syncedAmount(30000)
+        : syncedAmount(change.save.body.amount, true);
+    await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+    expect(ui.run).toHaveBeenCalledOnce();
+    expect(ui.show.mock.calls.at(-1)?.[0].message).toBe(
+      "Cette ligne a changé sur un autre appareil",
+    );
+  },
+);

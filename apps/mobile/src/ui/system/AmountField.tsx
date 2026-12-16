@@ -91,7 +91,10 @@ export function AmountField({
         const read = readAmountInput(next, { allowZero, allowNegative });
         const cents = "cents" in read ? read.cents : null;
         setLastValue(cents);
-        onChange(cents, "error" in read ? read.error : null);
+        // An optional amount can be deliberately cleared. Invalid pasted
+        // text can also parse as null but must keep its validation message.
+        const cleared = optional && next.trim() === "";
+        onChange(cents, !cleared && "error" in read ? read.error : null);
       }}
       keyboardType={amountKeyboard(allowNegative === true)}
       returnKeyType={returnKeyType}

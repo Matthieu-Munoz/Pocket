@@ -131,6 +131,7 @@ const save = async () => {
 const account = (id: Id) =>
   seen.world?.store.state.all("account").find((a) => a.id === id);
 
+let generation = 0;
 beforeEach(async () => {
   seen.world = await worldStore("2026-12-10" as IsoDate);
   seen.byLabel = {};
@@ -140,6 +141,14 @@ beforeEach(async () => {
   seen.discard = null;
   seen.prevent = null;
   vi.restoreAllMocks();
+  // cachedLocalData is shared across mounts. Each fixture starts a new
+  // controller with the same initial version, unlike the app's one store.
+  const controller = seen.world.controller;
+  const version = controller.getStateVersion.bind(controller);
+  const base = ++generation * 100;
+  vi.spyOn(controller, "getStateVersion").mockImplementation(
+    () => base + version(),
+  );
 });
 
 describe("Début du mois on the account form", () => {
@@ -433,4 +442,76 @@ describe("creating a pot with no active savings", () => {
     expect(create).not.toHaveBeenCalled();
     await form.unmount();
   });
+});
+
+describe("optional monetary fields", () => {
+  const decimals = "Deux chiffres après la virgule au maximum";
+
+  it("does not erase an existing goal or month on a malformed edit, but accepts explicit clearing", async () => {
+    const patch = vi.spyOn(localApi, "potsPatch");
+    const id = ids.pots.voyage;
+    const form = await mount(<PotFormScreen mode="edit" id={id} />);
+    try {
+      await call("Objectif", "onChange", null, decimals);
+      await call("Enregistrer", "onPress");
+      expect(patch).not.toHaveBeenCalled();
+      expect(seen.left).toBe(0);
+      expect(seen.byLabel.Objectif?.errorText).toBe(decimals);
+      expect(seen.world?.store.state.get("pot", id)?.targetAmount).toBe(300000);
+      await call("Objectif", "onChange", null, null);
+      await save();
+      expect(patch).toHaveBeenCalledOnce();
+      expect(patch.mock.calls[0]?.[0].body).toMatchObject({
+        targetAmount: null,
+        targetMonth: null,
+      });
+    } finally {
+      await form.unmount();
+    }
+  });
+
+  it("keeps a mistyped monthly payment dirty and does not silently omit the loan line", async () => {
+    const create = vi.spyOn(localApi, "accountsCreate");
+    const form = await mount(<AccountFormScreen mode="new" kind="loan" />);
+    try {
+      await call("Mensualité", "onChange", null, decimals);
+      expect(seen.prevent).not.toBeNull();
+      await call("Reste à payer", "onChange", 300000, null);
+      await call("Enregistrer", "onPress");
+      expect(create).not.toHaveBeenCalled();
+      expect(seen.byLabel.Mensualité?.errorText).toBe(decimals);
+      expect(seen.left).toBe(0);
+      await call("Mensualité", "onChange", null, null);
+      await save();
+      expect(create).toHaveBeenCalledOnce();
+    } finally {
+      await form.unmount();
+    }
+  });
+});
+
+it("does not advance from a failed month write if the new savings account was archived", async () => {
+  await localApi.accountsArchive({ params: { id: ids.accounts.livretA } });
+  const month = vi
+    .spyOn(localApi, "accountsMonthStart")
+    .mockRejectedValueOnce(new ApiError(0, "network", "down"));
+  const create = vi.spyOn(localApi, "accountsCreate");
+  const form = await mount(<PotFormScreen mode="new" accountId={null} />);
+  try {
+    await call("Solde aujourd’hui", "onChange", 1000, null);
+    await pick("2");
+    await save();
+    const id = create.mock.calls[0]?.[0].body.id as Id;
+    await live(async () => {
+      await localApi.accountsArchive({ params: { id } });
+    });
+    await call("Enregistrer", "onPress");
+    await live(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(month).toHaveBeenCalledOnce();
+    expect(account(id)?.monthStart).toEqual([]);
+    expect(seen.title).toBe("Compte épargne");
+    expect(seen.error).not.toBeNull();
+  } finally {
+    await form.unmount();
+  }
 });

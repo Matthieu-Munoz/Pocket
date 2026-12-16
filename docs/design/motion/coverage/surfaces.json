@@ -412,12 +412,13 @@
       "accounts.select.choose-a-parent-account-or-goal-month",
       "accounts.toggle.set-the-default-account",
       "controls.button.press",
-      "controls.button.cancel"
+      "controls.button.cancel",
+      "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Keep the native form and discard confirmation. An explicit savings save precedes the first pot.",
-    "evidence": "10 form tests passed across five shuffle orders including pending writes, retries, remote archive and Back. Device evidence pending.",
+    "evidence": "67 focused Android tests include invalid optional amounts, cleared fields, closed parents and month retry. Device checks pending.",
     "area": "accounts",
-    "digest": "08c31b4f64aea0d2d8cce346d5505a003f83a9da85d04af788be5b21c1306496"
+    "digest": "0351ac5336cd781dc55055ebc5e7e7fb7550fd5f2447fc7fd0ae937f87f38369"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
     "area": "accounts",
@@ -1162,9 +1163,15 @@
     "digest": "d1db498df7e5d33cebabc1fd0df10edad83dde2dc7f8e59daeefe5bec619c98c"
   },
   "apps/mobile/src/ui/system/AmountField.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.validate.submit-missing-or-invalid-values"
+    ],
+    "reason": "Clear optional inputs intentionally and keep errors on invalid nonempty amounts. Keep field feedback unchanged.",
+    "evidence": "The AmountField and savings form tests cover optional clears and required blanks. Hardware input remains open.",
     "area": "controls",
-    "digest": "0d22027412229bd217765d2eab91dc64366d0d69283d81dcc64a87e9e281d1b9",
-    "baseline": true
+    "digest": "59be00e166d4f504358337530b710c203f620c8e36dee09d551cb41ccfa7135d"
   },
   "apps/mobile/src/ui/system/BottomBar.tsx": {
     "area": "controls",
@@ -2997,9 +3004,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Only a successful write calls back to the slip owner. Ignore is quiet.",
-    "evidence": "Android sheet tests cover save callbacks and undo. Slip integration pending.",
+    "evidence": "67 Android tests cover failed prefill and sync on retry, plus newer line versions at commit and undo. Native checks pending.",
     "area": "accounts",
-    "digest": "e4bbf98d9ecf5bf9f49aec86251526c96e9f5b30df4f18ad9380bba7442cf989"
+    "digest": "c693f222627b8cd8610f03b9c1ac202350c2e31cc58976bf3c977b89871d41c2"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "reuse",

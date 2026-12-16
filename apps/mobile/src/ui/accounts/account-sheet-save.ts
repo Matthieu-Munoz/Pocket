@@ -30,6 +30,8 @@ type Receipt = {
         | "pot.unarchive";
     }
   > | null;
+  /** A later sync may have replaced the edit while the snackbar was open. */
+  undoProblem?: () => string | null;
   quiet?: boolean;
 };
 
@@ -83,6 +85,11 @@ export function useAccountSave<K extends NonNullable<unknown>>(
               if (undoing) return;
               undoing = true;
               try {
+                const problem = receipt.undoProblem?.();
+                if (problem) {
+                  snackbar.show({ message: problem });
+                  return;
+                }
                 await runOn(store, undo);
               } catch (e) {
                 snackbar.show({ message: writeErrorMessage(e) });

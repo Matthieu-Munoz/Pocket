@@ -211,8 +211,9 @@ export function AccountFormScreen(
  */
 async function saveAccountStart(id: Id, choice: string): Promise<void> {
   const { accounts } = await api.accountsList();
-  const stored = accounts.find((a) => a.id === id)?.monthStart ?? [];
-  if (accountStartChoice(stored) === choice) return;
+  const account = accounts.find((a) => a.id === id && !a.archivedAt);
+  if (!account) throw new ApiError(404, "not_found", COMPTES_COPY.goneAccount);
+  if (accountStartChoice(account.monthStart) === choice) return;
   await api.accountsMonthStart({
     params: { id },
     body: { startDay: accountStartDayOf(choice) },
@@ -256,6 +257,7 @@ function AccountForm({
   const [balance, setBalance] = useState<Cents | null>(null);
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [monthly, setMonthly] = useState<Cents | null>(null);
+  const [monthlyError, setMonthlyError] = useState<string | null>(null);
   const [dueDay, setDueDay] = useState<string>("");
   const [endMonth, setEndMonth] = useState<MonthKey | null>(null);
   const [isDefault, setIsDefault] = useState(startDefault);
@@ -277,6 +279,7 @@ function AccountForm({
     name !== startName ||
     balance !== null ||
     monthly !== null ||
+    monthlyError !== null ||
     dueDay !== "" ||
     endMonth !== null ||
     start !== storedStart ||
@@ -304,6 +307,7 @@ function AccountForm({
     if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
     if (!account && balance === null)
       next.balance = balanceError ?? SCHEMA_MESSAGES.amountMissing;
+    if (monthlyError) next.monthly = monthlyError;
     if (loan && !account && monthly !== null) {
       const check = loanLine(firstGroupId ?? ids.group);
       if (!check.ok) {
@@ -405,8 +409,13 @@ function AccountForm({
           <AmountField
             label={C.monthly}
             value={monthly}
+            optional
             disabled={readOnly}
-            onChange={(cents) => setMonthly(cents)}
+            errorText={errors.monthly ? monthlyError : null}
+            onChange={(cents, error) => {
+              setMonthly(cents);
+              setMonthlyError(error);
+            }}
           />
           <SelectField
             label={C.debitedOn}
@@ -559,6 +568,7 @@ function PotForm({
   const [accountId, setAccountId] = useState<Id | null>(startAccount);
   const [balance, setBalance] = useState<Cents | null>(null);
   const [balanceError, setBalanceError] = useState<string | null>(null);
+  const [targetError, setTargetError] = useState<string | null>(null);
   const [target, setTarget] = useState<Cents | null>(pot?.targetAmount ?? null);
   const [targetMonth, setTargetMonth] = useState<MonthKey | null>(
     pot?.targetMonth ?? null,
@@ -572,6 +582,7 @@ function PotForm({
   const dirty =
     name !== (pot?.name ?? "") ||
     balance !== null ||
+    targetError !== null ||
     target !== (pot?.targetAmount ?? null) ||
     targetMonth !== (pot?.targetMonth ?? null) ||
     icon !== (pot?.icon ?? "savings") ||
@@ -588,7 +599,11 @@ function PotForm({
     if (saving) return false;
     setSubmitted(true);
     setFormError(null);
-    if (name.trim() === "" || (!pot && (balance === null || !accountId)))
+    if (
+      targetError ||
+      name.trim() === "" ||
+      (!pot && (balance === null || !accountId))
+    )
       return false;
     setSaving(true);
     const fields = {
@@ -685,7 +700,11 @@ function PotForm({
         optional
         value={target}
         disabled={readOnly}
-        onChange={(cents) => setTarget(cents)}
+        errorText={submitted ? targetError : null}
+        onChange={(cents, error) => {
+          setTarget(cents);
+          setTargetError(error);
+        }}
       />
       {target !== null ? (
         <SelectField<MonthKey>

@@ -162,3 +162,42 @@ describe("The amount field's €", () => {
     await root.unmount();
   });
 });
+
+describe("clearing an optional amount", () => {
+  it.each([true, false])(
+    "distinguishes malformed text from blank with optional=%s",
+    async (optional) => {
+      inputs.length = 0;
+      const onChange = vi.fn();
+      const root = await mount(
+        <AmountField
+          label="Montant"
+          value={1200}
+          optional={optional}
+          onChange={onChange}
+        />,
+      );
+      try {
+        const type = inputs[0]?.onChangeText as (next: string) => void;
+        await live(() => type("1,2,3"));
+        expect(onChange).toHaveBeenLastCalledWith(null, expect.any(String));
+        await live(() => type("12,345"));
+        expect(onChange).toHaveBeenLastCalledWith(
+          null,
+          "Deux chiffres après la virgule au maximum",
+        );
+        await live(() => type(""));
+        expect(onChange).toHaveBeenLastCalledWith(
+          null,
+          optional ? null : "Indique un montant",
+        );
+        await live(() => type("0"));
+        expect(onChange).toHaveBeenLastCalledWith(null, expect.any(String));
+        await live(() => type("12,50"));
+        expect(onChange).toHaveBeenLastCalledWith(1250, null);
+      } finally {
+        await root.unmount();
+      }
+    },
+  );
+});
