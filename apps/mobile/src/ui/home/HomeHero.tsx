@@ -57,17 +57,16 @@ import Animated, {
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withSpring,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
 import { boxNow } from "../layout-now";
 import { springFor, springLayout } from "../motion";
-import { type HeroState, heroChange, rollColumns } from "../objects/roll";
+import { Odometer } from "../objects/Odometer";
+import { type HeroState, heroChange } from "../objects/roll";
 import { swipeReveal } from "../pocket/highlight";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Hatch } from "../pocket/Overspend";
-import { NNBSP, separatorSpacing } from "../pocket/separator";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
@@ -80,7 +79,6 @@ import { fitSize, heroPartsOf } from "./hero-parts";
 
 const HERO = type.amount.hero;
 const CENTS = type.amount.heroCents;
-const ROLL = springFor(motion.expressive.spatialDefault);
 /** Cross-fades are opacity only: they play under reduced motion too. */
 const FADE_IN = springLayout(
   FadeIn,
@@ -683,118 +681,6 @@ function SummaryFigure({
   );
 }
 
-type FigureStyle = {
-  fontFamily: string;
-  fontSize: number;
-  lineHeight: number;
-  letterSpacing: number;
-  color: string;
-  fontVariant: "tabular-nums"[];
-};
-
-/**
- * The odometer: one column per digit, still characters between them; the
- * thousands separator widened as in the still figure (03-typography § Money).
- */
-export function Odometer({
-  from,
-  to,
-  euroStyle,
-  centsStyle,
-  euroLength,
-}: {
-  from: string;
-  to: string;
-  euroStyle: FigureStyle;
-  centsStyle: { fontFamily: string; fontSize: number; lineHeight: number };
-  euroLength: number;
-}) {
-  const cols = rollColumns(from, to);
-  return (
-    <View
-      style={styles.odometer}
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-    >
-      {cols.map((col, i) => {
-        const style =
-          i < euroLength ? euroStyle : { ...euroStyle, ...centsStyle };
-        if (col.to === null || col.from === null || col.from === col.to)
-          return (
-            <Text
-              // biome-ignore lint/suspicious/noArrayIndexKey: columns are positions
-              key={i}
-              style={
-                col.char === NNBSP
-                  ? {
-                      ...style,
-                      letterSpacing: separatorSpacing(
-                        style.fontSize,
-                        style.letterSpacing,
-                      ),
-                    }
-                  : style
-              }
-            >
-              {col.char}
-            </Text>
-          );
-        return (
-          <DigitColumn
-            key={`place-${col.order}`}
-            from={col.from}
-            to={col.to}
-            order={col.order}
-            style={style}
-          />
-        );
-      })}
-    </View>
-  );
-}
-
-function DigitColumn({
-  from,
-  to,
-  order,
-  style,
-}: {
-  from: number;
-  to: number;
-  order: number;
-  style: FigureStyle;
-}) {
-  const h = style.lineHeight;
-  const y = useSharedValue(-from * h);
-  useEffect(() => {
-    y.value = withDelay(
-      Math.min(
-        order * motion.stagger.digit,
-        ROLL_MS - motion.web.spatialDefault.duration,
-      ),
-      withSpring(-to * h, ROLL),
-    );
-  }, [to, h, order, y]);
-  const strip = useAnimatedStyle(() => ({
-    transform: [{ translateY: y.value }],
-  }));
-  return (
-    <View style={{ height: h, overflow: "hidden" }}>
-      {/* The column's width is its widest digit (tabular figures). */}
-      <Text style={[style, styles.hidden]}>0</Text>
-      <Animated.View style={[styles.strip, strip]}>
-        {DIGITS.map((d) => (
-          <Text key={d} style={style}>
-            {d}
-          </Text>
-        ))}
-      </Animated.View>
-    </View>
-  );
-}
-
-const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-
 const styles = StyleSheet.create({
   card: { alignSelf: "stretch", marginHorizontal: space[4] },
   content: {
@@ -872,7 +758,4 @@ const styles = StyleSheet.create({
   // (Button), the button never wider than the card.
   button: { marginTop: space[2], alignSelf: "stretch", alignItems: "center" },
   buttonSelf: { alignSelf: "center", maxWidth: "100%" },
-  odometer: { flexDirection: "row", alignItems: "flex-end" },
-  strip: { position: "absolute", top: 0, left: 0, right: 0 },
-  hidden: { opacity: 0 },
 });

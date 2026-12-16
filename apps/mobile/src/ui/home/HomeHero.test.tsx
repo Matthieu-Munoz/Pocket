@@ -82,7 +82,8 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { HomeHero, Odometer } = await import("./HomeHero");
+const { HomeHero } = await import("./HomeHero");
+const { Odometer } = await import("../objects/Odometer");
 const { themeFor, withOpacity } = await import("../theme-map");
 const { NNBSP, separatorSpacing } = await import("../pocket/separator");
 
