@@ -3004,5 +3004,39 @@
     "evidence": "11 focused web tests cover totals, savings, split payments, loan trials and linked rows. Pending real bar, hover and device checks.",
     "area": "accounts",
     "digest": "c29fd473673a66c06d0aa965d707ae91f6bf8cb651f1242d7fae3600b85f18fe"
+  },
+  "apps/web/src/ui/accounts/comptes-screen.module.css": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.loan.open-in-place",
+      "accounts.dialog.archive-an-account-or-pocket",
+      "accounts.insert.restore-from-comptes-archives",
+      "controls.snack.undo-a-recent-change",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
+    "evidence": "Web screen tests exercise narrow and wide markup, offline subtitle and linked loan bar. Browser and integrated movement checks pending.",
+    "area": "accounts",
+    "digest": "07047aef0fdf916641bbaa1077d9e03e0d284265739a7e4407ed87c9cf1a4739"
+  },
+  "apps/web/src/ui/accounts/comptes-screen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.loan.open-in-place",
+      "accounts.dialog.archive-an-account-or-pocket",
+      "accounts.insert.restore-from-comptes-archives",
+      "controls.snack.undo-a-recent-change",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
+    "evidence": "Web screen tests exercise narrow and wide markup, offline subtitle and linked loan bar. Browser and integrated movement checks pending.",
+    "area": "accounts",
+    "digest": "539f460639824bb12a596a0c6106117e199f7aca435d710feaa134f4b6eadc1d"
   }
 }
