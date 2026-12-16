@@ -1,6 +1,6 @@
-import { motion } from "@pocket/tokens";
 import { useLayoutEffect, useRef } from "react";
 import { cameBack } from "@/ui/system/screen-arrival-logic";
+import { clockValue, webSpring } from "@/ui/system/web-motion";
 import type { ReportsPage } from "./reports-view";
 
 type Selection = Pick<ReportsPage, "month" | "groupsMonth" | "range">;
@@ -29,13 +29,7 @@ const axes = [
 ] as const;
 type Bar = Pick<CSSStyleDeclaration, (typeof axes)[number]>;
 function geometry(style: CSSStyleDeclaration): Bar {
-  return {
-    width: style.width,
-    height: style.height,
-    insetInlineStart: style.insetInlineStart,
-    insetInlineEnd: style.insetInlineEnd,
-    maxWidth: style.maxWidth,
-  };
+  return Object.fromEntries(axes.map((axis) => [axis, style[axis]])) as Bar;
 }
 
 /** Only animate a bar's measured dimensions. Keep the unanimated axes
@@ -132,14 +126,18 @@ export function useReportMotion(page: ReportsPage | null) {
         if (plays.get(node) === play) plays.delete(node);
       };
     };
-    const { duration, easing } = motion.webStandard.spatialDefault;
+    const { duration, easing } = webSpring("standard-spatial-default");
     for (const { node, from, to, visible } of updates) {
       plays.get(node)?.cancel();
       plays.delete(node);
       // Static plan marks appear at their value. Only real amounts grow.
       if (!visible || (!from && node.dataset.bar === "")) continue;
-      const index = Math.min(Number(node.dataset.bar), motion.stagger.cap - 1);
-      const delay = change === "enter" ? index * motion.stagger.list : 0;
+      const index = Math.min(
+        Number(node.dataset.bar),
+        clockValue("--stagger-cap") - 1,
+      );
+      const delay =
+        change === "enter" ? index * clockValue("--stagger-list") : 0;
       track(
         node,
         node.animate([frame(to, from), frame(to, to)], {
@@ -155,7 +153,7 @@ export function useReportMotion(page: ReportsPage | null) {
         label,
         label.animate(
           [{ translate: start }, { translate: "none" }],
-          motion.web.spatialDefault,
+          webSpring("spatial-default"),
         ),
       );
     }

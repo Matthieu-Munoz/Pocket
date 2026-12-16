@@ -1,7 +1,6 @@
 "use client";
 
 import { pressLook } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -174,9 +173,9 @@ export function Button({
   const iconSize = size === "medium" ? 24 : 20;
   const lead =
     loading && icon ? (
-      <span className="pending-slot relative inline-grid shrink-0 place-items-center">
+      <span className="pending-slot">
         <Icon name={icon} size={iconSize} />
-        <span className="absolute inset-0 grid place-items-center">
+        <span className="pending-cover">
           <ButtonProgress />
         </span>
       </span>
@@ -189,7 +188,7 @@ export function Button({
     loading && !icon ? (
       <>
         <span className="pending-content">{children}</span>
-        <span className="absolute inset-0 grid place-items-center">
+        <span className="pending-cover">
           <ButtonProgress />
         </span>
       </>
@@ -242,7 +241,11 @@ export function Button({
             },
             {
               pseudoElement: "::after",
-              duration: motion.web.effectsDefault.duration,
+              duration: Number.parseFloat(
+                getComputedStyle(face).getPropertyValue(
+                  "--duration-effects-default",
+                ),
+              ),
             },
           );
         }

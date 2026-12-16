@@ -24,7 +24,6 @@ import {
   type UpcomingView,
   upcomingView,
 } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import {
@@ -56,6 +55,7 @@ import { IconButton } from "@/ui/system/icon-button";
 import { MoneyField } from "@/ui/system/money-field";
 import { nextIndex } from "@/ui/system/segmented-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { clockValue } from "@/ui/system/web-motion";
 import { CheckInLoading } from "./checkin-loading";
 import {
   type AssignedPhase,
@@ -70,9 +70,6 @@ import {
 } from "./checkin-view";
 
 type Data = Extract<CheckInData, { kind: "review" }>;
-
-/** The row's collapse (`duration-standard-spatial-default`), then it leaves the list. */
-const COLLAPSE_MS = motion.webStandard.spatialDefault.duration;
 
 /** How long _Rangée dans Courses_ and its _Annuler_ stay before the row collapses. */
 const UNDO_MS = 2000;
@@ -223,7 +220,7 @@ export function CheckInScreen({ data }: { data: Data }) {
             const a = s[tx.id];
             return a ? { ...s, [tx.id]: { ...a, phase: "gone" } } : s;
           });
-        }, COLLAPSE_MS);
+        }, clockValue("--duration-standard-spatial-default"));
         // The window over, the region empties (the next assignment adds anew).
         setAnnouncement((a) => ({ text: "", n: a.n }));
       }, UNDO_MS),

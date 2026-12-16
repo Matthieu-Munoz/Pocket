@@ -1569,15 +1569,15 @@
   "apps/web/src/app/globals.css": {
     "decision": "reuse",
     "ids": [
-      "controls.button.press",
       "controls.button.cancel",
-      "controls.disabled.try-an-unavailable-action",
-      "controls.pending.submit-a-slow-request"
+      "controls.button.press",
+      "controls.pending.submit-a-slow-request",
+      "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "Counter face travel on the target using the same spring. Light the edge only on activation. Keep busy announcements immediate and reveal progress in the reserved slot at the shared threshold.",
-    "evidence": "253 web tests passed. Chromium exercised edge release, drag away, Enter and Space at 390 and 1280 in light, dark and reduced settings. Width stayed 109 px at 0, 299, 301 and 600 ms. The reduced arc stayed static.",
+    "reason": "Share pending slot styles and read generated clock values. Keep live announcements and stationary targets.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "controls",
-    "digest": "247d3f14125b3bb20056be5414541b46e48ba003cb106738e0f33a983a14e61c",
+    "digest": "1c50501e810288d1715ac99ac1ab289e2b03bcc1258dd54ae52801e8c79046c8",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -1839,12 +1839,12 @@
     "baseline": true
   },
   "apps/web/src/ui/accounts/star-button.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["accounts.star.toggle"],
-    "reason": "Scale only after a successful local toggle, including the Android accessible action. Keep remote updates and reduced motion to a color fade.",
-    "evidence": "Remote-star Playwright failed with an unexpected reward. Now the remote fill is quiet and a keyboard toggle rewards once. Physical Android review remains open.",
+    "reason": "Use the CSS spring for the star reward. Preserve cancellation and reduced state.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "accounts",
-    "digest": "6465d194d8508ae0f24f7fddccb8d3dc0cd0c97462c87434d51820d7953a55e0"
+    "digest": "18e1beed85dedd8d169708c51104bc9567bd6cf4dcdd1221dab93b5c6716a8f5"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
     "area": "activity",
@@ -1986,12 +1986,12 @@
     "baseline": true
   },
   "apps/web/src/ui/bars/dock.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "Keep links fixed and move only the indicator from its current painted rect. Cancel on resize and preference changes. Android keeps its existing UI-thread marker.",
-    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
+    "reason": "Keep existing marker interruption and reduce handling with the same generated browser spring.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "navigation",
-    "digest": "93983ad065ae719a623d3c72b38e3573f59c85fecbe116e8d21f23d2cded1856"
+    "digest": "8c9e1556ce2932f0464e2f247e9bcf91841a4fa237d17133e5f04d22ea5d6988"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "area": "navigation",
@@ -2042,21 +2042,22 @@
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
     "decision": "reuse",
     "ids": [
+      "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "check-in.finish.terminer-the-weekly-review",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Guard confirmation synchronously until failure or exit. Keep immediate navigation in both modes.",
-    "evidence": "Check-in duplicate submission reproduced then covered in both suites. Hardware and spoken review pending.",
+    "reason": "Keep the assignment undo window and read the row collapse duration when it starts.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "check-in",
-    "digest": "e2f9a27603e1cd88b5c59e4109324e9f16f828677820f8c79ee5519f89bd5280"
+    "digest": "c251410dc002098d9a5d707416fbbd07a87072ce4e9524d068d76034730bc136"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["close.loading"],
-    "reason": "Morph only the full-size busy indicator. Cancel when hidden, reduced or unmounted. Preserve the delayed label and native Android Compose indicator.",
-    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
+    "reason": "Read the large loader period from the same generated token as the CSS spin. Preserve the reduced static shape.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "close",
-    "digest": "82a06e45cd3ac9d89542de150a098398a799dc5fa676dcb8844d9d75fea06863",
+    "digest": "7a22f7357e413a7b3873ab920f33d1f4e6bdfc4a726cfc3a05528b78f0b36929",
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
@@ -2430,15 +2431,15 @@
   "apps/web/src/ui/system/button.tsx": {
     "decision": "reuse",
     "ids": [
-      "controls.button.press",
       "controls.button.cancel",
-      "controls.disabled.try-an-unavailable-action",
-      "controls.pending.submit-a-slow-request"
+      "controls.button.press",
+      "controls.pending.submit-a-slow-request",
+      "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "Counter face travel on the target using the same spring. Light the edge only on activation. Keep busy announcements immediate and reveal progress in the reserved slot at the shared threshold.",
-    "evidence": "253 web tests passed. Chromium exercised edge release, drag away, Enter and Space at 390 and 1280 in light, dark and reduced settings. Width stayed 109 px at 0, 299, 301 and 600 ms. The reduced arc stayed static.",
+    "reason": "Share pending slot styles and read generated clock values. Keep live announcements and stationary targets.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "controls",
-    "digest": "48e45391f745e9a120970577b8c776fa009826e05a037a4209cf79468d73606d"
+    "digest": "74a571a9d1f2b6984a74630e2ad39c97e90111eaddb7b85f8a50d97b9d605123"
   },
   "apps/web/src/ui/system/checkbox.tsx": {
     "area": "controls",
@@ -2582,9 +2583,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/snackbar.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.snack.undo-a-recent-change"],
+    "reason": "Keep the snackbar lifetime, queue, focus pause and exit clock. Consume the generated CSS exit duration.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "controls",
-    "digest": "c41857a12cdd9e9e2bafb811ce3f6c370746784dc6717e8270d113b26e78a058",
-    "baseline": true
+    "digest": "12f63596ee1bd43c6556da03c16e308569e980427140b6c98e628bbeb17ecea2"
   },
   "apps/web/src/ui/system/switch.tsx": {
     "decision": "extend",
@@ -2628,10 +2632,10 @@
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
     "ids": ["controls.result.update"],
-    "reason": "Reuse the same bounded fade for result figures and pending counts.",
-    "evidence": "ResultStrip and pending badge tests passed.",
+    "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "controls",
-    "digest": "ccd47c566eddfcc1db7cb092dd96241aac322da95f639aa60bed86c7c6b6d927"
+    "digest": "689fc341c4a4a9106a11664bdb1db3973d490e0e668e1db3c5ae69bbc2ed487e"
   },
   "apps/mobile/src/ui/system/ProgressFill.tsx": {
     "decision": "extend",
@@ -2689,9 +2693,17 @@
       "reports.month.change-the-breakdown-month",
       "reports.segment.switch-between-six-and-twelve-months"
     ],
-    "reason": "Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.",
-    "evidence": "60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.",
+    "reason": "Read chart timing and stagger from generated CSS. Preserve the measured start, plan boundary and reduced cancellation.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "reports",
-    "digest": "54dc9d934d4a869b2d4e8e3de7f4b323993269cacee26287b614dde81846cc48"
+    "digest": "d23459ce59a2fc745964d4179c4c90853051d3d6db798e48b5081f500d052e7e"
+  },
+  "apps/web/src/ui/system/web-motion.ts": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "area": "controls",
+    "digest": "cf587123597fc1bc322c1985b622bd0a483c9741b6581b91ae95ffbe5c6f37db"
   }
 }

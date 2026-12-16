@@ -779,6 +779,7 @@ function tokensCss(m: Model): string {
   const spin = m.motion.loader.spin;
   if (spin === undefined)
     throw new Error("tokens.json: motion.loader.spin is missing");
+  theme.push(["--duration-loader-spin", `${spin}ms`]);
   theme.push(["--animate-spin", `spin ${spin}ms linear infinite`]);
   for (const [k, v] of Object.entries(m.motion.budget))
     theme.push([`--budget-${kebab(k)}`, `${v}ms`]);

@@ -326,16 +326,26 @@
     opacity: 1;
   }
 }
+.pending-slot {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+}
+.pending-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
 .pending-content,
 .pending-slot > :first-child {
   animation: pending-hide 0s var(--budget-pending) forwards;
 }
-.pending-content + span,
-.pending-slot > :last-child {
+.pending-cover {
   animation: pending-show 0s var(--budget-pending) both;
 }
-.pending-content + span > span,
-.pending-slot > :last-child > span {
+.pending-cover > span {
   animation-delay: var(--budget-pending);
 }
 
