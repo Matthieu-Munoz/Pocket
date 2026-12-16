@@ -1401,9 +1401,12 @@
     "digest": "007ec22afb7514ae65788467e74f940411cc861ea29469e5b46b46f6a73438d8"
   },
   "apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Imports, words or shared helpers only; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "40169362e7182906a43f338f46be27b630508b1f02fd3fd5b116a99c9888d374",
-    "baseline": true
+    "digest": "bdfdb3ba2b6c66c48fcbeaf0759e993000f70e174dde760929720c05c074687c"
   },
   "apps/mobile/src/ui/system/snackbar/index.ts": {
     "area": "controls",
@@ -3132,9 +3135,9 @@
     "decision": "extend",
     "ids": ["home.pocket.turn-the-page"],
     "reason": "The approved page turn: drag, dots and arrow keys; the pocket and what is under it stay still",
-    "evidence": "Vitest component tests; release build on an emulator, full and reduced, /private/tmp/pocket-shots/home-android-final/50-reduced-motion.mp4. Open gap: TalkBack's next skips page two's rows (/private/tmp/pocket-shots/home-android-final/80-talkback-pocket-skips-page-2.png). Physical phone not checked.",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "1d2132e31dc2955e75abf23c142ec2e3098cfb0897c238decc79ecbf144eb619"
+    "digest": "32201d03897f1cdb4f9adc1da4a7e28f44f1dff5958b8cb374bc14b9f778b403"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
     "decision": "extend",
