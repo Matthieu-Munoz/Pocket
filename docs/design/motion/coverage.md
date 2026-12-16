@@ -122,13 +122,13 @@ The face travels 3 px onto a stationary base. A thin gleam follows release. Slid
 
 The action cancels without a second press
 
-The face travels 3 px onto a stationary base. A thin gleam follows release. Sliding away cancels it.
+Lift the face on drag-off or scroll takeover. No release gleam, action or second cue. A press-in already felt is never repeated.
 
 - web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
 - android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [PressBase.tsx](<../../../apps/mobile/src/ui/system/PressBase.tsx>)
-- Reduced — Snap to the held position and back. Cancel immediately on drag off.
+- Reduced — Restore the face instantly. Keep scrolling uninterrupted.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — VIRTUAL_KEY
+- Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
 
@@ -140,8 +140,8 @@ The face travels 3 px onto a stationary base. A thin gleam follows release. Slid
 
 Only the state layer changes on a stationary hit target. No press travel.
 
-- web — custom · unverified · [icon-button.tsx](<../../../apps/web/src/ui/system/icon-button.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [IconButton.tsx](<../../../apps/mobile/src/ui/system/IconButton.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [icon-button.tsx](<../../../apps/web/src/ui/system/icon-button.tsx>)
+- android — custom · unverified · [IconButton.tsx](<../../../apps/mobile/src/ui/system/IconButton.tsx>)
 - Reduced — Keep the opacity-only state layer. Never move the face.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -589,8 +589,8 @@ The cloud gives way to rotating arrows while sending. A settled cloud confirms t
 
 No independent movement. Keep the figure aligned and the label stable.
 
-- web — none · unverified · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — none · unverified · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — none · unverified · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>)
+- android — none · unverified · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>)
 - Reduced — Remain still. No independent movement. Keep the figure aligned and the label stable.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -605,8 +605,8 @@ No independent movement. Keep the figure aligned and the label stable.
 
 Inherit the heading chevron or menu feedback. Keep the amount still.
 
-- web — inherited · unverified · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — inherited · unverified · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — inherited · unverified · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>)
+- android — inherited · unverified · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>)
 - Reduced — Follow the parent reduced behavior with no second effect.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -761,7 +761,7 @@ The focused target gets a visible ring
 
 Grow a 2 px outline outward with a clear gap. The hit area does not change.
 
-- web — custom · unverified · [icon-button.tsx](<../../../apps/web/src/ui/system/icon-button.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
+- web — custom · unverified · [icon-button.tsx](<../../../apps/web/src/ui/system/icon-button.tsx>)
 - android — not applicable
 - Reduced — Draw the focus ring immediately.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
@@ -1387,8 +1387,8 @@ The label stays above a highlighted border
 
 Tint the fixed label and fade in the outside halo without shifting the text.
 
-- web — custom · unverified · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>)
+- android — custom · unverified · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>)
 - Reduced — Retain the border and halo color transition with the label fixed.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — none
@@ -1580,8 +1580,8 @@ The first invalid field shows a reason
 
 Reveal the reason beside the field and fade it away when corrected. No shake.
 
-- web — custom · unverified · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>)
+- android — custom · unverified · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>)
 - Reduced — Reveal the text in place and preserve focus. Never shake.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — REJECT
@@ -1770,8 +1770,8 @@ The field reflects the selection
 
 Expand the options from the field and replace its value on selection.
 
-- web — custom · unverified · [line-picker.tsx](<../../../apps/web/src/ui/add/line-picker.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [WhatStep.tsx](<../../../apps/mobile/src/ui/add/WhatStep.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [line-picker.tsx](<../../../apps/web/src/ui/add/line-picker.tsx>)
+- android — custom · unverified · [WhatStep.tsx](<../../../apps/mobile/src/ui/add/WhatStep.tsx>)
 - Reduced — Fade the custom choices in place. Leave native pickers to the system.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
@@ -2102,8 +2102,8 @@ Today or a custom date replaces the previous day
 
 Preserve native presentation and cancellation. Today or a custom date replaces the previous day
 
-- web — native · unverified · [date-field.tsx](<../../../apps/web/src/ui/system/date-field.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — native · unverified · [DateField.tsx](<../../../apps/mobile/src/ui/system/DateField.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — native · unverified · [date-field.tsx](<../../../apps/web/src/ui/system/date-field.tsx>)
+- android — native · unverified · [DateField.tsx](<../../../apps/mobile/src/ui/system/DateField.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — native
@@ -2463,8 +2463,8 @@ Content becomes available immediately
 
 Rows rise 8 px at 20 ms intervals, capped at eight. The longest entrance ends at 333 ms.
 
-- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- android — custom · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
 - Reduced — One 150 ms content fade. Final bars and swipe from frame one.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2479,8 +2479,8 @@ Rows rise 8 px at 20 ms intervals, capped at eight. The longest entrance ends at
 
 Move with its parent only. No independent animation or announcement.
 
-- web — inherited · unverified · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — inherited · unverified · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — inherited · unverified · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>)
+- android — inherited · unverified · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>)
 - Reduced — Follow the parent reduced behavior with no second effect.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -2517,14 +2517,14 @@ Android and compact web open a detail page. Wide web replaces the detail pane.
 
 ### navigation.detail.return
 
-[Open a row then go back](../motion-library.html#interaction-navigation.detail.return) · [Navigation](../screens/README.md) · navigation · AccountRow, LoanRow
+[Open a row then go back](../motion-library.html#interaction-navigation.detail.return) · [Navigation](../screens/README.md) · navigation · Screen host
 
 The selection returns to its list
 
 Restore the source row and previous scroll offset. Suppress back arrival.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
+- web — custom · unverified · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- android — native · unverified · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2535,13 +2535,13 @@ Restore the source row and previous scroll offset. Suppress back arrival.
 
 ### navigation.detail.switch-detail-with-arrow-keys-or-open-a-row
 
-[Switch detail with arrow keys or open a row](../motion-library.html#interaction-navigation.detail.switch-detail-with-arrow-keys-or-open-a-row) · [Navigation](../screens/README.md) · navigation · AccountRow, LoanRow
+[Switch detail with arrow keys or open a row](../motion-library.html#interaction-navigation.detail.switch-detail-with-arrow-keys-or-open-a-row) · [Navigation](../screens/README.md) · navigation · Screen host
 
 Selection and the detail pane update together
 
 Keep list focus and cross-fade the detail pane while selection changes.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- web — custom · unverified · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
 - android — not applicable
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -2553,14 +2553,14 @@ Keep list focus and cross-fade the detail pane while selection changes.
 
 ### navigation.detail.reselect-a-tab-from-an-open-detail
 
-[Reselect a tab from an open detail](../motion-library.html#interaction-navigation.detail.reselect-a-tab-from-an-open-detail) · [Navigation](../screens/README.md) · navigation · AccountRow, LoanRow
+[Reselect a tab from an open detail](../motion-library.html#interaction-navigation.detail.reselect-a-tab-from-an-open-detail) · [Navigation](../screens/README.md) · navigation · Screen host
 
 The original list and its filters return
 
 Restore the tab root and retained filters. Skip entrance on traversal.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
+- web — custom · unverified · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- android — native · unverified · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2571,13 +2571,13 @@ Restore the tab root and retained filters. Skip entrance on traversal.
 
 ### navigation.detail.return-from-a-missing-page
 
-[Return from a missing page](../motion-library.html#interaction-navigation.detail.return-from-a-missing-page) · [Navigation](../screens/README.md) · navigation · AccountRow, LoanRow
+[Return from a missing page](../motion-library.html#interaction-navigation.detail.return-from-a-missing-page) · [Navigation](../screens/README.md) · navigation · Screen host
 
 Aller au plan opens the budget plan
 
 Use the existing fallback destination. Never animate missing content.
 
-- web — native · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- web — native · unverified · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
 - android — not applicable
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -2605,14 +2605,14 @@ Restore the prior selection, scroll and focus. Skip arrival and avoid duplicate 
 
 ### sign-in.detail.open-confidentialite
 
-[Open Confidentialité](../motion-library.html#interaction-sign-in.detail.open-confidentialite) · [Connexion & first run](../screens/sign-in.md) · navigation · AccountRow, LoanRow
+[Open Confidentialité](../motion-library.html#interaction-sign-in.detail.open-confidentialite) · [Connexion & first run](../screens/sign-in.md) · navigation · Screen host
 
 The privacy page opens in a browser
 
 Use normal document navigation to the privacy notice. Preserve history.
 
-- web — native · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sign-in-form.tsx](<../../../apps/web/src/app/connexion/sign-in-form.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [SignInScreen.tsx](<../../../apps/mobile/src/ui/account/SignInScreen.tsx>)
+- web — native · unverified · [sign-in-form.tsx](<../../../apps/web/src/app/connexion/sign-in-form.tsx>)
+- android — native · unverified · [SignInScreen.tsx](<../../../apps/mobile/src/ui/account/SignInScreen.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — native
@@ -2623,13 +2623,13 @@ Use normal document navigation to the privacy notice. Preserve history.
 
 ### sign-in.detail.use-se-connecter-on-the-account-deletion-page
 
-[Use Se connecter on the account deletion page](../motion-library.html#interaction-sign-in.detail.use-se-connecter-on-the-account-deletion-page) · [Connexion & first run](../screens/sign-in.md) · navigation · AccountRow, LoanRow
+[Use Se connecter on the account deletion page](../motion-library.html#interaction-sign-in.detail.use-se-connecter-on-the-account-deletion-page) · [Connexion & first run](../screens/sign-in.md) · navigation · Screen host
 
 The browser opens sign-in
 
 Hand off to sign-in. Never animate through protected content.
 
-- web — native · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sign-in-form.tsx](<../../../apps/web/src/app/connexion/sign-in-form.tsx>)
+- web — native · unverified · [sign-in-form.tsx](<../../../apps/web/src/app/connexion/sign-in-form.tsx>)
 - android — not applicable
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -2641,14 +2641,14 @@ Hand off to sign-in. Never animate through protected content.
 
 ### home.detail.follow-the-named-item-in-a-negative-balance-explanation
 
-[Follow the named item in a negative balance explanation](../motion-library.html#interaction-home.detail.follow-the-named-item-in-a-negative-balance-explanation) · [Accueil](../screens/home.md) · navigation · AccountRow, LoanRow
+[Follow the named item in a negative balance explanation](../motion-library.html#interaction-home.detail.follow-the-named-item-in-a-negative-balance-explanation) · [Accueil](../screens/home.md) · navigation · Screen host
 
 Its detail opens
 
 Close the explanation first. Preserve the month and open the contributor.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — native · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2659,14 +2659,14 @@ Close the explanation first. Preserve the month and open the contributor.
 
 ### home.detail.select-a-line-or-hors-plan
 
-[Select a line or Hors plan](../motion-library.html#interaction-home.detail.select-a-line-or-hors-plan) · [Accueil](../screens/home.md) · navigation · AccountRow, LoanRow
+[Select a line or Hors plan](../motion-library.html#interaction-home.detail.select-a-line-or-hors-plan) · [Accueil](../screens/home.md) · navigation · Screen host
 
 Activité opens filtered to that line and month
 
 Carry the line filter to Activity. Restore the Home source on return.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — native · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2677,14 +2677,14 @@ Carry the line filter to Activity. Restore the Home source on return.
 
 ### home.detail.open-a-scheduled-item
 
-[Open a scheduled item](../motion-library.html#interaction-home.detail.open-a-scheduled-item) · [Accueil](../screens/home.md) · navigation · AccountRow, LoanRow
+[Open a scheduled item](../motion-library.html#interaction-home.detail.open-a-scheduled-item) · [Accueil](../screens/home.md) · navigation · Screen host
 
 The line editor or payment details open
 
 Open the scheduled line editor. Restore its row without replay on return.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — native · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2695,14 +2695,14 @@ Open the scheduled line editor. Restore its row without replay on return.
 
 ### home.detail.open-reglages
 
-[Open Réglages](../motion-library.html#interaction-home.detail.open-reglages) · [Accueil](../screens/home.md) · navigation · AccountRow, LoanRow
+[Open Réglages](../motion-library.html#interaction-home.detail.open-reglages) · [Accueil](../screens/home.md) · navigation · Screen host
 
 Settings appears
 
 Open Settings as a destination. Avoid a row-selection effect.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — native · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2713,14 +2713,14 @@ Open Settings as a destination. Avoid a row-selection effect.
 
 ### home.detail.open-a-row-in-the-account-recap
 
-[Open a row in the account recap](../motion-library.html#interaction-home.detail.open-a-row-in-the-account-recap) · [Accueil](../screens/home.md) · navigation · AccountRow, LoanRow
+[Open a row in the account recap](../motion-library.html#interaction-home.detail.open-a-row-in-the-account-recap) · [Accueil](../screens/home.md) · navigation · Screen host
 
 The matching account opens
 
 Close the recap and open the selected account. Keep budget state.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — native · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2731,14 +2731,14 @@ Close the recap and open the selected account. Keep budget state.
 
 ### home.detail.follow-a-balance-breakdown-entry
 
-[Follow a balance breakdown entry](../motion-library.html#interaction-home.detail.follow-a-balance-breakdown-entry) · [Accueil](../screens/home.md) · navigation · AccountRow, LoanRow
+[Follow a balance breakdown entry](../motion-library.html#interaction-home.detail.follow-a-balance-breakdown-entry) · [Accueil](../screens/home.md) · navigation · Screen host
 
 The underlying activity, plan or close summary opens
 
 Follow the existing destination and restore the selected contributor.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — native · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2765,14 +2765,14 @@ Preserve the transaction ID. Select a suggestion without saving. Explicit save r
 
 ### activity.detail.inspect-a-transaction
 
-[Inspect a transaction](../motion-library.html#interaction-activity.detail.inspect-a-transaction) · [Activité](../screens/activity.md) · navigation · AccountRow, LoanRow
+[Inspect a transaction](../motion-library.html#interaction-activity.detail.inspect-a-transaction) · [Activité](../screens/activity.md) · navigation · TransactionRow
 
 The operation details open
 
 Keep transaction identity and selection. Cross-fade the wide detail pane.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- web — custom · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — native · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2783,14 +2783,14 @@ Keep transaction identity and selection. Cross-fade the wide detail pane.
 
 ### activity.detail.follow-ajouter-in-filtered-activity
 
-[Follow Ajouter in filtered activity](../motion-library.html#interaction-activity.detail.follow-ajouter-in-filtered-activity) · [Activité](../screens/activity.md) · navigation · AccountRow, LoanRow
+[Follow Ajouter in filtered activity](../motion-library.html#interaction-activity.detail.follow-ajouter-in-filtered-activity) · [Activité](../screens/activity.md) · navigation · AddButton
 
 Add opens with the line set
 
 Preserve Activity filters behind Add and restore them on dismissal.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- web — custom · unverified · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — native · unverified · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2801,14 +2801,14 @@ Preserve Activity filters behind Add and restore them on dismissal.
 
 ### activity.detail.open-faire-le-point
 
-[Open Faire le point](../motion-library.html#interaction-activity.detail.open-faire-le-point) · [Activité](../screens/activity.md) · navigation · AccountRow, LoanRow
+[Open Faire le point](../motion-library.html#interaction-activity.detail.open-faire-le-point) · [Activité](../screens/activity.md) · navigation · Screen host
 
 The weekly review opens
 
 Open the weekly review with one forward arrival.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- web — custom · unverified · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — native · unverified · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2819,14 +2819,14 @@ Open the weekly review with one forward arrival.
 
 ### plan.detail.select-a-line-or-single-line-group
 
-[Select a line or single-line group](../motion-library.html#interaction-plan.detail.select-a-line-or-single-line-group) · [Plan · Lignes](../screens/plan.md) · navigation · AccountRow, LoanRow
+[Select a line or single-line group](../motion-library.html#interaction-plan.detail.select-a-line-or-single-line-group) · [Plan · Lignes](../screens/plan.md) · navigation · LineRow
 
 The editor opens with its current values
 
 Retain Plan selection and scroll. Use the existing editor presentation.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- web — custom · unverified · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — native · unverified · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2837,14 +2837,14 @@ Retain Plan selection and scroll. Use the existing editor presentation.
 
 ### plan.detail.view-archived-lines
 
-[View archived lines](../motion-library.html#interaction-plan.detail.view-archived-lines) · [Plan · Lignes](../screens/plan.md) · navigation · AccountRow, LoanRow
+[View archived lines](../motion-library.html#interaction-plan.detail.view-archived-lines) · [Plan · Lignes](../screens/plan.md) · navigation · Lists
 
 The archived list opens
 
 Reveal archived lines in their existing list order.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — native · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2855,14 +2855,14 @@ Reveal archived lines in their existing list order.
 
 ### plan.detail.open-abonnements
 
-[Open Abonnements](../motion-library.html#interaction-plan.detail.open-abonnements) · [Plan · Lignes](../screens/plan.md) · navigation · AccountRow, LoanRow
+[Open Abonnements](../motion-library.html#interaction-plan.detail.open-abonnements) · [Plan · Lignes](../screens/plan.md) · navigation · Screen host
 
 The recurring payments view opens
 
 Open subscriptions. Restore the Plan position on return.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- web — custom · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — native · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2873,14 +2873,14 @@ Open subscriptions. Restore the Plan position on return.
 
 ### ahead.detail.open-a-coming-month
 
-[Open a coming month](../motion-library.html#interaction-ahead.detail.open-a-coming-month) · [À venir & Abonnements](../screens/ahead.md) · navigation · AccountRow, LoanRow
+[Open a coming month](../motion-library.html#interaction-ahead.detail.open-a-coming-month) · [À venir & Abonnements](../screens/ahead.md) · navigation · ComingMonthRow
 
 The chosen month’s plan opens
 
 Change the selected Plan month once. No stacked arrival.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- web — custom · unverified · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — native · unverified · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2891,14 +2891,14 @@ Change the selected Plan month once. No stacked arrival.
 
 ### ahead.detail.open-a-subscription
 
-[Open a subscription](../motion-library.html#interaction-ahead.detail.open-a-subscription) · [À venir & Abonnements](../screens/subscriptions.md) · navigation · AccountRow, LoanRow
+[Open a subscription](../motion-library.html#interaction-ahead.detail.open-a-subscription) · [À venir & Abonnements](../screens/subscriptions.md) · navigation · Screen host
 
 The selected line’s editor opens
 
 Keep subscription context on return from its line editor.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- web — custom · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — native · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2909,13 +2909,13 @@ Keep subscription context on return from its line editor.
 
 ### reports.detail.choose-a-group-bar-or-hors-plan
 
-[Choose a group bar or Hors plan](../motion-library.html#interaction-reports.detail.choose-a-group-bar-or-hors-plan) · [Rapports](../screens/reports.md) · navigation · AccountRow, LoanRow
+[Choose a group bar or Hors plan](../motion-library.html#interaction-reports.detail.choose-a-group-bar-or-hors-plan) · [Rapports](../screens/reports.md) · navigation · Screen host
 
 Matching transactions open
 
 Carry the selected report filter into Activity. Restore chart selection.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- web — custom · unverified · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
 - android — not applicable
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -2927,13 +2927,13 @@ Carry the selected report filter into Activity. Restore chart selection.
 
 ### accounts.detail.open-an-account-savings-pocket-or-loan
 
-[Open an account, savings pocket or loan](../motion-library.html#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · AccountRow, LoanRow
+[Open an account, savings pocket or loan](../motion-library.html#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · AccountRow, PotTile, LoanRow
 
 Details and history open
 
 Retain account, pot or loan identity. Respect the existing detail route.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
 - android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -2945,13 +2945,13 @@ Retain account, pot or loan identity. Respect the existing detail route.
 
 ### accounts.detail.changer-lepargne-or-modifier-la-mensualite
 
-[Changer l’épargne or Modifier la mensualité](../motion-library.html#interaction-accounts.detail.changer-lepargne-or-modifier-la-mensualite) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · AccountRow, LoanRow
+[Changer l’épargne or Modifier la mensualité](../motion-library.html#interaction-accounts.detail.changer-lepargne-or-modifier-la-mensualite) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · PotTile, LoanRow
 
 The linked line editor opens
 
 Use the existing editor. Returning restores the loan or savings detail.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- web — custom · unverified · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
 - android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -2963,14 +2963,14 @@ Use the existing editor. Returning restores the loan or savings detail.
 
 ### accounts.detail.open-a-payment-or-history-row
 
-[Open a payment or history row](../motion-library.html#interaction-accounts.detail.open-a-payment-or-history-row) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · AccountRow, LoanRow
+[Open a payment or history row](../motion-library.html#interaction-accounts.detail.open-a-payment-or-history-row) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · Lists
 
 The transaction detail opens
 
 Open the specific transaction and restore the history position on back.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — native · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2981,14 +2981,14 @@ Open the specific transaction and restore the history position on back.
 
 ### check-in.detail.open-a-weekly-line-or-upcoming-bill
 
-[Open a weekly line or upcoming bill](../motion-library.html#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · [Point de la semaine](../screens/weekly-check-in.md) · navigation · AccountRow, LoanRow
+[Open a weekly line or upcoming bill](../motion-library.html#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · [Point de la semaine](../screens/weekly-check-in.md) · navigation · LineRow, UpcomingRow
 
 The related activity or plan appears
 
 Retain weekly review progress behind the line or bill.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- web — custom · unverified · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- android — native · unverified · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2999,32 +2999,32 @@ Retain weekly review progress behind the line or bill.
 
 ### check-in.detail.open-a-hors-plan-operation
 
-[Open a Hors plan operation](../motion-library.html#interaction-check-in.detail.open-a-hors-plan-operation) · [Point de la semaine](../screens/weekly-check-in.md) · navigation · AccountRow, LoanRow
+[Open a Hors plan operation](../motion-library.html#interaction-check-in.detail.open-a-hors-plan-operation) · [Point de la semaine](../screens/weekly-check-in.md) · navigation · TransactionRow
 
 The transaction opens
 
 Keep the review step selected behind the transaction.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- web — custom · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- android — native · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>)
+- Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-check-in.detail.close-or-leave-the-review"></a>
 
 ### check-in.detail.close-or-leave-the-review
 
-[Close or leave the review](../motion-library.html#interaction-check-in.detail.close-or-leave-the-review) · [Point de la semaine](../screens/weekly-check-in.md) · navigation · AccountRow, LoanRow
+[Close or leave the review](../motion-library.html#interaction-check-in.detail.close-or-leave-the-review) · [Point de la semaine](../screens/weekly-check-in.md) · navigation · Screen host
 
 The previous screen returns
 
 Close the review once. Preserve all committed edits.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- web — custom · unverified · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- android — native · unverified · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3035,14 +3035,14 @@ Close the review once. Preserve all committed edits.
 
 ### close.detail.inspect-a-line-or-hors-plan
 
-[Inspect a line or Hors plan](../motion-library.html#interaction-close.detail.inspect-a-line-or-hors-plan) · [Clôture](../screens/month-close.md) · navigation · AccountRow, LoanRow
+[Inspect a line or Hors plan](../motion-library.html#interaction-close.detail.inspect-a-line-or-hors-plan) · [Clôture](../screens/month-close.md) · navigation · CloseLineRow
 
 Filtered activity opens
 
 Keep the close step and selected month behind the detail.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- web — custom · unverified · [close-table.tsx](<../../../apps/web/src/ui/close/close-table.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — native · unverified · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3053,14 +3053,14 @@ Keep the close step and selected month behind the detail.
 
 ### close.detail.view-changes-after-closing
 
-[View changes after closing](../motion-library.html#interaction-close.detail.view-changes-after-closing) · [Clôture](../screens/month-close.md) · navigation · AccountRow, LoanRow
+[View changes after closing](../motion-library.html#interaction-close.detail.view-changes-after-closing) · [Clôture](../screens/month-close.md) · navigation · Screen host
 
 Late transactions appear
 
 Keep the closed snapshot stable while viewing later edits.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- web — custom · unverified · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — native · unverified · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3071,14 +3071,14 @@ Keep the closed snapshot stable while viewing later edits.
 
 ### settings.detail.open-a-review-or-month-close-reminder
 
-[Open a review or month close reminder](../motion-library.html#interaction-settings.detail.open-a-review-or-month-close-reminder) · [Réglages & rappels](../screens/settings.md) · navigation · AccountRow, LoanRow
+[Open a review or month close reminder](../motion-library.html#interaction-settings.detail.open-a-review-or-month-close-reminder) · [Réglages & rappels](../screens/settings.md) · navigation · Screen host
 
 The corresponding task opens
 
 Navigate to the requested month or review once after launch.
 
 - web — not applicable
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
+- android — native · unverified · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — native
@@ -3089,14 +3089,14 @@ Navigate to the requested month or review once after launch.
 
 ### devices.detail.open-appareils-or-device-settings
 
-[Open Appareils or device settings](../motion-library.html#interaction-devices.detail.open-appareils-or-device-settings) · [Appareils & pairing](../screens/devices.md) · navigation · AccountRow, LoanRow
+[Open Appareils or device settings](../motion-library.html#interaction-devices.detail.open-appareils-or-device-settings) · [Appareils & pairing](../screens/devices.md) · navigation · Screen host
 
 Registered devices appear
 
 Open the Android device list or retain the web Settings section.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- web — custom · unverified · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
+- android — native · unverified · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3107,14 +3107,14 @@ Open the Android device list or retain the web Settings section.
 
 ### devices.detail.reconnect-after-device-removal
 
-[Reconnect after device removal](../motion-library.html#interaction-devices.detail.reconnect-after-device-removal) · [Appareils & pairing](../screens/devices.md) · navigation · AccountRow, LoanRow
+[Reconnect after device removal](../motion-library.html#interaction-devices.detail.reconnect-after-device-removal) · [Appareils & pairing](../screens/devices.md) · navigation · Screen host
 
 The sign-in screen returns
 
 Replace protected content before showing sign-in. No back reveal.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- web — custom · unverified · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
+- android — native · unverified · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3125,13 +3125,13 @@ Replace protected content before showing sign-in. No back reveal.
 
 ### devices.detail.open-a-pairing-link-in-a-browser
 
-[Open a pairing link in a browser](../motion-library.html#interaction-devices.detail.open-a-pairing-link-in-a-browser) · [Appareils & pairing](../screens/pairing.md) · navigation · AccountRow, LoanRow
+[Open a pairing link in a browser](../motion-library.html#interaction-devices.detail.open-a-pairing-link-in-a-browser) · [Appareils & pairing](../screens/pairing.md) · navigation · Screen host
 
 The code page explains how to continue
 
 Use browser navigation to the pairing explanation. No simulated scan.
 
-- web — native · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
+- web — native · unverified · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
 - android — not applicable
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3143,14 +3143,14 @@ Use browser navigation to the pairing explanation. No simulated scan.
 
 ### safety.detail.ouvrir-les-reglages
 
-[Ouvrir les réglages](../motion-library.html#interaction-safety.detail.ouvrir-les-reglages) · [Sécurité & sauvegarde](../screens/app-lock.md) · navigation · AccountRow, LoanRow
+[Ouvrir les réglages](../motion-library.html#interaction-safety.detail.ouvrir-les-reglages) · [Sécurité & sauvegarde](../screens/app-lock.md) · navigation · Screen host
 
 Android security settings open
 
 Hand off to Android Settings with the cover in place.
 
 - web — not applicable
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [LockParts.tsx](<../../../apps/mobile/src/safety/LockParts.tsx>)
+- android — native · unverified · [LockParts.tsx](<../../../apps/mobile/src/safety/LockParts.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — native
@@ -3329,8 +3329,8 @@ An unsaved changes prompt offers to stay or discard
 
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>)
+- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3347,8 +3347,8 @@ Only confirmation applies the change
 
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>)
+- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3711,8 +3711,8 @@ The underlying view remains in place
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>)
+- android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3933,8 +3933,8 @@ An anchored list shows contextual choices
 
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
-- web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>)
 - Reduced — Fade all items together. Skip scaling and stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
@@ -4083,7 +4083,7 @@ Its accessible name appears by the anchor
 
 Fade and scale the hint from the center of the button. Dismiss on leave or Escape.
 
-- web — custom · unverified · [tooltip.tsx](<../../../apps/web/src/ui/system/tooltip.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
+- web — custom · unverified · [tooltip.tsx](<../../../apps/web/src/ui/system/tooltip.tsx>)
 - android — not applicable
 - Reduced — Fade the hint at full size with the same focus behavior.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
@@ -4102,7 +4102,7 @@ The label appears without committing the action
 Fade and scale the hint from the center of the button. Dismiss on leave or Escape.
 
 - web — not applicable
-- android — custom · unverified · [Tooltip.tsx](<../../../apps/mobile/src/ui/system/Tooltip.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- android — custom · unverified · [Tooltip.tsx](<../../../apps/mobile/src/ui/system/Tooltip.tsx>)
 - Reduced — Fade the hint at full size with the same focus behavior.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -4143,8 +4143,8 @@ The previous value or row returns
 
 Raise the message 16 px. Leave the action available immediately and fade on dismissal.
 
-- web — custom · unverified · [snackbar.tsx](<../../../apps/web/src/ui/system/snackbar.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [snackbar.tsx](<../../../apps/web/src/ui/system/snackbar.tsx>)
+- android — custom · unverified · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>)
 - Reduced — Fade in place with unchanged action lifetime.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -4281,8 +4281,8 @@ The relevant form opens
 
 Let the pocket outline and action arrive once together. The illustration rests until touched.
 
-- web — custom · unverified · [empty-state.tsx](<../../../apps/web/src/ui/pocket/empty-state.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [EmptyState.tsx](<../../../apps/mobile/src/ui/pocket/EmptyState.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [empty-state.tsx](<../../../apps/web/src/ui/pocket/empty-state.tsx>)
+- android — custom · unverified · [EmptyState.tsx](<../../../apps/mobile/src/ui/pocket/EmptyState.tsx>)
 - Reduced — Single fade for the group. Keep the illustration still.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -5133,7 +5133,7 @@ A busy indicator accompanies longer waits
 
 Morph through seven soft shapes during a simulated wait. Stop on completion.
 
-- web — custom · unverified · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
+- web — custom · unverified · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>)
 - android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
 - Reduced — Keep a single shape still and show the loading text.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
@@ -5183,8 +5183,8 @@ Placeholder rows give way to the first content
 
 Keep the placeholders still. Dissolve into a staggered arrival when content is ready.
 
-- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
 - Reduced — Static placeholders, then one content fade.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -5363,8 +5363,8 @@ Preserve native presentation and cancellation. The same list refreshes in place
 
 Cross-fade the figure in place. Announce once after typing pauses. Keep the label when incomplete. No roll, highlight or extra action.
 
-- web — custom · unverified · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · unverified · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>)
+- android — custom · unverified · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>)
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none

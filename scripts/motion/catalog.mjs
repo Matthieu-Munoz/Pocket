@@ -28,11 +28,27 @@ export function load() {
     json("flows.json"),
   ];
   const areas = json("areas.json");
+  assert.deepEqual(
+    readdirSync(join(dir, "interactions"))
+      .filter((f) => f.endsWith(".json"))
+      .sort(),
+    Object.keys(areas)
+      .map((id) => id + ".json")
+      .sort(),
+    "register each interaction file in areas.json",
+  );
   return {
     groups,
     areas,
     samples: groups.flatMap((g) => g.items),
-    rows: Object.keys(areas).flatMap((k) => json(`interactions/${k}.json`)),
+    rows: Object.keys(areas).flatMap((k) => {
+      const rows = json(`interactions/${k}.json`);
+      assert(
+        rows.length && rows.every((r) => r.id.startsWith(k + ".")),
+        "wrong or empty area " + k,
+      );
+      return rows;
+    }),
     components: json("components.json"),
     legacy: json("coverage/legacy.json"),
     schema: json("schema.json"),
@@ -54,7 +70,9 @@ export function resolve(a, id) {
   const spec = a.samples.find((x) => x.id === r.preview);
   const area = r.id.split(".")[0],
     section = a.areas[area];
-  const components = r.components ?? spec.components;
+  // Detail is a navigation example. A screen can own the transition directly.
+  const components =
+    r.components ?? (spec.id === "detail" ? [] : spec.components);
   const ownership = platforms.map((k) => `${k} · ${r[k]}`).join(" / ");
   const progress = platforms
     .map((k) => `${k} · ${r.implementation[k] ?? "n/a"}`)
@@ -71,7 +89,9 @@ export function resolve(a, id) {
         [
           r.owners?.[k],
           ...references.map((c) => c.owners[k]),
-          section.owners[k],
+          area === "controls" && (references.length || r.owners?.[k])
+            ? null
+            : section.owners[k],
         ].filter(Boolean),
       ),
     ];

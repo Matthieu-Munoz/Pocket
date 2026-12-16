@@ -1019,7 +1019,7 @@ function render() {
       })
       .join("");
     $("#subtitle").textContent = flowsView
-      ? "Try a flow step by step, or replay the full sequence with sample data."
+      ? "Replay the flows with sample data. Quick Add rolls an illustrative balance. In Pocket the forecast only rolls when it changes."
       : count +
         " interactive " +
         (count === 1 ? "example" : "examples") +
@@ -1109,7 +1109,10 @@ function inspect(s, row) {
     last.stopLoop();
     last = null;
   }
-  $("#inspectorTitle").textContent = s.title;
+  const contextual = row && ![row.web, row.android].includes("custom");
+  $("#inspectorTitle").textContent = contextual
+    ? "Related example · " + s.title
+    : s.title;
   const uses = s.uses.filter((a) => byPlatform(a.platform));
   const controls =
     '<div class="inspectControls">' +
@@ -1134,7 +1137,9 @@ function inspect(s, row) {
       ["Trigger", row?.action || s.trigger],
       ...(row
         ? [
-            ["Outcome", row.outcome],
+            ...(row.response.includes(row.outcome)
+              ? []
+              : [["Outcome", row.outcome]]),
             ["Owners", row.ownership],
             ["Evidence", row.progress],
             ["Access", row.access],
@@ -1149,7 +1154,7 @@ function inspect(s, row) {
           .replaceAll(",", " → ")
           .replace(/(\d)\.(\d)/g, "$1,$2"),
       ],
-      ["Timing", timing(s)],
+      [contextual ? "Sample timing" : "Timing", timing(s)],
       ["Platform", platformText(s)],
       [
         "Haptics",
@@ -1168,7 +1173,7 @@ function inspect(s, row) {
             (name) =>
               '<a href="' + components[name].guide + '">' + name + "</a>",
           )
-          .join(", "),
+          .join(", ") || row.screen,
       ],
       [
         "Catalogue",

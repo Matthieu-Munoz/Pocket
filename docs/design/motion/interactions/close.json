@@ -63,7 +63,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["CloseLineRow"]
   },
   {
     "id": "close.radio.choose-what-happens-to-the-leftover",

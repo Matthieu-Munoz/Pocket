@@ -48,7 +48,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["AccountRow", "PotTile", "LoanRow"]
   },
   {
     "id": "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
@@ -211,7 +212,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["PotTile", "LoanRow"]
   },
   {
     "id": "accounts.detail.open-a-payment-or-history-row",
@@ -225,7 +227,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["Lists"]
   },
   {
     "id": "accounts.sheet.review-a-pending-transfer",

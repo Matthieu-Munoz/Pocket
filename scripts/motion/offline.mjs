@@ -77,7 +77,12 @@ try {
   assert.deepEqual(await replay(), expected);
   await audit();
   await page.click('[data-view="1"]');
-  assert.equal(await page.locator(".record .inspect").count(), a.rows.length);
+  const targets = await page
+    .locator(".record .inspect")
+    .evaluateAll((nodes) =>
+      nodes.map((n) => [n.dataset.row, n.dataset.preview]),
+    );
+  assert.deepEqual(targets.sort(), a.rows.map((r) => [r.id, r.preview]).sort());
   await audit();
   await page.fill("#query", "controls.result.update");
   await page.locator('[data-row="controls.result.update"]').click();
@@ -130,6 +135,24 @@ try {
   await money("quickFlow", "781,45€");
   await tap("quickFlow", ".snackbar button");
   await money("quickFlow", "785,65€");
+  const swipe = async (fraction) => {
+    const item = card("activityFlow", ".item");
+    await item.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const box = await item.boundingBox();
+    assert(box);
+    const x = box.x + box.width * 0.86;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - box.width * fraction, y, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(360);
+    return item.count();
+  };
+  assert.equal(await swipe(0.3), 1);
+  assert.equal(await swipe(0.52), 0);
+  await tap("activityFlow", ".snackbar button");
+  await card("activityFlow", ".item").waitFor();
   await tap("paymentFlow", ".base");
   await card("paymentFlow", "input").fill("71,20");
   await tap("paymentFlow", ".base");

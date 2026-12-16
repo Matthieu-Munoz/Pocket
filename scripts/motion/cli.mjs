@@ -19,7 +19,8 @@ function main() {
   if (task === "find") {
     const terms = normalize(args.join(" ")).split(" ");
     const match = (text) => terms.every((t) => normalize(text).includes(t));
-    const rows = a.rows
+    const exact = a.rows.find((r) => r.id === args.join(" "));
+    const rows = (exact ? [exact] : a.rows)
       .map((r) => resolve(a, r))
       .filter((r) =>
         match(
@@ -34,9 +35,11 @@ function main() {
           ].join(" "),
         ),
       );
-    const samples = a.samples.filter((s) =>
-      match([s.id, s.title, s.curve, s.components.join(" ")].join(" ")),
-    );
+    const samples = exact
+      ? []
+      : a.samples.filter((s) =>
+          match([s.id, s.title, s.curve, s.components.join(" ")].join(" ")),
+        );
     for (const s of samples)
       console.log(
         s.id +
@@ -62,6 +65,11 @@ function main() {
           r.progress +
           "\n  " +
           r.response +
+          "\n  Access — " +
+          r.access +
+          "\n  Interrupt — " +
+          r.interrupt +
+          (r.gap ? "\n  Gap — " + r.gap : "") +
           "\n  Reduced — " +
           r.reduced +
           " · Android — " +

@@ -23,7 +23,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "haptic": "none",
+    "context": "Lift the face on drag-off or scroll takeover. No release gleam, action or second cue. A press-in already felt is never repeated.",
+    "reduced": "Restore the face instantly. Keep scrolling uninterrupted."
   },
   {
     "id": "controls.next.continue-or-move-forward",

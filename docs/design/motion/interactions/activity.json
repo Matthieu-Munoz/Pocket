@@ -76,7 +76,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["TransactionRow"]
   },
   {
     "id": "activity.select.choose-a-different-line-during-editing",
@@ -196,7 +197,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["AddButton"]
   },
   {
     "id": "activity.detail.open-faire-le-point",

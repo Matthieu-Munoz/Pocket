@@ -11,7 +11,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["ComingMonthRow"]
   },
   {
     "id": "ahead.bar.review-projected-spending-and-targets",

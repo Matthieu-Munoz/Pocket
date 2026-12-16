@@ -215,7 +215,7 @@ function report(a, rows) {
           ") · " +
           r.origin +
           " · " +
-          r.components.join(", ") +
+          (r.components.join(", ") || "Screen host") +
           "\n",
         `${r.outcome}\n`,
       );

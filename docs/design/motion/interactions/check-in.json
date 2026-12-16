@@ -11,7 +11,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["LineRow", "UpcomingRow"]
   },
   {
     "id": "check-in.chip.assign-a-line-to-an-unplanned-transaction",
@@ -51,7 +52,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["TransactionRow"]
   },
   {
     "id": "check-in.amount.corriger-the-bank-balance",

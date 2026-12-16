@@ -83,3 +83,19 @@ test("preview tokens come from the source", () => {
   a.tokens.motion.offset.sharedAxis.$value = "44dp";
   assert.match(generate(a)["docs/design/motion-library.html"], /"axis":44/);
 });
+
+test("cancellation lifts the face without a reward or second cue", () => {
+  const row = resolve(load(), "controls.button.cancel");
+  assert.equal(row.haptic, "none");
+  assert.match(row.response, /No release gleam/);
+  assert.match(row.reduced, /instantly/);
+});
+
+test("context links to the affected component or screen rather than unrelated sample owners", () => {
+  const a = load();
+  const result = resolve(a, "controls.result.update");
+  assert(!result.owners.web.some((path) => path.endsWith("button.tsx")));
+  const detail = resolve(a, "activity.detail.inspect-a-transaction");
+  assert.deepEqual(detail.components, ["TransactionRow"]);
+  assert(!detail.owners.android.some((path) => path.includes("AccountRow")));
+});

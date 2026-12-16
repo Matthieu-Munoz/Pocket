@@ -49,7 +49,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["LineRow"]
   },
   {
     "id": "plan.sheet.ajouter-une-ligne",
@@ -288,7 +289,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["Lists"]
   },
   {
     "id": "plan.insert.restore-an-archived-line",
