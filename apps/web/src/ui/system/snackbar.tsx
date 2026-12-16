@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "@pocket/tokens";
 import {
   createContext,
   type ReactNode,
@@ -12,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { clockValue } from "@/ui/system/motion-clock";
 import {
   type SnackbarAction,
   SnackbarClock,
@@ -104,7 +104,7 @@ function Snackbar({
   // leaving one, so its fade can run: the clock then restarts at the exit
   // duration.
   const [clock] = useState(
-    () => new SnackbarClock(item, leaving, motion.web.exit.duration),
+    () => new SnackbarClock(item, leaving, clockValue("--duration-exit")),
   );
 
   useEffect(() => {

@@ -316,7 +316,12 @@
       "web": "apps/web/src/ui/accounts/pending.tsx",
       "android": "apps/mobile/src/ui/accounts/ComptesScreen.tsx"
     },
-    "rules": "[Pencil → ink](#other-changes)"
+    "rules": "[Pencil → ink](#other-changes)",
+    "tests": [
+      "apps/web/e2e/accounts.spec.ts",
+      "apps/mobile/src/ui/accounts/usePendingDone.test.tsx",
+      "apps/mobile/src/ui/accounts/parts.test.tsx"
+    ]
   },
   "PressBase": {
     "guide": "components/pocket-controls.md#press-base",

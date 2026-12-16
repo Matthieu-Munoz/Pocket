@@ -324,7 +324,7 @@ function TaskBanner({
                       variant="text"
                       tone="muted"
                       writes
-                      disabled={settled === "done"}
+                      disabled={settled !== undefined}
                       onClick={() =>
                         void actions.remove(look, look.view.ignoredMessage)
                       }
@@ -334,7 +334,7 @@ function TaskBanner({
                     <Button
                       variant="text"
                       writes
-                      disabled={settled === "done"}
+                      disabled={settled !== undefined}
                       onClick={() => void actions.done(look)}
                     >
                       {look.view.doneLabel}

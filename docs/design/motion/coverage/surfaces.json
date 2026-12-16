@@ -417,9 +417,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/accounts/ComptesScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Guard each transfer before the write. Keep an inert card at its old index, reveal ink and CONFIRM only on success and clean up on undo or unmount. No travel in the reduced fade.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
     "area": "accounts",
-    "digest": "587724b2f987b18bb7c5f412f5b7c32603fe217f8f2c511dddad6d7773001091",
-    "baseline": true
+    "digest": "7267d3dc4c2c8bdc6ce0128530da196e527b857a320668bf2efeac9d20315f1b"
   },
   "apps/mobile/src/ui/accounts/StarButton.tsx": {
     "decision": "extend",
@@ -430,14 +436,26 @@
     "digest": "cf83d9394f1a60777c083fb1e173c592c8b0a276e0f0d5f04c271f94c33d2cd7"
   },
   "apps/mobile/src/ui/accounts/parts.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Keep the committed card in its slot through the tokenized fade in both modes. Hide the swipe panel during confirmation. Ignore retains its swipe exit. Undo releases the hold immediately without touching the write.",
+    "evidence": "524 Android account, Activity and Home tests passed, one skipped. Typecheck passed. Emulator recording reproduced overlap. Release-equivalent review covered 180 euro confirmation, restored figures and reduced mode. Hardware and spoken review pending.",
     "area": "accounts",
-    "digest": "40c3b9376aa88946bc9d1a6dec76e12d698704b540d5bcbb8832f2073628feb0",
-    "baseline": true
+    "digest": "ec5242614fd3a6981641bc56a143b00461376af8c4f5c99af0ccd68df3fac671"
   },
   "apps/mobile/src/ui/accounts/usePendingDone.ts": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Keep the committed card in its slot through the tokenized fade in both modes. Hide the swipe panel during confirmation. Ignore retains its swipe exit. Undo releases the hold immediately without touching the write.",
+    "evidence": "524 Android account, Activity and Home tests passed, one skipped. Typecheck passed. Emulator recording reproduced overlap. Release-equivalent review covered 180 euro confirmation, restored figures and reduced mode. Hardware and spoken review pending.",
     "area": "accounts",
-    "digest": "a4d508303ce5813c6b4d8154e1d3d59aa808fbf5c58fb5ddf2cf7ed8f434a406",
-    "baseline": true
+    "digest": "e180832a73a783609db026c5093907903be21eaa544343c76473142df694696d"
   },
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
     "area": "activity",
@@ -485,16 +503,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "activity.swipe.swipe-left-and-release-below-threshold",
       "activity.activityflow.swipe-past-the-threshold-and-release",
-      "accounts.swipe.swipe-a-pending-transfer-to-ignore-it"
+      "accounts.swipe.swipe-a-pending-transfer-to-ignore-it",
+      "accounts.ink.cest-fait"
     ],
-    "reason": "Keep the threshold and existing haptics. Restore the same keyed row after write refusal, including reduced and TalkBack actions. Ignore retains its existing recovery.",
-    "evidence": "Rejection test failed with disabled gesture before restoration. All 328 Activity and accounts tests passed.",
+    "reason": "Omit the underlying swipe panel while a committed transfer fades. Keep the moving child mounted, preserve default Activity panel, activation thresholds, haptics and write refusal recovery.",
+    "evidence": "524 Android tests passed and one skipped. Reproduced the underlay bleed in emulator frames, inspected correction with normal motion and checked reduced confirmation and undo. Physical checks pending.",
     "area": "controls",
-    "digest": "c12d9e964cf80297a31f7e5f702f389d8e78a3a0bbe7d91e05b92c184a6625a1"
+    "digest": "cae4ecbbc82607d58d0a8f696758174f6e90b02388ef14d04ee9c7aacdf6af13"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "area": "activity",
@@ -732,9 +751,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/home/HomeScreen.tsx": {
-    "area": "home",
-    "digest": "521edd2a68d7c660b3c7984e312c9caafa04027b39662ab2fcfb5907eba24d0f",
-    "baseline": true
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Share the Accounts guard with the Home banner. Block competing Ignore on the same transfer. Preserve actual notice and Undo behavior.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "area": "accounts",
+    "digest": "beb6c2ef9ee76961571923c67b70fab68233f1cfe40576ce079b82d657c5deb6"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "area": "home",
@@ -1112,9 +1137,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/Button.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "Guard busy activation and haptics, keep the 3 dp face on a fixed target, and show the rim only after activation. Clear superseded timers. Remove animations keeps the static arc and no gleam.",
+    "evidence": "361 mobile control and kit tests passed, including rapid restart, scrolling cancellation, haptic dispatch and release only on accepted presses. Physical feedback and TalkBack pending.",
     "area": "controls",
-    "digest": "5b2d5836066676e4aec6c99799897e362d20593b18f72137d74516331147c190",
-    "baseline": true
+    "digest": "2513eb048765d2bfebdf40463e4a9754e2f183f70a3b274c2e99b42593c4a51f"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "area": "controls",
@@ -1173,11 +1206,16 @@
   },
   "apps/mobile/src/ui/system/PressBase.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press", "controls.button.cancel"],
-    "reason": "Reuse stationary press target, spring and cancellation. The Add face shares travel without a second event handler.",
-    "evidence": "Android press and Add tests passed including half-travel and reduced motion. Verify haptic feel on hardware.",
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "Guard busy activation and haptics, keep the 3 dp face on a fixed target, and show the rim only after activation. Clear superseded timers. Remove animations keeps the static arc and no gleam.",
+    "evidence": "361 mobile control and kit tests passed, including rapid restart, scrolling cancellation, haptic dispatch and release only on accepted presses. Physical feedback and TalkBack pending.",
     "area": "controls",
-    "digest": "18f5fc0963f933645bda483d12ce2b5f0510614e1ce77acd1bdb881adef288ab"
+    "digest": "c60d5a445971c7020db5fcd588e005acc58aa6e33343e15c61315c037df33d40"
   },
   "apps/mobile/src/ui/system/Pressable.tsx": {
     "area": "controls",
@@ -1554,12 +1592,17 @@
     "baseline": true
   },
   "apps/web/src/app/globals.css": {
-    "decision": "extend",
-    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
-    "reason": "Enter only on empty to positive after hydration. The shared CSS spring owns scale and fades in place under reduced motion. Clean up when the count changes.",
-    "evidence": "Production Activity exceeded the 437 kB limit by 32 bytes. Moving entry to CSS restored compliance. All eight first-load tests, badge restore and failed offline resend passed.",
-    "area": "navigation",
-    "digest": "c8968eafb11738a23aa3b5ba66cf08eed396db9a4413974de3ef15325b507b4f",
+    "decision": "reuse",
+    "ids": [
+      "controls.button.cancel",
+      "controls.button.press",
+      "controls.pending.submit-a-slow-request",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "Share pending slot styles and read generated clock values. Keep live announcements and stationary targets.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "area": "controls",
+    "digest": "1c50501e810288d1715ac99ac1ab289e2b03bcc1258dd54ae52801e8c79046c8",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -1793,12 +1836,15 @@
     "baseline": true
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
-    "decision": "extend",
-    "ids": ["accounts.star.toggle"],
-    "reason": "Scale only after a successful local toggle, including the Android accessible action. Keep remote updates and reduced motion to a color fade.",
-    "evidence": "Remote-star Playwright failed with an unexpected reward. Now the remote fill is quiet and a keyboard toggle rewards once. Physical Android review remains open.",
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Keep the inert row while saving, commit ink after success and clear the token-timed hold on undo. Keep actions and live data independent of presentation.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
     "area": "accounts",
-    "digest": "c8b65e4785f316272b8e59a5fc1a6e68e6e9bced9478eda6481d42bfc5327251"
+    "digest": "2770e1385f48901b8029c7e0be9def31f6434fce0be1b61754b5cf38d92a8c58"
   },
   "apps/web/src/ui/accounts/details.tsx": {
     "area": "accounts",
@@ -1816,17 +1862,23 @@
     "baseline": true
   },
   "apps/web/src/ui/accounts/pending.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Keep the committed row visible for the full quiet fade and clear it immediately on Undo. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "accounts",
-    "digest": "9df625c50584692f8c7c669001218c602dfc4132b7996e51d43894b874607e42",
-    "baseline": true
+    "digest": "f49bd5c219081ad78cc23b455d47041df4d0ca687a934e90d82d8d79af2969ac"
   },
   "apps/web/src/ui/accounts/star-button.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["accounts.star.toggle"],
-    "reason": "Scale only after a successful local toggle, including the Android accessible action. Keep remote updates and reduced motion to a color fade.",
-    "evidence": "Remote-star Playwright failed with an unexpected reward. Now the remote fill is quiet and a keyboard toggle rewards once. Physical Android review remains open.",
+    "reason": "Use the CSS spring for the star reward. Preserve cancellation and reduced state.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "accounts",
-    "digest": "6465d194d8508ae0f24f7fddccb8d3dc0cd0c97462c87434d51820d7953a55e0"
+    "digest": "18e1beed85dedd8d169708c51104bc9567bd6cf4dcdd1221dab93b5c6716a8f5"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
     "area": "activity",
@@ -1951,9 +2003,16 @@
     "baseline": true
   },
   "apps/web/src/ui/ahead/year-grid.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.year.navigate-vue-annee-with-arrow-keys",
+      "ahead.year.open-a-real-or-planned-cell-with-enter",
+      "ahead.month.select-a-year-grid-month-heading"
+    ],
+    "reason": "Move selection with actual grid focus and preserve cell destinations. The column heading stays still and has no navigation action. Web only.",
+    "evidence": "Year grid tests passed. Corrected the heading disposition and added a catalogue regression. Keyboard and spoken review pending.",
     "area": "ahead",
-    "digest": "0a9ba04e48fc428b441ef6f80b373e6bfbc81a85abdc81a28674804133b36c70",
-    "baseline": true
+    "digest": "feb4daf95f51db7433b65dc3c96f2b21f6637c51aa900032bdab8db84f57b744"
   },
   "apps/web/src/ui/bars/back-to-now.tsx": {
     "area": "navigation",
@@ -1961,12 +2020,12 @@
     "baseline": true
   },
   "apps/web/src/ui/bars/dock.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "Keep links fixed and move only the indicator from its current painted rect. Cancel on resize and preference changes. Android keeps its existing UI-thread marker.",
-    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
+    "reason": "Keep existing marker interruption and reduce handling with the same generated browser spring.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "navigation",
-    "digest": "93983ad065ae719a623d3c72b38e3573f59c85fecbe116e8d21f23d2cded1856"
+    "digest": "8c9e1556ce2932f0464e2f247e9bcf91841a4fa237d17133e5f04d22ea5d6988"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "area": "navigation",
@@ -2017,21 +2076,22 @@
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
     "decision": "reuse",
     "ids": [
+      "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "check-in.finish.terminer-the-weekly-review",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Guard confirmation synchronously until failure or exit. Keep immediate navigation in both modes.",
-    "evidence": "Check-in duplicate submission reproduced then covered in both suites. Hardware and spoken review pending.",
+    "reason": "Keep the assignment undo window and read the row collapse duration when it starts. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "check-in",
-    "digest": "e2f9a27603e1cd88b5c59e4109324e9f16f828677820f8c79ee5519f89bd5280"
+    "digest": "bcbef8b466fa09c73cd3bc8c90c4921db2901d628707dfff233db389bccec006"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["close.loading"],
-    "reason": "Morph only the full-size busy indicator. Cancel when hidden, reduced or unmounted. Preserve the delayed label and native Android Compose indicator.",
-    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
+    "reason": "Read the large loader period from the same generated token as the CSS spin. Preserve the reduced static shape. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "close",
-    "digest": "82a06e45cd3ac9d89542de150a098398a799dc5fa676dcb8844d9d75fea06863",
+    "digest": "5025118945ad1a10b76eab0469873617665e0cbaec0ab4ace59cd5af845e50cc",
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
@@ -2095,9 +2155,15 @@
     "digest": "0048495bd401cf1b7c765ecfff5e4a4cbe753c09490ba2867568ce79429b53ec"
   },
   "apps/web/src/ui/home/home-banner.tsx": {
-    "area": "home",
-    "digest": "8774a539f016d2f1760b1e93e810ced1f11013c115d0a25138cee152ba85f229",
-    "baseline": true,
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Share the Accounts guard with the Home banner. Block competing Ignore on the same transfer. Preserve actual notice and Undo behavior.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "area": "accounts",
+    "digest": "97cbbe017fd116d35f50e18ae92dfb65ab34f01177fd3cb190bd2ff3ac5b8259",
     "legacy": ["duration-150"]
   },
   "apps/web/src/ui/home/home-line-row.tsx": {
@@ -2322,14 +2388,32 @@
     "baseline": true
   },
   "apps/web/src/ui/reports/reports-content.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month",
+      "reports.chart.hover-or-focus-a-month",
+      "reports.month.change-the-breakdown-month",
+      "reports.segment.switch-between-six-and-twelve-months"
+    ],
+    "reason": "Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.",
+    "evidence": "60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.",
     "area": "reports",
-    "digest": "09a998f8cbaa96c8f54f7e2b78ec99e67b12e4fed0bf939daa1423ca7dd35ba5",
-    "baseline": true
+    "digest": "74c62406cb05c790edfbe652e5080bba30f109947329745523a1f82afe86e909"
   },
   "apps/web/src/ui/reports/reports.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month",
+      "reports.chart.hover-or-focus-a-month",
+      "reports.month.change-the-breakdown-month",
+      "reports.segment.switch-between-six-and-twelve-months"
+    ],
+    "reason": "Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.",
+    "evidence": "60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.",
     "area": "reports",
-    "digest": "95b232ae3dbb581d7b67251488cc168b5f95b1ef1143a5562a4bc197c43d1c70",
-    "baseline": true
+    "digest": "fb3c8c368a792389068e0dee3533343738bda81c82e9e907e62a408620ddaa7a"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
     "area": "settings",
@@ -2385,9 +2469,17 @@
     "baseline": true
   },
   "apps/web/src/ui/system/button.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.cancel",
+      "controls.button.press",
+      "controls.pending.submit-a-slow-request",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "Share pending slot styles and read generated clock values. Keep live announcements and stationary targets. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
-    "digest": "a8e2a24663bd82fb87680a2e8c6b04a1c5fd2c91b0559f28c4e23cd026a07af4",
-    "baseline": true
+    "digest": "ff1b1445c3420f3b772ccec667b2bbd7f65b58c5a1ead961fd8fdfccbaa06315"
   },
   "apps/web/src/ui/system/checkbox.tsx": {
     "area": "controls",
@@ -2485,12 +2577,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/row-fades.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["sync.quiet.receive-an-automatic-date-or-list-change"],
-    "reason": "Retire an inert outgoing copy when its row returns, scope changes or the parent unmounts. Retain the passive fade.",
-    "evidence": "333 focused Activity and gesture tests passed. A second contact in a move batch failed before the fix. Emulator baseline gesture run retained records, clock and selected screen.",
-    "area": "controls",
-    "digest": "5661c128d3d3aed3cacd36cbb2d73f6f92e845123a7ed1472a92ca7742e3d9d7"
+    "reason": "Keep incoming and outgoing remote rows on the standard opacity curve with no travel. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "area": "sync",
+    "digest": "d2c3805f25f1e03159dd53510b3358cdf4e5f9f14fc4fdda206be8fa790aaf29"
   },
   "apps/web/src/ui/system/screen-arrival-logic.ts": {
     "area": "controls",
@@ -2531,9 +2623,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/snackbar.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.snack.undo-a-recent-change"],
+    "reason": "Keep the snackbar lifetime, queue, focus pause and exit clock. Consume the generated CSS exit duration. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
-    "digest": "c41857a12cdd9e9e2bafb811ce3f6c370746784dc6717e8270d113b26e78a058",
-    "baseline": true
+    "digest": "1e491354932f6a8b864fb5992bf488782b28204a1cbb25670fe59c4143bfa51a"
   },
   "apps/web/src/ui/system/switch.tsx": {
     "decision": "extend",
@@ -2568,19 +2663,19 @@
   },
   "docs/design/tokens.json": {
     "decision": "extend",
-    "ids": ["home.arrival", "home.balance.local"],
-    "reason": "Share the existing arrival and balance ceilings between the reference checks, web and Android. Include the dismissal in the budget.",
-    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
-    "area": "home",
-    "digest": "d6217be3d8f73fc53ae2e1a5f7efbe0827b6ede2a222b2fd4629ac02db47ecad"
+    "ids": ["controls.pending.submit-a-slow-request"],
+    "reason": "Share the documented 300 ms threshold across CSS and Android. The threshold affects only the visual arc.",
+    "evidence": "Regenerated token outputs and 47 token tests passed.",
+    "area": "controls",
+    "digest": "469e751b4e7cb4a060f4bbd49cbf36d9a936f61560dd298e274efcf3b26d35a8"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
     "ids": ["controls.result.update"],
-    "reason": "Reuse the same bounded fade for result figures and pending counts.",
-    "evidence": "ResultStrip and pending badge tests passed.",
+    "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme.",
+    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
     "area": "controls",
-    "digest": "ccd47c566eddfcc1db7cb092dd96241aac322da95f639aa60bed86c7c6b6d927"
+    "digest": "689fc341c4a4a9106a11664bdb1db3973d490e0e668e1db3c5ae69bbc2ed487e"
   },
   "apps/mobile/src/ui/system/ProgressFill.tsx": {
     "decision": "extend",
@@ -2628,5 +2723,35 @@
     "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
     "digest": "8e1e1d655a2d21ecbfea7a92051c319e732525a55cc8d3cdcc8377d03e35ae96"
+  },
+  "apps/web/src/ui/reports/report-motion.ts": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month",
+      "reports.chart.hover-or-focus-a-month",
+      "reports.month.change-the-breakdown-month",
+      "reports.segment.switch-between-six-and-twelve-months"
+    ],
+    "reason": "Read chart timing and stagger from generated CSS. Preserve the measured start, plan boundary and reduced cancellation. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "area": "reports",
+    "digest": "d6be7a7a44d3f003b5197134a661b868924fc71013ef65feb3260c3b0049a142"
+  },
+  "apps/web/src/ui/system/web-motion.ts": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "area": "controls",
+    "digest": "f88cac55088919690ea3eaacd6747aa873f8597cc7a205795eafdf6a160534a4"
+  },
+  "apps/web/src/ui/system/motion-clock.ts": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "area": "controls",
+    "digest": "bf3d9231d49986bd255557c9c45eae398949b3e020842cc1a590faa629860bd8"
   }
 }

@@ -21,6 +21,7 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
   withSpring,
 } from "react-native-reanimated";
 import { springFor } from "../motion";
@@ -33,6 +34,7 @@ import { Pressable } from "./Pressable";
 import { hasBase, pressBaseColor, pressedLook, pressHaptic } from "./press";
 import { useReducedMotion } from "./useReducedMotion";
 
+const GLEAM = springFor(motion.expressive.effectsFast);
 const PRESS_SPRING = springFor(motion.standard.spatialFast);
 
 export type PressBaseProps = {
@@ -114,6 +116,9 @@ export function PressBase({
   const baseColor = pressBaseColor(look, theme.pocket);
   const room = hasBase(variant) ? size.pressDepth : 0;
 
+  const primary = variant === "primary" && !disabled && !reducedMotion;
+  const gleam = useSharedValue(0);
+  const glint = useAnimatedStyle(() => ({ opacity: gleam.value }));
   const localTravel = useSharedValue(0);
   const travel = faceTravel ?? localTravel;
   useEffect(() => {
@@ -128,9 +133,19 @@ export function PressBase({
   return (
     <Pressable
       {...focusProps}
-      onPress={onPress}
+      onPress={() => {
+        if (disabled || accessibilityState?.busy) return;
+        if (primary) {
+          gleam.value = withSequence(
+            withSpring(motion.stateLayer.pressed * 2, GLEAM),
+            withSpring(0, GLEAM),
+          );
+        }
+        onPress();
+      }}
       onLongPress={onLongPress}
       onPressIn={() => {
+        if (accessibilityState?.busy) return;
         setPressed(true);
         const kind = haptic === undefined ? pressHaptic(variant) : haptic;
         if (kind && !disabled) playHaptic(kind);
@@ -178,6 +193,21 @@ export function PressBase({
         ) : null}
         <Animated.View style={[{ borderRadius: radius }, objectStyle, moving]}>
           {children}
+          {primary ? (
+            <Animated.View
+              pointerEvents="none"
+              accessible={false}
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: radius,
+                  borderColor: theme.colors.onPrimary,
+                  borderWidth: size.hairline,
+                },
+                glint,
+              ]}
+            />
+          ) : null}
           {stateLayer && pressed && !disabled ? (
             <View
               pointerEvents="none"

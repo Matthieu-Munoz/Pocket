@@ -1,7 +1,6 @@
 "use client";
 
 import type { ComptesBadge } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
@@ -11,6 +10,7 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { NAV_ITEMS, type NavItem } from "@/ui/system/nav-items";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
+import { webSpring } from "@/ui/system/web-motion";
 import { reselectAction, showsAdd } from "./bars-logic";
 import { BadgeSuffix, NavBadge, ON_ICON } from "./pending-badge";
 
@@ -54,7 +54,7 @@ function useDockMarker(active: string | null) {
       mark.style.width = `${width}px`;
       if (!move || preference.matches || !from.width) return;
       nav.setAttribute("data-moving", "");
-      const { duration, easing } = motion.web.spatialFast;
+      const { duration, easing } = webSpring("spatial-fast");
       const play = mark.animate(
         [
           {

@@ -134,6 +134,7 @@ describe("motion defaults (06-motion-haptics)", () => {
       "var(--ease-spatial-default)",
     );
     expect(ruleBody(out, ".animate-spin")).toContain("var(--animate-spin)");
+    expect(out).toContain("--duration-loader-spin: 1000ms;");
     expect(out).toMatch(/--animate-spin: spin 1000ms linear infinite;/);
     expect(out).toMatch(/@keyframes spin/);
   });

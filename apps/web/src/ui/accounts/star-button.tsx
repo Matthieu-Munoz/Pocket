@@ -1,10 +1,10 @@
 "use client";
 
 import { POCKET_STAR, STAR_COPY } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
 import { useLayoutEffect, useRef, useState } from "react";
 import { iconButtonClasses } from "@/ui/system/icon-button";
 import { PlainTooltip } from "@/ui/system/tooltip";
+import { webSpring } from "@/ui/system/web-motion";
 
 /** The pocket and its star (07-iconography § The star), 24px. */
 function PocketStar({ on, reward }: { on: boolean; reward: number }) {
@@ -17,7 +17,7 @@ function PocketStar({ on, reward }: { on: boolean; reward: number }) {
     if (!node || !joined) return;
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
     if (preference.matches) return;
-    const { duration, easing } = motion.web.spatialFast;
+    const { duration, easing } = webSpring("spatial-fast");
     const play = node.animate(
       [{ scale: 1 }, { scale: 0.88, offset: 0.3 }, { scale: 1 }],
       { duration, easing },

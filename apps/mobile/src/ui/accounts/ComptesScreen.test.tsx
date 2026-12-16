@@ -123,7 +123,12 @@ vi.mock("./routes", () => {
   };
 });
 vi.mock("./usePendingDone", () => ({
-  usePendingDone: () => ({ confirming: new Set(), done: () => {} }),
+  usePendingDone: (rows: unknown[] = []) => ({
+    rows,
+    busy: new Set(),
+    confirming: new Set(),
+    done: () => {},
+  }),
 }));
 vi.mock("./usePendingIgnore", () => ({
   usePendingIgnore: () => ({
