@@ -31,6 +31,7 @@ export {
   type PotView as ComptesPot,
   potView as comptesPotView,
 } from "./ui/comptes/pot";
+export { savingsLinePrefill } from "./ui/comptes/prefill";
 export {
   beginReading,
   endReading,
