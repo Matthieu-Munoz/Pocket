@@ -21,7 +21,9 @@ export function savingsGroups({
       );
       const loose =
         account.balance - active.reduce((sum, p) => sum + p.balance, 0);
-      return { account, pots: active, loose };
+      const bankRoom =
+        account.balance - active.reduce((sum, p) => sum + p.owedBack, 0);
+      return { account, pots: active, loose, bankRoom };
     });
 }
 
@@ -69,9 +71,7 @@ export function warningSources(bundle: AccountsBundle, paths: Paths) {
     bills: Source[] = [],
     current: Source[] = [];
   for (const group of savingsGroups(bundle)) {
-    const { account, pots } = group;
-    const bankRoom =
-      account.balance - pots.reduce((sum, p) => sum + p.owedBack, 0);
+    const { account, pots, bankRoom } = group;
     if (group.loose > 0)
       loose.push({
         accountId: account.id,
