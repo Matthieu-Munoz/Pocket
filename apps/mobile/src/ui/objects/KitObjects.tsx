@@ -10,6 +10,7 @@ import {
   type IsoDate,
   type LevelCardView,
   type MonthKey,
+  OBJECTS_COPY,
   type PaceView,
   type PocketAccountRow,
   type SlipView,
@@ -18,9 +19,15 @@ import {
   type TicketView,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
+import { AddButton } from "../system/AddButton";
+import {
+  SecondActionLayers,
+  testPurchase,
+  useSecondAction,
+} from "../system/AddButtonSecond";
 import { useTheme } from "../theme";
 import {
   AccountPath,
@@ -532,6 +539,46 @@ function AccountsEntry() {
   );
 }
 
+function SecondEntry() {
+  const { colors } = useTheme();
+  const [said, setSaid] = useState("Maintiens +");
+  // The tabs' own Add has it too while this page is open.
+  useEffect(() => {
+    testPurchase.set(() => setSaid(OBJECTS_COPY.test));
+    return () => testPurchase.set(null);
+  }, []);
+  const second = useSecondAction(
+    useMemo(
+      () => ({
+        label: OBJECTS_COPY.test,
+        icon: "shopping_bag",
+        onPress: () => setSaid(OBJECTS_COPY.test),
+      }),
+      [],
+    ),
+  );
+  return (
+    <Entry title="AddButton, second action">
+      <View style={styles.page}>
+        <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+          {said}
+        </Text>
+        <SecondActionLayers
+          state={second}
+          add={
+            <AddButton
+              label="Ajouter une dépense"
+              onPress={() => setSaid("Ajouter une dépense")}
+              second={second}
+            />
+          }
+          addBox={{ bottom: space[2], right: 0 }}
+        />
+      </View>
+    </Entry>
+  );
+}
+
 /** Every object, each in its states. */
 export function KitObjects() {
   return (
@@ -541,6 +588,7 @@ export function KitObjects() {
       <BarsEntry />
       <TicketsEntry />
       <AccountsEntry />
+      <SecondEntry />
     </View>
   );
 }
@@ -548,4 +596,5 @@ export function KitObjects() {
 const styles = StyleSheet.create({
   all: { gap: space[8] },
   entry: { gap: space[3] },
+  page: { height: 200 },
 });

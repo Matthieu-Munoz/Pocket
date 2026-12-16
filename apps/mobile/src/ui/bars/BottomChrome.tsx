@@ -5,17 +5,25 @@
 // centre line), and the accessory `space.3` above the dock while the
 // focused month tab is away from the current month. Pushed routes sit on
 // the root stack, above all of this. Add always opens a new expense (B3) and
-// comes after the dock in the focus order.
+// comes after the dock in the focus order. Held, it offers _Tester un achat_
+// wherever it stands, once a screen has registered what that opens
+// (`testPurchase`): the page pales behind, under the dock and Add.
 
+import { OBJECTS_COPY } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { openAdd } from "../activity/routes";
 import { useSessionStore } from "../session-store";
 import { AddButton } from "../system/AddButton";
+import {
+  SecondActionLayers,
+  testPurchase,
+  useSecondAction,
+} from "../system/AddButtonSecond";
 import { haptic } from "../system/haptics";
 import { useTheme } from "../theme";
 import { BackToNowAccessory } from "./BackToNowAccessory";
@@ -56,6 +64,19 @@ export function BottomChrome({
   }, [current]);
   useEffect(() => () => focusedTab.set(null), []);
 
+  const [test] = useSessionStore(testPurchase);
+  const second = useSecondAction(
+    useMemo(
+      () =>
+        test && {
+          label: OBJECTS_COPY.test,
+          icon: "shopping_bag",
+          onPress: test,
+        },
+      [test],
+    ),
+  );
+
   if (chrome[current].hidden) return null;
   const accessory = accessoryFor(chrome, current);
 
@@ -88,18 +109,19 @@ export function BottomChrome({
           }}
         />
       ) : null}
-      <View
-        pointerEvents="box-none"
-        style={[styles.dock, { bottom: dockBottom(insets.bottom) }]}
-      >
-        <Dock selected={current} onPress={press} />
-      </View>
-      <View
-        pointerEvents="box-none"
-        style={[styles.add, { bottom: addBottom(insets.bottom) }]}
-      >
-        <AddButton label={ADD_LABEL} onPress={openAdd} />
-      </View>
+      <SecondActionLayers
+        state={second}
+        dock={
+          <View
+            pointerEvents="box-none"
+            style={[styles.dock, { bottom: dockBottom(insets.bottom) }]}
+          >
+            <Dock selected={current} onPress={press} />
+          </View>
+        }
+        add={<AddButton label={ADD_LABEL} onPress={openAdd} second={second} />}
+        addBox={{ bottom: addBottom(insets.bottom), right: space[4] }}
+      />
     </View>
   );
 }
@@ -141,5 +163,4 @@ const styles = StyleSheet.create({
     height: size.scrollEdgeFade,
   },
   dock: { position: "absolute", left: space[4] },
-  add: { position: "absolute", right: space[4] },
 });

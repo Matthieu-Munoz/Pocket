@@ -335,7 +335,7 @@ function History({ history, color }: { history: BarHistory; color: string }) {
     <>
       <View
         accessible
-        accessibilityRole="image"
+        role="img"
         accessibilityLabel={history.spoken}
         style={styles.history}
       >

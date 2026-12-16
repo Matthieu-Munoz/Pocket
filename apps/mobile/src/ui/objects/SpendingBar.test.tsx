@@ -130,7 +130,7 @@ describe("the spending bars", () => {
     await live(() => press(named(/^Courses, reste/)));
     expect(named("novembre 141 euros, décembre 64 euros")).toMatchObject({
       accessible: true,
-      accessibilityRole: "image",
+      role: "img",
     });
     press(named("Ajouter, Courses"));
     expect(onAction).toHaveBeenCalledWith(

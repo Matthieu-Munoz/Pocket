@@ -21,7 +21,10 @@ export function addButtonLook(
 }
 
 /** The bar's tilt, the right end rising (07-iconography § App icon). */
-export const ADD_BAR_TILT = "-4deg";
+export const ADD_BAR_TILT = -4;
+
+/** While the second action is offered: 4 higher, 3 degrees more askew. */
+export const ADD_BAR_RAISED = { up: 4, turn: 3 } as const;
 
 export type AddButtonShape = {
   /** The pocket's path in its `side` × `side` box. */
