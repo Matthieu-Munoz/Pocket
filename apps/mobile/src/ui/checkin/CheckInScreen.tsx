@@ -274,12 +274,15 @@ function CheckInLoaded({
 
   // ---- Terminer ----
   const [finishing, setFinishing] = useState(false);
+  // Two activations may arrive before the loading state is painted.
+  const finishStarted = useRef(false);
   const finish = () => {
-    if (!review || finishing) return;
+    if (!review || finishStarted.current) return;
     if (review.doneAt !== null) {
       leave();
       return;
     }
+    finishStarted.current = true;
     setFinishing(true);
     settle(writes.markCheckInDone(review.week.start), {
       done: () => {
@@ -287,6 +290,7 @@ function CheckInLoaded({
         leave();
       },
       failed: (e) => {
+        finishStarted.current = false;
         setFinishing(false);
         snackbar.show({ message: correctWriteMessage(e) });
       },

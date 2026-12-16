@@ -665,19 +665,31 @@
     "baseline": true
   },
   "apps/mobile/src/ui/checkin/CheckInScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "check-in.finish.terminer-the-weekly-review",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Guard confirmation synchronously until failure or exit. Keep immediate navigation in both modes.",
+    "evidence": "Check-in duplicate submission reproduced then covered in both suites. Hardware and spoken review pending.",
     "area": "check-in",
-    "digest": "f1d58c977bb9deb3faa7e45b15ef5115234ea66b481c121a9b8efaf0cca3f8d1",
-    "baseline": true
+    "digest": "71f1c4bdad08f03fcbc94cfe932ed0c3423074b7e4b0653d3a52ce8c4bceb9b8"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
+    "decision": "reuse",
+    "ids": ["close.close.cloturer-the-budget-month"],
+    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
+    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
     "area": "close",
-    "digest": "8511128b231bfe02eea758b7ae67cad4dbfecd7f168e359d47e9de996979dbd2",
-    "baseline": true
+    "digest": "69d98315e296d885b7c6ae05b415ffa35922783977b8b44731bce61e8e6b5a7c"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
+    "decision": "reuse",
+    "ids": ["close.close.cloturer-the-budget-month"],
+    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
+    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
     "area": "close",
-    "digest": "60ae543ca1d9c3490c441c36533fe644f0645d03c5ac6efa845a23d5f2535e86",
-    "baseline": true
+    "digest": "44442ff96d77af58e1e4cc5328e49bfb4605c3520d8a18eb5ecef67f7d7c3a55"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -984,9 +996,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/setup/frame.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.finish.commencer", "controls.retry.retry-a-failed-request"],
+    "reason": "Share the synchronous guard with earlier retry callbacks, release on failure and preserve the original route and announcement.",
+    "evidence": "Setup overlapping retry reproduced and tested in both suites. Screen reader and physical checks pending.",
     "area": "setup",
-    "digest": "ebed3d1555425c7f6434d8dc8edbb90744c8b0ac06451e654d96c891bfab8160",
-    "baseline": true
+    "digest": "d525d7a5f5a97343a7b5050193a2f72ea13127e5dd339ba235b108e5df727da2"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
     "area": "accounts",
@@ -1658,9 +1673,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/steps/step-frame.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.finish.commencer", "controls.retry.retry-a-failed-request"],
+    "reason": "Share the synchronous guard with earlier retry callbacks, release on failure and preserve the original route and announcement.",
+    "evidence": "Setup overlapping retry reproduced and tested in both suites. Screen reader and physical checks pending.",
     "area": "setup",
-    "digest": "68eb410547debdc93115adcf3831e116364ffa7933825bdfc98264d2dc278ee9",
-    "baseline": true
+    "digest": "8a242bf9afd61dfbc5e05fb1a0159bdbaf3e8b9afe4fa37e543c1d5742ae5600"
   },
   "apps/web/src/app/streamed-pages.tsx": {
     "area": "controls",
@@ -1995,9 +2013,15 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "check-in.finish.terminer-the-weekly-review",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Guard confirmation synchronously until failure or exit. Keep immediate navigation in both modes.",
+    "evidence": "Check-in duplicate submission reproduced then covered in both suites. Hardware and spoken review pending.",
     "area": "check-in",
-    "digest": "b0a0c8bf1c60c6588eb405898dd9984883a96c2845f81ccf2d7edd644ab8b1fc",
-    "baseline": true
+    "digest": "e2f9a27603e1cd88b5c59e4109324e9f16f828677820f8c79ee5519f89bd5280"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "extend",
@@ -2009,9 +2033,12 @@
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
+    "decision": "reuse",
+    "ids": ["close.close.cloturer-the-budget-month"],
+    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
+    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
     "area": "close",
-    "digest": "44b183259868fb953c01fead1e8194358faa64da3ac090d39ff28bb27a65045b",
-    "baseline": true
+    "digest": "604e0069c18a9cb00e738d3396371c487aa9020338562ededae2a6bec2d535bc"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "area": "close",
@@ -2565,5 +2592,13 @@
     "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "controls",
     "digest": "4538fc17ffe2c1929fc94110f61fe29ab1c9b67d357de412f5645478192ef586"
+  },
+  "apps/web/src/ui/close/close-screen.module.css": {
+    "decision": "reuse",
+    "ids": ["close.close.cloturer-the-budget-month"],
+    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
+    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
+    "area": "close",
+    "digest": "6298fd3acf01103671480982f26f22d5eb9d4d00e406930c8efb60604c3b6d3a"
   }
 }

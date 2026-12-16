@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { StepButtons } from "./step-frame";
+import { StepButtons, useSetupNav } from "./step-frame";
 
 vi.mock("@/ui/pocket/use-online", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/ui/pocket/use-online")>()),
@@ -41,4 +41,24 @@ describe("StepButtons (setup.md § Web layout)", () => {
       /<p>Marge prévue en décembre<\/p><div class="mt-2 flex flex-wrap items-center gap-2">/,
     );
   });
+});
+
+vi.mock("@/ui/plan/local-data", () => ({ useRun: () => vi.fn() }));
+
+let nav!: ReturnType<typeof useSetupNav>;
+function Frame() {
+  nav = useSetupNav("already");
+  return null;
+}
+
+it("Commencer and Réessayer share one in-flight save, releasing after failure", async () => {
+  renderToStaticMarkup(<Frame />);
+  const save = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(true);
+  await nav.advance("continue", save);
+  nav.errorBox.props.onRetry();
+  await nav.advance("continue", save);
+  expect(save).toHaveBeenCalledTimes(2);
 });

@@ -21,11 +21,32 @@ import { SnackbarProvider } from "@/ui/system/snackbar";
 import { CheckInRoute, CheckInScreen } from "./checkin-screen";
 import type { CheckInData } from "./checkin-view";
 
+const actions = vi.hoisted(() => ({
+  finish: () => {},
+  run: vi.fn(),
+  leave: vi.fn(),
+}));
+vi.mock("@/ui/close/months-store", async (original) => ({
+  ...(await original<typeof import("@/ui/close/months-store")>()),
+  useRun: () => actions.run,
+}));
+vi.mock("@/ui/system/button", async (original) => {
+  const button = await original<typeof import("@/ui/system/button")>();
+  return {
+    ...button,
+    Button: (props: import("@/ui/system/button").ButtonProps) => {
+      if (props.children === "Terminer" && props.onClick)
+        actions.finish = props.onClick as () => void;
+      return <button.Button {...props} />;
+    },
+  };
+});
+
 vi.mock("next/navigation", () => ({
   redirect: () => {
     throw new Error("redirect");
   },
-  useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
+  useRouter: () => ({ refresh() {}, push() {}, replace: actions.leave }),
   usePathname: () => "/check-in",
 }));
 
@@ -137,6 +158,27 @@ const inStore = (node: React.ReactNode) =>
 function render(d: Review) {
   return inStore(<CheckInScreen data={d} />);
 }
+
+it("rejects repeated Terminer during the same write and lets a failed week retry", async () => {
+  render(data());
+  vi.stubGlobal("window", { location: { origin: "https://pocket.test" } });
+  try {
+    actions.run
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(undefined);
+    actions.finish();
+    actions.finish();
+    expect(actions.run).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    expect(actions.leave).not.toHaveBeenCalled();
+    actions.finish();
+    await Promise.resolve();
+    expect(actions.run).toHaveBeenCalledTimes(2);
+    expect(actions.leave).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe("the check-in on the browser's store (local-first plan, Task WM1)", () => {
   it("shows the loading state until the store is open", () => {

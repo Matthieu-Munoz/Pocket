@@ -139,6 +139,8 @@ export function CheckInScreen({ data }: { data: Data }) {
     rowControl(id)?.focus();
   });
   const [finishing, setFinishing] = useState(false);
+  // Two activations may arrive before the loading state is painted.
+  const finishStarted = useRef(false);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // An assignment's PUT still in flight (true once it landed), and the rows
   // whose Annuler came first: undo waits for the PUT, and a cancelled
@@ -288,17 +290,19 @@ export function CheckInScreen({ data }: { data: Data }) {
     );
 
   const finish = async () => {
+    if (finishStarted.current) return;
     if (review.doneAt !== null) {
       leave();
       return;
     }
-    if (finishing) return;
+    finishStarted.current = true;
     setFinishing(true);
     try {
       await run({ type: "checkIn.done", body: { week: review.week.start } });
       leave();
     } catch (problem) {
       snackbar.show(apiErrorMessage(problem));
+      finishStarted.current = false;
       setFinishing(false);
     }
   };

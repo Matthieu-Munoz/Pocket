@@ -260,6 +260,18 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     latestClosed,
   });
 
+  it("reveals the mark only for this successful local close", () => {
+    const summary = (confirmedId?: Id) =>
+      render(
+        <ClosedSummary data={data(NOV)} confirmedId={confirmedId} />,
+      ).match(/<span[^>]*>task_alt<\/span>/)?.[0];
+    const current = summary(close.id);
+    expect(current).toContain("closedMark");
+    expect(current).toContain('aria-hidden="true"');
+    expect(summary()).not.toContain("closedMark");
+    expect(summary(exampleIds.pots.voyage as Id)).toEqual(summary());
+  });
+
   it("Novembre, Clôturé le …, Modifié après clôture : −12 €, Mis dans la poche Voyage, the table", () => {
     const html = render(<ClosedSummary data={data(NOV)} />);
     expect(html).toMatch(/<h1[^>]*>Novembre/);

@@ -90,10 +90,13 @@ export function useSetupNav() {
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<() => void>(() => {});
+  // Retry holds an earlier render’s callback. Guard the write synchronously.
+  const advancing = useRef(false);
 
   const advance = useCallback(
     async (kind: "continue" | "skip", save?: () => Promise<unknown>) => {
-      if (busy) return;
+      if (advancing.current) return;
+      advancing.current = true;
       last.current = () => void advance(kind, save);
       setBusy(kind);
       setError(null);
@@ -111,10 +114,11 @@ export function useSetupNav() {
       } catch (failure) {
         setError(writeErrorMessage(failure));
       } finally {
+        advancing.current = false;
         setBusy(null);
       }
     },
-    [busy, step, steps],
+    [step, steps],
   );
 
   const errorBox = (
