@@ -31,7 +31,11 @@ function accountInUse(state: LocalState, id: Id): boolean {
 }
 
 export const accountCommands: CommandHandlers<
-  "account.create" | "account.patch" | "account.archive" | "account.unarchive"
+  | "account.create"
+  | "account.patch"
+  | "account.archive"
+  | "account.unarchive"
+  | "account.star"
 > = {
   /**
    * Last in the list unless `sortOrder` is given; the first non-loan account
@@ -54,6 +58,7 @@ export const accountCommands: CommandHandlers<
       archivedAt: null,
       checkedOn: null,
       monthStart: [],
+      starred: false,
       ...created(ctx),
     };
     const writes = [accountWrite(row)];
@@ -98,6 +103,20 @@ export const accountCommands: CommandHandlers<
       }
     }
     const row: Account = { ...current, ...patch, updatedAt: ctx.now };
+    return done([accountWrite(row)], row);
+  },
+
+  /** Refuses a loan (it has no page). Already so, it writes nothing. */
+  "account.star": (state, { id, body }, ctx) => {
+    const current = state.get("account", id);
+    if (!current) return notFound();
+    if (current.kind === "loan") return conflict(CONFLICT_MESSAGES.loanStar);
+    if (current.starred === body.starred) return done([], current);
+    const row: Account = {
+      ...current,
+      starred: body.starred,
+      updatedAt: ctx.now,
+    };
     return done([accountWrite(row)], row);
   },
 

@@ -3,7 +3,7 @@
 //
 // One variant per write the web services expose today (the write routes of
 // `apiRoutes` and the phone's sync kinds), named `${area}.${verb}`, plus
-// `account.monthStart`, `month.begin` and `month.undoRestart` (newer than
+// `account.monthStart`, `account.star`, `month.begin` and `month.undoRestart` (newer than
 // those services) and two the store runs
 // itself (`automatic.materialize`, `legacy.import`). Each
 // variant carries the route's path parameters and, as `body`, the route's
@@ -161,6 +161,9 @@ export const commandSchema = z.discriminatedUnion("type", [
     body: accountMonthStartSchema.pick({ startDay: true }),
   }),
 
+  /** The star: the account's page on Home (accounts.ts). */
+  command("account.star", { ...id, body: z.object({ starred: z.boolean() }) }),
+
   // newer than the web services too (first-month.ts)
   /** _Commencer_, at the end of setup; _Repartir d’aujourd’hui_, in the first month. */
   command("month.begin", { body: monthBeginSchema }),
@@ -231,6 +234,7 @@ export type CommandResults = {
   "month.reopen": ReopenResponse;
   "checkIn.done": CheckIn;
   "account.monthStart": Account;
+  "account.star": Account;
   "month.begin": MonthBeginResponse;
   "month.undoRestart": Record<string, never>;
   /** How many automatic entries it wrote (0: nothing due). */

@@ -179,6 +179,8 @@ export const CONFLICT_MESSAGES = {
   /** Moving an account with transactions between loan and another kind. */
   accountKindLocked:
     "Le type d’un compte avec des opérations ne peut pas changer",
+  /** A star on a loan. */
+  loanStar: "Un prêt ne peut pas être à l’accueil",
   /** Making the default account a loan. */
   defaultAccountLoan: "Le compte par défaut ne peut pas être un prêt",
   /** `PUT keys/envelope` over another device's envelope, or one changed since it was read. */

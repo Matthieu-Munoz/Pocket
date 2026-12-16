@@ -189,6 +189,7 @@ const EXAMPLES: CommandInput[] = [
   { type: "month.reopen", month: DEC },
   { type: "checkIn.done", body: { week: "2026-12-10" } },
   { type: "account.monthStart", id, body: { startDay: 2 } },
+  { type: "account.star", id, body: { starred: true } },
   {
     type: "month.begin",
     body: {
@@ -228,6 +229,7 @@ describe("Command", () => {
     expect(COMMAND_TYPES).toEqual([
       ...Object.values(ROUTE_COMMANDS),
       "account.monthStart",
+      "account.star",
       "month.begin",
       "month.undoRestart",
       "automatic.materialize",

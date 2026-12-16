@@ -29,10 +29,10 @@ const { accounts, lines, transactions } = schema;
 /**
  * A row as the domain's account. This database has no own month for an
  * account (owner round 3 keeps it in the sealed records only): always _Comme
- * le budget_.
+ * le budget_. Nor has it the star (`account.star`).
  */
 export function accountOf(row: typeof accounts.$inferSelect): Account {
-  return { ...row, monthStart: [] };
+  return { ...row, monthStart: [], starred: false };
 }
 
 export async function listAccounts(

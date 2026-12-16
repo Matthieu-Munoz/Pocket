@@ -62,6 +62,12 @@ export const accountSchema = z.object({
    * Defaults to none so a record from before owner round 3 still reads.
    */
   monthStart: z.array(accountMonthStartSchema).default([]),
+  /**
+   * Has a page on Home (the star; the main account has one anyway). Only
+   * `account.star` writes it, so create and patch don't take it. Defaults to
+   * false so a record from before it still reads.
+   */
+  starred: z.boolean().default(false),
 });
 export type Account = z.infer<typeof accountSchema>;
 

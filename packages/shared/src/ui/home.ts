@@ -100,7 +100,7 @@ function monthOnly(month: MonthKey): string {
 }
 
 /** _4 janvier_, _1er janvier_: a date in running text. */
-function dayWords(date: IsoDate): string {
+export function dayWords(date: IsoDate): string {
   const [, month, day] = parseIsoDate(date);
   return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
 }
@@ -198,6 +198,8 @@ export type SummaryFiguresView = {
 };
 
 export type HeroView = {
+  /** An account page's name, over the label (`accountHeroView`). */
+  title?: string;
   /** _Reste à dépenser_, _Reste du mois_, _Marge prévue_. */
   label: string;
   amount: Cents;
@@ -423,6 +425,10 @@ function summaryFigures(f: LeftToSpend): SummaryFiguresView {
 // ---- the breakdown ----
 
 export type BreakdownRowKey =
+  // An account page's own (`accountBreakdown`).
+  | "balance"
+  | "transfersIn"
+  | "transfersOut"
   | "opening"
   | "income"
   | "carried"

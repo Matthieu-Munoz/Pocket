@@ -12,14 +12,21 @@ import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Settings } from "../domain/settings";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { monthOverAfter } from "../engine/account-months";
-import type { MonthStartRule } from "../engine/calendar";
+import { accountsLeft } from "../engine/account-left";
+import { accountRules, monthOverAfter } from "../engine/account-months";
+import {
+  budgetMonthOf,
+  budgetMonthRange,
+  type MonthStartRule,
+} from "../engine/calendar";
 import { potAvailable } from "../engine/pots";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { monthToClose } from "../ui/close";
 import type { HomeMonthKind } from "../ui/home";
+import { type HomePages, homePageAccounts } from "../ui/home-pages";
 import { checkInBannerOf } from "./checkin";
+import { monthInputWithRules } from "./month-input";
 import { lineKindsOf, type MoveOffer, movesOf, shownMonth } from "./months";
 import { inReadScope } from "./read-scope";
 import { closesOf } from "./rows";
@@ -70,6 +77,8 @@ export type HomeBundle =
       pendingSource: Transaction | null;
       monthToClose: MonthKey | null;
       defaultAccountId: Id | null;
+      /** The hero's account pages and recap; null: the one card. */
+      accountPages: HomePages | null;
       /** Savings lines filling a pot a bill is paid from (_Provision_). */
       provisions: Id[];
       /** By target line id, and `HERO_MOVE` for the negative hero. */
@@ -159,6 +168,17 @@ function homeBundleOnce(
     pendingSource,
     monthToClose: monthToClose(closesOf(state), calendar, today),
     defaultAccountId: settings.defaultAccountId,
+    accountPages:
+      shown.kind === "current"
+        ? accountPagesOf(
+            state,
+            rules,
+            shown.info.month,
+            accounts,
+            settings.defaultAccountId,
+            today,
+          )
+        : null,
     provisions: lines
       .filter(
         (l) =>
@@ -174,5 +194,32 @@ function homeBundleOnce(
       available: potAvailable(p),
     })),
     restart: canRestart(state, today),
+  };
+}
+
+/** `homePageAccounts` with what is left on each, for today's budget month. */
+function accountPagesOf(
+  state: LocalState,
+  rules: MonthStartRule[],
+  month: MonthKey,
+  accounts: AccountWithBalance[],
+  mainId: Id | null,
+  today: IsoDate,
+): HomePages | null {
+  const shown = homePageAccounts(accounts, mainId);
+  if (!shown) return null;
+  const input = monthInputWithRules(state, rules, month);
+  const left = accountsLeft(input, accounts, mainId, today);
+  const read = (account: AccountWithBalance) => {
+    const figures = left.get(account.id);
+    if (!figures) return [];
+    const own = accountRules(account, rules);
+    const until = budgetMonthRange(budgetMonthOf(today, own), own).end;
+    const { id, name, kind } = account;
+    return [{ id, name, kind, until, figures }];
+  };
+  return {
+    pages: shown.pages.flatMap(read),
+    recap: shown.recap.flatMap(read),
   };
 }

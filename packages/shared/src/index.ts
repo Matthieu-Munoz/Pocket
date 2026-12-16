@@ -30,6 +30,7 @@ export * from "./ui/first-month";
 export * from "./ui/history";
 // Lane home-shared (phase 3): the wording Home and Abonnements share.
 export * from "./ui/home";
+export * from "./ui/home-pages";
 export * from "./ui/notifications";
 // Lane shared-views (audit round): Plan's bands and the lines not due.
 export * from "./ui/plan-bands";

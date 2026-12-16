@@ -90,6 +90,7 @@ export const account = (
   archivedAt: null,
   checkedOn: null,
   monthStart: [],
+  starred: false,
   ...fields,
 });
 

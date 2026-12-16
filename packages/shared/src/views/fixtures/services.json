@@ -653,6 +653,7 @@
       "archivedAt": null,
       "checkedOn": null,
       "monthStart": [],
+      "starred": false,
       "balance": 148235
     },
     {
@@ -667,6 +668,7 @@
       "archivedAt": null,
       "checkedOn": null,
       "monthStart": [],
+      "starred": false,
       "balance": 620000
     },
     {
@@ -681,6 +683,7 @@
       "archivedAt": null,
       "checkedOn": null,
       "monthStart": [],
+      "starred": false,
       "balance": 14350
     },
     {
@@ -695,6 +698,7 @@
       "archivedAt": null,
       "checkedOn": null,
       "monthStart": [],
+      "starred": false,
       "balance": 4000
     },
     {
@@ -709,6 +713,7 @@
       "archivedAt": null,
       "checkedOn": null,
       "monthStart": [],
+      "starred": false,
       "balance": 324000
     },
     {
@@ -723,6 +728,7 @@
       "archivedAt": null,
       "checkedOn": null,
       "monthStart": [],
+      "starred": false,
       "balance": 123500
     }
   ],
