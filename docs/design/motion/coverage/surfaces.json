@@ -153,9 +153,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/plan/line/[id].tsx": {
+    "decision": "native",
+    "ids": ["plan.sheet.ajouter-une-ligne"],
+    "reason": "Android opens the same native line editor from Comptes with prefilled fields.",
+    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
     "area": "plan",
-    "digest": "4f6e4c384fb988c6086806bbf72c681c7582d9e85a535273c679c8b7b5c0b6a7",
-    "baseline": true
+    "digest": "bef76cdb53dbd94650b7d3a8985c4ca033b7162a9f430045931d8a3ee5a430e7"
   },
   "apps/mobile/src/app/plan/set-aside/new.tsx": {
     "area": "plan",
@@ -934,9 +937,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
+    "decision": "native",
+    "ids": ["plan.sheet.ajouter-une-ligne"],
+    "reason": "Android opens the same native line editor from Comptes with prefilled fields.",
+    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
     "area": "plan",
-    "digest": "b0c2c6a102e6a0cd359a6dae110552d8a34ad4eea0335fbb2b3e4eedbf724435",
-    "baseline": true
+    "digest": "b44e721394df1be7a7c78b8c6a56e85b01974f67b7580c81caf9e5f52f35a338"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "area": "plan",
@@ -1562,19 +1568,37 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/plan/page.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.sheet.ajouter-une-ligne",
+      "plan.select.assign-a-saving-or-payment-pocket"
+    ],
+    "reason": "Resolve the chosen pot before opening the existing Plan editor.",
+    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
     "area": "plan",
-    "digest": "d9fffba98c2a01a56a6fa84167f5169ad2038d2d5cbdd687218a46b1800f9cf8",
-    "baseline": true
+    "digest": "284c81ba8a43f252dc6630ba07e47340f95ec27cd4f0f6088cb9e0a3016dc2a4"
   },
   "apps/web/src/app/(app)/plan/plan-route.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.sheet.ajouter-une-ligne",
+      "plan.select.assign-a-saving-or-payment-pocket"
+    ],
+    "reason": "Resolve the chosen pot before opening the existing Plan editor.",
+    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
     "area": "plan",
-    "digest": "0d408e5cd5b8c12b2667806dfa5ea2e5c94199ebb07f5766f0176e3304e1062b",
-    "baseline": true
+    "digest": "cb4a45cd3c04f30b6b9cbe186e07078ef74453b14cc0a9e67fd5108a37939050"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.sheet.ajouter-une-ligne",
+      "plan.select.assign-a-saving-or-payment-pocket"
+    ],
+    "reason": "Resolve the chosen pot before opening the existing Plan editor.",
+    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
     "area": "plan",
-    "digest": "c843e144f91a87994bb1ca1f13b56aebdbd64cecbac1c09c171de19d758a82ac",
-    "baseline": true
+    "digest": "6828ad3dfed5e3a869ec672dd03dc2a5d74b593d46257b5416c88602f3c56930"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "area": "plan",

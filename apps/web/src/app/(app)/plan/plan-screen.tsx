@@ -18,6 +18,7 @@ import {
   type PotWithBalance,
   type SetAsideResponse,
   type SetupStep,
+  type savingsLinePrefill,
   startingKind,
   type Transaction,
 } from "@pocket/shared";
@@ -96,7 +97,11 @@ import { useCompact } from "@/ui/system/use-compact";
 
 export type PlanSelection =
   | { kind: "line"; line: Line; transactionCount: number }
-  | { kind: "new"; groupId: Id }
+  | {
+      kind: "new";
+      groupId: Id;
+      savings?: NonNullable<ReturnType<typeof savingsLinePrefill>>;
+    }
   | null;
 
 export type PlanScreenProps = {
@@ -1061,14 +1066,17 @@ export function PlanScreen(props: PlanScreenProps) {
     if (group) {
       detail = (
         <LineEditor
-          key={`new-${group.id}`}
+          key={`new-${group.id}-${selection.savings?.potId ?? ""}`}
           {...editorCommon}
-          initial={emptyLineForm({
-            groupId: group.id,
-            ...startingKind(group),
-            startMonth: [month, current].sort()[1] ?? current,
-            defaultAccountId: props.defaultAccountId,
-          })}
+          initial={{
+            ...emptyLineForm({
+              groupId: group.id,
+              ...(selection.savings ?? startingKind(group)),
+              startMonth: [month, current].sort()[1] ?? current,
+              defaultAccountId: props.defaultAccountId,
+            }),
+            ...selection.savings,
+          }}
           title="Nouvelle ligne"
           autoFocus
           onClose={() => closeDetail(null)}

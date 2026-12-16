@@ -78,3 +78,21 @@ describe("planScreenData", () => {
     });
   });
 });
+it("prefills only a new savings line from a live pot in Comptes", () => {
+  const pot = exampleIds.pots.voyage;
+  const params = { line: "new", kind: "savings", pot };
+  expect(read(params).selection).toMatchObject({
+    kind: "new",
+    groupId: G.epargne,
+    savings: {
+      potId: pot,
+      name: "Voyage",
+      kind: "savings",
+      subscription: false,
+    },
+  });
+  expect(read({ ...params, line: L.courses }).selection?.kind).toBe("line");
+  expect(read({ ...params, pot: "invalid" }).selection).not.toHaveProperty(
+    "savings",
+  );
+});
