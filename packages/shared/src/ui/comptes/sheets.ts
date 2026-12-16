@@ -1,0 +1,124 @@
+import type { AccountCorrectResponse } from "../../api/accounts";
+import { centsSchema } from "../../domain/common";
+import type { Cents, Id } from "../../domain/primitives";
+import { allocation, savingsGroups } from "../../engine/comptes-warning";
+import { formatMoney, spokenMoney } from "../../format/money";
+import type { AccountsBundle } from "../../views/accounts";
+import { ACCOUNTS_COPY, correctPreview } from "../accounts";
+
+const signed = { sign: "ledger", centsMode: "always" } as const;
+
+/** Only an untouched field follows the bank balance. Clearing it must not
+ * write zero or confirm a figure the user no longer sees. */
+export function correctionSheet(
+  b: AccountsBundle,
+  id: Id,
+  draft?: Cents | null,
+) {
+  const account = b.accounts.find((a) => a.id === id && !a.archivedAt);
+  if (!account) return null;
+  const loan = account.kind === "loan";
+  const amount = draft === undefined ? account.balance : draft;
+  const { gap, adjustment } = correctPreview(
+    account.balance,
+    amount ?? account.balance,
+  );
+  const valid =
+    amount !== null &&
+    centsSchema.safeParse(amount).success &&
+    centsSchema.safeParse(gap).success;
+  const same = "Le même que dans Pocket";
+  return {
+    title: loan ? ACCOUNTS_COPY.correct.loanBankBalance : "Solde à ta banque",
+    amount,
+    hint: !valid ? null : adjustment ? `${adjustment}, hors budget` : same,
+    spoken: !valid
+      ? null
+      : gap === 0
+        ? same
+        : `Ajustement de ${spokenMoney(gap, signed)}, hors budget`,
+    button:
+      valid && gap === 0
+        ? "C’est le bon"
+        : loan
+          ? "Corriger le reste"
+          : ACCOUNTS_COPY.correct.title,
+    command: valid
+      ? { type: "account.correct" as const, id, body: { balance: amount } }
+      : null,
+  };
+}
+
+/** A save can race a new local balance. Only the returned adjustment can
+ * be undone, and its amount is what the snackbar must name. */
+export function correctionSaved({ transaction }: AccountCorrectResponse) {
+  return transaction
+    ? {
+        message: `Solde corrigé, ajustement de ${formatMoney(transaction.amount, signed)}`,
+        undo: { type: "transaction.delete" as const, id: transaction.id },
+      }
+    : { message: "Solde vérifié", undo: null };
+}
+
+export function allocationSheet(
+  b: AccountsBundle,
+  accountId: Id,
+  transactionId: Id,
+  draft?: Cents | null,
+) {
+  const group = savingsGroups(b).find((g) => g.account.id === accountId);
+  if (!group?.pots.length) return null;
+  const available = Math.max(0, group.loose);
+  const amount = draft === undefined ? available : draft;
+  return {
+    title: "Ranger dans une poche",
+    amount,
+    hint:
+      amount !== null && amount > available
+        ? `Il n’y a que ${formatMoney(available)} à ranger`
+        : "Rien à faire à ta banque",
+    pots: group.pots.map(({ id, name, icon }) => {
+      const body =
+        amount === null ? null : allocation(b, accountId, id, amount);
+      return {
+        id,
+        name,
+        icon,
+        command: body
+          ? { type: "transaction.upsert" as const, id: transactionId, body }
+          : null,
+        saved: body ? `${formatMoney(body.amount)} dans ${name}` : null,
+        undo: body
+          ? { type: "transaction.delete" as const, id: transactionId }
+          : null,
+      };
+    }),
+  };
+}
+
+/** Both pickers use the same order. Keep the two ids together, including
+ * when two savings accounts have identically named pots. */
+export function transferPlaces(b: AccountsBundle) {
+  const accounts = b.accounts.filter(
+    (a) => !a.archivedAt && (a.kind === "current" || a.kind === "cash"),
+  );
+  return [
+    ...accounts.map((a) => ({ accountId: a.id, potId: null, label: a.name })),
+    ...savingsGroups(b).flatMap(({ account, pots, loose }) => [
+      ...pots.map((p) => ({
+        accountId: account.id,
+        potId: p.id,
+        label: `Poche ${p.name}`,
+      })),
+      ...(loose > 0
+        ? [
+            {
+              accountId: account.id,
+              potId: null,
+              label: `${account.name}, sans poche`,
+            },
+          ]
+        : []),
+    ]),
+  ];
+}
