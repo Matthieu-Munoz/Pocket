@@ -122,9 +122,7 @@
       "android": "apps/mobile/src/ui/plan/PlanDialogs.tsx"
     },
     "rules": "[Dialog](#containers)",
-    "tests": [
-      "apps/web/src/ui/system/motion-classes.test.tsx"
-    ]
+    "tests": ["apps/web/src/ui/system/motion-classes.test.tsx"]
   },
   "Dividers": {
     "guide": "components/system-components.md#dividers",
@@ -459,9 +457,7 @@
       "android": "apps/mobile/src/ui/activity/TransactionRow.tsx"
     },
     "rules": "[Swipe to delete](#other-changes), [auto-logged](#other-changes), [delete with undo](#other-changes)",
-    "tests": [
-      "apps/mobile/src/ui/activity/swipe-gesture.test.ts"
-    ]
+    "tests": ["apps/mobile/src/ui/activity/swipe-gesture.test.ts"]
   },
   "UpcomingRow": {
     "guide": "components/pocket-components.md#upcoming-row",
@@ -492,9 +488,7 @@
       "android": "apps/mobile/src/ui/pocket/TotalRow.tsx"
     },
     "rules": "Parent disclosure and menu only. The label and total stay still.",
-    "tests": [
-      "apps/mobile/src/ui/pocket/TotalRow.test.tsx"
-    ]
+    "tests": ["apps/mobile/src/ui/pocket/TotalRow.test.tsx"]
   },
   "ResultStrip": {
     "guide": "components/pocket-components.md#result-strip",
@@ -579,9 +573,13 @@
   "AccountLine": {
     "guide": "components/pocket-objects.md#account-line",
     "owners": {
-      "web": "apps/web/src/ui/accounts/accounts-screen.tsx",
-      "android": "apps/mobile/src/ui/accounts/ComptesScreen.tsx"
+      "web": "apps/web/src/ui/accounts/account-day-reader.tsx",
+      "android": "apps/mobile/src/ui/accounts/AccountDayReader.tsx"
     },
-    "rules": "Comptes hosts the reader. Register the shared path owners when the parts land."
+    "tests": [
+      "apps/web/src/ui/accounts/account-day-reader.test.tsx",
+      "apps/mobile/src/ui/accounts/AccountDayReader.test.tsx"
+    ],
+    "rules": "Read both points today on the shared scale. Only horizontal movement takes the gesture. No interpolation."
   }
 }

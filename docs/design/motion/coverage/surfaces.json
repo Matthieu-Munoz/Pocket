@@ -2946,9 +2946,9 @@
       "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "Stale transfer, double tap, rejection and undo tests. All 7 shared slip, 12 web and 30 Android sheet cases passed. Live departure pending integration.",
+    "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
     "area": "accounts",
-    "digest": "57c772432addad67a00d169616c731a54d45b52e4cc0fd938e6cbc5eb1b73d7e"
+    "digest": "76d1bc1655449b5cb06de13f1c22610ac4d5df62eec12a06cfa8b2dd2d60f18f"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "reuse",
@@ -2978,9 +2978,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Comptes detail and sheet tests, offline Playwright corrected balance, keyboard focus, WCAG axe and accessibility tree at phone width. Full app and assistive technology still open.",
+    "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
     "area": "accounts",
-    "digest": "ed0d20f76ddaeacfdbb9f9f3d51bc363ae5baa1e6ebd7b6ae92302afb689d27a"
+    "digest": "e7bc2f80f42bf992f2ed70b6dac87e922abd69c5045e21018a6aceb04e4f2255"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "reuse",
@@ -3086,9 +3086,9 @@
       "controls.button.cancel"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "15 web screen and section tests. Hb SpendingBar renders the selected loan open, other loans collapsed, with dates, spoken balance and linked actions. Browser positioning still under review.",
+    "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
     "area": "accounts",
-    "digest": "432c38b8cd9f033831013fb888aff93fd4feb9427102f342d0395af758d10d94"
+    "digest": "2fcb241610df312f50e6d93c3e7e1316108309ec5885e03996c7c8434cff6569"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",
@@ -3309,5 +3309,13 @@
     "evidence": "Android archived row and setup coverage among 114 focused tests. Physical Back and TalkBack pending.",
     "area": "accounts",
     "digest": "bc25512ea68ca84c7d010757cec24360df680722522d3760edef3052e3c7536d"
+  },
+  "apps/web/src/ui/accounts/account-balance.tsx": {
+    "decision": "reuse",
+    "ids": ["home.balance.local", "sync.remote.edit"],
+    "reason": "Reuse the hero digit roll and handoff after this account’s saved adjustment. Keep sync quiet and skip both under reduced motion.",
+    "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
+    "area": "accounts",
+    "digest": "023ec2967c1b98d9381d7e10ca618725eed1b5f0b4cf23878281c9834f845a87"
   }
 }

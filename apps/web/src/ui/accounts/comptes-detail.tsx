@@ -25,6 +25,7 @@ import { Menu, type MenuItem } from "@/ui/system/menu";
 import { pressClasses } from "@/ui/system/press";
 import { usePressKey } from "@/ui/system/press-key";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { AccountAmount } from "./account-balance";
 import type { AccountSheetRequest } from "./account-sheet";
 import { potHref } from "./accounts-view";
 import styles from "./comptes-detail.module.css";
@@ -35,6 +36,7 @@ type Account = Extract<ComptesView["detail"], { kind: "account" }>;
 type Pot = Extract<ComptesView["detail"], { kind: "pot" }>["pot"];
 type Props = {
   page: ComptesPage;
+  correction?: { id: Id; editing: boolean; confirmed: string | null };
   headingId: string;
   onBack: () => void;
   onEdit: (choice: ComptesSelection) => void;
@@ -145,41 +147,33 @@ function DetailHeader({
   );
 }
 
-/** The cents stay on the same baseline as the whole amount. */
-export function AccountAmount({ text }: { text: string }) {
-  const comma = text.lastIndexOf(",");
-  return (
-    <span
-      className={cx("num-ink", styles.balance)}
-      data-long={comma > 7 || undefined}
-    >
-      {comma < 0 ? (
-        text
-      ) : (
-        <>
-          {text.slice(0, comma)}
-          <small>{text.slice(comma)}</small>
-        </>
-      )}
-    </span>
-  );
-}
-
 function AccountBody({
+  month,
+  correction,
   detail,
   onSheet,
   transfer,
-}: { detail: Account; transfer: (() => void) | null } & Pick<
-  Props,
-  "onSheet"
->) {
+}: {
+  month: ComptesPage["bundle"]["current"];
+  correction: Props["correction"];
+  detail: Account;
+  transfer: (() => void) | null;
+} & Pick<Props, "onSheet">) {
   const { account, checked, savings, upcoming } = detail;
   return (
     <>
       <p>
         <span className="sr-only">{spokenMoney(account.balance)}</span>
         <span aria-hidden>
-          <AccountAmount text={account.today} />
+          <AccountAmount
+            key={account.id}
+            month={month}
+            text={account.today}
+            confirmed={
+              correction?.id === account.id ? correction.confirmed : null
+            }
+            editing={correction?.id === account.id && correction.editing}
+          />
         </span>
       </p>
       {checked ? <p className={styles.note}>{checked}</p> : null}
@@ -533,7 +527,13 @@ export function ComptesDetail(props: Props) {
         items={items}
       />
       {detail.kind === "account" ? (
-        <AccountBody detail={detail} onSheet={onSheet} transfer={transfer} />
+        <AccountBody
+          month={page.bundle.current}
+          correction={props.correction}
+          detail={detail}
+          onSheet={onSheet}
+          transfer={transfer}
+        />
       ) : (
         <PotBody
           key={JSON.stringify([detail.pot.id, detail.pot.editor?.lineId])}

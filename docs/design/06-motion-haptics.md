@@ -318,7 +318,7 @@ Each card links to its design section and playable examples. [All interactions, 
 | [Ticket](components/pocket-objects.md#ticket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress) |
 | [FilledPocket](components/pocket-objects.md#filled-pocket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress), [A pot’s later level](motion-library.html#sample-laterLevel) |
 | [AddSecondAction](components/pocket-objects.md#second-action) | A tap still opens Add | [Second action behind Add](motion-library.html#sample-holdAdd) |
-| [AccountLine](components/pocket-objects.md#account-line) | Comptes hosts the reader. Register the shared path owners when the parts land. | [Read a day](motion-library.html#sample-readDay) |
+| [AccountLine](components/pocket-objects.md#account-line) | Read both points today on the shared scale. Only horizontal movement takes the gesture. No interpolation. | [Read a day](motion-library.html#sample-readDay) |
 
 ## Playable references
 

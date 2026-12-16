@@ -40,6 +40,7 @@
   },
   {
     "id": "sync.remote.edit",
+    "owners": { "web": "apps/web/src/ui/accounts/account-balance.tsx" },
     "preview": "quiet",
     "action": "Receive an edit from another device",
     "outcome": "The affected amount updates in place",

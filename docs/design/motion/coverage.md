@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 329 approved interactions across 18 areas. 70 registered components.
 
-- web — 0 verified, 51 partial, 10 missing, 226 unverified.
-- android — 0 verified, 44 partial, 10 missing, 244 unverified.
+- web — 0 verified, 54 partial, 7 missing, 226 unverified.
+- android — 0 verified, 47 partial, 7 missing, 244 unverified.
 
 ## Outside the backlog
 
@@ -4437,7 +4437,7 @@ Available funds and the remaining plan both update. Only a changed forecast roll
 
 The in-plan Courses fixture keeps the forecast at 507,85 €. Preserve Undo on Home.
 
-- web — custom · partial · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · partial · [account-balance.tsx](<../../../apps/web/src/ui/accounts/account-balance.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — custom · partial · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the amount. Set swipe and fill to final sizes immediately.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
@@ -4857,14 +4857,14 @@ Show its details under the bar and close any other open loan
 
 Use home.lines.open. Keep the bar fixed and reveal the content under it without changing scroll.
 
-- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>) · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · partial · [RepaymentBar.tsx](<../../../apps/mobile/src/ui/accounts/RepaymentBar.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — The details appear and leave at final height.
 - Access — Keep focus on the bar with its expanded state. Announce a trial result politely.
 - Android feedback — none
 - Interruption — Reverse from the current height. Back closes the panel and restores its bar.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.
+- Gap — Owner approved on 16 December 2026. Shared spending bars in the new lists. Verify linked focus, scroll anchoring and Back after activation.
 
 <a id="sample-readDay"></a>
 
@@ -4882,14 +4882,14 @@ Read the day, balance and movements with a marker on the account path
 
 The marker follows the chosen point without delay. Release a drag to return to today. Tap to keep a reading.
 
-- web — custom · missing · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · missing · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [account-day-reader.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · partial · [AccountDayReader.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Track directly and return immediately. No interpolation.
 - Access — One slider. Arrows or Android adjustable actions move by a day, Page by a week, Home and End to the ends. Speak real and planned today separately.
 - Android feedback — none
 - Interruption — Yield vertical movement to scroll. Release a drag or cancel to return to today. A tap stays until the same point, an outside press, blur or Escape.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [account-day-reader.test.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.test.tsx>) · [AccountDayReader.test.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.test.tsx>)
+- Gap — Owner approved on 16 December 2026. Verify vertical scroll, enlarged labels, keyboard, touch and accessibility on the activated lists.
 
 <a id="sample-laterLevel"></a>
 
@@ -5627,7 +5627,7 @@ The affected amount updates in place
 
 Cross-fade changed figures in place. Background changes never roll digits or replay arrival.
 
-- web — custom · unverified · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- web — custom · unverified · [account-balance.tsx](<../../../apps/web/src/ui/accounts/account-balance.tsx>) · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — custom · unverified · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
@@ -6371,14 +6371,14 @@ Confirm the transfer once, dated today, and put away its slip
 
 Use home.slips.put-away after a successful local save. Ignore repeated taps. Only then give one Android confirmation.
 
-- web — custom · missing · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [comptes-pocket.tsx](<../../../apps/web/src/ui/accounts/comptes-pocket.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · partial · [ComptesPocket.tsx](<../../../apps/mobile/src/ui/accounts/ComptesPocket.tsx>) · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — The slip is replaced at once.
 - Access — Announce once and focus the next slip or the leading account.
 - Android feedback — CONFIRM
 - Interruption — Keep the slip through a pending or failed save. Undo restores it in place without travel.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.
+- Gap — Owner approved on 16 December 2026. The front action uses the shared stack. Complete and check the same departure from the sheet after the shared hook lands.
 
 <a id="sample-quickFlow"></a>
 

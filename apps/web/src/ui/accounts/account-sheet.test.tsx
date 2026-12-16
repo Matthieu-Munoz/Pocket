@@ -329,3 +329,24 @@ it("does not confirm or ignore a transfer revised since the slip or sheet was re
   ).rejects.toThrow();
   expect(submitted).toHaveLength(0);
 });
+it("hands only a bank correction with a saved adjustment to the account amount", async () => {
+  const { writer } = environment();
+  const corrected = vi.fn();
+  const sheet = { kind: "correct" as const, id: main };
+  await saveSheet(
+    { ...writer, corrected },
+    store.ctx.newId(),
+    sheet,
+    "1482,35",
+    "submit",
+  );
+  expect(corrected).not.toHaveBeenCalled();
+  await saveSheet(
+    { ...writer, corrected },
+    store.ctx.newId(),
+    sheet,
+    "1481,35",
+    "submit",
+  );
+  expect(corrected).toHaveBeenCalledExactlyOnceWith(main, 148135);
+});

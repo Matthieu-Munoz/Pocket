@@ -31,6 +31,7 @@ export type AccountSheetRequest =
   | { kind: "transfer"; draft: TransferDraft };
 
 export type SheetWriter = {
+  corrected?: (id: Id, balance: number) => void;
   today: IsoDate;
   latest: () => LocalState;
   run: Run;
@@ -203,6 +204,8 @@ export async function saveSheet(
     const result = correctionSaved(
       await writer.run<"account.correct">(view.command),
     );
+    if (result.undo)
+      writer.corrected?.(view.command.id, view.command.body.balance);
     return saved(writer, result.message, result.undo);
   }
   if (view.kind === "allocate") {

@@ -5,6 +5,7 @@ import {
   type ComptesSelection,
   type ComptesView,
   COMPTES_COPY as copy,
+  formatMoney,
   type Id,
   type PotWithBalance,
 } from "@pocket/shared";
@@ -63,6 +64,9 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
   const pending = usePendingSave();
   const headingId = useId();
   const [openLoan, setLoan] = useState(loan);
+  const [adjusted, setAdjusted] = useState<{ id: Id; text: string } | null>(
+    null,
+  );
   const [sheet, setSheet] = useState<AccountSheetRequest | null>(null);
   const [account, setAccount] = useState<AccountSheet | null>(null);
   const [pot, setPot] = useState<{
@@ -84,6 +88,10 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
     router.replace("/accounts");
   }, [bar, missing, router]);
   const navigation = useComptesReturn(detail, headingId);
+  function openSheet(request: AccountSheetRequest) {
+    setAdjusted(null);
+    setSheet(request);
+  }
   function edit(choice: ComptesSelection) {
     if (choice.kind === "pot") {
       const pot = bundle.pots.find((p) => p.id === choice.id && !p.archivedAt);
@@ -171,7 +179,7 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
           <div id={PENDING_ANCHOR} className={styles.anchor}>
             {renderPocket({
               view,
-              onSheet: setSheet,
+              onSheet: openSheet,
               onCreateAccount: newAccount,
               onPending: pending,
             })}
@@ -182,7 +190,7 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
             focusLoan={loan}
             onToggleLoan={(id) => setLoan((open) => (open === id ? null : id))}
             onCreatePot={newPot}
-            onSheet={setSheet}
+            onSheet={openSheet}
             onEditLoan={(id) => edit({ kind: "account", id })}
             onDeleteLoan={(id) => ask("loan", id)}
             drawPot={(p) => drawPot(p, false)}
@@ -208,8 +216,19 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
           <div ref={navigation.pane} className={styles.detail}>
             <ComptesDetail
               page={page}
+              correction={
+                sheet?.kind === "correct"
+                  ? { id: sheet.id, editing: true, confirmed: null }
+                  : adjusted
+                    ? {
+                        id: adjusted.id,
+                        editing: false,
+                        confirmed: adjusted.text,
+                      }
+                    : undefined
+              }
               headingId={headingId}
-              onSheet={setSheet}
+              onSheet={openSheet}
               onEdit={edit}
               onArchive={({ kind, id }) => ask(kind, id)}
               onBack={navigation.back}
@@ -223,6 +242,12 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
       </div>
       <AccountSheets
         sheet={sheet}
+        corrected={(id, amount) =>
+          setAdjusted({
+            id,
+            text: formatMoney(amount, { centsMode: "always" }),
+          })
+        }
         onClose={() => setSheet(null)}
         onPending={pending}
       />

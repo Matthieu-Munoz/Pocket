@@ -58,6 +58,10 @@
   },
   {
     "id": "accounts.loan.open-in-place",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/comptes-screen.tsx",
+      "android": "apps/mobile/src/ui/accounts/RepaymentBar.tsx"
+    },
     "preview": "lineOpen",
     "action": "Open a loan or split purchase",
     "outcome": "Show its details under the bar and close any other open loan",
@@ -66,12 +70,12 @@
     "origin": "own",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "access": "Keep focus on the bar with its expanded state. Announce a trial result politely.",
     "interrupt": "Reverse from the current height. Back closes the panel and restores its bar.",
-    "gap": "Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.",
+    "gap": "Owner approved on 16 December 2026. Shared spending bars in the new lists. Verify linked focus, scroll anchoring and Back after activation.",
     "context": "Use home.lines.open. Keep the bar fixed and reveal the content under it without changing scroll."
   },
   {
@@ -84,12 +88,12 @@
     "origin": "own",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "access": "One slider. Arrows or Android adjustable actions move by a day, Page by a week, Home and End to the ends. Speak real and planned today separately.",
     "interrupt": "Yield vertical movement to scroll. Release a drag or cancel to return to today. A tap stays until the same point, an outside press, blur or Escape.",
-    "gap": "Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens."
+    "gap": "Owner approved on 16 December 2026. Verify vertical scroll, enlarged labels, keyboard, touch and accessibility on the activated lists."
   },
   {
     "id": "accounts.pot.change-the-monthly-amount",
@@ -302,6 +306,10 @@
   },
   {
     "id": "accounts.ink.cest-fait",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/comptes-pocket.tsx",
+      "android": "apps/mobile/src/ui/accounts/ComptesPocket.tsx"
+    },
     "preview": "slip",
     "action": "C’est fait",
     "outcome": "Confirm the transfer once, dated today, and put away its slip",
@@ -310,12 +318,12 @@
     "origin": "own",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "access": "Announce once and focus the next slip or the leading account.",
     "interrupt": "Keep the slip through a pending or failed save. Undo restores it in place without travel.",
-    "gap": "Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.",
+    "gap": "Owner approved on 16 December 2026. The front action uses the shared stack. Complete and check the same departure from the sheet after the shared hook lands.",
     "context": "Use home.slips.put-away after a successful local save. Ignore repeated taps. Only then give one Android confirmation."
   },
   {

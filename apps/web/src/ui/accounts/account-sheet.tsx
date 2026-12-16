@@ -45,6 +45,7 @@ export type { AccountSheetRequest } from "./account-sheet-model";
 type Visible = Exclude<SheetView, { kind: "gone" }>;
 type Transfer = Extract<Visible, { kind: "transfer" }>;
 type Props = {
+  corrected?: SheetWriter["corrected"];
   sheet: AccountSheetRequest | null;
   onClose: () => void;
   onPending: (
@@ -106,6 +107,7 @@ export function AccountSheets({ sheet, ...props }: Props) {
 
 function OpenSheet({
   initial,
+  corrected,
   onClose,
   onPending,
 }: Omit<Props, "sheet"> & { initial: AccountSheetRequest }) {
@@ -193,7 +195,13 @@ function OpenSheet({
             view,
           );
         } else {
-          await saveSheet(writer, tx, sheet, view.raw, action);
+          await saveSheet(
+            { ...writer, corrected },
+            tx,
+            sheet,
+            view.raw,
+            action,
+          );
         }
         form.current?.closest("dialog")?.close();
       } catch (error) {
