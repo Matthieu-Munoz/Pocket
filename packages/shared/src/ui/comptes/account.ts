@@ -5,6 +5,7 @@ import {
   type IsoDate,
   isoWeekday,
   parseIsoDate,
+  parseMonthKey,
 } from "../../domain/primitives";
 import type { Transaction } from "../../domain/transactions";
 import {
@@ -12,7 +13,12 @@ import {
   type Reading,
   upcomingItems,
 } from "../../engine/comptes-path";
-import { capitalize, formatDayMonth, weekDayName } from "../../format/dates";
+import {
+  capitalize,
+  formatDayMonth,
+  monthName,
+  weekDayName,
+} from "../../format/dates";
 import { formatMoney, NBSP, spokenMoney } from "../../format/money";
 import type { AccountsBundle } from "../../views/accounts";
 import { newestFirst } from "../../views/rows";
@@ -117,8 +123,29 @@ export function movementName(
   subject: HistorySubject,
   b: AccountsBundle,
 ) {
-  if (tx.type === "transfer")
-    return transferHistoryText(tx, subject, b, b.leftovers).primary;
+  if (tx.type === "transfer") {
+    const month = b.leftovers[tx.id];
+    const leftover = month
+      ? `reste de ${monthName(parseMonthKey(month)[1], "long")}`
+      : null;
+    const into =
+      subject.kind === "pot"
+        ? tx.toPotId === subject.id
+        : tx.toAccountId === subject.id && tx.accountId !== subject.id;
+    const side = into ? tx.toPotId : tx.potId;
+    const ownPot =
+      subject.kind === "account" && b.pots.find((p) => p.id === side);
+    if (ownPot && tx.accountId !== tx.toAccountId)
+      return leftover ? `${capitalize(leftover)}, ${ownPot.name}` : ownPot.name;
+    if (subject.kind === "pot" && leftover) return capitalize(leftover);
+    const otherPot = into ? tx.potId : tx.toPotId;
+    const otherAccount = into ? tx.accountId : tx.toAccountId;
+    const other =
+      b.pots.find((p) => p.id === otherPot)?.name ??
+      b.accounts.find((a) => a.id === otherAccount)?.name;
+    if (!other) return transferHistoryText(tx, subject, b, b.leftovers).primary;
+    return `${into ? "Depuis" : "Vers"} ${other}${leftover ? `, ${leftover}` : ""}`;
+  }
   if (tx.type === "adjustment") return "Ajustement de solde";
   return rowName(tx, b.lines.find((l) => l.id === tx.lineId)?.name ?? null)
     .primary;

@@ -31,7 +31,7 @@ export type ForecastReader = (
 export type TransferDraft = Pick<
   TransactionUpsert,
   "accountId" | "potId" | "toAccountId" | "toPotId" | "amount"
->;
+> & { origin: "ordinary" | "warning" };
 
 /** Use a fresh transaction id per form. No write, even on a valid preview.
  * Call again at submit with the latest local state before issuing the command. */
@@ -41,7 +41,6 @@ export function transferRead(
   id: Id,
   draft: TransferDraft,
   forecast: ForecastReader,
-  origin: "ordinary" | "warning" = "ordinary",
 ) {
   const { accountId, potId, toAccountId, toPotId, amount } = draft;
   const invalid = (message: string) => ({ ok: false as const, message });
@@ -76,7 +75,7 @@ export function transferRead(
       ? Math.min(savings?.bankRoom ?? source.balance, potAvailable(from))
       : (savings?.loose ?? source.balance),
   );
-  if (origin === "warning") {
+  if (draft.origin === "warning") {
     const paths = new Map<Id, AccountForecast>();
     if (source.kind === "current") {
       const input = monthInputWithRules(state, b.rules, b.current);
@@ -129,6 +128,10 @@ export function transferRead(
     return {
       ok: true as const,
       command,
+      bankReminder:
+        draft.origin === "warning"
+          ? "Fais-le à ta banque, puis note-le ici."
+          : null,
       balance: destination.balance,
       end,
       missing,

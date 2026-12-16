@@ -52,6 +52,7 @@ export function warningSlip(warning: Warning, today: IsoDate) {
     action: source
       ? {
           kind: "transfer" as const,
+          origin: "warning" as const,
           accountId: source.accountId,
           potId: source.potId,
           toAccountId: warning.id,

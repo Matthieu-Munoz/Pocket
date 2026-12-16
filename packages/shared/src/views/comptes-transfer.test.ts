@@ -8,6 +8,7 @@ import {
   FIXTURE_DEVICE_ID,
   stateFromWorld,
 } from "../fixtures/state-from-world";
+import { warningSlip } from "../ui/comptes/overview";
 import { accountsBundle } from "./accounts";
 import type { ForecastReader } from "./comptes-transfer";
 import { transferRead } from "./comptes-transfer";
@@ -23,6 +24,7 @@ const ctx: CommandContext = {
 const id = "01939a00-0000-7000-8000-00000000fffa" as Id;
 const { compteCourant: main, livretA: bank } = X.accounts;
 const transfer = {
+  origin: "ordinary" as const,
   accountId: bank,
   toAccountId: main,
   potId: X.pots.provision,
@@ -75,7 +77,14 @@ it("previews the actual local command without writing it, allowing for the bill'
   expect(big.command).toMatchObject({
     type: "transaction.upsert",
     id,
-    body: { ...transfer, type: "transfer", date: W.today },
+    body: {
+      accountId: bank,
+      toAccountId: main,
+      potId: transfer.potId,
+      amount: transfer.amount,
+      type: "transfer",
+      date: W.today,
+    },
   });
   expect(state.get("transaction", id)).toBeNull();
   expect(
@@ -127,8 +136,12 @@ it("revalidates a stale warning after a balance or plan change, including promis
         : a,
     ),
   });
-  const draft = { ...transfer, potId: X.pots.epargneGenerale };
-  const limited = transferRead(smaller, ctx, id, draft, endpoint, "warning");
+  const draft = {
+    ...transfer,
+    origin: "warning" as const,
+    potId: X.pots.epargneGenerale,
+  };
+  const limited = transferRead(smaller, ctx, id, draft, endpoint);
   expect(limited).toMatchObject({ ok: false, message: "Il n’y a que 60 €" });
   const second = { ...original, kind: "current" as const };
   const currents = stateFromWorld({
@@ -142,18 +155,32 @@ it("revalidates a stale warning after a balance or plan change, including promis
       points: path.points.map((p) => (p.real ? p : { ...p, balance: 10000 })),
     };
   };
-  const fromCurrent = { ...transfer, potId: null };
+  const { action: fromCurrent } = warningSlip(
+    {
+      id: main,
+      name: "Compte courant",
+      day: W.today,
+      alreadyBelow: false,
+      overdraft: 0,
+      shortfall: 9500,
+      rounded: 10000,
+      source: {
+        name: second.name,
+        accountId: bank,
+        potId: null,
+        available: 20000,
+      },
+      amount: 10000,
+    },
+    W.today,
+  );
+  if (fromCurrent.kind !== "transfer") throw Error("missing warning action");
+  expect(fromCurrent.origin).toBe("warning");
+  expect(transferRead(currents, ctx, id, fromCurrent, lower)).toMatchObject({
+    ok: false,
+    message: "Il n’y a que 99,99 €",
+  });
   expect(
-    transferRead(currents, ctx, id, fromCurrent, lower, "warning"),
-  ).toMatchObject({ ok: false, message: "Il n’y a que 99,99 €" });
-  expect(
-    transferRead(
-      currents,
-      ctx,
-      id,
-      { ...fromCurrent, amount: 9999 },
-      lower,
-      "warning",
-    ).ok,
+    transferRead(currents, ctx, id, { ...fromCurrent, amount: 9999 }, lower).ok,
   ).toBe(true);
 });

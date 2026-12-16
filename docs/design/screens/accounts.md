@@ -8,15 +8,15 @@ Balances are **loose** ([spec, principle 7](../../spec/01-vision.md)): Pocket wo
 
 The example data is listed in [README.md](README.md#example-data). Locked by the owner on 16 December 2026 ([spec](../../superpowers/specs/2026-12-16-comptes-redesign-design.md), with every decision and its reason).
 
-| Screen                                    | Android                                                 | Web                    |
-| ----------------------------------------- | ------------------------------------------------------- | ---------------------- |
-| Comptes                                   | `/(tabs)/accounts`                                      | `/accounts`            |
-| Account                                   | `/accounts/[id]`                                        | `/accounts/[id]`       |
-| Pot                                       | `/pots/[id]`                                            | `/accounts/pots/[id]`  |
+| Screen                                    | Android                                         | Web                    |
+| ----------------------------------------- | ----------------------------------------------- | ---------------------- |
+| Comptes                                   | `/(tabs)/accounts`                              | `/accounts`            |
+| Account                                   | `/accounts/[id]`                                | `/accounts/[id]`       |
+| Pot                                       | `/pots/[id]`                                    | `/accounts/pots/[id]`  |
 | A loan, open in its place                 | `/accounts?loan=[id]` (new), from `/loans/[id]` | `/accounts/loans/[id]` |
-| Archived accounts                         | `/accounts/archived`                                    | dialog                 |
-| New or edit account, pot, loan            | `/accounts/new?type=…`, `/pots/new`, `…/edit`           | dialog                 |
-| Correct a balance, transfer, sort savings | sheet                                                   | dialog                 |
+| Archived accounts                         | `/accounts/archived`                            | dialog                 |
+| New or edit account, pot, loan            | `/accounts/new?type=…`, `/pots/new`, `…/edit`   | dialog                 |
+| Correct a balance, transfer, sort savings | sheet                                           | dialog                 |
 
 ## Entry points
 
@@ -90,7 +90,7 @@ Only what concerns the accounts. The other slips stay on Home.
 
 | Slip                | Title                       | Detail                 | Button       | Pressing its text                                                         |
 | ------------------- | --------------------------- | ---------------------- | ------------ | ------------------------------------------------------------------------- |
-| Planned today       | _Compte courant trop juste_ | _dès aujourd’hui_      | _Virer_      | The account |
+| Planned today       | _Compte courant trop juste_ | _dès aujourd’hui_      | _Virer_      | The account                                                               |
 | Going below zero    | _Compte courant trop juste_ | _à partir du 12 déc._  | _Virer_      | The account                                                               |
 | Already below zero  | _Compte courant sous zéro_  | _32,10 € de découvert_ | _Virer_      | The account                                                               |
 | Transfer from a pot | _Reprendre 180 €_           | _de la poche Voyage_   | _C’est fait_ | Its sheet: where from, where to, why, since when; _C’est fait_, _Ignorer_ |
@@ -258,7 +258,7 @@ New or edit: full screen on Android, a dialog on the web. _Nom_, the balance tod
 | A confirmed transfer                  | `accounts.ink.cest-fait`, as `home.slips.put-away`       | Approved for Comptes, 16 December |
 | A loan                                | `accounts.loan.open-in-place`, as `home.lines.open`      | Approved for Comptes, 16 December |
 | An account or a pot opening           | `accounts.detail.open-an-account-savings-pocket-or-loan` | Approved                          |
-| A slip brought forward, a pot pressed | `home.slips.bring-forward`, `home.objects.press`         | Approved, 16 December 2026  |
+| A slip brought forward, a pot pressed | `home.slips.bring-forward`, `home.objects.press`         | Approved, 16 December 2026        |
 | A balance, after a correction         | `home.balance.local`                                     | Approved                          |
 
 With reduced motion every change is immediate. Haptics: `CONFIRM` on _C’est fait_, _Garder_ and a saved sheet; none while reading the line.

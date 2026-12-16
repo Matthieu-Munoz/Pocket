@@ -321,13 +321,15 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 
 **The pocket**
 
-| Where               | Copy                                                                                                                  |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| The axis            | _10 nov._, _aujourd’hui_, _4 janv._                                                                                   |
-| Reading a day       | _Samedi 5 décembre_, _Hier_, _Demain_; today’s second point _Prévu au 10 déc._, including on the month’s last day _Prévu au 4 janv._              |
-| What moved          | _Salaire +2 400 €, Loyer −780 € et 2 de plus_; _Aucun mouvement_; a planned day with nothing dated _Dépenses du plan_ |
-| The total           | _1 665,85 € en tout_                                                                                                  |
-| No everyday account | _Ajouter un compte_                                                                                                   |
+| Where               | Copy                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The axis            | _10 nov._, _aujourd’hui_, _4 janv._                                                                                                  |
+| Reading a day       | _Samedi 5 décembre_, _Hier_, _Demain_; today’s second point _Prévu au 10 déc._, including on the month’s last day _Prévu au 4 janv._ |
+| What moved          | _Salaire +2 400 €, Loyer −780 € et 2 de plus_; _Aucun mouvement_; a planned day with nothing dated _Dépenses du plan_                |
+| The total           | _1 665,85 € en tout_                                                                                                                 |
+| No everyday account | _Ajouter un compte_                                                                                                                  |
+
+**Past transfers.** _Depuis Compte courant_, _Vers Voyage_, _Vers Voyage, reste de novembre_. In the pot, _Reste de novembre_. In the savings account, _Voyage_ or _Reste de novembre, Voyage_.
 
 **Épargne and Prêts**
 

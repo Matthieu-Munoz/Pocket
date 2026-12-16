@@ -106,3 +106,23 @@ it("offers no choice for the main account and keeps a star even with both Home l
       ?.message,
   ).toBe("Retiré de l’accueil");
 });
+
+it("distinguishes leftover money from an ordinary deposit on both sides", () => {
+  const rows = transactionsOf(state);
+  const pot = datedHistory({ kind: "pot", id: X.pots.voyage }, rows, b);
+  const savings = datedHistory(
+    { kind: "account", id: X.accounts.livretA },
+    rows,
+    b,
+  );
+  expect(pot.rows[0]?.label).toBe("Reste de novembre");
+  expect(pot.rows[0]?.spoken).toContain("Reste de novembre");
+  expect(pot.rows[1]?.label).toBe("Depuis Compte courant");
+  expect(
+    savings.rows.find((r) => r.id === X.transactions.virementResteNovembre)
+      ?.label,
+  ).toBe("Reste de novembre, Voyage");
+  expect(
+    savings.rows.find((r) => r.id === X.transactions.virementVoyage)?.label,
+  ).toBe("Voyage");
+});
