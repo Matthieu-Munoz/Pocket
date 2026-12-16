@@ -66,6 +66,7 @@ const PACE: PaceView = {
   rows: [],
   spoken:
     "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme.",
+  spokenPlain: "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche.",
 };
 const FIGURE: FigureView = {
   label: "Reste à dépenser",
@@ -76,6 +77,7 @@ const FIGURE: FigureView = {
   pace: PACE,
   opens: "rest",
   spoken: "Reste à dépenser 507 euros 85. Voir le calcul.",
+  announced: "Reste à dépenser, 507 euros 85",
 };
 const SHORT: FigureView = {
   ...FIGURE,

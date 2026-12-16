@@ -542,8 +542,8 @@ Tester un achat appears over Add and can be chosen
 
 Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged.
 
-- web — custom · missing · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
-- android — custom · missing · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
+- web — custom · missing · [add-button-second.tsx](<../../../apps/web/src/ui/system/add-button-second.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- android — custom · missing · [AddButtonSecond.tsx](<../../../apps/mobile/src/ui/system/AddButtonSecond.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — The second action appears and leaves at once. The rim stays still.
 - Access — TalkBack offers it among the actions of Add. On web, Add says that arrow up shows it.
 - Android feedback — LONG_PRESS
@@ -569,8 +569,8 @@ Its sheet or its page opens
 
 The response belongs to the object itself. Pace and account rows keep the shared pressed fill.
 
-- web — custom · missing · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · missing · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · missing · [figure.tsx](<../../../apps/web/src/ui/objects/figure.tsx>) · [ticket.tsx](<../../../apps/web/src/ui/objects/ticket.tsx>) · [filled-pocket.tsx](<../../../apps/web/src/ui/objects/filled-pocket.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [FigureButton.tsx](<../../../apps/mobile/src/ui/objects/FigureButton.tsx>) · [Ticket.tsx](<../../../apps/mobile/src/ui/objects/Ticket.tsx>) · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — No travel. The pressed colour shows.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -634,7 +634,7 @@ The cloud gives way to rotating arrows while sending. A settled cloud confirms t
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="sample-expand"></a>
 
@@ -971,7 +971,7 @@ Stretch the thumb during contact. A short spring carries the thumb to its new si
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="sample-check"></a>
 
@@ -1067,7 +1067,7 @@ Fill the square first, then draw the check from left to right.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="sample-radio"></a>
 
@@ -1181,7 +1181,7 @@ A selection dot pops into the new ring as the old one empties.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="sample-chip"></a>
 
@@ -1762,7 +1762,7 @@ Reveal the reason beside the field and fade it away when corrected. No shake.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — REJECT
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="sample-search"></a>
 
@@ -3042,8 +3042,8 @@ The related activity or plan appears
 
 Retain weekly review progress behind the line or bill.
 
-- web — custom · unverified · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — native · unverified · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- web — custom · unverified · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [upcoming-row.tsx](<../../../apps/web/src/ui/pocket/upcoming-row.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- android — native · unverified · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [BudgetRows.tsx](<../../../apps/mobile/src/ui/pocket/BudgetRows.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3389,8 +3389,8 @@ The other page replaces the whole page. The pocket, the dots and everything unde
 
 Two pages: the month, then the accounts. A vertical scroll that starts on the pocket scrolls the page. Replaces home.accounts.swipe, select and keyboard on approval.
 
-- web — custom · missing · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · missing · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · missing · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — The page changes at once, without travel. A finger still drags it.
 - Access — The hidden page is out of the reading order. A page change says its name and position.
 - Android feedback — none
@@ -3749,7 +3749,7 @@ Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
 
 <a id="interaction-sync.dialog.delete-data-remaining-on-the-old-device"></a>
 
@@ -3767,7 +3767,7 @@ Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
 
 <a id="interaction-sync.dialog.garder-les-donnees-de-cet-appareil"></a>
 
@@ -3785,7 +3785,7 @@ Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
 
 <a id="interaction-safety.dialog.close-the-restore-flow"></a>
 
@@ -3823,7 +3823,7 @@ The underlying view remains in place
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3841,7 +3841,7 @@ A populated editor opens
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3859,7 +3859,7 @@ The calculation is shown in a breakdown
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3877,7 +3877,7 @@ An explanation gives the basis for the amount
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3895,7 +3895,7 @@ A source and amount can be chosen
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3913,7 +3913,7 @@ A breakdown explains the figure
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3947,7 +3947,7 @@ An editor opens for the group
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3965,7 +3965,7 @@ Source, destination and amount appear
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -4001,13 +4001,13 @@ Pending changes and issues are shown
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="interaction-sync.sheet.je-nai-plus-ce-telephone"></a>
 
@@ -4019,13 +4019,13 @@ Recovery options are presented
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/home/move-dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="sample-menu"></a>
 
@@ -4437,13 +4437,13 @@ Available funds and the remaining plan both update. Only a changed forecast roll
 
 The in-plan Courses fixture keeps the forecast at 507,85 €. Preserve Undo on Home.
 
-- web — custom · partial · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · partial · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — custom · partial · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the amount. Set swipe and fill to final sizes immediately.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 - Gap — Verify consecutive saves and sign changes in slow motion and TalkBack on hardware.
 
 <a id="interaction-home.balance.zero"></a>
@@ -4454,13 +4454,13 @@ The in-plan Courses fixture keeps the forecast at 507,85 €. Preserve Undo on H
 
 Remove yellow at zero. Preserve the negative hatch and exact signed result. Announce once.
 
-- web — custom · partial · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · partial · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — custom · partial · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the amount. Set swipe and fill to final sizes immediately.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 - Gap — Verify consecutive saves and sign changes in slow motion and TalkBack on hardware.
 
 <a id="sample-ink"></a>
@@ -4601,8 +4601,8 @@ The fill changes up to the plan mark
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/home/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/home/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -4620,8 +4620,8 @@ Monthly progress is displayed
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/home/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/home/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -4638,8 +4638,8 @@ Funding is shown relative to the goal
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/home/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/home/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -4662,8 +4662,8 @@ Hatching identifies the excess
 
 Grow the striped excess from the plan boundary, keeping the planned part solid.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/home/line-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/home/LineBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Show the final hatch and plan mark immediately.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -4838,8 +4838,8 @@ Its exact figures, last months and two actions open under its bar
 
 The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first.
 
-- web — custom · missing · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · missing · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — The details appear and leave at final height.
 - Access — The bar says whether it is open. Focus stays on it.
 - Android feedback — none
@@ -4857,8 +4857,8 @@ Show its details under the bar and close any other open loan
 
 Use home.lines.open. Keep the bar fixed and reveal the content under it without changing scroll.
 
-- web — custom · missing · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · missing · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — The details appear and leave at final height.
 - Access — Keep focus on the bar with its expanded state. Announce a trial result politely.
 - Android feedback — none
@@ -4907,8 +4907,8 @@ Only the projected amount changes. Garder saves the draft.
 
 Only the pale projected level rises or falls over 250 ms, behind the actual fill. The estimate changes immediately.
 
-- web — custom · missing · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · missing · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · missing · [filled-pocket.tsx](<../../../apps/web/src/ui/objects/filled-pocket.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · missing · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Set the projected level immediately.
 - Access — Keep focus on the control. Announce the final estimate after a pause. The level is decorative.
 - Android feedback — none
@@ -5307,8 +5307,8 @@ The new entry is identified on first sight
 
 Bring the new row into view without travel. Hold its tint for two seconds and let it go.
 
-- web — custom · unverified · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · unverified · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [upcoming-row.tsx](<../../../apps/web/src/ui/pocket/upcoming-row.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · unverified · [BudgetRows.tsx](<../../../apps/mobile/src/ui/pocket/BudgetRows.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Same quiet tint for two seconds, then fade without travel.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -5528,7 +5528,7 @@ Advance the bar between reported percentages. End at 100% after the final update
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 - Gap — Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture.
 
 <a id="interaction-safety.progress.restore-with-the-recovery-phrase"></a>
@@ -5633,7 +5633,7 @@ Cross-fade changed figures in place. Background changes never roll digits or rep
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
 
 <a id="interaction-sync.quiet.receive-an-automatic-date-or-list-change"></a>
 
@@ -5651,7 +5651,7 @@ Cross-fade changed figures in place. Background changes never roll digits or rep
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
 - Gap — Check rapid remote replacement, unmount and scroll anchoring.
 
 <a id="interaction-sync.cached.open"></a>
@@ -5668,7 +5668,7 @@ Render stored values immediately. Fade changed values only, with no second arriv
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="sample-download"></a>
 
@@ -5798,7 +5798,7 @@ Show progress during preparation and settle the download icon when the local fil
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="interaction-safety.download.sauvegarder-maintenant"></a>
 
@@ -6013,7 +6013,7 @@ Carry a highlighter mark to the next step. Reverse the direction on back.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="sample-finish"></a>
 
@@ -6217,7 +6217,7 @@ Preserve the error until a retry starts. Fade through progress to the recovered 
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
 
 <a id="interaction-sync.retry.jai-active-la-synchronisation"></a>
 
@@ -6235,7 +6235,7 @@ Preserve the error until a retry starts. Fade through progress to the recovered 
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
 
 <a id="interaction-safety.retry.retry-a-failed-restoration"></a>
 
@@ -6333,8 +6333,8 @@ The slip goes into the pocket and the next one is in front
 
 After the save succeeds. The last slip leaves an empty mouth and the page moves up by its height once it is gone.
 
-- web — custom · missing · [home-banner.tsx](<../../../apps/web/src/ui/home/home-banner.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · missing · [HomeChrome.tsx](<../../../apps/mobile/src/ui/home/HomeChrome.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · missing · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — The slip is replaced at once.
 - Access — Focus goes to the next slip, or to the figure when none is left. The result is said once.
 - Android feedback — CONFIRM
@@ -6352,8 +6352,8 @@ It comes to the front and the former one goes behind
 
 Nothing is done or lost. The order comes back on the next visit.
 
-- web — custom · missing · [home-banner.tsx](<../../../apps/web/src/ui/home/home-banner.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · missing · [HomeChrome.tsx](<../../../apps/mobile/src/ui/home/HomeChrome.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · missing · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — The slip is replaced at once.
 - Access — Focus stays on the chosen slip.
 - Android feedback — none
@@ -6371,8 +6371,8 @@ Confirm the transfer once, dated today, and put away its slip
 
 Use home.slips.put-away after a successful local save. Ignore repeated taps. Only then give one Android confirmation.
 
-- web — custom · missing · [home-banner.tsx](<../../../apps/web/src/ui/home/home-banner.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · missing · [HomeChrome.tsx](<../../../apps/mobile/src/ui/home/HomeChrome.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · missing · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — The slip is replaced at once.
 - Access — Announce once and focus the next slip or the leading account.
 - Android feedback — CONFIRM
@@ -6416,13 +6416,13 @@ The expense saves immediately with an undo action
 
 One successful online creation, then Undo including Home. Settle only a changed visible balance.
 
-- web — custom · partial · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>)
+- web — custom · partial · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>)
 - android — custom · partial · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>)
 - Reduced — Instant presses, digits cross-fade, page fades, balance cross-fades, Undo remains available.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 - Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
 
 <a id="interaction-add.expense.save-unnamed"></a>
@@ -6435,13 +6435,13 @@ The unassigned entry saves immediately
 
 Save once, close, and offer Undo for the online creation.
 
-- web — custom · unverified · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>)
+- web — custom · unverified · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>)
 - android — custom · unverified · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>)
 - Reduced — Instant presses, digits cross-fade, page fades, balance cross-fades, Undo remains available.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — KEYBOARD_TAP / CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 
 <a id="sample-activityFlow"></a>
 
@@ -6506,13 +6506,13 @@ The actual amount replaces the plan
 
 A planned charge becomes real. Only the difference between the planned and actual amounts changes the balance.
 
-- web — custom · unverified · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · unverified · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [upcoming-row.tsx](<../../../apps/web/src/ui/pocket/upcoming-row.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · unverified · [BudgetRows.tsx](<../../../apps/mobile/src/ui/pocket/BudgetRows.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade ink and amount together. Show final balance with no roll.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 
 <a id="interaction-close.paymentflow.review-an-unconfirmed-bill"></a>
 
@@ -6524,13 +6524,13 @@ The bill is recorded at its confirmed amount
 
 A planned charge becomes real. Only the difference between the planned and actual amounts changes the balance.
 
-- web — custom · unverified · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — custom · unverified · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- web — custom · unverified · [upcoming-row.tsx](<../../../apps/web/src/ui/pocket/upcoming-row.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — custom · unverified · [BudgetRows.tsx](<../../../apps/mobile/src/ui/pocket/BudgetRows.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Cross-fade ink and amount together. Show final balance with no roll.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 
 <a id="sample-offlineFlow"></a>
 
@@ -6575,7 +6575,7 @@ Local acknowledgement comes first. The pending count only clears once the simula
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)
 
 <a id="interaction-sync.outbox.retry"></a>
 
@@ -6591,4 +6591,4 @@ Keep pending state, stop rotation, preserve local data and retry without a dupli
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx>)

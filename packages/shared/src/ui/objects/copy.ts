@@ -12,6 +12,8 @@ export const OBJECTS_COPY = {
   pages: "Pages de la poche",
   operations: "Voir les opérations",
   test: "Tester un achat",
+  /** Add's description, with a keyboard: how to reach its second action. */
+  testHint: "Flèche haut pour tester un achat",
   askPrice: "Combien coûte-t-il ?",
   addToPlan: "Ajouter au plan",
   alreadyBought: "C’est déjà acheté",
