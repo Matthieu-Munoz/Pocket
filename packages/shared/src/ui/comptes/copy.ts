@@ -3,6 +3,7 @@ import { ACCOUNTS_COPY } from "../accounts";
 /** Locked labels in 09-content § Comptes. */
 export const COMPTES_COPY = {
   title: ACCOUNTS_COPY.title,
+  loading: "Chargement…",
   add: "Ajouter",
   newAccount: "Un compte",
   newPot: "Une poche",

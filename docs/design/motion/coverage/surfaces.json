@@ -1439,9 +1439,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/accounts/accounts-skeleton.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Reuse the static loading pocket, pots and bars with a single loading status.",
+    "evidence": "Web AccountsSkeleton test renders a single page with three pot and two bar placeholders, no buttons or animation.",
     "area": "accounts",
-    "digest": "82757d45c71bf54d5115c31a45abcee1558109bca166c1277d7e9d9a84dde50a",
-    "baseline": true
+    "digest": "71286b3cce40881fe6bb154f7041e161c9ace5e6a9c6812e77ccb9f7e37ea35f"
   },
   "apps/web/src/app/(app)/accounts/accounts-store.tsx": {
     "area": "accounts",
