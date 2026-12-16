@@ -79,14 +79,14 @@ Stop before anything leaves the machine. Only with the owner’s explicit word a
 
 ## Motion report
 
-| ID                                                                     | Decision                                            | Web             | Android    |
-| ---------------------------------------------------------------------- | --------------------------------------------------- | --------------- | ---------- |
-| `accounts.line.read-a-day`                                             | Direct tracking, return on drag release, pin on tap | pending Hb      | pending Hb |
-| `accounts.pot.change-the-monthly-amount`                               | 250 ms, immediate reduced                           | pending Hb      | pending Hb |
-| `accounts.ink.cest-fait`                                               | Use `home.slips.put-away` after success             | pending Hb      | pending Hb |
-| `accounts.loan.open-in-place`                                          | Use `home.lines.open`                               | pending Hb      | pending Hb |
-| `accounts.detail.open-an-account-savings-pocket-or-loan`               | Account and pot only                                | existing custom | native     |
-| `home.objects.press`, `home.slips.bring-forward`, `home.balance.local` | Reuse approved owners                               | pending         | pending    |
+| ID                                                                     | Decision                                            | Web                                 | Android                          |
+| ---------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------- | -------------------------------- |
+| `accounts.line.read-a-day`                                             | Direct tracking, return on drag release, pin on tap | Fixture keyboard, pointer, contrast | Component and gesture tests      |
+| `accounts.pot.change-the-monthly-amount`                               | 250 ms, immediate reduced                           | Preview only                        | Preview only                     |
+| `accounts.ink.cest-fait`                                               | Use `home.slips.put-away` after success             | Front slip in Chromium              | Save tests                       |
+| `accounts.loan.open-in-place`                                          | Use `home.lines.open`                               | Chromium full and reduced           | Component and Back tests         |
+| `accounts.detail.open-an-account-savings-pocket-or-loan`               | Account and pot only                                | Existing custom                     | Native account route on emulator |
+| `home.objects.press`, `home.slips.bring-forward`, `home.balance.local` | Reuse approved owners                               | Local balance and sync on fixtures  | Balance tests                    |
 
 The owner approved all four Comptes uses on 16 December 2026. Reduced changes are immediate. Preserve native dialogs, focus and Back. Loading blocks, lid, passive rows and remote feedback stay free of new movement. Android CONFIRM once on a successful save, none while reading. No web haptics. Recheck all applicable IDs per surface with `motion:find`, record impact and `motion:record` including deletions, regenerate and rerun checks. No verification from previews alone.
 
@@ -135,3 +135,10 @@ Home’s table records both platform parts at `fb8de3a5`. Merged through `e99341
 - **Correction** — `fc84d708` and `dc2fef41` use Home’s figure motion for a successful local correction. On a private Android 17 emulator, the account route and Back worked. Amounts fit at 320, 360 and 390 dp, at 100% and 200% text. After clearing, four eight-tap bursts entered the requested digits. This used a fixture build from `0694d385` with the keypad changes.
 - **Web** — Offline Chrome with the real pocket, bars and a synthetic store covered light/full, dark/reduced, the two readings today, a loan trial, failed save, retry, focus after putting away the last slip and Undo. The harness still substitutes navigation, fonts and the pot drawing. The secondary account row’s spoken amount needs a label check after Hc.
 - **Checkpoint** — At clean `6909c698` lint, typecheck and 9,275 tests passed, with two skips. Motion check still needs evidence on the Home files. This is not the release gate.
+
+## Outcome during Hc
+
+- `31a075a4` and `d6d3758a` center the Android correction action and stop the web keypad moving when a hint wraps. At 360 and 390 px with 200% text a rapid run of 8s previously entered 85555555. All six 320/360/390 and 100/200% checks now enter 88888888 with no key movement.
+- `23ac430b`, `0fdca623`, `e4d6e137`, `e5c1bbc3` and `efee2371` close the queued-write gap noted before Hb. A local command can carry the saved revisions through the tab to the write queue. The check covers a confirmation’s two rows and the expense behind an ignored slip. No records, endpoints or migration changed. `61d9dbd3` and `caac13fd` require fresh confirmation after a failed transfer changes.
+- `848c8422` and `ed8814ff` leave room for the marker ring and keep both readings on a single date. `efee2371` restores focus to the loan after Back. `e5ea2ec7` marks the displayed account when the two panes meet at 1200 px. `68954141` resolves the pot and savings group for Plan. The amount is left blank for the user.
+- At clean `e5ea2ec7` lint, typecheck and 9,310 tests passed, with two skips. The 74 paths lacking motion evidence are identical to Home at `e9934172`. Hc still holds shared parts, Plan and end-to-end files. The final gate and integrated evidence remain open.
