@@ -373,7 +373,7 @@ Remove the base and dim the label. An unavailable action stays still, even under
 
 ### Second action behind Add
 
-[holdAdd](motion-library.html#sample-holdAdd) · proposed · spatial-fast · [Uses](motion/coverage.md#sample-holdAdd)
+[holdAdd](motion-library.html#sample-holdAdd) · approved · spatial-fast · [Uses](motion/coverage.md#sample-holdAdd)
 
 The second action rises 16 px out of Add while its yellow rim lifts. Slide onto it and let go, or let go and tap it. A short tap still adds an expense. The rest of the page dims under the action on touch only.
 
@@ -381,7 +381,7 @@ The second action rises 16 px out of Add while its yellow rim lifts. Slide onto 
 
 ### Pressing an object
 
-[objectPress](motion-library.html#sample-objectPress) · proposed · spatial-fast · [Uses](motion/coverage.md#sample-objectPress)
+[objectPress](motion-library.html#sample-objectPress) · approved · spatial-fast · [Uses](motion/coverage.md#sample-objectPress)
 
 The stroke slides 5 px towards the edge it came from. A ticket or a pot lifts 3 px under a mouse and comes back down when pressed. Android has no hover: a ticket and a pot show their ripple. Scrolling cancels the press.
 
@@ -629,7 +629,7 @@ The pages follow the drag inside the pocket. Release to settle on an account as 
 
 ### Pocket pages
 
-[pocketPages](motion-library.html#sample-pocketPages) · proposed · spatial-default · [Uses](motion/coverage.md#sample-pocketPages)
+[pocketPages](motion-library.html#sample-pocketPages) · approved · spatial-default · [Uses](motion/coverage.md#sample-pocketPages)
 
 The whole page follows the finger inside the blue pocket and lands. The pocket keeps its size, its dots stay in place and nothing under it moves. Replaces Account pages once approved. Both pages take the height of the taller one.
 
@@ -637,7 +637,7 @@ The whole page follows the finger inside the blue pocket and lands. The pocket k
 
 ### Quiet header
 
-[headerQuiet](motion-library.html#sample-headerQuiet) · proposed · effects-default · [Uses](motion/coverage.md#sample-headerQuiet)
+[headerQuiet](motion-library.html#sample-headerQuiet) · approved · effects-default · [Uses](motion/coverage.md#sample-headerQuiet)
 
 The range fades and the name shrinks with the scroll, as today. The header keeps the page's colour. A short fade under it lets the content pass. Replaces Scrolling header once approved. No grey bar, shadow or line, on every screen.
 
@@ -765,7 +765,7 @@ Move focus between cells. The selected cell identifies its destination in Plan o
 
 ### Open a spending line
 
-[lineOpen](motion-library.html#sample-lineOpen) · proposed · standard-spatial-default · [Uses](motion/coverage.md#sample-lineOpen)
+[lineOpen](motion-library.html#sample-lineOpen) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-lineOpen)
 
 The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first. The bar never changes height, place or length by opening. The page keeps its scroll position.
 
@@ -933,7 +933,7 @@ Hold the locked state through the system prompt. Release the lock only on succes
 
 ### Slip into the pocket
 
-[slip](motion-library.html#sample-slip) · proposed · spatial-default · [Uses](motion/coverage.md#sample-slip)
+[slip](motion-library.html#sample-slip) · approved · spatial-default · [Uses](motion/coverage.md#sample-slip)
 
 Once saved, the front slip goes down behind the pocket and the next one takes its place. Choosing a slip behind brings it to the front. Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel.
 

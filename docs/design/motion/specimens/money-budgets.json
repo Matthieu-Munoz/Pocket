@@ -124,7 +124,7 @@
       "title": "Open a spending line",
       "trigger": "Tap the bar",
       "scope": "",
-      "status": "proposed",
+      "status": "approved",
       "curve": "standard",
       "proposal": "The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first.",
       "states": ["Closed", "Open", "Another line", "Closed"],

@@ -5,27 +5,14 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-319 approved interactions across 18 areas. 69 registered components.
+326 approved interactions across 18 areas. 69 registered components.
 
-- web — 0 verified, 51 partial, 0 missing, 226 unverified.
-- android — 0 verified, 44 partial, 0 missing, 244 unverified.
+- web — 0 verified, 51 partial, 7 missing, 226 unverified.
+- android — 0 verified, 44 partial, 7 missing, 244 unverified.
 
 ## Outside the backlog
 
-- holdAdd · proposed · A short tap still adds an expense. The rest of the page dims under the action on touch only.
-- objectPress · proposed · Android has no hover: a ticket and a pot show their ripple. Scrolling cancels the press.
 - visibility · study · A standalone symbol study. The shipped recovery grid displays the words immediately.
-- pocketPages · proposed · Replaces Account pages once approved. Both pages take the height of the taller one.
-- headerQuiet · proposed · Replaces Scrolling header once approved. No grey bar, shadow or line, on every screen.
-- lineOpen · proposed · The bar never changes height, place or length by opening. The page keeps its scroll position.
-- slip · proposed · Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel.
-- navigation.header.keep-the-page-colour · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
-- navigation.add.second-action · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
-- home.pocket.turn-the-page · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
-- home.slips.put-away · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
-- home.slips.bring-forward · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
-- home.objects.press · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
-- home.lines.open · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
 
 ## Screen index
 
@@ -35,7 +22,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Navigation
 
-[navigation.dock.switch-between-accueil-activite-plan-and-comptes](#interaction-navigation.dock.switch-between-accueil-activite-plan-and-comptes) · [navigation.header.tap-the-selected-tab-again](#interaction-navigation.header.tap-the-selected-tab-again) · [navigation.rail.open-a-destination-from-the-rail-or-sidebar](#interaction-navigation.rail.open-a-destination-from-the-rail-or-sidebar) · [navigation.rail.collapse-or-restore-the-sidebar](#interaction-navigation.rail.collapse-or-restore-the-sidebar) · [navigation.download.download-the-android-app](#interaction-navigation.download.download-the-android-app) · [navigation.focus.use-aller-au-contenu-or-keyboard-navigation](#interaction-navigation.focus.use-aller-au-contenu-or-keyboard-navigation) · [navigation.header.scroll-under-a-top-bar-and-back](#interaction-navigation.header.scroll-under-a-top-bar-and-back) · [navigation.month.press-previous-or-next-month](#interaction-navigation.month.press-previous-or-next-month) · [navigation.month.swipe-the-month-heading-left-or-right](#interaction-navigation.month.swipe-the-month-heading-left-or-right) · [navigation.months.tap-the-month-heading](#interaction-navigation.months.tap-the-month-heading) · [navigation.months.choose-a-closed-current-or-future-month](#interaction-navigation.months.choose-a-closed-current-or-future-month) · [navigation.now.return-to-the-current-month](#interaction-navigation.now.return-to-the-current-month) · [navigation.detail.return](#interaction-navigation.detail.return) · [navigation.android.back](#interaction-navigation.android.back) · [navigation.detail.switch-detail-with-arrow-keys-or-open-a-row](#interaction-navigation.detail.switch-detail-with-arrow-keys-or-open-a-row) · [navigation.badge.receive-a-pending-transfer-count](#interaction-navigation.badge.receive-a-pending-transfer-count) · [navigation.detail.reselect-a-tab-from-an-open-detail](#interaction-navigation.detail.reselect-a-tab-from-an-open-detail) · [navigation.detail.return-from-a-missing-page](#interaction-navigation.detail.return-from-a-missing-page) · [navigation.history.back](#interaction-navigation.history.back) · [navigation.modal.return](#interaction-navigation.modal.return) · [navigation.back.cancel](#interaction-navigation.back.cancel)
+[navigation.dock.switch-between-accueil-activite-plan-and-comptes](#interaction-navigation.dock.switch-between-accueil-activite-plan-and-comptes) · [navigation.header.tap-the-selected-tab-again](#interaction-navigation.header.tap-the-selected-tab-again) · [navigation.rail.open-a-destination-from-the-rail-or-sidebar](#interaction-navigation.rail.open-a-destination-from-the-rail-or-sidebar) · [navigation.rail.collapse-or-restore-the-sidebar](#interaction-navigation.rail.collapse-or-restore-the-sidebar) · [navigation.download.download-the-android-app](#interaction-navigation.download.download-the-android-app) · [navigation.focus.use-aller-au-contenu-or-keyboard-navigation](#interaction-navigation.focus.use-aller-au-contenu-or-keyboard-navigation) · [navigation.header.scroll-under-a-top-bar-and-back](#interaction-navigation.header.scroll-under-a-top-bar-and-back) · [navigation.month.press-previous-or-next-month](#interaction-navigation.month.press-previous-or-next-month) · [navigation.month.swipe-the-month-heading-left-or-right](#interaction-navigation.month.swipe-the-month-heading-left-or-right) · [navigation.months.tap-the-month-heading](#interaction-navigation.months.tap-the-month-heading) · [navigation.months.choose-a-closed-current-or-future-month](#interaction-navigation.months.choose-a-closed-current-or-future-month) · [navigation.now.return-to-the-current-month](#interaction-navigation.now.return-to-the-current-month) · [navigation.detail.return](#interaction-navigation.detail.return) · [navigation.android.back](#interaction-navigation.android.back) · [navigation.detail.switch-detail-with-arrow-keys-or-open-a-row](#interaction-navigation.detail.switch-detail-with-arrow-keys-or-open-a-row) · [navigation.badge.receive-a-pending-transfer-count](#interaction-navigation.badge.receive-a-pending-transfer-count) · [navigation.detail.reselect-a-tab-from-an-open-detail](#interaction-navigation.detail.reselect-a-tab-from-an-open-detail) · [navigation.detail.return-from-a-missing-page](#interaction-navigation.detail.return-from-a-missing-page) · [navigation.history.back](#interaction-navigation.history.back) · [navigation.modal.return](#interaction-navigation.modal.return) · [navigation.back.cancel](#interaction-navigation.back.cancel) · [navigation.header.keep-the-page-colour](#interaction-navigation.header.keep-the-page-colour) · [navigation.add.second-action](#interaction-navigation.add.second-action)
 
 ### Connexion & first run
 
@@ -47,7 +34,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Accueil
 
-[home.arrival](#interaction-home.arrival) · [home.balance.local](#interaction-home.balance.local) · [home.sheet.open-reste-a-depenser](#interaction-home.sheet.open-reste-a-depenser) · [home.detail.follow-the-named-item-in-a-negative-balance-explanation](#interaction-home.detail.follow-the-named-item-in-a-negative-balance-explanation) · [home.sheet.inspect-the-daily-or-weekly-figure](#interaction-home.sheet.inspect-the-daily-or-weekly-figure) · [home.detail.select-a-line-or-hors-plan](#interaction-home.detail.select-a-line-or-hors-plan) · [home.bar.record-spending-against-a-line](#interaction-home.bar.record-spending-against-a-line) · [home.over.spend-beyond-a-lines-plan](#interaction-home.over.spend-beyond-a-lines-plan) · [home.sheet.prendre-sur-une-autre-ligne](#interaction-home.sheet.prendre-sur-une-autre-ligne) · [home.amount.confirm-a-move-between-two-lines](#interaction-home.amount.confirm-a-move-between-two-lines) · [home.snack.undo-a-move](#interaction-home.snack.undo-a-move) · [home.detail.open-a-scheduled-item](#interaction-home.detail.open-a-scheduled-item) · [home.paymentflow.valider-an-upcoming-payment](#interaction-home.paymentflow.valider-an-upcoming-payment) · [home.auto.see-an-automatically-recorded-bill](#interaction-home.auto.see-an-automatically-recorded-bill) · [home.banner.follow-the-priority-banner](#interaction-home.banner.follow-the-priority-banner) · [home.banner.dismiss-a-dismissible-banner](#interaction-home.banner.dismiss-a-dismissible-banner) · [home.badge.open-pending-transfers](#interaction-home.badge.open-pending-transfers) · [home.step.restart-with-current-balances](#interaction-home.step.restart-with-current-balances) · [home.detail.open-reglages](#interaction-home.detail.open-reglages) · [home.refresh.pull-to-refresh-and-release](#interaction-home.refresh.pull-to-refresh-and-release) · [home.accounts.swipe](#interaction-home.accounts.swipe) · [home.accounts.select](#interaction-home.accounts.select) · [home.accounts.keyboard](#interaction-home.accounts.keyboard) · [home.sheet.tap-the-account-amount](#interaction-home.sheet.tap-the-account-amount) · [home.detail.open-a-row-in-the-account-recap](#interaction-home.detail.open-a-row-in-the-account-recap) · [home.menu.hold-an-upcoming-bill-or-use-its-overflow](#interaction-home.menu.hold-an-upcoming-bill-or-use-its-overflow) · [home.remove.choose-pas-ce-mois-ci](#interaction-home.remove.choose-pas-ce-mois-ci) · [home.detail.follow-a-balance-breakdown-entry](#interaction-home.detail.follow-a-balance-breakdown-entry) · [home.now.tap-accueil-again-at-the-top-of-a-past-month](#interaction-home.now.tap-accueil-again-at-the-top-of-a-past-month) · [home.accounts.reorder](#interaction-home.accounts.reorder) · [home.accounts.recap](#interaction-home.accounts.recap) · [home.balance.zero](#interaction-home.balance.zero)
+[home.arrival](#interaction-home.arrival) · [home.balance.local](#interaction-home.balance.local) · [home.sheet.open-reste-a-depenser](#interaction-home.sheet.open-reste-a-depenser) · [home.detail.follow-the-named-item-in-a-negative-balance-explanation](#interaction-home.detail.follow-the-named-item-in-a-negative-balance-explanation) · [home.sheet.inspect-the-daily-or-weekly-figure](#interaction-home.sheet.inspect-the-daily-or-weekly-figure) · [home.detail.select-a-line-or-hors-plan](#interaction-home.detail.select-a-line-or-hors-plan) · [home.bar.record-spending-against-a-line](#interaction-home.bar.record-spending-against-a-line) · [home.over.spend-beyond-a-lines-plan](#interaction-home.over.spend-beyond-a-lines-plan) · [home.sheet.prendre-sur-une-autre-ligne](#interaction-home.sheet.prendre-sur-une-autre-ligne) · [home.amount.confirm-a-move-between-two-lines](#interaction-home.amount.confirm-a-move-between-two-lines) · [home.snack.undo-a-move](#interaction-home.snack.undo-a-move) · [home.detail.open-a-scheduled-item](#interaction-home.detail.open-a-scheduled-item) · [home.paymentflow.valider-an-upcoming-payment](#interaction-home.paymentflow.valider-an-upcoming-payment) · [home.auto.see-an-automatically-recorded-bill](#interaction-home.auto.see-an-automatically-recorded-bill) · [home.banner.follow-the-priority-banner](#interaction-home.banner.follow-the-priority-banner) · [home.banner.dismiss-a-dismissible-banner](#interaction-home.banner.dismiss-a-dismissible-banner) · [home.badge.open-pending-transfers](#interaction-home.badge.open-pending-transfers) · [home.step.restart-with-current-balances](#interaction-home.step.restart-with-current-balances) · [home.detail.open-reglages](#interaction-home.detail.open-reglages) · [home.refresh.pull-to-refresh-and-release](#interaction-home.refresh.pull-to-refresh-and-release) · [home.accounts.swipe](#interaction-home.accounts.swipe) · [home.accounts.select](#interaction-home.accounts.select) · [home.accounts.keyboard](#interaction-home.accounts.keyboard) · [home.sheet.tap-the-account-amount](#interaction-home.sheet.tap-the-account-amount) · [home.detail.open-a-row-in-the-account-recap](#interaction-home.detail.open-a-row-in-the-account-recap) · [home.menu.hold-an-upcoming-bill-or-use-its-overflow](#interaction-home.menu.hold-an-upcoming-bill-or-use-its-overflow) · [home.remove.choose-pas-ce-mois-ci](#interaction-home.remove.choose-pas-ce-mois-ci) · [home.detail.follow-a-balance-breakdown-entry](#interaction-home.detail.follow-a-balance-breakdown-entry) · [home.now.tap-accueil-again-at-the-top-of-a-past-month](#interaction-home.now.tap-accueil-again-at-the-top-of-a-past-month) · [home.accounts.reorder](#interaction-home.accounts.reorder) · [home.accounts.recap](#interaction-home.accounts.recap) · [home.balance.zero](#interaction-home.balance.zero) · [home.pocket.turn-the-page](#interaction-home.pocket.turn-the-page) · [home.slips.put-away](#interaction-home.slips.put-away) · [home.slips.bring-forward](#interaction-home.slips.bring-forward) · [home.objects.press](#interaction-home.objects.press) · [home.lines.open](#interaction-home.lines.open)
 
 ### Nouvelle dépense · Quick Add
 
@@ -541,17 +528,55 @@ The control stays flat and explains availability
 
 ## Second action behind Add
 
-[Play holdAdd](../motion-library.html#sample-holdAdd) · proposed · spatial-fast · Add → Held → On the second action → Closed
+[Play holdAdd](../motion-library.html#sample-holdAdd) · approved · spatial-fast · Add → Held → On the second action → Closed
 
 A short tap still adds an expense. The rest of the page dims under the action on touch only.
+
+<a id="interaction-navigation.add.second-action"></a>
+
+### navigation.add.second-action
+
+[Hold Add, hover it with a mouse, or press arrow up on it](../motion-library.html#interaction-navigation.add.second-action) · [Navigation](../screens/README.md) · own · AddSecondAction
+
+Tester un achat appears over Add and can be chosen
+
+Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged.
+
+- web — custom · missing · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- android — custom · missing · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
+- Reduced — The second action appears and leaves at once. The rim stays still.
+- Access — TalkBack offers it among the actions of Add. On web, Add says that arrow up shows it.
+- Android feedback — LONG_PRESS
+- Interruption — Sliding away and lifting closes it without any choice.
+- Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
 
 <a id="sample-objectPress"></a>
 
 ## Pressing an object
 
-[Play objectPress](../motion-library.html#sample-objectPress) · proposed · spatial-fast · Rest → Hover → Press → Release or cancel
+[Play objectPress](../motion-library.html#sample-objectPress) · approved · spatial-fast · Rest → Hover → Press → Release or cancel
 
 Android has no hover: a ticket and a pot show their ripple. Scrolling cancels the press.
+
+<a id="interaction-home.objects.press"></a>
+
+### home.objects.press
+
+[Press the figure, a ticket, a path, a level card or a pot](../motion-library.html#interaction-home.objects.press) · [Accueil](../screens/home.md) · own · FigureButton, Ticket, FilledPocket
+
+Its sheet or its page opens
+
+The response belongs to the object itself. Pace and account rows keep the shared pressed fill.
+
+- web — custom · missing · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- Reduced — No travel. The pressed colour shows.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
 
 <a id="sample-tick"></a>
 
@@ -3350,17 +3375,55 @@ Retain selection by ID. With one page omit controls. No budget or list animation
 
 ## Pocket pages
 
-[Play pocketPages](../motion-library.html#sample-pocketPages) · proposed · spatial-default · The month → The accounts → Return
+[Play pocketPages](../motion-library.html#sample-pocketPages) · approved · spatial-default · The month → The accounts → Return
 
 Replaces Account pages once approved. Both pages take the height of the taller one.
+
+<a id="interaction-home.pocket.turn-the-page"></a>
+
+### home.pocket.turn-the-page
+
+[Swipe the pocket, choose a dot or use the arrow keys on it](../motion-library.html#interaction-home.pocket.turn-the-page) · [Accueil](../screens/home.md) · own · PocketPager
+
+The other page replaces the whole page. The pocket, the dots and everything under it stay fixed
+
+Two pages: the month, then the accounts. A vertical scroll that starts on the pocket scrolls the page. Replaces home.accounts.swipe, select and keyboard on approval.
+
+- web — custom · missing · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- Reduced — The page changes at once, without travel. A finger still drags it.
+- Access — The hidden page is out of the reading order. A page change says its name and position.
+- Android feedback — none
+- Interruption — A new drag takes the page where it is.
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
 
 <a id="sample-headerQuiet"></a>
 
 ## Quiet header
 
-[Play headerQuiet](../motion-library.html#sample-headerQuiet) · proposed · effects-default · At top → Compact → Restored
+[Play headerQuiet](../motion-library.html#sample-headerQuiet) · approved · effects-default · At top → Compact → Restored
 
 Replaces Scrolling header once approved. No grey bar, shadow or line, on every screen.
+
+<a id="interaction-navigation.header.keep-the-page-colour"></a>
+
+### navigation.header.keep-the-page-colour
+
+[Scroll a page under its header and back](../motion-library.html#interaction-navigation.header.keep-the-page-colour) · [Navigation](../screens/README.md) · own · TopAppBars
+
+The heading compacts, the header keeps the page's colour and the content fades under it
+
+Every header of the app, web and Android. Replaces navigation.header.scroll-under-a-top-bar-and-back on approval.
+
+- web — custom · missing · [top-app-bar.tsx](<../../../apps/web/src/ui/system/top-app-bar.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- android — custom · missing · [Headers.tsx](<../../../apps/mobile/src/ui/bars/Headers.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
+- Reduced — Set the final height and the fade at the scroll threshold.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
 
 <a id="sample-dialog"></a>
 
@@ -4778,9 +4841,28 @@ Keep the heading still. Only grid cells navigate. The calendar hint keeps its ow
 
 ## Open a spending line
 
-[Play lineOpen](../motion-library.html#sample-lineOpen) · proposed · standard-spatial-default · Closed → Open → Another line → Closed
+[Play lineOpen](../motion-library.html#sample-lineOpen) · approved · standard-spatial-default · Closed → Open → Another line → Closed
 
 The bar never changes height, place or length by opening. The page keeps its scroll position.
+
+<a id="interaction-home.lines.open"></a>
+
+### home.lines.open
+
+[Tap a spending line](../motion-library.html#interaction-home.lines.open) · [Accueil](../screens/home.md) · own · SpendingBar
+
+Its exact figures, last months and two actions open under its bar
+
+The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first.
+
+- web — custom · missing · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- Reduced — The details appear and leave at final height.
+- Access — The bar says whether it is open. Focus stays on it.
+- Android feedback — none
+- Interruption — A second tap closes from the current height.
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
 
 <a id="sample-insert"></a>
 
@@ -6185,9 +6267,47 @@ Keep the cover opaque. Never reveal underlying content or change the switch.
 
 ## Slip into the pocket
 
-[Play slip](../motion-library.html#sample-slip) · proposed · spatial-default · Waiting → Saved → Put away → Next slip
+[Play slip](../motion-library.html#sample-slip) · approved · spatial-default · Waiting → Saved → Put away → Next slip
 
 Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel.
+
+<a id="interaction-home.slips.put-away"></a>
+
+### home.slips.put-away
+
+[Do what the front slip asks, or press Compris](../motion-library.html#interaction-home.slips.put-away) · [Accueil](../screens/home.md) · own · SlipStack
+
+The slip goes into the pocket and the next one is in front
+
+After the save succeeds. The last slip leaves an empty mouth and the page moves up by its height once it is gone.
+
+- web — custom · missing · [home-banner.tsx](<../../../apps/web/src/ui/home/home-banner.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [HomeChrome.tsx](<../../../apps/mobile/src/ui/home/HomeChrome.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- Reduced — The slip is replaced at once.
+- Access — Focus goes to the next slip, or to the figure when none is left. The result is said once.
+- Android feedback — CONFIRM
+- Interruption — Undo puts the slip back in its place, still.
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
+
+<a id="interaction-home.slips.bring-forward"></a>
+
+### home.slips.bring-forward
+
+[Choose a slip behind the front one](../motion-library.html#interaction-home.slips.bring-forward) · [Accueil](../screens/home.md) · own · SlipStack
+
+It comes to the front and the former one goes behind
+
+Nothing is done or lost. The order comes back on the next visit.
+
+- web — custom · missing · [home-banner.tsx](<../../../apps/web/src/ui/home/home-banner.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [HomeChrome.tsx](<../../../apps/mobile/src/ui/home/HomeChrome.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- Reduced — The slip is replaced at once.
+- Access — Focus stays on the chosen slip.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
 
 <a id="sample-quickFlow"></a>
 

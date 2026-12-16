@@ -1,6 +1,6 @@
 # Home redesign: design
 
-**Status:** waiting for the owner's review. Nothing is built.
+**Status:** approved by the owner on 16 December 2026, with every recommendation, the twelve differences and the seven motions.
 **Plan:** [2026-12-16-home-redesign.md](../plans/2026-12-16-home-redesign.md).
 **The look:** the [locked prototype](../../design/prototypes/README.md).
 **The rules:** [12-composition.md](../../design/12-composition.md) (how to compose a screen), [pocket-objects.md](../../design/components/pocket-objects.md) (each part), [home.md](../../design/screens/home.md) (the screen, its data and states).
@@ -74,7 +74,7 @@ The star keeps its job: it decides who gets a row. The account's own page in the
 
 ### 5. Motion
 
-Seven interactions, six previews, all marked _proposed_. They play in the [motion library](../../design/motion-library.html). None is built before the owner approves it.
+Seven interactions, six previews, approved by the owner on 16 December 2026. They play in the [motion library](../../design/motion-library.html).
 
 | Preview                  | Interaction                                       | What it does                                                                                 |
 | ------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
