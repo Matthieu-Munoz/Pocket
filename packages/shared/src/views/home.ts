@@ -10,15 +10,9 @@ import type { Group } from "../domain/groups";
 import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Settings } from "../domain/settings";
-import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { accountsLeft } from "../engine/account-left";
-import { accountRules, monthOverAfter } from "../engine/account-months";
-import {
-  budgetMonthOf,
-  budgetMonthRange,
-  type MonthStartRule,
-} from "../engine/calendar";
+import { monthOverAfter } from "../engine/account-months";
+import type { MonthStartRule } from "../engine/calendar";
 import { potAvailable } from "../engine/pots";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
@@ -26,26 +20,16 @@ import { monthToClose } from "../ui/close";
 import type { HomeMonthKind } from "../ui/home";
 import {
   breakdownView,
-  type HomeForecast,
-  homeForecast,
   type PaceView,
   paceView,
   type RestBreakdown,
 } from "../ui/home-forecast";
-import { type HomePages, homePageAccounts } from "../ui/home-pages";
 import { checkInBannerOf } from "./checkin";
 import { monthInputWithRules } from "./month-input";
-import {
-  HERO_MOVE,
-  lineKindsOf,
-  type MoveOffer,
-  movesOf,
-  shownMonth,
-} from "./months";
+import { lineKindsOf, type MoveOffer, movesOf, shownMonth } from "./months";
 import { inReadScope } from "./read-scope";
 import { closesOf } from "./rows";
 import {
-  getTransactionOf,
   listAccountsOf,
   listGroupsOf,
   listLinesOf,
@@ -85,19 +69,14 @@ export type HomeBundle =
       pots: PotWithBalance[];
       /** Not done, not deleted, oldest first. */
       pendingTransfers: PendingTransfer[];
-      /** Every account, for the one pending transfer's look. */
+      /** Every account, archived ones included. */
       allAccounts: AccountWithBalance[];
-      /** The expense behind the one pending transfer, when there is one. */
-      pendingSource: Transaction | null;
       monthToClose: MonthKey | null;
       defaultAccountId: Id | null;
       /** Under the figure: the current month's, and a month ahead's, which has no week. */
       pace: PaceView | null;
       /** _D’où vient ton reste_: the current month only. */
       breakdown: RestBreakdown | null;
-      /** The budget forecast and account strip are current-month only. */
-      forecast: HomeForecast | null;
-      accountPages: HomePages | null;
       /** Savings lines filling a pot a bill is paid from (_Provision_). */
       provisions: Id[];
       /** By target line id, and `HERO_MOVE` for the short month. */
@@ -155,13 +134,6 @@ function homeBundleOnce(
   const accounts = listAccountsOf(state);
   const pots = [...listPotsOf(state), ...listPotsOf(state, { archived: true })];
   const { transfers } = listPendingTransfersOf(state);
-  const [one] = transfers;
-  const pendingSource =
-    one !== undefined &&
-    transfers.length === 1 &&
-    one.sourceTransactionId !== null
-      ? getTransactionOf(state, one.sourceTransactionId)
-      : null;
   const provisionPots = new Set(
     lines.flatMap((l) => (l.paidFromPotId ? [l.paidFromPotId] : [])),
   );
@@ -172,14 +144,6 @@ function homeBundleOnce(
       : null;
   return {
     kind: "month",
-    forecast: input
-      ? homeForecast(
-          input,
-          summary,
-          settings.defaultAccountId,
-          moves[HERO_MOVE]?.sources.preselected != null,
-        )
-      : null,
     pace: paceOf(shown.kind, summary),
     breakdown: input ? breakdownView(input, summary.figures) : null,
     today,
@@ -198,12 +162,8 @@ function homeBundleOnce(
     pots,
     pendingTransfers: transfers,
     allAccounts: [...accounts, ...listAccountsOf(state, { archived: true })],
-    pendingSource,
     monthToClose: monthToClose(closesOf(state), calendar, today),
     defaultAccountId: settings.defaultAccountId,
-    accountPages: input
-      ? accountPagesOf(input, accounts, settings.defaultAccountId, summary)
-      : null,
     provisions: lines
       .filter(
         (l) =>
@@ -237,30 +197,4 @@ function paceOf(
     perDay: Math.floor(plannedMargin / figures.daysLeft),
     daysLeftInWeek: 0,
   });
-}
-
-/** `homePageAccounts` with what is left on each, for today's budget month. */
-function accountPagesOf(
-  input: ReturnType<typeof monthInputWithRules>,
-  accounts: AccountWithBalance[],
-  mainId: Id | null,
-  summary: ShownMonthSummary,
-): HomePages | null {
-  const shown = homePageAccounts(accounts, mainId);
-  if (!shown) return null;
-  const { rules } = input;
-  const { today } = summary;
-  const left = accountsLeft(input, accounts, mainId, summary);
-  const read = (account: AccountWithBalance) => {
-    const figures = left.get(account.id);
-    if (!figures) return [];
-    const own = accountRules(account, rules);
-    const until = budgetMonthRange(budgetMonthOf(today, own), own).end;
-    const { id, name, kind } = account;
-    return [{ id, name, kind, until, figures }];
-  };
-  return {
-    pages: shown.pages.flatMap(read),
-    recap: shown.recap.flatMap(read),
-  };
 }

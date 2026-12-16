@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { stateFromWorld } from "../fixtures/state-from-world";
-import { heroView } from "../ui/home";
 import fixture from "./fixtures/services.json";
 import { homeBundle } from "./home";
 import { HERO_MOVE } from "./months";
@@ -62,7 +61,7 @@ describe("homeBundle", () => {
     });
   });
 
-  it("the hero's contributor: 114,35 € de plus que le plan, dont 942,50 € hors plan (a 900 € hors plan expense)", () => {
+  it("a 900 € hors plan expense makes the month short, and offers a move", () => {
     const s = new TestStore(W, today);
     s.put(
       "transaction",
@@ -76,15 +75,6 @@ describe("homeBundle", () => {
     const b = homeBundle(s.state, { today });
     if (b.kind !== "month") throw new Error("setup");
     expect(b.summary.figures.leftToSpend).toBe(-11435);
-    const v = heroView({
-      ...b.summary,
-      kind: b.monthKind,
-      pots: b.potNames,
-      lineNames: b.lines.map((l) => ({ id: l.id, name: l.name })),
-    });
-    expect(v.sentence).toBe(
-      `114,35${NB}€ de plus que le plan ce mois-ci, dont 942,50${NB}€ hors plan.`,
-    );
     // The short month offers a move covering what is missing:
     // 507,85 − 900 = −392,15.
     expect(b.moves[HERO_MOVE]).toMatchObject({
@@ -146,13 +136,11 @@ describe("homeBundle", () => {
         month: "2027-01" as MonthKey,
       });
       if (b.kind !== "month") throw new Error("setup");
-      const v = heroView({
-        ...b.summary,
-        kind: b.monthKind,
-        pots: b.potNames,
-        lineNames: b.lines.map((l) => ({ id: l.id, name: l.name })),
-      });
-      return { figure: v.amount, live: b.summary.figures.forecast, ...b.pace };
+      return {
+        figure: b.summary.plannedMargin,
+        live: b.summary.figures.forecast,
+        ...b.pace,
+      };
     };
     const row = {
       id: "0193a5b2-7c00-7000-8000-0000000e0002" as Id,

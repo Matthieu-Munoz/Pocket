@@ -33,7 +33,6 @@ import {
   sinceLabel,
   sinceMonth,
 } from "./first-month";
-import { breakdownRows } from "./home";
 import { ignoredLines, planReceiptLabel } from "./plan-bands";
 import { editorSummary } from "./schedule";
 
@@ -201,51 +200,6 @@ describe("the note on a date before the start", () => {
   it("not for a row typed before the start: its date no longer decides", () => {
     const old = row({ date: d("2026-12-10"), lineId: ID.courses });
     expect(said(ID.courses, { stored: old }, [old])).toBeNull();
-  });
-});
-
-describe("the hero's details", () => {
-  const rowsOf = (input: typeof started) =>
-    breakdownRows(leftToSpend(input, TODAY), DEC, {
-      kind: "current",
-      rules: input.rules,
-    }).rows;
-
-  it("start with the opening, in place of an income of 0", () => {
-    const rows = rowsOf(started);
-    expect(rows.map((r) => [r.key, r.label, plain(r.text)])).toEqual([
-      ["opening", "Sur tes comptes au 15 décembre", "1 200 €"],
-      ["committed", "Dépenses à date fixe et épargne", "−116 €"],
-      ["spent", "Déjà dépensé", "0 €"],
-      ["left", "Reste à dépenser", "1 084 €"],
-    ]);
-    expect(rows[0]).toMatchObject({
-      target: "plan",
-      spoken: "Sur tes comptes au 15 décembre, 1200 euros.",
-    });
-  });
-
-  it("keep the income still to come after it, and add up", () => {
-    const rows = rowsOf(
-      exampleInput(DEC, startOn("2026-12-15"), {
-        transactions: [
-          row({ date: d("2026-12-16"), type: "income", amount: 5000 }),
-        ],
-      }),
-    );
-    expect(rows.slice(0, 2).map((r) => [r.key, r.amount])).toEqual([
-      ["opening", 120000],
-      ["income", 5000],
-    ]);
-    const left = rows.at(-1)?.amount;
-    expect(rows.slice(0, -1).reduce((sum, r) => sum + r.amount, 0)).toBe(left);
-  });
-
-  it("without a start, the rows they were", () => {
-    expect(rowsOf(usual)).toEqual(
-      breakdownRows(leftToSpend(usual, TODAY), DEC, { kind: "current" }).rows,
-    );
-    expect(rowsOf(usual)[0]?.key).toBe("income");
   });
 });
 

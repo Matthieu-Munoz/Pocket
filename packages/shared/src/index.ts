@@ -31,7 +31,6 @@ export * from "./ui/history";
 // Lane home-shared (phase 3): the wording Home and Abonnements share.
 export * from "./ui/home";
 export {
-  type HomeForecast,
   PACE_COPY,
   type PaceRow,
   type PaceView,

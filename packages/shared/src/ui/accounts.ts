@@ -841,19 +841,6 @@ export function comptesBadge(pending: PendingTransfer[]): ComptesBadge {
   };
 }
 
-/**
- * The live undone pending transfers as one key: Home's pending-transfers
- * banner, closed with ✕, stays hidden until this key changes (home.md
- * § Banners: _until the state changes_).
- */
-export function pendingTransfersKey(pending: PendingTransfer[]): string {
-  return pending
-    .filter(isLive)
-    .map((p) => `${p.id}:${p.amount}`)
-    .sort()
-    .join(",");
-}
-
 // ---- paying from a pot ----
 
 export type PotPaymentLine = {

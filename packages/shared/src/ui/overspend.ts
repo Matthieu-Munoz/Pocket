@@ -38,19 +38,6 @@ export function overChoice(
 /** The line bar's overspend hatch: `pocket.over` stripes on `pocket.overTrack`, 2dp lines every 5dp, 135°. */
 export const OVER_HATCH = { angle: 135, line: 2, period: 5 } as const;
 
-/**
- * The hero's negative swipe: `pocket.onBrand` stripes at 38 % on the blue,
- * 2.5dp every 7dp, with a 2dp `pocket.onBrand` outline at 55 %.
- */
-export const OVER_HERO_HATCH = {
-  angle: 135,
-  line: 2.5,
-  period: 7,
-  alpha: 0.38,
-  outline: 2,
-  outlineAlpha: 0.55,
-} as const;
-
 /** The plan mark: 2dp wide (`size.planMark` tall), a 1.5dp halo in the page colour (`surface`). */
 export const PLAN_MARK = { width: 2, halo: 1.5 } as const;
 

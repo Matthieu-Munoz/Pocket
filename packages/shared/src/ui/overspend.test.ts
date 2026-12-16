@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cents } from "../money";
-import { OVER_HATCH, OVER_HERO_HATCH, overChoice, overTag } from "./overspend";
+import { OVER_HATCH, overChoice, overTag } from "./overspend";
 
 /** U+00A0, before `€`. */
 const NB = " ";
@@ -57,16 +57,5 @@ describe("overChoice (Add's line choice, a line over its plan)", () => {
 describe("the hatch geometry (round 2, item 7)", () => {
   it("line bar: 2dp lines every 5dp at 135°", () => {
     expect(OVER_HATCH).toMatchObject({ angle: 135, line: 2, period: 5 });
-  });
-
-  it("hero: 2.5dp lines every 7dp at 38 %, a 2dp outline at 55 %", () => {
-    expect(OVER_HERO_HATCH).toMatchObject({
-      angle: 135,
-      line: 2.5,
-      period: 7,
-      alpha: 0.38,
-      outline: 2,
-      outlineAlpha: 0.55,
-    });
   });
 });

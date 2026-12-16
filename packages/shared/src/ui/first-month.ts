@@ -7,6 +7,7 @@ import { ledgerRules } from "../commands/late-changes";
 import { isLate } from "../commands/transactions";
 import type { Line } from "../domain/lines";
 import {
+  type Cents,
   type Id,
   type IsoDate,
   type MonthKey,

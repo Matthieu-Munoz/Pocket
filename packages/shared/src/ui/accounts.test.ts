@@ -32,7 +32,6 @@ import {
   nestedPotSpoken,
   pendingExpenseName,
   pendingRowView,
-  pendingTransfersKey,
   potOverdrawnError,
   potPaymentLine,
   potTileView,
@@ -40,7 +39,6 @@ import {
   setAsideSummary,
   unassignedSpoken,
 } from "./accounts";
-import { bannerFor } from "./home";
 
 /** U+00A0, before `:` and `€`. */
 const NB = "\u00a0";
@@ -1378,98 +1376,6 @@ describe("comptesBadge (system-components § Badges)", () => {
 
   it("none: no badge", () => {
     expect(comptesBadge([])).toEqual({ count: 0, label: null, spoken: null });
-  });
-});
-
-describe("pendingTransfersKey (the banner's ✕ until the set changes)", () => {
-  const billets = pending(X.pendingTransfers.voyageBilletsDeTrain);
-  const other = { ...billets, id: X.pendingTransfers.resteNovembre };
-
-  it("the same live undone set gives the same key, in any order", () => {
-    expect(pendingTransfersKey([billets, other])).toBe(
-      pendingTransfersKey([other, billets]),
-    );
-    expect(
-      pendingTransfersKey([
-        billets,
-        { ...other, doneAt: "2026-12-09T10:00:00.000Z" },
-      ]),
-    ).toBe(pendingTransfersKey([billets]));
-  });
-
-  it("changes when one is added or its amount changes", () => {
-    expect(pendingTransfersKey([billets])).not.toBe(
-      pendingTransfersKey([billets, other]),
-    );
-    expect(pendingTransfersKey([billets])).not.toBe(
-      pendingTransfersKey([{ ...billets, amount: 15000 }]),
-    );
-  });
-});
-
-describe("bannerFor, pending transfers (home.md § Banners)", () => {
-  const none = {
-    syncFailed: 0,
-    monthToClose: null,
-    checkIn: null,
-    pendingTransfers: [],
-  };
-  const pots = W.pots.map((p) => ({ id: p.id, name: p.name }));
-  const billets = pending(X.pendingTransfers.voyageBilletsDeTrain);
-  const reste = {
-    ...pending(X.pendingTransfers.resteNovembre),
-    doneAt: null,
-    transferTransactionId: null,
-  };
-
-  it("the seed: _180 € à reprendre de la poche Voyage_", () => {
-    expect(
-      bannerFor({ ...none, pendingTransfers: W.pendingTransfers, pots }),
-    ).toEqual({
-      kind: "pendingTransfers",
-      icon: "pending",
-      headline: `180${NB}€ à reprendre de la poche Voyage`,
-      supporting: null,
-      action: "Voir",
-      actionLabel: "Voir",
-      pending: {
-        one: billets,
-        total: null,
-        spoken: `180${NB}€ à reprendre de la poche Voyage`,
-      },
-    });
-  });
-
-  it("several: _2 virements à faire_", () => {
-    expect(
-      bannerFor({ ...none, pendingTransfers: [billets, reste], pots })
-        ?.headline,
-    ).toBe("2 virements à faire");
-  });
-
-  it("one from a month close names its pot too (owner round 2, item 9)", () => {
-    expect(
-      bannerFor({ ...none, pendingTransfers: [reste], pots })?.headline,
-    ).toBe(`126,40${NB}€ à mettre dans la poche Voyage`);
-  });
-
-  it("a pot it can't name: _1 virement à faire_", () => {
-    expect(bannerFor({ ...none, pendingTransfers: [billets] })?.headline).toBe(
-      "1 virement à faire",
-    );
-  });
-
-  it("done or deleted transfers don't show", () => {
-    expect(
-      bannerFor({
-        ...none,
-        pendingTransfers: [
-          { ...billets, doneAt: "2026-12-09T10:00:00.000Z" },
-          { ...reste, deletedAt: "2026-12-09T10:00:00.000Z" },
-        ],
-        pots,
-      }),
-    ).toBeNull();
   });
 });
 

@@ -278,12 +278,8 @@ describe("package exports", () => {
     const shared = await import("../index");
     for (const name of [
       "homeMonthKind",
-      "heroView",
-      "breakdownRows",
       "lineProgressView",
       "upcomingView",
-      "unplannedView",
-      "bannerFor",
       "dueValidatedMessage",
       "dueSkippedMessage",
       "movedMessage",
