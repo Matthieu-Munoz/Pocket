@@ -99,7 +99,10 @@ async function shoot(page: Page, name: string, widths = [390, 1440]) {
       });
     }
   }
-  await page.emulateMedia({ colorScheme: "light" });
+  await page.emulateMedia({
+    colorScheme: "light",
+    reducedMotion: "no-preference",
+  });
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
@@ -377,6 +380,7 @@ test("a bill's real amount: the figure rolls and says itself once, then Annuler"
   await expect(amount).toHaveValue("68");
   await expect(amount).toBeFocused();
   await expectAccessible(page, "Home, Montant de la facture");
+  await shoot(page, "sheet-bill");
   // It is selected: typing replaces it.
   await page.keyboard.type("71,20");
   await expect(sheet).toContainText("3,20 € de plus que prévu");
@@ -463,6 +467,7 @@ test("the figure, the pace, an account: each opens its sheet, and Back finds Hom
   const pace = page.getByRole("dialog", { name: "Ton rythme" });
   await expect(pace).toContainText("78,13 €");
   await expectAccessible(page, "Home, Ton rythme");
+  await shoot(page, "sheet-pace");
   await page.keyboard.press("Escape");
 
   await page
@@ -473,6 +478,7 @@ test("the figure, the pace, an account: each opens its sheet, and Back finds Hom
   await expect(account).toContainText("1 482,35 €");
   await expect(account).toContainText("1 253,60 €");
   await expectAccessible(page, "Home, an account");
+  await shoot(page, "sheet-account");
   await account.getByRole("button", { name: "Voir les opérations" }).click();
   await expect(page).toHaveURL(
     `/accounts/${exampleIds.accounts.compteCourant}`,
@@ -528,6 +534,7 @@ test("a ticket: its sheet, Pas ce mois-ci, Annuler, Modifier", async ({
   await provision.click();
   const sheet = page.getByRole("dialog", { name: "Provision assurance auto" });
   await expectAccessible(page, "Home, a ticket");
+  await shoot(page, "sheet-payment");
   await twice(sheet.getByRole("button", { name: "Pas ce mois-ci" }));
   await expect(snackbar(page)).toContainText(
     "Provision assurance auto : pas ce mois-ci",
@@ -560,6 +567,7 @@ test("a transfer: done from its slip, ignored from its detail, each with Annuler
   await front(page).getByRole("button").first().click();
   const detail = page.getByRole("dialog", { name: "Reprendre 180 €" });
   await expectAccessible(page, "Home, a transfer's detail");
+  await shoot(page, "sheet-transfer");
   await detail.getByRole("button", { name: "Ignorer" }).click();
   await expect(snackbar(page)).toContainText("Virement ignoré.");
   await expect(homePocket(page)).not.toContainText("Reprendre 180 €");
@@ -810,6 +818,7 @@ test.describe("Tester un achat", () => {
     await expect(form.getByLabel("Montant")).toHaveValue("120");
     await expect(form.getByLabel("Fréquence")).toHaveValue("once");
     await form.getByLabel("Nom").fill("Vélo");
+    await shoot(page, "sheet-new-line");
     await form.getByRole("button", { name: "Enregistrer" }).click();
     await expect(form).toBeHidden();
     await expect(snackbar(page)).toContainText("Ajouté au plan de janvier");
@@ -838,6 +847,7 @@ test.describe("Tester un achat", () => {
     ).toHaveValue("3");
     await expect(form.getByLabel("Prélevé le")).toHaveValue("10");
     await form.getByLabel("Nom", { exact: true }).fill("Canapé");
+    await shoot(page, "sheet-instalments");
     await form.getByRole("button", { name: "Enregistrer" }).click();
     await expect(snackbar(page)).toContainText("Ajouté au plan");
     await expect(homeForecast(page)).toContainText("307,85 €");
