@@ -726,8 +726,8 @@ export function subscriptionTotals(
  * month, the source first. A monthly line gets its new planned amount (the
  * month's override, else its amount, ∓ the amount); a weekly line an extra on
  * top of its month base, `weeklyBase` (the existing extra ∓ the amount), its weekly
- * amount untouched. `to` is null for the move from a negative hero: only the
- * source's override is written.
+ * amount untouched. `to` is null for a short month: only the source's
+ * override is written.
  *
  * Throws a RangeError for an amount that isn't positive whole cents, a move
  * to the line itself, or one that would plan the source below 0 (callers cap
@@ -795,8 +795,11 @@ function shifted(
  *   can't go below 0;
  * - savings: unsettled savings lines planned above 0 this month, in plan
  *   order, their room the planned amount;
- * - bills never, nor archived lines. `target.lineId` null (a negative hero):
- *   savings only, since moving between spending lines can't change the pool.
+ * - bills never, nor archived lines.
+ *
+ * `target.lineId` null is the short month itself: the same sources, since
+ * _Reste à dépenser_ rises by whatever a line with room or an unsettled
+ * saving gives up. The amount plays no part: each source says its full room.
  *
  * `preselected` is the source with the most room (spending first on a tie),
  * null when there is none.
@@ -809,17 +812,14 @@ export function moveSources(
   const archived = new Set(
     input.lines.filter((l) => l.archivedAt !== null).map((l) => l.id),
   );
-  const spending =
-    target.lineId === null
-      ? []
-      : lineProgress(input, today)
-          .filter((p) => p.lineId !== target.lineId && !archived.has(p.lineId))
-          .map((p) => ({
-            lineId: p.lineId,
-            room: Math.min(p.planned - p.spent, p.planned - p.carried),
-          }))
-          .filter((s) => s.room > 0)
-          .sort((a, b) => b.room - a.room);
+  const spending = lineProgress(input, today)
+    .filter((p) => p.lineId !== target.lineId && !archived.has(p.lineId))
+    .map((p) => ({
+      lineId: p.lineId,
+      room: Math.min(p.planned - p.spent, p.planned - p.carried),
+    }))
+    .filter((s) => s.room > 0)
+    .sort((a, b) => b.room - a.room);
 
   const settled = datedActuals(liveInMonth(input), linesById(input));
   const savings = planFor(input.month, input)

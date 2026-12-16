@@ -90,6 +90,7 @@ describe("homeBundle", () => {
     expect(b.moves[HERO_MOVE]).toMatchObject({
       target: null,
       over: 39215,
+      sources: { preselected: X.lines.cadeaux },
     });
   });
 

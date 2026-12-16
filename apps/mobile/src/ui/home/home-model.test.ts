@@ -466,7 +466,8 @@ describe("moveSheetInput", () => {
       lineId: ids.lines.sorties,
       amount: 2000,
     });
-    expect(sheet.view.subtitle).toBe("Sorties : 20 € de plus que prévu.");
+    expect(sheet.view.title).toBe("Rattraper 20 €");
+    expect(sheet.view.subtitle).toBe("Sur quelle ligne les prendre ?");
     expect(sheet.view.spending?.rows[0]?.name).toBe("Cadeaux");
     expect(sheet.view.savings?.rows.map((r) => r.name)).toEqual([
       "Provision assurance auto",
@@ -474,15 +475,16 @@ describe("moveSheetInput", () => {
     expect(sheet.view.button).toBe("Prendre 20 € sur Cadeaux");
   });
 
-  it("offers only savings from a negative hero", () => {
+  it("offers the lines with room, then savings, for a short month", () => {
     const data = local();
     const input = monthInputFor(data, DEC, TODAY) as MonthInput;
     const sheet = moveSheetInput(input, homeContext(data, TODAY), {
       lineId: null,
       amount: 4800,
     });
-    expect(sheet.view.spending).toBeNull();
-    expect(sheet.view.button).toBe("Prendre 29,17 € sur la provision");
+    expect(sheet.view.title).toBe("Trouver 48 €");
+    expect(sheet.view.spending?.rows[0]?.name).toBe("Cadeaux");
+    expect(sheet.view.button).toBe("Prendre 48 € sur Cadeaux");
   });
 });
 

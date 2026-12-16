@@ -92,7 +92,8 @@ describe("3 January, the vouchers on the 2nd", () => {
     expect(row?.month).toBe(JAN);
     const over = row?.view.move ?? 0;
     expect(over).toBeGreaterThan(0);
-    const target = { lineId: COURSES, amount: over };
+    // With nothing missing (a line opened from Plan), the title says the month.
+    const target = { lineId: COURSES, amount: 0 };
     const titleIn = (month: MonthKey) =>
       moveSheetInput(
         monthInputFor(data, month, THIRD) as MonthInput,

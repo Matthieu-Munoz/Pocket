@@ -1307,19 +1307,39 @@ describe("month: moving money (Phase 3, phase 3 plan Task E4)", () => {
     ]);
   });
 
-  it("moveSources with lineId null (negative hero) offers only unsettled savings lines due this month", () => {
-    expect(moveSources(input, today, { lineId: null, amount: 4800 })).toEqual({
-      spending: [],
+  it("moveSources with no target (a short month) offers the spending lines with room, largest first, then the unsettled savings", () => {
+    expect(moveSources(input, today, { lineId: null, amount: 5215 })).toEqual({
+      // Sorties is over: no room. Bills never.
+      spending: [
+        { lineId: L.cadeaux, room: 10500 },
+        { lineId: L.courses, room: 9070 },
+        { lineId: L.carburant, room: 3000 },
+        { lineId: L.animaux, room: 2710 },
+        { lineId: L.coiffeur, room: 2500 },
+      ],
       savings: [{ lineId: L.provision, room: 2917 }],
-      preselected: L.provision,
+      preselected: L.cadeaux,
     });
   });
 
-  it("moveSources has nothing to offer from a negative hero once every savings line is settled or skipped", () => {
+  it("moveSources has no savings for a short month once every one is settled or skipped", () => {
     const skipped = withData({ overrides: [override(L.provision, 0)] });
-    expect(moveSources(skipped, today, { lineId: null, amount: 4800 })).toEqual(
-      { spending: [], savings: [], preselected: null },
-    );
+    const sources = moveSources(skipped, today, { lineId: null, amount: 5215 });
+    expect(sources.savings).toEqual([]);
+    expect(sources.spending).toHaveLength(5);
+  });
+
+  it("every source raises a short month's forecast by what is taken, up to its room", () => {
+    const sources = moveSources(input, today, { lineId: null, amount: 5215 });
+    for (const { lineId, room } of [...sources.spending, ...sources.savings]) {
+      const moved = apply(input, moveMoney(input, lineId, null, room));
+      expect(leftToSpend(moved, today).forecast, lineId).toBe(50785 + room);
+    }
+  });
+
+  it("between two lines with room the forecast doesn't move", () => {
+    const moved = apply(input, moveMoney(input, L.cadeaux, L.carburant, 10500));
+    expect(leftToSpend(moved, today)).toEqual(leftToSpend(input, today));
   });
 
   it("moveSources preselects the source with the most room, savings included", () => {

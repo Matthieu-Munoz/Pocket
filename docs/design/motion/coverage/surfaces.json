@@ -768,9 +768,12 @@
     "digest": "beb6c2ef9ee76961571923c67b70fab68233f1cfe40576ce079b82d657c5deb6"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
+    "decision": "reuse",
+    "ids": ["home.sheet.prendre-sur-une-autre-ligne"],
+    "reason": "The move sheet loses its section sentence and takes new titles; its opening, dismissal and controls are untouched",
+    "evidence": "apps/web/e2e/home.spec.ts (zero forecast, then zero and negative available budget; move 20 € from Cadeaux to Sorties) and packages/shared/src/ui/home.test.ts; web captures reviewed light 390 and dark 1440; Android device check pending",
     "area": "home",
-    "digest": "610985289a4b107d90c53a7e9bad95fd339ec601d4cc6a9fae31f6ba805e61a7",
-    "baseline": true
+    "digest": "bf3d838dee26cd474d07689e16b2d2ba9046adbd000004f93a5a00a24611f6fc"
   },
   "apps/mobile/src/ui/home/LineBar.tsx": {
     "decision": "extend",
@@ -2207,9 +2210,12 @@
     "baseline": true
   },
   "apps/web/src/ui/home/move-dialog.tsx": {
+    "decision": "reuse",
+    "ids": ["home.sheet.prendre-sur-une-autre-ligne"],
+    "reason": "The move sheet loses its section sentence and takes new titles; its opening, dismissal and controls are untouched",
+    "evidence": "apps/web/e2e/home.spec.ts (zero forecast, then zero and negative available budget; move 20 € from Cadeaux to Sorties) and packages/shared/src/ui/home.test.ts; web captures reviewed light 390 and dark 1440; Android device check pending",
     "area": "home",
-    "digest": "61525aeb5350bd2c874ef330a6b20b689a72ab3ef991d7268481130b4425f253",
-    "baseline": true
+    "digest": "d7bd3bd8a0216b2c12ec3cfb89fce2274cd81749105544e48267ed88d70b98ca"
   },
   "apps/web/src/ui/home/upcoming-row.tsx": {
     "area": "home",

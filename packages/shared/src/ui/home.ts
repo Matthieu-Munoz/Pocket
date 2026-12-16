@@ -41,7 +41,7 @@ import type { PendingTransfer } from "../domain/transfers";
 import { addMonths, type MonthStartRule } from "../engine/calendar";
 import type { MoveSources } from "../engine/types";
 import { capitalize, monthName } from "../format/dates";
-import { formatMoney, NBSP, spokenMoney } from "../format/money";
+import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import { openingLabelOf } from "./first-month";
 import { overTag } from "./overspend";
 import { withDe } from "./schedule";
@@ -1127,9 +1127,9 @@ export function moveButtonLabel(amount: Cents, source: MoveSourceName): string {
 export type MoveSheetInput = {
   kind: HomeMonthKind;
   month: MonthKey;
-  /** The over line; null for the move from a negative hero. */
+  /** The line the money goes to; null for a short month. */
   target: { name: string } | null;
-  /** The overspend, or the hero's shortfall: the subtitle (and the prefill). */
+  /** What is missing: the line's overspend, or the month's. 0 from a line in Plan, where nothing is. */
   over: Cents;
   /** engine `moveSources()`. */
   sources: MoveSources;
@@ -1145,24 +1145,27 @@ export type MoveSourceRow = {
   lineId: Id;
   name: string;
   room: Cents;
+  /** What one tap takes: what is missing (or the amount typed), or as much as the line has. */
+  take: Cents;
   /** Pencil: _105 € disponibles_; savings _29,17 € prévus_. */
   text: string;
-  /** _Cadeaux, 105 euros disponibles, ne change pas le reste à dépenser_. */
+  /** _Prendre 20 euros sur Cadeaux, 105 euros disponibles_; without the first part while nothing is asked. */
   spoken: string;
 };
 
 export type MoveSection = {
   title: string;
-  helper: string;
   rows: MoveSourceRow[];
 };
 
 export type MoveSheetView = {
+  /** _Rattraper 20 €_, _Trouver 52,15 €_, _Prendre sur une autre ligne (en janvier)_. */
   title: string;
+  /** _Sur quelle ligne les prendre ?_ */
   subtitle: string;
   spending: MoveSection | null;
   savings: MoveSection | null;
-  /** Shown when a section has nothing to offer (_Aucune ligne n’a de reste ce mois-ci._). */
+  /** No source at all: _Aucune ligne n’a de reste ce mois-ci. Tu choisiras quoi faire à la clôture._ */
   note: string | null;
   selected: Id | null;
   /** The amount the button takes: the field's, capped at the source's room. */
@@ -1179,58 +1182,62 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
   const names = new Map(input.lines.map((l) => [l.id, l]));
   const nameOf = (id: Id) => names.get(id)?.name ?? "";
 
-  const spendingRow = (s: { lineId: Id; room: Cents }): MoveSourceRow => {
-    const available = singular(s.room) ? "disponible" : "disponibles";
+  const fromMonth = input.target === null;
+  const asked = input.amount !== null && input.amount > 0 ? input.amount : null;
+  // A short month never takes more than it lacks.
+  const most = (room: Cents) => (fromMonth ? Math.min(input.over, room) : room);
+  const row = (
+    s: { lineId: Id; room: Cents },
+    text: string,
+    spokenRoom: string,
+  ): MoveSourceRow => {
+    const name = nameOf(s.lineId);
+    const take = Math.min(asked ?? Math.max(0, input.over), most(s.room));
     return {
       lineId: s.lineId,
-      name: nameOf(s.lineId),
+      name,
       room: s.room,
-      text: `${formatMoney(s.room)} ${available}`,
-      spoken: `${nameOf(s.lineId)}, ${spokenMoney(s.room)} ${available}, ne change pas le reste à dépenser`,
+      take,
+      text,
+      spoken:
+        take > 0
+          ? `Prendre ${spokenMoney(take)} sur ${name}, ${spokenRoom}`
+          : `${name}, ${spokenRoom}`,
     };
   };
-  const savingsRow = (s: { lineId: Id; room: Cents }): MoveSourceRow => ({
-    lineId: s.lineId,
-    name: nameOf(s.lineId),
-    room: s.room,
-    text: `${formatMoney(s.room)} ${singular(s.room) ? "prévu" : "prévus"}`,
-    spoken: `${nameOf(s.lineId)}, ${spokenMoney(s.room, { planned: true })}, augmente le reste à dépenser`,
+  const spendingRows = input.sources.spending.map((s) => {
+    const available = singular(s.room) ? "disponible" : "disponibles";
+    return row(
+      s,
+      `${formatMoney(s.room)} ${available}`,
+      `${spokenMoney(s.room)} ${available}`,
+    );
   });
-
-  const fromHero = input.target === null;
-  const spendingRows = fromHero ? [] : input.sources.spending.map(spendingRow);
-  const savingsRows = input.sources.savings.map(savingsRow);
+  const savingsRows = input.sources.savings.map((s) =>
+    row(
+      s,
+      `${formatMoney(s.room)} ${singular(s.room) ? "prévu" : "prévus"}`,
+      spokenMoney(s.room, { planned: true }),
+    ),
+  );
 
   const spending: MoveSection | null =
     spendingRows.length > 0
-      ? {
-          title: "Dépenses au fil du mois",
-          helper: "Ne change pas le reste à dépenser.",
-          rows: spendingRows,
-        }
+      ? { title: HOME_COPY.sections.lines, rows: spendingRows }
       : null;
   const savings: MoveSection | null =
     savingsRows.length > 0
-      ? {
-          title: "Épargne pas encore versée",
-          helper: "Augmente le reste à dépenser d’autant.",
-          rows: savingsRows,
-        }
+      ? { title: "Épargne pas encore versée", rows: savingsRows }
       : null;
-  const note = fromHero
-    ? savings
+  const note =
+    spending || savings
       ? null
-      : "Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture."
-    : spending
-      ? null
-      : "Aucune ligne n’a de reste ce mois-ci.";
+      : "Aucune ligne n’a de reste ce mois-ci. Tu choisiras quoi faire à la clôture.";
 
   const rows = [...spendingRows, ...savingsRows];
   const wanted = input.selected ?? input.sources.preselected;
   const source = rows.find((r) => r.lineId === wanted) ?? null;
-  const asked = input.amount !== null && input.amount > 0 ? input.amount : null;
-  const limit =
-    source && fromHero ? Math.min(input.over, source.room) : source?.room;
+  const limit = source ? most(source.room) : undefined;
   const capped = limit !== undefined && asked !== null && asked > limit;
   const amount =
     asked === null
@@ -1239,13 +1246,14 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
         ? asked
         : Math.min(asked, limit);
 
+  const missing = formatMoney(input.over);
   const title =
-    input.kind === "current"
-      ? HOME_COPY.move
-      : `${HOME_COPY.move} en ${monthOnly(input.month)}`;
-  const subtitle = input.target
-    ? `${input.target.name}${NBSP}: ${formatMoney(input.over)} de plus que prévu.`
-    : `Budget déjà dépassé de ${formatMoney(input.over)}.`;
+    input.over > 0
+      ? `${fromMonth ? "Trouver" : "Rattraper"} ${missing}`
+      : input.kind === "current"
+        ? HOME_COPY.move
+        : `${HOME_COPY.move} en ${monthOnly(input.month)}`;
+  const subtitle = `Sur quelle ligne les prendre${NARROW_NBSP}?`;
 
   return {
     title,

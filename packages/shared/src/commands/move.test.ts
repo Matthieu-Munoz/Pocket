@@ -133,7 +133,7 @@ describe("plan.move", () => {
     });
   });
 
-  it("from a negative hero (no target): only the savings source's override; left to spend rises by it", () => {
+  it("from a savings line with no target: only its override; what is available rises by it", () => {
     const before = figures();
     const res = ok(L.provision, null, 2917);
     expect(res.overrides).toEqual([
@@ -143,6 +143,49 @@ describe("plan.move", () => {
       { lineId: L.provision, month: DEC, amount: null },
     ]);
     expect(figures().leftToSpend).toBe(before.leftToSpend + 2917);
+  });
+
+  it("a short month takes from a line with room: the forecast rises by the amount, and the undo gives it back exactly", () => {
+    const initial = stored();
+    const before = figures();
+    const res = ok(L.cadeaux, null, 5215);
+    expect(res.overrides).toEqual([
+      expect.objectContaining({ lineId: L.cadeaux, month: DEC, amount: 6785 }),
+    ]);
+    expect(figures()).toMatchObject({
+      leftToSpend: before.leftToSpend,
+      forecast: before.forecast + 5215,
+    });
+    for (const p of res.previous) {
+      expect(p).toEqual({ lineId: L.cadeaux, month: DEC, amount: null });
+      s.ok({ type: "lineOverride.delete", lineId: p.lineId, month: p.month });
+    }
+    expect(stored()).toEqual(initial);
+    expect(figures()).toEqual(before);
+  });
+
+  it("between two lines with room, nothing moves but the two plans", () => {
+    const before = figures();
+    ok(L.cadeaux, L.carburant, 2000);
+    expect(figures()).toEqual(before);
+    expect(progress(L.carburant)?.planned).toBe(10000);
+  });
+
+  it("a short month: a bill, an overspent line, or more than the room are refused; so is a closed month", () => {
+    const initial = stored();
+    for (const [from, amount] of [
+      [L.electricite, 500],
+      [L.sorties, 500],
+      [L.cadeaux, 10501],
+    ] as const) {
+      expect(move(from, null, amount), from).toMatchObject({
+        error: "invalid",
+      });
+    }
+    expect(move(L.cadeaux, null, 500, NOV)).toMatchObject({
+      error: "conflict",
+    });
+    expect(stored()).toEqual(initial);
   });
 
   it("above the source's room: 400, nothing written", () => {
@@ -155,11 +198,10 @@ describe("plan.move", () => {
     ok(L.coiffeur, L.sorties, 2500);
   });
 
-  it("a bill as source, a spending line with no target, or a line to itself: 400", () => {
+  it("a bill as source or target, or a line to itself: 400", () => {
     const initial = stored();
     for (const [from, to] of [
       [L.electricite, L.sorties],
-      [L.cadeaux, null],
       [L.sorties, L.sorties],
       [L.coiffeur, L.electricite],
     ] as const) {

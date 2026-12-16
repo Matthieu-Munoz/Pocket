@@ -183,7 +183,7 @@ export const planMoveRequestSchema = z.object({
   id: idSchema.optional(),
   month: monthKeySchema,
   fromLineId: idSchema,
-  /** Null: the move from a negative hero (the shortfall itself), which only lowers the source's plan. */
+  /** Null: a short month takes it (_Trouver 52,15 €_), which only lowers the source's plan. */
   toLineId: idSchema.nullable(),
   amount: positiveCentsSchema,
 });
