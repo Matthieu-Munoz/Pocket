@@ -2923,9 +2923,9 @@
       "controls.retry.retry-a-failed-request"
     ],
     "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "Web sheet tests cover duplicate submit, refusal, retry, fresh balances, undo and stale transfers. Visual checks pending.",
+    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
     "area": "accounts",
-    "digest": "6a21d1f0f328e61e678eda04cb45c604d92b1efde58d43018b1f688ef90b5d68"
+    "digest": "994a5751d4d594709e5b430e963a1b0b4b32e133caae9a017b8e45b6f459b2e3"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "reuse",
@@ -2939,9 +2939,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Web tests exercise detail actions, visibility, trial, retry and undo. Visual motion pending integration.",
+    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
     "area": "accounts",
-    "digest": "3ce53dee5a5ca61d8320fadee9e9c7f223a723722bc349ee044b4b0e5f85d771"
+    "digest": "ec02f6ed25ffdb937ff425537de5ba8dc588ff02d73f090b9f1a79f44875e3ae"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
     "decision": "reuse",
@@ -2955,9 +2955,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Web tests exercise detail actions, visibility, trial, retry and undo. Visual motion pending integration.",
+    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
     "area": "accounts",
-    "digest": "6b6d1ebbe9d88be9adf53e3f8b1b21a4d65028c13e993aac1d7cc13112888cd7"
+    "digest": "7a8b9b4bf9afb6847ad94468ff077f0281f53e1291a4130ad02193c22b0121d0"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "reuse",
@@ -3029,9 +3029,9 @@
       "controls.state.layer"
     ],
     "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "11 focused web tests cover totals, savings, split payments, loan trials and linked rows. Pending real bar, hover and device checks.",
+    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
     "area": "accounts",
-    "digest": "c29fd473673a66c06d0aa965d707ae91f6bf8cb651f1242d7fae3600b85f18fe"
+    "digest": "744429b691cb7fc765d93c9e0685e3fe5b87602d0b089e1a4e66506dfcb580bb"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "reuse",
@@ -3063,9 +3063,9 @@
       "controls.button.cancel"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "Web screen tests exercise narrow and wide markup, offline subtitle and linked loan bar. Browser and integrated movement checks pending.",
+    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
     "area": "accounts",
-    "digest": "539f460639824bb12a596a0c6106117e199f7aca435d710feaa134f4b6eadc1d"
+    "digest": "f5e74a1064639c380eaafbbc166ec6a44b221b895c99ea01bfc3c80100d204f8"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",

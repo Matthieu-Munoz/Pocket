@@ -13,6 +13,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { ComptesRequest } from "@/app/(app)/accounts/comptes-request";
 import { apiErrorMessage } from "@/lib/api";
 import { TitleHeader } from "@/ui/bars/month-header";
+import { useDialogGuard } from "@/ui/plan/form-feedback";
 import { useRun } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -27,6 +28,7 @@ import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
 import styles from "./comptes-screen.module.css";
 import { type ComptesBarProps, ComptesSections } from "./comptes-sections";
+import { useRequiredWrite } from "./comptes-write";
 import {
   AccountDialog,
   type AccountSheet,
@@ -60,6 +62,8 @@ export function ComptesScreen({
   const router = useRouter();
   const bar = useSnackbar();
   const run = useRun();
+  const write = useRequiredWrite();
+  const confirmBody = useRef<HTMLDivElement>(null);
   const pending = usePendingSave();
   const headingId = useId();
   const [openLoan, setLoan] = useState(loan);
@@ -73,6 +77,7 @@ export function ComptesScreen({
   const [archive, setArchive] = useState<Archive | null>(null);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  useDialogGuard(confirmBody, saving, () => {});
   const writing = useRef(false);
   const leaving = useRef(false);
 
@@ -108,7 +113,10 @@ export function ComptesScreen({
     setSaving(true);
     setError(undefined);
     try {
-      await run(archive.save);
+      await write(
+        archive.save,
+        archive.save.type === "pot.archive" ? copy.gonePot : copy.goneAccount,
+      );
       setArchive(null);
       if (archive.save.id === openLoan) setLoan(null);
       if (
@@ -253,7 +261,9 @@ export function ComptesScreen({
           </>
         }
       >
-        {archive?.detail ? <p>{archive.detail}</p> : null}
+        <div ref={confirmBody}>
+          {archive?.detail ? <p>{archive.detail}</p> : null}
+        </div>
         {error ? (
           <p role="alert" className="text-error">
             {error}

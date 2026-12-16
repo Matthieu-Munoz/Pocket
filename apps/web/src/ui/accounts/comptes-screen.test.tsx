@@ -68,6 +68,7 @@ it("keeps a default wide detail and orders the pocket, savings, loans and detail
 it("links an old loan address to an expanded bar without replacing the lead detail", () => {
   const html = render({ kind: "loan", id: X.accounts.pretAuto });
   expect(html).toContain('aria-expanded="true">Prêt auto');
+  expect(html).toContain(`/ahead#loan-${X.accounts.pretAuto}`);
   expect(html).toContain('aria-expanded="false">Prêt étudiant');
   expect(html).toContain("Corriger le solde");
   expect(html).not.toContain('data-detail="true"');

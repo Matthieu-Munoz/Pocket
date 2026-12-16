@@ -63,6 +63,8 @@ it("keeps the real fill, the projection, the amount due and the live stepper sep
   expect(html).toContain('data-fill="0.6" data-later="0.94"');
   expect(html).toContain("dont 180");
   expect(html).toContain("Chaque mois");
+  expect(html).toContain(`/ahead#pot-${X.pots.voyage}`);
+  expect(html).toContain("/plan?line=");
   expect(html).toContain("Viser 3");
   expect(html).toContain("Payer avec cette poche");
   expect(html).not.toContain("Garder ");

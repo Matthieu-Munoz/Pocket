@@ -35,6 +35,8 @@ export const COMPTES_COPY = {
   visibilityOff: "Masqué à l’accueil",
   decrease: "Diminuer le montant mensuel",
   increase: "Augmenter le montant mensuel",
+  changedLine: "Cette ligne a changé sur un autre appareil",
+  monthsAhead: "Les mois à venir",
   goneLine: "Cette ligne n’existe plus",
   gonePot: "Cette poche n’existe plus",
   bankReminder: "Fais-le à ta banque, puis note-le ici.",

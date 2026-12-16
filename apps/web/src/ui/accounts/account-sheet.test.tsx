@@ -49,6 +49,10 @@ function environment() {
   const notices: { message: string; undo?: () => Promise<void> }[] = [];
   const writer: SheetWriter = {
     latest: () => store.state,
+    ignore: async (cmd) => {
+      submitted.push(cmd);
+      store.ok(cmd);
+    },
     today,
     run: (async (cmd: CommandInput) => {
       submitted.push(cmd);

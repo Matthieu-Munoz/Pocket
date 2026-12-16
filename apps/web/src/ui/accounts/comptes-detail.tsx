@@ -5,8 +5,8 @@ import {
   type ComptesView,
   COMPTES_COPY as copy,
   formatMoney,
+  HOME_COPY,
   type Id,
-  monthInputWithRules,
   potTrial,
   pressLook,
   spokenMoney,
@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { useLatestStore } from "@/lib/latest-store";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -28,6 +29,7 @@ import type { AccountSheetRequest } from "./account-sheet";
 import { potHref } from "./accounts-view";
 import styles from "./comptes-detail.module.css";
 import { accountActivity } from "./comptes-links";
+import { saveTrial } from "./comptes-write";
 
 type Account = Extract<ComptesView["detail"], { kind: "account" }>;
 type Pot = Extract<ComptesView["detail"], { kind: "pot" }>["pot"];
@@ -292,6 +294,12 @@ function PotBody({
   const [saving, setSaving] = useState(false);
   const locked = useRef(false);
   const writer = useStoreWriter();
+  const latest = useLatestStore();
+  const stepBox = useRef<HTMLDivElement>(null);
+  const focusStep = () =>
+    stepBox.current
+      ?.querySelector<HTMLButtonElement>("button:enabled")
+      ?.focus({ preventScroll: true });
   const bar = useSnackbar();
   const pot =
     (draft !== undefined
@@ -311,25 +319,21 @@ function PotBody({
     setSaving(true);
     setError(undefined);
     try {
-      const { today, rules, current } = page.bundle;
-      const live = potTrial(
-        monthInputWithRules(writer.state(), rules, current),
-        today,
+      const patch = await saveTrial(
+        () => latest().state ?? writer.state(),
+        page.bundle.today,
         pot.id,
+        editor.lineId,
         editor.amount,
-      )?.editor;
-      if (!live || live.lineId !== editor.lineId || !live.change) {
-        setError(copy.goneLine);
-        return;
-      }
-      const patch = live.change;
-      await writer.run(patch.save);
+        writer.run,
+      );
       setDraft(undefined);
-      bar.show(patch.saved, {
+      requestAnimationFrame(focusStep);
+      bar.show(patch.message, {
         label: copy.undo,
         onAction: async () => {
           try {
-            await writer.run(patch.undo);
+            await patch.undo();
           } catch (e) {
             bar.show(apiErrorMessage(e));
           }
@@ -358,7 +362,7 @@ function PotBody({
         </div>
       </div>
       {editor ? (
-        <div className={styles.step}>
+        <div ref={stepBox} className={styles.step}>
           <span>{editor.label}</span>
           <div>
             <Step step={editor.decrease} disabled={saving} onChange={edit} />
@@ -386,7 +390,10 @@ function PotBody({
             <Button
               variant="text"
               aria-label={editor.aim.spoken}
-              onClick={() => edit(editor.aim?.amount)}
+              onClick={() => {
+                edit(editor.aim?.amount);
+                focusStep();
+              }}
             >
               {editor.aim.label}
             </Button>
@@ -405,7 +412,14 @@ function PotBody({
             <Button loading={saving} onClick={() => void keep()}>
               {error ? copy.retry : change.keep}
             </Button>
-            <Button variant="text" disabled={saving} onClick={() => edit()}>
+            <Button
+              variant="text"
+              disabled={saving}
+              onClick={() => {
+                edit();
+                focusStep();
+              }}
+            >
               {change.cancel}
             </Button>
           </div>
@@ -461,6 +475,15 @@ export function ComptesDetail(props: Props) {
       label: copy.transfer,
       onSelect: transfer,
     });
+  if (detail.kind === "pot") {
+    if (detail.pot.editor)
+      items.push({
+        label: HOME_COPY.editLine,
+        icon: "edit_note",
+        href: `/plan?line=${detail.pot.editor.lineId}`,
+      });
+    items.push({ label: copy.monthsAhead, href: `/ahead#pot-${item.id}` });
+  }
   const choice = detail.kind === "account" && detail.visibility;
   if (choice)
     items.push({

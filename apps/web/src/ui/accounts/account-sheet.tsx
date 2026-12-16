@@ -37,6 +37,7 @@ import {
   savePending,
   saveSheet,
 } from "./account-sheet-model";
+import { useRequiredWrite } from "./comptes-write";
 
 export type { AccountSheetRequest } from "./account-sheet-model";
 
@@ -53,9 +54,11 @@ function useSheetWriter(): SheetWriter {
   const snackbar = useSnackbar();
   const run = useRun();
   const today = useLocalToday();
+  const write = useRequiredWrite();
   return {
     today,
     run,
+    ignore: (cmd) => write(cmd, copy.goneTransfer),
     latest: () => {
       const state = latest().state;
       if (!state) throw new NoLeaderError();
@@ -171,6 +174,9 @@ function OpenSheet({
       return;
     void once("sheet", async () => {
       blocked.current = true;
+      // From this attempt onward even an untouched prefill is a choice.
+      // A sync between refusal and retry must not select another amount.
+      if (view.kind !== "pending") setText(view.raw);
       setSaving({ action, view });
       setFailure(null);
       try {

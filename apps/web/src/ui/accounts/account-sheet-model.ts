@@ -33,6 +33,7 @@ export type SheetWriter = {
   today: IsoDate;
   latest: () => LocalState;
   run: Run;
+  ignore: (command: { type: "transfer.delete"; id: Id }) => Promise<void>;
   show: (message: string, undo?: () => Promise<void>) => void;
 };
 export type PendingAction = "done" | "ignore";
@@ -233,7 +234,7 @@ export async function savePending(
     // transfer.done also answers a confirmation made on another device.
     if (done.transaction.id !== tx) throw conflict(copy.goneTransfer);
   } else {
-    await writer.run(review.ignore.command);
+    await writer.ignore(review.ignore.command);
   }
   saved(writer, review[action].saved, review[action].undo);
 }

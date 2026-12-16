@@ -292,6 +292,8 @@ function DebtPanel({
       };
     return { label, icon: "edit", onSelect: () => onEditLoan(id) };
   });
+  if (row.kind === "loan")
+    items.unshift({ label: copy.monthsAhead, href: `/ahead#loan-${row.id}` });
   return (
     <div className={styles.panel}>
       {row.remainingLabel && (
