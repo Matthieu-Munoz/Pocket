@@ -1,6 +1,7 @@
 import {
   ApiError,
   accountsBundle,
+  accountUndoCheck,
   allocationSheet,
   COMPTES_COPY as copy,
   correctionSaved,
@@ -174,12 +175,20 @@ export function saveOnce() {
 }
 
 type Undo = { type: "transaction.delete" | "transfer.restore"; id: Id };
-function saved(writer: SheetWriter, message: string, undo: Undo | null) {
+function saved(
+  writer: SheetWriter,
+  message: string,
+  undo: Undo | null,
+  confirmedId?: Id,
+) {
+  const check = undo && accountUndoCheck(writer.latest(), undo, confirmedId);
   writer.show(
     message,
-    undo
+    undo && check
       ? async () => {
-          await writer.run(undo);
+          const problem = check(writer.latest());
+          if (problem) throw conflict(problem);
+          await writer.run({ ...undo, ...check.guard });
         }
       : undefined,
   );
@@ -242,5 +251,10 @@ export async function savePending(
   } else {
     await writer.ignore(review.ignore.command);
   }
-  saved(writer, review[action].saved, review[action].undo);
+  saved(
+    writer,
+    review[action].saved,
+    review[action].undo,
+    action === "done" ? id : undefined,
+  );
 }

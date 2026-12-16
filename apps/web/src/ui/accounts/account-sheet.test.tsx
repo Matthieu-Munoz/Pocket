@@ -350,3 +350,33 @@ it("hands only a bank correction with a saved adjustment to the account amount",
   );
   expect(corrected).toHaveBeenCalledExactlyOnceWith(main, 148135);
 });
+it("cannot undo a confirmation over a later edit to that transaction", async () => {
+  const { writer, submitted, notices } = environment();
+  await savePending(writer, pending, "done");
+  const tx = store.get("pendingTransfer", pending)?.transferTransactionId;
+  if (!tx) throw Error("missing transaction");
+  store.put("transaction", {
+    ...store.get("transaction", tx),
+    description: "modifié",
+  });
+  await expect(notices[0].undo?.()).rejects.toThrow("Impossible d’annuler");
+  expect(submitted).toHaveLength(1);
+  expect(store.get("transaction", tx)?.description).toBe("modifié");
+});
+it("cannot undo an adjustment over a newer version of the same record", async () => {
+  const { writer, submitted, notices } = environment();
+  await saveSheet(
+    writer,
+    store.ctx.newId(),
+    { kind: "correct", id: main },
+    "1300",
+    "submit",
+  );
+  const tx = store
+    .all("transaction")
+    .find((t) => t.amount === -18235 && t.type === "adjustment");
+  if (!tx) throw Error("missing adjustment");
+  store.put("transaction", { ...tx, amount: -18000 });
+  await expect(notices[0].undo?.()).rejects.toThrow("Impossible d’annuler");
+  expect(submitted).toHaveLength(1);
+});

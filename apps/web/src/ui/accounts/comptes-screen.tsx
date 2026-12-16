@@ -1,5 +1,6 @@
 "use client";
 import {
+  accountUndoCheck,
   archiveChoice,
   type ComptesPot,
   type ComptesSelection,
@@ -13,10 +14,11 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { ComptesRequest } from "@/app/(app)/accounts/comptes-request";
 import { apiErrorMessage } from "@/lib/api";
+import { useLatestStore } from "@/lib/latest-store";
 import { TitleHeader } from "@/ui/bars/month-header";
 import { SpendingBar } from "@/ui/objects/spending-bar";
 import { useDialogGuard } from "@/ui/plan/form-feedback";
-import { useRun } from "@/ui/plan/local-data";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -58,7 +60,8 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
   const { view, bundle } = page;
   const router = useRouter();
   const bar = useSnackbar();
-  const run = useRun();
+  const { run, state } = useStoreWriter();
+  const latest = useLatestStore();
   const write = useRequiredWrite();
   const confirmBody = useRef<HTMLDivElement>(null);
   const pending = usePendingSave();
@@ -131,11 +134,12 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
         leaving.current = true;
         router.replace("/accounts");
       }
+      const check = accountUndoCheck(latest().state ?? state(), archive.undo);
       bar.show(archive.saved, {
         label: copy.undo,
         onAction: async () => {
           try {
-            await run(archive.undo);
+            await run({ ...archive.undo, ...check.guard });
           } catch (e) {
             bar.show(apiErrorMessage(e));
           }

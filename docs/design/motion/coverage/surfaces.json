@@ -2978,9 +2978,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
+    "evidence": "159 web tests plus 636 shared tests for commands and Comptes including a queued revision change. Offline Chrome confirmed retry, Undo, focus and immediate reduced changes on fixture ledger. Real router and VoiceOver pending.",
     "area": "accounts",
-    "digest": "e7bc2f80f42bf992f2ed70b6dac87e922abd69c5045e21018a6aceb04e4f2255"
+    "digest": "43f06c477ae4023d53108634a6d2cb000e817b34817a586d61d00f4349d85e6e"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "reuse",
@@ -3086,9 +3086,9 @@
       "controls.button.cancel"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
+    "evidence": "159 web tests plus 636 shared tests for commands and Comptes including a queued revision change. Offline Chrome confirmed retry, Undo, focus and immediate reduced changes on fixture ledger. Real router and VoiceOver pending.",
     "area": "accounts",
-    "digest": "2fcb241610df312f50e6d93c3e7e1316108309ec5885e03996c7c8434cff6569"
+    "digest": "057187e86ca7a6d69103c23700f5ca2043161b79226ce8eaabb972289ad7c057"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",

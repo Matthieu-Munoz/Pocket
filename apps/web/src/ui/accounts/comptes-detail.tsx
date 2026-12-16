@@ -1,5 +1,6 @@
 "use client";
 import {
+  accountUndoCheck,
   type ComptesPage,
   type ComptesSelection,
   type ComptesView,
@@ -458,7 +459,8 @@ function PotBody({
 export function ComptesDetail(props: Props) {
   const { page, headingId, onSheet, onBack, onEdit, onArchive } = props;
   const detail = page.view.detail;
-  const run = useStoreWriter().run;
+  const { run, state } = useStoreWriter();
+  const latest = useLatestStore();
   const bar = useSnackbar();
   const locked = useRef(false);
   if (!detail || detail.kind === "gone") return null;
@@ -493,11 +495,15 @@ export function ComptesDetail(props: Props) {
         locked.current = true;
         try {
           await run(choice.command);
+          const check = accountUndoCheck(
+            latest().state ?? state(),
+            choice.undo,
+          );
           bar.show(choice.message, {
             label: copy.undo,
             onAction: async () => {
               try {
-                await run(choice.undo);
+                await run({ ...choice.undo, ...check.guard });
               } catch (e) {
                 bar.show(apiErrorMessage(e));
               }

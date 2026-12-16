@@ -1,5 +1,6 @@
 import {
   ApiError,
+  accountUndoCheck,
   type CommandInput,
   comptesPage,
   COMPTES_COPY as copy,
@@ -59,12 +60,11 @@ export async function saveTrial(
   const patch = editor().change;
   if (!patch) throw conflict(copy.changedLine);
   await run(patch.save);
-  const revision = state().record("line", line)?.hlc;
+  const guarded = accountUndoCheck(state(), patch.undo);
   function check() {
     const next = state().record("line", line);
     if (
-      !revision ||
-      revision !== next?.hlc ||
+      guarded(state()) ||
       next?.data?.amount !== amount ||
       next.data.potId !== pot ||
       next.data.archivedAt
@@ -77,7 +77,7 @@ export async function saveTrial(
     message: patch.saved,
     undo: async () => {
       check();
-      await run(patch.undo);
+      await run({ ...patch.undo, ...guarded.guard });
     },
   };
 }
