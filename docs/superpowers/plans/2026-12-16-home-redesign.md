@@ -69,13 +69,17 @@ The motion catalogue belongs to this session. Each lane reports its evidence; th
 
 For anyone building on this branch, Comptes first (`claude/comptes-redesign-f83f1e`, continued in Codex). A wave counts as merged only when this table says so and gives its commit on `claude/home-redesign-3ef9ec`. Until then, leave its lanes' files alone.
 
-| Wave | State                     | Commit | What others can use |
-| ---- | ------------------------- | ------ | ------------------- |
-| Ha   | Running since 16 December | —      | Nothing yet         |
-| Hb   | Waiting for Ha            | —      | Nothing yet         |
-| Hc   | Waiting for Hb            | —      | Nothing yet         |
+| Wave | State                     | Commit     | What others can use                                                                                                                                   |
+| ---- | ------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ha   | Merged on 16 December     | `4eef8a1a` | Every view in `packages/shared/src/ui/objects` (with `figureView`), `accountPath` and `pathScale`, `homeObjects`, the object tokens, the quiet header |
+| Hb   | Running since 16 December | —          | Nothing yet                                                                                                                                           |
+| Hc   | Waiting for Hb            | —          | Nothing yet                                                                                                                                           |
 
 The interfaces under _Decisions_ (the path's types, _Room for Comptes_) are what the lanes are building. If a merged wave differs from them, it is written here.
+
+**Changed since the plan:** the production motion work was merged into `main` on its own, so Home no longer ships it. `figureView` was added at the merge: the plan had no shared view for the pocket's first page.
+
+**For the gate:** two JavaScript budgets in `first-load.spec.ts` are over by less than 0.2 kB (`/confidentialite`, `/reports`), because they had 69 and 10 bytes left. They are set again once, after wave Hc, from the final weights.
 
 The yellow lid of a pot that reached its goal is an option, off by default. Home doesn't turn it on without the owner's word.
 
