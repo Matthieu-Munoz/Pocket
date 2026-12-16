@@ -405,7 +405,7 @@ Every screen-level empty state shows the pocket composition: a 96dp pocket in th
 | One section of a page failed to load  | Inside that section, replacing its content: `sync_problem` 24dp, one line, _Réessayer_ text button. The rest of the page works. | _Impossible de charger cette partie._                                                               |
 | A screen that needs the server failed | Empty state with `cloud_off` (sign-in, _Appareils_, the account's actions; the budget's screens read the device's store)        | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_                                  |
 | The server can't be reached           | The screen as it is, from the device's store, plus [Sync status](components/pocket-components.md#sync-status)                   | none on the screen itself                                                                           |
-| Web offline                           | Banner under the top of the page                                                                                                | _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._ |
+| Web offline                           | Banner under the top of the page, except on Home (its header says it)                                                           | _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._ |
 
 Rules:
 
@@ -482,7 +482,7 @@ Pocket has one person and a few devices, so conflicts are rare. **The later writ
 
 - The web opens its store once its key is there: kept in the browser (_Se souvenir de ce navigateur_, the default) or in memory only, in which case a reload or a long idle time shows the locked page ([pairing.md](screens/pairing.md#web-unlocking-a-browser)). Pages show their skeletons until the store is open.
 - One tab leads: it holds the store and syncs; the other tabs go through it.
-- Offline, the web works as Android does: writes saved in the browser and sent later, the status above; a banner under the top of the page says so, _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._ (the error table's _Web offline_ row).
+- Offline, the web works as Android does: writes saved in the browser and sent later, the status above; a banner under the top of every page but Home says so, _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._ (the error table's _Web offline_ row).
 - The web is always synced: with sync off, it shows the data-home screen instead of figures ([sync.md](screens/sync.md#the-data-home-screen)).
 
 ### Accessibility
@@ -750,7 +750,7 @@ _Reste à dépenser_ is what remains once every line has used its plan ([../spec
 1. _Rattraper_ or _Choisir_ opens the [Move money sheet](components/pocket-components.md#move-money-sheet), its title naming what is missing: _Rattraper 20 €_, _Trouver 52,15 €_.
 2. It lists the spending lines with room this month, largest first (Sorties 20 € over on 10 December: _Cadeaux_ 105 €, _Courses_ 90,70 €, _Carburant_ 30 €, _Animaux_ 27,10 €, _Coiffeur_ 25 €), then savings not settled yet (_Provision assurance auto_ 29,17 €). A weekly line's room is this month's plan minus what was spent this month.
 3. One tap takes what is missing, or what the line has. Pocket writes **month overrides** for this budget month: the source minus the amount, the target plus the amount. An existing override is adjusted, not doubled.
-4. The sheet closes, the bars take their new lengths, the figure settles; snackbar _20 € pris sur Cadeaux_ with _Annuler_, which puts the previous values back.
+4. The sheet closes, the bars take their new lengths, the figure settles; snackbar _20 € pris sur Cadeaux pour Sorties_ with _Annuler_, which puts the previous values back.
 
 Edge cases:
 
@@ -787,6 +787,7 @@ Every unsettled dated line of the month is a [Ticket](components/pocket-objects.
 2. Tap _Valider_. The sheet _Montant de la facture_ opens (income: _Montant reçu_; savings: _Montant versé_) with:
    - _Montant réel_, prefilled with the planned amount, focused, the keyboard up (Android: the decimal keyboard);
    - _Prévu : 68 €_ in pencil under it;
+   - one row, _Date et compte_, that says both (_10 déc. · Compte courant_) and opens them; open by itself when _Compte pour_ shows:
    - _Date_: the due date if it's today or past, today if validating early;
    - _Compte_: the line's default account;
    - _Compte pour_, shown only when the counts-for rule applies or the date is in another month (see below);

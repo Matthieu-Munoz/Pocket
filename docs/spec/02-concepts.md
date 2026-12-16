@@ -215,7 +215,7 @@ Alongside it: pot balances and loan balances projected month by month from the s
 
 ### Month close
 
-When a budget month ends (for the budget and [every active account](#an-accounts-own-month)), Pocket shows each line's planned vs actual, the rollover lines' carry, and the month's **leftover** (_left to spend_ on its last day, minus rollover carries).
+When a budget month ends (for the budget and [every active account](#an-accounts-own-month)), Pocket shows each line's planned vs actual, the rollover lines' carry, and the month's **leftover** (what is available on its last day, minus rollover carries).
 
 - **Positive leftover:** send it to a pot (creates a pending transfer current account → savings, confirmed with a tap once done at the bank), or carry it into next month (a budget-only entry: it raises next month's _left to spend_ and changes no account balance). Default: Pocket asks each time.
 - **Negative leftover:** carry it into next month (lowers next month's _left to spend_) or cover it from a pot (pending transfer pot → current account).
@@ -235,19 +235,20 @@ Setup's last step asks what is on your accounts today and what is still to come 
 ```
 opening        = Σ today's balances of the current, cash and meal-voucher accounts
                  (savings accounts, pots and loans never count; it can be negative)
-left to spend  = opening + expected income + carried in − committed − spent
+available      = opening + expected income + carried in − committed − spent
+left to spend  = available − what the spending lines still plan, as in any month
 ```
 
 counting only what comes after the start:
 
 - **A dated line** due before the start day is ignored in the first month: not planned, not to validate, never logged, in no total. So is a line unticked in the last step, whose payment is already in the balance. Lines due after today come ticked, lines due today unticked.
-- **A spending line** plans the share of the month that is left, today included, rounded to the euro; a weekly line counts its weeks from the start day on; an amount changed by hand for the month is taken as typed. _Left to spend_ doesn't depend on this.
+- **A spending line** plans the share of the month that is left, today included, rounded to the euro; a weekly line counts its weeks from the start day on; an amount changed by hand for the month is taken as typed.
 - **A transaction dated before the start day**, typed afterwards, changes neither _left to spend_ nor a balance. With its date corrected to the start day or later, it counts. On a dated line, it settles that line for the month it counts for: the opening already holds the payment, so it is no longer to come.
 - **Income already received for the next month** (offered in the month's last five days) leaves the opening and counts for that month, without moving a balance.
 
 From the second month on, everything is as usual, and the first month is closed like any other: its leftover starts from the opening.
 
-Example: the month runs from 5 December to 4 January, and setup ends on 15 December with €1,200 on the accounts. Salary €2,400 and Rent €780 (both the 5th) are ignored; Phone €16 (the 20th) and Savings €100 (the 28th) are still to come. Left to spend is 1,200 − 16 − 100 = **€1,084**. Groceries, €300 a month, plans 21 days of 31: €203.
+Example: the month runs from 5 December to 4 January, and setup ends on 15 December with €1,200 on the accounts. Salary €2,400 and Rent €780 (both the 5th) are ignored; Phone €16 (the 20th) and Savings €100 (the 28th) are still to come. That leaves 1,200 − 16 − 100 = €1,084 available. Groceries, €300 a month, plans 21 days of 31, €203: left to spend is **€881**. Without a spending line it would be €1,084.
 
 **Starting again from today's balances.** A budget set up before this existed can do the same once, during its first month, as long as that month was never closed. Each balance typed is recorded as an adjustment where it differs. Every transaction stays with its effect on the balances, but those typed before the restart no longer count in the month; what was already logged for the next month leaves the opening. Which ones did is kept: a transaction typed before the restart never counts twice, even if its month changes later. A payment or an income moved to another month settles its line there, so it is neither planned nor logged again; moved back, that month expects it again. One deleted before the restart counts if it is restored, since the balances didn't hold it. It can be undone. On several devices, the last restart wins.
 

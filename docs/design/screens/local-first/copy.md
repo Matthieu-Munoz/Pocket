@@ -57,7 +57,7 @@ Shown once, after the first sign-in of a new Pocket, before _Premiers pas_. Andr
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Progress title                | _Pocket passe en mode chiffré_                                                                           |
 | Steps (one line each, ticked) | _Envoi des opérations en attente_ · _Copie de ton budget sur ce téléphone_ · _Vérification des chiffres_ |
-| Check passed                  | _Tout est là : 785,65 € à dépenser jusqu’au 4 janvier, comme avant._                                     |
+| Check passed                  | _Tout est là : 507,85 € à dépenser jusqu’au 4 janvier, comme avant._                                     |
 | Check failed                  | _Les chiffres ne correspondent pas. Rien n’a été changé : Pocket fonctionne comme avant._                |
 | Check failed action           | _Réessayer_ (existing)                                                                                   |
 | Next                          | _Continuer_ (then the 12 words)                                                                          |

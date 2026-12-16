@@ -1130,7 +1130,7 @@ Montants en €, arrondis à l’euro
  …
  Hors plan           │      37 │      41 │    524 ✎ │        43 │         │         │
 ─────────────────────┼─────────┼─────────┼──────────┼───────────┼─────────┼─────────┼──
- Fin du mois         │      95 │     231 │      126 │       786 │     582 │     597 │
+ Fin du mois         │      95 │     231 │      126 │       508 │     582 │     597 │
                      │     587 │     582 │      587 │       552 │         │         │
 ```
 
@@ -1168,7 +1168,7 @@ All figures use the `euro` cents mode (rounded, no `€`); the caption above the
 
 **Interaction.**
 
-- Hover a cell: 8% state layer; after 500ms, a tooltip (`inverseSurface`, `inverseOnSurface`, `corner.extraSmall`, `bodySmall`, elevation level 2): _Courses, novembre_, _Réel 141,30 €_, _Prévu 150 €_, _8,70 € de moins que prévu_, and _Montant différent pour novembre_ when overridden. On the _Fin du mois_ row the tooltip names the figure: _Reste du mois 126,40 €_ (closed), _Reste à dépenser 785,65 €_ (current), _Marge prévue 582,35 €_ (future), each over its planned margin.
+- Hover a cell: 8% state layer; after 500ms, a tooltip (`inverseSurface`, `inverseOnSurface`, `corner.extraSmall`, `bodySmall`, elevation level 2): _Courses, novembre_, _Réel 141,30 €_, _Prévu 150 €_, _8,70 € de moins que prévu_, and _Montant différent pour novembre_ when overridden. On the _Fin du mois_ row the tooltip names the figure: _Reste du mois 126,40 €_ (closed), _Reste à dépenser 507,85 €_ (current), _Marge prévue 582,35 €_ (future), each over its planned margin.
 - Click a past or current cell: Activity filtered to that line and month. Click a future cell: the line editor at that month, with _Changer pour ce mois seulement_. The grid itself is read-only in v1.
 - Subtotal rows collapse their group (chevron, `spring.spatial.fast`).
 
@@ -1313,7 +1313,7 @@ Sur quelle ligne les prendre ?                       14, pencil
 
 - The amount is what is missing: the line's overspend (_Rattraper 20 €_), or the month's (_Trouver 52,15 €_). From the line's detail in Plan, where nothing is missing, the title is _Prendre sur une autre ligne_ and an amount field comes first.
 - Sources: spending lines with room this month, largest first, drawn as [spending bars](pocket-objects.md#spending-bar) with the amount at the end (the one place a closed bar has it: here it is the choice); then savings lines not settled yet. Bills are never sources: someone else sets them.
-- **One tap takes it**, what is missing or as much as the line has; the sheet closes, with _20 € pris sur Cadeaux_ and _Annuler_. If something is still missing, the slip or the bar says how much is left to find.
+- **One tap takes it**, what is missing or as much as the line has; the sheet closes, with _20 € pris sur Cadeaux pour Sorties_ and _Annuler_. If something is still missing, the slip or the bar says how much is left to find.
 - Both kinds **raise _Reste à dépenser_** by the amount taken, because an overspent line had already eaten into it. Between two lines that both have room, it doesn't move.
 - No source: _Aucune ligne n’a de reste ce mois-ci. Tu choisiras quoi faire à la clôture._
 

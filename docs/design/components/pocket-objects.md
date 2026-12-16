@@ -104,7 +104,7 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 **Behavior.** Press opens [the calculation](#sheet-rows). The figure moves only when its value changes: logging a purchase that was already planned leaves it still, on purpose.
 
-**Motion.** A change you made settles with the digit roll (`home.balance.local`); a synced one cross-fades (`home.balance.sync`). Pressing moves the stroke 5 towards the edge it came from (`home.objects.press`).
+**Motion.** A change you made settles with the digit roll (`home.balance.local`); a synced one cross-fades (`sync.remote.edit`). Pressing moves the stroke 5 towards the edge it came from (`home.objects.press`).
 
 **Shrink to fit.** Large text applies first, then the size steps down until the stroke fits the pocket. If it still doesn't at the floor, cents go under the euros. Never truncated.
 
@@ -124,10 +124,10 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 - **Per day** = the figure ÷ the days left, today included, rounded **down** to the cent. **Until Sunday** = the figure × the days left in the week ÷ the days left, rounded down. 507,85 € over 26 days is 19,53 € a day and 78,13 € until Sunday.
 - Both come from the same figure as the stroke above, never from another total: following the pace brings you to zero on the last day, spending nothing more brings you to the figure. The row and the figure can't tell two stories.
-- The week stops at the end of the budget month. On the week's last day only _par jour_ shows; on the month's last day the row isn't there, it would repeat the figure.
+- When the budget month ends before Sunday or on it, the second column would repeat the figure: only _par jour_ shows. The same on the week's last day. On the month's last day the row isn't there, it would repeat the figure.
 - Hidden at zero and below. On a future month: _par jour_ only, in pencil, not a button.
 
-**Opens** _Ton rythme_: the two figures with their number of days, then _Il te resterait le 4 janvier_ at 0 €, at about half the pace and at the pace, as three bars.
+**Opens** _Ton rythme_: the two figures with their number of days, then _Il te resterait le 4 janvier_ at 0 €, at about half the pace and at the pace, as three bars. Half is rounded to the nearest 5 € from 10 € a day, down to the cent below. At the pace it is 0 €: the cents lost to rounding aren't a result.
 
 **Accessibility.** _19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme._
 
@@ -166,11 +166,11 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 - **One slip per thing**, named by its subject, not by a category: _Électricité_, _Reprendre 180 €_, _Point de la semaine_.
 - Detail: the amount and when, or what is waiting: _68 € aujourd’hui_, _de la poche Voyage_, _3 dépenses à ranger_.
-- Order: what blocks your data (the 12 words, a failed sync, an expired session), a restart to finish, a first-use tip, a month that falls short, bills to confirm (late first, then today), a month to close, the weekly check-in, transfers.
+- Order: what blocks your data (the 12 words, a failed sync, an expired session), a restart to finish, a month that falls short, bills to confirm (late first, then today), a first-use tip, a month to close, the weekly check-in, transfers.
 - A tap on a slip behind brings it to the front. A tap on the front slip's text opens its detail, where the second choices live (_Ignorer_, _Plus tard_, _Modifier_). A slip is never swiped away: it can't be lost by accident.
 - A slip that asks for an amount opens a sheet with that amount filled in; one that doesn't acts at once and offers _Annuler_ in a snackbar.
 - Slips belong to the current month. A past month that isn't closed shows one: closing it.
-- A tip shows once per device and never returns. Tips come one after another, never with a task in front of them, and their order is the order the parts appear on the screen.
+- A tip shows once per device and never returns. Tips come one after another. What needs the person today stays in front of them, what can wait shows behind, and their order is the order the parts appear on the screen.
 
 **Motion.** `home.slips.put-away`: the front slip goes down behind the pocket, then the next is there. `home.slips.bring-forward`: the chosen slip rises to the front. Reduced motion: no travel.
 
@@ -214,9 +214,9 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 **Open.** The bar opens in place under itself, on `pocket.slip`, one line at a time:
 
-1. The sentence: _Il reste **13 €** jusqu’à dimanche_ and under it _et 90,70 € jusqu’au 4 janvier_; or _Il reste **105 €** sur 150 €_; or _**20 €** de trop, 80 € sur 60 €_. The amount is 26/30, the plan in pencil.
+1. The sentence: _Il reste **13 €** jusqu’à dimanche_ and under it _et 90,70 € jusqu’au 4 janvier_; or _Il reste **105 €** sur 150 €_; or _**20 €** de trop, 80 € sur 60 €_. A weekly line over its week only: _**8 €** de trop cette semaine_, _et 40 € jusqu’au 4 janvier_, and no _Rattraper_: the month still holds. The amount is 26/30, the plan in pencil.
 2. Six months of what was spent, this one outlined, with its amount above each column and _D’habitude 64 € par mois_. Months Pocket doesn't know aren't drawn, and the sentence waits for three complete months.
-3. Actions: _Rattraper_ first when overspent, then _Ajouter_ (opens Add on this line) and _Opérations_. The current month only.
+3. Actions: _Rattraper_ first when overspent, then _Ajouter_ (opens Add on this line) and _Opérations_. The current month only, as is the chart.
 
 _Hors plan_ opens on its total and its expenses.
 
@@ -241,7 +241,7 @@ _Hors plan_ opens on its total and its expenses.
 - **Same day**: tickets join into one strip, the date on the first, a dashed line between them.
 - **Last ticket**: outlined, _Voir les mois à venir_, opens À venir.
 
-**Rules.** By day, then in plan order. Phone: one row that scrolls sideways, the next ticket always showing at the edge. From 840 wide: they wrap, two rows at most, then _Tout afficher (12)_. A ticket in the next calendar month writes it: _2 janv._ Nothing left: the last ticket alone, with _Plus rien à venir avant le 4 janvier_.
+**Rules.** By day, then in plan order. Phone: one row that scrolls sideways, the next ticket always showing at the edge. From 840 wide: they wrap, two rows at most, then _Tout afficher (12)_, which shows the rest in place. A ticket in the next calendar month writes it: _2 janv._ Nothing left: the last ticket alone, with _Plus rien à venir avant le 4 janvier_.
 
 **Opens** its sheet: day, amount, account, _automatique_ or _à valider_; then _Valider_ if it is waiting, _Modifier_, _Pas ce mois-ci_.
 

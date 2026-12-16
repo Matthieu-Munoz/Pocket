@@ -119,7 +119,7 @@ Before the day: Électricité is a ticket in « À venir », à valider
 10 déc.: it is a slip on the pocket, « Électricité, 68 € aujourd’hui »
 Home ──Valider──► sheet: 68 filled in, type 71,20 ──Valider──► the slip goes into the pocket,
                                                                 the figure settles (−3,20 €),
-                                                                snackbar « Électricité validée, 71,20 € »
+                                                                snackbar « Électricité validée : 71,20 € »
 Rent, loans, subscriptions (automatique on) log themselves; highlighted once in Activité.
 ```
 
@@ -146,7 +146,7 @@ A short month: « Il manque 52,15 € », slip « Le mois est trop juste » ─�
 ### Before buying something
 
 ```
-Hold or hover + ──► Tester un achat ──type 600──► « Pas ce mois-ci, il manquerait 92,15 €. En janvier, oui. »
+Hold or hover + ──► Tester un achat ──type 550──► « Pas ce mois-ci, il manquerait 42,15 €. En janvier, oui. »
    ├─ Ajouter au plan ──► the line form, filled in ──► Plan
    └─ C’est déjà acheté ──► hors plan, with Annuler
 ```
