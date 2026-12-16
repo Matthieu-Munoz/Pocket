@@ -1,5 +1,7 @@
 # Ahead (À venir): coming months and year grid
 
+[Motion decisions](../motion/coverage.md#interaction-ahead.detail.open-a-coming-month) · [Play the reference](../motion-library.html#interaction-ahead.detail.open-a-coming-month) · `pnpm motion:find ahead`
+
 **Answers:** what will the next months look like if things go to plan, and how did each line do across the year?
 
 Two views of the plan over time:

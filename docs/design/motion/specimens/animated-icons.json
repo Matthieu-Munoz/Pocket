@@ -1,0 +1,101 @@
+{
+  "order": 1,
+  "title": "Animated icons",
+  "icon": "spark",
+  "items": [
+    {
+      "id": "tick",
+      "title": "Checkmark",
+      "trigger": "Tap to confirm",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "Trace the circle, then write the check. Reverse both strokes on deselection.",
+      "states": ["Checked", "Empty", "Ring", "Check"],
+      "components": ["IconButtons"],
+      "haptic": "CONFIRM",
+      "reduced": "Cross-fade completed outlines without drawing strokes.",
+      "note": "Haptics belong to the qualifying action only. Never add one for the decorative effect."
+    },
+    {
+      "id": "visibility",
+      "title": "Visibility",
+      "trigger": "Tap the eye",
+      "scope": "",
+      "status": "study",
+      "curve": "fast",
+      "proposal": "Draw the slash as the eyelid turns. This is a proposed icon study for sensitive data, independent of the recovery page.",
+      "states": ["Visible", "Concealed", "Visible"],
+      "components": ["IconButtons"],
+      "haptic": "none",
+      "reduced": "Swap the symbol without eyelid movement.",
+      "note": "A standalone symbol study. The shipped recovery grid displays the words immediately."
+    },
+    {
+      "id": "sync",
+      "title": "Sync status",
+      "trigger": "Start a sync",
+      "scope": "",
+      "status": "approved",
+      "curve": "spin",
+      "proposal": "The cloud gives way to rotating arrows while sending. A settled cloud confirms the result.",
+      "states": ["Idle", "Sending", "Synced"],
+      "components": ["SyncStatus"],
+      "haptic": "none",
+      "reduced": "Keep the sync symbol still. Cross-fade status text and icon.",
+      "timing": "Only while sending"
+    },
+    {
+      "id": "expand",
+      "title": "Disclosure",
+      "trigger": "Expand or collapse",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Turn the chevron through 180° while the rows open from the top.",
+      "states": ["Collapsed", "Expanded", "Collapsed"],
+      "components": ["GroupHeader", "TotalRow"],
+      "haptic": "none",
+      "reduced": "Swap chevron direction and fade rows without changing height progressively."
+    },
+    {
+      "id": "badge",
+      "title": "Pending count",
+      "trigger": "Tap to change count",
+      "scope": "",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "Bring the first badge in from its center. Cross-fade later count changes without moving the icon.",
+      "states": ["One", "Two", "Hidden", "One"],
+      "components": ["Badges"],
+      "haptic": "none",
+      "reduced": "Fade counts at the final badge size. Never pop."
+    },
+    {
+      "id": "focus",
+      "title": "Keyboard focus",
+      "trigger": "Tab between actions",
+      "scope": "w",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "Grow a 2 px outline outward with a clear gap. The hit area does not change.",
+      "states": ["Edit", "Archive", "Delete"],
+      "components": ["IconButtons"],
+      "haptic": "none",
+      "reduced": "Draw the focus ring immediately."
+    },
+    {
+      "id": "star",
+      "title": "Star an account",
+      "trigger": "Tap the star",
+      "scope": "",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "The outline fills with ink. The gold star settles inside the pocket as it joins Home.",
+      "states": ["Outline", "Starred", "Outline"],
+      "components": ["AccountRow"],
+      "haptic": "none",
+      "reduced": "Cross-fade the fill inside the unchanged star bounds."
+    }
+  ]
+}

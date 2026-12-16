@@ -1,0 +1,291 @@
+[
+  {
+    "id": "setup.step.continue-to-the-next-setup-step",
+    "preview": "step",
+    "action": "Continue to the next setup step",
+    "outcome": "The saved step advances the six-step indicator",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.step.skip-an-optional-step",
+    "preview": "step",
+    "action": "Skip an optional step",
+    "outcome": "Setup advances without adding items",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.step.return-to-a-previous-step",
+    "preview": "step",
+    "action": "Return to a previous step",
+    "outcome": "Saved values are restored",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.dialog.finish-later-or-close-setup",
+    "preview": "dialog",
+    "action": "Finish later or close setup",
+    "outcome": "Setup remains resumable where permitted",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.radio.pick-a-start-day-or-un-autre-jour",
+    "preview": "radio",
+    "action": "Pick a start day or Un autre jour",
+    "outcome": "A custom day field appears if needed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/radio-group.tsx",
+      "android": "apps/mobile/src/ui/system/RadioGroup.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.segment.choose-an-account-or-loan-type",
+    "preview": "segment",
+    "action": "Choose an account or loan type",
+    "outcome": "The form shows the relevant balance or repayment fields",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.field.name-the-account-and-enter-todays-balance",
+    "preview": "field",
+    "action": "Name the account and enter today’s balance",
+    "outcome": "The draft reflects the entered amount",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.select.choose-a-default-account",
+    "preview": "select",
+    "action": "Choose a default account",
+    "outcome": "The selected account is marked",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.insert.add-an-account-card-cash-balance-or-loan",
+    "preview": "insert",
+    "action": "Add an account, card, cash balance or loan",
+    "outcome": "The item joins the setup list",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.sheet.edit-an-existing-setup-row",
+    "preview": "sheet",
+    "action": "Edit an existing setup row",
+    "outcome": "A populated editor opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.insert.create-a-savings-pocket",
+    "preview": "insert",
+    "action": "Create a savings pocket",
+    "outcome": "The account gains a pocket",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.select.choose-pocket-target-month-or-parent-account",
+    "preview": "select",
+    "action": "Choose pocket, target month or parent account",
+    "outcome": "The projection updates",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.check.select-suggested-budget-groups",
+    "preview": "check",
+    "action": "Select suggested budget groups",
+    "outcome": "The group is included or removed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/checkbox.tsx",
+      "android": "apps/mobile/src/ui/system/Checkbox.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.picker.set-a-group-icon-and-color",
+    "preview": "picker",
+    "action": "Set a group icon and color",
+    "outcome": "The preview reflects both choices",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.insert.create-a-custom-group",
+    "preview": "insert",
+    "action": "Create a custom group",
+    "outcome": "The new group appears in the list",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.insert.add-a-planned-line-or-save-and-add-another",
+    "preview": "insert",
+    "action": "Add a planned line or save and add another",
+    "outcome": "The group and planned margin update",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.expand.review-the-groups-and-their-lines",
+    "preview": "expand",
+    "action": "Review the groups and their lines",
+    "outcome": "Each section opens independently",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.check.include-upcoming-bills-and-savings",
+    "preview": "check",
+    "action": "Include upcoming bills and savings",
+    "outcome": "The starting estimate reflects remaining payments",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/checkbox.tsx",
+      "android": "apps/mobile/src/ui/system/Checkbox.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.check.mark-income-already-received-for-next-month",
+    "preview": "check",
+    "action": "Mark income already received for next month",
+    "outcome": "The forecast accounts for early pay",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/checkbox.tsx",
+      "android": "apps/mobile/src/ui/system/Checkbox.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.amount.correct-an-opening-balance-or-a-one-month-amount",
+    "preview": "amount",
+    "action": "Correct an opening balance or a one-month amount",
+    "outcome": "The pinned starting figure is recalculated",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "setup.finish.commencer",
+    "preview": "finish",
+    "action": "Commencer",
+    "outcome": "Home opens at the amount just reviewed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

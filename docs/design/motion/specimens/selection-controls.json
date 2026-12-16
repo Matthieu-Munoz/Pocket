@@ -1,0 +1,87 @@
+{
+  "order": 2,
+  "title": "Selection controls",
+  "icon": "tune",
+  "items": [
+    {
+      "id": "toggle",
+      "title": "Switch",
+      "trigger": "Toggle the setting",
+      "scope": "",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "Stretch the thumb during contact. A short spring carries the thumb to its new side.",
+      "states": ["On", "Off", "On"],
+      "components": ["SelectionControls"],
+      "haptic": "TOGGLE_ON / TOGGLE_OFF",
+      "reduced": "Jump the thumb, cross-fade the track and icon."
+    },
+    {
+      "id": "check",
+      "title": "Checkbox",
+      "trigger": "Toggle the line",
+      "scope": "",
+      "status": "approved",
+      "curve": "fade",
+      "proposal": "Fill the square first, then draw the check from left to right.",
+      "states": ["Unchecked", "Checked"],
+      "components": ["SelectionControls"],
+      "haptic": "none",
+      "reduced": "Fade the finished check, skipping the stroke draw."
+    },
+    {
+      "id": "radio",
+      "title": "Radio choice",
+      "trigger": "Choose a start day",
+      "scope": "",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "A selection dot pops into the new ring as the old one empties.",
+      "states": ["First day", "Fifth day", "First day"],
+      "components": ["SelectionControls", "LeftoverChoice"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "Fade the dot in the stationary ring."
+    },
+    {
+      "id": "chip",
+      "title": "Filter chips",
+      "trigger": "Select one or more",
+      "scope": "",
+      "status": "approved",
+      "curve": "fx",
+      "proposal": "The group symbol resolves into a check while the selected fill arrives.",
+      "states": ["Selected", "Add filter", "Remove filter"],
+      "components": ["Chips", "Avatars", "EntryOptions"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "Cross-fade fill and symbol in their original slot."
+    },
+    {
+      "id": "segment",
+      "title": "Segmented choice",
+      "trigger": "Choose a view",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "The blue pill stretches into place. The label shifts aside as a check draws in beside it.",
+      "states": ["Lines", "Upcoming", "Lines"],
+      "components": ["SegmentedButtons"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "Swap selection without stretching or moving the highlight. Fade the check.",
+      "note": "Tap either segment or use the arrow keys. This study keeps both targets the same width.",
+      "timing": "Check draws after 88 ms"
+    },
+    {
+      "id": "picker",
+      "title": "Icon picker",
+      "trigger": "Choose an avatar",
+      "scope": "",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "The new symbol takes the selected color. A ring settles around the choice.",
+      "states": ["Current icon", "New selection"],
+      "components": ["Avatars"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "Update the selected ring at full size and fade the tint."
+    }
+  ]
+}

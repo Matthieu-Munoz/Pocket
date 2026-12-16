@@ -1,0 +1,138 @@
+[
+  {
+    "id": "close.paymentflow.review-an-unconfirmed-bill",
+    "preview": "paymentFlow",
+    "action": "Review an unconfirmed bill",
+    "outcome": "The bill is recorded at its confirmed amount",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.menu.skip-the-current-occurrence",
+    "preview": "menu",
+    "action": "Skip the current occurrence",
+    "outcome": "The bill leaves the pending list",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.step.continue-or-return-through-the-review",
+    "preview": "step",
+    "action": "Continue or return through the review",
+    "outcome": "The next or previous step appears",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.expand.afficher-toutes-les-lignes",
+    "preview": "expand",
+    "action": "Afficher toutes les lignes",
+    "outcome": "Lines on plan are included in the review",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.detail.inspect-a-line-or-hors-plan",
+    "preview": "detail",
+    "action": "Inspect a line or Hors plan",
+    "outcome": "Filtered activity opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Keep the close step and selected month behind the detail.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.radio.choose-what-happens-to-the-leftover",
+    "preview": "radio",
+    "action": "Choose what happens to the leftover",
+    "outcome": "The relevant pocket selector appears",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/radio-group.tsx",
+      "android": "apps/mobile/src/ui/system/RadioGroup.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.select.pick-a-destination-pocket",
+    "preview": "select",
+    "action": "Pick a destination pocket",
+    "outcome": "The destination is shown in the summary",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.close.cloturer-the-budget-month",
+    "preview": "close",
+    "action": "Clôturer the budget month",
+    "outcome": "A closed mark and outcome appear",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.detail.view-changes-after-closing",
+    "preview": "detail",
+    "action": "View changes after closing",
+    "outcome": "Late transactions appear",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Keep the closed snapshot stable while viewing later edits.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "close.dialog.rouvrir-a-closed-month",
+    "preview": "dialog",
+    "action": "Rouvrir a closed month",
+    "outcome": "Confirmation returns the month to an open state",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

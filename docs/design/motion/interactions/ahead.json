@@ -1,0 +1,94 @@
+[
+  {
+    "id": "ahead.detail.open-a-coming-month",
+    "preview": "detail",
+    "action": "Open a coming month",
+    "outcome": "The chosen month’s plan opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Change the selected Plan month once. No stacked arrival.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "ahead.bar.review-projected-spending-and-targets",
+    "preview": "bar",
+    "action": "Review projected spending and targets",
+    "outcome": "Monthly progress is displayed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "ahead.detail.open-a-subscription",
+    "preview": "detail",
+    "action": "Open a subscription",
+    "outcome": "The selected line’s editor opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Keep subscription context on return from its line editor.",
+    "guide": "screens/subscriptions.md",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "ahead.amount.change-a-subscription",
+    "preview": "amount",
+    "action": "Change a subscription",
+    "outcome": "The monthly and annual totals update",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "guide": "screens/subscriptions.md",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "ahead.year.navigate-vue-annee-with-arrow-keys",
+    "preview": "year",
+    "action": "Navigate Vue année with arrow keys",
+    "outcome": "Focus moves between month cells",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "ahead.year.open-a-real-or-planned-cell-with-enter",
+    "preview": "year",
+    "action": "Open a real or planned cell with Enter",
+    "outcome": "The filtered activity or month editor opens",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "ahead.month.select-a-year-grid-month-heading",
+    "preview": "month",
+    "action": "Select a year grid month heading",
+    "outcome": "The corresponding month opens",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified"
+    }
+  }
+]

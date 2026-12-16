@@ -1,0 +1,103 @@
+{
+  "order": 5,
+  "title": "Containers",
+  "icon": "layers",
+  "items": [
+    {
+      "id": "dialog",
+      "title": "Confirmation dialog",
+      "trigger": "Open, cancel or confirm",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.",
+      "states": ["Closed", "Open", "Confirm or cancel"],
+      "components": ["Dialogs"],
+      "haptic": "none",
+      "reduced": "150 ms cross-fade at final scale, preserve focus trapping.",
+      "timing": "96% start, 150 ms exit"
+    },
+    {
+      "id": "sheet",
+      "title": "Bottom sheet",
+      "trigger": "Open or pull down",
+      "scope": "",
+      "status": "approved",
+      "curve": "sheet",
+      "proposal": "The surface rises from the bottom and stays grounded. Drag it down to dismiss.",
+      "states": ["Closed", "Open", "Drag or dismiss"],
+      "components": ["BottomSheets", "MoveMoneySheet"],
+      "haptic": "none",
+      "reduced": "Keep direct drag. Fade the sheet and scrim at release.",
+      "note": "Shown as a sheet on Android and compact web. A wide web form uses a dialog.",
+      "timing": "150 ms dismissal"
+    },
+    {
+      "id": "menu",
+      "title": "More actions",
+      "trigger": "Open the menu",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "Expand from the anchor at 80% height. Reveal each option 15 ms after the last.",
+      "states": ["Anchor", "Options", "Exit"],
+      "components": ["Menus"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "Fade all items together. Skip scaling and stagger.",
+      "note": "Use the overflow button on web. Android also supports holding an upcoming item. Haptics belong to the qualifying action only. Never add one for the decorative effect.",
+      "timing": "15 ms stagger, 150 ms exit"
+    },
+    {
+      "id": "tooltip",
+      "title": "Tooltip",
+      "trigger": "Hover, focus or hold",
+      "scope": "",
+      "status": "approved",
+      "curve": "fx",
+      "proposal": "Fade and scale the hint from the center of the button. Dismiss on leave or Escape.",
+      "states": ["Rest", "Hint", "Rest"],
+      "components": ["Tooltips"],
+      "haptic": "none",
+      "reduced": "Fade the hint at full size with the same focus behavior."
+    },
+    {
+      "id": "snack",
+      "title": "Undo snackbar",
+      "trigger": "Delete then undo",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "Raise the message 16 px. Leave the action available immediately and fade on dismissal.",
+      "states": ["Present", "Removed", "Restored"],
+      "components": ["Snackbars"],
+      "haptic": "none",
+      "reduced": "Fade in place with unchanged action lifetime."
+    },
+    {
+      "id": "banner",
+      "title": "Priority banner",
+      "trigger": "Dismiss or restore",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Fold the banner away and let the next row occupy the freed space.",
+      "states": ["Visible", "Dismissed", "Restored"],
+      "components": ["HomeBanner"],
+      "haptic": "none",
+      "reduced": "Fade at final height. No progressive layout shift."
+    },
+    {
+      "id": "empty",
+      "title": "Empty state",
+      "trigger": "Open an empty list",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Let the pocket outline and action arrive once together. The illustration rests until touched.",
+      "states": ["Empty", "Illustration", "Action"],
+      "components": ["EmptyState"],
+      "haptic": "none",
+      "reduced": "Single fade for the group. Keep the illustration still."
+    }
+  ]
+}

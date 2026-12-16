@@ -1,5 +1,7 @@
 # Add (Nouvelle dépense)
 
+[Motion decisions](../motion/coverage.md#interaction-add.open) · [Play the reference](../motion-library.html#interaction-add.open) · `pnpm motion:find add`
+
 **Answers:** what did I just spend, and on what?
 
 The most used screen after Home, and the one with the hardest budget: **under five seconds** from opening to saved (spec principle 1). Two steps: the amount, then _C’était quoi ?_, where one tap on the answer saves. Everything else is optional and pre-filled. Redesigned on 10 December 2026 ([design](../../superpowers/specs/2026-12-10-quick-add-design.md), [audit](../../superpowers/specs/quick-add-audit/README.md)).

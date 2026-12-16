@@ -1,0 +1,214 @@
+{
+  "controls": {
+    "title": "Shared controls",
+    "guide": "patterns.md",
+    "owners": {
+      "web": "apps/web/src/ui/system/button.tsx",
+      "android": "apps/mobile/src/ui/system/Button.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/press.spec.ts",
+      "apps/mobile/src/ui/system/Pressable.test.tsx"
+    ]
+  },
+  "navigation": {
+    "title": "Navigation",
+    "guide": "screens/README.md",
+    "owners": {
+      "web": "apps/web/src/ui/system/navigation-shell.tsx",
+      "android": "apps/mobile/src/ui/bars/BottomChrome.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/bars.spec.ts",
+      "apps/mobile/src/ui/bars/Dock.test.tsx"
+    ]
+  },
+  "sign-in": {
+    "title": "Connexion & first run",
+    "guide": "screens/sign-in.md",
+    "owners": {
+      "web": "apps/web/src/app/connexion/sign-in-form.tsx",
+      "android": "apps/mobile/src/ui/account/SignInScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/auth.spec.ts",
+      "apps/mobile/src/ui/account/AccountDialogs.test.tsx"
+    ]
+  },
+  "setup": {
+    "title": "Premiers pas",
+    "guide": "screens/setup.md",
+    "owners": {
+      "web": "apps/web/src/app/setup/steps/step-frame.tsx",
+      "android": "apps/mobile/src/ui/setup/SetupScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/first-load.spec.ts",
+      "apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx"
+    ]
+  },
+  "home": {
+    "title": "Accueil",
+    "guide": "screens/home.md",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-screen.tsx",
+      "android": "apps/mobile/src/ui/home/HomeScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/home.spec.ts",
+      "apps/mobile/src/ui/home/HomeHero.test.tsx"
+    ]
+  },
+  "add": {
+    "title": "Nouvelle dépense · Quick Add",
+    "guide": "screens/add.md",
+    "owners": {
+      "web": "apps/web/src/ui/add/add-screen.tsx",
+      "android": "apps/mobile/src/ui/add/AddScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/add.spec.ts",
+      "apps/mobile/src/ui/add/AddScreen.sync.test.tsx"
+    ]
+  },
+  "activity": {
+    "title": "Activité",
+    "guide": "screens/activity.md",
+    "owners": {
+      "web": "apps/web/src/app/(app)/activity/activity-screen.tsx",
+      "android": "apps/mobile/src/ui/activity/ActivityScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/activity.spec.ts",
+      "apps/mobile/src/ui/activity/ActivityAvatar.test.tsx",
+      "apps/mobile/src/ui/activity/swipe-gesture.test.ts"
+    ]
+  },
+  "plan": {
+    "title": "Plan · Lignes",
+    "guide": "screens/plan.md",
+    "owners": {
+      "web": "apps/web/src/app/(app)/plan/plan-screen.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/plan.spec.ts",
+      "apps/mobile/src/ui/plan/PlanLineRow.test.tsx"
+    ]
+  },
+  "ahead": {
+    "title": "À venir & Abonnements",
+    "guide": "screens/ahead.md",
+    "owners": {
+      "web": "apps/web/src/ui/ahead/ahead-content.tsx",
+      "android": "apps/mobile/src/ui/ahead/AheadScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/ahead.spec.ts",
+      "apps/mobile/src/ui/plan/PlanLineRow.test.tsx"
+    ]
+  },
+  "reports": {
+    "title": "Rapports",
+    "guide": "screens/reports.md",
+    "owners": {
+      "web": "apps/web/src/ui/reports/reports-content.tsx"
+    },
+    "tests": ["apps/web/e2e/reports.spec.ts"]
+  },
+  "accounts": {
+    "title": "Comptes · Poches · Prêts",
+    "guide": "screens/accounts.md",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/accounts-screen.tsx",
+      "android": "apps/mobile/src/ui/accounts/ComptesScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/accounts.spec.ts",
+      "apps/mobile/src/ui/accounts/ComptesScreen.test.tsx"
+    ]
+  },
+  "check-in": {
+    "title": "Point de la semaine",
+    "guide": "screens/weekly-check-in.md",
+    "owners": {
+      "web": "apps/web/src/ui/checkin/checkin-screen.tsx",
+      "android": "apps/mobile/src/ui/checkin/CheckInScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/check-in.spec.ts",
+      "apps/mobile/src/ui/checkin/CheckInScreen.test.tsx"
+    ]
+  },
+  "close": {
+    "title": "Clôture",
+    "guide": "screens/month-close.md",
+    "owners": {
+      "web": "apps/web/src/ui/close/close-screen.tsx",
+      "android": "apps/mobile/src/ui/close/CloseScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/close.spec.ts",
+      "apps/mobile/src/ui/close/CloseScreen.test.tsx"
+    ]
+  },
+  "settings": {
+    "title": "Réglages & rappels",
+    "guide": "screens/settings.md",
+    "owners": {
+      "web": "apps/web/src/ui/settings/settings-screen.tsx",
+      "android": "apps/mobile/src/ui/settings/SettingsScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/settings.spec.ts",
+      "apps/mobile/src/ui/settings/SettingsScreen.test.tsx"
+    ]
+  },
+  "devices": {
+    "title": "Appareils & pairing",
+    "guide": "screens/devices.md",
+    "owners": {
+      "web": "apps/web/src/keys/devices-section.tsx",
+      "android": "apps/mobile/src/keys/screens/DevicesScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/keys.spec.ts",
+      "apps/mobile/src/keys/screens/DevicesScreen.test.tsx"
+    ]
+  },
+  "recovery": {
+    "title": "Mots de récupération",
+    "guide": "screens/recovery-phrase.md",
+    "owners": {
+      "web": "apps/web/src/keys/phrase.tsx",
+      "android": "apps/mobile/src/keys/screens/PhraseScreen.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/keys.spec.ts",
+      "apps/mobile/src/keys/screens/PhraseScreen.test.tsx"
+    ]
+  },
+  "sync": {
+    "title": "Synchronisation",
+    "guide": "screens/sync.md",
+    "owners": {
+      "web": "apps/web/src/keys/sync-section.tsx",
+      "android": "apps/mobile/src/ui/sync/RelaySyncSheet.tsx"
+    },
+    "tests": [
+      "apps/web/e2e/sync-mode.spec.ts",
+      "apps/mobile/src/ui/home/MoveSheet.sync.test.tsx"
+    ]
+  },
+  "safety": {
+    "title": "Sécurité & sauvegarde",
+    "guide": "screens/app-lock.md",
+    "owners": {
+      "android": "apps/mobile/src/safety/LockParts.tsx"
+    },
+    "tests": [
+      "apps/mobile/src/safety/LockScreens.test.tsx",
+      "apps/mobile/src/safety/BackupScreens.test.tsx"
+    ]
+  }
+}

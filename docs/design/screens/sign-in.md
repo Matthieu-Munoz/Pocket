@@ -1,5 +1,7 @@
 # Sign-in and first run (Connexion)
 
+[Motion decisions](../motion/coverage.md#interaction-sign-in.splash.launch-pocket-normally) · [Play the reference](../motion-library.html#interaction-sign-in.splash.launch-pocket-normally) · `pnpm motion:find sign-in`
+
 **Answers:** who am I, and where does my budget live?
 
 One door for both apps: Google sign-in ([accounts design § Signing in](../../superpowers/specs/2026-12-08-google-accounts-design.md#signing-in)), with the rules local-first changes ([design § 8.5](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#85-signing-out-switching-users-deleting-the-account)): a session is needed to sync and for account actions, not to use the budget. After the first sign-in of a new Pocket, Android asks once where the budget lives; the owner's upgrade from the Phase 6 app runs the migration instead. Replaces [login.md](login.md) (the password login retired on 8 December 2026).

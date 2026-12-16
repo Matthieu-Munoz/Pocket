@@ -1,5 +1,7 @@
 # Home (Accueil)
 
+[Motion decisions](../motion/coverage.md#interaction-home.arrival) · [Play the reference](../motion-library.html#interaction-home.arrival) · `pnpm motion:find home`
+
 **What will remain if I follow the plan?** The budget forecast leads. The pace shows how quickly the whole available pool would be used. The dated balance of each account is a separate projection inside the same blue Pocket. Swiping changes only the account.
 
 Routes: Android `/(tabs)/index`, web `/`. Both accept `?month=2026-11` to show another budget month.
@@ -10,7 +12,7 @@ The example data used in every wireframe in this folder is listed in [README.md]
 
 - App launch (Android) and `/` (web), once set up.
 - The dock's _Accueil_ tab (Android, web compact), sidebar or rail _Accueil_ (web).
-- After saving an expense from Add opened on Home: Add collapses back into the Add button and the number settles.
+- After saving an expense from Add opened on Home: Add collapses back into the Add button and a changed forecast settles.
 - After the quick-add shortcut saves (see [add.md](add.md#entry-points)).
 - After finishing setup, the weekly check-in or month close.
 - Tapping the app with no notification target.
@@ -325,7 +327,7 @@ Owner round 4, [design § 1.5](../../superpowers/specs/2026-12-15-owner-round-4-
 
 ## Motion
 
-- The number settles after an expense: [the signature moment](../06-motion-haptics.md#the-signature-moment-the-number-settles). On Home it replaces the snackbar.
+- The number settles after an expense: [the signature moment](../06-motion-haptics.md#the-signature-moment-the-number-settles). Keep the online Quick Add Undo notice. Only a changed forecast settles.
 - Due item confirmed: dashed outline becomes solid, pencil becomes ink, then the row collapses out of À venir ([Other changes](../06-motion-haptics.md#other-changes)).
 - Auto-logged items are not highlighted on Home (the hero owns the screen's one highlight); the highlight plays in Activity and the other lists that show the row instead ([patterns.md](../patterns.md#automatic-logs-itself)).
 - Month switch: shared axis X. The hero does not roll between months; it cross-fades.

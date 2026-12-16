@@ -1,0 +1,274 @@
+[
+  {
+    "id": "sync.sync.inspect-the-sync-label",
+    "preview": "sync",
+    "action": "Inspect the sync label",
+    "outcome": "Connection status is shown with an icon and text",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.sheet.open-the-sync-status",
+    "preview": "sheet",
+    "action": "Open the sync status",
+    "outcome": "Pending changes and issues are shown",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.offlineflow.reconnect-with-pending-transactions",
+    "preview": "offlineFlow",
+    "action": "Reconnect with pending transactions",
+    "outcome": "Sending starts and the outbox clears on success",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.remote.edit",
+    "preview": "quiet",
+    "action": "Receive an edit from another device",
+    "outcome": "The affected amount updates in place",
+    "web": "custom",
+    "android": "custom",
+    "origin": "remote",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.quiet.receive-an-automatic-date-or-list-change",
+    "preview": "quiet",
+    "action": "Receive an automatic date or list change",
+    "outcome": "Only the affected content updates",
+    "web": "custom",
+    "android": "custom",
+    "origin": "remote",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.retry.retry-a-failed-sync-or-reconnect",
+    "preview": "retry",
+    "action": "Retry a failed sync or reconnect",
+    "outcome": "The pending work is checked again",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.toggle.enable-synchronization-on-the-data-phone",
+    "preview": "toggle",
+    "action": "Enable synchronization on the data phone",
+    "outcome": "An activation sheet opens",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.progress.activer-and-upload-the-local-budget",
+    "preview": "progress",
+    "action": "Activer and upload the local budget",
+    "outcome": "Encrypted upload progresses to completion",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.step.begin-switching-synchronization-off",
+    "preview": "step",
+    "action": "Begin switching synchronization off",
+    "outcome": "The first step requests a destination phone",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.radio.choose-which-phone-retains-the-data",
+    "preview": "radio",
+    "action": "Choose which phone retains the data",
+    "outcome": "The selected phone is marked",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/radio-group.tsx",
+      "android": "apps/mobile/src/ui/system/RadioGroup.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.check.acknowledge-the-backup-step",
+    "preview": "check",
+    "action": "Acknowledge the backup step",
+    "outcome": "The next step becomes available",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/checkbox.tsx",
+      "android": "apps/mobile/src/ui/system/Checkbox.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.dialog.confirm-turning-sync-off",
+    "preview": "dialog",
+    "action": "Confirm turning sync off",
+    "outcome": "The budget stays on the selected phone",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.download.export-unsent-edits-from-the-old-device",
+    "preview": "download",
+    "action": "Export unsent edits from the old device",
+    "outcome": "A file is prepared",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.dialog.delete-data-remaining-on-the-old-device",
+    "preview": "dialog",
+    "action": "Delete data remaining on the old device",
+    "outcome": "Confirmation is required",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.retry.jai-active-la-synchronisation",
+    "preview": "retry",
+    "action": "J’ai activé la synchronisation",
+    "outcome": "The app rechecks availability",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.sheet.je-nai-plus-ce-telephone",
+    "preview": "sheet",
+    "action": "Je n’ai plus ce téléphone",
+    "outcome": "Recovery options are presented",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.validate.recommencer-a-zero-or-discard-local-data",
+    "preview": "validate",
+    "action": "Recommencer à zéro or discard local data",
+    "outcome": "Typed confirmation gates the action",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.dialog.garder-les-donnees-de-cet-appareil",
+    "preview": "dialog",
+    "action": "Garder les données de cet appareil",
+    "outcome": "Confirmation precedes keeping the local copy",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.outbox.retry",
+    "preview": "offlineFlow",
+    "action": "A send fails after reconnection",
+    "outcome": "Keep pending state, stop rotation, preserve local data and retry without a duplicate save.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "remote",
+    "components": ["SyncStatus"],
+    "context": "Keep pending state, stop rotation, preserve local data and retry without a duplicate save.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sync.cached.open",
+    "preview": "quiet",
+    "action": "Open cached figures during a refresh",
+    "outcome": "Render stored values immediately. Fade changed values only, with no second arrival.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "remote",
+    "components": ["Money"],
+    "context": "Render stored values immediately. Fade changed values only, with no second arrival.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

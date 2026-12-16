@@ -1,5 +1,7 @@
 # 10. Accessibility
 
+[Motion rules and exceptions](06-motion-haptics.md) · [Interaction catalogue](motion/coverage.md)
+
 Pocket targets **WCAG 2.2 level AA** on web and the equivalent on Android (Material accessibility guidance, Google Play's accessibility checks). It's a one-person app, but that person will use it tired, in the sun, one-handed at a till, and possibly with larger text one day.
 
 ## Color and contrast

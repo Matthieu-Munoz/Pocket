@@ -229,7 +229,7 @@ Rich tooltips (the ⓘ next to derived numbers; _par jour_ and _cette semaine_ h
 | The data home re-checked, sync still off         | _La synchronisation est toujours désactivée sur Pixel 8._ (_… sur [appareil]._)                                                                                                         | none      |
 | Backup file saved                                | _Sauvegarde enregistrée_                                                                                                                                                                | none      |
 
-On Home, saving an expense shows **no snackbar**: the number settling is the confirmation (see [06-motion-haptics.md](06-motion-haptics.md#the-signature-moment-the-number-settles)). An undo is still available from the transaction in _Activité_.
+Online Quick Add from screen two shows its existing _Annuler_ notice on Home as on other tabs. See [save branches](patterns.md#after-saving). Only a changed forecast settles.
 
 ### Overspend and calm states
 

@@ -1,5 +1,7 @@
 # Screens
 
+**Required for UI changes** — [Motion workflow](../motion/README.md) · [Offline previews](../motion-library.html) · [Coverage and implementation owners](../motion/coverage.md)
+
 One file per screen: what it answers, how it's laid out on Android and web, what it shows and how each number is computed, every state, interactions, motion, accessibility and copy. Screens use the foundations (01 to 09), the components in [pocket-controls.md](../components/pocket-controls.md), [system-components.md](../components/system-components.md) and [pocket-components.md](../components/pocket-components.md), and the [patterns](../patterns.md). They link to those rather than restate them. Numbers and rules come from [02-concepts.md](../../spec/02-concepts.md); the screen list and platform split from [04-v1-scope.md](../../spec/04-v1-scope.md).
 
 ## Screen inventory
@@ -29,7 +31,7 @@ One file per screen: what it answers, how it's laid out on Android and web, what
 
 Every screen that shows a month accepts `?month=YYYY-MM` (the month a budget month _starts_ in). Web list-detail selections are in the URL so a reload keeps them ([List-detail on web](../patterns.md#list-detail-on-web)).
 
-This follows [What runs where](../../spec/04-v1-scope.md#what-runs-where): offline logging and local notifications are Android only; the year grid and reports are web only; everything else exists on both, with Plan simpler on Android.
+This follows [What runs where](../../spec/04-v1-scope.md#what-runs-where): both apps log offline and local notifications are Android only; the year grid and reports are web only; everything else exists on both, with Plan simpler on Android.
 
 ## Navigation map
 

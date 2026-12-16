@@ -1,0 +1,238 @@
+[
+  {
+    "id": "settings.select.choose-a-new-budget-start-day",
+    "preview": "select",
+    "action": "Choose a new budget start day",
+    "outcome": "The selected day appears before confirmation",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.dialog.confirm-the-changed-start-day",
+    "preview": "dialog",
+    "action": "Confirm the changed start day",
+    "outcome": "The setting is applied",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.step.repartir-de-tes-soldes-daujourdhui",
+    "preview": "step",
+    "action": "Repartir de tes soldes d’aujourd’hui",
+    "outcome": "The final setup step opens again",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.select.change-the-default-payment-account",
+    "preview": "select",
+    "action": "Change the default payment account",
+    "outcome": "The settings row updates",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.toggle.enable-or-disable-a-reminder",
+    "preview": "toggle",
+    "action": "Enable or disable a reminder",
+    "outcome": "The reminder follows the selected state",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.permission.notifications",
+    "preview": "dialog",
+    "action": "Respond to the notification permission prompt",
+    "outcome": "The reminder reflects permission",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "haptic": "native",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.time.open",
+    "preview": "time",
+    "action": "Edit reminder time",
+    "outcome": "The chosen hour and minute are displayed",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "owners": {
+      "android": "apps/mobile/src/notifications/TimeDialog.tsx"
+    },
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.add.tap-an-expense-reminder",
+    "preview": "add",
+    "action": "Tap an expense reminder",
+    "outcome": "Quick Add opens over Home",
+    "web": "n/a",
+    "android": "none",
+    "origin": "own",
+    "haptic": "none",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.detail.open-a-review-or-month-close-reminder",
+    "preview": "detail",
+    "action": "Open a review or month close reminder",
+    "outcome": "The corresponding task opens",
+    "web": "n/a",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Navigate to the requested month or review once after launch.",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.download.export-csv-or-json",
+    "preview": "download",
+    "action": "Export CSV or JSON",
+    "outcome": "Progress changes to a ready or failed state",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.retry.retry-an-unsuccessful-export",
+    "preview": "retry",
+    "action": "Retry an unsuccessful export",
+    "outcome": "Preparation restarts",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.download.check-for-an-update-and-download",
+    "preview": "download",
+    "action": "Check for an update and download",
+    "outcome": "Android shows download progress",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.dialog.choose-to-install-or-defer-an-update",
+    "preview": "dialog",
+    "action": "Choose to install or defer an update",
+    "outcome": "The system installer opens or the dialog closes",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.dialog.sign-out-here-or-everywhere",
+    "preview": "dialog",
+    "action": "Sign out here or everywhere",
+    "outcome": "A confirmation explains the outcome",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.download.preserve-unsent-changes-before-sign-out",
+    "preview": "download",
+    "action": "Preserve unsent changes before sign-out",
+    "outcome": "A local export is prepared",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.validate.type-the-requested-confirmation-to-delete-the-account",
+    "preview": "validate",
+    "action": "Type the requested confirmation to delete the account",
+    "outcome": "A mismatched value cannot confirm",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.dialog.cancel-the-pending-deletion-on-return",
+    "preview": "dialog",
+    "action": "Cancel the pending deletion on return",
+    "outcome": "Sign-in restores access",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "settings.file.handoff",
+    "preview": "download",
+    "action": "Select a destination for an exported file",
+    "outcome": "Leave the browser or Android chooser in control. Cancellation restores focus without a reward.",
+    "web": "native",
+    "android": "native",
+    "origin": "own",
+    "components": ["Progress"],
+    "context": "Leave the browser or Android chooser in control. Cancellation restores focus without a reward.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

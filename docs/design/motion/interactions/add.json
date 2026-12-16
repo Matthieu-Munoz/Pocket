@@ -1,0 +1,534 @@
+[
+  {
+    "id": "add.open",
+    "preview": "add",
+    "action": "Press the pocket beside the dock",
+    "outcome": "The amount entry opens",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Open the existing modal immediately. Preserve the active tab and the draft.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "gap": "Compare the current modal with the entry study. Preserve native navigation and every exit branch."
+  },
+  {
+    "id": "add.sidebar.open",
+    "preview": "quickFlow",
+    "action": "Choose Ajouter from the sidebar",
+    "outcome": "A dialog opens with amount focused",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "context": "Open the existing web dialog and focus amount immediately.",
+    "implementation": {
+      "web": "unverified"
+    },
+    "components": ["AddScreen"]
+  },
+  {
+    "id": "add.segment.choose-depense-revenu-or-virement",
+    "preview": "segment",
+    "action": "Choose Dépense, Revenu or Virement",
+    "outcome": "The type and applicable options change",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.keypad.enter-digits-comma-or-double-zero",
+    "preview": "keypad",
+    "action": "Enter digits, comma or double zero",
+    "outcome": "The amount updates at each keystroke",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "gap": "Verify per-digit feedback and held deletion without changing draft or spoken amount."
+  },
+  {
+    "id": "add.keypad.press-backspace",
+    "preview": "keypad",
+    "action": "Press backspace",
+    "outcome": "One character is removed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "gap": "Verify per-digit feedback and held deletion without changing draft or spoken amount."
+  },
+  {
+    "id": "add.keypad.hold-backspace",
+    "preview": "keypad",
+    "action": "Hold backspace",
+    "outcome": "The whole amount clears",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "gap": "Verify per-digit feedback and held deletion without changing draft or spoken amount."
+  },
+  {
+    "id": "add.validate.continue-with-zero-or-no-amount",
+    "preview": "validate",
+    "action": "Continue with zero or no amount",
+    "outcome": "A message appears under the amount",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.validate.enter-a-third-decimal-or-exceed-the-maximum",
+    "preview": "validate",
+    "action": "Enter a third decimal or exceed the maximum",
+    "outcome": "The invalid input is refused",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.next.suivant-on-compact-or-android",
+    "preview": "next",
+    "action": "Suivant on compact or Android",
+    "outcome": "C’était quoi ? opens with the amount retained",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.amount.return",
+    "preview": "back",
+    "action": "Return from C’était quoi ?",
+    "outcome": "The keypad keeps the amount",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "navigation",
+    "context": "Reverse the step without clearing the draft or invoking system navigation.",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.search.type-a-name-or-line",
+    "preview": "search",
+    "action": "Type a name or line",
+    "outcome": "Suggestions filter as the query changes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.search.move-with-arrows-and-pick-with-enter",
+    "preview": "search",
+    "action": "Move with arrows and pick with Enter",
+    "outcome": "The selected suggestion saves the entry",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "add.expense.save-suggestion",
+    "preview": "quickFlow",
+    "action": "Choose a remembered name or a line",
+    "outcome": "The expense saves immediately with an undo action",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "One successful online creation, then Undo including Home. Settle only a changed visible balance.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "haptic": "CONFIRM"
+  },
+  {
+    "id": "add.expense.save-unnamed",
+    "preview": "quickFlow",
+    "action": "Choose Sans nom, hors plan",
+    "outcome": "The unassigned entry saves immediately",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Save once, close, and offer Undo for the online creation.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.insert.choose-creer-for-a-new-name",
+    "preview": "insert",
+    "action": "Choose Créer for a new name",
+    "outcome": "The named transaction joins the list",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.select.open-ligne-and-choose-a-line",
+    "preview": "select",
+    "action": "Open Ligne… and choose a line",
+    "outcome": "The selection is applied to the operation",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.picker.hold-a-suggested-name",
+    "preview": "picker",
+    "action": "Hold a suggested name",
+    "outcome": "The emoji sheet opens",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.picker.click-the-emoji-on-a-suggestion",
+    "preview": "picker",
+    "action": "Click the emoji on a suggestion",
+    "outcome": "The emoji picker opens",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "add.picker.search-set-or-remove-an-emoji",
+    "preview": "picker",
+    "action": "Search, set or remove an emoji",
+    "outcome": "The name gets its new avatar",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.select.choose-a-payment-account",
+    "preview": "select",
+    "action": "Choose a payment account",
+    "outcome": "The payment source changes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.calendar.choose-aujourdhui-hier-or-autre-date",
+    "preview": "calendar",
+    "action": "Choose Aujourd’hui, Hier or Autre date",
+    "outcome": "The operation takes the selected date",
+    "web": "native",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.field.write-an-optional-note",
+    "preview": "field",
+    "action": "Write an optional note",
+    "outcome": "The note stays with this operation",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.chip.add-or-remove-an-etiquette",
+    "preview": "chip",
+    "action": "Add or remove an Étiquette",
+    "outcome": "The tag appears or disappears",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.expand.open-plus-doptions",
+    "preview": "expand",
+    "action": "Open Plus d’options",
+    "outcome": "The remaining options appear",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "add.toggle.mark-a-reimbursement",
+    "preview": "toggle",
+    "action": "Mark a reimbursement",
+    "outcome": "The entry is counted as a refund",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.select.choose-paye-avec-la-poche",
+    "preview": "select",
+    "action": "Choose Payé avec la poche",
+    "outcome": "The selected pocket funds the expense",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.select.choose-compte-pour",
+    "preview": "select",
+    "action": "Choose Compte pour",
+    "outcome": "The operation is attributed to the selected month",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.select.choose-transfer-source-and-destination",
+    "preview": "select",
+    "action": "Choose transfer source and destination",
+    "outcome": "Both accounts are displayed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.save.explicit",
+    "preview": "save",
+    "action": "Save a transfer or a prefilled line or pocket",
+    "outcome": "The flow returns to its origin",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Retain the origin-specific success branch. No new toast.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.snack.undo-the-new-operation",
+    "preview": "snack",
+    "action": "Undo the new operation",
+    "outcome": "The new expense is removed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.save.offline",
+    "preview": "offlineFlow",
+    "action": "Save while disconnected",
+    "outcome": "The first offline notice explains local storage",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Acknowledge local storage in platform copy. Android suppresses later notices in the same offline period. Web shows the offline notice on creation.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.dialog.close-a-draft-with-an-amount",
+    "preview": "dialog",
+    "action": "Close a draft with an amount",
+    "outcome": "Pocket asks before discarding it",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.retry.recover-from-a-failed-save",
+    "preview": "retry",
+    "action": "Recover from a failed save",
+    "outcome": "The draft remains available for correction",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.step.continue",
+    "preview": "next",
+    "action": "Continue with a valid amount",
+    "outcome": "Switch to suggestions once. Preserve partial input on reverse. No success accent yet.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["AddScreen"],
+    "context": "Switch to suggestions once. Preserve partial input on reverse. No success accent yet.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.paste.accept",
+    "preview": "keypad",
+    "action": "Paste a valid amount",
+    "outcome": "Keep exact parsed cents. Update once and announce the amount after the existing pause. No per-digit reward.",
+    "web": "native",
+    "android": "custom",
+    "origin": "own",
+    "components": ["AmountEntry"],
+    "context": "Keep exact parsed cents. Update once and announce the amount after the existing pause. No per-digit reward.",
+    "haptic": "none",
+    "reduced": "Update the accepted amount once in place. No per-digit launch.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.paste.reject",
+    "preview": "validate",
+    "action": "Paste an invalid Android clipboard value",
+    "outcome": "Leave the draft unchanged and use existing rejection feedback.",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "components": ["AmountEntry"],
+    "context": "Leave the draft unchanged and use existing rejection feedback.",
+    "haptic": "REJECT",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.edit.open",
+    "preview": "detail",
+    "action": "Open an existing expense for editing",
+    "outcome": "Preserve the transaction ID. Select a suggestion without saving. Explicit save returns to the detail.",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "components": ["AddScreen"],
+    "context": "Preserve the transaction ID. Select a suggestion without saving. Explicit save returns to the detail.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.save.interrupt",
+    "preview": "pending",
+    "action": "Tap twice or dismiss during save",
+    "outcome": "Keep the existing single-write guard. Never replay a successful submission or close a failed form.",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "components": ["AddScreen"],
+    "context": "Keep the existing single-write guard. Never replay a successful submission or close a failed form.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "add.save.failure",
+    "preview": "retry",
+    "action": "Local save fails",
+    "outcome": "Retain the draft, clear pending state and expose the existing error. No success accent.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["AddScreen"],
+    "context": "Retain the draft, clear pending state and expose the existing error. No success accent.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

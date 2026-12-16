@@ -1,5 +1,7 @@
 # Reports (Rapports)
 
+[Motion decisions](../motion/coverage.md#interaction-reports.chart.open-the-report) · [Play the reference](../motion-library.html#interaction-reports.chart.open-the-report) · `pnpm motion:find reports`
+
 **Answers:** did I save money each month, and where did a month's money go?
 
 Two reports, no more ([Reports in v1](../../spec/03-features.md#reports)): income, spending and saved per month; spending by group for one month. Web only ([What runs where](../../spec/04-v1-scope.md#what-runs-where)); the compact web layout exists for a phone browser, but the Android app has no Reports screen. Chart rules are in [08-data-viz.md](../08-data-viz.md).

@@ -1,5 +1,7 @@
 # Adding a device (Ajouter un appareil)
 
+[Motion decisions](../motion/coverage.md#interaction-devices.code.renew-an-expired-pairing-code) · [Play the reference](../motion-library.html#interaction-devices.code.renew-an-expired-pairing-code) · `pnpm motion:find devices`
+
 **Answers:** how do I open my budget on this new browser or phone?
 
 The WhatsApp Web shape ([design § 6.4](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#64-adding-a-device-pairing-by-qr-code)): the new device shows a code, a phone that already has the key scans it, asks, and adds it. The code carries a secret that never passes through the server. Without a phone, the 12 words do the same. With sync off there is nothing to add a device to: a new device shows the data-home screen instead ([sync.md](sync.md#the-data-home-screen)).

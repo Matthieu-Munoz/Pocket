@@ -1,0 +1,227 @@
+[
+  {
+    "id": "activity.insert.add-an-operation-from-activite",
+    "preview": "insert",
+    "action": "Add an operation from Activité",
+    "outcome": "The new record appears in its day",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.search.open-search-and-enter-a-query",
+    "preview": "search",
+    "action": "Open search and enter a query",
+    "outcome": "Matching operations remain",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.filter.choose-period-line-tag-account-or-type",
+    "preview": "filter",
+    "action": "Choose period, line, tag, account or type",
+    "outcome": "The list and totals reflect the filters",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.filter.clear-filters-or-a-search",
+    "preview": "filter",
+    "action": "Clear filters or a search",
+    "outcome": "The default view returns",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.empty.return-from-no-results",
+    "preview": "empty",
+    "action": "Return from no results",
+    "outcome": "Clearing filters restores matching rows",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.detail.inspect-a-transaction",
+    "preview": "detail",
+    "action": "Inspect a transaction",
+    "outcome": "The operation details open",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Keep transaction identity and selection. Cross-fade the wide detail pane.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.select.choose-a-different-line-during-editing",
+    "preview": "select",
+    "action": "Choose a different line during editing",
+    "outcome": "The new selection waits for explicit save",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.transaction.edit",
+    "preview": "save",
+    "action": "Enregistrer les modifications",
+    "outcome": "Details reflect the edit without a creation notice",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Close to detail on success. No creation snackbar or Undo.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.menu.open-the-transaction-overflow",
+    "preview": "menu",
+    "action": "Open the transaction overflow",
+    "outcome": "Edit and delete actions are shown",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.remove.delete-from-details",
+    "preview": "remove",
+    "action": "Delete from details",
+    "outcome": "The operation disappears and can be undone",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.swipe.swipe-left-and-release-below-threshold",
+    "preview": "swipe",
+    "action": "Swipe left and release below threshold",
+    "outcome": "The operation returns intact",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "android": "apps/mobile/src/ui/activity/SwipeRow.tsx"
+    },
+    "implementation": {
+      "android": "unverified"
+    },
+    "gap": "Keep toggleOn and toggleOff on threshold crossings. Inspect the reduced icon state and confirm on device."
+  },
+  {
+    "id": "activity.activityflow.swipe-past-the-threshold-and-release",
+    "preview": "activityFlow",
+    "action": "Swipe past the threshold and release",
+    "outcome": "The operation disappears and Annuler appears",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.activityflow.choose-supprimer-and-undo",
+    "preview": "activityFlow",
+    "action": "Choose Supprimer and undo",
+    "outcome": "The operation leaves and can be restored",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "activity.highlight.return-from-transaction-detail",
+    "preview": "highlight",
+    "action": "Return from transaction detail",
+    "outcome": "The original row is easy to find",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.detail.follow-ajouter-in-filtered-activity",
+    "preview": "detail",
+    "action": "Follow Ajouter in filtered activity",
+    "outcome": "Add opens with the line set",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Preserve Activity filters behind Add and restore them on dismissal.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.detail.open-faire-le-point",
+    "preview": "detail",
+    "action": "Open Faire le point",
+    "outcome": "The weekly review opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Open the weekly review with one forward arrival.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.refresh.pull-to-refresh-the-activity-list",
+    "preview": "refresh",
+    "action": "Pull to refresh the activity list",
+    "outcome": "The same list refreshes in place",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  }
+]

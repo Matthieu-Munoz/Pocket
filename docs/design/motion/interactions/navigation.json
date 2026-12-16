@@ -1,0 +1,282 @@
+[
+  {
+    "id": "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+    "preview": "dock",
+    "action": "Switch between Accueil, Activité, Plan and Comptes",
+    "outcome": "The destination and selected icon change",
+    "web": "custom",
+    "android": "custom",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "gap": "Compare the compact web selection with Android continuity. Preserve fixed targets and wide navigation."
+  },
+  {
+    "id": "navigation.header.tap-the-selected-tab-again",
+    "preview": "header",
+    "action": "Tap the selected tab again",
+    "outcome": "The screen returns to the top",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "gap": "The preview range is illustrative. Check reduced height transitions against current platform headers."
+  },
+  {
+    "id": "navigation.rail.open-a-destination-from-the-rail-or-sidebar",
+    "preview": "rail",
+    "action": "Open a destination from the rail or sidebar",
+    "outcome": "The new page marks the selected destination",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "navigation.rail.collapse-or-restore-the-sidebar",
+    "preview": "rail",
+    "action": "Collapse or restore the sidebar",
+    "outcome": "Labels hide or return beside the icons",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "navigation.download.download-the-android-app",
+    "preview": "download",
+    "action": "Download the Android app",
+    "outcome": "The browser handles the package download",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "navigation.focus.use-aller-au-contenu-or-keyboard-navigation",
+    "preview": "focus",
+    "action": "Use Aller au contenu or keyboard navigation",
+    "outcome": "Focus moves into the current view",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "navigation.header.scroll-under-a-top-bar-and-back",
+    "preview": "header",
+    "action": "Scroll under a top bar and back",
+    "outcome": "The heading compacts and then expands",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "gap": "The preview range is illustrative. Check reduced height transitions against current platform headers."
+  },
+  {
+    "id": "navigation.month.press-previous-or-next-month",
+    "preview": "month",
+    "action": "Press previous or next month",
+    "outcome": "The chosen budget month changes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.month.swipe-the-month-heading-left-or-right",
+    "preview": "month",
+    "action": "Swipe the month heading left or right",
+    "outcome": "The direction determines the new month",
+    "web": "custom",
+    "android": "custom",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.months.tap-the-month-heading",
+    "preview": "months",
+    "action": "Tap the month heading",
+    "outcome": "The month list opens at the selected month",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.months.choose-a-closed-current-or-future-month",
+    "preview": "months",
+    "action": "Choose a closed, current or future month",
+    "outcome": "The screen updates to that period",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.now.return-to-the-current-month",
+    "preview": "now",
+    "action": "Return to the current month",
+    "outcome": "The return action disappears",
+    "web": "custom",
+    "android": "custom",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.detail.return",
+    "preview": "detail",
+    "action": "Open a row then go back",
+    "outcome": "The selection returns to its list",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Restore the source row and previous scroll offset. Suppress back arrival.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.android.back",
+    "preview": "back",
+    "action": "Start, cancel or complete back navigation",
+    "outcome": "The previous screen is revealed on return",
+    "web": "n/a",
+    "android": "native",
+    "origin": "navigation",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.detail.switch-detail-with-arrow-keys-or-open-a-row",
+    "preview": "detail",
+    "action": "Switch detail with arrow keys or open a row",
+    "outcome": "Selection and the detail pane update together",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "navigation",
+    "context": "Keep list focus and cross-fade the detail pane while selection changes.",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "navigation.badge.receive-a-pending-transfer-count",
+    "preview": "badge",
+    "action": "Receive a pending transfer count",
+    "outcome": "The Comptes badge shows the number outstanding",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.detail.reselect-a-tab-from-an-open-detail",
+    "preview": "detail",
+    "action": "Reselect a tab from an open detail",
+    "outcome": "The original list and its filters return",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Restore the tab root and retained filters. Skip entrance on traversal.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.detail.return-from-a-missing-page",
+    "preview": "detail",
+    "action": "Return from a missing page",
+    "outcome": "Aller au plan opens the budget plan",
+    "web": "native",
+    "android": "n/a",
+    "origin": "navigation",
+    "context": "Use the existing fallback destination. Never animate missing content.",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "navigation.history.back",
+    "preview": "detail",
+    "action": "Traverse browser history",
+    "outcome": "Restore the prior selection, scroll and focus. Skip arrival and avoid duplicate history entries.",
+    "web": "native",
+    "android": "n/a",
+    "origin": "navigation",
+    "components": ["WebSidebar"],
+    "context": "Restore the prior selection, scroll and focus. Skip arrival and avoid duplicate history entries.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "navigation.modal.return",
+    "preview": "dialog",
+    "action": "Dismiss a modal without saving",
+    "outcome": "Restore trigger focus. No settlement, arrival or success accent.",
+    "web": "inherited",
+    "android": "native",
+    "origin": "navigation",
+    "components": ["Dialogs"],
+    "context": "Restore trigger focus. No settlement, arrival or success accent.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "navigation.back.cancel",
+    "preview": "back",
+    "action": "Cancel predictive back",
+    "outcome": "Retain the same screen and draft. No arrival or additional haptic.",
+    "web": "n/a",
+    "android": "native",
+    "origin": "navigation",
+    "components": ["Cards"],
+    "context": "Retain the same screen and draft. No arrival or additional haptic.",
+    "haptic": "none",
+    "implementation": {
+      "android": "unverified"
+    }
+  }
+]

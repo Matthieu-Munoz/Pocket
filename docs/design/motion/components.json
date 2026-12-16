@@ -1,0 +1,512 @@
+{
+  "AccountRow": {
+    "guide": "components/pocket-components.md#account-row",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/parts.tsx",
+      "android": "apps/mobile/src/ui/accounts/parts.tsx"
+    },
+    "rules": "[State layers](#touch-reactions), [quiet cross-fade](#other-changes) of the balance"
+  },
+  "AddButton": {
+    "guide": "components/pocket-controls.md#add-button",
+    "owners": {
+      "web": "apps/web/src/ui/system/add-button.tsx",
+      "android": "apps/mobile/src/ui/system/AddButton.tsx"
+    },
+    "rules": "[Press-down](#touch-reactions), [opening Add](#transitions-between-screens)"
+  },
+  "AddScreen": {
+    "guide": "screens/add.md",
+    "owners": {
+      "web": "apps/web/src/ui/add/add-screen.tsx",
+      "android": "apps/mobile/src/ui/add/AddScreen.tsx"
+    },
+    "rules": "[Opening Add](#transitions-between-screens), [typing](#other-changes), [save key](#other-changes), [signature](#the-signature-moment-the-number-settles)"
+  },
+  "AmountEntry": {
+    "guide": "components/pocket-components.md#amount-entry",
+    "owners": {
+      "web": "apps/web/src/ui/system/money-field.tsx",
+      "android": "apps/mobile/src/ui/add/AmountEntry.tsx"
+    },
+    "rules": "[Typing an amount](#other-changes) (overshoot exception), pencil → ink"
+  },
+  "Avatars": {
+    "guide": "components/pocket-components.md#avatars",
+    "owners": {
+      "web": "apps/web/src/ui/plan/group-avatar.tsx",
+      "android": "apps/mobile/src/ui/plan/GroupAvatar.tsx"
+    },
+    "rules": "[Pencil → ink](#other-changes) (due ring turns solid), [chip select](#touch-reactions) icon swap"
+  },
+  "Badges": {
+    "guide": "components/system-components.md#badges",
+    "owners": {
+      "web": "apps/web/src/ui/bars/pending-badge.tsx",
+      "android": "apps/mobile/src/ui/bars/CountBadge.tsx"
+    },
+    "rules": "[Badge](#other-changes)"
+  },
+  "BottomSheets": {
+    "guide": "components/system-components.md#bottom-sheets",
+    "owners": {
+      "web": "apps/web/src/ui/system/dialog.tsx",
+      "android": "apps/mobile/src/ui/system/InfoSheet.tsx"
+    },
+    "rules": "[Bottom sheet](#containers), [drag](#touch-reactions)"
+  },
+  "Buttons": {
+    "guide": "components/pocket-controls.md#buttons",
+    "owners": {
+      "web": "apps/web/src/ui/system/button.tsx",
+      "android": "apps/mobile/src/ui/system/Button.tsx"
+    },
+    "rules": "[Press-down](#touch-reactions) (primary, secondary), [state layers](#touch-reactions), [button progress](#loading)",
+    "tests": [
+      "apps/mobile/src/ui/system/PressBase.test.tsx",
+      "apps/web/src/ui/system/press-key.test.ts"
+    ]
+  },
+  "Cards": {
+    "guide": "components/system-components.md#cards",
+    "owners": {
+      "web": "apps/web/src/ui/home/hero-card.tsx",
+      "android": "apps/mobile/src/ui/pocket/HeroCard.tsx"
+    },
+    "rules": "[State layers](#touch-reactions), [arrival](#screen-arrival)"
+  },
+  "Chips": {
+    "guide": "components/pocket-controls.md#chips",
+    "owners": {
+      "web": "apps/web/src/ui/system/chip.tsx",
+      "android": "apps/mobile/src/ui/system/Chip.tsx"
+    },
+    "rules": "[Chip select](#touch-reactions), [state layers](#touch-reactions)"
+  },
+  "CloseLineRow": {
+    "guide": "components/pocket-components.md#close-line-row",
+    "owners": {
+      "web": "apps/web/src/ui/close/close-table.tsx",
+      "android": "apps/mobile/src/ui/close/CloseParts.tsx"
+    },
+    "rules": "[Month close steps](#other-changes), [arrival](#screen-arrival)"
+  },
+  "ComingMonthRow": {
+    "guide": "components/pocket-components.md#coming-month-row",
+    "owners": {
+      "web": "apps/web/src/ui/ahead/coming-months.tsx",
+      "android": "apps/mobile/src/ui/ahead/ComingMonthRow.tsx"
+    },
+    "rules": "[Progress bars](#other-changes) grow on first display, [view switch](#transitions-between-screens)"
+  },
+  "DatePickers": {
+    "guide": "components/system-components.md#date-and-time-pickers",
+    "owners": {
+      "web": "apps/web/src/ui/system/date-field.tsx",
+      "android": "apps/mobile/src/ui/system/DateField.tsx"
+    },
+    "rules": "[Dialog](#containers), [bottom sheet](#containers), time wheel haptic"
+  },
+  "DayHeader": {
+    "guide": "components/pocket-components.md#day-header",
+    "owners": {
+      "web": "apps/web/src/ui/activity/day-header.tsx",
+      "android": "apps/mobile/src/ui/activity/DayHeader.tsx"
+    },
+    "rules": "[Quiet cross-fade](#other-changes) of the day total, [arrival](#screen-arrival)"
+  },
+  "Dialogs": {
+    "guide": "components/system-components.md#dialogs",
+    "owners": {
+      "web": "apps/web/src/ui/system/dialog.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanDialogs.tsx"
+    },
+    "rules": "[Dialog](#containers)",
+    "tests": ["apps/web/src/ui/system/motion-classes.test.tsx"]
+  },
+  "Dividers": {
+    "guide": "components/system-components.md#dividers",
+    "owners": {
+      "web": "apps/web/src/ui/activity/day-header.tsx",
+      "android": "apps/mobile/src/ui/activity/DayHeader.tsx"
+    },
+    "rules": "[Arrival](#screen-arrival) (with their row), no motion of their own"
+  },
+  "EmptyState": {
+    "guide": "components/pocket-components.md#empty-state",
+    "owners": {
+      "web": "apps/web/src/ui/pocket/empty-state.tsx",
+      "android": "apps/mobile/src/ui/pocket/EmptyState.tsx"
+    },
+    "rules": "[Arrival](#screen-arrival), [state layers](#touch-reactions) on its action"
+  },
+  "EntryOptions": {
+    "guide": "components/pocket-components.md#entry-options",
+    "owners": {
+      "web": "apps/web/src/ui/add/add-screen.tsx",
+      "android": "apps/mobile/src/ui/add/OptionsRow.tsx"
+    },
+    "rules": "[Selected segment](#touch-reactions), [chip select](#touch-reactions), [bottom sheet](#containers)"
+  },
+  "GroupHeader": {
+    "guide": "components/pocket-components.md#group-header",
+    "owners": {
+      "web": "apps/web/src/ui/plan/group-header.tsx",
+      "android": "apps/mobile/src/ui/plan/GroupHeader.tsx"
+    },
+    "rules": "[Group expand / collapse](#other-changes), [two-state icon](#touch-reactions)"
+  },
+  "HeroAmount": {
+    "guide": "components/pocket-components.md#hero-amount",
+    "owners": {
+      "web": "apps/web/src/ui/home/hero-motion.tsx",
+      "android": "apps/mobile/src/ui/home/HomeHero.tsx"
+    },
+    "rules": "[Signature](#the-signature-moment-the-number-settles), [arrival](#screen-arrival) highlighter, sync cross-fade",
+    "tests": [
+      "packages/shared/src/views/home-forecast.test.ts",
+      "apps/web/src/ui/home/hero-motion-logic.test.ts"
+    ]
+  },
+  "HomeBanner": {
+    "guide": "components/pocket-components.md#home-banner",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-banner.tsx",
+      "android": "apps/mobile/src/ui/home/HomeChrome.tsx"
+    },
+    "rules": "[Home banner](#containers)"
+  },
+  "HomeScreen": {
+    "guide": "screens/home.md",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-screen.tsx",
+      "android": "apps/mobile/src/ui/home/HomeScreen.tsx"
+    },
+    "rules": "[Arrival](#screen-arrival), [signature](#the-signature-moment-the-number-settles), [top-level header](#transitions-between-screens)"
+  },
+  "HomeWeb": {
+    "guide": "screens/home.md",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-screen.tsx"
+    },
+    "rules": "[Arrival](#screen-arrival), [signature](#the-signature-moment-the-number-settles), [between destinations](#transitions-between-screens)"
+  },
+  "IconButtons": {
+    "guide": "components/pocket-controls.md#icon-buttons",
+    "owners": {
+      "web": "apps/web/src/ui/system/icon-button.tsx",
+      "android": "apps/mobile/src/ui/system/IconButton.tsx"
+    },
+    "rules": "[State layers](#touch-reactions), [two-state icon](#touch-reactions), [tooltip](#containers)"
+  },
+  "InstalmentProgress": {
+    "guide": "components/pocket-components.md#instalment-progress",
+    "owners": {
+      "web": "apps/web/src/ui/plan/instalment-progress.tsx",
+      "android": "apps/mobile/src/ui/plan/InstalmentProgress.tsx"
+    },
+    "rules": "[Pencil → ink](#other-changes) per payment, [arrival](#screen-arrival)"
+  },
+  "Keypad": {
+    "guide": "components/pocket-components.md#keypad",
+    "owners": {
+      "web": "apps/web/src/ui/add/keypad.tsx",
+      "android": "apps/mobile/src/ui/add/Keypad.tsx"
+    },
+    "rules": "[Keypad key](#touch-reactions) (press-down), [save key](#other-changes)"
+  },
+  "LeftoverChoice": {
+    "guide": "components/pocket-components.md#leftover-choice",
+    "owners": {
+      "web": "apps/web/src/ui/close/leftover-choice.tsx",
+      "android": "apps/mobile/src/ui/close/CloseParts.tsx"
+    },
+    "rules": "[Radio button](#touch-reactions), [month close steps](#other-changes)"
+  },
+  "LinePicker": {
+    "guide": "components/pocket-components.md#line-picker",
+    "owners": {
+      "web": "apps/web/src/ui/add/line-picker.tsx",
+      "android": "apps/mobile/src/ui/add/WhatStep.tsx"
+    },
+    "rules": "[Chip select](#touch-reactions), [bottom sheet](#containers)"
+  },
+  "LineProgress": {
+    "guide": "components/pocket-components.md#line-progress",
+    "owners": {
+      "web": "apps/web/src/ui/home/line-bar.tsx",
+      "android": "apps/mobile/src/ui/home/LineBar.tsx"
+    },
+    "rules": "[Progress bars](#other-changes), overspend stripes"
+  },
+  "LineRow": {
+    "guide": "components/pocket-components.md#line-row",
+    "owners": {
+      "web": "apps/web/src/ui/plan/line-row.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanLineRow.tsx"
+    },
+    "rules": "[Progress bars](#other-changes), [other amounts](#other-changes), [arrival](#screen-arrival)"
+  },
+  "Lists": {
+    "guide": "components/system-components.md#lists",
+    "owners": {
+      "web": "apps/web/src/ui/system/row-fades.tsx",
+      "android": "apps/mobile/src/ui/activity/list-items.tsx"
+    },
+    "rules": "[State layers](#touch-reactions), [insert, delete, reorder](#other-changes), [auto-logged](#other-changes)"
+  },
+  "LoanRow": {
+    "guide": "components/pocket-components.md#loan-row",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/details.tsx",
+      "android": "apps/mobile/src/ui/accounts/AccountDetails.tsx"
+    },
+    "rules": "[Pencil → ink](#other-changes), [quiet cross-fade](#other-changes)"
+  },
+  "Menus": {
+    "guide": "components/system-components.md#menus-and-selects",
+    "owners": {
+      "web": "apps/web/src/ui/system/menu.tsx",
+      "android": "apps/mobile/src/ui/plan/OverflowMenu.tsx"
+    },
+    "rules": "[Menu](#containers)"
+  },
+  "Money": {
+    "guide": "components/pocket-components.md#money",
+    "owners": {
+      "web": "apps/web/src/ui/pocket/money-text.tsx",
+      "android": "apps/mobile/src/ui/pocket/MoneyText.tsx"
+    },
+    "rules": "[Other amounts changing](#other-changes), [quiet cross-fade](#other-changes)"
+  },
+  "MonthSwitcher": {
+    "guide": "components/pocket-components.md#month-switcher",
+    "owners": {
+      "web": "apps/web/src/ui/bars/month-heading.tsx",
+      "android": "apps/mobile/src/ui/bars/MonthHeading.tsx"
+    },
+    "rules": "[Month switching](#transitions-between-screens) (capsule and heading swipe), closed mark in [month close](#other-changes)"
+  },
+  "MoveMoneySheet": {
+    "guide": "components/pocket-components.md#move-money-sheet",
+    "owners": {
+      "web": "apps/web/src/ui/home/move-dialog.tsx",
+      "android": "apps/mobile/src/ui/home/HomeSheets.tsx"
+    },
+    "rules": "[Bottom sheet](#containers), [other amounts](#other-changes)"
+  },
+  "NavigationDock": {
+    "guide": "components/system-components.md#navigation-dock",
+    "owners": {
+      "web": "apps/web/src/ui/bars/dock.tsx",
+      "android": "apps/mobile/src/ui/bars/Dock.tsx"
+    },
+    "rules": "[Selected indicator](#touch-reactions), [between destinations](#transitions-between-screens), [back-to-now accessory](#containers)"
+  },
+  "NavigationRail": {
+    "guide": "components/system-components.md#navigation-rail",
+    "owners": {
+      "web": "apps/web/src/ui/system/navigation-shell.tsx"
+    },
+    "rules": "[Selected indicator](#touch-reactions)"
+  },
+  "PendingTransferRow": {
+    "guide": "components/pocket-components.md#pending-transfer-row",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/pending.tsx",
+      "android": "apps/mobile/src/ui/accounts/ComptesScreen.tsx"
+    },
+    "rules": "[Pencil → ink](#other-changes)"
+  },
+  "PressBase": {
+    "guide": "components/pocket-controls.md#press-base",
+    "owners": {
+      "web": "apps/web/src/ui/system/button.tsx",
+      "android": "apps/mobile/src/ui/system/PressBase.tsx"
+    },
+    "rules": "[Press-down](#touch-reactions), [reduced motion](#reduced-motion)"
+  },
+  "PotTile": {
+    "guide": "components/pocket-components.md#pot-tile",
+    "owners": {
+      "web": "apps/web/src/ui/plan/pot-tile.tsx",
+      "android": "apps/mobile/src/ui/accounts/parts.tsx"
+    },
+    "rules": "[Progress bars](#other-changes), [arrival](#screen-arrival) fill"
+  },
+  "Progress": {
+    "guide": "components/system-components.md#progress-and-loading",
+    "owners": {
+      "web": "apps/web/src/ui/system/progress.tsx",
+      "android": "apps/mobile/src/ui/system/Button.tsx"
+    },
+    "rules": "[Loading](#loading)"
+  },
+  "PullToRefresh": {
+    "guide": "components/system-components.md#pull-to-refresh",
+    "owners": {
+      "android": "apps/mobile/src/ui/system/Refreshable.tsx"
+    },
+    "rules": "[Contained indicator](#loading), [drag](#touch-reactions)"
+  },
+  "ScheduleSummary": {
+    "guide": "components/pocket-components.md#schedule-summary",
+    "owners": {
+      "web": "apps/web/src/ui/plan/line-editor.tsx",
+      "android": "apps/mobile/src/ui/plan/LineFields.tsx"
+    },
+    "rules": "[Quiet cross-fade](#other-changes) when the schedule changes"
+  },
+  "Search": {
+    "guide": "patterns.md#search-and-filter",
+    "owners": {
+      "web": "apps/web/src/ui/system/search-field.tsx",
+      "android": "apps/mobile/src/ui/activity/SearchView.tsx"
+    },
+    "rules": "[Search](#containers), [text field](#touch-reactions), [filter change](#other-changes)"
+  },
+  "SegmentedButtons": {
+    "guide": "components/pocket-controls.md#segmented-buttons",
+    "owners": {
+      "web": "apps/web/src/ui/system/segmented-buttons.tsx",
+      "android": "apps/mobile/src/ui/system/SegmentedButtons.tsx"
+    },
+    "rules": "[Selected segment](#touch-reactions), [state layers](#touch-reactions), [view switch](#transitions-between-screens)"
+  },
+  "SelectionControls": {
+    "guide": "components/pocket-controls.md#selection-controls",
+    "owners": {
+      "web": "apps/web/src/ui/system/switch.tsx",
+      "android": "apps/mobile/src/ui/system/Switch.tsx"
+    },
+    "rules": "[Switch, checkbox, radio button](#touch-reactions)"
+  },
+  "SetupProgress": {
+    "guide": "components/pocket-components.md#setup-progress",
+    "owners": {
+      "web": "apps/web/src/ui/plan/setup-progress.tsx",
+      "android": "apps/mobile/src/ui/setup/SetupProgress.tsx"
+    },
+    "rules": "[Setup progress](#other-changes)"
+  },
+  "Snackbars": {
+    "guide": "components/system-components.md#snackbars",
+    "owners": {
+      "web": "apps/web/src/ui/system/snackbar.tsx",
+      "android": "apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx"
+    },
+    "rules": "[Snackbar](#containers), [delete with undo](#other-changes)"
+  },
+  "SubscriptionTotals": {
+    "guide": "components/pocket-components.md#subscription-totals",
+    "owners": {
+      "web": "apps/web/src/ui/subscriptions/subscriptions-screen.tsx",
+      "android": "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx"
+    },
+    "rules": "[Other amounts changing](#other-changes)"
+  },
+  "SummaryFigures": {
+    "guide": "components/pocket-components.md#summary-figures",
+    "owners": {
+      "web": "apps/web/src/ui/home/hero-card.tsx",
+      "android": "apps/mobile/src/ui/home/HomeHero.tsx"
+    },
+    "rules": "[Signature](#the-signature-moment-the-number-settles) step 4 cross-fade"
+  },
+  "SyncStatus": {
+    "guide": "components/pocket-components.md#sync-status",
+    "owners": {
+      "web": "apps/web/src/ui/bars/month-header.tsx",
+      "android": "apps/mobile/src/ui/sync/useRelayRangeSync.tsx"
+    },
+    "rules": "[Sync status](#other-changes)"
+  },
+  "TextFields": {
+    "guide": "components/pocket-controls.md#text-field-family",
+    "owners": {
+      "web": "apps/web/src/ui/system/text-field.tsx",
+      "android": "apps/mobile/src/ui/system/TextField.tsx"
+    },
+    "rules": "[Text field](#touch-reactions) (focus border and halo)"
+  },
+  "Tooltips": {
+    "guide": "components/system-components.md#tooltips",
+    "owners": {
+      "web": "apps/web/src/ui/system/tooltip.tsx",
+      "android": "apps/mobile/src/ui/system/Tooltip.tsx"
+    },
+    "rules": "[Tooltip](#containers)"
+  },
+  "TopAppBars": {
+    "guide": "components/system-components.md#top-app-bars",
+    "owners": {
+      "web": "apps/web/src/ui/system/top-app-bar.tsx",
+      "android": "apps/mobile/src/ui/bars/Headers.tsx"
+    },
+    "rules": "[Top-level header](#transitions-between-screens), [month switching](#transitions-between-screens)"
+  },
+  "TransactionRow": {
+    "guide": "components/pocket-components.md#transaction-row",
+    "owners": {
+      "web": "apps/web/src/ui/activity/transaction-row.tsx",
+      "android": "apps/mobile/src/ui/activity/TransactionRow.tsx"
+    },
+    "rules": "[Swipe to delete](#other-changes), [auto-logged](#other-changes), [delete with undo](#other-changes)",
+    "tests": ["apps/mobile/src/ui/activity/swipe-gesture.test.ts"]
+  },
+  "UpcomingRow": {
+    "guide": "components/pocket-components.md#upcoming-row",
+    "owners": {
+      "web": "apps/web/src/ui/home/upcoming-row.tsx",
+      "android": "apps/mobile/src/ui/home/HomeRows.tsx"
+    },
+    "rules": "[Pencil → ink](#other-changes), [auto-logged](#other-changes)"
+  },
+  "WebSidebar": {
+    "guide": "components/system-components.md#web-sidebar",
+    "owners": {
+      "web": "apps/web/src/ui/system/navigation-shell.tsx"
+    },
+    "rules": "[Selected indicator](#touch-reactions), [focus ring](#touch-reactions)"
+  },
+  "YearGrid": {
+    "guide": "components/pocket-components.md#year-grid",
+    "owners": {
+      "web": "apps/web/src/ui/ahead/year-grid.tsx"
+    },
+    "rules": "[Quiet cross-fade](#other-changes), [view switch](#transitions-between-screens)"
+  },
+  "TotalRow": {
+    "guide": "components/pocket-components.md#total-row",
+    "owners": {
+      "web": "apps/web/src/ui/pocket/total-row.tsx",
+      "android": "apps/mobile/src/ui/pocket/TotalRow.tsx"
+    },
+    "rules": "Parent disclosure and menu only. The label and total stay still.",
+    "tests": ["apps/mobile/src/ui/pocket/TotalRow.test.tsx"]
+  },
+  "ResultStrip": {
+    "guide": "components/pocket-components.md#result-strip",
+    "owners": {
+      "web": "apps/web/src/ui/pocket/result-strip.tsx",
+      "android": "apps/mobile/src/ui/pocket/ResultStrip.tsx"
+    },
+    "rules": "Computed value fades. Polite speech after typing pauses. No roll or highlighter.",
+    "tests": [
+      "apps/web/src/ui/pocket/result-strip.test.tsx",
+      "apps/mobile/src/ui/pocket/ResultStrip.test.tsx"
+    ]
+  },
+  "HomePages": {
+    "guide": "screens/home.md#account-pages",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-pages.tsx",
+      "android": "apps/mobile/src/ui/home/HomePages.tsx"
+    },
+    "rules": "Only the account strip pages. Keep the budget and lists fixed.",
+    "tests": [
+      "apps/web/e2e/home-pages.spec.ts",
+      "apps/mobile/src/ui/home/HomePages.test.tsx"
+    ]
+  }
+}

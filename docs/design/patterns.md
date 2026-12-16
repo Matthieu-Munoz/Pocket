@@ -1,5 +1,7 @@
 # Patterns
 
+[Motion rules and exceptions](06-motion-haptics.md) · [Interaction catalogue](motion/coverage.md)
+
 How Pocket behaves across screens: the flows, the rules behind them, what changes between Android and the web, the edge cases and the exact copy. Components are specified in [components/pocket-controls.md](components/pocket-controls.md) (Pocket's controls), [components/system-components.md](components/system-components.md) (native containers) and [components/pocket-components.md](components/pocket-components.md) (Pocket's own components); this file links to them and doesn't repeat them. Every state machine behind these flows (its states, events, guards and the tests that pin them) is tabled in [states.md](states.md). Vocabulary and formulas come from [../spec/02-concepts.md](../spec/02-concepts.md); strings come from [09-content.md](09-content.md).
 
 Conventions in this file:
@@ -228,16 +230,16 @@ The counts-for rule ([../spec/02-concepts.md#transaction](../spec/02-concepts.md
 
 ### Offline
 
-Saving never needs a connection, on either app. The expense goes into the device's store, Home and Activity include it at once, and with Cloud Sync on the row carries the pending marker until it's sent. The first time something is saved while offline, the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ shows (the web: _Enregistrée dans ce navigateur. Envoi dès que possible._), on Home too; later saves in the same offline period are silent (the [Sync status](components/pocket-components.md#sync-status) shows the count). With Cloud Sync off there's nothing to send: no marker, no snackbar. See [Offline and sync](#offline-and-sync).
+Saving never needs a connection, on either app. The expense goes into the device's store, Home and Activity include it at once, and with Cloud Sync on the row carries the pending marker until it's sent. The first time something is saved while offline, the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ shows (the web: _Enregistrée dans ce navigateur. Envoi dès que possible._), on Home too; Android keeps later saves silent in the same offline period and web Add shows the browser notice on each offline creation (the [Sync status](components/pocket-components.md#sync-status) shows the count). With Cloud Sync off there's nothing to send: no marker, no snackbar. See [Offline and sync](#offline-and-sync).
 
 ### After saving
 
-| Opened from                            | After save                                                                                                                                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home (Add button)                      | Add collapses into the Add button, Home plays [the number settles](06-motion-haptics.md#the-signature-moment-the-number-settles). **No snackbar.** Undo is available by deleting the transaction from Activity. |
-| Activity, Plan, Comptes, a line detail | Add collapses into the Add button; snackbar _Dépense enregistrée_ with _Annuler_ (8 s). In Activity the new row appears in its day, under its day header.                                                       |
-| Launcher shortcut or notification      | Add opens on top of Home, so saving lands on Home and plays the settle. Back without saving also lands on Home.                                                                                                 |
-| Web, any page                          | The dialog closes; snackbar _Dépense enregistrée_ with _Annuler_, except when the page underneath is Home, which settles like Android.                                                                          |
+| Opened from                            | After save                                                                                                                                                                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home (Add button)                      | Online Quick Add from step two shows its existing notice and _Annuler_. Only a changed visible forecast [settles](06-motion-haptics.md#the-signature-moment-the-number-settles). Android direct saves keep the origin-specific branch. |
+| Activity, Plan, Comptes, a line detail | Add collapses into the Add button; snackbar _Dépense enregistrée_ with _Annuler_ (8 s). In Activity the new row appears in its day, under its day header.                                                                              |
+| Launcher shortcut or notification      | Add opens on top of Home, so saving lands on Home and only a changed forecast settles. Back without saving also lands on Home.                                                                                                         |
+| Web, any page                          | Creation online shows _Annuler_ including Home. Offline creation shows the browser notice. Editing closes without a creation notice.                                                                                                   |
 
 For other types the snackbar names the type: _Revenu enregistré_, _Virement enregistré_, _Remboursement enregistré_.
 
@@ -449,7 +451,7 @@ What works offline:
 - An unsent transaction is still **real**: ink, upright, solid. It is never dashed or pencil, which would mean planned. Unsent is a delivery state, not a kind of money.
 - No markers with sync off.
 
-The first write saved while offline shows the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ (the web: _Enregistrée dans ce navigateur. Envoi dès que possible._), on Home too; later ones in the same offline period are silent.
+The first write saved while offline shows the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ (the web: _Enregistrée dans ce navigateur. Envoi dès que possible._), on Home too; later ones in the same offline period are silent on Android. Web Add shows the browser notice for each offline creation.
 
 ### Sync status
 

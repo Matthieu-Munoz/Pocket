@@ -1,0 +1,92 @@
+{
+  "order": 0,
+  "title": "Buttons & CTAs",
+  "icon": "pointer",
+  "items": [
+    {
+      "id": "press",
+      "title": "Primary press",
+      "trigger": "Hold, release or drag off",
+      "scope": "",
+      "status": "approved",
+      "curve": "base",
+      "proposal": "The face travels 3 px onto a stationary base. A thin gleam follows release. Sliding away cancels it.",
+      "states": ["Rest", "Hover or focus", "Press", "Release or cancel"],
+      "components": ["Buttons", "PressBase"],
+      "haptic": "VIRTUAL_KEY",
+      "reduced": "Snap to the held position and back. Cancel immediately on drag off.",
+      "note": "Web shows hover and keyboard focus. Android delays a press in a scrolling list until a tap is clear.",
+      "timing": "3 px travel"
+    },
+    {
+      "id": "add",
+      "title": "Add expense",
+      "trigger": "Tap the pocket",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "Lift the yellow lip as the plus turns, then let both settle back onto the base.",
+      "states": ["Ready", "Contact", "Lip lift", "Open"],
+      "components": ["AddButton", "AddScreen"],
+      "haptic": "VIRTUAL_KEY",
+      "reduced": "Show the pressed face instantly. Cross-fade to entry without lip lift or turn.",
+      "note": "The Android pocket opens into a page. Wide web opens a dialog. See Quick Add for the complete sequence.",
+      "timing": "420 ms full response"
+    },
+    {
+      "id": "save",
+      "title": "Save confirmation",
+      "trigger": "Tap to save",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "The check draws from its short stroke and lands with a single ring. The label stays centered.",
+      "states": ["Ready", "Press", "Check", "Confirmed"],
+      "components": ["Buttons", "AddScreen"],
+      "haptic": "CONFIRM",
+      "reduced": "Swap in the confirmed check. Omit stroke drawing and ring.",
+      "timing": "165 ms check stroke",
+      "note": "Haptics belong to the qualifying action only. Never add one for the decorative effect."
+    },
+    {
+      "id": "next",
+      "title": "Continue arrow",
+      "trigger": "Hover or press",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "The arrow leans toward the next step on hover and springs into place on release.",
+      "states": ["Rest", "Hover", "Advance", "Rest"],
+      "components": ["Buttons"],
+      "haptic": "VIRTUAL_KEY",
+      "reduced": "Keep the arrow fixed. Fade to the next step."
+    },
+    {
+      "id": "pending",
+      "title": "Pending action",
+      "trigger": "Start an export",
+      "scope": "",
+      "status": "approved",
+      "curve": "spin",
+      "proposal": "Preserve the label width. Reveal a rotating arc only after 300 ms, then replace it with a check.",
+      "states": ["Ready", "Waiting", "Progress", "Ready to export"],
+      "components": ["Buttons", "Progress"],
+      "haptic": "none",
+      "reduced": "After the delay show a still arc with status, then swap icon.",
+      "timing": "300 ms threshold"
+    },
+    {
+      "id": "disabled",
+      "title": "Unavailable action",
+      "trigger": "Toggle connectivity",
+      "scope": "",
+      "status": "approved",
+      "curve": "fade",
+      "proposal": "Remove the base and dim the label. An unavailable action stays still, even under a pointer.",
+      "states": ["Offline", "Available", "Offline"],
+      "components": ["Buttons"],
+      "haptic": "none",
+      "reduced": "Dim the label and remove the base immediately. No press feedback."
+    }
+  ]
+}

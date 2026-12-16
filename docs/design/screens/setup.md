@@ -1,5 +1,7 @@
 # Setup (Premiers pas)
 
+[Motion decisions](../motion/coverage.md#interaction-setup.step.continue-to-the-next-setup-step) · [Play the reference](../motion-library.html#interaction-setup.step.continue-to-the-next-setup-step) · `pnpm motion:find setup`
+
 **Answers:** what do I need to tell Pocket so that _Reste à dépenser_ is right tonight?
 
 First-run setup, about ten minutes, by hand, no history to type ([Definition of done](../../spec/04-v1-scope.md#definition-of-done-for-v1), anti-goal: _setup takes more than about 10 minutes_). Six steps, each saved as it's done, so setup can be left and resumed. Pattern: [First-run setup](../patterns.md#first-run-setup).

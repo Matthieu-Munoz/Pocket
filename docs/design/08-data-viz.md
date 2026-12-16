@@ -1,5 +1,7 @@
 # 8. Charts and data display
 
+[Motion rules and exceptions](06-motion-haptics.md) · [Interaction catalogue](motion/coverage.md)
+
 Pocket has few charts on purpose (spec: _one number first_, _fewer features, finished_). A sentence or a single bar beats a chart; a chart appears only where comparing several values over time or across groups is the point.
 
 ## Inventory

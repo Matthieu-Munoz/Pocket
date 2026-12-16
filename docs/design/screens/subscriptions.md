@@ -1,5 +1,7 @@
 # Subscriptions (Abonnements)
 
+[Motion decisions](../motion/coverage.md#interaction-ahead.detail.open-a-subscription) · [Play the reference](../motion-library.html#interaction-ahead.detail.open-a-subscription) · `pnpm motion:find ahead`
+
 **Answers:** how much do my subscriptions cost me, per month and per year?
 
 All bill lines flagged _Abonnement_, with their monthly and yearly totals (spec: _Subscriptions total, In v1_). It's a filtered view of the plan, not a separate object: every row is a line, edited in the line editor.

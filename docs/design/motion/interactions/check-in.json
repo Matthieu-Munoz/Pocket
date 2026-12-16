@@ -1,0 +1,109 @@
+[
+  {
+    "id": "check-in.detail.open-a-weekly-line-or-upcoming-bill",
+    "preview": "detail",
+    "action": "Open a weekly line or upcoming bill",
+    "outcome": "The related activity or plan appears",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Retain weekly review progress behind the line or bill.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "check-in.chip.assign-a-line-to-an-unplanned-transaction",
+    "preview": "chip",
+    "action": "Assign a line to an unplanned transaction",
+    "outcome": "The selection offers inline undo before collapse",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "check-in.select.choose-autre",
+    "preview": "select",
+    "action": "Choose Autre…",
+    "outcome": "The full line picker opens",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "check-in.detail.open-a-hors-plan-operation",
+    "preview": "detail",
+    "action": "Open a Hors plan operation",
+    "outcome": "The transaction opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Keep the review step selected behind the transaction.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "check-in.amount.corriger-the-bank-balance",
+    "preview": "amount",
+    "action": "Corriger the bank balance",
+    "outcome": "The checked balance replaces the field",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "check-in.tick.confirm-the-same-balance",
+    "preview": "tick",
+    "action": "Confirm the same balance",
+    "outcome": "Solde vérifié appears",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "check-in.finish.terminer-the-weekly-review",
+    "preview": "finish",
+    "action": "Terminer the weekly review",
+    "outcome": "The review is marked complete",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "check-in.detail.close-or-leave-the-review",
+    "preview": "detail",
+    "action": "Close or leave the review",
+    "outcome": "The previous screen returns",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Close the review once. Preserve all committed edits.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

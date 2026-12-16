@@ -1,0 +1,91 @@
+[
+  {
+    "id": "recovery.banner.use-the-reminder-on-home",
+    "preview": "banner",
+    "action": "Use the reminder on Home",
+    "outcome": "The recovery page opens",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "recovery.skeleton.open-tes-12-mots",
+    "preview": "skeleton",
+    "action": "Open Tes 12 mots",
+    "outcome": "The word grid appears once available",
+    "web": "custom",
+    "android": "custom",
+    "origin": "loading",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "recovery.download.imprimer-le-kit-de-recuperation",
+    "preview": "download",
+    "action": "Imprimer le kit de récupération",
+    "outcome": "The system print preview opens",
+    "web": "native",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "recovery.next.cest-note",
+    "preview": "next",
+    "action": "C’est noté",
+    "outcome": "The waiting task or budget resumes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "recovery.step.plus-tard-during-first-run",
+    "preview": "step",
+    "action": "Plus tard during first run",
+    "outcome": "Setup continues with a reminder",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "recovery.field.choose-jai-mes-12-mots-and-enter-words",
+    "preview": "field",
+    "action": "Choose J’ai mes 12 mots and enter words",
+    "outcome": "The recovery fields accept the phrase",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "recovery.validate.correct-a-rejected-phrase",
+    "preview": "validate",
+    "action": "Correct a rejected phrase",
+    "outcome": "The form remains available",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

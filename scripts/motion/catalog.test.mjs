@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+
+import test from "node:test";
+import { load, resolve, validate } from "./catalog.mjs";
+import { generate } from "./generate.mjs";
+import { assess } from "./impact.mjs";
+
+test("migration and deterministic standalone builds", () => {
+  const a = load();
+  validate(a);
+  assert.ok(a.samples.length >= 75);
+  assert.ok(a.rows.length > 296);
+  assert.equal(a.samples.filter((x) => x.flow).length, 4);
+  assert.equal(
+    a.rows.filter((x) => x.preview === "detail" && x.context).length >= 34,
+    true,
+  );
+  assert.deepEqual(generate(a), generate(load()));
+  assert.equal(resolve(a, "add.expense.save-suggestion").preview, "quickFlow");
+  assert.equal(a.samples.find((s) => s.id === "visibility").status, "study");
+});
+for (const [name, mutate] of Object.entries({
+  duplicate: (a) => a.rows.push(a.rows[0]),
+  dangling: (a) => (a.rows[0].preview = "gone"),
+  reduced: (a) => (a.samples[0].reduced = ""),
+  platform: (a) => (a.rows[0].web = ""),
+  token: (a) => (a.samples[0].curve = "made-up"),
+  haptic: (a) => (a.samples[0].haptic = "vibration"),
+  evidence: (a) => (a.rows[0].implementation.web = "verified"),
+  component: (a) => (a.samples[0].components = ["Gone"]),
+  budget: (a) => (a.tokens.motion.stagger.list.$value = "75ms"),
+  lost: (a) => a.rows.splice(2, 1),
+  study: (a) => (a.rows[0].preview = "visibility"),
+})) {
+  test(`reject ${name}`, () => {
+    const a = load();
+    mutate(a);
+    assert.throws(() => validate(a));
+  });
+}
+test("evidence binds the file contents and requires a real decision", () => {
+  const a = load(),
+    path = "apps/mobile/src/ui/add/AddScreen.tsx";
+  const row = a.rows.find((x) => x.id === "add.expense.save-suggestion");
+  const receipt = {
+    ids: [row.id],
+    decision: "reuse",
+    reason: "Preserve submit behavior",
+    evidence: "AddScreen.sync.test.tsx and reduced replay",
+  };
+  assert.throws(() => assess(a, path, "x", null));
+  assert.throws(() => assess(a, path, "x", { ...receipt, digest: "stale" }));
+  assert.throws(() =>
+    assess(a, path, "x", { ...receipt, digest: "x", ids: ["unknown"] }),
+  );
+  assert.throws(() =>
+    assess(a, path, "x", { ...receipt, digest: "x", reason: "" }),
+  );
+  assert.doesNotThrow(() => assess(a, path, "x", { ...receipt, digest: "x" }));
+});
+
+test("raw timings and direct vibration fail without flagging tokenized motion", async () => {
+  const { risk } = await import("./impact.mjs");
+  for (const s of [
+    "transition: color 190ms;",
+    "duration: 201",
+    "navigator.vibrate(4)",
+    "withSpring(x, { damping: 1 })",
+    "duration-200",
+    "animation: in .3s ease",
+    "animate-spin duration-[200ms]",
+  ])
+    assert(risk(s).length, s);
+  assert.deepEqual(
+    risk(
+      "withSpring(\n value,\n token\n)\nanimation: in var(--duration-effects-fast) var(--delay, 0ms);",
+    ),
+    [],
+  );
+});
+test("preview tokens come from the source", () => {
+  const a = load();
+  a.tokens.motion.offset.sharedAxis.$value = "44dp";
+  assert.match(generate(a)["docs/design/motion-library.html"], /"axis":44/);
+});

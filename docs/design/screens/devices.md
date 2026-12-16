@@ -1,5 +1,7 @@
 # Devices (Appareils)
 
+[Motion decisions](../motion/coverage.md#interaction-devices.detail.open-appareils-or-device-settings) · [Play the reference](../motion-library.html#interaction-devices.detail.open-appareils-or-device-settings) · `pnpm motion:find devices`
+
 **Answers:** which devices can open my budget, and how do I remove one?
 
 Every phone and browser that holds the key is listed, with when it was last seen. A device is removed (_Retirer cet appareil_) from another one; when it was lost or stolen, Pocket also changes the budget's key so it can read nothing new ([design § 6.6](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#66-revoking-a-device-and-rotating-the-key)). Only with sync on: with sync off there is one device.

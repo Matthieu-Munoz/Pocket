@@ -1,5 +1,7 @@
 # 11. Platforms
 
+[Motion rules and exceptions](06-motion-haptics.md) · [Interaction catalogue](motion/coverage.md)
+
 How the system maps onto the two apps. This is guidance for the builder, not an implementation: no code lives here, only which platform feature carries which part of the design. Check current Expo and Next.js docs before building (see `apps/mobile/AGENTS.md` and `apps/web/AGENTS.md`).
 
 ## One source of tokens
@@ -69,7 +71,7 @@ Android draws pocket shapes with `react-native-svg` (installed with the rebrand:
 - **expo-router** for all routes (`apps/mobile/AGENTS.md`).
 - Tabs: expo-router's JS **`Tabs`** (`@react-navigation/bottom-tabs` under it) with the four destinations, `headerShown: false`, `animation: "fade"` and lazy screens. Its custom `tabBar` renders Pocket's [navigation dock](components/system-components.md#navigation-dock), the Add button, the back-to-now accessory and the scroll-edge fade, positioned absolutely, so every tab gets them. Per-tab state, Android back and TalkBack's tab semantics stay; `NativeTabs` is not used any more (D38, [bars spec](../superpowers/specs/2026-12-09-bars-design.md#android-build)).
 - Pushed routes (Add, line, transaction, subscriptions, setup) stay on the root stack, above the tabs, so the dock and the Add button hide under them and Android back pops them.
-- Stacks: native stack, Android default transitions, **predictive back on**: set `predictiveBackGestureEnabled: true` in `app.json` once screens handle back properly.
+- Stacks: native stack, Android default transitions, **predictive back on**: `predictiveBackGestureEnabled` is enabled in `app.json`. Check cancellation and unsaved forms on device.
 - The Add screen is a modal route presented full screen, opened from the Add button beside the dock (container transform where the navigator supports it, otherwise the default modal transition).
 
 ### System integration

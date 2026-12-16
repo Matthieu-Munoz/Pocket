@@ -1,5 +1,7 @@
 # Settings (Réglages)
 
+[Motion decisions](../motion/coverage.md#interaction-settings.select.choose-a-new-budget-start-day) · [Play the reference](../motion-library.html#interaction-settings.select.choose-a-new-budget-start-day) · `pnpm motion:find settings`
+
 **Answers:** how is Pocket set up, and how do I get my data out?
 
 The v1 settings and nothing more ([Settings (v1)](../../spec/02-concepts.md#settings-v1)): budget month start day, default account, reminders (Android), export; and with local-first, _Synchronisation_ (with _Appareils_ and the 12 words, or the backups when sync is off), _Sécurité_ (the app lock, Android) and _Compte Google_. Theme follows the phone, so there is no theme setting (D10). Groups, lines, accounts and pots are managed where they live (Plan, Comptes), not here.

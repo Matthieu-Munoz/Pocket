@@ -1,0 +1,135 @@
+[
+  {
+    "id": "safety.unlock.verrouiller-pocket",
+    "preview": "unlock",
+    "action": "Verrouiller Pocket",
+    "outcome": "The system challenge precedes the switch change",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.detail.ouvrir-les-reglages",
+    "preview": "detail",
+    "action": "Ouvrir les réglages",
+    "outcome": "Android security settings open",
+    "web": "n/a",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Hand off to Android Settings with the cover in place.",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.unlock.deverrouiller-or-disable-the-lock",
+    "preview": "unlock",
+    "action": "Déverrouiller or disable the lock",
+    "outcome": "The system challenge returns success or cancellation",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.lock.back",
+    "preview": "back",
+    "action": "Use back while locked",
+    "outcome": "Pocket leaves for the launcher",
+    "web": "n/a",
+    "android": "none",
+    "origin": "navigation",
+    "context": "Leave for the launcher while keeping the budget concealed.",
+    "haptic": "none",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.download.sauvegarder-maintenant",
+    "preview": "download",
+    "action": "Sauvegarder maintenant",
+    "outcome": "The file picker receives an encrypted backup",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "guide": "screens/backup.md",
+    "haptic": "native",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.backup.choose",
+    "preview": "select",
+    "action": "Choose a .pocket backup",
+    "outcome": "The file name and recovery step appear",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "guide": "screens/backup.md",
+    "haptic": "native",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.progress.restore-with-the-recovery-phrase",
+    "preview": "progress",
+    "action": "Restore with the recovery phrase",
+    "outcome": "The restored budget replaces the loading view",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "guide": "screens/backup.md",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.retry.retry-a-failed-restoration",
+    "preview": "retry",
+    "action": "Retry a failed restoration",
+    "outcome": "The file or phrase can be corrected",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "guide": "screens/backup.md",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.dialog.close-the-restore-flow",
+    "preview": "dialog",
+    "action": "Close the restore flow",
+    "outcome": "The previous screen returns",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "guide": "screens/backup.md",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "safety.lock.cancel",
+    "preview": "unlock",
+    "action": "Cancel or fail authentication",
+    "outcome": "Keep the cover opaque. Never reveal underlying content or change the switch.",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "components": ["IconButtons"],
+    "context": "Keep the cover opaque. Never reveal underlying content or change the switch.",
+    "haptic": "none",
+    "implementation": {
+      "android": "unverified"
+    }
+  }
+]

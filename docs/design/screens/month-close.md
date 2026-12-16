@@ -1,5 +1,7 @@
 # Month close (Clôture)
 
+[Motion decisions](../motion/coverage.md#interaction-close.paymentflow.review-an-unconfirmed-bill) · [Play the reference](../motion-library.html#interaction-close.paymentflow.review-an-unconfirmed-bill) · `pnpm motion:find close`
+
 **Answers:** how did last month go, and where does what's left go?
 
 A ten-second ritual once a month (spec: _every month gets closed_ is a success criterion). It shows planned vs real for each line, the rollover carries, the month's leftover, asks what to do with the leftover, and locks the month with a snapshot ([Month close](../../spec/02-concepts.md#month-close)). It also serves as the read-only summary of any closed month.

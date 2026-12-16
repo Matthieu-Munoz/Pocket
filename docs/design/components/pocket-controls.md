@@ -1,5 +1,7 @@
 # Pocket controls
 
+[Required motion workflow](../motion/README.md) · [Component index](../06-motion-haptics.md#component-index) · [Play the references](../motion-library.html)
+
 Everything you type into or press, built by Pocket on both platforms (principle 6, [../01-direction.md](../01-direction.md#visual-principles); D28). Each control is built once per app in `ui/system` and used by every screen; no screen builds its own button, field or chip. The native containers these controls sit in (dialogs, sheets, menus, pickers, snackbars, app bars, navigation) are in [system-components.md](system-components.md); Pocket's money components (hero amount, rows, keypad, pot tiles…) are in [pocket-components.md](pocket-components.md).
 
 How the two apps render them:

@@ -1,5 +1,7 @@
 # The 12 words (Mots de récupération)
 
+[Motion decisions](../motion/coverage.md#interaction-recovery.banner.use-the-reminder-on-home) · [Play the reference](../motion-library.html#interaction-recovery.banner.use-the-reminder-on-home) · `pnpm motion:find recovery`
+
 **Answers:** how do I get my budget back if I lose every device?
 
 The data key exists only on the owner's devices and in an envelope that the 12 words open ([design § 6.3, § 6.5](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#63-the-first-device)). Nobody can recover the budget without them, Pocket included, so the screen says it plainly. One screen, no check: the words are visible at once, then _C’est noté_ (the owner, 15 December 2026, [owner round 3 § 1](../../superpowers/specs/2026-12-15-owner-round-3-design.md#1-the-12-words)). A copying mistake is no longer caught; the words stay readable in _Réglages_ on the phone or browser that keeps them. Saving them never blocks anything: Home asks with its first banner until they're noted.

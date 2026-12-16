@@ -1,0 +1,80 @@
+{
+  "order": 10,
+  "title": "Connected demos",
+  "icon": "play",
+  "items": [
+    {
+      "id": "quickFlow",
+      "title": "Quick Add",
+      "trigger": "Enter 4,20 € and choose Courses",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "The pocket opens into the keypad. Choosing a suggestion saves once. The changed digits roll as the budget and undo action update.",
+      "states": ["Home", "Amount", "Choose", "Save", "Undo"],
+      "components": ["AddScreen", "HeroAmount", "Keypad", "AddButton"],
+      "haptic": "KEYBOARD_TAP / CONFIRM",
+      "reduced": "Instant presses, digits cross-fade, page fades, balance cross-fades, Undo remains available.",
+      "note": "Android and compact web use two steps. Select Web in the toolbar to try the wider, single-dialog layout. Haptics belong to the qualifying action only. Never add one for the decorative effect. Fictional balance fixture. In production the forecast stays at 507,85 € for this in-plan expense. Never roll an unchanged figure.",
+      "timing": "449 ms entry, 150 ms exit, then balance roll",
+      "flow": true,
+      "sequence": ["add", "keypad", "search", "save", "balance", "snack"]
+    },
+    {
+      "id": "activityFlow",
+      "title": "Activity and undo",
+      "trigger": "Swipe or use the delete action",
+      "scope": "",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "A partial swipe springs back. A committed deletion closes the gap and offers the exact inverse action.",
+      "states": ["Activity", "Remove", "Undo"],
+      "components": ["TransactionRow", "Snackbars"],
+      "haptic": "TOGGLE_ON / TOGGLE_OFF",
+      "reduced": "Track the finger, snap or fade at release, fade back on Undo.",
+      "note": "Drag left in the Android simulation. Select Web to try the delete action instead.",
+      "timing": "40% threshold, 150 ms exit",
+      "flow": true,
+      "sequence": ["swipe", "remove", "snack", "insert"]
+    },
+    {
+      "id": "paymentFlow",
+      "title": "Upcoming payment",
+      "trigger": "Confirm the actual amount",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "A planned charge becomes real. Only the difference between the planned and actual amounts changes the balance.",
+      "states": [
+        "68 € planned",
+        "71.20 € actual",
+        "−3.20 € difference",
+        "Undo"
+      ],
+      "components": ["UpcomingRow", "HeroAmount"],
+      "haptic": "CONFIRM",
+      "reduced": "Cross-fade ink and amount together. Show final balance with no roll.",
+      "note": "A sheet on Android, a dialog on wide web. The planned 68 € has already been deducted. Haptics belong to the qualifying action only. Never add one for the decorative effect.",
+      "timing": "Ink cross-fade, then update the balance once.",
+      "flow": true,
+      "sequence": ["sheet", "field", "ink", "balance", "snack"]
+    },
+    {
+      "id": "offlineFlow",
+      "title": "Offline to synced",
+      "trigger": "Save, reconnect and sync",
+      "scope": "",
+      "status": "approved",
+      "curve": "spin",
+      "proposal": "Local acknowledgement comes first. The pending count only clears once the simulated send succeeds.",
+      "states": ["Offline", "Saved locally", "Reconnect", "Sending", "Synced"],
+      "components": ["SyncStatus", "Snackbars"],
+      "haptic": "CONFIRM",
+      "reduced": "Static pending and sending icons. Cross-fade status without another reward.",
+      "note": "The local write precedes synchronization on both platforms. Connection changes are simulated. Haptics belong to the qualifying action only. Never add one for the decorative effect.",
+      "timing": "Only while sending",
+      "flow": true,
+      "sequence": ["save", "snack", "sync", "quiet"]
+    }
+  ]
+}

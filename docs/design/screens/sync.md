@@ -1,5 +1,7 @@
 # Synchronisation: the section, turning it on and off, the data home
 
+[Motion decisions](../motion/coverage.md#interaction-sync.sync.inspect-the-sync-label) · [Play the reference](../motion-library.html#interaction-sync.sync.inspect-the-sync-label) · `pnpm motion:find sync`
+
 **Answers:** is my budget on my other devices, and where does it live when it isn't?
 
 Each Pocket has one mode ([design § 8](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#8-cloud-sync-on-and-off-and-the-data-home)). **On** (the default): every paired device holds the budget, and the server relays it encrypted. **Off**: one Android phone holds it, the data home; other devices show where it is instead of figures. Turning it on happens on the data home; turning it off from any device saves a backup first, then deletes the server's copy. Two budgets are never merged.

@@ -1,0 +1,123 @@
+{
+  "order": 8,
+  "title": "Loading & sync",
+  "icon": "sync",
+  "items": [
+    {
+      "id": "loader",
+      "title": "Shape loader",
+      "trigger": "Start a wait",
+      "scope": "",
+      "status": "approved",
+      "curve": "spin",
+      "proposal": "Morph through seven soft shapes during a simulated wait. Stop on completion.",
+      "states": ["Ready", "Loading", "Complete"],
+      "components": ["Progress"],
+      "haptic": "none",
+      "reduced": "Keep a single shape still and show the loading text.",
+      "timing": "Seven shapes over 2 s"
+    },
+    {
+      "id": "splash",
+      "title": "Pocket splash",
+      "trigger": "Drop the coin",
+      "scope": "a",
+      "status": "approved",
+      "curve": "drop",
+      "proposal": "The coin drops behind the rim, the yellow bar closes and the pocket briefly dips.",
+      "states": ["Open", "Coin drop", "Close", "Dip"],
+      "components": ["Progress"],
+      "haptic": "none",
+      "reduced": "Hold the open pocket still. Cross-fade when ready. Shortcut skips it.",
+      "note": "Android startup only. The launcher shortcut skips the splash.",
+      "timing": "750 ms drop, 200 ms landing"
+    },
+    {
+      "id": "skeleton",
+      "title": "Skeleton to content",
+      "trigger": "Load the list",
+      "scope": "",
+      "status": "approved",
+      "curve": "fade",
+      "proposal": "Keep the placeholders still. Dissolve into a staggered arrival when content is ready.",
+      "states": ["Waiting", "Placeholders", "Content"],
+      "components": ["Lists"],
+      "haptic": "none",
+      "reduced": "Static placeholders, then one content fade."
+    },
+    {
+      "id": "progress",
+      "title": "Determinate progress",
+      "trigger": "Start the upload",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Advance the bar between reported percentages. End at 100% after the final update.",
+      "states": ["Ready", "18%", "42%", "66%", "92%", "100%"],
+      "components": ["Progress"],
+      "haptic": "none",
+      "reduced": "Jump between reported values. Announce real progress only."
+    },
+    {
+      "id": "refresh",
+      "title": "Pull to refresh",
+      "trigger": "Pull down or tap",
+      "scope": "a",
+      "status": "approved",
+      "curve": "sheet",
+      "proposal": "Follow the drag into a contained indicator. Releasing below the threshold cancels refresh.",
+      "states": ["Pull", "Release", "Refresh", "Complete"],
+      "components": ["PullToRefresh"],
+      "haptic": "none",
+      "reduced": "Follow the pull. Use a still indicator during refresh.",
+      "note": "Illustration of a native handoff. Preserve platform presentation and settings."
+    },
+    {
+      "id": "quiet",
+      "title": "Background update",
+      "trigger": "Simulate a remote edit",
+      "scope": "",
+      "status": "approved",
+      "curve": "fade",
+      "proposal": "Cross-fade changed figures in place. Background changes never roll digits or replay arrival.",
+      "states": ["Previous value", "Updated value"],
+      "components": [
+        "SyncStatus",
+        "Money",
+        "ResultStrip",
+        "AccountRow",
+        "DayHeader",
+        "LoanRow"
+      ],
+      "haptic": "none",
+      "reduced": "Keep the in-place opacity fade only. No arrival or reward."
+    },
+    {
+      "id": "download",
+      "title": "Export ready",
+      "trigger": "Prepare a file",
+      "scope": "",
+      "status": "approved",
+      "curve": "spin",
+      "proposal": "Show progress during preparation and settle the download icon when the local file is ready.",
+      "states": ["Ready", "Preparing", "Available"],
+      "components": ["Progress"],
+      "haptic": "none",
+      "reduced": "Show static preparation status then swap to the ready icon."
+    },
+    {
+      "id": "code",
+      "title": "Pairing code",
+      "trigger": "Renew a code",
+      "scope": "",
+      "status": "approved",
+      "curve": "fade",
+      "proposal": "Dissolve the expired placeholder before showing the fresh sample. Never move a code while in use.",
+      "states": ["Expired", "Renewed"],
+      "components": ["Cards"],
+      "haptic": "none",
+      "reduced": "Keep the code still. Fade status when the code is replaced.",
+      "note": "The decorative matrix contains no pairing information. No camera or device access."
+    }
+  ]
+}

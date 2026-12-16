@@ -1,5 +1,7 @@
 # Plan
 
+[Motion decisions](../motion/coverage.md#interaction-plan.segment.switch-lignes-and-a-venir) · [Play the reference](../motion-library.html#interaction-plan.segment.switch-lignes-and-a-venir) · `pnpm motion:find plan`
+
 **Answers:** what do I expect to earn, pay, save and spend, month after month?
 
 The plan is everything in pencil: groups and their lines, each line's schedule, month overrides, instalment purchases and set-asides. On Android it's a simple form for occasional changes; on the web it's the main place to plan ([What runs where](../../spec/04-v1-scope.md#what-runs-where)).

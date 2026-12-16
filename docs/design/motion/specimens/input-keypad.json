@@ -1,0 +1,101 @@
+{
+  "order": 3,
+  "title": "Input & keypad",
+  "icon": "edit",
+  "items": [
+    {
+      "id": "field",
+      "title": "Field focus",
+      "trigger": "Focus, type or clear",
+      "scope": "",
+      "status": "approved",
+      "curve": "fx",
+      "proposal": "Tint the fixed label and fade in the outside halo without shifting the text.",
+      "states": ["Empty", "Focused", "Typing", "Filled"],
+      "components": ["TextFields"],
+      "haptic": "none",
+      "reduced": "Retain the border and halo color transition with the label fixed."
+    },
+    {
+      "id": "keypad",
+      "title": "Amount entry",
+      "trigger": "Type or hold delete",
+      "scope": "",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "Raise the newest digit 8 px into place. Delete lifts it out. A long backspace clears the amount.",
+      "states": ["Zero", "Digits", "Decimal", "Delete", "Restore"],
+      "components": ["Keypad", "AmountEntry", "AddScreen"],
+      "haptic": "KEYBOARD_TAP / LONG_PRESS",
+      "reduced": "Snap key faces and cross-fade digits without vertical motion.",
+      "timing": "8 px per digit"
+    },
+    {
+      "id": "validate",
+      "title": "Inline validation",
+      "trigger": "Submit an empty field",
+      "scope": "",
+      "status": "approved",
+      "curve": "fade",
+      "proposal": "Reveal the reason beside the field and fade it away when corrected. No shake.",
+      "states": ["Empty", "Rejected", "Corrected", "Accepted"],
+      "components": ["TextFields"],
+      "haptic": "REJECT",
+      "reduced": "Reveal the text in place and preserve focus. Never shake."
+    },
+    {
+      "id": "search",
+      "title": "Suggestions",
+      "trigger": "Type to narrow results",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Fade unmatched entries and bring matching names together while the input stays still.",
+      "states": ["Suggestions", "Query", "Filtered"],
+      "components": ["Search"],
+      "haptic": "none",
+      "reduced": "Cross-fade results without moving retained items or replaying arrival."
+    },
+    {
+      "id": "select",
+      "title": "Line picker",
+      "trigger": "Open and choose",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "Expand the options from the field and replace its value on selection.",
+      "states": ["Closed", "Open", "Selected"],
+      "components": ["LinePicker"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "Fade the custom choices in place. Leave native pickers to the system."
+    },
+    {
+      "id": "calendar",
+      "title": "Date picker",
+      "trigger": "Choose another date",
+      "scope": "",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "Transfer the day highlight between cells. Keep the calendar aligned.",
+      "states": ["Today", "Another day"],
+      "components": ["DatePickers"],
+      "haptic": "native",
+      "reduced": "Keep the trigger stable. Native picker follows its own accessibility setting.",
+      "note": "Illustration of a native handoff. Preserve platform presentation and settings."
+    },
+    {
+      "id": "time",
+      "title": "Reminder time",
+      "trigger": "Step through minutes",
+      "scope": "a",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "Slide the adjacent minute into the active position on each tick.",
+      "states": ["Current time", "Next tick", "Previous tick"],
+      "components": ["DatePickers"],
+      "haptic": "native",
+      "reduced": "Use system time-picker feedback without a custom wheel.",
+      "note": "Illustration of a native handoff. Preserve platform presentation and settings."
+    }
+  ]
+}

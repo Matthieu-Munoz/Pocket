@@ -1,0 +1,123 @@
+{
+  "order": 6,
+  "title": "Money & budgets",
+  "icon": "account_balance_wallet",
+  "items": [
+    {
+      "id": "balance",
+      "title": "Balance settling",
+      "trigger": "Log 4,20 € or undo",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "Only changed digits roll, rightmost first at 30 ms intervals. The highlighter follows their width. The new amount is exact.",
+      "states": ["785.65 €", "781.45 €", "Undo"],
+      "components": [
+        "HeroAmount",
+        "SummaryFigures",
+        "Money",
+        "HomeScreen",
+        "HomeWeb"
+      ],
+      "haptic": "none",
+      "reduced": "Cross-fade the amount. Set swipe and fill to final sizes immediately.",
+      "timing": "30 ms per digit, up to 700 ms total"
+    },
+    {
+      "id": "ink",
+      "title": "Pencil to ink",
+      "trigger": "Confirm the transfer",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Close the dashed ring and straighten the figure as a plan becomes a real payment.",
+      "states": ["Planned", "Confirmed", "Undo"],
+      "components": [
+        "PendingTransferRow",
+        "UpcomingRow",
+        "InstalmentProgress",
+        "LoanRow"
+      ],
+      "haptic": "CONFIRM",
+      "reduced": "Cross-fade planned and actual treatments. Fade the row away."
+    },
+    {
+      "id": "amount",
+      "title": "Amount change",
+      "trigger": "Change the amount",
+      "scope": "",
+      "status": "approved",
+      "curve": "base",
+      "proposal": "Lift increases 4 px and lower decreases. A brief highlighter stroke marks the updated figure.",
+      "states": ["Before", "Increase", "Decrease"],
+      "components": ["Money", "SubscriptionTotals", "ScheduleSummary"],
+      "haptic": "none",
+      "reduced": "Cross-fade values without travel. Retain the highlight fade where allowed."
+    },
+    {
+      "id": "bar",
+      "title": "Budget progress",
+      "trigger": "Change funding",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Ease the fill between the two real values without passing the target.",
+      "states": ["60%", "73%", "60%"],
+      "components": ["LineProgress", "LineRow", "PotTile", "ComingMonthRow"],
+      "haptic": "none",
+      "reduced": "Jump to the exact final fill."
+    },
+    {
+      "id": "over",
+      "title": "Beyond plan",
+      "trigger": "Cross the plan mark",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Grow the striped excess from the plan boundary, keeping the planned part solid.",
+      "states": ["Below plan", "Over plan", "Undo"],
+      "components": ["LineProgress"],
+      "haptic": "none",
+      "reduced": "Show the final hatch and plan mark immediately."
+    },
+    {
+      "id": "instalment",
+      "title": "Instalments",
+      "trigger": "Settle one payment",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Fill just the segment for the newly paid installment. The remaining segments stay in pencil.",
+      "states": ["2 paid", "3 paid", "4 paid"],
+      "components": ["InstalmentProgress"],
+      "haptic": "none",
+      "reduced": "Update the paid segment immediately. Preserve the remaining pencil segments."
+    },
+    {
+      "id": "chart",
+      "title": "Report bars",
+      "trigger": "Select a month",
+      "scope": "w",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Draw columns from the baseline. Focus or hover reveals exact values. Selecting a month updates the breakdown.",
+      "states": ["Baseline", "Monthly bars", "Selected month"],
+      "components": ["Progress"],
+      "haptic": "none",
+      "reduced": "Render final values immediately. Keep focus and the accessible data."
+    },
+    {
+      "id": "year",
+      "title": "Year grid",
+      "trigger": "Use arrow keys or tap",
+      "scope": "w",
+      "status": "approved",
+      "curve": "fx",
+      "proposal": "Move focus between cells. The selected cell identifies its destination in Plan or Activité.",
+      "states": ["Actuals", "Forecast"],
+      "components": ["YearGrid"],
+      "haptic": "none",
+      "reduced": "Move keyboard focus immediately. Change the selected cell tint only."
+    }
+  ]
+}

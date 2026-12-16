@@ -1,5 +1,7 @@
 # System components
 
+[Required motion workflow](../motion/README.md) · [Component index](../06-motion-haptics.md#component-index) · [Play the references](../motion-library.html)
+
 The native containers and system UI Pocket themes, and the Material 3 components it deliberately leaves out. Since the rebrand (principle 6, [../01-direction.md](../01-direction.md#visual-principles); D28) the rule is: **everything you type into or press is a Pocket control** ([pocket-controls.md](pocket-controls.md)); **containers and system UI stay native**, themed with Pocket's roles. Since D38 the top-level header and the navigation dock are Pocket components too (you press them); they stay in this file beside the small bar, the rail and the sidebar they work with. Pocket's own money components (hero amount, keypad, line picker, line progress, and others) are in [pocket-components.md](pocket-components.md).
 
 How the two apps render these containers:

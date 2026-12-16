@@ -1,0 +1,285 @@
+[
+  {
+    "id": "accounts.star.toggle",
+    "preview": "star",
+    "action": "Star or unstar an eligible account",
+    "outcome": "The account is included on Home or removed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.tooltip.inspect-the-main-account-star",
+    "preview": "tooltip",
+    "action": "Inspect the main account star",
+    "outcome": "A hint explains why this account is always on Home",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "accounts.snack.press-the-main-account-star",
+    "preview": "snack",
+    "action": "Press the main account star",
+    "outcome": "A message explains that the main account stays on Home",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.detail.open-an-account-savings-pocket-or-loan",
+    "preview": "detail",
+    "action": "Open an account, savings pocket or loan",
+    "outcome": "Details and history open",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Retain account, pot or loan identity. Respect the existing detail route.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
+    "preview": "menu",
+    "action": "Choose account, pocket or loan from Ajouter",
+    "outcome": "The corresponding form opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.field.name-and-edit-an-account-or-pocket",
+    "preview": "field",
+    "action": "Name and edit an account or pocket",
+    "outcome": "The populated fields reflect the draft",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.radio.pick-an-account-type",
+    "preview": "radio",
+    "action": "Pick an account type",
+    "outcome": "The applicable fields appear",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/radio-group.tsx",
+      "android": "apps/mobile/src/ui/system/RadioGroup.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.select.choose-a-parent-account-or-goal-month",
+    "preview": "select",
+    "action": "Choose a parent account or goal month",
+    "outcome": "The pocket reflects the chosen destination",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.toggle.set-the-default-account",
+    "preview": "toggle",
+    "action": "Set the default account",
+    "outcome": "The selected account becomes the default",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.dialog.archive-an-account-or-pocket",
+    "preview": "dialog",
+    "action": "Archive an account or pocket",
+    "outcome": "Confirmation moves it out of the active list",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.insert.restore-from-comptes-archives",
+    "preview": "insert",
+    "action": "Restore from Comptes archivés",
+    "outcome": "The item rejoins the active list",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+    "preview": "amount",
+    "action": "Corriger le solde or Corriger le reste à payer",
+    "outcome": "The balance and history update",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.add.start-virement-from-an-account",
+    "preview": "add",
+    "action": "Start Virement from an account",
+    "outcome": "The source is prefilled",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.bar.review-a-pockets-savings-target",
+    "preview": "bar",
+    "action": "Review a pocket’s savings target",
+    "outcome": "Funding is shown relative to the goal",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.add.payer-avec-cette-poche",
+    "preview": "add",
+    "action": "Payer avec cette poche",
+    "outcome": "The pocket is preselected for the expense",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.detail.changer-lepargne-or-modifier-la-mensualite",
+    "preview": "detail",
+    "action": "Changer l’épargne or Modifier la mensualité",
+    "outcome": "The linked line editor opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Use the existing editor. Returning restores the loan or savings detail.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.detail.open-a-payment-or-history-row",
+    "preview": "detail",
+    "action": "Open a payment or history row",
+    "outcome": "The transaction detail opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Open the specific transaction and restore the history position on back.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.sheet.review-a-pending-transfer",
+    "preview": "sheet",
+    "action": "Review a pending transfer",
+    "outcome": "Source, destination and amount appear",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.ink.cest-fait",
+    "preview": "ink",
+    "action": "C’est fait",
+    "outcome": "The pending transfer settles and the count changes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.remove.ignorer-and-undo-a-transfer",
+    "preview": "remove",
+    "action": "Ignorer and undo a transfer",
+    "outcome": "The transfer leaves or returns to the list",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "accounts.swipe.swipe-a-pending-transfer-to-ignore-it",
+    "preview": "swipe",
+    "action": "Swipe a pending transfer to ignore it",
+    "outcome": "A completed swipe removes the reminder",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "android": "apps/mobile/src/ui/activity/SwipeRow.tsx"
+    },
+    "implementation": {
+      "android": "unverified"
+    },
+    "gap": "Keep toggleOn and toggleOff on threshold crossings. Inspect the reduced icon state and confirm on device."
+  }
+]

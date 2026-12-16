@@ -1,0 +1,438 @@
+[
+  {
+    "id": "home.arrival",
+    "preview": "arrival",
+    "action": "Open the current budget",
+    "outcome": "The hero and progress bars appear with the rows",
+    "web": "custom",
+    "android": "custom",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.balance.local",
+    "preview": "balance",
+    "action": "Log a new expense from Home",
+    "outcome": "Available funds and the remaining plan both update. Only a changed forecast rolls.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "The in-plan Courses fixture keeps the forecast at 507,85 €. Preserve Undo on Home.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.sheet.open-reste-a-depenser",
+    "preview": "sheet",
+    "action": "Open Reste à dépenser",
+    "outcome": "The calculation is shown in a breakdown",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.detail.follow-the-named-item-in-a-negative-balance-explanation",
+    "preview": "detail",
+    "action": "Follow the named item in a negative balance explanation",
+    "outcome": "Its detail opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Close the explanation first. Preserve the month and open the contributor.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.sheet.inspect-the-daily-or-weekly-figure",
+    "preview": "sheet",
+    "action": "Inspect the daily or weekly figure",
+    "outcome": "An explanation gives the basis for the amount",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.detail.select-a-line-or-hors-plan",
+    "preview": "detail",
+    "action": "Select a line or Hors plan",
+    "outcome": "Activité opens filtered to that line and month",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Carry the line filter to Activity. Restore the Home source on return.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.bar.record-spending-against-a-line",
+    "preview": "bar",
+    "action": "Record spending against a line",
+    "outcome": "The fill changes up to the plan mark",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.over.spend-beyond-a-lines-plan",
+    "preview": "over",
+    "action": "Spend beyond a line’s plan",
+    "outcome": "Hatching identifies the excess",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.sheet.prendre-sur-une-autre-ligne",
+    "preview": "sheet",
+    "action": "Prendre sur une autre ligne",
+    "outcome": "A source and amount can be chosen",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.amount.confirm-a-move-between-two-lines",
+    "preview": "amount",
+    "action": "Confirm a move between two lines",
+    "outcome": "Both allowances change while the total stays fixed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.snack.undo-a-move",
+    "preview": "snack",
+    "action": "Undo a move",
+    "outcome": "The former amounts return",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.detail.open-a-scheduled-item",
+    "preview": "detail",
+    "action": "Open a scheduled item",
+    "outcome": "The line editor or payment details open",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Open the scheduled line editor. Restore its row without replay on return.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.paymentflow.valider-an-upcoming-payment",
+    "preview": "paymentFlow",
+    "action": "Valider an upcoming payment",
+    "outcome": "The actual amount replaces the plan",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.auto.see-an-automatically-recorded-bill",
+    "preview": "auto",
+    "action": "See an automatically recorded bill",
+    "outcome": "The new entry is identified on first sight",
+    "web": "custom",
+    "android": "custom",
+    "origin": "automatic",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.banner.follow-the-priority-banner",
+    "preview": "banner",
+    "action": "Follow the priority banner",
+    "outcome": "The relevant task opens",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.banner.dismiss-a-dismissible-banner",
+    "preview": "banner",
+    "action": "Dismiss a dismissible banner",
+    "outcome": "The next content occupies its space",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.badge.open-pending-transfers",
+    "preview": "badge",
+    "action": "Open pending transfers",
+    "outcome": "Comptes shows outstanding transfers",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.step.restart-with-current-balances",
+    "preview": "step",
+    "action": "Restart with current balances",
+    "outcome": "The last setup step opens for review",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.detail.open-reglages",
+    "preview": "detail",
+    "action": "Open Réglages",
+    "outcome": "Settings appears",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Open Settings as a destination. Avoid a row-selection effect.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.refresh.pull-to-refresh-and-release",
+    "preview": "refresh",
+    "action": "Pull to refresh and release",
+    "outcome": "The current data refreshes",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.accounts.swipe",
+    "preview": "pager",
+    "action": "Swipe between Home account pages",
+    "outcome": "The neighboring account becomes the visible page",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Page the account strip only. The budget summary and spending rows stay fixed.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["HomePages"]
+  },
+  {
+    "id": "home.accounts.select",
+    "preview": "pager",
+    "action": "Choose an account dot or adjust the Android pager",
+    "outcome": "The selected page shows its own figures",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Select by ID, update adjustable state and expose only the current page.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["HomePages"]
+  },
+  {
+    "id": "home.accounts.keyboard",
+    "preview": "pager",
+    "action": "Use arrows or the left and right keys on the account pager",
+    "outcome": "The corresponding page becomes active",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "context": "Keep arrows and dots focused while changing the account strip.",
+    "implementation": {
+      "web": "unverified"
+    },
+    "components": ["HomePages"]
+  },
+  {
+    "id": "home.sheet.tap-the-account-amount",
+    "preview": "sheet",
+    "action": "Tap the account amount",
+    "outcome": "A breakdown explains the figure",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.detail.open-a-row-in-the-account-recap",
+    "preview": "detail",
+    "action": "Open a row in the account recap",
+    "outcome": "The matching account opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Close the recap and open the selected account. Keep budget state.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.menu.hold-an-upcoming-bill-or-use-its-overflow",
+    "preview": "menu",
+    "action": "Hold an upcoming bill or use its overflow",
+    "outcome": "Valider, Pas ce mois-ci and edit actions appear",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.remove.choose-pas-ce-mois-ci",
+    "preview": "remove",
+    "action": "Choose Pas ce mois-ci",
+    "outcome": "The occurrence disappears with an undo option",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.detail.follow-a-balance-breakdown-entry",
+    "preview": "detail",
+    "action": "Follow a balance breakdown entry",
+    "outcome": "The underlying activity, plan or close summary opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Follow the existing destination and restore the selected contributor.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.now.tap-accueil-again-at-the-top-of-a-past-month",
+    "preview": "now",
+    "action": "Tap Accueil again at the top of a past month",
+    "outcome": "The current month returns",
+    "web": "custom",
+    "android": "custom",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.accounts.reorder",
+    "preview": "pager",
+    "action": "Starred accounts reorder or disappear",
+    "outcome": "Retain selection by ID. With one page omit controls. No budget or list animation.",
+    "web": "none",
+    "android": "none",
+    "origin": "own",
+    "components": ["HomePages"],
+    "context": "Retain selection by ID. With one page omit controls. No budget or list animation.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.accounts.recap",
+    "preview": "sheet",
+    "action": "Open the account recap",
+    "outcome": "Keep budget fixed and restore the invoking control on return.",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "components": ["HomePages"],
+    "context": "Keep budget fixed and restore the invoking control on return.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "home.balance.zero",
+    "preview": "balance",
+    "action": "A local change reaches zero or below",
+    "outcome": "Remove yellow at zero. Preserve the negative hatch and exact signed result. Announce once.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["HeroAmount"],
+    "context": "Remove yellow at zero. Preserve the negative hatch and exact signed result. Announce once.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

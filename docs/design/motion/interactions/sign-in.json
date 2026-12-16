@@ -1,0 +1,151 @@
+[
+  {
+    "id": "sign-in.splash.launch-pocket-normally",
+    "preview": "splash",
+    "action": "Launch Pocket normally",
+    "outcome": "A coin enters the pocket during startup",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "loading",
+    "owners": {
+      "android": "apps/mobile/src/ui/splash/AnimatedSplash.tsx"
+    },
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.shortcut.open",
+    "preview": "add",
+    "action": "Use Dépense from the launcher",
+    "outcome": "The keypad opens directly without the splash",
+    "web": "n/a",
+    "android": "none",
+    "origin": "own",
+    "context": "Skip splash and open the keypad directly. No simulated dock press.",
+    "haptic": "none",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.press.continuer-avec-google",
+    "preview": "press",
+    "action": "Continuer avec Google",
+    "outcome": "The system sign-in surface takes over",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.retry.retry-a-cancelled-or-unavailable-sign-in",
+    "preview": "retry",
+    "action": "Retry a cancelled or unavailable sign-in",
+    "outcome": "The sign-in action becomes available again",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.detail.open-confidentialite",
+    "preview": "detail",
+    "action": "Open Confidentialité",
+    "outcome": "The privacy page opens in a browser",
+    "web": "native",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Use normal document navigation to the privacy notice. Preserve history.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.detail.use-se-connecter-on-the-account-deletion-page",
+    "preview": "detail",
+    "action": "Use Se connecter on the account deletion page",
+    "outcome": "The browser opens sign-in",
+    "web": "native",
+    "android": "n/a",
+    "origin": "navigation",
+    "context": "Hand off to sign-in. Never animate through protected content.",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.radio.choose-where-to-keep-the-budget",
+    "preview": "radio",
+    "action": "Choose where to keep the budget",
+    "outcome": "Local storage or sync is selected",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/radio-group.tsx",
+      "android": "apps/mobile/src/ui/system/RadioGroup.tsx"
+    },
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.next.continue-first-run",
+    "preview": "next",
+    "action": "Continue first run",
+    "outcome": "The selected setup path opens",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.progress.migrate-and-check-an-existing-budget",
+    "preview": "progress",
+    "action": "Migrate and check an existing budget",
+    "outcome": "Each completed stage updates progress",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.retry.retry-an-interrupted-migration",
+    "preview": "retry",
+    "action": "Retry an interrupted migration",
+    "outcome": "The current step is checked again",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "sign-in.next.continue-after-migration",
+    "preview": "next",
+    "action": "Continue after migration",
+    "outcome": "The budget opens",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

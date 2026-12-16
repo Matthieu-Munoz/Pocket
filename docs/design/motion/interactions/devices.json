@@ -1,0 +1,222 @@
+[
+  {
+    "id": "devices.detail.open-appareils-or-device-settings",
+    "preview": "detail",
+    "action": "Open Appareils or device settings",
+    "outcome": "Registered devices appear",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Open the Android device list or retain the web Settings section.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.sheet.tap-a-device",
+    "preview": "sheet",
+    "action": "Tap a device",
+    "outcome": "Its available actions appear",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.menu.open-the-device-actions",
+    "preview": "menu",
+    "action": "Open the device actions",
+    "outcome": "The device menu appears",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "devices.field.rename-the-selected-device",
+    "preview": "field",
+    "action": "Rename the selected device",
+    "outcome": "The updated name appears in the list",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.dialog.remove-a-device-or-mark-it-lost",
+    "preview": "dialog",
+    "action": "Remove a device or mark it lost",
+    "outcome": "A confirmation precedes removal",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.progress.rotate-keys-after-removal",
+    "preview": "progress",
+    "action": "Rotate keys after removal",
+    "outcome": "A determinate update completes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.detail.reconnect-after-device-removal",
+    "preview": "detail",
+    "action": "Reconnect after device removal",
+    "outcome": "The sign-in screen returns",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Replace protected content before showing sign-in. No back reveal.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.code.renew-an-expired-pairing-code",
+    "preview": "code",
+    "action": "Renew an expired pairing code",
+    "outcome": "A fresh code replaces the expired one",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "guide": "screens/pairing.md",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.check.se-souvenir-de-ce-navigateur",
+    "preview": "check",
+    "action": "Se souvenir de ce navigateur",
+    "outcome": "The checkbox reflects the choice",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "guide": "screens/pairing.md",
+    "owners": {
+      "web": "apps/web/src/ui/system/checkbox.tsx",
+      "android": "apps/mobile/src/ui/system/Checkbox.tsx"
+    },
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "devices.permission.camera",
+    "preview": "dialog",
+    "action": "Ajouter un appareil and allow camera access",
+    "outcome": "The scanner opens if permitted",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "guide": "screens/pairing.md",
+    "haptic": "native",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.code.scan-a-pairing-code",
+    "preview": "code",
+    "action": "Scan a pairing code",
+    "outcome": "The receiving device is presented for approval",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "guide": "screens/pairing.md",
+    "haptic": "native",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.detail.open-a-pairing-link-in-a-browser",
+    "preview": "detail",
+    "action": "Open a pairing link in a browser",
+    "outcome": "The code page explains how to continue",
+    "web": "native",
+    "android": "n/a",
+    "origin": "navigation",
+    "context": "Use browser navigation to the pairing explanation. No simulated scan.",
+    "guide": "screens/pairing.md",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "devices.dialog.accept-or-decline-the-new-device",
+    "preview": "dialog",
+    "action": "Accept or decline the new device",
+    "outcome": "The request completes or closes",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "guide": "screens/pairing.md",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.progress.wait-for-initial-synchronization",
+    "preview": "progress",
+    "action": "Wait for initial synchronization",
+    "outcome": "The first budget becomes available",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "guide": "screens/pairing.md",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "devices.next.ouvrir-mon-budget",
+    "preview": "next",
+    "action": "Ouvrir mon budget",
+    "outcome": "The unlocked budget opens",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "guide": "screens/pairing.md",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "devices.permission.denied",
+    "preview": "dialog",
+    "action": "Camera permission denied",
+    "outcome": "Close the system prompt and keep the existing retry or alternative action reachable.",
+    "web": "n/a",
+    "android": "native",
+    "origin": "own",
+    "components": ["Dialogs"],
+    "context": "Close the system prompt and keep the existing retry or alternative action reachable.",
+    "haptic": "none",
+    "guide": "screens/pairing.md",
+    "implementation": {
+      "android": "unverified"
+    }
+  }
+]

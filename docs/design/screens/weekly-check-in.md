@@ -1,5 +1,7 @@
 # Weekly check-in (Point de la semaine)
 
+[Motion decisions](../motion/coverage.md#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · [Play the reference](../motion-library.html#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · `pnpm motion:find check-in`
+
 **Answers:** how did this week go, and is anything left to tidy before the next one?
 
 A two-minute review once a week, prompted on Sunday evening ([Weekly check-in](../../spec/02-concepts.md#weekly-check-in)). It replaces the envelope-budgeting ritual without envelopes: look at the week, give unplanned expenses a line if wanted, glance at what's due next week, and optionally check the main account's balance. Pattern: [Weekly check-in](../patterns.md#weekly-check-in).

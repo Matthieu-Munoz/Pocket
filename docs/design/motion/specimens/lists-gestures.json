@@ -1,0 +1,99 @@
+{
+  "order": 7,
+  "title": "Lists & gestures",
+  "icon": "receipt_long",
+  "items": [
+    {
+      "id": "insert",
+      "title": "New row",
+      "trigger": "Add an operation",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Open space for the row first and fade in its content as it settles.",
+      "states": ["Original", "Inserted", "Undo"],
+      "components": ["Lists", "TransactionRow"],
+      "haptic": "none",
+      "reduced": "Fade the row into its final space."
+    },
+    {
+      "id": "remove",
+      "title": "Remove and undo",
+      "trigger": "Delete the row",
+      "scope": "",
+      "status": "approved",
+      "curve": "exit",
+      "proposal": "Fade the row as its height closes. Undo restores the original position.",
+      "states": ["Present", "Removed", "Undo"],
+      "components": ["Lists"],
+      "haptic": "none",
+      "reduced": "Fade out and back on Undo. Collapse space in one step."
+    },
+    {
+      "id": "swipe",
+      "title": "Swipe to delete",
+      "trigger": "Drag left or tap delete",
+      "scope": "a",
+      "status": "approved",
+      "curve": "fast",
+      "proposal": "Track a horizontal drag and enlarge the bin at 40%. Only a release beyond the threshold commits.",
+      "states": ["Drag", "Cancel", "Commit", "Undo"],
+      "components": ["TransactionRow", "PendingTransferRow"],
+      "haptic": "TOGGLE_ON / TOGGLE_OFF",
+      "reduced": "Follow the finger. Use a threshold state change without a spring. Snap on cancellation."
+    },
+    {
+      "id": "reorder",
+      "title": "Reorder groups",
+      "trigger": "Move up or down",
+      "scope": "",
+      "status": "approved",
+      "curve": "medium",
+      "proposal": "Move the selected group over its neighbor as both exchange slots.",
+      "states": ["Original", "Moved", "Restored"],
+      "components": ["Lists"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "Place both rows immediately. Keep the moved row focused."
+    },
+    {
+      "id": "filter",
+      "title": "Filter results",
+      "trigger": "Change the filter",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Keep the filter in view while the new results settle. Fade the old set out first.",
+      "states": ["All", "Filtered", "All"],
+      "components": ["Lists", "Search"],
+      "haptic": "none",
+      "reduced": "Cross-fade the result set as a unit."
+    },
+    {
+      "id": "auto",
+      "title": "Automatic entry",
+      "trigger": "Simulate a posting",
+      "scope": "",
+      "status": "approved",
+      "curve": "fade",
+      "proposal": "Bring the new row into view without travel. Hold its tint for two seconds and let it go.",
+      "states": ["Waiting", "Posted", "Highlighted", "Settled"],
+      "components": ["UpcomingRow"],
+      "haptic": "none",
+      "reduced": "Same quiet tint for two seconds, then fade without travel.",
+      "timing": "2 s hold, 234 ms release"
+    },
+    {
+      "id": "highlight",
+      "title": "Return to a row",
+      "trigger": "Select a row",
+      "scope": "",
+      "status": "approved",
+      "curve": "slowFx",
+      "proposal": "Hold a quiet background behind the source row before fading it away.",
+      "states": ["Returned", "Marked", "Settled"],
+      "components": ["TransactionRow"],
+      "haptic": "none",
+      "reduced": "Keep the return tint and fade it in place."
+    }
+  ]
+}

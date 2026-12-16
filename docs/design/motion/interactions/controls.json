@@ -1,0 +1,366 @@
+[
+  {
+    "id": "controls.button.press",
+    "preview": "press",
+    "action": "Press a primary action",
+    "outcome": "The raised face travels 3 px and fires on release",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.button.cancel",
+    "preview": "press",
+    "action": "Drag off a button or start scrolling",
+    "outcome": "The action cancels without a second press",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.next.continue-or-move-forward",
+    "preview": "next",
+    "action": "Continue or move forward",
+    "outcome": "A raised secondary action advances the form",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.pending.submit-a-slow-request",
+    "preview": "pending",
+    "action": "Submit a slow request",
+    "outcome": "An arc replaces the leading icon after 300 ms",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.disabled.try-an-unavailable-action",
+    "preview": "disabled",
+    "action": "Try an unavailable action",
+    "outcome": "The control stays flat and explains availability",
+    "web": "none",
+    "android": "none",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.focus.tab-or-shift-tab-through-actions",
+    "preview": "focus",
+    "action": "Tab or Shift + Tab through actions",
+    "outcome": "The focused target gets a visible ring",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "controls.tooltip.hover-or-focus-an-icon-button",
+    "preview": "tooltip",
+    "action": "Hover or focus an icon button",
+    "outcome": "Its accessible name appears by the anchor",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "controls.tooltip.hold-an-icon-button",
+    "preview": "tooltip",
+    "action": "Hold an icon button",
+    "outcome": "The label appears without committing the action",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.field.focus-type-in-or-clear-a-text-field",
+    "preview": "field",
+    "action": "Focus, type in or clear a text field",
+    "outcome": "The label stays above a highlighted border",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.validate.submit-missing-or-invalid-values",
+    "preview": "validate",
+    "action": "Submit missing or invalid values",
+    "outcome": "The first invalid field shows a reason",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.select.choose-an-item-from-a-picker",
+    "preview": "select",
+    "action": "Choose an item from a picker",
+    "outcome": "The field reflects the selection",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.date.open",
+    "preview": "calendar",
+    "action": "Open a date field and choose a day",
+    "outcome": "Today or a custom date replaces the previous day",
+    "web": "native",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.dialog.close-an-edited-form",
+    "preview": "dialog",
+    "action": "Close an edited form",
+    "outcome": "An unsaved changes prompt offers to stay or discard",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.dialog.cancel-or-confirm-a-destructive-change",
+    "preview": "dialog",
+    "action": "Cancel or confirm a destructive change",
+    "outcome": "Only confirmation applies the change",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.menu.open-more-actions",
+    "preview": "menu",
+    "action": "Open more actions",
+    "outcome": "An anchored list shows contextual choices",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+    "preview": "sheet",
+    "action": "Dismiss a sheet via back, scrim or drag",
+    "outcome": "The underlying view remains in place",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.snack.undo-a-recent-change",
+    "preview": "snack",
+    "action": "Undo a recent change",
+    "outcome": "The previous value or row returns",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.retry.retry-a-failed-request",
+    "preview": "retry",
+    "action": "Retry a failed request",
+    "outcome": "The affected area reloads",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.skeleton.wait-for-a-list",
+    "preview": "skeleton",
+    "action": "Wait for a list",
+    "outcome": "Placeholder rows give way to the first content",
+    "web": "custom",
+    "android": "custom",
+    "origin": "loading",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.loader.wait-for-an-indeterminate-operation",
+    "preview": "loader",
+    "action": "Wait for an indeterminate operation",
+    "outcome": "A busy indicator accompanies longer waits",
+    "web": "custom",
+    "android": "custom",
+    "origin": "loading",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.arrival.open-a-new-destination",
+    "preview": "arrival",
+    "action": "Open a new destination",
+    "outcome": "Content becomes available immediately",
+    "web": "custom",
+    "android": "custom",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.empty.use-the-first-action-in-an-empty-state",
+    "preview": "empty",
+    "action": "Use the first action in an empty state",
+    "outcome": "The relevant form opens",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.result.update",
+    "preview": "quiet",
+    "action": "Recompute a ResultStrip while editing",
+    "outcome": "Cross-fade the figure in place. Announce once after typing pauses. Keep the label when incomplete. No roll, highlight or extra action.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["ResultStrip"],
+    "context": "Cross-fade the figure in place. Announce once after typing pauses. Keep the label when incomplete. No roll, highlight or extra action.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.total.static",
+    "preview": "expand",
+    "action": "Read the total and its label",
+    "outcome": "No independent movement. Keep the figure aligned and the label stable.",
+    "web": "none",
+    "android": "none",
+    "origin": "own",
+    "components": ["TotalRow"],
+    "context": "No independent movement. Keep the figure aligned and the label stable.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.total.disclose",
+    "preview": "expand",
+    "action": "Expand a subtotal or reveal its menu",
+    "outcome": "Inherit the heading chevron or menu feedback. Keep the amount still.",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "components": ["TotalRow"],
+    "context": "Inherit the heading chevron or menu feedback. Keep the amount still.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.divider.arrive",
+    "preview": "arrival",
+    "action": "Show a divider inside an arriving row",
+    "outcome": "Move with its parent only. No independent animation or announcement.",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "components": ["Dividers"],
+    "context": "Move with its parent only. No independent animation or announcement.",
+    "haptic": "none",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "controls.state.layer",
+    "preview": "press",
+    "action": "Hover, focus or press an unbased control",
+    "outcome": "Only the state layer changes on a stationary hit target. No press travel.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "components": ["IconButtons"],
+    "context": "Only the state layer changes on a stationary hit target. No press travel.",
+    "haptic": "none",
+    "reduced": "Keep the opacity-only state layer. Never move the face.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

@@ -19,7 +19,12 @@
       "!apps/mobile/assets",
       "!.claude/workflows",
       "!.claude/agents",
-      "!.claude/worktrees"
+      "!.claude/worktrees",
+      "!docs/design/motion-library.html",
+      "!docs/design/06-motion-haptics.md",
+      "!docs/design/motion/coverage.md",
+      "!docs/design/motion/preview/template.html",
+      "!docs/design/motion/preview/assets/fonts.html"
     ]
   },
   "formatter": {
@@ -56,6 +61,27 @@
         "rules": {
           "style": {
             "noParameterProperties": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["docs/design/motion/preview/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          },
+          "suspicious": {
+            "useIterableCallbackReturn": "off",
+            "noRedundantUseStrict": "off"
+          },
+          "style": {
+            "noDescendingSpecificity": "off",
+            "useTemplate": "off"
+          },
+          "complexity": {
+            "noImportantStyles": "off"
           }
         }
       }

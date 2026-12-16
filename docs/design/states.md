@@ -1,5 +1,7 @@
 # State machines
 
+[Motion rules and exceptions](06-motion-haptics.md) · [Interaction catalogue](motion/coverage.md)
+
 Every machine Pocket runs, as built after local-first (Phase 7, resilience pass, Task R1): its states, the events that move it, the guards, the file that holds it and the tests that pin it. Below each table, the transitions that are **missing or unreachable**, each with its id in the Phase 7 plan's [findings ledger](../superpowers/plans/2026-12-14-phase-7-release.md#findings-ledger) (`R<n>`). Screens follow [patterns.md](patterns.md); copy comes from [09-content.md](09-content.md). The hostile cases of Review Focus 1 (double submits, kills, the clock, the zone, Paris midnight) are listed per machine with the test that holds each.
 
 Conventions: a state is in `code`; an event is what the code calls or receives; "guard" is the condition the code checks before it moves. "—" means the event is ignored in that state (the machine stays where it is). Files are relative to the repo root.

@@ -1,5 +1,7 @@
 # Pocket components
 
+[Required motion workflow](../motion/README.md) · [Component index](../06-motion-haptics.md#component-index) · [Play the references](../motion-library.html)
+
 The components Pocket builds itself for money and months: Material 3 has no equivalent. The controls you type into or press (buttons, the Add button, fields, chips, segmented buttons, selection controls) are Pocket's too and are specified in [pocket-controls.md](pocket-controls.md); the native containers around them (sheets, dialogs, menus, pickers, snackbars, app bars, navigation) are in [system-components.md](system-components.md). Rule from [01-direction.md](../01-direction.md#visual-principles): a custom component needs a reason, and the reason is written here, one line per component.
 
 How to read a section:

@@ -1,5 +1,7 @@
 # App lock (Verrouiller Pocket)
 
+[Motion decisions](../motion/coverage.md#interaction-safety.unlock.verrouiller-pocket) · [Play the reference](../motion-library.html#interaction-safety.unlock.verrouiller-pocket) · `pnpm motion:find safety`
+
 **Answers:** can someone holding my unlocked phone read my budget?
 
 An option, off by default, in its own _Sécurité_ section ([design § 8.6](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#86-at-rest-backups-and-the-app-lock)). On, Pocket asks for the fingerprint or the phone's screen lock at launch and after 5 minutes away, the quick-add shortcut included. It gates the screens, not the key: a new fingerprint never loses data. Android only; the web has no lock of its own (a browser that isn't remembered locks itself, [pairing.md](pairing.md#web-unlocking-a-browser)).

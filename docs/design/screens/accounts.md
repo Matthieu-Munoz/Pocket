@@ -1,5 +1,7 @@
 # Accounts (Comptes)
 
+[Motion decisions](../motion/coverage.md#interaction-accounts.star.toggle) · [Play the reference](../motion-library.html#interaction-accounts.star.toggle) · `pnpm motion:find accounts`
+
 **Answers:** where is my money, roughly, and what do I still owe?
 
 Accounts, pots and loans on one page, plus their detail screens, balance correction, transfers and pending transfers. Balances here are **loose** (spec principle 7): Pocket computes them from the starting balance and every operation, and the owner corrects them when the bank disagrees.

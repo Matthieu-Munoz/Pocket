@@ -1,0 +1,75 @@
+[
+  {
+    "id": "reports.chart.open-the-report",
+    "preview": "chart",
+    "action": "Open the report",
+    "outcome": "Monthly bars show the selected period",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "reports.chart.hover-or-focus-a-month",
+    "preview": "chart",
+    "action": "Hover or focus a month",
+    "outcome": "Exact values appear for the month",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "reports.chart.select-a-month",
+    "preview": "chart",
+    "action": "Select a month",
+    "outcome": "The breakdown changes and comes into view",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "reports.segment.switch-between-six-and-twelve-months",
+    "preview": "segment",
+    "action": "Switch between six and twelve months",
+    "outcome": "The chart range changes",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "reports.detail.choose-a-group-bar-or-hors-plan",
+    "preview": "detail",
+    "action": "Choose a group bar or Hors plan",
+    "outcome": "Matching transactions open",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "navigation",
+    "context": "Carry the selected report filter into Activity. Restore chart selection.",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "reports.month.change-the-breakdown-month",
+    "preview": "month",
+    "action": "Change the breakdown month",
+    "outcome": "The group comparison updates",
+    "web": "custom",
+    "android": "n/a",
+    "origin": "navigation",
+    "implementation": {
+      "web": "unverified"
+    }
+  }
+]

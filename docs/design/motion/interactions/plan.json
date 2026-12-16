@@ -1,0 +1,359 @@
+[
+  {
+    "id": "plan.segment.switch-lignes-and-a-venir",
+    "preview": "segment",
+    "action": "Switch Lignes and À venir",
+    "outcome": "The selected view replaces the previous one",
+    "web": "n/a",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.expand.open-or-collapse-a-group",
+    "preview": "expand",
+    "action": "Open or collapse a group",
+    "outcome": "Its budget lines become visible or hidden",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.menu.open-group-or-line-actions",
+    "preview": "menu",
+    "action": "Open group or line actions",
+    "outcome": "The actions available to this row appear",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.detail.select-a-line-or-single-line-group",
+    "preview": "detail",
+    "action": "Select a line or single-line group",
+    "outcome": "The editor opens with its current values",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Retain Plan selection and scroll. Use the existing editor presentation.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.sheet.ajouter-une-ligne",
+    "preview": "sheet",
+    "action": "Ajouter une ligne",
+    "outcome": "An editor opens for the group",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.select.change-genre-group-or-default-account",
+    "preview": "select",
+    "action": "Change genre, group or default account",
+    "outcome": "The editor updates the related fields",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.segment.choose-a-date-fixe-or-au-fil-du-mois",
+    "preview": "segment",
+    "action": "Choose À date fixe or Au fil du mois",
+    "outcome": "The form shows the relevant controls",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.calendar.set-frequency-due-day-first-or-last-month",
+    "preview": "calendar",
+    "action": "Set frequency, due day, first or last month",
+    "outcome": "The schedule summary updates",
+    "web": "native",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.toggle.enable-automatic-logging-subscription-or-rollover",
+    "preview": "toggle",
+    "action": "Enable automatic logging, subscription or rollover",
+    "outcome": "The relevant rule is set",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.select.assign-a-saving-or-payment-pocket",
+    "preview": "select",
+    "action": "Assign a saving or payment pocket",
+    "outcome": "The linked pocket is displayed",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.expand.reveal-plus-doptions-or-montants-differents",
+    "preview": "expand",
+    "action": "Reveal Plus d’options or Montants différents",
+    "outcome": "Additional fields or exceptions open",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.radio.change-this-month-or-all-months",
+    "preview": "radio",
+    "action": "Change this month or all months",
+    "outcome": "The scope of the edit is selected",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "web": "apps/web/src/ui/system/radio-group.tsx",
+      "android": "apps/mobile/src/ui/system/RadioGroup.tsx"
+    },
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.insert.add-a-month-specific-amount",
+    "preview": "insert",
+    "action": "Add a month-specific amount",
+    "outcome": "The override is added",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.remove.remove-an-override",
+    "preview": "remove",
+    "action": "Remove an override",
+    "outcome": "The standard amount applies again",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.save.save-a-line-or-group",
+    "preview": "save",
+    "action": "Save a line or group",
+    "outcome": "The editor closes and totals refresh",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.insert.enregistrer-et-ajouter",
+    "preview": "insert",
+    "action": "Enregistrer et ajouter",
+    "outcome": "A fresh form follows the new line",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois",
+    "preview": "menu",
+    "action": "Choose Nouvelle ligne, Nouveau groupe, Provision or Paiement en plusieurs fois",
+    "outcome": "The chosen editor opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.picker.choose-an-icon-or-group-color",
+    "preview": "picker",
+    "action": "Choose an icon or group color",
+    "outcome": "The group avatar changes",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.reorder.move-a-group-up-or-down",
+    "preview": "reorder",
+    "action": "Move a group up or down",
+    "outcome": "The order changes by one position",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.select.move-a-line-to-another-group",
+    "preview": "select",
+    "action": "Move a line to another group",
+    "outcome": "The destination now contains the line",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.dialog.confirm-archive-or-delete",
+    "preview": "dialog",
+    "action": "Confirm archive or delete",
+    "outcome": "The affected line or group leaves the active plan",
+    "web": "custom",
+    "android": "native",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.detail.view-archived-lines",
+    "preview": "detail",
+    "action": "View archived lines",
+    "outcome": "The archived list opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Reveal archived lines in their existing list order.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.insert.restore-an-archived-line",
+    "preview": "insert",
+    "action": "Restore an archived line",
+    "outcome": "It returns to the active list",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.segment.split-the-total-or-enter-each-installment",
+    "preview": "segment",
+    "action": "Split the total or enter each installment",
+    "outcome": "The payment fields change",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.instalment.check-a-multi-payment-purchase",
+    "preview": "instalment",
+    "action": "Check a multi-payment purchase",
+    "outcome": "Settled and future payments are distinguished",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.amount.change-provision-amount-or-due-month",
+    "preview": "amount",
+    "action": "Change provision amount or due month",
+    "outcome": "À mettre de côté updates",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.detail.open-abonnements",
+    "preview": "detail",
+    "action": "Open Abonnements",
+    "outcome": "The recurring payments view opens",
+    "web": "custom",
+    "android": "native",
+    "origin": "navigation",
+    "context": "Open subscriptions. Restore the Plan position on return.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  }
+]

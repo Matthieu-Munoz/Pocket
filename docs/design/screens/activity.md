@@ -1,5 +1,7 @@
 # Activity (Activité)
 
+[Motion decisions](../motion/coverage.md#interaction-activity.insert.add-an-operation-from-activite) · [Play the reference](../motion-library.html#interaction-activity.insert.add-an-operation-from-activite) · `pnpm motion:find activity`
+
 **Answers:** what did I actually spend, and when?
 
 The budget month's operations, newest first, grouped by day. It's where the owner checks that the numbers are right, finds an old expense, fixes a mistake, or totals a tag. It also holds the transaction detail and edit.

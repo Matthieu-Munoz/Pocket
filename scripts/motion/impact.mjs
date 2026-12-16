@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, writeFileSync } from "node:fs";
+import { dir, read, resolve } from "./catalog.mjs";
+
+const git = (...args) =>
+  execFileSync("git", args, { encoding: "utf8", maxBuffer: 24 * 1024 * 1024 })
+    .split("\0")
+    .filter(Boolean);
+const registry = `${dir}/coverage/surfaces.json`;
+const decisions = ["reuse", "extend", "unchanged", "native", "none"];
+export const digest = (source) =>
+  createHash("sha256").update(source).digest("hex");
+export function candidates() {
+  return git(
+    "ls-files",
+    "-z",
+    "--cached",
+    "--others",
+    "--exclude-standard",
+    "--",
+    "apps/web/src",
+    "apps/mobile/src",
+    "packages/shared/src/ui",
+    "docs/design/tokens.json",
+  )
+    .filter(
+      (path) =>
+        existsSync(path) &&
+        !/(?:\.(?:test|spec|testing)\.|\/(?:dev|test)\/)/.test(path),
+    )
+    .filter(
+      (path) =>
+        /\.(jsx|tsx|css)$/.test(path) ||
+        path.endsWith("tokens.json") ||
+        (/\.[jt]s$/.test(path) &&
+          (/motion|swipe|haptic|arrival|snackbar|cross-fade|press\.|transition|splash|own-change/i.test(
+            path,
+          ) ||
+            /with(?:Spring|Timing|Delay)\(|\b(?:haptic|springFor|springLayout|useReducedMotion)\(|\.animate\(/.test(
+              read(path),
+            ))),
+    );
+}
+export function risk(source) {
+  // Compare individual expressions so an existing duration elsewhere cannot mask a new call.
+  return Array.from(
+    source.matchAll(
+      /(?:\b(?:transition|animation)(?:-duration|-delay)?\s*:[^;{}]*?(?<![\w.])(?:[1-9]\d*(?:\.\d+)?|0?\.\d+)m?s\b|\bduration\s*:\s*\d+(?:\.\d+)?\b|\b(?:duration|delay)-(?:\d+\b|\[[.\d]+m?s\])|\bwithSpring\s*\([^),]*,\s*\{|\b(?:Vibration\.vibrate|navigator\.vibrate|performAndroidHapticsAsync|impactAsync|notificationAsync)\s*\()/gm,
+    ),
+    (m) => m[0].trim(),
+  ).sort();
+}
+export function defaultArea(file) {
+  const groups = {
+    navigation: "bars|navigation|layout",
+    home: "home|splash",
+    add: "add",
+    plan: "plan",
+    activity: "activity|transaction",
+    accounts: "accounts|pots|loans",
+    setup: "setup",
+    ahead: "ahead|subscriptions",
+    reports: "reports",
+    close: "close",
+    "check-in": "checkin|check-in",
+    settings: "settings|notifications|update",
+    safety: "safety|restore",
+    recovery: "phrase|words",
+    sync: "sync",
+    devices: "pair|devices|keys|unlock",
+    "sign-in": "sign-in|connexion|migration|first-run|account/",
+  };
+  for (const [key, pattern] of Object.entries(groups))
+    if (new RegExp(`/(${pattern})`, "i").test(file)) return key;
+  return "controls";
+}
+const platform = (path) =>
+  path.startsWith("apps/mobile")
+    ? "android"
+    : path.startsWith("apps/web")
+      ? "web"
+      : null;
+export function applicable(a, path, row, area) {
+  const k = platform(path);
+  return (
+    (!k || row[k] !== "n/a") &&
+    (row.id.startsWith(`${area}.`) ||
+      row.id.startsWith("controls.") ||
+      area === "controls" ||
+      resolve(a, row).owners[k]?.includes(path))
+  );
+}
+export function assess(a, path, hash, r) {
+  assert(
+    r && r.digest === hash,
+    `${path} needs motion evidence for this revision`,
+  );
+  assert(a.areas[r.area ?? defaultArea(path)], `unregistered area ${path}`);
+  assert(
+    decisions.includes(r.decision) &&
+      r.ids?.length &&
+      r.reason?.trim() &&
+      r.evidence?.trim(),
+    `${path} requires decision, IDs, reason and evidence`,
+  );
+  for (const id of r.ids) {
+    const row = a.rows.find((t) => t.id === id);
+    assert(
+      row && resolve(a, row).status === "approved",
+      `${path} unknown or unapproved ${id}`,
+    );
+    assert(
+      applicable(a, path, row, r.area ?? defaultArea(path)),
+      `${path} unrelated interaction ${id}`,
+    );
+    if (["none", "native"].includes(r.decision))
+      assert(
+        row[platform(path)] === r.decision,
+        `${path} incompatible decision ${id}`,
+      );
+  }
+}
+export function impact(a, { base, record, check = false } = {}) {
+  const entries = JSON.parse(read(registry)),
+    files = new Set(candidates());
+  const changed = new Set(
+    base
+      ? [
+          ...git(
+            "diff",
+            "--name-only",
+            "--no-renames",
+            "-z",
+            git("merge-base", base, "HEAD")[0].trim(),
+            "--",
+          ),
+          ...git(
+            "ls-files",
+            "--others",
+            "--exclude-standard",
+            "-z",
+            "--",
+            "apps/web/src",
+            "apps/mobile/src",
+            "packages/shared/src/ui",
+          ),
+        ]
+      : [],
+  );
+  const failures = [],
+    lines = [];
+  const scope = new Set(record?.files ?? []);
+  for (const path of new Set([...Object.keys(entries), ...files])) {
+    const old = entries[path];
+    const content = files.has(path) ? read(path) : null;
+    const hash = content === null ? "removed" : digest(content);
+    const area =
+      record?.area && scope.has(path)
+        ? record.area
+        : (old?.area ?? defaultArea(path));
+    if (!a.areas[area]) failures.push(`unknown area ${area}`);
+    if (hash !== old?.digest || changed.has(path)) {
+      const owners = a.rows
+        .filter(
+          (r) =>
+            applicable(a, path, r, area) &&
+            Object.values(resolve(a, r).owners).some((list) =>
+              list.includes(path),
+            ),
+        )
+        .map((r) => r.id);
+      lines.push(
+        path +
+          " · " +
+          area +
+          " · " +
+          (old?.ids?.join(", ") ||
+            owners.slice(0, 8).join(", ") ||
+            `see motion:find ${area}`) +
+          (old?.digest !== hash
+            ? " · evidence needed"
+            : ` · ${old.decision ?? "baseline"}`),
+      );
+    }
+    if (content !== null) {
+      const remaining = [...(old?.legacy ?? [])];
+      for (const v of risk(content)) {
+        const index = remaining.indexOf(v);
+        if (index === -1)
+          failures.push(`${path} new raw motion or haptic: ${v}`);
+        else remaining.splice(index, 1);
+      }
+      if (
+        /(?:import|require).*motion-library\.html|(?:import|require).*design\/motion\/preview/.test(
+          content,
+        )
+      )
+        failures.push(`${path} imports a documentation preview`);
+    }
+    if (record && scope.delete(path)) {
+      const { files: _, ...receipt } = record;
+      const next = { ...receipt, area, digest: hash };
+      if (content && risk(content).length) next.legacy = risk(content);
+      assess(a, path, hash, next);
+      entries[path] = next;
+    } else if (check) {
+      try {
+        if (old?.baseline) {
+          assert(old.digest === hash, `${path} changed without evidence`);
+          assert(!old.decision, `${path} invalid baseline`);
+        } else assess(a, path, hash, old);
+      } catch (e) {
+        failures.push(e.message);
+      }
+    }
+  }
+  if (scope.size)
+    failures.push(`not a motion surface: ${[...scope].join(", ")}`);
+  if ((check || record) && failures.length)
+    throw Error(
+      failures.join("\n") +
+        "\nRun pnpm motion:impact and follow docs/design/motion/references/review.md",
+    );
+  if (record) {
+    writeFileSync(registry, `${JSON.stringify(entries, null, 2)}\n`);
+    execFileSync("pnpm", ["exec", "biome", "format", "--write", registry], {
+      stdio: "pipe",
+    });
+  }
+  return lines;
+}

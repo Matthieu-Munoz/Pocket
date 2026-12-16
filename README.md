@@ -1,5 +1,7 @@
 # Pocket
 
+**Required for UI changes** — [Motion workflow](docs/design/motion/README.md) · [Offline previews](docs/design/motion-library.html) · [Coverage and implementation owners](docs/design/motion/coverage.md)
+
 A personal budget app: simple, good-looking, no bloat. Web (Next.js) and Android (Expo / React Native), backed by Postgres on a self-hosted VPS.
 
 Live at **https://pocket-app.fr**. Pocket uses Google sign-in for sync. To use an existing encrypted budget on the new domain, pair the browser with a synced device or use your recovery phrase.

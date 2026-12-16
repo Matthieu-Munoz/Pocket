@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket area interactions",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "preview",
+      "action",
+      "outcome",
+      "origin",
+      "web",
+      "android",
+      "implementation"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+      },
+      "preview": { "type": "string" },
+      "action": { "type": "string" },
+      "outcome": { "type": "string" },
+      "origin": {
+        "enum": ["own", "automatic", "remote", "navigation", "loading"]
+      },
+      "web": { "$ref": "#/$defs/mode" },
+      "android": { "$ref": "#/$defs/mode" },
+      "status": { "enum": ["approved", "proposed", "study", "retired"] },
+      "implementation": {
+        "type": "object",
+        "propertyNames": { "enum": ["web", "android"] },
+        "additionalProperties": {
+          "enum": ["verified", "partial", "missing", "unverified"]
+        }
+      },
+      "components": { "type": "array", "items": { "type": "string" } },
+      "owners": { "type": "object" },
+      "guide": { "type": "string" },
+      "context": { "type": "string" },
+      "haptic": { "type": "string" },
+      "reduced": { "type": "string" },
+      "access": { "type": "string" },
+      "interrupt": { "type": "string" },
+      "evidence": { "type": "object" },
+      "gap": { "type": "string" },
+      "replacement": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "mode": { "enum": ["custom", "native", "inherited", "none", "n/a"] }
+  }
+}

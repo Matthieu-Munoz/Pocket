@@ -1,5 +1,7 @@
 # Backups (Sauvegarde chiffrée)
 
+[Motion decisions](../motion/coverage.md#interaction-safety.download.sauvegarder-maintenant) · [Play the reference](../motion-library.html#interaction-safety.download.sauvegarder-maintenant) · `pnpm motion:find safety`
+
 **Answers:** with sync off, how do I keep my budget if I lose this phone?
 
 With sync off, the data home is the only copy. The encrypted backup file (`pocket-2026-12-11.pocket`) holds the encrypted records and the recovery envelope; it opens on a new phone with the 12 words ([design § 8.6](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#86-at-rest-backups-and-the-app-lock)). Pocket offers it where it matters: in _Réglages_, on the close's last step, before anything that would erase the only copy. The plain export (_Exporter mes données_, JSON and CSV) stays as it is, and the screen says it's readable by anyone. Android only: the web is always synced (it saves a backup only in step 2 of turning sync off, [sync.md](sync.md#turning-sync-off)).

@@ -21,7 +21,13 @@
     "db:studio": "pnpm --filter @pocket/db studio",
     "verify": "./scripts/verify.sh",
     "brand": "./scripts/brand/build.sh && biome format --write packages/shared/src/brand.ts",
-    "tokens": "node packages/tokens/scripts/palette.ts && node packages/tokens/scripts/build.ts && biome format --write packages/tokens/src/theme.ts"
+    "tokens": "node packages/tokens/scripts/palette.ts && node packages/tokens/scripts/build.ts && biome format --write packages/tokens/src/theme.ts",
+    "motion:find": "node scripts/motion/cli.mjs find",
+    "motion:impact": "node scripts/motion/cli.mjs impact",
+    "motion:build": "node scripts/motion/cli.mjs build",
+    "motion:check": "node scripts/motion/cli.mjs check",
+    "motion:record": "node scripts/motion/cli.mjs record",
+    "motion:test": "node --test scripts/motion/*.test.mjs && node scripts/motion/offline.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

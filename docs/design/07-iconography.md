@@ -1,5 +1,7 @@
 # 7. Icons, app icon and imagery
 
+[Motion rules and exceptions](06-motion-haptics.md) · [Interaction catalogue](motion/coverage.md)
+
 ## Icon set
 
 **Material Symbols Rounded**, the official Android icon set, as a variable font. Rounded matches Google Sans Flex's soft numerals; Outlined would feel colder, Sharp would fight the type.

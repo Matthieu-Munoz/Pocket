@@ -1,5 +1,7 @@
 # Pocket design system
 
+**Required for UI changes** — [Motion workflow](motion/README.md) · [Offline previews](motion-library.html) · [Coverage and implementation owners](motion/coverage.md)
+
 How Pocket looks, feels, reads and behaves on Android and the web. The [product spec](../spec/README.md) says _what_ Pocket does; this folder says _how it appears and responds_. Code follows both; when the code and this folder disagree, fix one of them in the same change.
 
 ## In one paragraph
