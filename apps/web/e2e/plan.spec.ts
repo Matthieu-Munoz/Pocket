@@ -485,7 +485,7 @@ test.describe
         livret.getByRole("listitem").filter({ hasText: "Poche " }),
       ).toHaveCount(3);
       await expect(livret.getByRole("listitem").last()).toContainText(
-        "Non attribué",
+        "Sans poche",
       );
       await expect(livret.getByRole("listitem").last()).toContainText(
         "203,32 €",

@@ -40,15 +40,15 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** 375 and 1280, light and dark (the plan's Task WA3). */
+/** Phone, pane breakpoint and wide desktop with the same local ledger. */
 async function shoot(page: Page, name: string) {
   const dir = shotsDir("p4-web-accounts");
   if (!dir) {
     await page.mouse.move(0, 0);
     return skipShots(page, { width: 1280, height: 900 });
   }
-  for (const width of [375, 1280]) {
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+  for (const width of [320, 390, 840, 1200, 1440]) {
+    await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
@@ -207,6 +207,7 @@ test("the seed figures, a day's forecast and the savings breakdown", async ({
   const allocate = page.getByRole("dialog", { name: "Ranger dans une poche" });
   await expect(amount(allocate)).toHaveValue("203,32");
   await expectAccessible(page, "Allocate savings");
+  await shoot(page, "allocate");
   await page.keyboard.press("Escape");
   await expect(allocate).toBeHidden();
 });
@@ -273,16 +274,32 @@ test("voucher actions, Livret A and the Voyage monthly preview", async ({
     page.getByRole("menuitem", { name: "Les mois à venir" }),
   ).toHaveAttribute("href", `/ahead#pot-${exampleIds.pots.voyage}`);
   await page.keyboard.press("Escape");
+  // Leave the focused menu trigger before capturing the resting page.
+  await page.keyboard.press("Tab");
   await expectAccessible(page, "Voyage");
   await shoot(page, "pot");
+  const level = voyage.locator(".obj-pot-later");
+  const painted = () =>
+    level.evaluate((node) => getComputedStyle(node).transitionDuration);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(painted).toBe("0.25s");
   await voyage.getByRole("button", { name: /^Viser 3000 euros/ }).click();
+  await expect
+    .poll(() => level.evaluate((node) => (node as HTMLElement).style.blockSize))
+    .toBe("100%");
   await expect(
     voyage.getByRole("button", { name: "Garder 230 €" }),
   ).toBeVisible();
   await expect(voyage).toContainText(
     "30 € de moins à dépenser par mois, dès janvier",
   );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(painted).toBe("0s");
   await voyage.getByRole("button", { name: "Annuler" }).click();
+  await expect
+    .poll(() => level.evaluate((node) => (node as HTMLElement).style.blockSize))
+    .toBe("94%");
+  expect(await level.evaluate((node) => node.getAnimations().length)).toBe(0);
   await expect(voyage).toContainText("Chaque mois, 200 euros");
 });
 
@@ -545,12 +562,14 @@ test("correct and undo a balance, then confirm the original amount", async ({
   await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
   const detail = section(page, "Compte courant");
   const correct = detail.getByRole("button", { name: "Corriger le solde" });
+  await shoot(page, "current");
   await correct.click();
   const dialog = correction(page);
   await expect(amount(dialog)).toHaveValue("1482,35");
   await amount(dialog).fill("1469,95");
   await expect(dialog).toContainText("Ajustement de −12,40 €, hors budget");
   await expectAccessible(page, "Correct balance");
+  await shoot(page, "correction");
   await dialog.getByRole("button", { name: "Corriger le solde" }).click();
   await expect(snackbar(page)).toContainText(
     "Solde corrigé, ajustement de −12,40 €",
