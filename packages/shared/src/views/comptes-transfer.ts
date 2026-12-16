@@ -3,7 +3,7 @@ import {
   transactionCommands,
 } from "../commands/transactions";
 import type { CommandContext } from "../commands/types";
-import type { Id } from "../domain/primitives";
+import type { Id, IsoDate } from "../domain/primitives";
 import {
   type TransactionUpsert,
   transactionUpsertSchema,
@@ -15,6 +15,7 @@ import {
 } from "../engine/comptes-warning";
 import { potAvailable } from "../engine/pots";
 import { formatMoney, NBSP } from "../format/money";
+import { idFor } from "../local/ids";
 import type { LocalState } from "../local/types";
 import { COMPTES_COPY } from "../ui/comptes/copy";
 import { dayWords } from "../ui/home";
@@ -140,4 +141,26 @@ export function transferRead(
         missing > 0 ? `Il manquera encore ${formatMoney(missing)}` : null,
     };
   });
+}
+
+/** The transient ledger has its own clock and ids, never the device’s.
+ * Only the command leaves this read. The store supplies the real context. */
+export function transferPreview(
+  state: LocalState,
+  today: IsoDate,
+  id: Id,
+  draft: TransferDraft,
+) {
+  let index = 0;
+  return transferRead(
+    state,
+    {
+      today,
+      now: `${today}T12:00:00.000Z`,
+      deviceId: id,
+      newId: () => idFor("transaction", ["preview", id, String(index++)]),
+    },
+    id,
+    draft,
+  );
 }

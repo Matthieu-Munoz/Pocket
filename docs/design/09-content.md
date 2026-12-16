@@ -356,9 +356,11 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 | Its monthly amount       | _Chaque mois_; _2 820 € en juin_, _3 000 € en juin, objectif atteint_, _Objectif atteint_; _Viser 3 000 €_; _Mettre de côté_    |
 | While it changes         | _30 € de moins à dépenser par mois, dès janvier_, _20 € de plus à dépenser par mois, dès décembre_; _Garder 230 €_, _Annuler_   |
 | A goal month that passed | _Il manquait 300 € en juin_, _Objectif de juin dépassé de 120 €_                                                                |
-| Gone elsewhere           | _Ce compte n’existe plus_, _Cette poche n’existe plus_                                                                          |
+| Gone elsewhere           | _Ce compte n’existe plus_, _Cette poche n’existe plus_, _Ce virement n’est plus à faire_                                        |
 
 **Sheets**
+
+The amount field says _Montant en euros_. Its keys include _Virgule_, _Effacer_ and _Changer de signe_ for balance corrections. Where two pots have the same name, the picker includes the account, as in _Poche Voyage, Livret A_.
 
 | Title                   | Copy                                                                                                                                                                                                                        |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

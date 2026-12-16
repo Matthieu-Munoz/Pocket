@@ -6,6 +6,7 @@ import {
   pathScale,
   readingAt,
   stepReading,
+  transferPreview,
   transferRead,
 } from "../index";
 import { TestStore } from "./testing";
@@ -37,6 +38,9 @@ it("lets either app read the low point, preview a transfer, save once and undo o
   expect(line.points[index]?.balance).toBe(-1);
   const id = store.ctx.newId();
   const preview = transferRead(store.state, store.ctx, id, warning.action);
+  expect(transferPreview(store.state, W.today, id, warning.action)).toEqual(
+    preview,
+  );
   if (!preview.ok) throw Error("missing preview");
   expect(preview.missing).toBe(0);
   expect(preview.bankReminder).toBe("Fais-le à ta banque, puis note-le ici.");
