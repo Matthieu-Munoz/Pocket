@@ -9,6 +9,7 @@ import type { MonthInput } from "../../engine/types";
 import { formatMonth } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
 import type { AccountsBundle } from "../../views/accounts";
+import type { BarView } from "../objects/spending-bars";
 
 const labels = {
   correct: "Corriger le reste",
@@ -58,7 +59,7 @@ function trialView(trial: DebtTrial) {
   };
 }
 
-function debtView(row: DebtRow) {
+function debtView(row: DebtRow, input: MonthInput) {
   const { name, remaining, kind, paidOff, end, made, total, planEnd } = row;
   const loan = kind === "loan";
   const amount = formatMoney(remaining);
@@ -74,18 +75,40 @@ function debtView(row: DebtRow) {
       : null;
   const result = (style: "short" | "long") =>
     loan && end ? `Fini en ${formatMonth(end, style)}` : null;
+  const remainingLabel =
+    loan && paidOff
+      ? null
+      : `Il reste ${amount} à ${loan ? "rembourser" : "payer"}`;
+  const line = input.lines.find((l) => l.id === row.lineId);
+  const group = input.groups.find((g) => g.id === line?.groupId);
+  const bar: BarView = {
+    id: row.id,
+    name,
+    spoken,
+    icon: group?.icon ?? "request_quote",
+    color: group?.color ?? "ardoise",
+    end: endLabel,
+    level: row.level,
+    outline: row.level === null,
+    over: false,
+    planned: false,
+    panel: {
+      sentence: [{ look: "text", text: remainingLabel ?? endLabel ?? name }],
+      second: null,
+      history: null,
+      actions: [],
+    },
+  };
   return {
     ...row,
+    bar,
     ...actions(row),
     ...monthly(row.payment),
     menuLabel: loan ? `Plus d’actions pour ${name}` : null,
     endLabel,
     spoken,
     amount,
-    remainingLabel:
-      loan && paidOff
-        ? null
-        : `Il reste ${amount} à ${loan ? "rembourser" : "payer"}`,
+    remainingLabel,
     countLabel,
     discrepancyLabel:
       row.discrepancy && planEnd
@@ -104,5 +127,5 @@ export function debtViews(
   bundle: AccountsBundle,
   input: MonthInput,
 ): DebtView[] {
-  return debtRows(bundle, input).map(debtView);
+  return debtRows(bundle, input).map((row) => debtView(row, input));
 }

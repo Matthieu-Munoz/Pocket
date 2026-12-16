@@ -22,6 +22,15 @@ describe("debtViews", () => {
     expect(car).toMatchObject({
       id: X.accounts.pretAuto,
       remaining: 324000,
+      bar: {
+        level: 1 - 324000 / (48 * 21600),
+        color: "ardoise",
+        icon: "request_quote",
+        outline: false,
+        over: false,
+        planned: false,
+        end: "mars 2028",
+      },
       endLabel: "mars 2028",
       remainingLabel: "Il reste 3 240 € à rembourser",
       spoken: "Prêt auto, reste 3240 euros à payer, fini en mars 2028",
@@ -127,6 +136,7 @@ describe("debtViews", () => {
     const [car] = views({ lines });
     expect(car).toMatchObject({
       endLabel: null,
+      bar: { level: null, outline: true, end: null },
       result: null,
       trialPrompt: null,
       actions: [{ kind: "correct" }],
@@ -137,6 +147,7 @@ describe("debtViews", () => {
     );
     expect(views({ accounts })[0]).toMatchObject({
       level: 1,
+      bar: { level: 1, outline: false, end: "remboursé" },
       endLabel: "remboursé",
       trialPrompt: null,
       spoken: "Prêt auto, remboursé",
