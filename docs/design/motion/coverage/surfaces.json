@@ -524,9 +524,22 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/AddScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "add.open",
+      "add.step.continue",
+      "add.edit.open",
+      "add.expense.save-suggestion",
+      "add.save.explicit",
+      "add.save.offline",
+      "add.save.interrupt",
+      "add.save.failure",
+      "add.validate.continue-with-zero-or-no-amount"
+    ],
+    "reason": "Preserve current modal and step motion, including Android native editing. Keep the validation fade within the helper slot. Only successful writes close the form. Undo, offline notice and silence retain their shipped branches.",
+    "evidence": "Quick Add Playwright covered invalid entry, cancellation, draft, suggestion, save, offline failure, retry and Undo. Android AddScreen tests and emulator entry, back and dark 150 percent captures were reviewed. On-device save and haptics remain open.",
     "area": "add",
-    "digest": "25347e4bf906e8b09c7d37f00e48d46ff95321f6664c30efd25dcf619647e2e1",
-    "baseline": true
+    "digest": "25347e4bf906e8b09c7d37f00e48d46ff95321f6664c30efd25dcf619647e2e1"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "area": "add",
@@ -926,9 +939,12 @@
     "digest": "6bccf1364f392011457791e40b15f6846810d117934c0b85a89ab382f3071648"
   },
   "apps/mobile/src/ui/pocket/TotalRow.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.total.static", "controls.total.disclose"],
+    "reason": "Keep the amount still. Web inherits the heading chevron. Android delegates disclosure to its containing row. No second motion or haptic.",
+    "evidence": "One web and two Android tests passed. Compared closed and expanded markup and checked the stacked layout at 130 percent.",
     "area": "controls",
-    "digest": "cb505c767644e8c8aa6ec51e450b03f98975e2f26956a2d11a72546ce0049082",
-    "baseline": true
+    "digest": "cb505c767644e8c8aa6ec51e450b03f98975e2f26956a2d11a72546ce0049082"
   },
   "apps/mobile/src/ui/settings/AccountSelectRow.tsx": {
     "area": "accounts",
@@ -1835,10 +1851,20 @@
     "baseline": true
   },
   "apps/web/src/ui/add/add-screen.tsx": {
-    "decision": "extend",
-    "ids": ["add.validate.continue-with-zero-or-no-amount"],
-    "reason": "Retain error space and fade the corrected message separately from the action button.",
-    "evidence": "Quick Add browser test entered 4,20 after invalid entry, erased, restored and saved with Undo. Home paging test passed.",
+    "decision": "reuse",
+    "ids": [
+      "add.open",
+      "add.step.continue",
+      "add.edit.open",
+      "add.expense.save-suggestion",
+      "add.save.explicit",
+      "add.save.offline",
+      "add.save.interrupt",
+      "add.save.failure",
+      "add.validate.continue-with-zero-or-no-amount"
+    ],
+    "reason": "Preserve current modal and step motion, including Android native editing. Keep the validation fade within the helper slot. Only successful writes close the form. Undo, offline notice and silence retain their shipped branches.",
+    "evidence": "Quick Add Playwright covered invalid entry, cancellation, draft, suggestion, save, offline failure, retry and Undo. Android AddScreen tests and emulator entry, back and dark 150 percent captures were reviewed. On-device save and haptics remain open.",
     "area": "add",
     "digest": "d68b277ed6c79ee2c183b9b3247e4b757207ca38ff712329628420b9c89dbbb4"
   },
@@ -2254,9 +2280,12 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/total-row.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.total.static", "controls.total.disclose"],
+    "reason": "Keep the amount still. Web inherits the heading chevron. Android delegates disclosure to its containing row. No second motion or haptic.",
+    "evidence": "One web and two Android tests passed. Compared closed and expanded markup and checked the stacked layout at 130 percent.",
     "area": "controls",
-    "digest": "c9940c6a06570cf38bc16b61f0562e6a3933a81cb4afd67b16d223439df2b9fc",
-    "baseline": true
+    "digest": "c9940c6a06570cf38bc16b61f0562e6a3933a81cb4afd67b16d223439df2b9fc"
   },
   "apps/web/src/ui/reports/range-buttons.tsx": {
     "area": "reports",

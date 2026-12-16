@@ -172,10 +172,11 @@
     "origin": "own",
     "context": "One successful online creation, then Undo including Home. Settle only a changed visible balance.",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
+      "web": "partial",
+      "android": "partial"
     },
-    "haptic": "CONFIRM"
+    "haptic": "CONFIRM",
+    "gap": "Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo."
   },
   {
     "id": "add.expense.save-unnamed",
@@ -381,9 +382,10 @@
     "origin": "own",
     "context": "Retain the origin-specific success branch. No new toast.",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo."
   },
   {
     "id": "add.snack.undo-the-new-operation",
@@ -408,9 +410,10 @@
     "origin": "own",
     "context": "Acknowledge local storage in platform copy. Android suppresses later notices in the same offline period. Web shows the offline notice on creation.",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo."
   },
   {
     "id": "add.dialog.close-a-draft-with-an-amount",
@@ -450,9 +453,10 @@
     "context": "Switch to suggestions once. Preserve partial input on reverse. No success accent yet.",
     "haptic": "none",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo."
   },
   {
     "id": "add.paste.accept",
@@ -498,9 +502,10 @@
     "context": "Preserve the transaction ID. Select a suggestion without saving. Explicit save returns to the detail.",
     "haptic": "none",
     "implementation": {
-      "web": "unverified",
+      "web": "partial",
       "android": "unverified"
-    }
+    },
+    "gap": "Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo."
   },
   {
     "id": "add.save.interrupt",
@@ -514,9 +519,10 @@
     "context": "Keep the existing single-write guard. Never replay a successful submission or close a failed form.",
     "haptic": "none",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo."
   },
   {
     "id": "add.save.failure",
@@ -530,8 +536,9 @@
     "context": "Retain the draft, clear pending state and expose the existing error. No success accent.",
     "haptic": "none",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo."
   }
 ]

@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 319 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 27 partial, 0 missing, 250 unverified.
-- android — 0 verified, 28 partial, 0 missing, 260 unverified.
+- web — 0 verified, 35 partial, 0 missing, 242 unverified.
+- android — 0 verified, 35 partial, 0 missing, 253 unverified.
 
 ## Outside the backlog
 
@@ -281,13 +281,14 @@ The flow returns to its origin
 
 Retain the origin-specific success branch. No new toast.
 
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Swap in the confirmed check. Omit stroke drawing and ring.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
 
 <a id="interaction-activity.transaction.edit"></a>
 
@@ -411,13 +412,14 @@ The arrow leans toward the next step on hover and springs into place on release.
 
 Switch to suggestions once. Preserve partial input on reverse. No success accent yet.
 
-- web — custom · unverified · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Keep the arrow fixed. Fade to the next step.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+- Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
 
 <a id="interaction-devices.next.ouvrir-mon-budget"></a>
 
@@ -487,13 +489,14 @@ Preserve the label width. Reveal a rotating arc only after 300 ms, then replace 
 
 Keep the existing single-write guard. Never replay a successful submission or close a failed form.
 
-- web — inherited · unverified · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — inherited · unverified · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — inherited · partial · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — inherited · partial · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Follow the parent reduced behavior with no second effect.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+- Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
 
 <a id="sample-disabled"></a>
 
@@ -605,13 +608,14 @@ No independent movement. Keep the figure aligned and the label stable.
 
 Inherit the heading chevron or menu feedback. Keep the amount still.
 
-- web — inherited · unverified · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>)
-- android — inherited · unverified · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>)
+- web — inherited · partial · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>)
+- android — inherited · partial · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>)
 - Reduced — Follow the parent reduced behavior with no second effect.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+- Gap — Verify heading-only motion with enlarged text and screen readers. Static amounts have no independent timeline.
 
 <a id="interaction-setup.expand.review-the-groups-and-their-lines"></a>
 
@@ -2761,13 +2765,14 @@ Follow the existing destination and restore the selected contributor.
 
 Preserve the transaction ID. Select a suggestion without saving. Explicit save returns to the detail.
 
-- web — custom · unverified · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- web — custom · partial · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
 - android — native · unverified · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+- Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
 
 <a id="interaction-activity.detail.inspect-a-transaction"></a>
 
@@ -5966,13 +5971,14 @@ Preserve the error until a retry starts. Fade through progress to the recovered 
 
 Retain the draft, clear pending state and expose the existing error. No success accent.
 
-- web — custom · unverified · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Swap the error for a static wait, then fade to the outcome.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+- Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
 
 <a id="interaction-settings.retry.retry-an-unsuccessful-export"></a>
 
@@ -6142,13 +6148,14 @@ The expense saves immediately with an undo action
 
 One successful online creation, then Undo including Home. Settle only a changed visible balance.
 
-- web — custom · unverified · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>)
-- android — custom · unverified · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>)
+- web — custom · partial · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>)
+- android — custom · partial · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>)
 - Reduced — Instant presses, digits cross-fade, page fades, balance cross-fades, Undo remains available.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
 
 <a id="interaction-add.expense.save-unnamed"></a>
 
@@ -6275,13 +6282,14 @@ The first offline notice explains local storage
 
 Acknowledge local storage in platform copy. Android suppresses later notices in the same offline period. Web shows the offline notice on creation.
 
-- web — custom · unverified · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [snackbar.tsx](<../../../apps/web/src/ui/system/snackbar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [snackbar.tsx](<../../../apps/web/src/ui/system/snackbar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Static pending and sending icons. Cross-fade status without another reward.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+- Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
 
 <a id="interaction-sync.offlineflow.reconnect-with-pending-transactions"></a>
 

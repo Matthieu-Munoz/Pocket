@@ -332,9 +332,10 @@
     "context": "Inherit the heading chevron or menu feedback. Keep the amount still.",
     "haptic": "none",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify heading-only motion with enlarged text and screen readers. Static amounts have no independent timeline."
   },
   {
     "id": "controls.divider.arrive",
