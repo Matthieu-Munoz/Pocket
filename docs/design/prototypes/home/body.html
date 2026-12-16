@@ -1,0 +1,70 @@
+</style></head><body>
+<header class="band hero"><div class="in"><div>
+<h1>Pocket’s Home, redesigned as a working pocket</h1>
+<p class="lead">What you can spend this month, per day and until Sunday. Swipe the pocket to see your accounts. What you need to do waits as paper slips in its mouth.</p>
+<div class="ctl"><h3>Try it</h3><div class="pills"><button class="go" data-try="hold">Hold the + button</button><button class="go" data-try="acc">Swipe to the accounts</button><button class="go" data-try="line">Open a line</button><button class="go" data-try="why">Tap the figure</button></div></div>
+<div class="ctl"><h3>See Home when</h3><div class="pills"><button data-scen="today" aria-pressed="true">It’s a normal day</button><button data-scen="clear" aria-pressed="false">Nothing is waiting</button><button data-scen="three" aria-pressed="false">Three things wait</button><button data-scen="short" aria-pressed="false">The month falls short</button><button data-scen="first" aria-pressed="false">You open it for the first time</button><button data-scen="next" aria-pressed="false">You look at January</button><button data-scen="past" aria-pressed="false">You look at November</button></div></div>
+<p class="note">Everything responds. Hold + (or hover it with a mouse) to test a purchase, confirm the bill, open <span lang="fr">Sorties</span> and cover the overspend. Figures are Pocket’s example budget on 10 December. Line history from July to October is partly invented.</p>
+</div><div id="phone" class="app" lang="fr" role="group" aria-label="Pocket on a phone"></div></div></header>
+
+<section class="band"><div class="in"><h2>On a computer, the same order with more room</h2><p>Upcoming payments and accounts stand beside the pocket instead of below it. The sidebar and the month header are the ones already deployed. Point at <span lang="fr">Ajouter</span> and <span lang="fr">Tester un achat</span> comes out next to it.</p><div class="deskwrap"><div id="desk" class="app" lang="fr" role="group" aria-label="Pocket on a computer"></div></div></div></section>
+
+<section class="band tint"><div class="in"><h2>Home is locked</h2><p>Settled on 16 December 2026. Build Home from this list and the prototype above, and reuse the same parts on the next screens.</p><table class="t"><thead><tr><th>Part</th><th>Decision</th></tr></thead><tbody>
+<tr><td>Month header</td><td>The deployed one: name, range, two raised keys, settings. Once you scroll, it shrinks to 58 px, hides the range and keeps the page’s own colour, with a short fade under it. No grey bar.</td></tr>
+<tr><td>Slips</td><td>One slip per thing to do, above the pocket. The front one has its button, the others show their name. First-use tips use the same slips and never come back.</td></tr>
+<tr><td>Pocket, page 1</td><td><span lang="fr">Reste à dépenser</span> in the yellow stroke, then per day and until Sunday. Both come from the same forecast: €507.85 over 26 days is €19.53 a day.</td></tr>
+<tr><td>Pocket, page 2</td><td>One row per account: today’s balance, then the one planned for 4 January in pencil. Swipe, tap a dot, or use the arrow keys. Both pages have the same height.</td></tr>
+<tr><td>Touch zones</td><td>The stroke, the pace row, each account row and each dot. Blank blue only swipes.</td></tr>
+<tr><td>Spending lines</td><td>Thick bars, full width, in plan order. The colour left is the money left. An overspent line is hatched and says “<span lang="fr">dépassé</span>”. Amounts appear when the line opens.</td></tr>
+<tr><td><span lang="fr">À venir</span></td><td>Tear-off tickets, one per payment, joined when they fall on the same day.</td></tr>
+<tr><td><span lang="fr">Comptes</span></td><td>The current account’s path to 4 January, the other accounts with what stays of today’s balance, then the pots filled to their goal.</td></tr>
+<tr><td>Dock and sidebar</td><td>The deployed ones. Hold or hover + to get <span lang="fr">Tester un achat</span>.</td></tr>
+</tbody></table></div></section>
+
+<section class="band"><div class="in"><h2>What was wrong with Home</h2><p>The current screen shows every figure it can compute, then adds sentences to relate them. The bill you must confirm today sits below every spending line.</p>
+<div class="cmp"><div class="old" tabindex="0" role="region" aria-label="Current Home, scrollable"><img src="before-phone.jpg" alt="Current Home on a phone: a blue card with seven amounts, then tall spending rows, then upcoming bills at the bottom" width="390" height="1949"></div>
+<div class="meas">MEASURES</div></div>
+<table class="t"><thead><tr><th>Finding</th><th>Severity</th><th>What the redesign does</th></tr></thead><tbody>
+<tr><td>The card holds seven amounts: a forecast, a pool, a subtraction, two paces and two balances</td><td class="sev">Critical</td><td>One main amount. The pool and the subtraction are gone. The pace stays, smaller. Balances move to the pocket’s second page.</td></tr>
+<tr><td>Its two stories can’t both happen: spend €30.21 a day and you end at €0, not €507.85</td><td class="sev">Critical</td><td>The pace now comes from the forecast, so both lead to the same end.</td></tr>
+<tr><td>Urgent things are at the bottom, and only one banner can show at a time</td><td class="sev">Critical</td><td>Slips hold all of them: bills, transfers, weekly check-in, month close.</td></tr>
+<tr><td>Four tap areas in one card open four dialogs, two with the same title</td><td class="sev">Moderate</td><td>Each zone is visible and opens a sheet named after it.</td></tr>
+<tr><td>A spending row takes up to 130 px and five amounts</td><td class="sev">Moderate</td><td>46 px and no amount. The stroke is the bar, and a tap opens the details.</td></tr>
+</tbody></table></div></section>
+
+<section class="band tint"><div class="in"><h2>What’s new on Home</h2><div class="feat">
+<div class="f"><h3>Test a purchase</h3><p>Type a price and get a plain answer: yes, no, or “not this month, but January works”. Compare paying now, in three parts or in January, then add it to the plan.</p><p class="s">The spec lists it as “What-if”, for later. I’d bring it forward: checking before a purchase is one of your success criteria.</p></div>
+<div class="f"><h3>Accounts on the pocket’s second page</h3><p>Swipe and the whole pocket turns to your accounts. Tap one for its sheet: today, everything still to come, the balance on 4 January.</p><p class="s">Replaces one page per account. All of them are now on one page.</p></div>
+<div class="f"><h3>What your pace leaves</h3><p>Tap the pace to see what you would have on 4 January at €0, €10 or €19.53 a day.</p><p class="s">Turns an average into a choice.</p></div>
+<div class="f"><h3>Slips in the pocket</h3><p>Confirm a bill and its slip slides down into the pocket. The next one comes forward. When nothing waits, the pocket is closed.</p><p class="s">Replaces the banners, the transfer reminder and the buttons in the upcoming list.</p></div>
+<div class="f"><h3>Tips you see once</h3><p>Three slips on first use: what the figure means, what the colour means, where to test a purchase. They never come back.</p><p class="s">They use the slips, so there is no separate tour to build.</p></div>
+<div class="f"><h3>Strokes that empty</h3><p>The colour left is the money left. An overspent line loses its colour and gets hatching.</p><p class="s">Uses the existing group colours.</p></div>
+<div class="f"><h3>Your usual, inside each line</h3><p>Open a line to see what’s left, six months of spending and what you normally spend.</p><p class="s">From “This month vs usual”, planned for later. It needs a few months of data.</p></div>
+<div class="f"><h3>A calculation that explains change</h3><p>Tap the figure. It starts from the plan’s margin and lists only what moved it: carried over, unplanned, overspent.</p><p class="s">Replaces a list of seven totals.</p></div>
+<div class="f"><h3>An honest bad month</h3><p>When the plan no longer fits, the figure becomes “<span lang="fr">Il manque 52,15 €</span>”, loses its yellow, and a slip offers to take the money from another line.</p><p class="s">No red and no alarm, as your principles ask.</p></div>
+<div class="f"><h3>Add in one step</h3><p>Amount and lines are on one sheet, and one tap saves.</p><p class="s">Merges the current two screens.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in"><h2>Motion to approve before building</h2><p>Most movement follows decisions already in the motion library. Four interactions are new, and two approved ones change. All six need an entry first.</p>
+<table class="t"><thead><tr><th>Interaction</th><th>Status</th><th>Behaviour</th></tr></thead><tbody>
+<tr><td>Figure after an expense</td><td>Approved, <code>home.balance.local</code></td><td>Moves only when the forecast changes. The prototype counts; the app keeps its digit roll.</td></tr>
+<tr><td>Stroke after an expense</td><td>Approved, <code>home.bar.record-spending-against-a-line</code></td><td>Shortens to its new length without passing it.</td></tr>
+<tr><td>Turn the pocket to the accounts</td><td class="sev">Changes <code>home.accounts.swipe</code></td><td>The approved version moves the account strip only. Here the whole page moves, and the pocket keeps its size.</td></tr>
+<tr><td>Header on scroll</td><td class="sev">Changes <code>navigation.header.scroll-under-a-top-bar-and-back</code></td><td>Same shrinking title and fading range, without the colour change.</td></tr>
+<tr><td>Hold or hover +</td><td class="sev">New</td><td>The second action rises 16 px from the button. Arrow up does the same on a keyboard.</td></tr>
+<tr><td>Slip into the pocket</td><td class="sev">New</td><td>Slides behind the pocket in 150 ms, then the next one is there.</td></tr>
+<tr><td>Touch the figure, a ticket or a pot</td><td class="sev">New</td><td>It moves 3 to 5 px, then its sheet opens.</td></tr>
+<tr><td>Open a line on Home</td><td class="sev">New</td><td>Same movement as opening a group in <span lang="fr">Plan</span>, without a chevron.</td></tr>
+</tbody></table><p class="note">With reduced motion, every change is immediate.</p></div></section>
+
+<section class="band tint"><div class="in"><h2>What Home sets for the other screens</h2><p>The earlier critique of all the screens holds. Here is how the new parts answer the main problem of each one, in the order I’d design them.</p>
+<table class="t"><thead><tr><th>Screen</th><th>Main problem today</th><th>Direction</th></tr></thead><tbody>
+<tr><td>Comptes</td><td>No subtotals, and a pot shows its balance twice</td><td>The same filled pockets and account path, with history. Everyday money, savings and loans, each with its subtotal.</td></tr>
+<tr><td>Plan</td><td>Very long, with eleven “add a line” buttons; the desktop editor can open out of sight</td><td>Lines in pencil strokes sized by amount, one add button, and an editor that stays in view.</td></tr>
+<tr><td>Activité</td><td>Rows lead with the budget line, not with what you bought</td><td>What you bought first, its line as a colour. Days group the list.</td></tr>
+<tr><td>À venir</td><td>Twelve near-identical months, shown twice</td><td>The same tickets, month by month, and a timeline of what changes: July’s insurance, the end of a loan. Purchases you tested appear on it.</td></tr>
+<tr><td>Rapports</td><td>Figures without a conclusion</td><td>Open with one sentence, then one chart that proves it.</td></tr>
+<tr><td>Abonnements</td><td>A menu entry for three rows</td><td>A view inside Plan, sorted by next payment.</td></tr>
+<tr><td>Check-in and close</td><td>Long pages for short routines</td><td>The same slips, one at a time, until the pocket closes.</td></tr>
+</tbody></table></div></section>
+<script>

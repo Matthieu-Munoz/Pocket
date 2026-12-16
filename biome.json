@@ -20,6 +20,7 @@
       "!.claude/workflows",
       "!.claude/agents",
       "!.claude/worktrees",
+      "!docs/design/prototypes",
       "!docs/design/motion-library.html",
       "!docs/design/06-motion-haptics.md",
       "!docs/design/motion/coverage.md",
