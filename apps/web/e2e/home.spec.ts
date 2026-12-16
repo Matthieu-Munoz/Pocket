@@ -19,6 +19,7 @@ import { openDb } from "./db";
 import {
   expect,
   expectAccessible,
+  homePocket as hero,
   homeAvailable,
   homeForecast,
   shotsDir,
@@ -72,16 +73,6 @@ function spendElsewhere(pocketId: string, id: string, amount: number) {
     } as never,
     TODAY,
   );
-}
-
-/** Current Home has a forecast and pace. Other months keep their single card. */
-function hero(page: Page, label?: string): Locator {
-  const card = page.getByTestId("home-hero").locator("..");
-  return label
-    ? card.filter({
-        has: page.getByRole("heading", { name: label, exact: true }),
-      })
-    : card;
 }
 
 /** Available before reserving the remainder of each flexible line. */

@@ -289,6 +289,16 @@ export async function checkByKeys(
   await expect(radio).toBeChecked();
 }
 
+/** Current Home has a forecast and pace. Other months keep their single card. */
+export function homePocket(page: Page, label?: string): Locator {
+  const card = page.getByTestId("home-hero").locator("..");
+  return label
+    ? card.filter({
+        has: page.getByRole("heading", { name: label, exact: true }),
+      })
+    : card;
+}
+
 /** Current Home keeps the forecast above the accounts. */
 export function homeForecast(page: Page): Locator {
   return page.getByRole("button", { name: /^Reste prévu au / });

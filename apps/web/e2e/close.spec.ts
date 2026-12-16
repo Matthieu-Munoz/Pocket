@@ -34,7 +34,13 @@ import {
   expectStackedRows,
   shoot,
 } from "./close-kit";
-import { availableCents, checkByKeys, pressTo, tabTo } from "./fixtures";
+import {
+  availableCents,
+  checkByKeys,
+  homePocket as hero,
+  pressTo,
+  tabTo,
+} from "./fixtures";
 import {
   expect,
   expectAccessible,
@@ -56,12 +62,6 @@ test.use({
     transactions: exampleWorld.transactions.filter((t) => !novembre.has(t.id)),
   },
 });
-
-function hero(page: Page, label: string): Locator {
-  return page
-    .getByRole("heading", { name: label, exact: true })
-    .locator("xpath=..");
-}
 
 async function decemberAvailable(page: Page): Promise<number> {
   await page.goto("/");
