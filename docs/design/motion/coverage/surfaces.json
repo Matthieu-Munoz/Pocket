@@ -2946,9 +2946,9 @@
       "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "15 sheet tests. In Chromium, rejection left retry visible on the 180 euro transfer. A synthetic remote edit to 155.55 cleared Retry and required a fresh confirmation. Keyboard and 200% checks on previous revision. Phone pending.",
+    "evidence": "Chromium on synthetic data. A failed transfer kept Retry until a remote change from 180 to 155.55. The sheet announced the change inline and required fresh confirmation. Keyboard and 200% checked on earlier revision. Phone pending.",
     "area": "accounts",
-    "digest": "e89ab745f02370610b749284d171853315c7ac75e5590f3e9c0ba2fd74425ea8"
+    "digest": "c0d22490ecd62d2dfca06fc98e4ad3ec0df991765b7168980db44f0533914a7a"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "reuse",

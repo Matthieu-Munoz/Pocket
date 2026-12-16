@@ -126,7 +126,7 @@ function OpenSheet({
   const [text, setText] = useState<string>();
   const [ink, setInk] = useState<ReturnType<typeof amountEdit>>(null);
   const [failure, setFailure] = useState<{
-    action: SheetAction;
+    action: SheetAction | null;
     message: string;
     pending?: { title: string; amount: string };
   } | null>(null);
@@ -155,7 +155,7 @@ function OpenSheet({
     (failure.pending.title !== view.title ||
       failure.pending.amount !== view.amount)
   ) {
-    setFailure(null);
+    setFailure({ action: null, message: copy.changedTransfer });
   }
   const missing = view?.kind === "gone" ? view.message : null;
 
@@ -225,9 +225,10 @@ function OpenSheet({
       } catch (error) {
         blocked.current = false;
         setSaving(null);
+        const message = apiErrorMessage(error);
         setFailure({
-          action,
-          message: apiErrorMessage(error),
+          action: message === copy.changedTransfer ? null : action,
+          message,
           pending:
             view.kind === "pending"
               ? { title: view.title, amount: view.amount }
