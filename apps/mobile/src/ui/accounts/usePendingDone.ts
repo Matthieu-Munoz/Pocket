@@ -55,7 +55,10 @@ export function usePendingDone(items: readonly PendingItem[] = []) {
           if (jobs.get(id) === job) {
             haptic("confirm");
             update(true);
-            job.timer = setTimeout(release, motion.web.effectsDefault.duration);
+            job.timer = setTimeout(
+              release,
+              motion.web.effectsDefault.duration + motion.web.exit.duration,
+            );
           }
           snackbar.show({
             message: ACCOUNTS_COPY.doneMessage,

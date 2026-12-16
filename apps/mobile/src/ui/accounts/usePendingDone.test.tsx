@@ -1,4 +1,5 @@
 import type { Id } from "@pocket/shared";
+import { motion } from "@pocket/tokens";
 import { afterEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import type { PendingItem } from "./comptes-model";
@@ -100,7 +101,11 @@ it("keeps the original position through a store refresh, then drops the inert ro
     expect(actions.confirming.has(id)).toBe(false);
     await live(() => write.resolve({ transaction: { id: "saved" } }));
     expect(actions.confirming.has(id)).toBe(true);
-    await live(() => vi.runAllTimers());
+    await live(() =>
+      vi.advanceTimersByTime(motion.web.effectsDefault.duration),
+    );
+    expect(actions.rows).toEqual([first, row]);
+    await live(() => vi.advanceTimersByTime(motion.web.exit.duration));
     expect(actions.rows).toEqual([first]);
     expect(actions.busy.has(id)).toBe(false);
   } finally {

@@ -441,10 +441,10 @@
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
-    "reason": "Guard each transfer before the write. Keep an inert card at its old index, reveal ink and CONFIRM only on success and clean up on undo or unmount. No travel in the reduced fade.",
-    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "reason": "Keep the committed card in its slot through the tokenized fade in both modes. Hide the swipe panel during confirmation. Ignore retains its swipe exit. Undo releases the hold immediately without touching the write.",
+    "evidence": "524 Android account, Activity and Home tests passed, one skipped. Typecheck passed. Emulator recording reproduced overlap. Release-equivalent review covered 180 euro confirmation, restored figures and reduced mode. Hardware and spoken review pending.",
     "area": "accounts",
-    "digest": "4c18ffbfdda756a47406b0fd8efb7c9c259b12d6700e88bda17d9db00a4dba6e"
+    "digest": "ec5242614fd3a6981641bc56a143b00461376af8c4f5c99af0ccd68df3fac671"
   },
   "apps/mobile/src/ui/accounts/usePendingDone.ts": {
     "decision": "reuse",
@@ -452,10 +452,10 @@
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
-    "reason": "Guard each transfer before the write. Keep an inert card at its old index, reveal ink and CONFIRM only on success and clean up on undo or unmount. No travel in the reduced fade.",
-    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "reason": "Keep the committed card in its slot through the tokenized fade in both modes. Hide the swipe panel during confirmation. Ignore retains its swipe exit. Undo releases the hold immediately without touching the write.",
+    "evidence": "524 Android account, Activity and Home tests passed, one skipped. Typecheck passed. Emulator recording reproduced overlap. Release-equivalent review covered 180 euro confirmation, restored figures and reduced mode. Hardware and spoken review pending.",
     "area": "accounts",
-    "digest": "a8fe305e09fe7ef22371922750f25f1a2253acdbf1bc6a2597c6248b6b9bf004"
+    "digest": "e180832a73a783609db026c5093907903be21eaa544343c76473142df694696d"
   },
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
     "area": "activity",
@@ -503,16 +503,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "activity.swipe.swipe-left-and-release-below-threshold",
       "activity.activityflow.swipe-past-the-threshold-and-release",
-      "accounts.swipe.swipe-a-pending-transfer-to-ignore-it"
+      "accounts.swipe.swipe-a-pending-transfer-to-ignore-it",
+      "accounts.ink.cest-fait"
     ],
-    "reason": "Keep the threshold and existing haptics. Restore the same keyed row after write refusal, including reduced and TalkBack actions. Ignore retains its existing recovery.",
-    "evidence": "Rejection test failed with disabled gesture before restoration. All 328 Activity and accounts tests passed.",
+    "reason": "Omit the underlying swipe panel while a committed transfer fades. Keep the moving child mounted, preserve default Activity panel, activation thresholds, haptics and write refusal recovery.",
+    "evidence": "524 Android tests passed and one skipped. Reproduced the underlay bleed in emulator frames, inspected correction with normal motion and checked reduced confirmation and undo. Physical checks pending.",
     "area": "controls",
-    "digest": "c12d9e964cf80297a31f7e5f702f389d8e78a3a0bbe7d91e05b92c184a6625a1"
+    "digest": "cae4ecbbc82607d58d0a8f696758174f6e90b02388ef14d04ee9c7aacdf6af13"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "area": "activity",

@@ -19,11 +19,13 @@ import {
 } from "react-native";
 import Animated, {
   FadeIn,
-  FadeOut,
   LinearTransition,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
 import { DayHeader } from "../activity/DayHeader";
@@ -873,11 +875,28 @@ export function PendingRow({
   onOpen: () => void;
 }) {
   const reduced = useReducedMotion();
+  // An exiting view floats over the balances when the whole pending
+  // section disappears. Fade inside the retained slot instead. Ignore
+  // already has its own exit in SwipeAction.
+  const opacity = useSharedValue(1);
+  useEffect(() => {
+    opacity.value = confirming
+      ? withDelay(
+          motion.web.effectsDefault.duration,
+          withTiming(0, {
+            duration: motion.web.exit.duration,
+            reduceMotion: ReduceMotion.Never,
+          }),
+          ReduceMotion.Never,
+        )
+      : 1;
+    return () => {
+      opacity.value = 1;
+    };
+  }, [confirming, opacity]);
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
     <Animated.View
-      // Collapses as it leaves (the others move up on the standard spring);
-      // reduced motion: the row only fades.
-      exiting={FadeOut.duration(motion.web.exit.duration)}
       layout={
         reduced
           ? undefined
@@ -885,16 +904,21 @@ export function PendingRow({
       }
       pointerEvents={busy ? "none" : "auto"}
       importantForAccessibility={busy ? "no-hide-descendants" : "auto"}
-      style={styles.pendingOuter}
+      style={[styles.pendingOuter, fade]}
     >
       <SwipeAction
         onAction={onIgnore}
         enabled={!busy && !confirming}
-        panel={{
-          tone: "neutral",
-          icon: "do_not_disturb_on",
-          label: item.view.ignoreLabel,
-        }}
+        // The faded card would otherwise expose the hidden Ignore action.
+        panel={
+          confirming
+            ? null
+            : {
+                tone: "neutral",
+                icon: "do_not_disturb_on",
+                label: item.view.ignoreLabel,
+              }
+        }
       >
         {(remove) => (
           <PendingCard
