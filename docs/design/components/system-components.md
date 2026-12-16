@@ -285,7 +285,7 @@ Switching destinations uses fade-through, no slide, no haptic ([../06-motion-hap
 
 - The [Add button](pocket-controls.md#add-button), always the 56dp brand pocket (never extended), on its 3dp press base, `space.2` after the dock, its face centred vertically on the dock's centre line.
 - On all four tabs, and it always opens Add for a new expense, on Plan and Comptes too. Android: hidden on pushed screens (the tabs sit under the root stack). Web compact: hidden where Add is already open (`/add`) and in full-screen forms.
-- Named _Ajouter une dépense_, with a long-press tooltip; it comes after the dock in the focus order.
+- Named _Ajouter une dépense_; a hold or a hover shows its [second action](pocket-objects.md#second-action), not a tooltip. It comes after the dock in the focus order.
 
 ### Back-to-now accessory
 
@@ -356,7 +356,7 @@ Hover 8% on the pill, focus 10% + ring around the pill, pressed 10%. The selecte
 
 ### Accessibility
 
-`<nav aria-label="Navigation principale">`, links with `aria-current="page"`. The Add button is a button named _Ajouter une dépense_, with a tooltip; enabled offline too, since local-first ([Add button](pocket-controls.md#add-button)). Tab order: the Add button, then items top to bottom, then _Réglages_.
+`<nav aria-label="Navigation principale">`, links with `aria-current="page"`. The Add button is a button named _Ajouter une dépense_, with its [second action](pocket-objects.md#second-action) and no tooltip; enabled offline too, since local-first ([Add button](pocket-controls.md#add-button)). Tab order: the Add button, then items top to bottom, then _Réglages_.
 
 ### Do / don't
 

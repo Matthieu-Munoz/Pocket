@@ -48,7 +48,7 @@ Build 19,53 € a day and 78,13 € until Sunday: _Reste à dépenser_ ÷ the da
 
 ### 2. One meaning in the whole app
 
-_Reste à dépenser_ also appears in the weekly check-in, the last step of setup, _Repartir d’aujourd’hui_ and the year view. Today they show the other amount. Recommendation: they all move to the forecast in the same release, figure and words only, with no change to their layout.
+_Reste à dépenser_ also appears in the weekly check-in, the last step of setup, _Repartir d’aujourd’hui_, the year view and the move to encrypted mode. Today they show the other amount. Recommendation: they all move to the forecast in the same release, figure and words only, with no change to their layout.
 
 **What this does not change:** a month that has ended keeps _Il restait_, the money really left. It can be higher than the last _Reste à dépenser_, because what the lines didn't use is free by then.
 
@@ -97,12 +97,16 @@ Its last five commits aren't in this branch yet. They are merged before the firs
 
 1. **_Ajouter au plan_ opens the line form**, filled in. A line needs a name and a group, which the prototype skipped.
 2. **More than three slips:** the last one becomes _et 2 autres_ and opens the list. The prototype never had more than three.
-3. **_Marge prévue_** replaces _Marge prévue au départ_, the name Plan already uses.
+3. **_D’où vient ton reste_ starts from Plan's own _Marge prévue_**, the same amount under the same name. A line you add or an amount you change moves that margin, so the prototype's rows _Ajouté au plan_ and _Repris sur tes lignes_ aren't needed.
 4. **A weekly line over its week, with money left this month,** says _dépassé cette semaine_ and stays calm. The prototype had no such case.
 5. **The sync icon stays** in the shrunken header when the range, which carries it, is hidden.
 6. **Taking money from another line** works for a short month too. Today Pocket only offers savings there.
 7. **The + tooltip goes away:** its gesture now opens the second action.
-8. **Existing users see the three tips once,** because the pace changes meaning for them.
+8. **Existing users see the three tips once,** because the pace changes meaning for them. A short month or a bill to confirm stays in front of the tips; the prototype put the tips first.
+9. **Add keeps its two steps.** The prototype page also showed _Add in one step_. It wasn't among the locked parts, and it redesigns another screen. It can be its own phase.
+10. **_Montant de la facture_ keeps the date, the account and the month it counts for,** behind one row, _Date et compte_. Without them a late bill couldn't be dated.
+11. **No offline banner on Home on the web:** the header on a phone and the sidebar on a wide screen already say it. The other screens keep theirs.
+12. **_Tester un achat_ judges only the months the purchase touches.** With a short December, a purchase in January can still be a yes.
 
 ## Data and release
 

@@ -200,17 +200,17 @@ Selected item: the yellow `pocket.navIndicator` pill, filled icon. Hover: 8% sta
 
 ## Layers
 
-| Layer      | Elements                                                                                         | Elevation (M3 level)                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Page       | content                                                                                          | 0                                                                                |
-| Pinned     | the header and month strip when scrolled, sticky day headers, year grid sticky column and header | 0, with `surfaceContainer` color when scrolled (M3 scroll behavior)              |
-| Navigation | rail, sidebar                                                                                    | 0 (color only)                                                                   |
-| Floating   | the navigation dock, the back-to-now accessory                                                   | 1, the dock with a 1dp hairline ([05-shape-elevation.md](05-shape-elevation.md)) |
-| Floating   | the Add button beside the dock                                                                   | 0: no shadow, its press base is its edge                                         |
-| Overlays   | menus, tooltips                                                                                  | 2                                                                                |
-| Sheets     | bottom sheets (modal)                                                                            | 1, with scrim                                                                    |
-| Dialogs    | dialogs                                                                                          | 3, with scrim                                                                    |
-| Messages   | snackbars                                                                                        | 3, above the accessory, or above the dock and Add when it's hidden               |
+| Layer      | Elements                                                                                         | Elevation (M3 level)                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Page       | content                                                                                          | 0                                                                                  |
+| Pinned     | the header and month strip when scrolled, sticky day headers, year grid sticky column and header | 0; a header keeps the page's colour when scrolled, with the 18 fade under it (D47) |
+| Navigation | rail, sidebar                                                                                    | 0 (color only)                                                                     |
+| Floating   | the navigation dock, the back-to-now accessory                                                   | 1, the dock with a 1dp hairline ([05-shape-elevation.md](05-shape-elevation.md))   |
+| Floating   | the Add button beside the dock                                                                   | 0: no shadow, its press base is its edge                                           |
+| Overlays   | menus, tooltips                                                                                  | 2                                                                                  |
+| Sheets     | bottom sheets (modal)                                                                            | 1, with scrim                                                                      |
+| Dialogs    | dialogs                                                                                          | 3, with scrim                                                                      |
+| Messages   | snackbars                                                                                        | 3, above the accessory, or above the dock and Add when it's hidden                 |
 
 Scrim: `scrim` at 32% opacity.
 
