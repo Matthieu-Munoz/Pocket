@@ -3,7 +3,9 @@
 // examples from docs/design/09-content.md.
 import {
   type AccountPathView,
+  type AccountSheetView,
   type BarView,
+  type Cents,
   type FigureView,
   type FilledPocketView,
   type Id,
@@ -13,6 +15,8 @@ import {
   OBJECTS_COPY,
   type PaceView,
   type PocketAccountRow,
+  type PurchaseView,
+  type RestBreakdown,
   type SlipView,
   stackSlips,
   type TicketsView,
@@ -22,21 +26,30 @@ import { space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
+import { FormSheet } from "../plan/FormSheet";
 import { AddButton } from "../system/AddButton";
 import {
   SecondActionLayers,
   testPurchase,
   useSecondAction,
 } from "../system/AddButtonSecond";
+import { Button } from "../system/Button";
+import { InfoSheet } from "../system/InfoSheet";
 import { useTheme } from "../theme";
 import {
+  AccountBody,
   AccountPath,
   FigureButton,
   FilledPockets,
   LevelCards,
+  PaceBody,
   PaceRow,
+  PaymentBody,
   Pocket,
   PocketAccountRows,
+  PurchaseActions,
+  PurchaseBody,
+  RestBody,
   SlipStack,
   SpendingBars,
   Tickets,
@@ -539,6 +552,161 @@ function AccountsEntry() {
   );
 }
 
+const SHEET: AccountSheetView = {
+  title: "Compte courant",
+  rows: [
+    ["today", "Aujourd’hui", "1 482,35 €", false],
+    ["pot", "À reprendre de la poche Voyage", "+180 €", true],
+    ["elec", "Électricité", "−68 €", true],
+    ["undated", "Dépenses encore prévues", "−340,75 €", true],
+    ["end", "Prévu au 4 janvier", "1 253,60 €", true],
+  ].map(([id, label, text, planned]) => ({
+    id: String(id),
+    label: String(label),
+    text: String(text),
+    planned: Boolean(planned),
+    amount: 0,
+    spoken: `${label}, ${text}`,
+  })),
+  belowZero: null,
+};
+const detail = (label: string, text: string, planned = false) => ({
+  label,
+  text,
+  amount: 0,
+  planned,
+  spoken: `${label}, ${text}`,
+  lineId: null,
+});
+const REST: RestBreakdown = {
+  title: "D’où vient ton reste",
+  rows: [
+    {
+      ...detail("Marge prévue", "552,35 €", true),
+      key: "margin",
+      details: [
+        detail("Revenus prévus", "+2 580 €", true),
+        detail("Épargne", "−329,17 €", true),
+      ],
+    },
+    {
+      ...detail("Reporté de novembre", "+18 €"),
+      key: "carried",
+      details: [detail("Cadeaux, reporté de novembre", "+30 €")],
+    },
+    {
+      ...detail("Hors plan", "−42,50 €"),
+      key: "unplanned",
+      details: [detail("Quincaillerie", "−21,10 €")],
+    },
+    {
+      ...detail("Dépassements", "−20 €"),
+      key: "over",
+      details: [detail("Sorties", "−20 €")],
+    },
+  ],
+  total: detail("Reste à dépenser", "507,85 €"),
+  note: "Un achat prévu ne le fait pas bouger. Tes comptes montrent plus, car ils gardent aussi l’argent des mois passés.",
+};
+const RHYTHM: PaceView = {
+  ...PACE,
+  rows: [
+    ["à 0 €", "507,85 €", 1],
+    ["à 10 €", "247,85 €", 0.49],
+    ["à 19,53 €", "0 €", 0],
+  ].map(([label, text, level], rate) => ({
+    rate,
+    label: String(label),
+    text: String(text),
+    level: Number(level),
+    left: 0,
+    spoken: `${label}, ${text}`,
+  })),
+};
+const PURCHASE: PurchaseView = {
+  choices: [
+    { when: "now", label: "Maintenant", selected: true },
+    { when: "three", label: "En 3 fois", selected: false },
+    { when: "next", label: "En janvier", selected: false },
+  ],
+  verdict: "Pas ce mois-ci, il manquerait 42,15 €. En janvier, oui.",
+  ok: false,
+  ready: true,
+  months: [
+    ["Décembre", "−42,15 €", 0.85, 0, true],
+    ["Janvier", "582,35 €", 0.97, 1, false],
+    ["Février", "597,35 €", 1, 0.6, false],
+  ].map(([label, left, width, level, short]) => ({
+    label: String(label),
+    left: String(left),
+    width: Number(width),
+    level: Number(level),
+    short: Boolean(short),
+    spoken: `${label}, ${left}`,
+  })),
+  canBeBought: true,
+};
+const NETFLIX: TicketView = {
+  ...ticket("Netflix", "subscriptions", "lilas", "13,49 €"),
+  sheet: {
+    title: "Netflix",
+    day: "mardi 15 décembre",
+    account: "Compte courant",
+    choices: [
+      { kind: "validate", label: "Valider" },
+      { kind: "edit", label: "Modifier" },
+      { kind: "skip", label: "Pas ce mois-ci" },
+    ],
+  },
+};
+
+function SheetsEntry() {
+  const [open, setOpen] = useState<"account" | "purchase" | null>(null);
+  const [amount, setAmount] = useState<Cents | null>(55000);
+  const close = () => setOpen(null);
+  return (
+    <Entry title="SheetRows">
+      <RestBody view={REST} />
+      <PaceBody pace={RHYTHM} end={"2027-01-04" as IsoDate} />
+      <PaymentBody ticket={NETFLIX} onChoice={noop} />
+      <View style={styles.sheets}>
+        <Button
+          variant="secondary"
+          label={SHEET.title}
+          onPress={() => setOpen("account")}
+        />
+        <Button
+          variant="secondary"
+          label={OBJECTS_COPY.test}
+          onPress={() => setOpen("purchase")}
+        />
+      </View>
+      {open === "account" ? (
+        <InfoSheet title={SHEET.title} onClose={close}>
+          {() => <AccountBody view={SHEET} onOperations={noop} />}
+        </InfoSheet>
+      ) : null}
+      {open === "purchase" ? (
+        <FormSheet
+          title={OBJECTS_COPY.test}
+          dirty={false}
+          onClose={close}
+          action={(done) => (
+            <PurchaseActions view={PURCHASE} onAdd={done} onBought={done} />
+          )}
+        >
+          <PurchaseBody
+            view={PURCHASE}
+            amount={amount}
+            onAmount={setAmount}
+            onWhen={noop}
+          />
+        </FormSheet>
+      ) : null}
+    </Entry>
+  );
+}
+
 function SecondEntry() {
   const { colors } = useTheme();
   const [said, setSaid] = useState("Maintiens +");
@@ -588,6 +756,7 @@ export function KitObjects() {
       <BarsEntry />
       <TicketsEntry />
       <AccountsEntry />
+      <SheetsEntry />
       <SecondEntry />
     </View>
   );
@@ -597,4 +766,5 @@ const styles = StyleSheet.create({
   all: { gap: space[8] },
   entry: { gap: space[3] },
   page: { height: 200 },
+  sheets: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
 });
