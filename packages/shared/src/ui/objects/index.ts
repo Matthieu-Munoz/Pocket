@@ -6,6 +6,7 @@ export * from "./copy";
 export * from "./figure";
 export * from "./pots";
 export * from "./purchase";
+export * from "./sheet-copy";
 export * from "./slips";
 export * from "./spending-bars";
 export * from "./tickets";
