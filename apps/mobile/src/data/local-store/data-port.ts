@@ -4,7 +4,9 @@
 //
 // The old cache (`pocket.db`, old-cache.ts) goes with it: its queue's
 // unsent operations count with the store's, and the wipe empties it after
-// the store (local-first, Task RMT1).
+// the store (local-first, Task RMT1). So do the 12 words kept on the phone
+// (and a pending change's, which holds the words it replaces): once the
+// budget has gone, never before, so a failed wipe keeps the phone as it was.
 import type { LocalDataPort } from "../auth";
 import {
   HOME_LABEL_PREF,
@@ -27,6 +29,8 @@ export function localDataPortOf(
   oldCache?: OldCachePort,
   /** The files a sign-out offers first (local-only's plain export; device-safety's backup). */
   files: Pick<LocalDataPort, "exportPlain" | "saveBackup"> = {},
+  /** The words kept on the phone (keys/phrase-vault.ts, keys/words-change.ts). */
+  words?: { forget(): Promise<void> },
 ): LocalDataPort {
   return {
     ...files,
@@ -64,6 +68,7 @@ export function localDataPortOf(
     wipe: async () => {
       await controller().wipe();
       await oldCache?.clear();
+      await words?.forget();
     },
   };
 }

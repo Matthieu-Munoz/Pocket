@@ -15,6 +15,8 @@ import { type LocalRecord, RECORD_KINDS } from "@pocket/shared";
 import * as SecureStore from "expo-secure-store";
 import { deleteDatabaseAsync } from "expo-sqlite";
 import { createMigrationProgress } from "@/keys/migration-progress";
+import { createPhraseVault } from "@/keys/phrase-vault";
+import { createPendingWords } from "@/keys/words-change";
 import { onlyRecords } from "@/sync-mode/unsent-export";
 import { prepareLocalExport } from "@/ui/settings/local-export";
 import {
@@ -96,9 +98,17 @@ async function exportPlainWithUnsent(): Promise<boolean> {
 }
 
 bindLocalData(
-  localDataPortOf(localController, oldCache, {
-    exportPlain: exportPlainWithUnsent,
-  }),
+  localDataPortOf(
+    localController,
+    oldCache,
+    { exportPlain: exportPlainWithUnsent },
+    {
+      forget: async () => {
+        await createPhraseVault(SecureStore).forget();
+        await createPendingWords(SecureStore).clear();
+      },
+    },
+  ),
 );
 setLocalSession(session);
 

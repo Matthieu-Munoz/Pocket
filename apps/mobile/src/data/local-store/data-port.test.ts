@@ -87,6 +87,27 @@ describe("the local data port with the old cache", () => {
     expect(clear).not.toHaveBeenCalled();
   });
 
+  it("the wipe forgets the words kept here once the budget is gone, never before", async () => {
+    const c = fakeController(0);
+    const order: string[] = [];
+    c.wipe.mockImplementation(async () => {
+      order.push("store");
+    });
+    const words = {
+      forget: vi.fn(async () => {
+        order.push("words");
+      }),
+    };
+    const port = localDataPortOf(() => c, undefined, {}, words);
+    await port.wipe();
+    expect(order).toEqual(["store", "words"]);
+
+    c.wipe.mockRejectedValue(new Error("disk"));
+    words.forget.mockClear();
+    await expect(port.wipe()).rejects.toThrow("disk");
+    expect(words.forget).not.toHaveBeenCalled();
+  });
+
   it("an old cache that can't be read counts as one unsent change: SUPPRIMER is asked", async () => {
     const c = fakeController(0);
     const port = localDataPortOf(() => c, {
