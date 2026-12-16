@@ -4,7 +4,9 @@ import type { Cents, Id } from "../../domain/primitives";
 import { allocation, savingsGroups } from "../../engine/comptes-warning";
 import { formatMoney, spokenMoney } from "../../format/money";
 import type { AccountsBundle } from "../../views/accounts";
+import type { TransferDraft } from "../../views/comptes-transfer";
 import { ACCOUNTS_COPY, correctPreview } from "../accounts";
+import type { Selection } from "./overview";
 
 const signed = { sign: "ledger", centsMode: "always" } as const;
 
@@ -128,4 +130,42 @@ export function transferPlaces(b: AccountsBundle) {
         : []),
     ]),
   ];
+}
+
+/** Start on the chosen account's loose money or on the chosen pot.
+ * A transfer from the main account goes to the first pot in plan order. */
+export function transferStart(
+  b: AccountsBundle,
+  choice: Selection,
+): TransferDraft | null {
+  const places = transferPlaces(b);
+  const from = places.find((p) =>
+    choice.kind === "pot"
+      ? p.potId === choice.id
+      : p.accountId === choice.id && p.potId === null,
+  );
+  if (!from) return null;
+  const others = places.filter((p) => p !== from);
+  const current = b.accounts.find(
+    (a) => !a.archivedAt && a.kind === "current",
+  )?.id;
+  const to =
+    others.find(
+      (p) => p.accountId === b.defaultAccountId && p.potId === null,
+    ) ??
+    (from.accountId === b.defaultAccountId
+      ? others.find((p) => p.potId !== null)
+      : undefined) ??
+    others.find((p) => p.accountId === current && p.potId === null) ??
+    others[0];
+  return to
+    ? {
+        origin: "ordinary",
+        accountId: from.accountId,
+        potId: from.potId,
+        toAccountId: to.accountId,
+        toPotId: to.potId,
+        amount: 0,
+      }
+    : null;
 }

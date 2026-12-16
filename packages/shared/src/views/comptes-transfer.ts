@@ -16,6 +16,7 @@ import {
 import { potAvailable } from "../engine/pots";
 import { formatMoney, NBSP } from "../format/money";
 import type { LocalState } from "../local/types";
+import { COMPTES_COPY } from "../ui/comptes/copy";
 import { dayWords } from "../ui/home";
 import { accountsBundle } from "./accounts";
 import { comptesPaths } from "./comptes-paths";
@@ -40,16 +41,16 @@ export function transferRead(
   if (state.record("transaction", id))
     return { ok: false as const, alreadySubmitted: true, message: null };
   if (accountId === toAccountId && potId === toPotId)
-    return invalid("Choisis deux endroits différents");
+    return invalid(COMPTES_COPY.samePlace);
   const active = (id: Id | null) => {
     const a = id && state.get("account", id);
     return a && !a.archivedAt && a.kind !== "loan" && a.kind !== "mealVoucher";
   };
   if (!toAccountId || !active(accountId) || !active(toAccountId))
-    return invalid("Ce compte n’existe plus");
+    return invalid(COMPTES_COPY.goneAccount);
   const b = accountsBundle(state, { today: ctx.today });
   const source = b.accounts.find((a) => a.id === accountId);
-  if (!source) return invalid("Ce compte n’existe plus");
+  if (!source) return invalid(COMPTES_COPY.goneAccount);
   const from = b.pots.find(
     (p) => p.id === potId && p.accountId === accountId && !p.archivedAt,
   );
@@ -60,7 +61,7 @@ export function transferRead(
         (p) => p.id === toPotId && p.accountId === toAccountId && !p.archivedAt,
       ))
   )
-    return invalid("Cette poche n’existe plus");
+    return invalid(COMPTES_COPY.gonePot);
   const savings = savingsGroups(b).find((g) => g.account.id === accountId);
   let available = Math.max(
     0,
@@ -97,9 +98,7 @@ export function transferRead(
     amount,
   });
   if (!parsed.success)
-    return invalid(
-      parsed.error.issues[0]?.message ?? "Choisis deux endroits différents",
-    );
+    return invalid(parsed.error.issues[0]?.message ?? COMPTES_COPY.samePlace);
   const command = {
     type: "transaction.upsert" as const,
     id,
@@ -115,12 +114,12 @@ export function transferRead(
   return inReadScope(after, () => {
     const bundle = accountsBundle(after, { today: ctx.today });
     const destination = bundle.accounts.find((a) => a.id === toAccountId);
-    if (!destination) return invalid("Ce compte n’existe plus");
+    if (!destination) return invalid(COMPTES_COPY.goneAccount);
     const input = monthInputWithRules(after, bundle.rules, bundle.current);
     const projected = comptesPaths(input, bundle, destination.id).get(
       destination.id,
     );
-    if (!projected) return invalid("Ce compte n’existe plus");
+    if (!projected) return invalid(COMPTES_COPY.goneAccount);
     const last = projected.points.at(-1);
     if (!last) throw new RangeError("Empty account forecast");
     const { end, missing } = warningProjection(projected);
@@ -132,9 +131,7 @@ export function transferRead(
       saved: `${formatMoney(amount)} vers ${target}`,
       undo: { type: "transaction.delete" as const, id },
       bankReminder:
-        draft.origin === "warning"
-          ? "Fais-le à ta banque, puis note-le ici."
-          : null,
+        draft.origin === "warning" ? COMPTES_COPY.bankReminder : null,
       balance: destination.balance,
       end,
       missing,

@@ -24,6 +24,7 @@ export * from "./ui/accounts";
 export * from "./ui/checkin";
 // Lane close-shared (phase 5): the wording of a month close and of the months ahead.
 export * from "./ui/close";
+export { COMPTES_COPY } from "./ui/comptes/copy";
 export type { Selection as ComptesSelection } from "./ui/comptes/overview";
 export { potView as comptesPotView } from "./ui/comptes/pot";
 export { readingAt } from "./ui/comptes/reader";
@@ -32,6 +33,7 @@ export {
   correctionSaved,
   correctionSheet,
   transferPlaces,
+  transferStart,
 } from "./ui/comptes/sheets";
 export { pendingReview } from "./ui/comptes/slips";
 // Owner round 4: the first month started from today's balances.

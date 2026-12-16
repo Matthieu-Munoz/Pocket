@@ -27,6 +27,7 @@ import {
   upcomingView,
   visibilityChange,
 } from "./account";
+import { COMPTES_COPY } from "./copy";
 import { debtViews } from "./debt";
 import { potView } from "./pot";
 import { comptesSlips } from "./slips";
@@ -153,11 +154,10 @@ export function comptesView(
         .find((p) => p.id === choice.id);
       return pot
         ? { kind: "pot" as const, pot, history: history() }
-        : { kind: "gone" as const, message: "Cette poche n’existe plus" };
+        : { kind: "gone" as const, message: COMPTES_COPY.gonePot };
     }
     const a = active.find((a) => a.id === choice.id && a.kind !== "loan");
-    if (!a)
-      return { kind: "gone" as const, message: "Ce compte n’existe plus" };
+    if (!a) return { kind: "gone" as const, message: COMPTES_COPY.goneAccount };
     const path = paths.get(a.id);
     const home = homeAccountSelection(
       active.map((item) => (item === a ? { ...a, starred: !a.starred } : item)),

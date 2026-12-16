@@ -20,6 +20,7 @@ import {
   correctionSaved,
   correctionSheet,
   transferPlaces,
+  transferStart,
 } from "./sheets";
 
 const id = "01939a00-0000-7000-8000-00000000fffa" as Id;
@@ -194,4 +195,31 @@ it("adds the account name only when transfer choices would otherwise be identica
   expect(places.find((p) => p.potId === X.pots.epargneGenerale)?.label).toBe(
     "Poche Épargne générale",
   );
+});
+
+it("starts the short transfer at the selected place, falling back only to a different live destination", () => {
+  expect(transferStart(b, { kind: "account", id: main })).toEqual({
+    origin: "ordinary",
+    accountId: main,
+    potId: null,
+    toAccountId: bank,
+    toPotId: X.pots.voyage,
+    amount: 0,
+  });
+  expect(transferStart(b, { kind: "pot", id: X.pots.voyage })).toMatchObject({
+    accountId: bank,
+    potId: X.pots.voyage,
+    toAccountId: main,
+    toPotId: null,
+  });
+  expect(transferStart(b, { kind: "account", id: bank })).toMatchObject({
+    accountId: bank,
+    potId: null,
+    toAccountId: main,
+  });
+  expect(
+    transferStart(b, { kind: "account", id: X.accounts.carteTitresRestaurant }),
+  ).toBeNull();
+  const alone = { ...b, accounts: b.accounts.filter((a) => a.id === main) };
+  expect(transferStart(alone, { kind: "account", id: main })).toBeNull();
 });
