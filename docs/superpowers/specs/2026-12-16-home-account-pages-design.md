@@ -51,3 +51,7 @@ An Android launcher widget, choosing the pages' order by hand, remembering the l
 3. Android: the same around `HomeHero`.
 4. Docs: `02-concepts.md`, `09-content.md`, `home.md`, `accounts.md`.
 5. Targeted tests and one look at each app, then `pnpm verify` once.
+
+## Shipped
+
+`807578b0`, on 16 December 2026, on the owner's word ("Merge and deploy"), after `pnpm verify --docker` passed on that commit. `main` fast-forwarded and pushed; the database backed up, then the web deployed; the APK published (`versionCode` 1970, Pocket's release key), its download equal to the build's SHA-256. No new migration. `/api/health` reports the commit. An app older than 1970 that edits an account drops its star: the phone is updated first. Not tried: TalkBack on the pages and the star.
