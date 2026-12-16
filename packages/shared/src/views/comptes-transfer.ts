@@ -8,26 +8,20 @@ import {
   type TransactionUpsert,
   transactionUpsertSchema,
 } from "../domain/transactions";
-import type { AccountForecast } from "../engine/comptes-path";
 import {
   savingsGroups,
   warningProjection,
   warningSources,
 } from "../engine/comptes-warning";
 import { potAvailable } from "../engine/pots";
-import type { MonthInput } from "../engine/types";
 import { formatMoney, NBSP } from "../format/money";
 import type { LocalState } from "../local/types";
 import { dayWords } from "../ui/home";
-import { type AccountsBundle, accountsBundle } from "./accounts";
+import { accountsBundle } from "./accounts";
+import { comptesPaths } from "./comptes-paths";
 import { monthInputWithRules } from "./month-input";
 import { inReadScope } from "./read-scope";
 
-export type ForecastReader = (
-  input: MonthInput,
-  accountId: Id,
-  bundle: AccountsBundle,
-) => AccountForecast;
 export type TransferDraft = Pick<
   TransactionUpsert,
   "accountId" | "potId" | "toAccountId" | "toPotId" | "amount"
@@ -40,7 +34,6 @@ export function transferRead(
   ctx: CommandContext,
   id: Id,
   draft: TransferDraft,
-  forecast: ForecastReader,
 ) {
   const { accountId, potId, toAccountId, toPotId, amount } = draft;
   const invalid = (message: string) => ({ ok: false as const, message });
@@ -50,7 +43,7 @@ export function transferRead(
     return invalid("Choisis deux endroits différents");
   const active = (id: Id | null) => {
     const a = id && state.get("account", id);
-    return a && !a.archivedAt && a.kind !== "loan";
+    return a && !a.archivedAt && a.kind !== "loan" && a.kind !== "mealVoucher";
   };
   if (!toAccountId || !active(accountId) || !active(toAccountId))
     return invalid("Ce compte n’existe plus");
@@ -76,11 +69,14 @@ export function transferRead(
       : (savings?.loose ?? source.balance),
   );
   if (draft.origin === "warning") {
-    const paths = new Map<Id, AccountForecast>();
-    if (source.kind === "current") {
-      const input = monthInputWithRules(state, b.rules, b.current);
-      paths.set(source.id, forecast(input, source.id, b));
-    }
+    const paths =
+      source.kind === "current"
+        ? comptesPaths(
+            monthInputWithRules(state, b.rules, b.current),
+            b,
+            source.id,
+          )
+        : new Map();
     const selected = warningSources(b, paths).find(
       (s) => s.accountId === accountId && s.potId === potId,
     );
@@ -121,13 +117,20 @@ export function transferRead(
     const destination = bundle.accounts.find((a) => a.id === toAccountId);
     if (!destination) return invalid("Ce compte n’existe plus");
     const input = monthInputWithRules(after, bundle.rules, bundle.current);
-    const projected = forecast(input, destination.id, bundle);
+    const projected = comptesPaths(input, bundle, destination.id).get(
+      destination.id,
+    );
+    if (!projected) return invalid("Ce compte n’existe plus");
     const last = projected.points.at(-1);
     if (!last) throw new RangeError("Empty account forecast");
     const { end, missing } = warningProjection(projected);
+    const target =
+      bundle.pots.find((p) => p.id === toPotId)?.name ?? destination.name;
     return {
       ok: true as const,
       command,
+      saved: `${formatMoney(amount)} vers ${target}`,
+      undo: { type: "transaction.delete" as const, id },
       bankReminder:
         draft.origin === "warning"
           ? "Fais-le à ta banque, puis note-le ici."

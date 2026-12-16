@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
+import {
+  ledgerWithWrites,
+  transactionCommands,
+} from "../commands/transactions";
 import type { CommandContext } from "../commands/types";
 import type { Id } from "../domain/primitives";
-import { accountsLeft } from "../engine/account-left";
-import { dueItems, lineProgress } from "../engine/month";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import {
   FIXTURE_DEVICE_ID,
@@ -10,7 +12,7 @@ import {
 } from "../fixtures/state-from-world";
 import { warningSlip } from "../ui/comptes/overview";
 import { accountsBundle } from "./accounts";
-import type { ForecastReader } from "./comptes-transfer";
+import { comptesRead } from "./comptes";
 import { transferRead } from "./comptes-transfer";
 
 const ctx: CommandContext = {
@@ -31,30 +33,6 @@ const transfer = {
   toPotId: null,
   amount: 10000,
 };
-const endpoint: ForecastReader = (input, accountId, b) => {
-  const lines = lineProgress(input, b.today);
-  const a = accountsLeft(input, b.accounts, b.defaultAccountId, {
-    today: b.today,
-    lines,
-    monthLines: lines,
-    due: dueItems(input, b.today),
-  }).get(accountId);
-  if (!a) throw Error("missing projected account");
-  // A two-point fixture isolates the real command and endpoint from Home's future path.
-  return {
-    points: [
-      { day: b.today, real: true, balance: a.balance, items: [], undated: 0 },
-      {
-        day: input.range.end,
-        real: false,
-        balance: a.left,
-        items: [],
-        undated: 0,
-      },
-    ],
-    undated: 0,
-  };
-};
 it("previews the actual local command without writing it, allowing for the bill's lost cover", () => {
   const state = stateFromWorld({
     ...W,
@@ -64,16 +42,36 @@ it("previews the actual local command without writing it, allowing for the bill'
         : l,
     ),
   });
-  const small = transferRead(
-    state,
-    ctx,
-    id,
-    { ...transfer, amount: 100 },
-    endpoint,
-  );
-  const big = transferRead(state, ctx, id, transfer, endpoint);
+  const small = transferRead(state, ctx, id, { ...transfer, amount: 100 });
+  const big = transferRead(state, ctx, id, transfer);
   if (!small.ok || !big.ok) throw Error("unexpected refusal");
   expect(big.end - small.end).toBe(10000 - 100 - (6800 - 1668));
+  expect(big).toMatchObject({
+    bankReminder: null,
+    saved: "100 € vers Compte courant",
+    undo: { type: "transaction.delete", id },
+  });
+  const outcome = transactionCommands["transaction.upsert"](
+    state,
+    big.command,
+    ctx,
+  );
+  if ("error" in outcome) throw Error(outcome.message);
+  const after = comptesRead(
+    ledgerWithWrites(state, outcome.writes, ctx),
+    W.today,
+  );
+  expect(after.line?.end.balance).toBe(big.end);
+  expect(big.missing).toBe(
+    Math.max(
+      0,
+      -Math.min(
+        ...(after.line?.points
+          .slice(after.line.todayIndex)
+          .map((p) => p.balance) ?? []),
+      ),
+    ),
+  );
   expect(big.command).toMatchObject({
     type: "transaction.upsert",
     id,
@@ -101,26 +99,21 @@ it("checks membership, same endpoints, available balance after a remote edit and
     { ...transfer, accountId: main, toAccountId: bank },
     { ...transfer, potId: null, amount: 20333 },
     { ...transfer, amount: 0 },
+    { ...transfer, toAccountId: X.accounts.carteTitresRestaurant },
   ]) {
-    expect(transferRead(state, ctx, id, draft, endpoint).ok).toBe(false);
+    expect(transferRead(state, ctx, id, draft).ok).toBe(false);
   }
-  expect(
-    transferRead(state, ctx, X.transactions.salaire, transfer, endpoint).ok,
-  ).toBe(false);
-  const allocated = transferRead(
-    state,
-    ctx,
-    id,
-    {
-      ...transfer,
-      accountId: bank,
-      toAccountId: bank,
-      potId: null,
-      toPotId: X.pots.voyage,
-      amount: 20332,
-    },
-    endpoint,
+  expect(transferRead(state, ctx, X.transactions.salaire, transfer).ok).toBe(
+    false,
   );
+  const allocated = transferRead(state, ctx, id, {
+    ...transfer,
+    accountId: bank,
+    toAccountId: bank,
+    potId: null,
+    toPotId: X.pots.voyage,
+    amount: 20332,
+  });
   if (!allocated.ok) throw Error("allocation refused");
   expect(allocated.balance).toBe(620000);
 });
@@ -141,20 +134,18 @@ it("revalidates a stale warning after a balance or plan change, including promis
     origin: "warning" as const,
     potId: X.pots.epargneGenerale,
   };
-  const limited = transferRead(smaller, ctx, id, draft, endpoint);
+  const limited = transferRead(smaller, ctx, id, draft);
   expect(limited).toMatchObject({ ok: false, message: "Il n’y a que 60 €" });
-  const second = { ...original, kind: "current" as const };
+  const second = W.accounts.find((a) => a.id === X.accounts.especes);
+  if (!second) throw Error("missing source");
   const currents = stateFromWorld({
     ...W,
-    accounts: W.accounts.map((a) => (a.id === bank ? second : a)),
+    accounts: W.accounts.map((a) =>
+      a.id === second.id
+        ? { ...a, kind: "current", startingBalance: 10000 }
+        : a,
+    ),
   });
-  const lower: ForecastReader = (input, accountId, b) => {
-    const path = endpoint(input, accountId, b);
-    return {
-      ...path,
-      points: path.points.map((p) => (p.real ? p : { ...p, balance: 10000 })),
-    };
-  };
   const { action: fromCurrent } = warningSlip(
     {
       id: main,
@@ -166,7 +157,7 @@ it("revalidates a stale warning after a balance or plan change, including promis
       rounded: 10000,
       source: {
         name: second.name,
-        accountId: bank,
+        accountId: second.id,
         potId: null,
         available: 20000,
       },
@@ -176,11 +167,14 @@ it("revalidates a stale warning after a balance or plan change, including promis
   );
   if (fromCurrent.kind !== "transfer") throw Error("missing warning action");
   expect(fromCurrent.origin).toBe("warning");
-  expect(transferRead(currents, ctx, id, fromCurrent, lower)).toMatchObject({
+  expect(transferRead(currents, ctx, id, fromCurrent)).toMatchObject({
     ok: false,
     message: "Il n’y a que 99,99 €",
   });
   expect(
-    transferRead(currents, ctx, id, { ...fromCurrent, amount: 9999 }, lower).ok,
-  ).toBe(true);
+    transferRead(currents, ctx, id, { ...fromCurrent, amount: 9999 }),
+  ).toMatchObject({
+    ok: true,
+    bankReminder: "Fais-le à ta banque, puis note-le ici.",
+  });
 });

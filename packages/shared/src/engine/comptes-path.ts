@@ -1,23 +1,11 @@
 import type { Account } from "../domain/accounts";
-import {
-  addDays,
-  type Cents,
-  diffDays,
-  type IsoDate,
-} from "../domain/primitives";
+import { addDays, diffDays, type IsoDate } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
+import type { AccountPath, PathPoint } from "./account-path";
 import { accountBalance } from "./balances";
 
-// Only the part of Home's contract used here. Both today's readings keep
-// their original position, even on a last day with no dated items.
-export type Reading = {
-  day: IsoDate;
-  balance: Cents;
-  real: boolean;
-  items: { id: string; label: string; amount: Cents }[];
-  undated: Cents;
-};
-export type AccountForecast = { points: readonly Reading[]; undated: Cents };
+export type Reading = PathPoint;
+export type AccountForecast = Pick<AccountPath, "points" | "undated">;
 
 type Name = (row: Transaction) => string;
 

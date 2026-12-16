@@ -1,16 +1,16 @@
 import { expect, it } from "vitest";
-import { addDays, type Id } from "../domain/primitives";
+import { addDays, type Id, type IsoDate } from "../domain/primitives";
 import { accountsLeft } from "../engine/account-left";
-import { accountRules } from "../engine/account-months";
-import { budgetMonthOf, budgetMonthRange } from "../engine/calendar";
-import { dueItems, lineProgress } from "../engine/month";
+import { accountPath } from "../engine/account-path";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { ownMonthWorld } from "../fixtures/own-month";
 import { stateFromWorld } from "../fixtures/state-from-world";
 import { comptesView, warningSlip } from "../ui/comptes/overview";
 import { accountsBundle } from "./accounts";
 import { comptesRead } from "./comptes";
-import type { ForecastReader } from "./comptes-transfer";
+import { comptesPaths } from "./comptes-paths";
+import { homeBundle } from "./home";
+import { homeObjects } from "./home-objects";
 import { monthInputFor } from "./month-input";
 
 const {
@@ -21,40 +21,74 @@ const {
 const state = stateFromWorld(W);
 const b = accountsBundle(state, { today: W.today });
 const input = monthInputFor(state, b.current);
-// Until Ha, use the actual accountsLeft endpoints as a fixture. No daily
-// interpolation or Home ordering lives in Comptes.
-const fixture: ForecastReader = (input, id, b) => {
-  const lines = lineProgress(input, b.today);
-  const left = accountsLeft(input, b.accounts, b.defaultAccountId, {
-    today: b.today,
-    lines,
-    monthLines: lines,
-    due: dueItems(input, b.today),
-  }).get(id);
-  const rules = accountRules(
-    b.accounts.find((a) => a.id === id),
-    b.rules,
-  );
-  const last = budgetMonthRange(budgetMonthOf(b.today, rules), rules).end;
-  if (!left) throw Error("missing account");
-  const delta = left.left - left.balance;
-  return {
-    points: [
-      {
-        day: b.today,
-        balance: left.balance,
-        real: true,
-        items: [],
-        undated: 0,
-      },
-      { day: last, balance: left.left, real: false, items: [], undated: delta },
-    ],
-    undated: delta,
-  };
-};
+const paths = comptesPaths(input, b);
+
+it.each([W, ownMonthWorld(), ownMonthWorld(15)])(
+  "reconciles all daily points and signed detail rows with Home, including an independent account month",
+  (world) => {
+    const data = stateFromWorld(world);
+    const home = homeBundle(data, { today: world.today });
+    if (home.kind !== "month") throw Error("missing Home");
+    const local = monthInputFor(data, home.current);
+    const left = accountsLeft(
+      local,
+      home.accounts,
+      home.defaultAccountId,
+      home.summary,
+    );
+    const all = comptesPaths(
+      local,
+      accountsBundle(data, { today: world.today }),
+    );
+    expect([...all.keys()]).toEqual([...left.keys()]);
+    for (const [id, figures] of left) {
+      const path = all.get(id);
+      expect(path).toEqual(
+        accountPath({ input: local, today: world.today, left }, id),
+      );
+      expect(path?.points.at(-1)?.balance).toBe(figures.left);
+      const { detail } = comptesRead(data, world.today, {
+        kind: "account",
+        id,
+      });
+      if (detail?.kind !== "account") throw Error("missing detail");
+      expect(
+        detail.upcoming?.rows.reduce((v, r) => v + r.amount, figures.balance) ??
+          figures.balance,
+      ).toBe(figures.left);
+      if (path?.undated)
+        expect(detail.upcoming?.rows.at(-1)).toMatchObject({
+          amount: path.undated,
+          day: null,
+        });
+    }
+    const homePath = homeObjects(data, home, 50785).accounts?.path;
+    const line = comptesRead(data, world.today).line;
+    expect(line?.points.slice(line.todayIndex).map((p) => p.balance)).toEqual(
+      homePath?.points.map((p) => p.balance),
+    );
+  },
+);
+
+it("keeps the forecast on today's second point on the account’s last day", () => {
+  const today = "2027-01-04" as IsoDate;
+  const { line, detail } = comptesRead(state, today, {
+    kind: "account",
+    id: main,
+  });
+  expect(line?.points.slice(-2)).toMatchObject([
+    { day: today, real: true },
+    { day: today, real: false },
+  ]);
+  expect(line?.readings.at(-1)?.title).toBe("Prévu au 4 janv.");
+  expect(detail).toMatchObject({
+    kind: "account",
+    upcoming: { end: line?.end.balance },
+  });
+});
 
 it("uses all three exact totals, includes loose money once and preserves the pending badge", () => {
-  const view = comptesRead(state, W.today, fixture);
+  const view = comptesRead(state, W.today);
   expect(view.everyday.total?.amount).toBe(166585);
   expect(view.everyday.lead?.id).toBe(main);
   expect(view.everyday.others).toHaveLength(2);
@@ -67,15 +101,12 @@ it("uses all three exact totals, includes loose money once and preserves the pen
   expect(view.debts?.total.amount).toBe(447500);
   expect(view.badge.count).toBe(b.pending.length);
   expect(view.line?.todayIndex).toBe(9);
-  expect(view.line?.points.at(-1)?.balance).toBe(
-    fixture(input, main, b).points.at(-1)?.balance,
-  );
+  expect(view.line?.points.at(-1)?.balance).toBe(125360);
 });
 it("counts a split purchase by the unpaid remainder", () => {
   const withSplit = comptesRead(
     stateFromWorld({ ...W, baselineExcludes: [] }),
     W.today,
-    fixture,
   );
   expect(withSplit.debts?.total.amount).toBe(507500);
   expect(withSplit.debts?.rows.at(-1)?.id).toBe(X.lines.ordinateur);
@@ -86,7 +117,7 @@ it("reads the voucher account's own month on the line and in the detail", () => 
     ...other,
     settings: { ...other.settings, defaultAccountId: card },
   });
-  const view = comptesRead(data, W.today, fixture, {
+  const view = comptesRead(data, W.today, {
     kind: "account",
     id: card,
   });
@@ -113,11 +144,7 @@ it("keeps all seven pots and a savings main account out of the pocket, hides a l
     accounts: b.accounts.filter((a) => a.id === main || a.id === bank),
     pots: [...b.pots, ...extra],
   };
-  const one = comptesView(
-    household,
-    input,
-    new Map([[main, fixture(input, main, b)]]),
-  );
+  const one = comptesView(household, input, paths);
   expect(one.everyday.lead?.id).toBe(main);
   expect(one.everyday.total).toBeNull();
   expect(one.savings.accounts[0]?.pots).toHaveLength(7);
@@ -137,7 +164,7 @@ it("keeps all seven pots and a savings main account out of the pocket, hides a l
       ),
     },
     input,
-    new Map([[main, fixture(input, main, b)]]),
+    paths,
   );
   expect(negative.everyday.total?.amount).toBe(148235 + 4000 - 51);
 });
@@ -148,7 +175,7 @@ it("omits archived savings and handles a missing detail after a remote edit", ()
       a.id === bank ? { ...a, archivedAt: a.updatedAt } : a,
     ),
   });
-  const view = comptesRead(data, W.today, fixture, {
+  const view = comptesRead(data, W.today, {
     kind: "pot",
     id: X.pots.voyage,
   });
@@ -160,20 +187,25 @@ it("omits archived savings and handles a missing detail after a remote edit", ()
   });
 });
 it("warns before a second point today without counting it as a pending transfer", () => {
-  const negative: ForecastReader = (input, id, b) => {
-    const path = fixture(input, id, b);
-    return {
-      ...path,
-      points: path.points.map((p) =>
-        p.real ? p : { ...p, day: b.today, balance: -1 },
-      ),
-    };
-  };
-  const view = comptesRead(state, W.today, negative);
+  const low = stateFromWorld({
+    ...W,
+    lines: W.lines.map((l) =>
+      l.id === X.lines.electricite ? { ...l, amount: 148236 } : l,
+    ),
+  });
+  const view = comptesRead(low, W.today);
+  expect(view.line?.points.filter((p) => p.day === W.today)).toMatchObject([
+    { balance: 148235, real: true },
+    {
+      balance: -1,
+      real: false,
+      items: [{ label: "Électricité", amount: -148236 }],
+    },
+  ]);
   expect(view.warnings[0]).toMatchObject({
     detail: "dès aujourd’hui",
     button: "Virer",
-    amount: 5000,
+    day: W.today,
   });
   expect(view.badge.count).toBe(b.pending.length);
   const warning = view.warnings[0];
