@@ -35,6 +35,9 @@ export const reactNative = {
   },
 };
 
+/** Where each timed move went. */
+export const timed: unknown[] = [];
+
 const shared = <T,>(value: T) => ({
   value,
   get() {
@@ -72,7 +75,10 @@ export async function reanimated() {
     },
     useAnimatedStyle: (style: () => unknown) => style(),
     withSpring: settled,
-    withTiming: settled,
+    withTiming: (to: unknown) => {
+      timed.push(to);
+      return to;
+    },
     withDelay: (_: number, to: unknown) => to,
     Easing: { bezier: () => settled },
     FadeIn: builder,

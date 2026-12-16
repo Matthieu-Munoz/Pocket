@@ -86,7 +86,6 @@ type Roll = { kind: "roll" | "fade" | "none"; from: string; to: string };
 function useFigureMotion(view: FigureView, month: string, writeKey: string) {
   const reduced = useReducedMotion();
   const focused = useIsFocused();
-  const { fontScale } = useWindowDimensions();
   const state: HeroState = { month, amount: view.amount, key: writeKey };
   const shown = useRef<{ state: HeroState; text: string } | null>(null);
   const waiting = useRef<Roll["kind"] | null>(null);
@@ -104,9 +103,7 @@ function useFigureMotion(view: FigureView, month: string, writeKey: string) {
     if (change === "none") return;
     if (before?.state.amount !== view.amount)
       AccessibilityInfo.announceForAccessibility(view.announced);
-    // The columns are as tall as the text at its own size: larger, it fades.
-    const kind =
-      change === "roll" && !reduced && fontScale <= 1 ? "roll" : "fade";
+    const kind = change === "roll" && !reduced ? "roll" : "fade";
     // Under another screen (Add), it waits for this one to show again.
     waiting.current = focused ? null : kind;
     setMove((m) => ({
@@ -280,8 +277,8 @@ export function FigureButton({
   return (
     <View onLayout={(e) => setPocket(e.nativeEvent.layout.width)}>
       <Text
-        // The figure's name starts with it, a button or not.
-        importantForAccessibility="no"
+        // TalkBack moves from heading to heading: this one is the figure's.
+        accessibilityRole="header"
         style={[textStyle("titleMedium"), styles.label, { color: ink.content }]}
       >
         {view.label}

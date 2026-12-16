@@ -100,7 +100,7 @@ export function SpendingBar({
       fill={
         view.over ? (
           <FadedHatch ground={theme.colors.surface} />
-        ) : view.level ? (
+        ) : view.level !== null ? (
           <SlantedLevel
             level={view.level}
             color={group.fill}

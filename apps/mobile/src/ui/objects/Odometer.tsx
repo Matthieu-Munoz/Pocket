@@ -2,16 +2,18 @@
 // `home.balance.local`): one column a digit, the rightmost first. Drawn only
 // while it rolls; the still figure is one text.
 import { motion } from "@pocket/tokens";
-import { useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withSpring,
 } from "react-native-reanimated";
+import { boxNow } from "../layout-now";
 import { springFor } from "../motion";
 import { NNBSP, separatorSpacing } from "../pocket/separator";
+import type { ViewInstance } from "../splash/target";
 import { rollColumns } from "./roll";
 
 const ROLL = springFor(motion.expressive.spatialDefault);
@@ -99,8 +101,18 @@ function DigitColumn({
   order: number;
   style: FigureStyle;
 }) {
-  const h = style.lineHeight;
+  const { fontScale } = useWindowDimensions();
+  // A line as tall as it is drawn: Android enlarges big text less than small.
+  const line = useRef<ViewInstance | null>(null);
+  const [h, setH] = useState(style.lineHeight * fontScale);
   const y = useSharedValue(-from * h);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, before it rolls
+  useLayoutEffect(() => {
+    const drawn = boxNow(line.current).height;
+    if (drawn <= 0 || Math.abs(drawn - h) < 0.5) return;
+    y.value = -from * drawn;
+    setH(drawn);
+  }, []);
   useEffect(() => {
     y.value = withDelay(
       Math.min(
@@ -114,9 +126,11 @@ function DigitColumn({
     transform: [{ translateY: y.value }],
   }));
   return (
-    <View style={{ height: h, overflow: "hidden" }}>
-      {/* The column's width is its widest digit (tabular figures). */}
-      <Text style={[style, styles.hidden]}>0</Text>
+    <View style={styles.column}>
+      {/* The column is one digit's size, the widest (tabular figures). */}
+      <Text ref={line} style={[style, styles.hidden]}>
+        0
+      </Text>
       <Animated.View style={[styles.strip, strip]}>
         {DIGITS.map((d) => (
           <Text key={d} style={style}>
@@ -132,6 +146,7 @@ const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const styles = StyleSheet.create({
   odometer: { flexDirection: "row", alignItems: "flex-end" },
+  column: { overflow: "hidden" },
   strip: { position: "absolute", top: 0, left: 0, right: 0 },
   hidden: { opacity: 0 },
 });

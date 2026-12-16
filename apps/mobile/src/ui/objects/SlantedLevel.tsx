@@ -66,7 +66,8 @@ export function SlantedLevel({
           setBox({ width: next.width, height: next.height });
       }}
     >
-      {width > 0 && level > 0 ? (
+      {/* Nothing left is a level too: it slides to its edge and stays there. */}
+      {width > 0 ? (
         <Animated.View style={[{ width: end + 1, height }, slide]}>
           <Svg
             width={end + 1}

@@ -4,7 +4,7 @@ import { size } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { flatten, render } from "@/test/native-host";
-import { drawn, motionOff, named, press } from "./testing";
+import { drawn, last, motionOff, named, press } from "./testing";
 
 vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
 vi.mock("react-native-reanimated", () =>
@@ -157,6 +157,24 @@ describe("the spending bars", () => {
     await live(() => press(named("Sorties, 20 euros de trop")));
     expect(named("Rattraper, Sorties").variant).toBe("tonal");
     expect(named("Ajouter, Sorties").variant).toBe("text");
+    await root.unmount();
+  });
+
+  it("a level that reaches 0 is still drawn, to slide there", async () => {
+    const at = (level: number) => (
+      <SpendingBars bars={[bar("Courses", { level })]} onAction={vi.fn()} />
+    );
+    const root = await mount(at(0.2));
+    const level = () =>
+      last((p, type) => type === "View" && p.onLayout !== undefined);
+    await live(() =>
+      (level().onLayout as (e: unknown) => void)({
+        nativeEvent: { layout: { width: 300, height: 46 } },
+      }),
+    );
+    drawn.length = 0;
+    await root.rerender(at(0));
+    expect(drawn.some((d) => d.type === "Path")).toBe(true);
     await root.unmount();
   });
 
