@@ -262,7 +262,8 @@ _Hors plan_ opens on its total and its expenses.
 **Rules.**
 
 - It starts at today's real balance and ends **exactly** on the planned one, the same figure as the pocket's second page.
-- Dated payments and income drop or rise on their day. What has no day (what's left of the lines, undated items) goes down evenly. Something overdue counts today, a transfer to make counts tomorrow.
+- Dated payments and income drop or rise on their day. What has no day (what's left of the lines, undated items) goes down evenly over the days after today; the last day takes the cents left by rounding. A transfer to make counts tomorrow.
+- Something due today or overdue counts today: the line starts on the real balance, then steps down at the same place. On the month's last day everything left does.
 - If it passes below zero before the end, a zero line appears with the sentence _Sous zéro le 28 décembre_, in ink. No red.
 - Steps, not a curve: money moves on a day.
 
