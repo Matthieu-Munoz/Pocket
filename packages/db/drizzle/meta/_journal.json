@@ -92,6 +92,13 @@
       "when": 1797340893006,
       "tag": "0012_pocket_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797414070074,
+      "tag": "0013_admin_command_search_path",
+      "breakpoints": true
     }
   ]
 }

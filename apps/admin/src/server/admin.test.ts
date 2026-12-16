@@ -102,6 +102,21 @@ it("exposes only the designated metadata and reports missing measurements", asyn
   expect(report.days).toHaveLength(7);
   expect(report.days[0].attempts).toBeNull();
 });
+it("runs the account function on the catalog's types, never on a type the role declares in its own temporary schema", async () => {
+  // The function runs as the migrator. If its search path let pg_temp come
+  // first, the restricted role could swap a type it uses for its own and run
+  // code as the owner. This domain refuses every value, so the call fails if
+  // the function picks it up and succeeds once pg_temp is searched last.
+  const own = await db.reserve();
+  try {
+    await own`create domain pg_temp.timestamptz as pg_catalog.timestamptz check (false)`;
+    await expect(
+      own`select admin.account_command(${user}, 'restore', null)`,
+    ).resolves.toBeDefined();
+  } finally {
+    own.release();
+  }
+});
 it("requires a live session and exact origin, and expires idle and absolute sessions", async () => {
   const digest = hash(cfg, "secret");
   const req = new Request(`${cfg.ADMIN_ORIGIN}/api/admin/users`);
