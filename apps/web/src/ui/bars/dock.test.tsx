@@ -21,6 +21,7 @@ const links = (html: string) =>
 describe("Dock (bars spec § Dock)", () => {
   it("is the main navigation landmark: 64px, fully round, 4px inner padding, below 600px only", () => {
     const html = dock();
+    expect(html.match(/data-dock-marker/g)).toHaveLength(1);
     expect(html).toMatch(
       /<nav aria-label="Navigation principale" class="pocket-dock @container h-dock[^"]*basis-47[^"]*rounded-full px-1/,
     );

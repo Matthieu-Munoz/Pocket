@@ -220,6 +220,37 @@ test.describe("compact (375 px)", () => {
     await expect(page.locator("[data-back-to-now]")).toHaveCount(0);
   });
 
+  test("the moving fill leaves a single selected link and releases its layer", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await settle(page);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const nav = dock(page);
+    await nav.evaluate((el) => {
+      new MutationObserver((list) => {
+        if (list.some((r) => r.attributeName === "data-moving"))
+          el.setAttribute("data-travel-seen", "");
+      }).observe(el, { attributes: true });
+    });
+    await nav.getByRole("link", { name: "Activité" }).click();
+    await expect(nav.getByRole("link", { name: "Activité" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(nav).toHaveAttribute("data-travel-seen", "");
+    await expect(nav).not.toHaveAttribute("data-moving", "");
+    await expect(nav.locator("[data-dock-marker]")).toBeHidden();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await nav.evaluate((el) => el.removeAttribute("data-travel-seen"));
+    await nav.getByRole("link", { name: "Accueil" }).click();
+    await expect(nav.getByRole("link", { name: "Accueil" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(nav).not.toHaveAttribute("data-travel-seen", "");
+  });
+
   test("the dock's reselect: to the top, then Accueil back to now", async ({
     page,
   }) => {

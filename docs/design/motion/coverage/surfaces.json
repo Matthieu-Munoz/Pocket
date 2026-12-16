@@ -1474,11 +1474,15 @@
   },
   "apps/web/src/app/globals.css": {
     "decision": "extend",
-    "ids": ["controls.result.update"],
-    "reason": "Keep result nodes mounted, fade only the current value and keep the existing announcement delays in both motion modes.",
-    "evidence": "ResultStrip suites passed on both platforms. Recheck rapid editing with large text and TalkBack.",
-    "area": "controls",
-    "digest": "4337d28a7a07f2b03f8205f406bef51b326160982fa5adcf3f68aa07b232edb9",
+    "ids": [
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "navigation.header.scroll-under-a-top-bar-and-back",
+      "navigation.months.tap-the-month-heading"
+    ],
+    "reason": "Keep hover away from the travelling marker. Use a non-overshooting header spring and remove spatial interpolation with reduced motion.",
+    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
+    "area": "navigation",
+    "digest": "2e7cd764914ec8de355a255ae85f81cf5f1182c6164b7d9e906ef825dea9e4a2",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -1855,9 +1859,12 @@
     "baseline": true
   },
   "apps/web/src/ui/bars/dock.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
+    "reason": "Keep links fixed and move only the indicator from its current painted rect. Cancel on resize and preference changes. Android keeps its existing UI-thread marker.",
+    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
     "area": "navigation",
-    "digest": "2baf4e0d993aac6dd549bb7c6b93ed26ce37648567836ea86e6d5ca07d66ed4a",
-    "baseline": true
+    "digest": "93983ad065ae719a623d3c72b38e3573f59c85fecbe116e8d21f23d2cded1856"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "area": "navigation",
@@ -1893,9 +1900,12 @@
     "digest": "eabf6316d022b3fc82e52f3b3fcbad58cf7b9a1db2e8a432f2a0e94cc82b33b5"
   },
   "apps/web/src/ui/bars/scroll-flags.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.header.scroll-under-a-top-bar-and-back"],
+    "reason": "Account for the height the sticky header just lost before expanding again. Retain the Android header spring.",
+    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
     "area": "navigation",
-    "digest": "605af4885eab7fb4ad36b1ccbf6d213b9001362a87126380850acd4f86577b51",
-    "baseline": true
+    "digest": "d5158a3c0a9ebaae02ad19e74ecb01ae21a386697778277f56e706d7aa371810"
   },
   "apps/web/src/ui/checkin/checkin-loading.tsx": {
     "area": "check-in",
@@ -2118,9 +2128,12 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/month-list.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.months.tap-the-month-heading"],
+    "reason": "Ignore synthetic hover until pointer movement without overriding keyboard focus or touch.",
+    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
     "area": "controls",
-    "digest": "74bb5a854fa57bed6d5f7125fda15b21e3186f612e57112dd35dee2808823808",
-    "baseline": true
+    "digest": "77a149485bf0d8cb952ed53c9d8fe6044bbce47b4f412c5f90e117ce4a886805"
   },
   "apps/web/src/ui/pocket/month-parts.tsx": {
     "area": "controls",

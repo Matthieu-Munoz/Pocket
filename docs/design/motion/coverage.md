@@ -7,7 +7,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 14 partial, 0 missing, 262 unverified.
+- web — 0 verified, 17 partial, 0 missing, 259 unverified.
 - android — 0 verified, 13 partial, 0 missing, 274 unverified.
 
 ## Outside the backlog
@@ -2197,14 +2197,14 @@ The destination and selected icon change
 
 Stretch the yellow selection behind the destination while its symbol fills and its label appears.
 
-- web — custom · unverified · [dock.tsx](<../../../apps/web/src/ui/bars/dock.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- web — custom · partial · [dock.tsx](<../../../apps/web/src/ui/bars/dock.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
 - android — custom · unverified · [Dock.tsx](<../../../apps/mobile/src/ui/bars/Dock.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — Cross-fade the pill and selected icon in their final bounds.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
-- Gap — Compare the compact web selection with Android continuity. Preserve fixed targets and wide navigation.
+- Gap — Check slow reversal, zoom and hover after resizing. Android equivalents have separate native and device coverage.
 
 <a id="sample-rail"></a>
 
@@ -2342,13 +2342,14 @@ The month list opens at the selected month
 
 Open at the selected month and keep the status of each option visible.
 
-- web — custom · unverified · [month-heading.tsx](<../../../apps/web/src/ui/bars/month-heading.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- web — custom · partial · [month-heading.tsx](<../../../apps/web/src/ui/bars/month-heading.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
 - android — custom · unverified · [MonthHeading.tsx](<../../../apps/mobile/src/ui/bars/MonthHeading.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — Show selected month immediately and fade the container.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
+- Gap — Check slow reversal, zoom and hover after resizing. Android equivalents have separate native and device coverage.
 
 <a id="interaction-navigation.months.choose-a-closed-current-or-future-month"></a>
 
@@ -2445,14 +2446,14 @@ The heading compacts and then expands
 
 The range fades and the title shrinks with the first 46 px of scroll. The rows keep their positions.
 
-- web — custom · unverified · [top-app-bar.tsx](<../../../apps/web/src/ui/system/top-app-bar.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- web — custom · partial · [top-app-bar.tsx](<../../../apps/web/src/ui/system/top-app-bar.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
 - android — custom · unverified · [Headers.tsx](<../../../apps/mobile/src/ui/bars/Headers.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — Set final height and color at the scroll threshold.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
-- Gap — The preview range is illustrative. Check reduced height transitions against current platform headers.
+- Gap — Check slow reversal, zoom and hover after resizing. Android equivalents have separate native and device coverage.
 
 <a id="sample-arrival"></a>
 

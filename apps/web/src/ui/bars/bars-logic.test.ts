@@ -144,3 +144,11 @@ describe("rangeSyncOf", () => {
     expect(rangeSyncOf(true, sync("signedOut", 2), false)).toBeNull();
   });
 });
+
+it("keeps the compact header stable when the 10px shrink changes the scroll anchor", async () => {
+  const { compactHeader } = await import("./scroll-flags");
+  expect(compactHeader(12, false)).toBe(false);
+  expect(compactHeader(13, false)).toBe(true);
+  expect(compactHeader(3, true)).toBe(true);
+  expect(compactHeader(0, true)).toBe(false);
+});

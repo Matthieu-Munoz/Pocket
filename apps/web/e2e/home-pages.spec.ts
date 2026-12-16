@@ -183,7 +183,7 @@ test("a star adds the account's page, and takes it away", async ({ page }) => {
   // Playwright may scroll the page to click. Compare against the containing
   // block instead of viewport coordinates during the parent arrival.
   const geometry = () =>
-    second.evaluate((el) => [
+    second.evaluate((el: HTMLElement) => [
       el.offsetLeft,
       el.offsetTop,
       el.offsetWidth,

@@ -1109,6 +1109,19 @@ dialog::backdrop {
    level 1 with a 1px inside hairline: outline 22 % light, onSurfaceVariant
    10 % dark. */
 .pocket-dock {
+  position: relative;
+  & [data-dock-marker] {
+    visibility: hidden;
+  }
+  &[data-moving] [data-dock-marker] {
+    visibility: visible;
+  }
+  &[data-moving] [aria-current="page"] {
+    background-color: transparent;
+  }
+  &[data-moving] .state-layer:hover:not(:focus-visible):not(:active)::before {
+    opacity: 0;
+  }
   background-color: var(--color-object);
   box-shadow: var(--elevation-shadow-level1);
   outline: 1px solid color-mix(in srgb, var(--color-outline) 22%, transparent);
@@ -1165,10 +1178,14 @@ dialog::backdrop {
 @media (width < 37.5rem) {
   .month-header {
     transition:
-      min-height var(--duration-spatial-default) var(--easing-spatial-default),
+      min-height var(--duration-standard-spatial-default)
+      var(--easing-standard-spatial-default),
       background-color var(--duration-effects-default)
       var(--easing-effects-default);
 
+    @media (prefers-reduced-motion: reduce) {
+      transition-property: background-color;
+    }
     &[data-scrolled] {
       background-color: var(--color-surface-container);
     }
@@ -1199,4 +1216,12 @@ dialog::backdrop {
     background-color: Mark;
     color: MarkText;
   }
+}
+
+/* A picker can open under a stationary cursor. Keyboard and active
+   feedback remain available before the first genuine mouse move. */
+.pocket-picker
+  [role="listbox"]:not([data-pointed]):not(:focus-visible)
+  [role="option"]:hover:not(:active)::before {
+  opacity: 0;
 }

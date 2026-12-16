@@ -65,6 +65,7 @@ export function MonthList({
     if (!dialog) return;
     if (open && !dialog.open) {
       setActive(selectedIndex);
+      listRef.current?.removeAttribute("data-pointed");
       dialog.showModal();
       listRef.current?.focus();
       document
@@ -172,7 +173,10 @@ export function MonthList({
               aria-label={row.spoken}
               data-active={i === active ? "" : undefined}
               onClick={() => choose(row)}
-              onPointerMove={() => {
+              onPointerMove={(e) => {
+                if (e.pointerType === "touch" || (!e.movementX && !e.movementY))
+                  return;
+                listRef.current?.setAttribute("data-pointed", "");
                 if (!row.disabled && i !== active) setActive(i);
               }}
               className={cx(

@@ -8,10 +8,10 @@
     "android": "custom",
     "origin": "navigation",
     "implementation": {
-      "web": "unverified",
+      "web": "partial",
       "android": "unverified"
     },
-    "gap": "Compare the compact web selection with Android continuity. Preserve fixed targets and wide navigation."
+    "gap": "Check slow reversal, zoom and hover after resizing. Android equivalents have separate native and device coverage."
   },
   {
     "id": "navigation.header.tap-the-selected-tab-again",
@@ -84,10 +84,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
+      "web": "partial",
       "android": "unverified"
     },
-    "gap": "The preview range is illustrative. Check reduced height transitions against current platform headers."
+    "gap": "Check slow reversal, zoom and hover after resizing. Android equivalents have separate native and device coverage."
   },
   {
     "id": "navigation.month.press-previous-or-next-month",
@@ -124,9 +124,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
+      "web": "partial",
       "android": "unverified"
-    }
+    },
+    "gap": "Check slow reversal, zoom and hover after resizing. Android equivalents have separate native and device coverage."
   },
   {
     "id": "navigation.months.choose-a-closed-current-or-future-month",
