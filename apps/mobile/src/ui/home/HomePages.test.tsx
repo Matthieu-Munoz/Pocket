@@ -6,6 +6,16 @@ import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
 
+const spring = vi.hoisted(() => vi.fn((value: number) => value));
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    default: { View },
+    useSharedValue: (value: number) => ({ value }),
+    useAnimatedStyle: () => ({}),
+    withSpring: spring,
+  };
+});
 const scroll = vi.hoisted(() => ({
   end: (_event: unknown) => {},
   layout: (_event: unknown) => {},
@@ -109,6 +119,14 @@ it("uses the scroller width and keeps the selected account across reordering", a
       scroll.end({ nativeEvent: { contentOffset: { x: 480 } } }),
     );
     expect(selected).toBe("c");
+    expect(spring).toHaveBeenCalledWith(
+      16,
+      expect.objectContaining({ mass: 1 }),
+    );
+    expect(spring).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ mass: 1 }),
+    );
     await root.rerender(draw("a", "c", "b"));
     expect(selected).toBe("c");
     await root.rerender(draw("a", "b"));

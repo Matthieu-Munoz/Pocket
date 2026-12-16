@@ -640,9 +640,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/home/HomePages.tsx": {
+    "decision": "extend",
+    "ids": [
+      "home.accounts.select",
+      "home.accounts.swipe",
+      "home.accounts.reorder"
+    ],
+    "reason": "Keep scrolling within the account strip. Retarget each marker inside a fixed button and ignore height-only resizes. Snap on reduced motion.",
+    "evidence": "HomePages.test.tsx passed with red to green spring assertions. home-pages.spec.ts exercises keyboard, swipes and stable target bounds. Device review pending.",
     "area": "home",
-    "digest": "405a6f5ace78f19e2719176784bcdf8e9bd72c4d0572c9e70d30eb18d7eb7a85",
-    "baseline": true
+    "digest": "e7506c438c3bd62cac62cfa6b63ad4372f570c20f16a519b053fef49eb14a483"
   },
   "apps/mobile/src/ui/home/HomeRows.tsx": {
     "area": "home",
@@ -860,9 +867,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/pocket/ResultStrip.tsx": {
+    "decision": "extend",
+    "ids": ["controls.result.update"],
+    "reason": "Keep result nodes mounted, fade only the current value and keep the existing announcement delays in both motion modes.",
+    "evidence": "ResultStrip suites passed on both platforms. Recheck rapid editing with large text and TalkBack.",
     "area": "controls",
-    "digest": "cfb32d929454616997bed451d0a3795bcfa3fdd2f4aeb0a1a7eb71047aa7b264",
-    "baseline": true
+    "digest": "6bccf1364f392011457791e40b15f6846810d117934c0b85a89ab382f3071648"
   },
   "apps/mobile/src/ui/pocket/TotalRow.tsx": {
     "area": "controls",
@@ -1426,9 +1436,12 @@
     "baseline": true
   },
   "apps/web/src/app/globals.css": {
+    "decision": "extend",
+    "ids": ["controls.result.update"],
+    "reason": "Keep result nodes mounted, fade only the current value and keep the existing announcement delays in both motion modes.",
+    "evidence": "ResultStrip suites passed on both platforms. Recheck rapid editing with large text and TalkBack.",
     "area": "controls",
-    "digest": "b6509d1b7e1736048537b970162881e194b5d107e44d4e1ed24bac55c65bd106",
-    "baseline": true,
+    "digest": "4337d28a7a07f2b03f8205f406bef51b326160982fa5adcf3f68aa07b232edb9",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -1904,9 +1917,17 @@
     "baseline": true
   },
   "apps/web/src/ui/home/home-pages.tsx": {
+    "decision": "extend",
+    "ids": [
+      "home.accounts.select",
+      "home.accounts.swipe",
+      "home.accounts.keyboard",
+      "home.accounts.reorder"
+    ],
+    "reason": "Keep scrolling within the account strip. Retarget each marker inside a fixed button and ignore height-only resizes. Snap on reduced motion.",
+    "evidence": "HomePages.test.tsx passed with red to green spring assertions. home-pages.spec.ts exercises keyboard, swipes and stable target bounds. Device review pending.",
     "area": "home",
-    "digest": "3c50f08186e6e87690c9df8c92c7858dc1872700d0aefdd30fbe196a2b4613ec",
-    "baseline": true
+    "digest": "2655f9093c309fc6862fb987c3146c045a7afb74a5cc55a56d0e39387d5df9c5"
   },
   "apps/web/src/ui/home/home-route.tsx": {
     "area": "home",
@@ -2064,9 +2085,12 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/result-strip.tsx": {
+    "decision": "extend",
+    "ids": ["controls.result.update"],
+    "reason": "Keep result nodes mounted, fade only the current value and keep the existing announcement delays in both motion modes.",
+    "evidence": "ResultStrip suites passed on both platforms. Recheck rapid editing with large text and TalkBack.",
     "area": "controls",
-    "digest": "1a662836196a22883d47c9b1dca2d9213301d402b1479189fc22baaabce7ae1f",
-    "baseline": true
+    "digest": "525bd109c747e48f386b1a685d7a6a5997e4629b05410153d247c76e17662a64"
   },
   "apps/web/src/ui/pocket/server-error.tsx": {
     "area": "controls",

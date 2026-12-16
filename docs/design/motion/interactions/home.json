@@ -273,10 +273,11 @@
     "origin": "own",
     "context": "Page the account strip only. The budget summary and spending rows stay fixed.",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
+      "web": "partial",
+      "android": "partial"
     },
-    "components": ["HomePages"]
+    "components": ["HomePages"],
+    "gap": "Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text."
   },
   {
     "id": "home.accounts.select",
@@ -288,10 +289,11 @@
     "origin": "own",
     "context": "Select by ID, update adjustable state and expose only the current page.",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
+      "web": "partial",
+      "android": "partial"
     },
-    "components": ["HomePages"]
+    "components": ["HomePages"],
+    "gap": "Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text."
   },
   {
     "id": "home.accounts.keyboard",
@@ -303,9 +305,10 @@
     "origin": "own",
     "context": "Keep arrows and dots focused while changing the account strip.",
     "implementation": {
-      "web": "unverified"
+      "web": "partial"
     },
-    "components": ["HomePages"]
+    "components": ["HomePages"],
+    "gap": "Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text."
   },
   {
     "id": "home.sheet.tap-the-account-amount",

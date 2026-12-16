@@ -117,7 +117,15 @@ export function HomePages({
       box.scrollTo({ left: at * box.clientWidth, behavior: "instant" });
     };
     settle();
-    const observer = new ResizeObserver(settle);
+    // The height transition also reports resizes. Re-aligning on those
+    // frames would cancel a second swipe or keyboard navigation.
+    let width = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      clearTimeout(resting.current);
+      settle();
+    });
     observer.observe(box);
     return () => observer.disconnect();
   }, [at, order]);
@@ -212,7 +220,7 @@ export function HomePages({
                 >
                   <span
                     className={cx(
-                      "h-2 rounded-full transition-[width] motion-reduce:transition-none",
+                      "h-2 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)",
                       i === dot ? "w-4 bg-on-brand" : "w-2 bg-on-brand/50",
                     )}
                   />

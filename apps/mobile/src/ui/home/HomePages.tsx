@@ -8,7 +8,7 @@ import {
   type HomeAccount,
   type Id,
 } from "@pocket/shared";
-import { corner, size, space } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import {
   type ComponentRef,
   type ReactNode,
@@ -23,8 +23,14 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { Pressable, ScrollPress } from "../system/Pressable";
@@ -32,6 +38,36 @@ import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+
+const DOT = springFor(motion.expressive.spatialFast);
+const TINT = springFor(motion.expressive.effectsFast);
+
+// Only the mark changes size. The adjustable target and budget stay put.
+function PageMark({
+  active,
+  reduced,
+  color,
+}: {
+  active: boolean;
+  reduced: boolean;
+  color: string;
+}) {
+  const target = active ? 16 : 7;
+  const alpha = active ? 1 : 0.5;
+  const width = useSharedValue(target);
+  const opacity = useSharedValue(alpha);
+  useLayoutEffect(() => {
+    width.value = reduced ? target : withSpring(target, DOT);
+    opacity.value = reduced ? alpha : withSpring(alpha, TINT);
+  }, [target, alpha, width, opacity, reduced]);
+  const style = useAnimatedStyle(() => ({
+    width: width.value,
+    opacity: opacity.value,
+  }));
+  return (
+    <Animated.View style={[styles.dot, { backgroundColor: color }, style]} />
+  );
+}
 
 export type HomePage = {
   key: string;
@@ -123,13 +159,10 @@ export function HomePages({
                 onPress={() => go(i)}
                 style={styles.dotTarget}
               >
-                <View
-                  style={[
-                    styles.dot,
-                    i === at
-                      ? [styles.dotOn, { backgroundColor: pocket.onBrand }]
-                      : { backgroundColor: withOpacity(pocket.onBrand, 0.5) },
-                  ]}
+                <PageMark
+                  active={i === at}
+                  reduced={reduced}
+                  color={pocket.onBrand}
                 />
               </Pressable>
             ))}
@@ -319,7 +352,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  dotOn: { width: 16 },
+
   section: {
     alignSelf: "stretch",
     marginTop: space[3],

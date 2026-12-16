@@ -6,6 +6,7 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import { motion } from "@pocket/tokens";
 import {
   expect,
   expectAccessible,
@@ -178,8 +179,15 @@ test("a star adds the account's page, and takes it away", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Récap, page / })).toHaveCount(
     0,
   );
+  const marker = second.locator("span").first();
+  const bounds = await second.boundingBox();
+  await expect(marker).toHaveCSS(
+    "transition-duration",
+    `${motion.web.spatialFast.duration / 1000}s`,
+  );
   await second.click();
   await expectPage(page, 1);
+  expect(await second.boundingBox()).toEqual(bounds);
   const savings = page
     .getByTestId("home-pages")
     .getByRole("button", { name: /^Livret A/ });

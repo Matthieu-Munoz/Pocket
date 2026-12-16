@@ -543,13 +543,6 @@ dialog::backdrop {
   padding-inline-end: 0.12em;
 }
 
-/* Result strip: a new figure or sentence fades in (spring.effects.default);
-   it never rolls (pocket-components § Result strip). */
-.pocket-strip-value {
-  animation: pocket-fade-in var(--duration-effects-default)
-    var(--easing-effects-default);
-}
-
 /*
  * Container motion (06-motion § Containers). Reduced motion is the default:
  * each container fades; movement (scale, rise, stagger) opts in under

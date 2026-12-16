@@ -297,9 +297,10 @@
     "context": "Cross-fade the figure in place. Announce once after typing pauses. Keep the label when incomplete. No roll, highlight or extra action.",
     "haptic": "none",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Only the current figure fades. Verify live region cadence during rapid entry with both screen readers."
   },
   {
     "id": "controls.total.static",

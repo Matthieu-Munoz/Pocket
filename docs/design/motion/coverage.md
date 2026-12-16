@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 0 partial, 0 missing, 276 unverified.
-- android — 0 verified, 0 partial, 0 missing, 287 unverified.
+- web — 0 verified, 4 partial, 0 missing, 272 unverified.
+- android — 0 verified, 3 partial, 0 missing, 284 unverified.
 
 ## Outside the backlog
 
@@ -3253,13 +3253,14 @@ The neighboring account becomes the visible page
 
 Page the account strip only. The budget summary and spending rows stay fixed.
 
-- web — custom · unverified · [home-pages.tsx](<../../../apps/web/src/ui/home/home-pages.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · unverified · [HomePages.tsx](<../../../apps/mobile/src/ui/home/HomePages.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · partial · [home-pages.tsx](<../../../apps/web/src/ui/home/home-pages.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · partial · [HomePages.tsx](<../../../apps/mobile/src/ui/home/HomePages.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct scrolling. Snap programmatic page changes and update the dot immediately.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-pages.spec.ts](<../../../apps/web/e2e/home-pages.spec.ts>) · [HomePages.test.tsx](<../../../apps/mobile/src/ui/home/HomePages.test.tsx>)
+- Gap — Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text.
 
 <a id="interaction-home.accounts.select"></a>
 
@@ -3271,13 +3272,14 @@ The selected page shows its own figures
 
 Select by ID, update adjustable state and expose only the current page.
 
-- web — custom · unverified · [home-pages.tsx](<../../../apps/web/src/ui/home/home-pages.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · unverified · [HomePages.tsx](<../../../apps/mobile/src/ui/home/HomePages.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · partial · [home-pages.tsx](<../../../apps/web/src/ui/home/home-pages.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · partial · [HomePages.tsx](<../../../apps/mobile/src/ui/home/HomePages.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct scrolling. Snap programmatic page changes and update the dot immediately.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-pages.spec.ts](<../../../apps/web/e2e/home-pages.spec.ts>) · [HomePages.test.tsx](<../../../apps/mobile/src/ui/home/HomePages.test.tsx>)
+- Gap — Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text.
 
 <a id="interaction-home.accounts.keyboard"></a>
 
@@ -3289,13 +3291,14 @@ The corresponding page becomes active
 
 Keep arrows and dots focused while changing the account strip.
 
-- web — custom · unverified · [home-pages.tsx](<../../../apps/web/src/ui/home/home-pages.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · partial · [home-pages.tsx](<../../../apps/web/src/ui/home/home-pages.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — not applicable
 - Reduced — Keep direct scrolling. Snap programmatic page changes and update the dot immediately.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-pages.spec.ts](<../../../apps/web/e2e/home-pages.spec.ts>) · [HomePages.test.tsx](<../../../apps/mobile/src/ui/home/HomePages.test.tsx>)
+- Gap — Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text.
 
 <a id="interaction-home.accounts.reorder"></a>
 
@@ -5363,13 +5366,14 @@ Preserve native presentation and cancellation. The same list refreshes in place
 
 Cross-fade the figure in place. Announce once after typing pauses. Keep the label when incomplete. No roll, highlight or extra action.
 
-- web — custom · unverified · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>)
-- android — custom · unverified · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>)
+- web — custom · partial · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>)
+- android — custom · partial · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>)
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
+- Gap — Only the current figure fades. Verify live region cadence during rapid entry with both screen readers.
 
 <a id="interaction-sync.remote.edit"></a>
 

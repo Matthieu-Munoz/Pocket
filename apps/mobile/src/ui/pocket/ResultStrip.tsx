@@ -24,12 +24,18 @@
 // StepLayout's `bottom` place it, above their button.
 import type { Cents } from "@pocket/shared";
 import { motion, space } from "@pocket/tokens";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { type AmountKind, amountTextStyle, textStyle } from "../fonts";
-import { springLayout } from "../motion";
+import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { MoneyText, widenSeparators } from "./MoneyText";
 import {
@@ -41,10 +47,25 @@ import {
 } from "./result-strip";
 
 /** A cross-fade is opacity only: it plays under reduced motion too. */
-const FADE_IN = springLayout(
-  FadeIn,
-  motion.expressive.effectsDefault,
-).reduceMotion(ReduceMotion.Never);
+const FADE = {
+  ...springFor(motion.expressive.effectsFast),
+  reduceMotion: ReduceMotion.Never,
+};
+function useResultFade(value: string | number | undefined) {
+  const opacity = useSharedValue(1);
+  const previous = useRef(value);
+  useLayoutEffect(() => {
+    if (previous.current === value) return;
+    previous.current = value;
+    // Replace the animation from its current opacity. Only committed text
+    // remains in the tree, including while editing a sentence.
+    opacity.value =
+      value === undefined
+        ? 1
+        : withSequence(withSpring(0.75, FADE), withSpring(1, FADE));
+  }, [opacity, value]);
+  return useAnimatedStyle(() => ({ opacity: opacity.value }));
+}
 
 export type ResultStripProps = {
   /** What the figure is: _À mettre de côté_, _Marge prévue en décembre_. */
@@ -79,6 +100,7 @@ export function ResultStrip({
   const spoken = useSettled(
     spokenResult({ label, amount, suffix, sentence, kind }),
   );
+  const fade = useResultFade(sentence ?? amount);
   const words = kind === "planned" ? pocket.pencil : pocket.ink;
   const labelText = label ? (
     <Text
@@ -94,9 +116,8 @@ export function ResultStrip({
   const figure =
     amount === undefined ? null : (
       <Animated.View
-        key={`${kind}-${amount}`}
-        entering={FADE_IN}
         style={[
+          fade,
           size === "title" && !stacked && styles.rowFigure,
           suffix ? styles.withSuffix : null,
           suffix && stacked ? styles.suffixWraps : null,
@@ -130,7 +151,9 @@ export function ResultStrip({
         ) : (
           <>
             {labelText}
-            <Sentence sentence={sentence} kind={kind} color={words} />
+            <Animated.View style={fade}>
+              <Sentence sentence={sentence} kind={kind} color={words} />
+            </Animated.View>
           </>
         )}
       </View>
