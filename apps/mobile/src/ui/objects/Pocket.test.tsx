@@ -42,6 +42,7 @@ const pace = {
   rows: [],
   spoken:
     "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme.",
+  spokenPlain: "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche.",
 } as PaceView;
 const view = {
   label: "Reste à dépenser",
@@ -52,6 +53,7 @@ const view = {
   pace,
   opens: "rest",
   spoken: "Reste à dépenser 507 euros 85. Voir le calcul.",
+  announced: "Reste à dépenser, 507 euros 85",
 } as FigureView;
 const account: PocketAccountRow = {
   id: "cc" as Id,

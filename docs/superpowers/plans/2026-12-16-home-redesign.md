@@ -72,12 +72,14 @@ For anyone building on this branch, Comptes first (`claude/comptes-redesign-f83f
 | Wave | State                     | Commit     | What others can use                                                                                                                                   |
 | ---- | ------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ha   | Merged on 16 December     | `4eef8a1a` | Every view in `packages/shared/src/ui/objects` (with `figureView`), `accountPath` and `pathScale`, `homeObjects`, the object tokens, the quiet header |
-| Hb   | Running since 16 December | —          | Nothing yet                                                                                                                                           |
-| Hc   | Waiting for Hb            | —          | Nothing yet                                                                                                                                           |
+| Hb   | Merged on 16 December     | HBC        | The parts on both platforms, in each app's `ui/objects`, with their kit page; the second action on +                                                  |
+| Hc   | Running since 16 December | —          | Home is being assembled; the home lanes also finish small points in `ui/objects`                                                                      |
 
 The interfaces under _Decisions_ (the path's types, _Room for Comptes_) are what the lanes are building. If a merged wave differs from them, it is written here.
 
 **Changed since the plan:** the production motion work was merged into `main` on its own, so Home no longer ships it. `figureView` was added at the merge: the plan had no shared view for the pocket's first page.
+
+In wave Hc, `ui/objects/**`, `ui/pocket/**` and the Add button's files belong to **web-home** and **android-home**, not to consumers: Home's sheets live there.
 
 **For the gate:** two JavaScript budgets in `first-load.spec.ts` are over by less than 0.2 kB (`/confidentialite`, `/reports`), because they had 69 and 10 bytes left. They are set again once, after wave Hc, from the final weights.
 

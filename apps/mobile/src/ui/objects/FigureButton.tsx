@@ -103,7 +103,7 @@ function useFigureMotion(view: FigureView, month: string, writeKey: string) {
     shown.current = { state, text: view.text };
     if (change === "none") return;
     if (before?.state.amount !== view.amount)
-      AccessibilityInfo.announceForAccessibility(view.spoken);
+      AccessibilityInfo.announceForAccessibility(view.announced);
     // The columns are as tall as the text at its own size: larger, it fades.
     const kind =
       change === "roll" && !reduced && fontScale <= 1 ? "roll" : "fade";

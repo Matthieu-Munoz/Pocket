@@ -141,6 +141,7 @@ describe("the pace's sheet", () => {
       },
     ],
     spoken: "",
+    spokenPlain: "",
   } satisfies PaceView;
 
   it("says each bar, which goes under its words from 130 % text", () => {

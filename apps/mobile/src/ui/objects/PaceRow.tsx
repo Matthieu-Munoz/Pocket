@@ -32,7 +32,7 @@ export function PaceRow({
   );
   if (ink.month !== "current")
     return (
-      <View accessible accessibilityLabel={pace.spoken} style={styles.row}>
+      <View accessible accessibilityLabel={pace.spokenPlain} style={styles.row}>
         {inside}
       </View>
     );

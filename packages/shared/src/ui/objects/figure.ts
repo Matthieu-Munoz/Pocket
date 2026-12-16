@@ -27,7 +27,10 @@ export type FigureView = {
   pace: PaceView | null;
   /** What a press opens; null: text, not a button. */
   opens: "rest" | "close" | null;
+  /** The button's name, or the text's. */
   spoken: string;
+  /** What a change announces: the figure alone, no instruction. */
+  announced: string;
 };
 
 export type FigureInput = Pick<
@@ -42,9 +45,13 @@ export type FigureInput = Pick<
 
 export function figureView(input: FigureInput): FigureView {
   const { kind, figures, pace } = input;
-  const of = (amount: Cents, view: Omit<FigureView, "amount" | "text">) => ({
+  const of = (
+    amount: Cents,
+    view: Omit<FigureView, "amount" | "text" | "announced">,
+  ) => ({
     amount,
     text: exact(Math.abs(amount)),
+    announced: `${view.label}, ${spokenMoney(Math.abs(amount))}`,
     ...view,
   });
   const say = (label: string, amount: Cents, planned = false) =>

@@ -77,6 +77,8 @@ export type PaceView = {
   weekLabel: string | null;
   /** The row, one button: _19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme._ */
   spoken: string;
+  /** The same without the instruction: a month ahead, where the row isn't a button. */
+  spokenPlain: string;
 };
 
 /** Half a pace: to the nearest 5 € from 10 € a day, down to the cent below. */
@@ -122,6 +124,7 @@ export function paceView(
     dayLabel: `Par jour, pendant ${daysLeft} jours`,
     weekLabel: hasWeek ? `Jusqu’à dimanche, ${daysLeftInWeek} jours` : null,
     spoken: `${spokenMoney(perDay)} ${PACE_COPY.day}${spokenWeek}. Voir ton rythme.`,
+    spokenPlain: `${spokenMoney(perDay)} ${PACE_COPY.day}${spokenWeek}.`,
   };
 }
 

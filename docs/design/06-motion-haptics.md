@@ -311,13 +311,13 @@ Each card links to its design section and playable examples. [All interactions, 
 | [TotalRow](components/pocket-components.md#total-row) | Parent disclosure and menu only. The label and total stay still. | [Disclosure](motion-library.html#sample-expand) |
 | [ResultStrip](components/pocket-components.md#result-strip) | Computed value fades. Polite speech after typing pauses. No roll or highlighter. | [Background update](motion-library.html#sample-quiet) |
 | [HomePages](screens/home.md#accounts-in-the-pocket) | Only the account strip pages. Keep the budget and lists fixed. | [Account pages](motion-library.html#sample-pager), [Bottom sheet](motion-library.html#sample-sheet) |
-| [PocketPager](components/pocket-objects.md#pocket-with-pages) | Today's pocket. The shared `ui/objects` owner joins when it is built. | [Pocket pages](motion-library.html#sample-pocketPages) |
-| [FigureButton](components/pocket-objects.md#figure-button) | [Signature](#the-signature-moment-the-number-settles). The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress) |
-| [SlipStack](components/pocket-objects.md#slip) | Today's banner. The shared `ui/objects` owner joins when it is built. | [Slip into the pocket](motion-library.html#sample-slip) |
-| [SpendingBar](components/pocket-objects.md#spending-bar) | Today's line rows. The shared `ui/objects` owner joins when it is built. | [Open a spending line](motion-library.html#sample-lineOpen) |
-| [Ticket](components/pocket-objects.md#ticket) | Today's upcoming rows. The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress) |
-| [FilledPocket](components/pocket-objects.md#filled-pocket) | New on Home. The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress) |
-| [AddSecondAction](components/pocket-objects.md#second-action) | Today's Add and its tooltip. | [Second action behind Add](motion-library.html#sample-holdAdd) |
+| [PocketPager](components/pocket-objects.md#pocket-with-pages) | Shared by every screen that shows it | [Pocket pages](motion-library.html#sample-pocketPages) |
+| [FigureButton](components/pocket-objects.md#figure-button) | [Signature](#the-signature-moment-the-number-settles) | [Pressing an object](motion-library.html#sample-objectPress) |
+| [SlipStack](components/pocket-objects.md#slip) | Shared by every screen that shows it | [Slip into the pocket](motion-library.html#sample-slip) |
+| [SpendingBar](components/pocket-objects.md#spending-bar) | Shared by every screen that shows it | [Open a spending line](motion-library.html#sample-lineOpen) |
+| [Ticket](components/pocket-objects.md#ticket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress) |
+| [FilledPocket](components/pocket-objects.md#filled-pocket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress) |
+| [AddSecondAction](components/pocket-objects.md#second-action) | A tap still opens Add | [Second action behind Add](motion-library.html#sample-holdAdd) |
 
 ## Playable references
 

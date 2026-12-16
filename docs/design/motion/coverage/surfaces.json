@@ -767,7 +767,7 @@
     "area": "home",
     "digest": "e7506c438c3bd62cac62cfa6b63ad4372f570c20f16a519b053fef49eb14a483"
   },
-  "apps/mobile/src/ui/home/HomeRows.tsx": {
+  "apps/mobile/src/ui/pocket/BudgetRows.tsx": {
     "area": "home",
     "digest": "01e35054f61f6e6906e78d22d0008eac8b4189264804d6f60b402c04d423b116",
     "baseline": true
@@ -791,7 +791,7 @@
     "area": "home",
     "digest": "bf3d838dee26cd474d07689e16b2d2ba9046adbd000004f93a5a00a24611f6fc"
   },
-  "apps/mobile/src/ui/home/LineBar.tsx": {
+  "apps/mobile/src/ui/pocket/LineBar.tsx": {
     "decision": "extend",
     "ids": [
       "home.bar.record-spending-against-a-line",
@@ -812,7 +812,7 @@
     "digest": "fd98d57e12f1a742249238cd9b7514ced45469c1c097baa9262bb8c98751eb66",
     "baseline": true
   },
-  "apps/mobile/src/ui/home/Overspend.tsx": {
+  "apps/mobile/src/ui/pocket/Overspend.tsx": {
     "area": "home",
     "digest": "cdb2cc20f532fc2c5bcf93268a24ced6ea711bc03b2d4ba2cf6148588a8783ff",
     "baseline": true
@@ -2203,12 +2203,12 @@
     "area": "home",
     "digest": "6eae58df4b5e151d032bd919c1c4dafc6b4cb16a021ccb88b35fc3f66b8fae67"
   },
-  "apps/web/src/ui/home/hero-motion-logic.ts": {
+  "apps/web/src/ui/objects/figure-motion-logic.ts": {
     "area": "home",
     "digest": "4b22a5bdfde3be3a8f85534363ecc8f1c794b51d3c404f0b4a04890fb5aa58da",
     "baseline": true
   },
-  "apps/web/src/ui/home/hero-motion.tsx": {
+  "apps/web/src/ui/objects/figure-motion.tsx": {
     "decision": "extend",
     "ids": ["home.balance.local", "home.balance.zero"],
     "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
@@ -2228,7 +2228,7 @@
     "digest": "97cbbe017fd116d35f50e18ae92dfb65ab34f01177fd3cb190bd2ff3ac5b8259",
     "legacy": ["duration-150"]
   },
-  "apps/web/src/ui/home/home-line-row.tsx": {
+  "apps/web/src/ui/pocket/home-line-row.tsx": {
     "area": "home",
     "digest": "d709836caa94dfeb7842d0ab02654b50cc946b39c1a1b917d3c0f0093e33e31a",
     "baseline": true
@@ -2261,12 +2261,12 @@
     "digest": "ace3eaa3c4d8ea43671e17b7fdff0fecf185c0bab1078d6c46559a311344442d",
     "baseline": true
   },
-  "apps/web/src/ui/home/line-bar.tsx": {
+  "apps/web/src/ui/pocket/line-bar.tsx": {
     "area": "home",
     "digest": "8f6641b903919d740fa4ebd3f9de1ead13b123f9d4e97e1cd36bf85feeb4d9a5",
     "baseline": true
   },
-  "apps/web/src/ui/home/move-dialog.tsx": {
+  "apps/web/src/ui/pocket/move-dialog.tsx": {
     "decision": "reuse",
     "ids": ["home.sheet.prendre-sur-une-autre-ligne"],
     "reason": "The move sheet loses its section sentence and takes new titles; its opening, dismissal and controls are untouched",
@@ -2274,12 +2274,12 @@
     "area": "home",
     "digest": "d7bd3bd8a0216b2c12ec3cfb89fce2274cd81749105544e48267ed88d70b98ca"
   },
-  "apps/web/src/ui/home/upcoming-row.tsx": {
+  "apps/web/src/ui/pocket/upcoming-row.tsx": {
     "area": "home",
     "digest": "97b6c788b5ac0a8e08584845ff2a8986b5baebe9f0c7ca94730d0bf372110c24",
     "baseline": true
   },
-  "apps/web/src/ui/home/validate-dialog.tsx": {
+  "apps/web/src/ui/pocket/validate-dialog.tsx": {
     "area": "home",
     "digest": "930174f573180ff4d797c03572dd0618b4f5eeeac3e04905049c9bf8996374b5",
     "baseline": true

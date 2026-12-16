@@ -197,7 +197,7 @@
     },
     "tests": [
       "apps/web/e2e/sync-mode.spec.ts",
-      "apps/mobile/src/ui/home/MoveSheet.sync.test.tsx"
+      "apps/mobile/src/ui/pocket/MoveSheet.sync.test.tsx"
     ]
   },
   "safety": {
