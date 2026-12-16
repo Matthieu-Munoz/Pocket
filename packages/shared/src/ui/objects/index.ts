@@ -1,0 +1,5 @@
+// The Pocket objects' logic and words, once for both apps
+// (docs/design/components/pocket-objects.md): each view holds text already
+// formatted, spoken names and an action as data. Pure.
+export * from "./copy";
+export * from "./slips";
