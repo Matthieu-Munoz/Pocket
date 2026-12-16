@@ -794,6 +794,8 @@ _Compte pour_ is set automatically when the operation is on a dated line and fal
 
 ## Pot tile
 
+> On Comptes a pot is a [filled pocket](pocket-objects.md#filled-pocket) since 16 December 2026. This tile stays for choosing a pot (the close) and, as nested rows, in setup.
+
 **Purpose.** A savings pot as an object: what's in it, the target, whether the plan gets there, and money owed back.
 
 **Why custom.** Pots are the one place Pocket uses a card (they're objects you act on as a whole), and the card is itself a pocket, holding the pocket-shaped avatar, target progress and a pending part; an M3 card has none of that structure.
@@ -845,6 +847,8 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 ## Account row
 
+> On Comptes an account is the [account line](pocket-objects.md#account-line) or a plain [row in the pocket](pocket-objects.md#account-rows-in-the-pocket) since 16 December 2026. This row stays in pickers and in setup.
+
 **Purpose.** An account in the Comptes list and in account pickers: name, type, balance, default status.
 
 **Why custom.** Needs the account avatar, the _par défaut_ meta, ink balance rules and the archived treatment consistently across the list, pickers and setup.
@@ -877,6 +881,8 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 ## Loan row
 
+> Replaced on Comptes by the [repaid bar](pocket-objects.md#repaid-bar) (16 December 2026). It leaves the code with the old screen.
+
 **Purpose.** A loan in Comptes: what's left to pay, the monthly payment, when it ends, how far along it is.
 
 **Why custom.** A loan reads differently from an account (remaining is a debt, progress counts payments), and M3 has no row with a progress reading.
@@ -905,6 +911,8 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 ---
 
 ## Pending transfer row
+
+> Replaced by a [slip](pocket-objects.md#slip), on Home and on Comptes (16 December 2026). It leaves the code with the old screen; the spoken sentence and the two actions stay, in the slip and its detail.
 
 **Purpose.** A _virement à faire_: a move of money Pocket knows about but that still has to be done at the bank. It says where the money goes and why, and settles in one tap: _C’est fait_ when it was made, _Ignorer_ when it won't be.
 
@@ -940,7 +948,7 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 The pot tile says the same transfer as _180 € à reprendre_ ([Pot tile](#pot-tile)).
 
-**Section.** In Comptes the rows sit under the heading _Virements à faire_, with the count at the heading's end (`bodySmall`, `onSurfaceVariant`, a plain number: _3_), `space.2` between rows ([../screens/accounts.md](../screens/accounts.md#pending-transfers)).
+**Section.** In Comptes the rows sit under the heading _Virements à faire_, with the count at the heading's end (`bodySmall`, `onSurfaceVariant`, a plain number: _3_), `space.2` between rows (now [slips](../screens/accounts.md#what-waits)).
 
 **Behavior.**
 

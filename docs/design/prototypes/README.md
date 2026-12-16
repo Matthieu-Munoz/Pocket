@@ -7,7 +7,7 @@ Nothing here ships: no app may import from this folder, and Biome doesn't check 
 | Prototype | Screen | Status |
 | --- | --- | --- |
 | [home/](home/) | Accueil | Locked by the owner on 16 December 2026. Built from [the Home redesign spec](../../superpowers/specs/2026-12-16-home-redesign-design.md) |
-| [comptes/](comptes/) | Comptes | Locked by the owner on 16 December 2026. [Published page](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), version `1797429232-38cb` |
+| [comptes/](comptes/) | Comptes | Locked by the owner on 16 December 2026. Built from [the Comptes redesign spec](../../superpowers/specs/2026-12-16-comptes-redesign-design.md), which lists where the build differs. [Published page](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), version `1797429232-38cb` |
 
 ## Run one
 

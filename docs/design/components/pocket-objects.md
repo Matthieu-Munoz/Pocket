@@ -332,3 +332,120 @@ A plain tap still opens Add, at once, with no delay. The pill replaces Add's too
 - One closing sentence at most, only for what the rows can't say.
 
 **Platform.** Web: the native `<dialog>`, at the bottom under 600, 430 wide and centred above. Android: the Compose sheet Home already uses (`InfoSheet`, `FormSheet`).
+
+---
+
+# Added by Comptes
+
+Seven uses of the parts above, from the [Comptes redesign](../../superpowers/specs/2026-12-16-comptes-redesign-design.md) (16 December 2026). No new shape: each one is an option of a part Home owns, or a way to lay out what isn't an object. They follow the same rules, and [accounts.md](../screens/accounts.md) applies all of them.
+
+| Use                                                           | Answers                                               | Web and Android owner (planned)                        |
+| ------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------ |
+| [A pocket with one page](#a-pocket-with-one-page)             | What holds my money, when there is one view of it?    | `ui/objects/pocket-pager` · `ui/objects/PocketPager`   |
+| [Account line](#account-line)                                 | How did this balance get here, and where is it going? | `ui/objects/account-line` · `ui/objects/AccountLine`   |
+| [Later level](#later-level)                                   | Where will this pot be by its month?                  | `ui/objects/filled-pocket` · `ui/objects/FilledPocket` |
+| [Repaid bar](#repaid-bar)                                     | How much of this loan is behind me?                   | `ui/objects/spending-bar` · `ui/objects/SpendingBar`   |
+| [Section heading with a total](#section-heading-with-a-total) | How much, all together?                               | `ui/objects/total-heading` · `ui/objects/TotalHeading` |
+| [Dated rows](#dated-rows)                                     | What is coming, and what happened?                    | `ui/objects/dated-rows` · `ui/objects/DatedRows`       |
+| [Detail page](#detail-page)                                   | Everything about one thing                            | `ui/objects/detail-head` · `ui/objects/DetailHead`     |
+
+## A pocket with one page
+
+**Use it when** a screen has a subject to hold but no second view of it. Same pocket, same arc, same 40 under the last row, same slips behind the mouth.
+
+- **No dots.** Their place takes **one line of text** that concludes what the pocket holds, centred, 14/20: the amount in `pocket.onBrand` weight 600, the words in `pocket.brandPencil`: _**1 665,85 €** en tout_. With nothing to conclude, it stays empty.
+- **No yellow stroke.** The stroke is a [figure](#figure-button) with a calculation behind it. A balance is a fact: 48/54 weight 600, round, cents at 26, in white. Yellow marks today on the line instead, so it is still there once.
+- A row inside shows one amount when today is all that matters. The planned one under it is Home's choice, not the row's rule.
+
+## Account line
+
+The [account path](#account-path), with its past and a way to read it. It is drawn on the pocket's blue, not on a card.
+
+```
+ Compte courant                         ›   name and balance: one button
+ 1 482,35 €
+ ▁▁▔▔▔╲__╱▔▔╲___●                           116 high, edge to edge
+                  · · · ·  ·     1 253,60 €  the end, at the line's end
+ 10 nov.     ▓aujourd’hui▓        4 janv.   axis, 26
+```
+
+- **Past:** solid, 2.5, `pocket.onBrand`, over a fade of the same white (30 % to nothing). **Planned:** dotted, 2, `pocket.brandPencil`. The change of stroke says what is real; the two never overlap.
+- **Today:** a 14 dot in `pocket.heroSwipe` with a 4 ring of the pocket's blue, and _aujourd’hui_ on the same yellow under it. It is the only yellow on the screen.
+- **Scale:** the whole width is the window, from 30 days back to the month's end. The height goes from the lowest to the highest balance, zero included, so a level near the floor means little money. Below zero, a line at zero appears at 45 % white.
+- **No past** (an account opened today): the planned part only, 64 high, starting at today.
+- No grid, no amounts on the axis: reading a day gives them.
+
+**Reading a day.** The name becomes the day (_Samedi 5 décembre_), the balance becomes that day's (in pencil if it is planned), the axis gives way to what moved: _Salaire +2 400 €, Loyer −780 € et 2 de plus_. A 14 white marker with a soft ring sits on the line. Today's dot stays.
+
+| Input       | Reads                                              | Back to today                              |
+| ----------- | -------------------------------------------------- | ------------------------------------------ |
+| Touch, drag | After 6 sideways. A vertical move scrolls the page | On release                                 |
+| Touch, tap  | That day                                           | Same day again, a press elsewhere, leaving |
+| Mouse       | Over the line                                      | On leave                                   |
+| Keyboard    | ← → a day, Page a week, Home and End               | Escape, or leaving the line                |
+| TalkBack    | Swipe up or down: a day                            | Moving on                                  |
+
+**Rules.** The text block above the line keeps its height while reading, so nothing moves under the finger. A point is always an amount the app can justify: no smoothing, no trend.
+
+**Motion.** `accounts.line.read-a-day`. **Accessibility.** One slider, its value the day, the balance and the movements. On Android an adjustable element with the increment and decrement actions.
+
+**Use it for** the account a screen is about. **Not for** comparing accounts, a month's spending, or a list: one per screen.
+
+## Later level
+
+A [filled pocket](#filled-pocket) with a second, paler level above the first: where the pot will be by its goal month at the amount set now.
+
+- Colour: 45 % of the pot's `fill` in its `container`. In high contrast, the same area with a 1.5 ink top edge. Drawn behind the real level, only when it is higher.
+- Only on the pot's own page, where the amount can be changed. In a list a pot shows what it holds.
+- Size on that page: 116 high, its icon 28.
+- **Reached:** full, with a small yellow lid above its mouth and _objectif atteint_. Also in the list. It is a state, not a celebration: it doesn't move. This is the second yellow the rules allow, because it marks something that just became true, and the words carry it.
+- **Motion.** `accounts.pot.change-the-monthly-amount`. **Accessibility.** The level is decoration; the sentence beside the stepper says it: _2 820 euros en juin_.
+
+## Repaid bar
+
+A [spending bar](#spending-bar) whose level is what is **done**, not what is left, with a word at the end.
+
+- Level: what is repaid ÷ the total, in the loan's `fill`. The end carries the last month, _mars 2028_, 15/20 in ink.
+- **Spending empties, a debt fills.** Both read the same way: more colour is better. Never put the two kinds in one section.
+- Start unknown: outline only, the month still at the end. Paid off: full, _remboursé_.
+- Opened, the panel answers "and then?": what is left, a try, its actions.
+- **Accessibility.** _Prêt auto, reste 3 240 euros à payer, fini en mars 2028_.
+
+## Section heading with a total
+
+A section's title, its total at the end of the line: 18/24 weight 600 both, 44 high.
+
+- **Carry a total when** the rows under it are the same kind of money, the sum answers a question of its own (_how much have I put aside?_), and no row already shows it.
+- **Not when** the sum mixes kinds (savings and debts), when there is one row that shows the amount, or when the screen already has its figure and this would be a second one.
+- When the section is about one thing, the heading **is** that thing: its name at 15 in pencil beside the title, a chevron, and the whole line is its button. The thing then has no row of its own.
+- The total adds what is under it, to the cent. A test checks it.
+- **Accessibility.** The heading says the total: _Épargne, Livret A, 6 200 euros. Ouvrir_.
+
+## Dated rows
+
+One list layout for what is coming and what happened.
+
+| Column | Coming                                        | Past                       |
+| ------ | --------------------------------------------- | -------------------------- |
+| Day    | 76 wide, 14, pencil: _aujourd’hui_, _12 déc._ | The same: _hier_, _5 déc._ |
+| Name   | 16, up to two lines                           | The same                   |
+| Amount | Signed, **pencil**, slanted                   | Signed, **ink**            |
+
+- The day shows once for rows that share it; they sit closer together, with no line between them.
+- 42 high at least, a hairline between days.
+- Coming goes forward from today, and what has no day comes last, without one. Past goes back from today, ten rows, then _Voir tout_.
+- The heading of what is coming carries where it ends: _D’ici au 4 janvier_ … _1 253,60 €_, and the rows add up to it.
+- A past row opens its operation. A coming row isn't a button: what can be done about it is a [slip](#slip), or in Plan.
+- **Not for** a long, filtered history: that is Activité, with its own rows.
+
+## Detail page
+
+What the page of one thing looks like, in this order:
+
+1. **Header:** back, the name, a menu. On a wide screen, the name and the menu head the pane.
+2. **Its figure, in its own shape:** an account's balance at 48/54 (36/44 in a pane); a pot as a large filled pocket beside its amount. One small fact under it at most (_vérifié le 29 nov._, _sur 3 000 €_).
+3. **What you can change or do:** one tonal button, one text button. A setting whose effect shows in the figure is changed right here, with its result in words, and is saved by a button that names the new value (_Garder 230 €_).
+4. **What it is made of**, if anything.
+5. **What is coming, then what happened:** [dated rows](#dated-rows).
+
+Everything else is in the menu. Nothing is repeated from the list that led here, except the figure.

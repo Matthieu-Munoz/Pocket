@@ -141,7 +141,7 @@ No highlighter on this screen: nothing needs pointing at.
 | Hors plan à ranger   | hors plan expenses dated in the week                                                                                                                                                                   |
 | Chip suggestions     | the two most used spending lines (from [Line picker](../components/pocket-components.md#line-picker) ranking); never guessed from the description (spec: _Never_)                                      |
 | Next week            | dated lines due Monday to Sunday of next week, not yet settled                                                                                                                                         |
-| Balance check        | default account balance in Pocket vs typed value; gap becomes an adjustment ([Correct balance](accounts.md#correct-balance))                                                                           |
+| Balance check        | default account balance in Pocket vs typed value; gap becomes an adjustment ([Correct balance](accounts.md#solde-à-ta-banque))                                                                         |
 
 ## States
 

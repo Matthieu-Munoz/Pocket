@@ -92,6 +92,17 @@ For [Pocket objects](components/pocket-objects.md). Heights are minimums; they g
 | Second action        | 52, corners 14, 20 above Add or 22 beside it                                            | `size.secondAction`                                        |
 | Section              | 22 above its title, the title row 40                                                    | `size.sectionGap`                                          |
 
+### Sizes Comptes added
+
+| Object                     | Size                                                            | Token                                                                        |
+| -------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Account line               | 116, 64 with no past; its axis 26; today's dot 14 with a 4 ring | `size.accountLine`, `size.accountLineShort`, `size.lineAxis`, `size.lineDot` |
+| A balance that leads       | 48/54, cents 26; 42 under 350 wide; 36/44, cents 22, in a pane  | `type.balance`, `type.balancePane`                                           |
+| Section heading with total | 44                                                              | `size.sectionGap` above it                                                   |
+| Filled pocket, page size   | 116 high, icon 28; the lid 7, 2 above the mouth                 | `size.potPage`, `size.potLid`                                                |
+| Dated row                  | 42, 34 when it shares its day; day column 76                    | `size.datedRow`, `size.dayColumn`                                            |
+| Comptes on a wide screen   | List 420, 64, then the detail                                   | `size.accountsList`                                                          |
+
 ## Android (compact window)
 
 Pocket on Android is portrait only (`app.json`), one compact layout.

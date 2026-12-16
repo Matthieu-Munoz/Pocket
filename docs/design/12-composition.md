@@ -128,12 +128,52 @@ If two sections shout at the same level, the second drops one level. Objects are
 
 Starting points already agreed, from the critique of 16 December:
 
-| Screen          | Direction                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| Comptes         | The same filled pockets and account path, with history; everyday money, savings and loans each with a subtotal |
-| Plan            | Lines as pencil strokes sized by amount, one add button, an editor that stays in view                          |
-| Activité        | What was bought first, its line as a colour; days group the list                                               |
-| À venir         | Tickets for the next month, then what changes: a yearly bill, a loan that ends                                 |
-| Rapports        | One sentence that concludes, then the chart that proves it                                                     |
-| Abonnements     | A view inside Plan, by next payment                                                                            |
-| Check-in, close | The same slips, one at a time, until the pocket closes                                                         |
+| Screen          | Direction                                                                             |
+| --------------- | ------------------------------------------------------------------------------------- |
+| Comptes         | Done: [accounts.md](screens/accounts.md), and [what it added](#what-comptes-added)    |
+| Plan            | Lines as pencil strokes sized by amount, one add button, an editor that stays in view |
+| Activité        | What was bought first, its line as a colour; days group the list                      |
+| À venir         | Tickets for the next month, then what changes: a yearly bill, a loan that ends        |
+| Rapports        | One sentence that concludes, then the chart that proves it                            |
+| Abonnements     | A view inside Plan, by next payment                                                   |
+| Check-in, close | The same slips, one at a time, until the pocket closes                                |
+
+## What Comptes added
+
+Comptes (16 December 2026) is the second screen built this way. It needed no new shape. What it settled for the next ones:
+
+**A balance isn't a headline figure.** _Reste à dépenser_ is the one figure with a yellow stroke, and it is Home's. A screen about facts leads with the fact, in white on the pocket, and yellow marks _aujourd’hui_.
+
+**Past and planned, in one drawing.** Solid then dotted, ink then pencil, joined at today. The same rule holds in a list: one layout, and only the ink changes ([dated rows](components/pocket-objects.md#dated-rows)).
+
+**Totals are per kind of money.** A section carries one when its rows are the same kind and the sum answers something. A screen never adds what you own to what you owe.
+
+**More colour is better, everywhere.** A budget line empties as you spend, a loan fills as you repay, a pot fills as you save. The word at the end says which.
+
+**Change a setting where its effect shows.** The stepper sits beside the level it moves, its result is a sentence, and nothing is saved until you press a button that names the value. A form stays for what has no visible effect.
+
+**Open in place or go to a page?** In place when the answer fits under the row and you may want the neighbour next (a budget line, a loan). A page when the thing has its own history (an account, a pot, an operation).
+
+**Warn early, once, with the fix.** A shortage ahead is a slip that says from when, with a button that already holds the amount. Not a colour, not a badge.
+
+**Reach the rest from the thing itself.** A setting that is touched once (the star) goes to its menu. An action that adds goes to the one _Ajouter_. A row keeps its name and its figure.
+
+| The screen must say…                          | Use                                                                                       | Not                             |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------- |
+| How a balance got here and where it is going  | [Account line](components/pocket-objects.md#account-line)                                 | A chart with an axis of amounts |
+| What has been repaid                          | [Repaid bar](components/pocket-objects.md#repaid-bar)                                     | A thin bar under four lines     |
+| How much, for a section                       | [Section heading with a total](components/pocket-objects.md#section-heading-with-a-total) | A card of totals                |
+| What is coming and what happened on one thing | [Dated rows](components/pocket-objects.md#dated-rows)                                     | Two lists with two layouts      |
+| What a setting will change                    | [Later level](components/pocket-objects.md#later-level) and one sentence                  | A projection on another page    |
+
+### Directions for the next screens
+
+Starting points with the parts that now exist. Each one still needs its prototype and the owner's lock.
+
+- **Plan.** Its question: does my month hold? The section headings with a total replace its group cards. A line opens in place, with the stepper and its effect on the margin in a sentence, saved by _Garder 160 €_. Income, bills and savings are dated rows in pencil. One _Ajouter_ in the header.
+- **Activité.** No figure. Days as the dated rows' headings, what was bought first, the line's colour as a small mark, never a filled bar. A filtered list (an account, a pot, a loan) says whose it is in the header, since _Voir tout_ and _Paiements_ now land there.
+- **À venir.** Tickets for the coming month, then dated rows by month. A loan's end and a pot's goal are read from the same calculation as Comptes, so both say the same month. Each month's margin is its section's total.
+- **Rapports.** One sentence, then one drawing. The account line's rules apply: what is real is solid, what is planned is dotted, reading a point replaces the figure above instead of opening a tooltip.
+- **Abonnements.** Dated rows by next payment, the yearly sum as the heading's total.
+- **Point de la semaine, clôture.** The balance step is _Solde à ta banque_ as it is. The close can use the filled pocket with its later level to show where the leftover goes.
+- **Réglages.** _Visible à l’accueil_ shows the pattern: a setting about one thing lives in that thing's menu, and Réglages keeps what concerns the whole app.
