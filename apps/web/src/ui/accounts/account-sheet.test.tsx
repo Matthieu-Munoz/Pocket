@@ -1,0 +1,311 @@
+import {
+  accountsBundle,
+  type CommandInput,
+  type LocalState,
+  transferStart,
+} from "@pocket/shared";
+import {
+  exampleWorld as W,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
+import { TestStore } from "@pocket/shared/views/testing";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Run } from "@/ui/plan/local-data";
+import { SnackbarProvider } from "@/ui/system/snackbar";
+import { AccountSheets } from "./account-sheet";
+import {
+  type AccountSheetRequest,
+  amountKey,
+  readSheet,
+  type SheetWriter,
+  saveOnce,
+  savePending,
+  saveSheet,
+} from "./account-sheet-model";
+
+let store: TestStore;
+const main = X.accounts.compteCourant;
+const bank = X.accounts.livretA;
+const pending = X.pendingTransfers.voyageBilletsDeTrain;
+const pot = X.pots.voyage;
+const today = W.today;
+
+vi.mock("@/lib/latest-store", () => ({
+  useLatestStore: () => () => ({ state: store.state }),
+}));
+vi.mock("@/ui/plan/local-data", () => ({
+  useLocalToday: () => today,
+  useRun: () => (cmd: CommandInput) => Promise.resolve(store.ok(cmd)),
+  useLoadedBundle: (read: (state: LocalState) => unknown) => read(store.state),
+}));
+
+beforeEach(() => {
+  store = new TestStore(W, today);
+});
+
+function environment() {
+  const submitted: CommandInput[] = [];
+  const notices: { message: string; undo?: () => Promise<void> }[] = [];
+  const writer: SheetWriter = {
+    latest: () => store.state,
+    today,
+    run: (async (cmd: CommandInput) => {
+      submitted.push(cmd);
+      return store.ok(cmd);
+    }) as Run,
+    show: (message, undo) => notices.push({ message, undo }),
+  };
+  return { writer, submitted, notices };
+}
+function render(sheet: AccountSheetRequest) {
+  return renderToStaticMarkup(
+    <SnackbarProvider>
+      <AccountSheets sheet={sheet} onClose={() => {}} onPending={vi.fn()} />
+    </SnackbarProvider>,
+  );
+}
+function draft() {
+  const draft = transferStart(accountsBundle(store.state, { today }), {
+    kind: "pot",
+    id: pot,
+  });
+  if (!draft) throw Error("missing transfer");
+  return draft;
+}
+
+describe("Comptes sheets", () => {
+  it("uses the bank balance in a native dialog, labels the keyboard and keeps local writes available offline", () => {
+    const html = render({ kind: "correct", id: main });
+    expect(html).toContain("<dialog");
+    for (const text of [
+      "Solde à ta banque",
+      "Montant en euros",
+      "1482,35",
+      "Le même que dans Pocket",
+      "C’est le bon",
+      "Fermer",
+      "Effacer",
+      "Virgule",
+      "Changer de signe",
+    ])
+      expect(html).toContain(text);
+    expect(html).not.toContain("data-writes");
+    expect(render({ kind: "correct", id: X.accounts.pretAuto })).toContain(
+      "Reste à payer affiché par ta banque",
+    );
+  });
+  it("clears or replaces a prefill and supports negative bank amounts and French decimals", () => {
+    expect(amountKey("1482,35", "1", true)).toBe("1");
+    expect(amountKey("1482,35", "back", true)).toBe("");
+    expect(amountKey("", "sign", true)).toBe("−");
+    expect(amountKey("−", ",", false)).toBe("−0,");
+    expect(amountKey("12,10", "3", false)).toBe("12,10");
+    expect(amountKey("12,10", "back", false)).toBe("12,1");
+    expect(amountKey("1,1", ",", false)).toBe("1,1");
+  });
+  it("keeps an edited bank figure after sync, leaves a cleared field empty, saves an unchanged figure and undoes only real adjustments", async () => {
+    const { writer, submitted, notices } = environment();
+    const sheet = { kind: "correct", id: main } as const;
+    const id = store.ctx.newId();
+    const read = (raw?: string) =>
+      readSheet(store.state, today, id, sheet, raw);
+    expect(read("")).toMatchObject({ raw: "", command: null });
+    expect(read("−12,45")).toMatchObject({
+      command: { body: { balance: -1245 } },
+    });
+    await saveSheet(writer, id, sheet, "1482,35", "submit");
+    expect(submitted).toEqual([
+      { type: "account.correct", id: main, body: { balance: 148235 } },
+    ]);
+    expect(notices[0]).toEqual({ message: "Solde vérifié" });
+    expect(store.get("account", main)?.checkedOn).toBe(today);
+    store.ok({ type: "account.correct", id: main, body: { balance: 148000 } });
+    expect(read()).toMatchObject({ raw: "1480" });
+    expect(read("1481")).toMatchObject({
+      raw: "1481",
+      hint: "Ajustement de +1,00 €, hors budget",
+    });
+    await saveSheet(writer, id, sheet, "1481", "submit");
+    expect(notices[1].message).toContain("+1,00");
+    await notices[1].undo?.();
+    expect(read()).toMatchObject({ raw: "1480" });
+  });
+
+  it("locks a write until it settles and allows a refused draft to be retried", async () => {
+    const { writer, submitted, notices } = environment();
+    const attempts = saveOnce();
+    const id = store.ctx.newId();
+    const sheet = { kind: "allocate", id: bank } as const;
+    const write = () => saveSheet(writer, id, sheet, "20,15", pot);
+    const barrier = Promise.withResolvers<void>();
+    const refused = vi.fn(() => barrier.promise);
+    const first = attempts("sheet", refused);
+    const second = attempts("sheet", write);
+    expect(refused).toHaveBeenCalledOnce();
+    expect(notices).toEqual([]);
+    expect(submitted).toEqual([]);
+    barrier.reject(Error("refused"));
+    await expect(first).rejects.toThrow("refused");
+    await expect(second).rejects.toThrow("refused");
+    await attempts("sheet", write);
+    expect(submitted).toMatchObject([
+      {
+        type: "transaction.upsert",
+        id,
+        body: {
+          amount: 2015,
+          date: today,
+          accountId: bank,
+          toAccountId: bank,
+          potId: null,
+          toPotId: pot,
+        },
+      },
+    ]);
+    expect(notices[0].message).toBe("20,15 € dans Voyage");
+    await notices[0].undo?.();
+    expect(store.get("transaction", id)).toBeNull();
+  });
+  it("preserves input through a rejected save and locks every sheet while a write is pending", async () => {
+    const { writer, submitted, notices } = environment();
+    const sheet = { kind: "transfer", draft: draft() } as const;
+    const id = store.ctx.newId();
+    const barrier = Promise.withResolvers<void>();
+    const fail = vi.fn(() => barrier.promise);
+    const attempt = saveOnce();
+    const send = () =>
+      saveSheet({ ...writer, run: fail as Run }, id, sheet, "19,08", "submit");
+    const result = attempt("transfer", send);
+    const another = attempt("transfer", send);
+    expect(fail).toHaveBeenCalledOnce();
+    expect(notices).toEqual([]);
+    barrier.reject(Error("refusal"));
+    await expect(result).rejects.toThrow("refusal");
+    await expect(another).rejects.toThrow("refusal");
+    expect(readSheet(store.state, today, id, sheet, "19,08")).toMatchObject({
+      raw: "19,08",
+      preview: { ok: true },
+    });
+    await attempt("transfer", () =>
+      saveSheet(writer, id, sheet, "19,08", "submit"),
+    );
+    expect(submitted).toMatchObject([
+      { type: "transaction.upsert", id, body: { amount: 1908 } },
+    ]);
+    expect(readSheet(store.state, today, id, sheet, "19,08")).toMatchObject({
+      kind: "gone",
+    });
+  });
+  it("keeps an incomplete sign quiet and never saves it as a balance", () => {
+    const sheet = { kind: "correct", id: main } as const;
+    expect(
+      readSheet(store.state, today, store.ctx.newId(), sheet, "−"),
+    ).toMatchObject({ error: null, command: null });
+  });
+  it("rechecks every pot and the latest loose amount before saving", async () => {
+    const { writer, submitted } = environment();
+    const id = store.ctx.newId();
+    const sheet = { kind: "allocate", id: bank } as const;
+    expect(render(sheet)).toContain("Rien à faire à ta banque");
+    expect(readSheet(store.state, today, id, sheet)).toMatchObject({
+      raw: "203,32",
+    });
+    store.ok({ type: "account.correct", id: bank, body: { balance: 600000 } });
+    expect(readSheet(store.state, today, id, sheet, "20")).toMatchObject({
+      raw: "20",
+      hint: "Il n’y a que 3,32 € à ranger",
+    });
+    await expect(saveSheet(writer, id, sheet, "20", pot)).rejects.toThrow(
+      "3,32",
+    );
+    store.put("pot", { ...store.get("pot", pot), archivedAt: store.ctx.now });
+    await expect(saveSheet(writer, id, sheet, "2", pot)).rejects.toThrow(
+      "poche",
+    );
+    expect(submitted).toEqual([]);
+  });
+  it("keeps the warning reminder separate, checks endpoints again and never overwrites a submitted transaction", async () => {
+    const { writer, submitted, notices } = environment();
+    const id = store.ctx.newId();
+    const sheet = { kind: "transfer", draft: draft() } as const;
+    const html = render(sheet);
+    for (const label of [
+      "Virement",
+      "Noter le virement",
+      "De",
+      "Vers",
+      "Poche Voyage",
+    ])
+      expect(html).toContain(label);
+    expect(html).not.toContain("Fais-le à ta banque");
+    const warning = {
+      ...sheet,
+      draft: { ...sheet.draft, origin: "warning" as const, amount: 5000 },
+    };
+    expect(render(warning)).toContain("Fais-le à ta banque, puis note-le ici.");
+    expect(render(warning)).toContain("Compte courant au 4 janvier");
+    await saveSheet(writer, id, warning, "50", "submit");
+    expect(submitted).toMatchObject([
+      { id, type: "transaction.upsert", body: { amount: 5000, date: today } },
+    ]);
+    await expect(
+      saveSheet(writer, id, warning, "40", "submit"),
+    ).rejects.toThrow();
+    expect(submitted).toHaveLength(1);
+    await notices[0].undo?.();
+    expect(store.get("transaction", id)).toBeNull();
+    store.put("account", {
+      ...store.get("account", main),
+      archivedAt: store.ctx.now,
+    });
+    await expect(
+      saveSheet(writer, store.ctx.newId(), warning, "50", "submit"),
+    ).rejects.toThrow("compte");
+    expect(submitted).toHaveLength(2);
+  });
+  it.each(["done", "ignore"] as const)(
+    "re-reads pending detail for %s and offers the matching undo",
+    async (action) => {
+      const { writer, submitted, notices } = environment();
+      const html = render({ kind: "pending", id: pending });
+      for (const label of [
+        "De Voyage à Compte courant",
+        "Billets de train",
+        "le 1er décembre",
+        "Payés avec la poche",
+        "C’est fait",
+        "Ignorer",
+      ])
+        expect(html).toContain(label);
+      await savePending(writer, pending, action);
+      expect(submitted[0].type).toBe(
+        action === "done" ? "transfer.done" : "transfer.delete",
+      );
+      await expect(savePending(writer, pending, action)).rejects.toThrow();
+      expect(submitted).toHaveLength(1);
+      await notices[0].undo?.();
+      expect(submitted[1].type).toBe(
+        action === "done" ? "transaction.delete" : "transfer.restore",
+      );
+      expect(
+        accountsBundle(store.state, { today }).pending.some(
+          (t) => t.id === pending,
+        ),
+      ).toBe(true);
+    },
+  );
+  it("never undoes another device's earlier confirmation", async () => {
+    const { writer, notices } = environment();
+    const sibling = store.ctx.newId();
+    writer.run = (async () =>
+      store.ok({
+        type: "transfer.done",
+        id: pending,
+        body: { transactionId: sibling, date: today },
+      })) as Run;
+    await expect(savePending(writer, pending, "done")).rejects.toThrow();
+    expect(notices).toHaveLength(0);
+    expect(store.get("transaction", sibling)).not.toBeNull();
+  });
+});

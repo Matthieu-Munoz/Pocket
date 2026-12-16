@@ -2857,5 +2857,43 @@
     "evidence": "Android history and navigation tests exercise the account, pot, line and transaction cases.",
     "area": "activity",
     "digest": "a4ad2239cd8e70e94f1a4a8c74edfd45c40591e1d89c3c2b8bf023c8b83f7520"
+  },
+  "apps/web/src/ui/accounts/account-sheet.module.css": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+      "accounts.add.start-virement-from-an-account",
+      "accounts.sheet.review-a-pending-transfer",
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "controls.result.update",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.pending.submit-a-slow-request",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
+    "evidence": "Web sheet tests cover duplicate submit, refusal, retry, fresh balances, undo and stale transfers. Visual checks pending.",
+    "area": "accounts",
+    "digest": "5e7abf81b5322a1d6c4e21177e0c17e12afa1f64a32ee9a524c6b1433595b3e7"
+  },
+  "apps/web/src/ui/accounts/account-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+      "accounts.add.start-virement-from-an-account",
+      "accounts.sheet.review-a-pending-transfer",
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "controls.result.update",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.pending.submit-a-slow-request",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
+    "evidence": "Web sheet tests cover duplicate submit, refusal, retry, fresh balances, undo and stale transfers. Visual checks pending.",
+    "area": "accounts",
+    "digest": "6a21d1f0f328e61e678eda04cb45c604d92b1efde58d43018b1f688ef90b5d68"
   }
 }
