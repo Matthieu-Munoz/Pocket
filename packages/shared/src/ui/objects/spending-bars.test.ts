@@ -131,11 +131,26 @@ describe("a bar of the current month", () => {
     });
   });
 
-  it("a week the month's end cuts names the month's end", () => {
-    const last = weekly({ end: "2027-01-10" }, { spent: 10000 });
-    expect(bar(last)).toMatchObject({
+  it("a week the month's end cuts still says the week, then the month", () => {
+    const end = "2027-01-10";
+    expect(bar(weekly({ end }, { spent: 10000 }))).toMatchObject({
+      level: 1300 / 3500,
+      spoken: "Courses, reste 13 euros cette semaine",
+      first: "Il reste 13 € jusqu’à dimanche",
+      second: "et 55 € jusqu’au 4 janvier",
+    });
+    // As much left for both: one sentence.
+    expect(bar(weekly({ end }, { spent: 14200 }))).toMatchObject({
+      spoken: "Courses, reste 13 euros jusqu’au 4 janvier",
       first: "Il reste 13 € jusqu’au 4 janvier",
       second: null,
+    });
+  });
+
+  it("a week that ends with the month still says what the month leaves", () => {
+    expect(bar(weekly({ end: "2027-01-04" }))).toMatchObject({
+      first: "Il reste 13 € jusqu’à dimanche",
+      second: "et 90,70 € jusqu’au 4 janvier",
     });
   });
 

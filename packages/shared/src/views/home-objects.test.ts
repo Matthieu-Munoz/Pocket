@@ -147,6 +147,23 @@ describe("10 December", () => {
   });
 });
 
+describe("4 January, a Monday and décembre's last day", () => {
+  it("Courses says its week, then all the month leaves", () => {
+    const today = "2027-01-04" as IsoDate;
+    const { bars } = read(new TestStore(W, today), { today }).lines;
+    const courses = bars.find((b) => b.id === L.courses);
+    const said = (parts: { text: string }[] | null | undefined) =>
+      plain(parts?.map((p) => p.text).join(""));
+    expect(plain(courses?.spoken)).toBe(
+      "Courses, reste 35 euros cette semaine",
+    );
+    expect(said(courses?.panel.sentence)).toBe(
+      "Il reste 35 € jusqu’à dimanche",
+    );
+    expect(said(courses?.panel.second)).toBe("et 90,70 € jusqu’au 4 janvier");
+  });
+});
+
 describe("the check-in and the close", () => {
   it("Sunday evening: what is to sort in the week", () => {
     const { slips } = read(undefined, {

@@ -224,8 +224,8 @@ function barOf(
   if (week) {
     const weekRoom = week.planned - week.spent;
     const left = Math.min(weekRoom, room);
-    // The month runs out first, or with the week: one sentence says it all.
-    const byMonth = room <= weekRoom || week.end > monthEnd;
+    // The month leaves no more than the week: one sentence says it all.
+    const byMonth = room <= weekRoom;
     const until = byMonth ? untilMonth : "jusqu’à dimanche";
     return {
       ...bar,
@@ -233,7 +233,7 @@ function barOf(
       spoken: `${name}, reste ${spokenMoney(left)} ${byMonth ? until : "cette semaine"}`,
       panel: panel(
         [text("Il reste "), amount(left), text(` ${until}`)],
-        byMonth || week.end === monthEnd ? null : monthLeft,
+        byMonth ? null : monthLeft,
       ),
     };
   }
