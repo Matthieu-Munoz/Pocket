@@ -513,9 +513,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/Keypad.tsx": {
+    "decision": "extend",
+    "ids": [
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace"
+    ],
+    "reason": "Keep the live number and caret intact. React at the active glyph using key travel. Cancel web holds on blur, hidden tab, unmount and touch escape. Keep native clear semantics.",
+    "evidence": "204 amount, draft and keypad tests passed. Home Playwright reproduced a late clear on blur before the fix and passed afterward.",
     "area": "add",
-    "digest": "01a9e6287982a4db2b4d0c6202fd60688a1cac3292bc7988fea4cac2051f0145",
-    "baseline": true
+    "digest": "eb940f04909950201818d2f0c140e5b89561ba72fe3afc529dffcd07fafc8aaf"
   },
   "apps/mobile/src/ui/add/OptionsRow.tsx": {
     "area": "add",
@@ -1768,9 +1775,12 @@
     "baseline": true
   },
   "apps/web/src/ui/add/add-screen.tsx": {
+    "decision": "extend",
+    "ids": ["add.validate.continue-with-zero-or-no-amount"],
+    "reason": "Retain error space and fade the corrected message separately from the action button.",
+    "evidence": "Quick Add browser test entered 4,20 after invalid entry, erased, restored and saved with Undo. Home paging test passed.",
     "area": "add",
-    "digest": "cfe1773bdb17a5f1785c2818e3df9d8276754d64867ced5a798789f5699e5251",
-    "baseline": true
+    "digest": "d68b277ed6c79ee2c183b9b3247e4b757207ca38ff712329628420b9c89dbbb4"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "area": "add",
@@ -1778,9 +1788,16 @@
     "baseline": true
   },
   "apps/web/src/ui/add/keypad.tsx": {
+    "decision": "extend",
+    "ids": [
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace"
+    ],
+    "reason": "Keep the live number and caret intact. React at the active glyph using key travel. Cancel web holds on blur, hidden tab, unmount and touch escape. Keep native clear semantics.",
+    "evidence": "204 amount, draft and keypad tests passed. Home Playwright reproduced a late clear on blur before the fix and passed afterward.",
     "area": "add",
-    "digest": "97038808fbadfc6f767bba086e6f954693b98add704c3651165aaafc5ce5974b",
-    "baseline": true
+    "digest": "c87a9865dbfc32072c537cfdc1b364718f3a555e7a6dcd82b72581a3bf4172ab"
   },
   "apps/web/src/ui/add/line-picker.tsx": {
     "area": "add",

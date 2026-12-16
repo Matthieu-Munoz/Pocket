@@ -1502,3 +1502,58 @@ test("an empty browser whose first pull fails: the section error, not a new budg
   await expect(error).toBeHidden();
   await expectAvailable(page, "785,65 €");
 });
+
+test("Quick Add updates available funds without rolling an unchanged forecast, then undoes once", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectAvailable(page, "785,65 €");
+  const played = await watchHero(page);
+  await page
+    .getByRole("link", { name: "Ajouter une dépense" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  const form = page.getByRole("dialog", { name: "Nouvelle dépense" });
+  const key = (name: string) => form.getByRole("button", { name, exact: true });
+  const input = form.getByRole("textbox", { name: /^Montant/ });
+  await key("Suivant").click();
+  await expect(form.getByText("Indique un montant")).toBeVisible();
+  for (const name of ["4", "Virgule", "2", "0"]) await key(name).click();
+  await expect(input).toHaveValue("4,20");
+  const erase = key("Effacer");
+  await erase.dispatchEvent("pointerdown", {
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+  });
+  await erase.dispatchEvent("pointercancel", { pointerId: 1, isPrimary: true });
+  await page.waitForTimeout(550);
+  await expect(input).toHaveValue("4,20");
+  await erase.dispatchEvent("pointerdown", {
+    pointerId: 2,
+    isPrimary: true,
+    button: 0,
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.waitForTimeout(550);
+  await expect(input).toHaveValue("4,20");
+  await erase.click();
+  await expect(input).toHaveValue("4,2");
+  await key("0").click();
+  await key("Suivant").click();
+  await form
+    .getByRole("option", { name: /^Courses, .*enregistrer$/ })
+    .first()
+    .click();
+  await expectAvailable(page, "781,45 €");
+  await expect(homeForecast(page)).toHaveAccessibleName(
+    /507 euros 85.*781 euros 45 disponibles moins 273 euros 60 prévus/,
+  );
+  expect((await played()).rolled).toBe(0);
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expectAvailable(page, "785,65 €");
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
+  expect((await played()).rolled).toBe(0);
+});

@@ -51,10 +51,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
+      "web": "partial",
+      "android": "partial"
     },
-    "gap": "Verify per-digit feedback and held deletion without changing draft or spoken amount."
+    "gap": "Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review."
   },
   {
     "id": "add.keypad.press-backspace",
@@ -65,10 +65,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
+      "web": "partial",
+      "android": "partial"
     },
-    "gap": "Verify per-digit feedback and held deletion without changing draft or spoken amount."
+    "gap": "Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review."
   },
   {
     "id": "add.keypad.hold-backspace",
@@ -79,10 +79,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
+      "web": "partial",
+      "android": "partial"
     },
-    "gap": "Verify per-digit feedback and held deletion without changing draft or spoken amount."
+    "gap": "Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review."
   },
   {
     "id": "add.validate.continue-with-zero-or-no-amount",
@@ -93,9 +93,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
+      "web": "partial",
       "android": "unverified"
-    }
+    },
+    "gap": "Review validation announcement and rapid corrections at 200% zoom."
   },
   {
     "id": "add.validate.enter-a-third-decimal-or-exceed-the-maximum",

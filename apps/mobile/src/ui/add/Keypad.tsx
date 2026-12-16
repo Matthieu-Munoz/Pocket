@@ -4,7 +4,9 @@
 // they press down onto their 3dp base, `KEYBOARD_TAP` on press, input on
 // release. Rows are 64dp, 72dp on a window at least 800dp tall. Each key
 // fills its cell; the cell is its touch target.
-import { corner, size, space, type } from "@pocket/tokens";
+
+import { corner, motion, size, space, type } from "@pocket/tokens";
+import type { ComponentProps } from "react";
 import {
   type LayoutChangeEvent,
   StyleSheet,
@@ -12,8 +14,13 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { ADD_COPY } from "./copy";
 import type { KeypadKey } from "./keypad-input";
@@ -52,6 +59,33 @@ export type KeypadProps = {
   onLayout?: (e: LayoutChangeEvent) => void;
 };
 
+// The glyph follows the accepted press. No parallel timer or mutation,
+// and no reformatting the live amount while a key is being held.
+function KeyFace({
+  erase,
+  reduced,
+  children,
+  ...props
+}: ComponentProps<typeof PressBase> & { erase?: boolean; reduced: boolean }) {
+  const travel = useSharedValue(0);
+  const glyph = useAnimatedStyle(() => {
+    const progress = reduced ? 0 : travel.value / size.pressDepth;
+    return {
+      transform: [
+        { translateX: erase ? -motion.offset.change * progress : 0 },
+        { scale: erase ? 1 : 1 - 0.1 * progress },
+      ],
+    };
+  });
+  return (
+    <PressBase {...props} faceTravel={travel}>
+      <Animated.View pointerEvents="none" style={glyph}>
+        {children}
+      </Animated.View>
+    </PressBase>
+  );
+}
+
 export function Keypad({
   onKey,
   onSave,
@@ -62,6 +96,7 @@ export function Keypad({
   onLayout,
 }: KeypadProps) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
   const { height } = useWindowDimensions();
   const rowHeight = keypadRowHeight(height);
   const keyText = {
@@ -96,7 +131,8 @@ export function Keypad({
           {ROWS.map((row) => (
             <View key={row.join("")} style={styles.row}>
               {row.map((key) => (
-                <PressBase
+                <KeyFace
+                  reduced={reduced}
                   key={key}
                   variant="key"
                   radius={corner.large}
@@ -110,7 +146,7 @@ export function Keypad({
                   <Text style={keyText} allowFontScaling={false}>
                     {key}
                   </Text>
-                </PressBase>
+                </KeyFace>
               ))}
             </View>
           ))}
@@ -132,7 +168,9 @@ export function Keypad({
           >
             {/* The pressable inside is no second, nameless node (the 7c walk). */}
             <View importantForAccessibility="no-hide-descendants">
-              <PressBase
+              <KeyFace
+                erase
+                reduced={reduced}
                 variant="key"
                 radius={corner.large}
                 stateLayer={theme.colors.onSurfaceVariant}
@@ -143,7 +181,7 @@ export function Keypad({
                 testID="key-back"
               >
                 <Icon name="backspace" color={theme.colors.onSurfaceVariant} />
-              </PressBase>
+              </KeyFace>
             </View>
           </View>
           <PressBase

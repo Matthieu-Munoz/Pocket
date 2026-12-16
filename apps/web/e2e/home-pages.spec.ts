@@ -180,14 +180,23 @@ test("a star adds the account's page, and takes it away", async ({ page }) => {
     0,
   );
   const marker = second.locator("span").first();
-  const bounds = await second.boundingBox();
+  // Playwright may scroll the page to click. Compare against the containing
+  // block instead of viewport coordinates during the parent arrival.
+  const geometry = () =>
+    second.evaluate((el) => [
+      el.offsetLeft,
+      el.offsetTop,
+      el.offsetWidth,
+      el.offsetHeight,
+    ]);
+  const bounds = await geometry();
   await expect(marker).toHaveCSS(
     "transition-duration",
     `${motion.web.spatialFast.duration / 1000}s`,
   );
   await second.click();
   await expectPage(page, 1);
-  expect(await second.boundingBox()).toEqual(bounds);
+  expect(await geometry()).toEqual(bounds);
   const savings = page
     .getByTestId("home-pages")
     .getByRole("button", { name: /^Livret A/ });

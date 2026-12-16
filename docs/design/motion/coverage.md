@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 10 partial, 0 missing, 266 unverified.
-- android — 0 verified, 10 partial, 0 missing, 277 unverified.
+- web — 0 verified, 14 partial, 0 missing, 262 unverified.
+- android — 0 verified, 13 partial, 0 missing, 274 unverified.
 
 ## Outside the backlog
 
@@ -1507,14 +1507,14 @@ The amount updates at each keystroke
 
 Raise the newest digit 8 px into place. Delete lifts it out. A long backspace clears the amount.
 
-- web — custom · unverified · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [money-field.tsx](<../../../apps/web/src/ui/system/money-field.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AmountEntry.tsx](<../../../apps/mobile/src/ui/add/AmountEntry.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [money-field.tsx](<../../../apps/web/src/ui/system/money-field.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AmountEntry.tsx](<../../../apps/mobile/src/ui/add/AmountEntry.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Snap key faces and cross-fade digits without vertical motion.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — KEYBOARD_TAP / LONG_PRESS
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-- Gap — Verify per-digit feedback and held deletion without changing draft or spoken amount.
+- Gap — Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review.
 
 <a id="interaction-add.keypad.press-backspace"></a>
 
@@ -1526,14 +1526,14 @@ One character is removed
 
 Raise the newest digit 8 px into place. Delete lifts it out. A long backspace clears the amount.
 
-- web — custom · unverified · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [money-field.tsx](<../../../apps/web/src/ui/system/money-field.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AmountEntry.tsx](<../../../apps/mobile/src/ui/add/AmountEntry.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [money-field.tsx](<../../../apps/web/src/ui/system/money-field.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AmountEntry.tsx](<../../../apps/mobile/src/ui/add/AmountEntry.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Snap key faces and cross-fade digits without vertical motion.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — KEYBOARD_TAP / LONG_PRESS
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-- Gap — Verify per-digit feedback and held deletion without changing draft or spoken amount.
+- Gap — Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review.
 
 <a id="interaction-add.keypad.hold-backspace"></a>
 
@@ -1545,14 +1545,14 @@ The whole amount clears
 
 Raise the newest digit 8 px into place. Delete lifts it out. A long backspace clears the amount.
 
-- web — custom · unverified · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [money-field.tsx](<../../../apps/web/src/ui/system/money-field.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AmountEntry.tsx](<../../../apps/mobile/src/ui/add/AmountEntry.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [keypad.tsx](<../../../apps/web/src/ui/add/keypad.tsx>) · [money-field.tsx](<../../../apps/web/src/ui/system/money-field.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [Keypad.tsx](<../../../apps/mobile/src/ui/add/Keypad.tsx>) · [AmountEntry.tsx](<../../../apps/mobile/src/ui/add/AmountEntry.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Snap key faces and cross-fade digits without vertical motion.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — KEYBOARD_TAP / LONG_PRESS
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-- Gap — Verify per-digit feedback and held deletion without changing draft or spoken amount.
+- Gap — Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review.
 
 <a id="interaction-add.paste.accept"></a>
 
@@ -1604,13 +1604,14 @@ A message appears under the amount
 
 Reveal the reason beside the field and fade it away when corrected. No shake.
 
-- web — custom · unverified · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- web — custom · partial · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
 - android — custom · unverified · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Reveal the text in place and preserve focus. Never shake.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — REJECT
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+- Gap — Review validation announcement and rapid corrections at 200% zoom.
 
 <a id="interaction-add.validate.enter-a-third-decimal-or-exceed-the-maximum"></a>
 

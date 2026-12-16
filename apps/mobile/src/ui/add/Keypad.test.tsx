@@ -8,6 +8,14 @@ import { type HostNode, render, type Tree } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("react-native-reanimated", async () => ({
+  default: { View: (await import("@/test/native-host")).View },
+  useSharedValue: (value: number) => ({ value }),
+  useAnimatedStyle: () => ({}),
+}));
 vi.mock("../system/PressBase", async () => {
   const { View } = await import("@/test/native-host");
   return {

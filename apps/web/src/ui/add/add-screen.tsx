@@ -51,6 +51,7 @@ import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
+import { useValueFade } from "../system/use-value-motion";
 import {
   type AddData,
   addContext,
@@ -638,6 +639,9 @@ function AddForm({
   const saveLabel = edit ? "Enregistrer les modifications" : "Enregistrer";
 
   const amountError = errors.amount;
+  const messageRef = useValueFade<HTMLParagraphElement>(
+    amountError ?? helper ?? undefined,
+  );
   const amountChars = Math.max(
     1,
     displayAmount(
@@ -700,6 +704,7 @@ function AddForm({
         </span>
       </span>
       <p
+        ref={messageRef}
         id={`${fieldId("amount")}-error`}
         aria-live="assertive"
         className={cx(
