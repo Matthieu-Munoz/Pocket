@@ -3,7 +3,15 @@ import { type SlipView, stackSlips } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, flatten, render } from "@/test/native-host";
-import { drawn, focused, last, motionOff, named, press } from "./testing";
+import {
+  choose,
+  drawn,
+  focused,
+  last,
+  motionOff,
+  named,
+  press,
+} from "./testing";
 
 vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
 vi.mock("react-native-reanimated", () =>
@@ -70,10 +78,11 @@ beforeEach(() => {
 });
 
 describe("the slips", () => {
-  const all = (slips: SlipView[], onAct = vi.fn()) => (
+  const all = (slips: SlipView[], onAct = vi.fn(), onChoice = vi.fn()) => (
     <SlipStack
       slips={stackSlips(slips)}
       onAct={onAct}
+      onChoice={onChoice}
       onMore={noop}
       onAll={noop}
       figure={{ current: "the figure" as never }}
@@ -110,6 +119,7 @@ describe("the slips", () => {
       <SlipStack
         slips={stackSlips(four)}
         onAct={noop}
+        onChoice={noop}
         onMore={noop}
         onAll={onAll}
       />,
@@ -180,6 +190,55 @@ describe("the slips", () => {
     await frame();
     expect(front()).toBe("Électricité");
     await root.unmount();
+  });
+
+  describe("a transfer's Ignorer, in TalkBack's menu", () => {
+    const IGNORE = { kind: "ignore" as const, label: "Ignorer" };
+    const transfer: SlipView = {
+      ...slip("t", "Mettre 126,40 €"),
+      more: { text: "Le reste de novembre.", choices: [IGNORE] },
+    };
+    const words = () => named(/^Mettre 126,40 €, /);
+
+    it("is there for that slip only", () => {
+      render(all([bill]));
+      expect(
+        named("Électricité, 68 € aujourd’hui").accessibilityActions,
+      ).toBeUndefined();
+      render(all([transfer]));
+      expect(words().accessibilityActions).toHaveLength(1);
+    });
+
+    it("once saved, the next slip is in front, with nothing moving", async () => {
+      motionOff.current = false;
+      const onAct = vi.fn();
+      const onChoice = vi.fn();
+      const root = await mount(all([transfer, bill], onAct, onChoice));
+      await live(() => choose(words(), "Ignorer"));
+      expect(onChoice).toHaveBeenCalledExactlyOnceWith(transfer, IGNORE);
+      expect(onAct).not.toHaveBeenCalled();
+      expect(front()).toBe("Électricité");
+      await root.unmount();
+    });
+
+    it("the last one ignored, the figure takes the focus", async () => {
+      motionOff.current = false;
+      const root = await mount(all([transfer]));
+      await live(() => choose(words(), "Ignorer"));
+      expect(focused).toEqual([["the figure", "focus"]]);
+      await root.unmount();
+    });
+
+    it("stays, with the error, when the save fails", async () => {
+      const onChoice = vi.fn().mockRejectedValue(new Error("no"));
+      const root = await mount(all([transfer, bill], vi.fn(), onChoice));
+      await live(() => choose(words(), "Ignorer"));
+      expect(front()).toBe("Mettre 126,40 €");
+      expect(
+        last((p) => p.children === "Le serveur ne répond pas."),
+      ).toBeDefined();
+      await root.unmount();
+    });
   });
 
   it("comes back in its place after an undo", async () => {

@@ -5,6 +5,7 @@
 // ticket shows its ripple and stays in place (`home.objects.press`).
 import {
   OBJECTS_COPY,
+  type TicketChoice,
   type TicketDay,
   type TicketsView,
   type TicketView,
@@ -34,6 +35,8 @@ const HOLE = size.ticketPerforation;
 export type TicketsProps = {
   view: TicketsView;
   onTicket: (ticket: TicketView) => void;
+  /** _Valider_ from TalkBack's menu, as the same choice in its sheet. */
+  onChoice: (ticket: TicketView, choice: TicketChoice) => void;
   /** _Voir les mois à venir_. */
   onAll: () => void;
   /** How far the row reaches past the page's own margins. */
@@ -43,6 +46,7 @@ export type TicketsProps = {
 export function Tickets({
   view,
   onTicket,
+  onChoice,
   onAll,
   bleed = space[4],
 }: TicketsProps) {
@@ -63,7 +67,12 @@ export function Tickets({
           contentContainerStyle={[styles.row, { paddingHorizontal: bleed }]}
         >
           {view.days.map((day) => (
-            <Day key={day.day} day={day} onTicket={onTicket} />
+            <Day
+              key={day.day}
+              day={day}
+              onTicket={onTicket}
+              onChoice={onChoice}
+            />
           ))}
           <RingPressable
             ring={{ radius: corner.medium, inside: true }}
@@ -107,10 +116,8 @@ const ripple = (color: string) => ({
 function Day({
   day,
   onTicket,
-}: {
-  day: TicketDay;
-  onTicket: (ticket: TicketView) => void;
-}) {
+  onChoice,
+}: { day: TicketDay } & Pick<TicketsProps, "onTicket" | "onChoice">) {
   return (
     <View style={styles.day}>
       {day.tickets.map((ticket, i) => (
@@ -121,6 +128,7 @@ function Day({
           first={i === 0}
           last={i === day.tickets.length - 1}
           onPress={() => onTicket(ticket)}
+          onChoice={(choice) => onChoice(ticket, choice)}
         />
       ))}
     </View>
@@ -135,6 +143,8 @@ export type TicketProps = {
   first?: boolean;
   last?: boolean;
   onPress: () => void;
+  /** What TalkBack's menu chose: _Valider_, on a ticket that waits. */
+  onChoice: (choice: TicketChoice) => void;
 };
 
 export function Ticket({
@@ -143,6 +153,7 @@ export function Ticket({
   first = true,
   last = true,
   onPress,
+  onChoice,
 }: TicketProps) {
   const theme = useTheme();
   const { colors, pocket, highContrast } = theme;
@@ -150,11 +161,19 @@ export function Ticket({
   const amount = amountTextStyle("ticket", "planned");
   const width = useTicketWidth();
   const [stub, setStub] = useState<number>(size.ticketStub);
+  const validate = view.sheet.choices.find((c) => c.kind === "validate");
   return (
     <RingPressable
       ring={{ radius: corner.medium, inside: true }}
       accessibilityRole="button"
       accessibilityLabel={view.spoken}
+      accessibilityActions={
+        validate && [{ name: validate.kind, label: validate.label }]
+      }
+      onAccessibilityAction={(e) => {
+        if (validate && e.nativeEvent.actionName === validate.kind)
+          onChoice(validate);
+      }}
       android_ripple={ripple(colors.onSurface)}
       onPress={onPress}
       style={[

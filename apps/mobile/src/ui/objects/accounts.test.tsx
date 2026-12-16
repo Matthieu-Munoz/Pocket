@@ -5,13 +5,14 @@ import {
   type Id,
   type LevelCardView,
   OBJECTS_COPY,
+  type TicketChoice,
   type TicketsView,
   type TicketView,
 } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, flatten, render } from "@/test/native-host";
-import { drawn, last, motionOff, named, press } from "./testing";
+import { choose, drawn, last, motionOff, named, press } from "./testing";
 
 vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
 vi.mock("react-native-reanimated", () =>
@@ -47,21 +48,25 @@ beforeEach(() => {
 });
 
 describe("the tickets", () => {
-  const ticket = (name: string, spoken: string) =>
+  const VALIDATE: TicketChoice = { kind: "validate", label: "Valider" };
+  const EDIT: TicketChoice = { kind: "edit", label: "Modifier" };
+  const ticket = (name: string, spoken: string, waits = false) =>
     ({
       id: name,
       name,
       icon: "subscriptions",
       color: "lilas",
       amount: "13,49 €",
-      status: "automatique",
-      statusIcon: "bolt",
+      status: waits ? "à valider" : "automatique",
+      statusIcon: waits ? "schedule" : "bolt",
       spoken,
+      sheet: { choices: waits ? [VALIDATE, EDIT] : [EDIT] },
     }) as unknown as TicketView;
   const netflix = ticket(
     "Netflix",
     "Netflix, 13 euros 49, mardi 15, automatique",
   );
+  const rent = ticket("Loyer", "Loyer, 820 euros, samedi 2 janvier", true);
   const view = {
     days: [
       {
@@ -76,7 +81,7 @@ describe("the tickets", () => {
         number: "2",
         weekday: "sam.",
         month: "janv.",
-        tickets: [ticket("Loyer", "Loyer, 820 euros, samedi 2 janvier")],
+        tickets: [rent],
       },
     ],
     count: 3,
@@ -87,7 +92,14 @@ describe("the tickets", () => {
   it("are one button each; the last one opens the months to come", () => {
     const onTicket = vi.fn();
     const onAll = vi.fn();
-    render(<Tickets view={view} onTicket={onTicket} onAll={onAll} />);
+    render(
+      <Tickets
+        view={view}
+        onTicket={onTicket}
+        onChoice={vi.fn()}
+        onAll={onAll}
+      />,
+    );
     expect(named(netflix.spoken).accessibilityRole).toBe("button");
     press(named(netflix.spoken));
     expect(onTicket).toHaveBeenCalledWith(netflix);
@@ -95,9 +107,32 @@ describe("the tickets", () => {
     expect(onAll).toHaveBeenCalledOnce();
   });
 
+  it("one that waits has Valider in TalkBack's menu, an automatic one nothing", () => {
+    const onTicket = vi.fn();
+    const onChoice = vi.fn();
+    render(
+      <Tickets
+        view={view}
+        onTicket={onTicket}
+        onChoice={onChoice}
+        onAll={vi.fn()}
+      />,
+    );
+    expect(named(netflix.spoken).accessibilityActions).toBeUndefined();
+    expect(named(rent.spoken).accessibilityActions).toHaveLength(1);
+    choose(named(rent.spoken), "Valider");
+    expect(onChoice).toHaveBeenCalledExactlyOnceWith(rent, VALIDATE);
+    expect(onTicket).not.toHaveBeenCalled();
+  });
+
   it("write a day once, and the month when it is another", () => {
     const tree = render(
-      <Tickets view={view} onTicket={vi.fn()} onAll={vi.fn()} />,
+      <Tickets
+        view={view}
+        onTicket={vi.fn()}
+        onChoice={vi.fn()}
+        onAll={vi.fn()}
+      />,
     );
     expect(tree.nodes.filter((n) => n.text === "15")).toHaveLength(1);
     expect(tree.text("janv.")).toBeDefined();
@@ -110,6 +145,7 @@ describe("the tickets", () => {
       <Tickets
         view={{ ...view, days: [], nothing }}
         onTicket={vi.fn()}
+        onChoice={vi.fn()}
         onAll={vi.fn()}
       />,
     );

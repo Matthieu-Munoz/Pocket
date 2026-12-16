@@ -194,18 +194,53 @@ describe("the figure", () => {
     expect(digits).toBeDefined();
   });
 
-  it("short of money, the label carries it: no minus, and what it is for", () => {
-    const short = figureView({
+  type Input = Parameters<typeof figureView>[0];
+  const of = (forecast: number, more: Partial<Input> = {}) =>
+    figureView({
       kind: "current",
       month: "2026-12",
       range: { start: "2026-12-05", end: "2027-01-04" },
       close: null,
       lateChange: 0,
       plannedMargin: 0,
-      figures: { forecast: -5215, leftToSpend: -5215 },
+      figures: { forecast, leftToSpend: forecast },
       pots: [],
       pace: null,
-    } as unknown as Parameters<typeof figureView>[0]);
+      ...more,
+    } as unknown as Input);
+  /** Whether TalkBack stops on this text. */
+  const read = (tree: ReturnType<typeof render>, text: string) =>
+    tree.text(text).props.importantForAccessibility !== "no";
+
+  it.each([
+    ["short", of(-5215), "pour tenir ton plan jusqu’au 4 janvier"],
+    ["zero", of(0), "Ton plan utilise tout le budget."],
+  ])("%s: TalkBack reads the sentence its name doesn't have", (_, v, line) => {
+    expect(v.under).toEqual([line]);
+    expect(v.spoken).not.toContain(line);
+    expect(read(render(figure(v)), line)).toBe(true);
+  });
+
+  it("a past month's outcome is in its name, and read once", () => {
+    const past = of(0, {
+      kind: "closed",
+      lateChange: 1250,
+      close: { snapshot: { leftover: 12640 }, leftoverChoice: null },
+    } as unknown as Partial<Input>);
+    expect(past.under).toHaveLength(1);
+    expect(read(render(figure(past)), past.under[0] ?? "")).toBe(false);
+  });
+
+  it("its label is in its name, read once, a button or not", () => {
+    const future = of(0, { kind: "future", plannedMargin: 48828 });
+    expect(future.opens).toBeNull();
+    expect(read(render(figure(future, "future")), future.label)).toBe(false);
+    expect(named(future.spoken).accessible).toBe(true);
+    expect(read(render(figure(view)), view.label)).toBe(false);
+  });
+
+  it("short of money, the label carries it: no minus, and what it is for", () => {
+    const short = of(-5215);
     const tree = render(figure(short));
     expect(tree.text("Il manque")).toBeDefined();
     expect(tree.nodes.some((n) => n.text.includes("−"))).toBe(false);

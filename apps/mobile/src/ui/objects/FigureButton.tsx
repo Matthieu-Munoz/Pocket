@@ -280,7 +280,8 @@ export function FigureButton({
   return (
     <View onLayout={(e) => setPocket(e.nativeEvent.layout.width)}>
       <Text
-        importantForAccessibility={opens ? "no" : "auto"}
+        // The figure's name starts with it, a button or not.
+        importantForAccessibility="no"
         style={[textStyle("titleMedium"), styles.label, { color: ink.content }]}
       >
         {view.label}
@@ -333,8 +334,8 @@ export function FigureButton({
       {view.under.map((line, i) => (
         <Text
           key={line}
-          // The figure's own words say it.
-          importantForAccessibility="no"
+          // A past month's name has its outcome; no other has this line.
+          importantForAccessibility={look === "past" ? "no" : "auto"}
           style={[
             textStyle("bodyLarge"),
             styles.under,

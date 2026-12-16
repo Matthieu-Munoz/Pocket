@@ -108,3 +108,15 @@ export const named = (label: string | RegExp) =>
   });
 export const press = (props: Props) =>
   (props.onPress as (() => void) | undefined)?.();
+/** Chooses `label` in TalkBack's menu of the element's own actions. */
+export const choose = (props: Props, label: string) => {
+  const actions = (props.accessibilityActions ?? []) as {
+    name: string;
+    label: string;
+  }[];
+  const found = actions.find((a) => a.label === label);
+  if (!found) throw new Error(`no action ${label}`);
+  (props.onAccessibilityAction as (e: unknown) => void)({
+    nativeEvent: { actionName: found.name },
+  });
+};

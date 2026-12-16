@@ -6,12 +6,14 @@
 //   `onAct` has resolved, never before; a save that fails leaves it where it
 //   is, with its error, and a second tap while saving does nothing. The next
 //   one is then in front, its button focused; after the last, the figure.
+//   _Ignorer_ from TalkBack's menu ends the same way, with nothing moving.
 // - `home.slips.bring-forward`: a slip behind rises to the front. Nothing is
 //   done or lost: the order is the data's again at the next visit.
 // - Undo brings a slip back still, in its place: only what was pressed here
 //   moves. The stack never reads what a slip is about (`key`).
 import {
   moreSlips,
+  type SlipChoice,
   type SlipStack as Slips,
   type SlipView,
   stackSlips,
@@ -71,6 +73,12 @@ export type SlipStackProps = {
    */
   // biome-ignore lint/suspicious/noConfusingVoidType: what an async handler returns
   onAct: (slip: SlipView) => Promise<boolean | void> | boolean | void;
+  /** _Ignorer_ from TalkBack's menu, as in the slip's detail; resolved as `onAct`. */
+  onChoice: (
+    slip: SlipView,
+    choice: SlipChoice,
+    // biome-ignore lint/suspicious/noConfusingVoidType: what an async handler returns
+  ) => Promise<boolean | void> | boolean | void;
   /** The front slip's text, when it has more to say or other choices. */
   onMore: (slip: SlipView) => void;
   /** _et 2 autres_: the list of everything waiting. */
@@ -83,7 +91,7 @@ export type SlipStackProps = {
 type Held = {
   /** The slips as they were when the button was pressed. */
   all: SlipView[];
-  step: "saving" | "leaving" | "closing";
+  step: "saving" | "ignoring" | "leaving" | "closing";
 };
 type Arrival = { id: string; from: number; focus: "button" | "text" } | null;
 
@@ -92,6 +100,7 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 export function SlipStack({
   slips,
   onAct,
+  onChoice,
   onMore,
   onAll,
   figure,
@@ -124,12 +133,14 @@ export function SlipStack({
   const shown = held?.all ?? order;
   const { front, behind, rest } = stackSlips(shown);
 
-  const act = async (slip: SlipView) => {
+  const act = async (slip: SlipView, choice?: SlipChoice) => {
+    // Only what the slip asks for goes into the pocket.
+    const still = reduced || choice !== undefined;
     if (busy.current) return;
     busy.current = true;
     setError(null);
     setArrival(null);
-    setHeld({ all: shown, step: "saving" });
+    setHeld({ all: shown, step: choice ? "ignoring" : "saving" });
     const stay = (text?: string) => {
       busy.current = false;
       if (!alive.current) return;
@@ -137,13 +148,14 @@ export function SlipStack({
       if (text) setError({ id: slip.id, text });
     };
     try {
-      if ((await onAct(slip)) === false) return stay();
+      const done = await (choice ? onChoice(slip, choice) : onAct(slip));
+      if (done === false) return stay();
     } catch (e) {
       return stay(errorText(e));
     }
     if (!alive.current) return;
     const next = shown.find((s) => s !== slip);
-    if (!reduced) {
+    if (!still) {
       setHeld({ all: shown, step: "leaving" });
       await wait(LEAVE.duration);
       if (!next) {
@@ -158,7 +170,7 @@ export function SlipStack({
     if (next)
       setArrival({
         id: next.id,
-        from: reduced ? 0 : NEXT_FROM,
+        from: still ? 0 : NEXT_FROM,
         focus: "button",
       });
     else if (figure) focusOn(() => figure.current);
@@ -190,6 +202,7 @@ export function SlipStack({
             error={error?.id === front.id ? error.text : null}
             onAct={() => void act(front)}
             onMore={front.more ? () => onMore(front) : undefined}
+            onIgnore={(choice) => void act(front, choice)}
           />
         )}
         {behind.map((slip, i) => (
@@ -250,6 +263,7 @@ function Front({
   error,
   onAct,
   onMore,
+  onIgnore,
 }: {
   slip: SlipView;
   saving: boolean;
@@ -258,6 +272,7 @@ function Front({
   error: string | null;
   onAct: () => void;
   onMore?: () => void;
+  onIgnore: (choice: SlipChoice) => void;
 }) {
   const { colors, pocket, highContrast } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -300,6 +315,7 @@ function Front({
     </>
   );
   const said = `${slip.title}, ${slip.detail}`;
+  const ignore = slip.more?.choices.find((c) => c.kind === "ignore");
   return (
     <Animated.View
       style={[
@@ -317,6 +333,13 @@ function Front({
             ring={{ radius: corner.small }}
             accessibilityRole="button"
             accessibilityLabel={said}
+            accessibilityActions={
+              ignore && [{ name: ignore.kind, label: ignore.label }]
+            }
+            onAccessibilityAction={(e) => {
+              if (ignore && e.nativeEvent.actionName === ignore.kind)
+                onIgnore(ignore);
+            }}
             onPress={onMore}
             style={styles.more}
           >

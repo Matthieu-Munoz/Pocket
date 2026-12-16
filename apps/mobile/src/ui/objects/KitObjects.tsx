@@ -17,6 +17,7 @@ import {
   type PocketAccountRow,
   type PurchaseView,
   type RestBreakdown,
+  type SlipChoice,
   type SlipView,
   stackSlips,
   type TicketsView,
@@ -224,6 +225,7 @@ const slip = (
   title: string,
   detail: string,
   button: string,
+  choice: SlipChoice = { kind: "later", label: "Plus tard" },
 ): SlipView => ({
   id,
   key: "due",
@@ -231,11 +233,14 @@ const slip = (
   detail,
   button,
   spoken: `${button} ${title}`,
-  more: { text: null, choices: [{ kind: "later", label: "Plus tard" }] },
+  more: { text: null, choices: [choice] },
 });
 const SLIPS = [
   slip("elec", "Électricité", "68 € aujourd’hui", "Valider"),
-  slip("voyage", "Reprendre 180 €", "de la poche Voyage", "C’est fait"),
+  slip("voyage", "Reprendre 180 €", "de la poche Voyage", "C’est fait", {
+    kind: "ignore",
+    label: "Ignorer",
+  }),
   slip("point", "Point de la semaine", "3 dépenses à ranger", "Commencer"),
   slip("close", "Novembre est terminé", "à clôturer", "Clôturer"),
 ];
@@ -260,6 +265,7 @@ function SlipsEntry() {
           <SlipStack
             slips={stackSlips(all)}
             onAct={(acted) => setDone((ids) => [...ids, acted.id])}
+            onChoice={(acted) => setDone((ids) => [...ids, acted.id])}
             onMore={noop}
             onAll={noop}
           />
@@ -271,6 +277,7 @@ function SlipsEntry() {
           <SlipStack
             slips={stackSlips([TIP])}
             onAct={() => Promise.reject(new Error("offline"))}
+            onChoice={noop}
             onMore={noop}
             onAll={noop}
           />
@@ -399,7 +406,12 @@ const ticket = (
   status: automatic ? "automatique" : "à valider",
   statusIcon: automatic ? "bolt" : "schedule",
   spoken: `${name}, ${amount}, ${automatic ? "automatique" : "à valider"}`,
-  sheet: { title: name, day: "mardi 15 décembre", account: null, choices: [] },
+  sheet: {
+    title: name,
+    day: "mardi 15 décembre",
+    account: null,
+    choices: automatic ? [] : [{ kind: "validate", label: "Valider" }],
+  },
 });
 const day = (
   number: string,
@@ -432,7 +444,7 @@ const TICKETS: TicketsView = {
 function TicketsEntry() {
   return (
     <Entry title="Tickets">
-      <Tickets view={TICKETS} onTicket={noop} onAll={noop} />
+      <Tickets view={TICKETS} onTicket={noop} onChoice={noop} onAll={noop} />
       <Tickets
         view={{
           ...TICKETS,
@@ -440,6 +452,7 @@ function TicketsEntry() {
           nothing: "Plus rien à venir avant le 4 janvier",
         }}
         onTicket={noop}
+        onChoice={noop}
         onAll={noop}
       />
     </Entry>
