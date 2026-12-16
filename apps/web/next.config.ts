@@ -22,6 +22,11 @@ const SECURITY_HEADERS = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
 
+// The dev-only /kit, kept by `next dev` and the E2E build. Known while building,
+// so a production build leaves out what only it imports: the example world.
+const kit =
+  process.env.NODE_ENV !== "production" || process.env.POCKET_E2E === "1";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Self-contained server bundle for the Docker image.
@@ -34,6 +39,7 @@ const nextConfig: NextConfig = {
   // pruned tree leaves out. `pnpm typecheck` still checks the tests.
   typescript: { tsconfigPath: "tsconfig.build.json" },
   cacheComponents: true,
+  compiler: { define: { "process.env.KIT": kit ? "1" : "0" } },
   // Subresource Integrity on the scripts Next renders (Phase 7, S2: the
   // spike of 15 December found it works with Turbopack in 16.5).
   experimental: { sri: { algorithm: "sha256" } },
