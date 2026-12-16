@@ -41,7 +41,7 @@ test("plan and kit", async ({ app: page }) => {
   await shoot(page, "plan");
   await page.goto("/kit");
   await expect(
-    page.getByText("Reste à dépenser", { exact: true }),
+    page.getByRole("heading", { name: "Reste à dépenser" }).first(),
   ).toBeVisible();
   await shoot(page, "kit");
 });
@@ -57,7 +57,7 @@ test("kit at 200% zoom", async ({ browser, baseURL }) => {
   const page = await zoomed.newPage();
   await page.goto("/kit");
   await expect(
-    page.getByText("Reste à dépenser", { exact: true }),
+    page.getByRole("heading", { name: "Reste à dépenser" }).first(),
   ).toBeVisible();
   const dir = shotsDir("rb-web");
   for (const scheme of dir ? (["light", "dark"] as const) : []) {

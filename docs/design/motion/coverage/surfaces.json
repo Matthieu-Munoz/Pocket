@@ -1643,9 +1643,9 @@
       "plan.select.assign-a-saving-or-payment-pocket"
     ],
     "reason": "Resolve the chosen pot before opening the existing Plan editor.",
-    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
+    "evidence": "Existing Plan form opens with the chosen pot. Retained the merged title and setup rules, with native route transitions.",
     "area": "plan",
-    "digest": "6828ad3dfed5e3a869ec672dd03dc2a5d74b593d46257b5416c88602f3c56930"
+    "digest": "e4fb86380323ccdac446dfd3b86786ce069df8487e85cccc4f5d9000e566ca75"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "area": "plan",

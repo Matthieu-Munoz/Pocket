@@ -20,7 +20,7 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import {
   beginBody,
-  beginFigure,
+  beginOutcome,
   beginStep,
   EMPTY_DRAFT,
 } from "@/app/setup/first-month";
@@ -98,8 +98,9 @@ describe("Reste à dépenser, one figure", () => {
     const state = stateFromWorld(
       firstMonthWorld({ current: 115000, cash: 5000 }),
     );
-    const body = beginBody(beginStep(state, today, now), EMPTY_DRAFT);
-    const announced = beginFigure(state, body, today, now);
+    const step = beginStep(state, today, now);
+    const body = beginBody(step, EMPTY_DRAFT);
+    const announced = beginOutcome(state, step, EMPTY_DRAFT, today, now).left;
     expect(announced).toBe(88100);
 
     const ctx = { today, now, deviceId: newId(), newId };

@@ -5,17 +5,17 @@
 import { gzipSync } from "node:zlib";
 import { expect, test } from "./fixtures";
 
-// In kB, a few over what each page weighed on 15 December 2026, with owner round 4's
-// first month (its engine and its restart are in the store every page opens). Signed out
+// In kB, a few over what each page weighed on 16 December 2026, with the new Home (its
+// font face, its tokens and the parts every page shares added 1 to 3 kB). Signed out
 // pages first: they read next to nothing of the shared package.
 const BUDGETS = [
-  { route: "/connexion", kB: 306, signedIn: false },
-  { route: "/confidentialite", kB: 300, signedIn: false },
+  { route: "/connexion", kB: 308, signedIn: false },
+  { route: "/confidentialite", kB: 302, signedIn: false },
   { route: "/unlock", kB: 367, signedIn: true },
-  { route: "/subscriptions", kB: 389, signedIn: true },
-  { route: "/reports", kB: 389, signedIn: true },
-  { route: "/settings", kB: 389, signedIn: true },
-  { route: "/accounts", kB: 419, signedIn: true },
+  { route: "/subscriptions", kB: 393, signedIn: true },
+  { route: "/reports", kB: 394, signedIn: true },
+  { route: "/settings", kB: 392, signedIn: true },
+  { route: "/accounts", kB: 424, signedIn: true },
   { route: "/activity", kB: 437, signedIn: true },
 ];
 

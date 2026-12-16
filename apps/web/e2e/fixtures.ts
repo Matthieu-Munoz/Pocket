@@ -14,7 +14,6 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
-import { parseMoney } from "@pocket/shared";
 import type { ExampleWorld } from "@pocket/shared/fixtures/example-world";
 import {
   createE2eAccount,
@@ -149,7 +148,7 @@ export async function expectAccessible(page: Page, label: string) {
   // A dialog or field still fading in blends its colours with the page, and
   // axe would measure the blend: wait for every running animation and
   // transition to finish first (reduced motion keeps the fades). Something
-  // that mounts after hydration (Home's banner reads its dismissal from
+  // that mounts after hydration (Home's tips read what was seen from
   // localStorage) starts its fade later: wait until two frames in a row
   // start nothing new.
   await page.evaluate(async () => {
@@ -316,18 +315,20 @@ export function homeForecast(page: Page): Locator {
   return page.getByRole("button", { name: /Voir le calcul\.$/ });
 }
 
-/**
- * What the old Home showed before taking off each line's plan. The new one
- * doesn't show it: nothing matches, and the specs that still read it read the
- * figure instead once their lane has moved them.
- */
-export function homeAvailable(page: Page): Locator {
-  return page.getByTestId("home-calculation");
-}
+/** The slip in front of Home's pocket: its text, and its one button. */
+export const frontSlip = (page: Page): Locator =>
+  page.locator("[data-slip-front]");
 
-export async function availableCents(page: Page): Promise<number> {
-  const text = await homeAvailable(page).textContent();
-  const amount = parseMoney(text?.split("€")[0] ?? "");
-  if (amount === null) throw new Error(`No available amount in ${text}`);
-  return amount;
+/** Brings the slip named `title` to the front (it may be there already). */
+export async function slipInFront(page: Page, title: string): Promise<Locator> {
+  await expect(homePocket(page)).toContainText(title);
+  const front = frontSlip(page);
+  if (!(await front.textContent())?.includes(title)) {
+    // Only its edge shows above the one before it.
+    await homePocket(page)
+      .getByRole("button", { name: title, exact: true })
+      .click({ position: { x: 40, y: 12 } });
+  }
+  await expect(front).toContainText(title);
+  return front;
 }

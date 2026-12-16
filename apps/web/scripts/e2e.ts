@@ -14,6 +14,7 @@
 // build, every route compiled on its first hit, the dev overlay on.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { rm } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -88,6 +89,9 @@ if (!dev) {
     { POCKET_E2E: "1" },
   );
   if (built !== 0) process.exit(built);
+  // What `next start` caches while it serves stays in the build's folder, so
+  // turbo may restore it with a build, or leave another commit's under it.
+  await rm(`${cwd}.next/server/route-cache`, { recursive: true, force: true });
 }
 
 // Every database of the run is named pocket_e2e_<run>_… (e2e/world.ts).

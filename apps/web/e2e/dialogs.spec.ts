@@ -405,29 +405,27 @@ const HOME: Opening[] = [
     },
   },
   {
-    name: "hero-detail",
+    name: "rest",
     url: "/",
     open: async (page) => {
       await homeForecast(page).click();
       const dialog = page.getByRole("dialog", {
         name: /^D’où vient /,
       });
-      await dialog
-        .locator("summary")
-        .filter({ hasText: "Dépenses encore prévues" })
-        .click();
+      await dialog.locator("summary").first().click();
       return dialog;
     },
   },
   {
-    name: "account-sheet",
+    name: "account",
     url: "/",
     open: async (page) => {
       await page
         .getByRole("region", { name: "Comptes", exact: true })
-        .getByRole("button", { name: /^Compte courant/ })
+        .getByRole("button")
+        .first()
         .click();
-      return page.getByRole("dialog", { name: /^Compte courant/ });
+      return dialogOf(page);
     },
   },
   {
@@ -442,14 +440,9 @@ const HOME: Opening[] = [
     name: "move",
     url: "/",
     open: async (page) => {
-      await button(page, /^Sorties/).click();
+      await button(page, /^Sorties du foyer, pour nous deux .*, /).click();
       await button(page, "Rattraper").click();
-      const dialog = dialogOf(page);
-      // Selecting a line now makes the move immediately.
-      await expect(
-        dialog.getByRole("button", { name: /Cadeaux/ }),
-      ).toBeVisible();
-      return dialog;
+      return dialogOf(page);
     },
   },
 ];

@@ -164,7 +164,7 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
   return rows;
 }
 
-/** Where Comptes lists the pending transfers (Home's _Voir_ goes there too). */
+/** Where Comptes lists the pending transfers. */
 export const PENDING_HREF = transferHref();
 
 export type PendingNote = {

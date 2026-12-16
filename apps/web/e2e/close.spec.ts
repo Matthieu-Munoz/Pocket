@@ -3,7 +3,7 @@
 // seed (the seeded project, e2e/world.ts; closing novembre again moves
 // décembre's figures): the seed's closed novembre, reopened from its
 // summary; closed in order, step 1 with Électricité at 71,20 €, the lines,
-// _Mettre dans une poche_ Voyage, the snackbar and the banner switching to
+// _Mettre dans une poche_ Voyage, the snackbar and Home's slips switching to
 // the transfers; reopened and closed again, keeping only the difference;
 // then a 12 € expense dated 3 décembre, added after the close. Axe on each
 // state, screenshots at 390 and 1280, light and dark. Décembre's close on
@@ -35,7 +35,13 @@ import {
   shoot,
 } from "./close-kit";
 import { forecastCents } from "./figures";
-import { checkByKeys, homePocket as hero, pressTo, tabTo } from "./fixtures";
+import {
+  checkByKeys,
+  homePocket,
+  pressTo,
+  slipInFront,
+  tabTo,
+} from "./fixtures";
 import {
   expect,
   expectAccessible,
@@ -67,11 +73,6 @@ function snackbar(page: Page): Locator {
   return page.getByRole("status").filter({ hasText: /\S/ }).last();
 }
 
-const homeBanner = (page: Page) =>
-  page.getByRole("region", {
-    name: /est terminé|à reprendre de la poche|virements? à faire/,
-  });
-
 /** The transfers still to make, on the relay once this browser's writes are on it. */
 async function pendingCount(page: Page, pocketId: Id): Promise<number> {
   // A fresh load of the close pushes what this browser wrote, then pulls.
@@ -83,9 +84,6 @@ async function pendingCount(page: Page, pocketId: Id): Promise<number> {
     (t) => t.doneAt === null && t.deletedAt === null,
   ).length;
 }
-
-const transfersText = (n: number) =>
-  n === 1 ? "1 virement à faire" : `${n} virements à faire`;
 
 /**
  * Step 1's rows (audit C6): below 600 px every row puts _Pas ce mois-ci_
@@ -243,11 +241,9 @@ test("novembre's summary, as the seed closed it", async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await shoot(page, "summary-seed");
 
-  // Home on novembre: _Voir la clôture_ leads here.
+  // Home on novembre: its figure leads here.
   await page.goto("/?month=2026-11");
-  await hero(page, "Reste du mois")
-    .getByRole("link", { name: "Voir la clôture" })
-    .click();
+  await homePocket(page, "Il restait").getByRole("button").first().click();
   await expect(page).toHaveURL(new RegExp(`${NOV}$`));
 });
 
@@ -307,15 +303,14 @@ test("Modifié après clôture opens Activity on the operations added after the 
     .click();
   await expectAfterClose(page);
 
-  // From Home's hero on novembre.
+  // Home on novembre says it, and leads to the close.
   await page.goto("/?month=2026-11");
-  await hero(page, "Reste du mois")
-    .getByRole("link", { name: /Modifié après clôture/ })
-    .click();
-  await expectAfterClose(page);
+  await expect(homePocket(page, "Il restait")).toContainText(
+    "Modifié après clôture : −12 €",
+  );
 });
 
-test("reopen novembre: the steps, Home's banner and Clôturer novembre", async ({
+test("reopen novembre: the steps, and Home's slip on décembre and on novembre", async ({
   page,
 }) => {
   await page.goto(NOV);
@@ -338,21 +333,20 @@ test("reopen novembre: the steps, Home's banner and Clôturer novembre", async (
   await expectAccessible(page, "Close, novembre reopened");
   await expectDueRowLayouts(page);
 
-  // Home: _Novembre est terminé_ (priority 2) leads to the close.
+  // Home: the slip _Novembre est terminé_ leads to the close.
   await page.goto("/");
-  const banner = homeBanner(page);
-  await expect(banner).toContainText("Novembre est terminé");
-  await expect(banner).toContainText("Clôture-le en 10 secondes.");
+  const slip = await slipInFront(page, "Novembre est terminé");
+  await expect(slip).toContainText("Clôture-le en 10 secondes");
   await expectAccessible(page, "Home, Novembre est terminé");
-  await shoot(page, "home-banner-close", false);
-  await banner.getByRole("link", { name: /Clôturer/ }).click();
+  await shoot(page, "home-slip-close", false);
+  await slip.getByRole("button", { name: "Clôturer novembre" }).click();
   await expect(page).toHaveURL(new RegExp(`${NOV}$`));
 
-  // On novembre itself, the hero's _Clôturer novembre_.
+  // On novembre itself, the same.
   await page.goto("/?month=2026-11");
   await expect(
-    page.getByRole("link", { name: "Clôturer novembre" }),
-  ).toHaveAttribute("href", NOV);
+    page.getByRole("button", { name: "Clôturer novembre" }),
+  ).toBeVisible();
 });
 
 test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poche Voyage", async ({
@@ -362,7 +356,7 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
   const pending = await pendingCount(page, store.pocketId);
   // Opened from Home on novembre: the close returns there (decision 5).
   await page.goto("/?month=2026-11");
-  await page.getByRole("link", { name: "Clôturer novembre" }).click();
+  await page.getByRole("button", { name: "Clôturer novembre" }).click();
   await expect(page).toHaveURL(new RegExp(`${NOV}$`));
   const due = await expectDueBody(page);
   await validate(page, "Salaire");
@@ -438,16 +432,17 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
     "Novembre clôturé. Virement à faire : 2 250,40 €.",
   );
   await expect(page).toHaveURL(/\/\?month=2026-11$/);
-  await expect(
-    hero(page, "Reste du mois").getByRole("link", { name: "Voir la clôture" }),
-  ).toBeVisible();
+  await expect(homePocket(page, "Il restait")).toBeVisible();
   // The close replaced its own entry: Back never lands on its steps.
   await page.goBack();
   await expect(page).not.toHaveURL(/\/close\//);
   await page.goto("/");
-  // The close banner is gone; the transfers' one takes its place.
-  await expect(homeBanner(page)).toContainText(transfersText(pending + 1));
-  await expect(homeBanner(page)).not.toContainText("est terminé");
+  // The close's slip is gone; its transfer waits with the others, after
+  // Électricité.
+  await expect(
+    homePocket(page).getByRole("heading", { name: `À faire, ${pending + 2}` }),
+  ).toBeAttached();
+  await expect(homePocket(page)).not.toContainText("est terminé");
   await expectAccessible(page, "Home, after the close");
 
   await page.goto(NOV);

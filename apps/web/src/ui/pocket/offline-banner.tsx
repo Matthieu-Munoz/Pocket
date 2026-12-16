@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "@/lib/route";
+import { usePathname, useSelectedLayoutSegments } from "@/lib/route";
 import { Icon } from "@/ui/system/icon";
 import { useOnline } from "./use-online";
 
@@ -12,14 +12,18 @@ export { useOnline } from "./use-online";
  * seront envoyées plus tard._ at the top of the content while the browser is
  * offline; not dismissable. Under local-first the writes land in this
  * browser's store and sync once back online (patterns § Offline and sync).
- * Not on Home, whose header says it (home.md § States).
+ * Not on Home, whose header says it (home.md § States), nor on Add opened
+ * over it: the URL is /add then, the screen underneath still Home's.
  * Also sets `data-offline` on `<html>`, which styles can read; buttons with
  * `writes` (what still needs the server) disable themselves through
  * useOnline.
  */
 export function OfflineBanner() {
   const online = useOnline();
-  const home = usePathname() === "/";
+  const path = usePathname();
+  // The layout's page: Home has no segment, and `@modal` isn't counted.
+  const underneath = useSelectedLayoutSegments();
+  const home = path === "/" || (path === "/add" && underneath.length === 0);
 
   useEffect(() => {
     const root = document.documentElement;

@@ -10,7 +10,8 @@ import { expect, shotsDir } from "./fixtures";
  * button, card or pill, or drawn over another text, and the fields too
  * short for what they hold. Left out: what scrolls sideways by itself (the
  * chips' row, the year's table), what only a screen reader reads, the
- * dock's labels, and what stays over the page (the bars, Add). An icon only
+ * dock's labels, the figure's cents, set closer than their boxes, and what
+ * stays over the page (the bars, Add). An icon only
  * counts when an ancestor hides a third of it: its box has air.
  */
 async function cutTexts(page: Page): Promise<string[]> {
@@ -128,7 +129,9 @@ async function cutTexts(page: Page): Promise<string[]> {
       }
     }
     for (const [i, a] of texts.entries()) {
+      const figure = a.parent.closest(".obj-figure-text");
       for (const b of texts.slice(i + 1)) {
+        if (figure?.contains(b.parent)) continue;
         const meet = a.lines.some((p) =>
           b.lines.some(
             (q) =>

@@ -66,6 +66,7 @@ import {
   archiveGroupTitle,
   deleteLineBody,
   deleteLineTitle,
+  NEW_LINE,
   notStartedText,
 } from "@/ui/plan/plan-copy";
 import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
@@ -708,7 +709,7 @@ export function PlanScreen(props: PlanScreenProps) {
 
   const adds: MenuItem[] = [
     {
-      label: "Nouvelle ligne",
+      label: NEW_LINE,
       icon: "add",
       onSelect: newLine,
     },
@@ -1077,7 +1078,7 @@ export function PlanScreen(props: PlanScreenProps) {
             }),
             ...selection.savings,
           }}
-          title="Nouvelle ligne"
+          title={NEW_LINE}
           autoFocus
           onClose={() => closeDetail(null)}
         />

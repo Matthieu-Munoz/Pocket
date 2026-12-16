@@ -1,12 +1,11 @@
 // What the month close page shows (month-close.md § Web layout, § States;
 // pocket-components § Close line row, § Leftover choice): the table of kinds
 // and lines, the differences in words, the leftover choice's options, the
-// closed summary's leftover line, and Home's links to the close. Pure: the
-// page computes it from the preview or the stored snapshot.
+// closed summary's leftover line. Pure: the page computes it from the preview
+// or the stored snapshot.
 import {
   addMonths,
   alreadySentText,
-  type CalendarContext,
   type Cents,
   CLOSE_COPY,
   type CloseBundle,
@@ -16,20 +15,15 @@ import {
   type DateRange,
   formatMoney,
   formatRange,
-  type HomeBanner,
-  type HomeMonthKind,
   type Id,
-  type IsoDate,
   type Line,
   type LineKind,
   leftoverExplanation,
   leftoverTitle,
   type MonthClose,
-  type MonthInfo,
   type MonthKey,
   type MonthSnapshot,
   type MonthStartRule,
-  monthToClose,
   NBSP,
   type PendingTransfer,
   partialCoverText,
@@ -41,10 +35,9 @@ import {
   skippedRows,
   snapshotPlanned,
 } from "@pocket/shared";
-import { PENDING_HREF } from "@/ui/activity/detail";
 import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { afterCloseHref } from "@/ui/activity/query";
-import { CLOSE_TEXT, closeAction, monthWord } from "./close-copy";
+import { CLOSE_TEXT, monthWord } from "./close-copy";
 
 const ALWAYS = { centsMode: "always" } as const;
 
@@ -607,74 +600,6 @@ export function keptOrSentText(
   return close.snapshot.leftover < 0
     ? `Clôturé, couvert par la poche ${pot.name}`
     : `Mis dans la poche ${pot.name}`;
-}
-
-// ---- Home ----
-
-/**
- * The hero's text button for the close (home.md § States): _Clôturer
- * novembre_ on a past month not closed, _Voir la clôture_ on a closed one.
- * `over`: the month is over for every active account too (`monthOverAfter`);
- * until then it can't be closed, like the banner.
- */
-export function closeHeroLink(
-  kind: HomeMonthKind,
-  month: MonthKey,
-  over: boolean,
-): { label: string; href: string } | null {
-  if (kind === "pastOpen") {
-    if (!over) return null;
-    return { label: closeAction(month), href: closeHref(month) };
-  }
-  if (kind === "closed") {
-    return { label: CLOSE_TEXT.seeClose, href: closeHref(month) };
-  }
-  return null;
-}
-
-/** The breakdown's rows that point at the close (Phase 3 left them off). */
-export function heroBreakdownHref(month: MonthKey): string {
-  return closeHref(month);
-}
-
-/**
- * `bannerFor`'s `monthToClose` from the months list Home already has (a
- * month is closed when its close is live): the earliest past month, from
- * the first one, not closed.
- */
-export function homeMonthToClose(
-  months: readonly Pick<MonthInfo, "month" | "status">[],
-  calendar: CalendarContext,
-  today: IsoDate,
-): MonthKey | null {
-  return monthToClose(
-    months
-      .filter((m) => m.status === "closed")
-      .map((m) => ({ month: m.month, reopenedAt: null })),
-    calendar,
-    today,
-  );
-}
-
-/**
- * Where the banner's action goes and what ✕ remembers (home.md § Banners):
- * the close banner opens that month's close and stays hidden until the next
- * app start (the session), per month; the pending transfers' one opens
- * Comptes and stays hidden until the set of transfers changes.
- */
-export function bannerTarget(
-  kind: HomeBanner["kind"],
-  month: MonthKey | null,
-  pendingKey = "",
-): { href: string; key: string; storage: "session" | "local" } {
-  if (kind === "monthToClose" && month !== null) {
-    return {
-      href: closeHref(month),
-      key: `close:${month}`,
-      storage: "session",
-    };
-  }
-  return { href: PENDING_HREF, key: pendingKey, storage: "local" };
 }
 
 // ---- Plan ----

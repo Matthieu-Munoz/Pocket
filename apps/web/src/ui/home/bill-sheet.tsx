@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  againstPlan,
   type Cents,
   type DueItem,
   HOME_COPY,
@@ -8,11 +9,13 @@ import {
   type IsoDate,
   type MonthStartRule,
   newId,
+  OBJECTS_COPY,
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { AmountEntry } from "@/ui/objects/amount-entry";
+import { Spoken } from "@/ui/objects/spoken";
 import {
   countsForNote,
   type HomePot,
@@ -23,7 +26,6 @@ import { Button } from "@/ui/system/button";
 import { DateField } from "@/ui/system/date-field";
 import { Icon } from "@/ui/system/icon";
 import { Select } from "@/ui/system/select";
-import { againstPlan, HOME_SHEETS } from "./home-copy";
 import type { RealAmount } from "./use-home-writes";
 
 /**
@@ -68,6 +70,7 @@ export function BillSheet({
   const amount = rawCents(raw);
   const ready = amount !== null && amount > 0 && accountId !== null;
   const fromPot = validatePotLine(amount, pot);
+  const gap = againstPlan(amount as Cents | null, item.planned);
   const counts = countsForNote(date, item.month, rules);
 
   const save = async () => {
@@ -105,7 +108,7 @@ export function BillSheet({
         aria-live="polite"
         className="min-h-5 text-center text-[0.875rem]/[1.25rem] text-pencil"
       >
-        {againstPlan(amount as Cents | null, item.planned)}
+        {gap ? <Spoken name={gap.spoken}>{gap.text}</Spoken> : null}
       </p>
       {fromPot ? (
         <p
@@ -131,7 +134,7 @@ export function BillSheet({
             size={20}
             className="text-pencil group-open:rotate-180 motion-safe:transition-[rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)"
           />
-          {HOME_SHEETS.dateAndAccount}
+          {OBJECTS_COPY.dateAndAccount}
         </summary>
         <div className="flex flex-col gap-2 pt-1 pb-3">
           <DateField

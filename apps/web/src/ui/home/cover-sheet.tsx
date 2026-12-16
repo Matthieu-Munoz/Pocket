@@ -1,13 +1,12 @@
 "use client";
 
-import { newId } from "@pocket/shared";
+import { type Id, newId } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { groupVars, iconOf, percent } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
 import { Icon } from "@/ui/system/icon";
 import type { CoverRow, CoverView } from "./home-view";
-import type { useHomeWrites } from "./use-home-writes";
 
 /**
  * The inside of _Rattraper 20 €_ and _Trouver 52,15 €_ (pocket-components §
@@ -18,12 +17,10 @@ import type { useHomeWrites } from "./use-home-writes";
 export function CoverSheet({
   view,
   onTake,
-  onTaken,
 }: {
   view: CoverView;
-  onTake: ReturnType<typeof useHomeWrites>["takeFrom"];
-  /** Saved: the sheet is the screen's to close. */
-  onTaken: () => void;
+  /** Resolves once saved: the sheet is the screen's to close. */
+  onTake: (row: CoverRow, moveId: Id) => Promise<void>;
 }) {
   // One id per opened sheet: pressed twice, the money moves once.
   const [moveId] = useState(newId);
@@ -35,8 +32,7 @@ export function CoverSheet({
     taking.current = true;
     setError(null);
     try {
-      await onTake(view, row, moveId);
-      onTaken();
+      await onTake(row, moveId);
     } catch (cause) {
       setError(apiErrorMessage(cause));
       taking.current = false;

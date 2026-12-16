@@ -40,8 +40,8 @@ export function PurchaseSheet({
   when?: PurchaseWhen;
   /** _Ajouter au plan_: its form, filled in. */
   onAdd: (test: PurchaseTest) => void;
-  /** _C’est déjà acheté_: logged at once. */
-  onBought: (test: PurchaseTest) => void;
+  /** _C’est déjà acheté_: logged at once. Without an account to log on, none. */
+  onBought?: (test: PurchaseTest) => void;
 }) {
   const [raw, setRaw] = useState("");
   const [when, setWhen] = useState<PurchaseWhen>(start);
@@ -121,7 +121,7 @@ export function PurchaseSheet({
         <Button disabled={!view.ready} onClick={() => onAdd(test)}>
           {OBJECTS_COPY.addToPlan}
         </Button>
-        {view.canBeBought ? (
+        {view.canBeBought && onBought ? (
           <Button
             variant="text"
             disabled={!view.ready}

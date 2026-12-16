@@ -7,6 +7,7 @@ import {
   type Id,
   OBJECTS_COPY,
   PACE_COPY,
+  realAmountTitle,
   type SlipChoice,
   type TicketChoice,
   type TicketView,
@@ -24,30 +25,33 @@ import {
 } from "@/ui/objects";
 import { BillSheet } from "./bill-sheet";
 import { CoverSheet } from "./cover-sheet";
-import { realAmountTitle } from "./home-copy";
 import type { HomeMonth } from "./home-data";
 import type { CoverView } from "./home-view";
-import type { RealAmount, useHomeWrites } from "./use-home-writes";
+import type { useHomeWrites } from "./use-home-writes";
 
 /** A sheet that keeps what it shows until it has left. */
 export function useSheet<T>() {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState<{ what: T; round: number } | null>(null);
-  // Read in handlers: a second tap while it leaves finds it closed.
-  const live = useRef(false);
+  // The round open now, or null. Read in handlers: a second tap while it
+  // leaves finds it closed.
+  const live = useRef<number | null>(null);
+  const rounds = useRef(0);
   const show = useCallback((what: T) => {
-    live.current = true;
-    setShown((was) => ({ what, round: (was?.round ?? 0) + 1 }));
+    rounds.current += 1;
+    live.current = rounds.current;
+    setShown({ what, round: rounds.current });
     setOpen(true);
   }, []);
   /** Whether it was open. */
   const close = useCallback(() => {
-    const was = live.current;
-    live.current = false;
+    const was = live.current !== null;
+    live.current = null;
     setOpen(false);
     return was;
   }, []);
-  const isOpen = useCallback(() => live.current, []);
+  /** Whether that opening is still the one on screen. */
+  const isOpen = useCallback((round: number) => live.current === round, []);
   return {
     open,
     shown: shown?.what ?? null,
@@ -128,15 +132,17 @@ export function HomeSheets({
     asking?.kind === "bill"
       ? data.lines.find((l) => l.id === asking.item.lineId)
       : undefined;
-  const saveBill = async (item: DueItem, real: RealAmount) => {
+  /** What the second sheet writes: it may be closed, or another one, by then. */
+  const save = async (write: () => Promise<void>) => {
+    const { round } = ask;
     try {
-      await writes.validate(item, real);
+      await write();
     } catch (error) {
-      // Closed while it saved: there is no sheet left to say it.
-      if (!ask.isOpen()) writes.say(error);
+      // There is no sheet left to say it.
+      if (!ask.isOpen(round)) writes.say(error);
       throw error;
     }
-    onSaved();
+    if (ask.isOpen(round)) onSaved();
   };
   return (
     <>
@@ -192,15 +198,16 @@ export function HomeSheets({
             rules={data.rules}
             accounts={data.payers}
             defaultAccountId={data.defaultAccountId}
-            onSave={(real) => saveBill(asking.item, real)}
+            onSave={(real) => save(() => writes.validate(asking.item, real))}
           />
         ) : null}
         {asking?.kind === "cover" ? (
           <CoverSheet
             key={ask.round}
             view={asking.view}
-            onTake={writes.takeFrom}
-            onTaken={onSaved}
+            onTake={(row, moveId) =>
+              save(() => writes.takeFrom(asking.view, row, moveId))
+            }
           />
         ) : null}
       </ObjectSheet>
