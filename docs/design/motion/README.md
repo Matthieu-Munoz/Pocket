@@ -1,6 +1,6 @@
 # Pocket motion
 
-[Play offline](../motion-library.html) · [Chapter 06](../06-motion-haptics.md) · [Approved backlog and owners](coverage.md) · [Review a change](references/review.md)
+[Play offline](../motion-library.html) · [Chapter 06](../06-motion-haptics.md) · [Approved backlog and owners](coverage.md) · [Review a change](references/review.md) · [Adoption record](references/certification.md)
 
 Every Pocket UI change on web and Android requires a motion decision, including new screens, static feedback, platform handoffs, changes to shared controls and visual reviews. Admin is outside this scope.
 
