@@ -1820,9 +1820,9 @@
     "decision": "unchanged",
     "ids": ["home.objects.press"],
     "reason": "Draws or lists the parts; moves nothing itself",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "evidence": "The production build succeeds without example-world markers in server or client output. The gallery and its inherited button motion have no visual changes. The local E2E build exercises the gallery.",
     "area": "controls",
-    "digest": "49224cd6bbbb60a331f5292e190dc97e74d724463584741267a3d5d41138ebbc"
+    "digest": "7e96315cb2ee3d6631fdf9ef4f11aa11fc48437b5d5bb004d547c56b57041007"
   },
   "apps/web/src/app/layout.tsx": {
     "area": "navigation",

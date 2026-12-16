@@ -24,6 +24,9 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Resolve this at build time so production omits the kit's example ledger,
+  // including its server source maps. Only the local E2E build needs it.
+  env: { POCKET_KIT: process.env.POCKET_E2E === "1" ? "1" : "0" },
   // Self-contained server bundle for the Docker image.
   output: "standalone",
   // Trace files from the monorepo root so workspace packages are included.
