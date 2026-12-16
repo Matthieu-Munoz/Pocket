@@ -53,13 +53,13 @@
 - [x] **A3** Test `potPlan(pot, input, today, draft?)` against `potTargetPace`. Exactly one live monthly line, next tens from 1000 cents, 200 → 230, paid month, override, target rounded up to whole euros, no target month (+6), passed goal, bill, zero and several lines. Preview by changing only that line in a copy. Use the first eligible unsatisfied month. For _Viser_ isolate adjustable payments by comparing two projected amounts. Fixed overrides stay fixed, no adjustable payment means no shortcut, and the smallest whole-euro amount at or above the 10 € floor must actually reach the target. For a passed target reconstruct the amount at its month end. Test `debtRows(bundle, input)` against `loanProgress` and `instalmentProgress`. Unknown total gives no level, paid gives full. Compare to `milestones` on a payment override. Read actual scheduled amounts as À venir does and continue the schedule beyond a prematurely ended line. Trials add 5000 or 10000 on a live monthly payment and use the same schedule. No trial for one payment, no payment or split purchase. Show a discrepancy above one month.
 - [x] **A4** Test `comptesView(bundle, input, paths)` and `comptesRead(state, today, ...)` on the example and own-month fixtures. Use `accountsBundle`, `monthInputWithRules`, history and Home’s supplied paths. Test main savings, no everyday account, one everyday account, negatives, archived rows, seven pots, one total per kind, no pot double-counting, split debt included. Produce ready labels, actions, checked dates, ten past movements, upcoming rows, warnings, trial results and spoken values. Pass the forecast into both the read and transfer preview.
 
-- [ ] **Integration after Ha** Connect Home’s actual path, slips and selection for visibility feedback. Compare every path end with `accountsLeft` to the cent on real fixtures. Verify the sign of undated amounts, both readings today, bill cover after a transfer and ordering at both Home limits.
+- [x] **Integration after Ha** Connect Home’s actual path, slips and selection for visibility feedback. Compare every path end with `accountsLeft` to the cent on real fixtures. Verify the sign of undated amounts, both readings today, bill cover after a transfer and ordering at both Home limits.
 
 ## Wave B — options on the merged parts
 
 - [ ] **B1** Test the single-page pocket without dots, blank arc inert, optional conclusion, optional second account amount. Extend the shared path with a blue rendering, direct marker and stable text. Test 6 sideways against vertical scroll, release/cancel, tap to keep, outside press, Escape, hover, arrows, Page by seven calendar days, Home/End, adjustable actions and today’s two readings. At today’s shared x select the nearest y, with the two halves of the hit band breaking a tie. Step through both points by keyboard and adjustable actions. Check 116/64 heights, zero rule, high contrast and large text. Preserve Home’s card.
 - [ ] **B2** Test the projected pot behind the real fill, only when higher, retarget in 250 ms, immediate under reduced motion. Check the lid only on opted-in reached pots. Reuse the opening bar with repaid level or an outline and right-hand month. Add total heading, dated rows and detail header, with minimum targets, day grouping and no action on coming rows. Test all defaults on Home.
-- [ ] **B3** Verify token names against the merged generator, add only missing sizes and duration, regenerate and check contrast. Register final owners, host paths and tests before receipts.
+- [x] **B3** Verify token names against the merged generator, add only missing sizes and duration, regenerate and check contrast. Register final owners, host paths and tests before receipts.
 
 ## Wave C — both screens, then removal
 
@@ -104,3 +104,13 @@ The independent reader checked the plan against the code before implementation a
 - `05e42c66` checks the approved marker and pot timing offline. The motion table above still needs evidence from both apps. The existing entries stay active until the replacement screens merge.
 
 Home’s last recorded outcome at `0aaabdb4` has Ha running and Hb waiting. Tests use supplied points and real account end balances. The production connection to Home’s forecast waits for Ha. Wave B waits for both platform parts in Hb. Only then add the path on blue and opt into the reached pot’s yellow lid on Comptes. No screen changes, device evidence or release gate yet.
+
+## Outcome after Ha
+
+Home’s table records Ha at `4eef8a1a`. Merged through `f77ea2ad`. Hb is running and Hc is waiting. The owner asked to continue through the full plan. Build C2 and C3 and the parts of C1 that can be tested independently now. Keep the existing screens active until both platforms can compose Home’s actual drawings. Reserve B1 and the object extensions in B2 for Hb.
+
+- `83afb57a`, `9aee9d6c`, `cb8538b0` and `fbf288b4` use the real paths, transfers, limited Home selection and filled pockets. Reviewed backdated expenses and same-name pots. The last day and a second reading below zero today have coverage.
+- `98db9b8c`, `064591df`, `24e686b5`, `a19ad698`, `93770c30` and `80f7545b` connect forms, previews and undo to a local snapshot. 99 focused shared tests passed before the last wording additions.
+- B3 in `ae07b54e` generated dimensions, amounts and the projected level duration. 62 token tests passed. Check the actual drawings for contrast in B1 and B2.
+- `e53953e5` and `eb4e132a` preserve pending IDs and filtered history. Android opens an isolated search so returning leaves the prior filters alone. Device Back still needs review.
+- `37a029d4` and `c5411d03` add web sheets, dated rows and account and pot details. 117 focused web tests passed. Receipts cover inherited controls and native navigation. The drawings, list wiring, remote changes in a live screen, visual checks and the joint gate remain open.
