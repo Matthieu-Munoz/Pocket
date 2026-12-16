@@ -14,6 +14,7 @@ import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
 import { LineRow } from "@/ui/plan/line-row";
+import { NEW_LINE } from "@/ui/plan/plan-copy";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -184,7 +185,7 @@ export function LinesStep(props: StepData) {
           editing === null
             ? ""
             : editing.kind === "new"
-              ? "Nouvelle ligne"
+              ? NEW_LINE
               : editing.line.name
         }
         form

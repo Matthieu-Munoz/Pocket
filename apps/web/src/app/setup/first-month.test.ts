@@ -1,4 +1,10 @@
-import type { Cents, Id, IsoDate, IsoDateTime } from "@pocket/shared";
+import {
+  beginStrip,
+  type Cents,
+  type Id,
+  type IsoDate,
+  type IsoDateTime,
+} from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
@@ -6,9 +12,8 @@ import { firstMonthWorld } from "@/ui/first-month/first-month.testing";
 import {
   amountOf,
   beginBody,
-  beginFigure,
+  beginOutcome,
   beginStep,
-  beginStrip,
   EMPTY_DRAFT,
   isTicked,
   leaveDraft,
@@ -16,7 +21,6 @@ import {
   lineWhen,
   missingBalance,
   openingTotal,
-  otherRows,
   signedAmount,
 } from "./first-month";
 
@@ -31,7 +35,7 @@ describe("the last step's draft (design §1.3)", () => {
   );
   const step = beginStep(state, day("2026-12-15"), NOW);
   const figure = (draft = EMPTY_DRAFT) =>
-    beginFigure(state, beginBody(step, draft), day("2026-12-15"), NOW);
+    beginOutcome(state, step, draft, day("2026-12-15"), NOW).left;
 
   it("the worked example: 1 200 − 16 − 100 − 203 of Courses = 881 €, Salaire and Loyer not listed", () => {
     expect(step.lines.map((l) => [l.name, l.ticked])).toEqual([
@@ -63,7 +67,13 @@ describe("the last step's draft (design §1.3)", () => {
   const sums = (from: typeof state, draft = EMPTY_DRAFT) => {
     const today = day("2026-12-15");
     const s = beginStep(from, today, NOW);
-    const others = otherRows(from, s, draft, today, NOW);
+    const { left: pinned, ...others } = beginOutcome(
+      from,
+      s,
+      draft,
+      today,
+      NOW,
+    );
     const rows =
       openingTotal(s, draft) +
       s.lines
@@ -71,7 +81,6 @@ describe("the last step's draft (design §1.3)", () => {
         .reduce((sum, l) => sum + signedAmount(l.kind, amountOf(l, draft)), 0) +
       others.pots.reduce((sum, p) => sum + p.amount, 0) -
       others.planned;
-    const pinned = beginFigure(from, beginBody(s, draft), today, NOW);
     return { others, rows, pinned };
   };
 
@@ -151,7 +160,6 @@ describe("the last step's draft (design §1.3)", () => {
       label: "Reste à dépenser aujourd’hui",
       amount: 88100,
     });
-    expect(beginStrip(0).label).toBe("Reste à dépenser aujourd’hui");
     expect(beginStrip(-5215)).toEqual({ label: "Il manque", amount: 5215 });
   });
 
@@ -210,12 +218,13 @@ describe("the last step's draft (design §1.3)", () => {
     expect(s.lines).toEqual([]);
     expect(s.early.map((e) => e.name)).toEqual(["Salaire"]);
     expect(beginBody(s, EMPTY_DRAFT).early).toEqual([]);
-    const body = beginBody(s, {
-      ...EMPTY_DRAFT,
-      early: new Set([L.salaire as Id]),
-    });
-    expect(body.early).toEqual([{ lineId: L.salaire, amount: 240000 }]);
-    expect(beginFigure(state, body, today, NOW)).toBe(-120000 - 4800);
+    const received = { ...EMPTY_DRAFT, early: new Set([L.salaire as Id]) };
+    expect(beginBody(s, received).early).toEqual([
+      { lineId: L.salaire, amount: 240000 },
+    ]);
+    expect(beginOutcome(state, s, received, today, NOW).left).toBe(
+      -120000 - 4800,
+    );
   });
 
   it("a row: its day, its sign, its spoken name", () => {

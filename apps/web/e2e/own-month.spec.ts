@@ -16,6 +16,7 @@ import {
   expectAccessible,
   expectNoSidewaysScroll,
   homeForecast,
+  homePocket,
   shotsDir,
   skipShots,
   test,
@@ -58,33 +59,29 @@ test("3 January: Courses and Titres-restaurant are janvier's, Home is décembre'
 }) => {
   await page.goto("/");
   const lines = section(page, "Dépenses au fil du mois");
-  const courses = lines.getByRole("link", { name: /^Courses, janvier, / });
-  await expect(courses).toBeVisible();
-  await expect(courses).toHaveAccessibleName(
-    /cette semaine rien dépensé sur 35 euros prévus\. Ce mois-ci rien dépensé sur 140 euros prévus\.$/,
-  );
-  await expect(lines.getByRole("link", { name: /^Sorties, / })).toHaveAttribute(
-    "href",
-    /month=2026-12&period=counted/,
-  );
+  const courses = lines.getByRole("group", { name: "Courses" });
+  await lines.getByRole("button", { name: /^Courses, reste 35 euros/ }).click();
+  // Up to its own month's end, where the others stop on the 4th.
+  await expect(courses).toContainText("et 140 € jusqu’au 1er février");
   // Décembre waits for the 5th: nothing to close yet.
   await expect(page.getByText("Décembre est terminé")).toHaveCount(0);
-  const due = section(page, "À venir ce mois-ci");
-  await expect(
-    due.getByRole("link", { name: /^Titres-restaurant, janvier, / }),
-  ).toBeVisible();
-  await expect(
-    due.getByRole("button", { name: "Valider Titres-restaurant" }),
-  ).toBeVisible();
-  await expect(due.getByText(/ · janvier$/).first()).toBeVisible();
   await expectAccessible(page, "Home, a line in janvier");
   await expectNoSidewaysScroll(page, "Home", 390);
   await expectNoSidewaysScroll(page, "Home at 200 %", 195);
   await shoot(page, "home");
-
-  // Its row opens janvier, the rows that count for it.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await courses.click();
+  // Titres-restaurant is due for janvier already: it waits.
+  await homePocket(page)
+    .getByRole("button", { name: /^et \d+ autres$/ })
+    .click({ position: { x: 40, y: 12 } });
+  const todo = page.getByRole("dialog", { name: "À faire" });
+  await expect(
+    todo.getByRole("button", { name: "Valider Titres-restaurant" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Its operations are janvier's, the rows that count for it.
+  await courses.getByRole("button", { name: "Opérations" }).click();
   await expect(page).toHaveURL(
     `/activity?month=2027-01&period=counted&line=${X.lines.courses}`,
   );
@@ -117,8 +114,8 @@ test("an expense on Courses: Compte pour janvier, then janvier's figures everywh
 
   await page.goto("/");
   await expect(
-    section(page, "Dépenses au fil du mois").getByRole("link", {
-      name: /^Courses, janvier, cette semaine 12 euros 30 dépensés sur 35 prévus, reste 22 euros 70\. Ce mois-ci 12 euros 30 sur 140 prévus\.$/,
+    section(page, "Dépenses au fil du mois").getByRole("button", {
+      name: "Courses, reste 22 euros 70 cette semaine",
     }),
   ).toBeVisible();
   // December's figure doesn't move.
@@ -134,7 +131,7 @@ test("an expense on Courses: Compte pour janvier, then janvier's figures everywh
   await shoot(page, "activity");
 });
 
-// Home's Hors plan and the list its row opens: the same rows, the same total.
+// Home's Hors plan and Activité's: the same rows, the same total.
 // Dates can't tell: 3 January is in the budget's décembre but janvier on the
 // voucher card, and 2 December was chosen by hand to count for décembre.
 test.describe("Hors plan, counted by the account's month or by hand", () => {
@@ -163,15 +160,19 @@ test.describe("Hors plan, counted by the account's month or by hand", () => {
     },
   });
 
-  test("its row opens the rows it counts, to the cent", async ({ page }) => {
+  test("its bar and Activité count the same rows, to the cent", async ({
+    page,
+  }) => {
     await page.goto("/");
     // The seed's 42,50 € and the 23,45 € of 2 December, not the card's 12 €.
-    await section(page, "Dépenses au fil du mois")
-      .getByRole("link", { name: /^Hors plan, 65 euros 95, 4 dépenses/ })
+    const lines = section(page, "Dépenses au fil du mois");
+    await lines
+      .getByRole("button", { name: "Hors plan, 65 euros 95, 4 dépenses" })
       .click();
-    await expect(page).toHaveURL(
-      "/activity?month=2026-12&period=counted&unplanned=1",
-    );
+    const rows = lines.getByRole("group", { name: "Hors plan" });
+    await expect(rows.getByRole("listitem")).toHaveCount(4);
+    await expect(rows).toContainText("23,45 €");
+    await page.goto("/activity?month=2026-12&period=counted&unplanned=1");
     await expect(
       main(page).getByText(/^4 opérations, 65,95\s€ au total$/),
     ).toBeVisible();

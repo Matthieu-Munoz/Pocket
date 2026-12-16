@@ -312,11 +312,10 @@ test.describe("at 200 % zoom", () => {
     {
       name: "home-move",
       url: "/",
-      open: (page) =>
-        page
-          .getByRole("button", { name: "Prendre sur une autre ligne" })
-          .first()
-          .click(),
+      open: async (page) => {
+        await page.getByRole("button", { name: /^Sorties, / }).click();
+        await page.getByRole("button", { name: "Rattraper" }).click();
+      },
     },
     {
       name: "home-validate",

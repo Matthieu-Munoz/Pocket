@@ -3,6 +3,9 @@
 // no-break space inside « » and before ?.
 import { NARROW_NBSP as N } from "@pocket/shared";
 
+/** A line to give: the button that opens its form, and the form's title. */
+export const NEW_LINE = "Nouvelle ligne";
+
 const quoted = (name: string) => `«${N}${name}${N}»`;
 
 /** _Supprimer « Courses » ?_ */

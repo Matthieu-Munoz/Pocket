@@ -405,24 +405,26 @@ const HOME: Opening[] = [
     },
   },
   {
-    name: "hero-detail",
+    name: "rest",
     url: "/",
     open: async (page) => {
       await homeForecast(page).click();
       const dialog = page.getByRole("dialog", {
         name: /^D’où vient /,
       });
-      await dialog
-        .getByRole("button", { name: /^Dépenses encore prévues/ })
-        .click();
+      await dialog.locator("summary").first().click();
       return dialog;
     },
   },
   {
-    name: "accounts-recap",
+    name: "account",
     url: "/",
     open: async (page) => {
-      await button(page, "Comptes de l’accueil").click();
+      await page
+        .getByRole("region", { name: "Comptes", exact: true })
+        .getByRole("button")
+        .first()
+        .click();
       return dialogOf(page);
     },
   },
@@ -438,10 +440,9 @@ const HOME: Opening[] = [
     name: "move",
     url: "/",
     open: async (page) => {
-      await button(page, "Prendre sur une autre ligne").click();
-      const dialog = dialogOf(page);
-      await dialog.getByRole("radio", { name: /^Cadeaux/ }).check();
-      return dialog;
+      await button(page, /^Sorties du foyer, pour nous deux .*, /).click();
+      await button(page, "Rattraper").click();
+      return dialogOf(page);
     },
   },
 ];

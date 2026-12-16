@@ -9,6 +9,7 @@ import { MoneyText } from "@/ui/pocket/money-text";
 import { CollapsingTotalRow } from "@/ui/pocket/total-row";
 import { Button } from "@/ui/system/button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
+import { NEW_LINE } from "./plan-copy";
 import type { PlanBandView, PlanGroupView } from "./plan-view";
 
 /**
@@ -99,7 +100,7 @@ export function NoLineSelected({ onNew }: { onNew: () => void }) {
         Choisis une ligne pour la modifier
       </p>
       <Button variant="text" icon="add" onClick={onNew}>
-        Nouvelle ligne
+        {NEW_LINE}
       </Button>
     </div>
   );

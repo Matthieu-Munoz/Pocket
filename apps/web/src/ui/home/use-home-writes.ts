@@ -12,6 +12,7 @@ import {
   movedMessage,
   newId,
   type PendingTransfer,
+  transferDoneMessage,
 } from "@pocket/shared";
 import { useRef } from "react";
 import { apiErrorMessage } from "@/lib/api";
@@ -20,7 +21,6 @@ import { validateCorrection } from "@/ui/pocket/budget-rows";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { restoreOverrides } from "@/ui/pocket/undo";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { transferDoneMessage } from "./home-copy";
 import type { HomeMonth } from "./home-data";
 import type { CoverRow, CoverView } from "./home-view";
 

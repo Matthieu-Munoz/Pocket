@@ -220,9 +220,12 @@ export function Dialog({
 
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (!dialog || !open) return;
+    if (!dialog.open) dialog.showModal();
+    // Closed by its owner, or left open on a screen Next keeps mounted and
+    // hidden, where it would hold the next page inert. Its `close` event
+    // tells the owner either way.
+    return () => dialog.close();
   }, [open]);
   const short = useShortDialog(ref, open);
 

@@ -8,7 +8,6 @@ import {
   type Id,
   type IsoDate,
   type MonthClose,
-  type MonthInfo,
   type MonthKey,
   type PendingTransfer,
 } from "@pocket/shared";
@@ -28,16 +27,12 @@ import {
   worldWithNovembre,
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
-  bannerTarget,
   type ClosePot,
   closeDataOf,
   closedPlanAmounts,
-  closeHeroLink,
   closeTable,
   differenceText,
   focusAfterDue,
-  heroBreakdownHref,
-  homeMonthToClose,
   keptOrSentText,
   lateChangeHref,
   leftoverChoiceView,
@@ -390,73 +385,6 @@ describe("steps", () => {
       "Reste du mois",
     ]);
     expect(stepsOf(0)).toEqual(["Lignes", "Reste du mois"]);
-  });
-});
-
-describe("Home's links to the close (home.md § States)", () => {
-  const nov = "2026-11" as MonthKey;
-  it("a past open month: Clôturer novembre; a closed one: Voir la clôture", () => {
-    expect(closeHeroLink("pastOpen", nov, true)).toEqual({
-      label: "Clôturer novembre",
-      href: "/close/2026-11",
-    });
-    expect(closeHeroLink("closed", nov, true)).toEqual({
-      label: "Voir la clôture",
-      href: "/close/2026-11",
-    });
-    expect(closeHeroLink("current", nov, false)).toBeNull();
-    expect(closeHeroLink("future", nov, false)).toBeNull();
-  });
-  it("a past month an account is still in: no Clôturer yet", () => {
-    expect(closeHeroLink("pastOpen", nov, false)).toBeNull();
-  });
-  it("the breakdown's close rows open the close", () => {
-    expect(heroBreakdownHref(nov)).toBe("/close/2026-11");
-  });
-});
-
-describe("Home's banner, Novembre est terminé (home.md § Banners)", () => {
-  const info = (month: string, status: "open" | "closed") =>
-    ({
-      month: month as MonthKey,
-      range: { start: "2026-01-01", end: "2026-01-31", days: 31 },
-      status,
-      current: false,
-      lateChange: null,
-    }) as MonthInfo;
-  const today = "2026-12-10" as IsoDate;
-
-  it("the earliest past month not closed, from the months list", () => {
-    const months = ["2026-07", "2026-08", "2026-09", "2026-10"].map((m) =>
-      info(m, "closed"),
-    );
-    expect(
-      homeMonthToClose(
-        [...months, info("2026-11", "open"), info("2026-12", "open")],
-        exampleWorld,
-        today,
-      ),
-    ).toBe("2026-11");
-    expect(
-      homeMonthToClose(
-        [...months, info("2026-11", "closed"), info("2026-12", "open")],
-        exampleWorld,
-        today,
-      ),
-    ).toBeNull();
-  });
-
-  it("_Clôturer_ opens that month's close; ✕ hides it for the session, per month", () => {
-    expect(bannerTarget("monthToClose", NOV)).toEqual({
-      href: "/close/2026-11",
-      key: "close:2026-11",
-      storage: "session",
-    });
-    expect(bannerTarget("pendingTransfers", null, "t1|t2")).toEqual({
-      href: "/accounts#virements",
-      key: "t1|t2",
-      storage: "local",
-    });
   });
 });
 

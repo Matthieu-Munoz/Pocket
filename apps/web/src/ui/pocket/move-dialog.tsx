@@ -59,31 +59,19 @@ export function useMoveMoney({
   month,
   kind,
   lines,
-  onChanged,
-  onUnchanged,
 }: {
   month: MonthKey;
   kind: HomeMonthKind;
   lines: readonly MoveLine[];
-  /**
-   * A move or its undo is about to be written (Home's hero then says its
-   * new figure). Before the write: the store's new figures may come before
-   * the write's promise settles.
-   */
-  onChanged?: () => void;
-  /** It was refused: nothing changed, nothing to say. */
-  onUnchanged?: () => void;
 }) {
   const api = useOwnApi();
   const snackbar = useSnackbar();
   const [request, setRequest] = useState<MoveRequest | null>(null);
 
   const undo = (response: PlanMoveResponse) => {
-    onChanged?.();
-    void restoreOverrides(api, response.previous).catch((error) => {
-      onUnchanged?.();
-      snackbar.show(apiErrorMessage(error));
-    });
+    void restoreOverrides(api, response.previous).catch((error) =>
+      snackbar.show(apiErrorMessage(error)),
+    );
   };
 
   const dialog = (
@@ -114,8 +102,6 @@ export function useMoveMoney({
           kind={request.kind ?? kind}
           lines={lines}
           onCancel={() => setRequest(null)}
-          onSending={() => onChanged?.()}
-          onRefused={() => onUnchanged?.()}
           onUncertain={(message) => {
             setRequest(null);
             snackbar.show(message);
@@ -185,8 +171,6 @@ function MoveForm({
   kind,
   lines,
   onCancel,
-  onSending,
-  onRefused,
   onMoved,
   onUncertain,
 }: {
@@ -195,10 +179,6 @@ function MoveForm({
   kind: HomeMonthKind;
   lines: readonly MoveLine[];
   onCancel: () => void;
-  /** Right before the write. */
-  onSending: () => void;
-  /** The write was refused: nothing moved. */
-  onRefused: () => void;
   onMoved: (response: PlanMoveResponse, amount: Cents, from: string) => void;
   /** The move may have landed (its leader tab left before answering): close. */
   onUncertain: (message: string) => void;
@@ -240,7 +220,6 @@ function MoveForm({
       lines.find((l) => l.id === view.selected)?.name ?? view.selected;
     busy.current = true;
     setSaving(true);
-    onSending();
     try {
       const response = await api.planMove({
         body: {
@@ -255,10 +234,7 @@ function MoveForm({
     } catch (error) {
       // It may be done: the figures say so, rather than a second try.
       if (mayHaveLanded(error)) onUncertain(apiErrorMessage(error));
-      else {
-        onRefused();
-        setFormError(apiErrorMessage(error));
-      }
+      else setFormError(apiErrorMessage(error));
     } finally {
       busy.current = false;
       setSaving(false);

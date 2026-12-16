@@ -2,7 +2,7 @@
 // the gate's web check-in), on the example world with the date pinned to
 // Sunday 13 December 2026 (POCKET_TODAY, the `seeded-sunday` project):
 // the example's figures, a hors plan expense given a line from a chip and
-// undone, _C’est le même solde_, _Terminer_ and Home's banner gone, axe on
+// undone, _C’est le même solde_, _Terminer_ and Home's slip gone, axe on
 // each state, no sideways scroll at 375 and 188 px (375 at 200 %), and the
 // screenshots at 375 and 1280, light and dark, and at 200 %.
 //
@@ -10,7 +10,7 @@
 // the server reads its clock for the time, `clockOn` in
 // services/checkin.ts), so the example's 19:05 can't be pinned on the
 // server. Instead the spec moves the weekly reminder to Sunday 00:00
-// (`PATCH /api/settings`): the banner's window then opens at the start of
+// (`PATCH /api/settings`): the slip's window then opens at the start of
 // the pinned Sunday, so it is due at whatever time the suite runs, as at
 // 19:05 after a 19:00 reminder. The 19:04 / 19:05 boundaries are the unit
 // tests' (engine checkInBanner, services/checkin). _Fait … à …_ reads the
@@ -28,6 +28,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { accountBalance, type Id, type IsoDate } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import { homeForecast, homePocket, slipInFront } from "./fixtures";
 import { sessionState } from "./session";
 import {
   expect,
@@ -200,20 +201,20 @@ const unplannedRow = (page: Page, name: string): Locator =>
     .getByRole("listitem")
     .filter({ hasText: name });
 
-const homeBanner = (page: Page) =>
-  page.getByRole("region", { name: "Le point de la semaine" });
+const WEEK = "Point de la semaine";
 
-test("Home's banner opens the example week, to the cent", async ({
+test("Home's slip opens the example week, to the cent", async ({
   page,
   browser,
   baseURL,
   store,
 }) => {
   await page.goto("/");
-  await expect(homeBanner(page)).toContainText("189 € dépensés cette semaine.");
-  await expectAccessible(page, "Home, the check-in banner");
-  await shoot(page, "home-banner");
-  await homeBanner(page).getByRole("link", { name: "Faire le point" }).click();
+  const slip = await slipInFront(page, WEEK);
+  await expect(slip).toContainText("2 dépenses à ranger");
+  await expectAccessible(page, "Home, the check-in's slip");
+  await shoot(page, "home-slip");
+  await slip.getByRole("button", { name: /^Commencer/ }).click();
   await expect(page).toHaveURL(/\/check-in$/);
 
   await expect(
@@ -505,22 +506,17 @@ test("C’est le même solde records the check", async ({ page, store }) => {
   );
 });
 
-test("Terminer marks the week done: back to Home, the banner gone; Fermer once done; Activity opens it", async ({
+test("Terminer marks the week done: back to Home, the slip gone; Fermer once done; Activity opens it", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(homeBanner(page)).toBeVisible();
-  await homeBanner(page).getByRole("link", { name: "Faire le point" }).click();
+  const slip = await slipInFront(page, WEEK);
+  await slip.getByRole("button", { name: /^Commencer/ }).click();
   await expect(page).toHaveURL(/\/check-in$/);
   await page.getByRole("button", { name: "Terminer" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(
-    page.getByRole("heading", {
-      name: "Au 4 janvier si tu suis le plan",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(homeBanner(page)).toHaveCount(0);
+  await expect(homeForecast(page)).toBeVisible();
+  await expect(homePocket(page)).not.toContainText(WEEK);
 
   await page.goto("/activity");
   await page.getByRole("link", { name: "Faire le point" }).click();

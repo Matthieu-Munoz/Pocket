@@ -1,11 +1,12 @@
 "use client";
 
 import {
+  addedToPlanMessage,
   addMonths,
+  boughtMessage,
   HOME_COPY,
   type Id,
   type Line,
-  type MonthKey,
   newId,
   OBJECTS_COPY,
   type PurchaseWhen,
@@ -21,10 +22,10 @@ import { InstalmentDialog } from "@/ui/plan/instalment-dialog";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, type LineForm } from "@/ui/plan/line-form";
 import { useLoadedBundle, useLocalToday, useRun } from "@/ui/plan/local-data";
+import { NEW_LINE } from "@/ui/plan/plan-copy";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { Dialog } from "@/ui/system/dialog";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { addedToPlanMessage, boughtMessage, HOME_SHEETS } from "./home-copy";
 import { type HomeMonth, homeData } from "./home-data";
 import { useSheet } from "./home-sheets";
 
@@ -97,20 +98,21 @@ export function PurchaseTest({ opening }: { opening: number }) {
 
   if (!data) return null;
   const next = addMonths(data.current, 1);
+  /** What _C’est déjà acheté_ is logged on: without one it isn't offered. */
+  const accountId = data.defaultAccountId ?? data.payers[0]?.id ?? null;
 
   const say = (error: unknown) => snackbar.show(apiErrorMessage(error));
-  const added = (saved: Line, month: MonthKey) =>
-    snackbar.show(addedToPlanMessage(month, data.current), {
+  // The month it was saved for: the form may have changed it.
+  const added = (saved: Line) =>
+    snackbar.show(addedToPlanMessage(saved.startMonth, data.current), {
       label: HOME_COPY.undo,
       onAction: () => {
         run({ type: "line.delete", id: saved.id }).catch(say);
       },
     });
-  const bought = async ({ amount }: Purchase) => {
+  const bought = async ({ amount }: Purchase, accountId: Id) => {
     // Closed as it is pressed: a second press finds nothing to log.
     if (!test.close()) return;
-    const accountId = data.defaultAccountId ?? data.payers[0]?.id;
-    if (!accountId) return;
     const id = newId();
     try {
       await api.transactionsUpsert({
@@ -119,7 +121,7 @@ export function PurchaseTest({ opening }: { opening: number }) {
           type: "expense",
           amount,
           date: today,
-          accountId: accountId as Id,
+          accountId,
           countsFor: null,
           potId: null,
           toAccountId: null,
@@ -160,16 +162,15 @@ export function PurchaseTest({ opening }: { opening: number }) {
               if (purchase.when === "three") instalment.show(purchase);
               else line.show(purchaseLine(data, purchase));
             }}
-            onBought={(purchase) => void bought(purchase)}
+            onBought={
+              accountId === null
+                ? undefined
+                : (purchase) => void bought(purchase, accountId)
+            }
           />
         ) : null}
       </ObjectSheet>
-      <Dialog
-        open={line.open}
-        onClose={line.close}
-        title={HOME_SHEETS.newLine}
-        form
-      >
+      <Dialog open={line.open} onClose={line.close} title={NEW_LINE} form>
         {line.open && line.shown ? (
           <LineEditor
             key={line.round}
@@ -184,7 +185,7 @@ export function PurchaseTest({ opening }: { opening: number }) {
             onClose={line.close}
             onSaved={(saved) => {
               line.close();
-              added(saved, line.shown?.onceMonth ?? data.current);
+              added(saved);
             }}
           />
         ) : null}
@@ -207,7 +208,7 @@ export function PurchaseTest({ opening }: { opening: number }) {
         onClose={instalment.close}
         onSaved={(saved) => {
           instalment.close();
-          added(saved, data.current);
+          added(saved);
         }}
       />
     </>

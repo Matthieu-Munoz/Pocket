@@ -151,6 +151,16 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     answer.current = null;
     ask.close();
   };
+  // Both months are the route `/`: Back, or another month, changes what is
+  // under an open sheet without leaving the screen. It goes with its month.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per month left
+  useEffect(
+    () => () => {
+      closeRead();
+      answered(false);
+    },
+    [month],
+  );
   const askFor = (sheet: AskSheet) =>
     new Promise<boolean>((resolve) => {
       answer.current = resolve;

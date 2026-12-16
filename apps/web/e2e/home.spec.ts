@@ -537,6 +537,26 @@ test("Back under an open sheet: the page it finds works, and Home comes back wit
   ).toBeVisible();
 });
 
+test("Back to another month under an open sheet: the sheet goes with its month", async ({
+  page,
+}) => {
+  await page.goto("/?month=2026-11");
+  await expect(homePocket(page, "Il restait")).toBeVisible();
+  await page
+    .getByRole("link", { name: "Mois suivant" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await homeForecast(page).click();
+  await expect(
+    page.getByRole("dialog", { name: "D’où vient ton reste" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/?month=2026-11");
+  await expect(homePocket(page, "Il restait")).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
 test("a bar opens on its sentence; Rattraper takes from one line, once, then Annuler", async ({
   page,
   account,
@@ -902,6 +922,22 @@ test.describe("Tester un achat", () => {
     await snackbar(page).getByRole("button", { name: "Annuler" }).click();
     await expect(bar(page, "Vélo")).toHaveCount(0);
     await expect(homePocket(page)).toContainText("582,35 €");
+  });
+
+  test("Ajouter au plan says the month saved, not the one tested", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(homeForecast(page)).toBeVisible();
+    const sheet = await tryPrice(page, "120");
+    await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
+    const form = page.getByRole("dialog", { name: "Nouvelle ligne" });
+    await form.getByLabel("Nom").fill("Vélo");
+    await form.getByLabel("Mois", { exact: true }).selectOption("2027-02");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(form).toBeHidden();
+    await expect(snackbar(page)).toContainText("Ajouté au plan de février");
+    await expect(homeForecast(page)).toContainText("507,85 €");
   });
 
   test("closed, it stays closed: out of the app's screens and back", async ({

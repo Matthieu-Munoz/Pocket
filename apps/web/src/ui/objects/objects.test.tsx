@@ -266,4 +266,9 @@ describe("the sheets' insides", () => {
     expect(out.match(/disabled=""/g)).toHaveLength(2);
     expect(out.match(/role="radio"/g)).toHaveLength(3);
   });
+  it("with no account to log it on, C’est déjà acheté isn't offered", () => {
+    const out = html(<PurchaseSheet input={data.purchase} onAdd={none} />);
+    expect(out).toContain("Ajouter au plan");
+    expect(out).not.toContain("C’est déjà acheté");
+  });
 });

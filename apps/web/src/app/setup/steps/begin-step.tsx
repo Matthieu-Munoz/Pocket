@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  beginStrip,
   FIRST_MONTH_COPY as C,
   type Cents,
   type Id,
@@ -30,9 +31,8 @@ import {
   type BeginStep as BeginStepData,
   balanceOf,
   beginBody,
-  beginFigure,
+  beginOutcome,
   beginStep,
-  beginStrip,
   EMPTY_DRAFT,
   isTicked,
   leaveDraft,
@@ -40,8 +40,6 @@ import {
   lineWhen,
   missingBalance,
   openingTotal,
-  otherRows,
-  STILL_PLANNED,
   signedAmount,
   typeBalance,
   typedBalance,
@@ -81,13 +79,7 @@ export function BeginStep({
       // is in the balances and would be counted as spent after the start too.
       const now = new Date(Date.now() + offset).toISOString() as IsoDateTime;
       const step = beginStep(state, today, now);
-      const body = beginBody(step, draft);
-      return {
-        step,
-        body,
-        left: beginFigure(state, body, today, now),
-        others: otherRows(state, step, draft, today, now),
-      };
+      return { step, result: beginOutcome(state, step, draft, today, now) };
     },
     [today, offset, draft],
   );
@@ -106,7 +98,11 @@ export function BeginStep({
     [],
   );
   if (!read) return null;
-  const { step, body, left, others } = read;
+  const { step, result } = read;
+  const { left, planned, pots } = result;
+  // With only what the spending lines still plan, its own row says it.
+  const help =
+    step.lines.length > 0 ? C.help : planned > 0 ? null : C.nothingLeft;
   const saving = busy !== null;
   const fieldId = (accountId: Id) => `${uid}-balance-${accountId}`;
 
@@ -122,7 +118,7 @@ export function BeginStep({
       // Before the write: the page leaves as soon as it shows.
       if (restart) noteRestarted();
       try {
-        await run({ type: "month.begin", body });
+        await run({ type: "month.begin", body: beginBody(step, draft) });
       } catch (error) {
         noteRestarted(false);
         throw error;
@@ -132,9 +128,9 @@ export function BeginStep({
 
   return (
     <>
-      <p className="mt-2 text-body-medium text-on-surface-variant">
-        {step.lines.length > 0 ? C.help : C.nothingLeft}
-      </p>
+      {help ? (
+        <p className="mt-2 text-body-medium text-on-surface-variant">{help}</p>
+      ) : null}
       <div className="mt-6 flex flex-col gap-8">
         {errorBox}
         {invalid.region}
@@ -153,7 +149,7 @@ export function BeginStep({
           }}
         />
 
-        {step.lines.length > 0 || others.planned > 0 ? (
+        {step.lines.length > 0 || planned > 0 ? (
           <ul className="-mx-4 flex flex-col">
             {step.lines.map((line) => {
               const ticked = isTicked(line, draft);
@@ -187,15 +183,15 @@ export function BeginStep({
             })}
             {/* Not lines to tick: what Home counts too, so the rows add up to
                 the pinned figure. */}
-            {others.pots.map((pot) => (
+            {pots.map((pot) => (
               <CountedRow
                 key={pot.id}
                 name={potOptionLabel(pot.name)}
                 cents={pot.amount}
               />
             ))}
-            {others.planned > 0 ? (
-              <CountedRow name={STILL_PLANNED} cents={-others.planned} />
+            {planned > 0 ? (
+              <CountedRow name={C.stillPlanned} cents={-planned} />
             ) : null}
           </ul>
         ) : null}

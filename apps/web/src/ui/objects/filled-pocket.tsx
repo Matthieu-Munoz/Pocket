@@ -2,6 +2,7 @@
 
 import type { FilledPocketView } from "@pocket/shared";
 import Link from "next/link";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, percent } from "./look";
@@ -50,7 +51,7 @@ export function FilledPocket({
           <CrossFade quiet text={pot.amount} align="center" />
         </span>
         <span className="max-w-full text-[0.8125rem]/[1.0625rem] text-pencil wrap-anywhere">
-          {pot.goal}
+          <MoneyInText text={pot.goal} />
         </span>
       </Spoken>
     </Link>

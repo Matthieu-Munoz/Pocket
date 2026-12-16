@@ -14,6 +14,7 @@ import {
   expect,
   expectAccessible,
   expectNoSidewaysScroll,
+  frontSlip,
   homeForecast,
   shotsDir,
   skipShots,
@@ -322,9 +323,11 @@ test.describe("setup's last step", () => {
   }) => {
     // Each figure less the 48 € Courses plans for the last days.
     await openStep(page);
+    // Only what the lines still plan: its row says it, with no sentence.
+    await expect(stillPlanned(page)).toBeVisible();
     await expect(
-      page.getByText("Rien d’autre n’est prévu ce mois-ci."),
-    ).toBeVisible();
+      page.getByText(/^Rien d’autre n’est prévu|^Décoche ce qui est/),
+    ).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "Déjà reçu pour janvier ?" }),
     ).toBeVisible();
@@ -397,8 +400,13 @@ test.describe("the restart of a first month under way", () => {
       ],
     }),
   });
-  const OFFER = "Repartir de tes soldes d’aujourd’hui ?";
-  const offer = (page: Page) => page.getByRole("region", { name: OFFER });
+  /** Home's slip, the first in order: it is the front one. */
+  const offer = (page: Page) =>
+    frontSlip(page).filter({ hasText: "Repartir d’aujourd’hui ?" });
+  const accept = (page: Page) =>
+    offer(page)
+      .getByRole("button", { name: /^Repartir, / })
+      .click();
 
   test("Repartir, then Annuler gives the old figure back @2026-12-15", async ({
     page,
@@ -409,7 +417,7 @@ test.describe("the restart of a first month under way", () => {
     await expectAccessible(page, "Home, the restart's offer");
     await expectNoSidewaysScroll(page, "Home, the restart's offer", 195);
     await shoot(page, "restart-offer");
-    await offer(page).getByRole("link", { name: "Repartir" }).click();
+    await accept(page);
     await expect(page).toHaveURL("/setup/already");
     const title = page.getByRole("heading", { level: 1 });
     await expect(title).toHaveText("Ce qui reste à venir ce mois-ci");
@@ -445,7 +453,11 @@ test.describe("the restart of a first month under way", () => {
     page,
   }) => {
     await page.goto("/");
-    await offer(page).getByRole("button", { name: "Plus tard" }).click();
+    await offer(page).getByRole("button").first().click();
+    await page
+      .getByRole("dialog", { name: "Repartir d’aujourd’hui ?" })
+      .getByRole("button", { name: "Plus tard" })
+      .click();
     await expect(offer(page)).toHaveCount(0);
     await page.reload();
     await expect(homeForecast(page)).toContainText("1 204,00 €");
@@ -473,8 +485,6 @@ test.describe("the restart of a first month under way", () => {
       .click();
     await expect(page).toHaveURL("/");
   }
-  const reopen = (page: Page) =>
-    offer(page).getByRole("link", { name: "Repartir" }).click();
   const leaveStep = async (page: Page) => {
     await page.getByRole("link", { name: "Retour" }).click();
     await expect(page).toHaveURL("/");
@@ -490,11 +500,11 @@ test.describe("the restart of a first month under way", () => {
     page,
   }) => {
     await page.goto("/");
-    await reopen(page);
+    await accept(page);
     await expect(pinned(page)).toContainText("881,00 €");
     await leaveStep(page);
     await addCourses(page);
-    await reopen(page);
+    await accept(page);
     await expect(main(page)).toContainText("1 180,00 €");
     await restart(page, "861,00 €");
   });
@@ -503,7 +513,7 @@ test.describe("the restart of a first month under way", () => {
     page,
   }) => {
     await page.goto("/");
-    await reopen(page);
+    await accept(page);
     await page
       .getByRole("button", { name: "Modifier le solde de Compte courant" })
       .click();
@@ -511,11 +521,11 @@ test.describe("the restart of a first month under way", () => {
     await field.fill("1300");
     await expect(pinned(page)).toContainText("981,00 €");
     await leaveStep(page);
-    await reopen(page);
+    await accept(page);
     await expect(pinned(page)).toContainText("981,00 €");
     await leaveStep(page);
     await addCourses(page);
-    await reopen(page);
+    await accept(page);
     await expect(main(page)).toContainText("1 180,00 €");
     await expect(field).toHaveValue(/^1\s?180(,00)?$/);
     await restart(page, "861,00 €");

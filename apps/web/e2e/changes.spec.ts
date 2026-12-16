@@ -237,7 +237,8 @@ test("Plan: a sync's lines and amounts cross-fade, an own change moves; coming b
     id,
     body: { amount: 8800 },
   } as never);
-  await expect(page.getByText("sur 88 €").first()).toBeVisible();
+  // The line's bar holds it, closed.
+  await expect(page.getByText("sur 88 €").first()).toBeAttached();
   await page.waitForTimeout(500);
   seen = await watch(page);
   await go("Plan");

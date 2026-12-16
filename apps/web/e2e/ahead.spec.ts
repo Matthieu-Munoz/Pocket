@@ -5,6 +5,7 @@
 // figures (ahead.md § The example), with axe and the screenshots.
 import type { Locator, Page } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import { homePocket } from "./fixtures";
 import {
   expect,
   expectAccessible,
@@ -186,16 +187,15 @@ test("compact: the list's rows, one link each, to Home's future month", async ({
   ).toContainText("Prêt étudiant terminé");
   await expectAccessible(page, "Les mois à venir, compact");
 
-  // A row opens Home on that future month, whose hero leads back here.
+  // A row opens Home on that future month.
   await main(page)
     .getByRole("link", { name: /^Janvier 2027,/ })
     .click();
   await expect(page).toHaveURL(/\/\?month=2027-01$/);
-  const back = main(page).getByRole("link", { name: "Voir les mois à venir" });
-  await expect(back).toBeVisible();
+  await expect(homePocket(page, "Reste prévu")).toBeVisible();
   await expectAccessible(page, "Home, a future month");
   await shoot(page, "home-future");
-  await back.click();
+  await page.goBack();
   await expect(page).toHaveURL(/\/ahead$/);
 });
 

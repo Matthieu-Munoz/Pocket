@@ -145,14 +145,14 @@ export function BarSentence({ parts }: { parts: BarText }) {
   });
 }
 
-/** Six months of what was spent, this one outlined: one image. */
+/** Six months of what was spent, this one outlined: one image. Two rows of three where six don't fit. */
 function History({ view }: { view: BarHistory }) {
   return (
     <>
       <div
         role="img"
         aria-label={view.spoken}
-        className="mt-3 grid grid-cols-6 items-end gap-1.75 text-center text-[0.8125rem]/[1rem] text-pencil"
+        className="mt-3 grid grid-cols-3 items-end gap-1.75 text-center @min-[15.5rem]/bars:grid-cols-6 text-[0.8125rem]/[1rem] text-pencil"
       >
         {view.columns.map(({ label, amount, level, current }) => (
           <span
