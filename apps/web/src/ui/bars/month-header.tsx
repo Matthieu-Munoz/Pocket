@@ -69,8 +69,9 @@ function Capsule({ nav, className }: { nav: MonthNav; className?: string }) {
 /**
  * Accueil's header (bars spec § Header, Accueil). Below 600px: a sticky
  * 66px row (16px start, 4px end, 6px gaps) with the month heading, the
- * capsule and the actions; once content is under it, it eases to 56px, the
- * name to titleLarge, the range hides and it turns surfaceContainer. When
+ * capsule and the actions; once content is under it, it eases to 58px, the
+ * name to 21/26 and the range hides, its sync state staying as an icon
+ * beside the name. It keeps the page's colour, over a short fade. When
  * the text is large (the row narrower than 22rem), the capsule goes to a
  * second row with the actions, so the name keeps the whole first row.
  * From 600px: the page header, name in headlineLarge, the
@@ -88,7 +89,7 @@ export function HomeHeader({
     <>
       <header
         className={cx(
-          "month-header group/mh @container sticky top-0 z-30 flex min-h-month-header items-center bg-surface ps-4 pe-1 max-medium:data-compact:min-h-top-app-bar-compact medium:static medium:bg-transparent medium:px-0 medium:pt-10 medium:pb-6",
+          "month-header group/mh @container sticky top-0 z-30 flex min-h-month-header items-center bg-surface ps-4 pe-1 max-medium:data-compact:min-h-month-header-compact medium:static medium:bg-transparent medium:px-0 medium:pt-10 medium:pb-6",
           BLEED,
         )}
       >

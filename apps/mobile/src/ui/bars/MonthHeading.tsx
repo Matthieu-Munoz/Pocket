@@ -12,7 +12,7 @@
 // future one, nothing for a past month not closed. No status dot.
 import type { MonthSwitcherText } from "@pocket/shared";
 import { corner, motion, size, space, type TypeRole } from "@pocket/tokens";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PanResponder,
   type StyleProp,
@@ -64,7 +64,7 @@ export function MonthHeading({
   onSync,
   onPress,
   onStep,
-  trailing,
+  syncIcon = null,
   nameScale = 1,
   style,
 }: {
@@ -77,9 +77,12 @@ export function MonthHeading({
   onSync: (() => void) | null;
   onPress: () => void;
   onStep: (step: -1 | 1) => void;
-  /** Drawn after the name on its row (large text: Accueil's actions). */
-  trailing?: ReactNode;
-  /** The name's scale, eased (Accueil on scroll: 22 ÷ 24). */
+  /**
+   * The sync state as an icon after the name, while Accueil's header hides
+   * the range; its words are in the heading's spoken label.
+   */
+  syncIcon?: RangeSyncView | null;
+  /** The name's scale, eased (Accueil on scroll: 21 ÷ 24). */
   nameScale?: number;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -98,6 +101,7 @@ export function MonthHeading({
       }),
     [],
   );
+  const { colors } = useTheme();
   const reduced = useReducedMotion();
   const scale = useSharedValue(nameScale);
   useEffect(() => {
@@ -109,6 +113,7 @@ export function MonthHeading({
   const { focused, focusProps } = useKeyboardFocus();
   const range = showRange ? text.range : null;
   const segment = showRange ? sync : null;
+  const shownSync = segment ?? syncIcon;
   return (
     <View {...pan.panHandlers} style={[styles.root, style]}>
       <Pressable
@@ -117,7 +122,7 @@ export function MonthHeading({
         accessibilityRole="header"
         accessibilityLabel={text.spoken}
         accessibilityActions={
-          onSync && segment?.opensSheet
+          onSync && shownSync?.opensSheet
             ? [
                 { name: "activate" },
                 { name: "sync", label: SYNC_COPY.sheetTitle },
@@ -137,8 +142,18 @@ export function MonthHeading({
               mark={mark}
               style={textStyle(nameRole)}
             />
+            {syncIcon ? (
+              <View style={styles.mark}>
+                <Icon
+                  name={syncIcon.icon}
+                  color={
+                    syncIcon.error ? colors.error : colors.onSurfaceVariant
+                  }
+                  size={size.iconInline}
+                />
+              </View>
+            ) : null}
           </Animated.View>
-          {trailing}
         </View>
         {range || segment ? (
           <RangeLine range={range} sync={segment} onSync={onSync} />
@@ -182,7 +197,7 @@ export function MonthName({
         </Text>
       </View>
       {mark === "closed" ? (
-        <View style={styles.check}>
+        <View style={styles.mark}>
           <Glyph
             name="task_alt"
             filled
@@ -289,7 +304,12 @@ const styles = StyleSheet.create({
   button: { justifyContent: "center", minHeight: size.touchTarget },
   nameRow: { flexDirection: "row", alignItems: "center" },
   // Scaled from its start, so the name stays on the 16dp keyline.
-  scaled: { flexShrink: 1, transformOrigin: "0% 50%" },
+  scaled: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexShrink: 1,
+    transformOrigin: "0% 50%",
+  },
   name: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
   word: { flexShrink: 1 },
   // From 44 % of the line height to 98 %, skewed and tilted like a hand's
@@ -305,7 +325,7 @@ const styles = StyleSheet.create({
   },
   // Pocket's pencil: the name leans forward 10°.
   oblique: { transform: [{ skewX: "-10deg" }] },
-  check: { marginStart: space["1half"] },
+  mark: { marginStart: space["1half"] },
   rangeStacked: { flexDirection: "column", alignItems: "flex-start" },
   rangeRow: { flexDirection: "row", alignItems: "center" },
   segment: { flexDirection: "row", alignItems: "center", gap: space[1] },

@@ -17,12 +17,12 @@ const mk = (m: string) => m as MonthKey;
 const bounds = { first: mk("2026-03"), last: mk("2027-12") };
 
 describe("Accueil's header (bars spec § Header, Accueil)", () => {
-  it("eases the name to titleLarge by scale: 22 ÷ 24 scrolled, 1 at rest", () => {
+  it("eases the name to 21/26 by scale: 21 ÷ 24 scrolled, 1 at rest", () => {
     expect(nameScale("headlineSmall")).toBe(1);
-    expect(nameScale("titleLarge")).toBeCloseTo(22 / 24);
+    expect(nameScale("headlineSmallCompact")).toBeCloseTo(21 / 24);
   });
 
-  it("is one 66dp row at rest, 56dp once content scrolls under it", () => {
+  it("is one 66dp row at rest, 58dp once content scrolls under it", () => {
     expect(homeHeaderLayout({ fontScale: 1, scrolled: false })).toEqual({
       rows: 1,
       height: size.monthHeader,
@@ -31,8 +31,8 @@ describe("Accueil's header (bars spec § Header, Accueil)", () => {
     });
     expect(homeHeaderLayout({ fontScale: 1, scrolled: true })).toEqual({
       rows: 1,
-      height: size.topAppBarCompact,
-      name: "titleLarge",
+      height: size.monthHeaderCompact,
+      name: "headlineSmallCompact",
       showRange: false,
     });
   });

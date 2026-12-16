@@ -1,6 +1,6 @@
 // A tab or detail screen: `surface` page, edge to edge, its top bar padded
-// below the status bar. The container turns surfaceContainer as soon as
-// content scrolls under it (effects.default).
+// below the status bar. The bar keeps the page's colour; as soon as content
+// is under it a short fade shows just below (`HeaderEdge`, effects.default).
 //
 // Tabs (bars spec § Header, B4): `header` is Pocket's own header (`ui/bars`:
 // Accueil's month heading, Activité's and Plan's title row and month strip,
@@ -39,13 +39,10 @@ import {
   type KeyboardAwareScrollViewRef,
   useKeyboardHandler,
 } from "react-native-keyboard-controller";
-import Animated, {
-  interpolateColor,
-  ReduceMotion,
+import {
   type SharedValue,
   useAnimatedReaction,
   useAnimatedScrollHandler,
-  useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
@@ -53,6 +50,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useContentPadding, useReselect } from "../bars/chrome";
 import { reselectAction, type TabName } from "../bars/dock-geometry";
+import { HeaderEdge } from "../bars/HeaderEdge";
 import { fontScaleKey, stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
@@ -68,19 +66,15 @@ import {
 } from "./keyboard";
 import { PocketHost } from "./PocketHost";
 import { ScrollPress } from "./Pressable";
-import {
-  BAR_SPRING,
-  barColors,
-  barState,
-  scrollIndicatorShown,
-} from "./top-app-bar";
+import { BAR_SPRING, barState, scrollIndicatorShown } from "./top-app-bar";
+import { useReducedMotion } from "./useReducedMotion";
 
 /** 09-content § Controls: the back and close icon buttons. */
 const BACK = "Retour";
 const CLOSE = "Fermer";
 
-/** Colour and opacity, not movement: they play under reduced motion too. */
-const BAR_ANIM = { ...springFor(BAR_SPRING), reduceMotion: ReduceMotion.Never };
+/** The fade under the bar; at once under reduced motion. */
+const BAR_ANIM = springFor(BAR_SPRING);
 
 export type ScreenProps = {
   /** The small top app bar's title (detail screens); no bar when omitted. */
@@ -207,8 +201,7 @@ export function Screen({
   onReselectAtTop,
   children,
 }: ScreenProps) {
-  const theme = useTheme();
-  const { colors } = theme;
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const scrollY = useSharedValue(0);
   const scrolled = useSharedValue(0);
@@ -217,6 +210,7 @@ export function Screen({
   const [bar, setBar] = useState(0);
   const { fontScale } = useWindowDimensions();
   const wraps = stacksAt(fontScale);
+  const reduced = useReducedMotion();
 
   useReselect(tab ?? null, () => {
     if (!tab) return;
@@ -235,17 +229,11 @@ export function Screen({
   useAnimatedReaction(
     () => barState(scrollY.value).scrolled,
     (now, before) => {
-      if (before === null || now !== before)
-        scrolled.value = withSpring(now ? 1 : 0, BAR_ANIM);
+      if (before !== null && now === before) return;
+      const to = now ? 1 : 0;
+      scrolled.value = reduced ? to : withSpring(to, BAR_ANIM);
     },
   );
-
-  // Plain strings in the closure: a new object each render would re-run the
-  // style during render, which reads `scrolled`.
-  const { rest, scrolled: under } = barColors(theme);
-  const barStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(scrolled.value, [0, 1], [rest, under]),
-  }));
 
   const scroll = useMemo<ScreenScroll>(
     () => ({
@@ -262,7 +250,7 @@ export function Screen({
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
       <ScreenScrollContext.Provider value={scroll}>
-        <Animated.View style={[{ paddingTop: insets.top }, barStyle]}>
+        <View style={{ paddingTop: insets.top }}>
           {header ? (
             header
           ) : titleContent ? (
@@ -359,8 +347,11 @@ export function Screen({
               </TopAppBar>
             </PocketHost>
           ) : null}
-        </Animated.View>
-        <View style={styles.content}>{children}</View>
+        </View>
+        <View style={styles.content}>
+          {children}
+          <HeaderEdge shown={scrolled} />
+        </View>
       </ScreenScrollContext.Provider>
     </View>
   );
@@ -375,7 +366,7 @@ export type ScreenScrollViewProps = Omit<
 };
 
 /**
- * The screen's main scroll view: it drives the top bar (colour, and the
+ * The screen's main scroll view: it drives the top bar (its fade, and the
  * tabs' headers), and on a tab it ends with the dock's padding
  * (`contentBottomPadding`) and answers the dock's reselect. It is keyboard
  * aware (patterns § Keyboard and IME): a focused field scrolls to end

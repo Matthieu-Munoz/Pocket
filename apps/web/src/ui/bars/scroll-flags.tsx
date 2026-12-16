@@ -3,12 +3,12 @@
 import { size } from "@pocket/tokens";
 import { useLayoutEffect, useRef } from "react";
 
-/** Accueil's header eases to 56px past 12px of scroll (the lab's threshold). */
+/** Accueil's header eases to 58px past 12px of scroll (the lab's threshold). */
 export const COMPACT_AFTER_PX = 12;
 // Shrinking the sticky row can reduce scrollY by its height difference.
 // Reopen only after crossing that band, avoiding a resize feedback loop.
 export function compactHeader(y: number, compact: boolean) {
-  const band = size.monthHeader - size.topAppBarCompact;
+  const band = size.monthHeader - size.monthHeaderCompact;
   return (
     y > (compact ? Math.max(0, COMPACT_AFTER_PX - band) : COMPACT_AFTER_PX)
   );

@@ -171,7 +171,7 @@ describe("web CSS", () => {
     const colorNames = [...theme.keys()].filter((n) =>
       n.startsWith("--color-"),
     );
-    expect(colorNames.length).toBe(49 + 34 + 10 * 6);
+    expect(colorNames.length).toBe(49 + 33 + 10 * 6);
     for (const scheme of [dark, hcLight, hcDark]) {
       for (const name of colorNames) expect(scheme.has(name)).toBe(true);
     }
@@ -322,6 +322,11 @@ describe("Pocket objects", () => {
     expect(groups.menthe.light.track).toBe("#DFE9EB");
     expect(groups.menthe.dark.track).toBe("#1B2439");
     expect(theme().get("--color-group-menthe-track")).toBe("#DFE9EB");
+  });
+
+  it("drops the raised month key: headers keep the page's colour (D47)", () => {
+    expect(pocket.light).not.toHaveProperty("fieldRaised");
+    expect(css).not.toContain("field-raised");
   });
 
   it("has the object sizes", () => {

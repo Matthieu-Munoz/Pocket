@@ -8,6 +8,7 @@ import { space } from "@pocket/tokens";
 import type { EffectCallback, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
+import { themeFor } from "../theme-map";
 import { supportingRoom } from "./keyboard";
 
 // A static render runs no effects: `effects.list` keeps them, so a test can
@@ -56,6 +57,17 @@ vi.mock("react-native-keyboard-controller", async () => {
     ),
   };
 });
+vi.mock("react-native-svg", async () => {
+  const { View } = await import("@/test/native-host");
+  const Part = (props: Record<string, unknown>) => <View {...props} />;
+  return {
+    default: Part,
+    Defs: Part,
+    LinearGradient: Part,
+    Rect: Part,
+    Stop: Part,
+  };
+});
 vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
 vi.mock("@expo/ui/jetpack-compose", async () => {
@@ -86,9 +98,13 @@ vi.mock("./PocketHost", async () => {
     ),
   };
 });
+const scheme = vi.hoisted(() => ({
+  now: "light" as "light" | "dark" | "highContrastLight",
+}));
+vi.mock("./useReducedMotion", () => ({ useReducedMotion: () => false }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
-  return { useTheme: () => themeFor("light") };
+  return { useTheme: () => themeFor(scheme.now) };
 });
 
 const { Screen, ScreenScrollView, useScreenScrollY } = await import("./Screen");
@@ -276,5 +292,61 @@ describe("The detail screen's top bar", () => {
     device.fontScale = 1;
     const tree = render(<Screen title={TITLE} onBack={() => {}} />);
     expect(() => tree.text(TITLE)).toThrow();
+  });
+});
+
+// navigation.header.keep-the-page-colour (D47; system-components § The quiet
+// header, everywhere): tabs' headers and small bars alike.
+describe("The quiet header", () => {
+  afterEach(() => {
+    scheme.now = "light";
+  });
+  const draw = () => {
+    const tree = render(
+      <Screen title="Réglages">
+        <Text>Compte Google</Text>
+      </Screen>,
+    );
+    const edge = tree.nodes.find((n) => n.props.testID === "header-edge");
+    if (!edge) throw new Error("no header edge");
+    return { tree, edge };
+  };
+
+  it("keeps the page's colour", () => {
+    for (const name of ["light", "dark"] as const) {
+      scheme.now = name;
+      const { colors } = themeFor(name);
+      const { tree } = draw();
+      const painted = tree.nodes
+        .map((n) => n.style.backgroundColor)
+        .filter((c) => c !== undefined);
+      expect(new Set(painted)).toEqual(new Set([colors.surface]));
+    }
+  });
+
+  it("fades from it over the first 18dp of the content, and takes no touch", () => {
+    const { tree, edge } = draw();
+    expect(edge.style).toMatchObject({ position: "absolute", top: 0 });
+    expect(edge.style.height).toBe(18);
+    expect(edge.props.pointerEvents).toBe("none");
+    const stops = tree.nodes.filter((n) => n.props.stopColor);
+    expect(stops.map((n) => [n.props.stopColor, n.props.stopOpacity])).toEqual([
+      [themeFor("light").colors.surface, 1],
+      [themeFor("light").colors.surface, 0],
+    ]);
+    // Over the content: after it, in the same container.
+    expect(tree.nodes.indexOf(edge)).toBeGreaterThan(
+      tree.nodes.indexOf(tree.text("Compte Google")),
+    );
+  });
+
+  it("is a 1dp outline line in high contrast", () => {
+    scheme.now = "highContrastLight";
+    const { tree, edge } = draw();
+    expect(edge.style.height).toBe(1);
+    expect(edge.style.backgroundColor).toBe(
+      themeFor("highContrastLight").colors.outline,
+    );
+    expect(tree.nodes.some((n) => n.props.stopColor)).toBe(false);
   });
 });

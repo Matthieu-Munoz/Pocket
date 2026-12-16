@@ -7,6 +7,7 @@ import {
   type MonthKey,
   type MonthStartRule,
   monthSwitcherText,
+  type RangeSyncState,
   rangeSyncText,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "@/ui/system/cx";
 import {
   monthMark,
+  rangeSyncIcon,
   rangeSyncOf,
   SENDING_AFTER_MS,
   swipeStep,
@@ -66,11 +68,11 @@ export function monthSteps(nav: MonthNav): {
 }
 
 /**
- * The range line's sync segment from the tab's store and the browser's
+ * The range line's sync state from the tab's store and the browser's
  * connection (`rangeSyncOf`): one value each, so the heading renders again
  * only when the words change.
  */
-export function useRangeSync(): string | null {
+function useRangeSyncState(): RangeSyncState | null {
   const online = useOnline();
   const state = useOptionalStoreSelect((s) => s?.sync?.state ?? null);
   const unsent = useOptionalStoreSelect((s) => s?.sync?.unsent ?? 0);
@@ -84,17 +86,23 @@ export function useRangeSync(): string | null {
     const timer = setTimeout(() => setSendingLong(true), SENDING_AFTER_MS);
     return () => clearTimeout(timer);
   }, [state]);
-  const segment = rangeSyncOf(
+  return rangeSyncOf(
     online,
     state === null ? null : { state, unsent },
     sendingLong,
   );
-  return segment ? rangeSyncText(segment) : null;
+}
+
+/** The sync segment's words (_hors ligne_, _envoi…_), null with nothing to say. */
+export function useRangeSync(): string | null {
+  const sync = useRangeSyncState();
+  return sync ? rangeSyncText(sync) : null;
 }
 
 /** The shown month's words, with the range line's sync segment (`useRangeSync`). */
 export function useMonthWords(nav: MonthNav) {
-  const status = useRangeSync();
+  const sync = useRangeSyncState();
+  const status = sync ? rangeSyncText(sync) : null;
   const text = monthSwitcherText(nav.month, nav.today, nav.rules, {
     closed: nav.closed ?? false,
     lateChange: nav.lateChange ?? null,
@@ -102,13 +110,13 @@ export function useMonthWords(nav: MonthNav) {
   });
   const rangeLine =
     [text.range, status].filter((part) => part !== null).join(" · ") || null;
-  return { text, rangeLine };
+  return { text, rangeLine, syncIcon: sync ? rangeSyncIcon(sync) : null };
 }
 
 const VARIANT = {
-  /** Accueil's heading: headlineSmall, titleLarge once scrolled, headlineLarge from medium. */
+  /** Accueil's heading: headlineSmall, 21/26 once scrolled, headlineLarge from medium. */
   home: {
-    name: "text-headline-small max-medium:group-data-compact/mh:text-title-large medium:text-headline-large [--name-axes:var(--text-headline-small--font-variation-settings)]",
+    name: "text-headline-small max-medium:group-data-compact/mh:text-headline-small-compact medium:text-headline-large [--name-axes:var(--text-headline-small--font-variation-settings)]",
     range:
       "text-body-small max-medium:group-data-compact/mh:hidden medium:text-body-medium",
   },
@@ -135,7 +143,7 @@ export function MonthHeading({
   className?: string;
 }) {
   const { month, current, today, rules, min, max } = nav;
-  const { text, rangeLine } = useMonthWords(nav);
+  const { text, rangeLine, syncIcon } = useMonthWords(nav);
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const confirmLeave = useConfirmLeave();
@@ -209,6 +217,8 @@ export function MonthHeading({
             title={text.title}
             mark={monthMark(month, current, closed)}
             swipe={variant !== "home"}
+            // The strip's range never hides: its words are enough.
+            syncIcon={variant === "home" ? syncIcon : null}
           />
         </span>
       </button>

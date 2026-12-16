@@ -15,8 +15,8 @@ export type TopAppBarProps = {
 };
 
 /**
- * Compact: the 64px small top app bar, sticky, fading to `surfaceContainer`
- * once the page scrolls under it (`.app-bar-scrolled`). Medium and up: no bar; the page title
+ * Compact: the 64px small top app bar, sticky, always the page's colour, with
+ * a short fade under it once the page scrolls (`.app-bar-scrolled`). Medium and up: no bar; the page title
  * (`headlineLarge`) with the actions end-aligned on its line
  * (system-components § Top app bars). Titles carry no highlighter swipe
  * (bars spec, B5): yellow marks the hero, the current tab and the current

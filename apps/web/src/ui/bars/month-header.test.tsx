@@ -55,18 +55,22 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
     );
   });
 
-  it("is 66px at rest, 56px once scrolled, sticky below 600px", () => {
+  it("is 66px at rest, 58px once scrolled, sticky below 600px", () => {
     const html = home();
     expect(html).toMatch(/<header class="[^"]*min-h-month-header/);
-    expect(html).toContain("max-medium:data-compact:min-h-top-app-bar-compact");
+    expect(html).toContain(
+      "max-medium:data-compact:min-h-month-header-compact",
+    );
     expect(html).toMatch(/<header class="[^"]*sticky top-0/);
     expect(html).toContain("medium:static");
   });
 
-  it("sets the name in headlineSmall, titleLarge once scrolled, headlineLarge from medium", () => {
+  it("sets the name in headlineSmall, 21/26 once scrolled, headlineLarge from medium", () => {
     const html = home();
     expect(html).toContain("text-headline-small");
-    expect(html).toContain("max-medium:group-data-compact/mh:text-title-large");
+    expect(html).toContain(
+      "max-medium:group-data-compact/mh:text-headline-small-compact",
+    );
     expect(html).toContain("medium:text-headline-large");
   });
 
@@ -149,6 +153,28 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
     expect(headingButton(html)).toContain(
       "en cours, hors ligne. Choisir un mois.",
     );
+  });
+
+  // The range hides with the header compacted, and the sync words with it
+  // (system-components § The quiet header, everywhere).
+  it("keeps the sync icon beside the name once scrolled, the words in the spoken name", () => {
+    online.value = false;
+    const html = home();
+    expect(html).toMatch(
+      />Décembre<\/span><span class="hidden [^"]*max-medium:group-data-compact\/mh:inline-flex[^"]*"><span [^>]*aria-hidden="true"[^>]*>cloud_off</,
+    );
+    expect(headingButton(html)).toContain("hors ligne. Choisir un mois.");
+    online.value = true;
+    expect(home()).not.toContain("cloud_off");
+  });
+
+  it("has no second sync icon on the strip, whose range never hides", () => {
+    online.value = false;
+    const html = renderToStaticMarkup(
+      <PageMonthHeader title="Plan" nav={nav()} />,
+    );
+    expect(html).toContain("hors ligne");
+    expect(html).not.toContain("cloud_off");
   });
 
   it("notes a future month as the first line of the content", () => {

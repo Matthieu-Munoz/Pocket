@@ -71,6 +71,9 @@ describe("globals.css", () => {
         `@utility text-${role} {\n  font-variation-settings: var(--text-${role}--font-variation-settings);`,
       );
     }
+    expect(block("@utility text-headline-small-compact {")).toContain(
+      "--text-headline-small-compact--font-variation-settings",
+    );
   });
 
   it("draws the press base from the press depth and the base tokens", () => {
@@ -262,15 +265,53 @@ describe("globals.css", () => {
     expect(moving).toContain("translate: 0 100%");
   });
 
-  it("fades the compact app bar to surfaceContainer on effects-default once scrolled (06 § App bar)", () => {
-    const bar = block(".app-bar-scrolled {");
-    expect(bar).toContain(
-      "transition: background-color var(--duration-effects-default)",
-    );
-    expect(bar).toMatch(
-      /&\[data-scrolled\] \{\s*background-color: var\(--color-surface-container\)/,
-    );
-    expect(css).not.toContain("animation-timeline: scroll()");
+  // navigation.header.keep-the-page-colour (D47; system-components § The
+  // quiet header, everywhere): the month header, the month strip and the
+  // small bar, the only headers that stick.
+  describe("the quiet header", () => {
+    const bars = () => block(".app-bar-scrolled,\n.month-header {");
+
+    it("never turns grey: no header rule sets a background colour", () => {
+      for (const [, body] of css.matchAll(
+        /\.(?:app-bar-scrolled|month-header)[^{]*\{([\s\S]*?)\n\}\n/g,
+      ))
+        expect(body).not.toMatch(/background-color|surface-container/);
+    });
+
+    it("fades from surface to clear over 18 just below it, once content is under it", () => {
+      const bar = bars();
+      expect(bar).toContain("top: 100%;");
+      expect(bar).toContain("height: var(--spacing-header-fade);");
+      expect(bar).toMatch(
+        /linear-gradient\(\s*var\(--color-surface\),\s*transparent\s*\)/,
+      );
+      expect(bar).toContain("pointer-events: none;");
+      expect(bar).toMatch(/&::after \{[^}]*opacity: 0;/);
+      expect(bar).toMatch(/&\[data-scrolled\]::after \{\s*opacity: 1;/);
+      expect(css).not.toContain("animation-timeline: scroll()");
+    });
+
+    it("eases the fade on effects-default, at once under reduced motion", () => {
+      const [always, moving] = bars().split(
+        "@media (prefers-reduced-motion: no-preference)",
+      );
+      expect(always).not.toContain("transition");
+      expect(moving).toMatch(
+        /transition: opacity var\(--duration-effects-default\)\s+var\(--easing-effects-default\)/,
+      );
+    });
+
+    it("draws a 1px outline line instead in high contrast and forced colours", () => {
+      expect(bars()).toMatch(
+        /@media \(prefers-contrast: more\), \(forced-colors: active\) \{\s*&::after \{[^}]*height: 0;[^}]*border-block-start: var\(--spacing-hairline\) solid\s+var\(--color-outline\);[^}]*background-image: none;/,
+      );
+    });
+
+    it("stays off from medium, where no header sticks", () => {
+      expect(bars()).toMatch(
+        /@media \(width >= 37\.5rem\) \{\s*&::after \{\s*content: none;/,
+      );
+    });
   });
 
   it("turns the highlighter into Mark / MarkText under forced colors (10-accessibility)", () => {

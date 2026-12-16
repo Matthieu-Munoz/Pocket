@@ -12,19 +12,32 @@ vi.mock("react-native-reanimated", async () => {
   const { View } = await import("@/test/native-host");
   return {
     default: { View },
-    useAnimatedReaction: () => {},
+    // Once a test scrolls: the header reads its offset, as on a device.
+    useAnimatedReaction: (
+      pick: () => unknown,
+      react: (now: unknown, before: null) => void,
+    ) => {
+      if (scroll.y === 0 || scroll.told) return;
+      scroll.told = true;
+      react(pick(), null);
+    },
     useAnimatedStyle: () => ({}),
     useSharedValue: (value: unknown) => ({ value }),
     withSpring: (value: unknown) => value,
   };
 });
-vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
+const scroll = vi.hoisted(() => ({ y: 0, told: false }));
+vi.mock("react-native-worklets", () => ({
+  scheduleOnRN: (fn: (v: unknown) => void, v: unknown) => fn(v),
+}));
 const relay = vi.hoisted(() => ({ view: null as { text: string } | null }));
 vi.mock("../sync/useRelayRangeSync", () => ({
   useRelayRangeSync: () => ({ view: relay.view, sheet: null, open: null }),
 }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
-vi.mock("../system/Screen", () => ({ useScreenScrollY: () => null }));
+vi.mock("../system/Screen", () => ({
+  useScreenScrollY: () => ({ value: scroll.y }),
+}));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => true,
 }));
@@ -38,10 +51,20 @@ vi.mock("./MonthCapsule", async () => {
 });
 vi.mock("./MonthListSheet", () => ({ MonthListSheet: () => null }));
 /** What the heading is asked to draw. */
-const marks = vi.hoisted(() => ({ seen: [] as string[] }));
+const marks = vi.hoisted(() => ({
+  seen: [] as string[],
+  syncIcon: null as unknown,
+  showRange: true,
+}));
 vi.mock("./MonthHeading", () => ({
-  MonthHeading: ({ mark }: { mark: string }) => {
-    marks.seen.push(mark);
+  MonthHeading: (p: {
+    mark: string;
+    syncIcon?: unknown;
+    showRange?: boolean;
+  }) => {
+    marks.seen.push(p.mark);
+    marks.syncIcon = p.syncIcon ?? null;
+    marks.showRange = p.showRange ?? true;
     return null;
   },
   RangeLine: (p: { range: string | null; sync: { text: string } | null }) => (
@@ -123,5 +146,36 @@ describe("the sync line at large text on Accueil", () => {
       at.commonParent(at.text(`${RANGE} · ${WAITING}`), at.text("capsule"))
         .style.flexDirection,
     ).toBe("row");
+  });
+});
+
+// The range hides once the header compacts, and the sync segment with it
+// (system-components § The quiet header, everywhere).
+describe("the sync icon on Accueil's compact header", () => {
+  const view = { icon: "cloud_off", text: "hors ligne" };
+  afterEach(() => {
+    relay.view = null;
+    device.fontScale = 1;
+    Object.assign(scroll, { y: 0, told: false });
+  });
+  const draw = (y: number, fontScale = 1) => {
+    device.fontScale = fontScale;
+    relay.view = view;
+    Object.assign(scroll, { y, told: false });
+    render(<HomeHeader model={model("2026-12")} />);
+    return marks.syncIcon;
+  };
+
+  it("stays beside the name once the range is hidden", () => {
+    expect(draw(40)).toEqual(view);
+    expect(marks.showRange).toBe(false);
+    expect(draw(40, 2)).toEqual(view);
+  });
+
+  it("is not there twice: at rest the range line has it", () => {
+    expect(draw(0)).toBeNull();
+    expect(marks.showRange).toBe(true);
+    // At large text the range has its own row.
+    expect(draw(0, 2)).toBeNull();
   });
 });
