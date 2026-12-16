@@ -94,7 +94,8 @@ export function Pocket({
             <Pages pages={pages} />
           ) : (
             <>
-              {pages[0]?.content}
+              {/* The figure's stroke starts outside the pocket. */}
+              <View style={styles.page}>{pages[0]?.content}</View>
               {foot ? <Foot text={foot} /> : null}
             </>
           )}
@@ -315,6 +316,7 @@ export function PocketSkeleton() {
 
 const styles = StyleSheet.create({
   body: { paddingBottom: space[10] },
+  page: { overflow: "hidden" },
   // 44 high, 38 of them over the room under the last row.
   dots: {
     flexDirection: "row",

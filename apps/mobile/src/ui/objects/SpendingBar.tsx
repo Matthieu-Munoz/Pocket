@@ -11,7 +11,8 @@ import type {
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
@@ -28,6 +29,8 @@ const HALF_GAP = size.spendingBarGap / 2;
 const ICON = 22;
 /** The history's highest column. */
 const COLUMN = 54;
+/** Six captions side by side: larger, _sept._ breaks. The image is spoken whole. */
+const CAPTION_CAP = 1.4;
 
 export type SpendingBarsProps = {
   bars: readonly BarView[];
@@ -205,6 +208,7 @@ function Bar({
   children: ReactNode;
 }) {
   const { colors, pocket, highContrast } = useTheme();
+  const large = stacksAt(useWindowDimensions().fontScale);
   const [pressed, setPressed] = useState(false);
   return (
     <View>
@@ -255,26 +259,28 @@ function Bar({
             size={ICON}
             color={colors.onSurface}
           />
-          <Text
-            style={[
-              textStyle("titleMedium"),
-              styles.name,
-              { color: pencil ? pocket.pencil : colors.onSurface },
-            ]}
-          >
-            {name}
-          </Text>
-          {end ? (
+          <View style={large ? styles.lines : styles.line}>
             <Text
               style={[
-                textStyle("bodyLarge"),
-                styles.end,
-                { color: pocket.pencil },
+                textStyle("titleMedium"),
+                styles.name,
+                { color: pencil ? pocket.pencil : colors.onSurface },
               ]}
             >
-              {end}
+              {name}
             </Text>
-          ) : null}
+            {end ? (
+              <Text
+                style={[
+                  textStyle("bodyLarge"),
+                  large ? styles.endUnder : styles.end,
+                  { color: pocket.pencil },
+                ]}
+              >
+                {end}
+              </Text>
+            ) : null}
+          </View>
         </View>
       </RingPressable>
       <View style={styles.under}>
@@ -344,6 +350,7 @@ function History({ history, color }: { history: BarHistory; color: string }) {
           return (
             <View key={column.label} style={styles.column}>
               <Text
+                maxFontSizeMultiplier={CAPTION_CAP}
                 style={[
                   amountTextStyle("small", "real"),
                   styles.figure,
@@ -366,6 +373,7 @@ function History({ history, color }: { history: BarHistory; color: string }) {
                 ]}
               />
               <Text
+                maxFontSizeMultiplier={CAPTION_CAP}
                 style={[
                   textStyle(column.current ? "titleSmall" : "bodyMedium"),
                   styles.figure,
@@ -413,7 +421,11 @@ const styles = StyleSheet.create({
     borderRadius: corner.small,
   },
   name: { flexGrow: 1, flexShrink: 1, lineHeight: 22 },
+  line: { flex: 1, flexDirection: "row", alignItems: "center", gap: 11 },
+  // From 130 % text the state goes under the name, so neither breaks a word.
+  lines: { flex: 1 },
   end: { flexShrink: 1, fontSize: 15, lineHeight: 20, textAlign: "right" },
+  endUnder: { fontSize: 15, lineHeight: 20 },
   // The panel's paper, behind the bar's bottom corners.
   behind: {
     position: "absolute",

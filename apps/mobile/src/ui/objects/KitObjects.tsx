@@ -247,11 +247,11 @@ const TIP = slip(
 );
 
 function SlipsEntry() {
-  const [done, setDone] = useState(0);
+  const [done, setDone] = useState<string[]>([]);
   const pages = [
     { key: "month", name: FIGURE.label, content: <Month view={FIGURE} /> },
   ];
-  const all = [...SLIPS, TIP].slice(done);
+  const all = [...SLIPS, TIP].filter((s) => !done.includes(s.id));
   return (
     <Entry title="SlipStack">
       <Pocket
@@ -259,7 +259,7 @@ function SlipsEntry() {
         slips={
           <SlipStack
             slips={stackSlips(all)}
-            onAct={() => setDone((n) => n + 1)}
+            onAct={(acted) => setDone((ids) => [...ids, acted.id])}
             onMore={noop}
             onAll={noop}
           />
@@ -522,7 +522,7 @@ function AccountsEntry() {
       <AccountPath view={path(STEPS, null)} onPress={noop} />
       <AccountPath
         view={path(
-          STEPS.map((b) => b - 110000),
+          STEPS.map((b) => b - 133000),
           "Sous zéro le 28 décembre",
         )}
         onPress={noop}

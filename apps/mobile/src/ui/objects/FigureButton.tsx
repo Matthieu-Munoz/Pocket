@@ -66,6 +66,7 @@ const MARGIN = 30;
 const PAD = 17;
 const GAP = space["1half"];
 const CHEVRON = size.icon - GAP;
+const OVERDRAW = space[3];
 
 export type FigureButtonProps = {
   view: FigureView;
@@ -85,6 +86,7 @@ type Roll = { kind: "roll" | "fade" | "none"; from: string; to: string };
 function useFigureMotion(view: FigureView, month: string, writeKey: string) {
   const reduced = useReducedMotion();
   const focused = useIsFocused();
+  const { fontScale } = useWindowDimensions();
   const state: HeroState = { month, amount: view.amount, key: writeKey };
   const shown = useRef<{ state: HeroState; text: string } | null>(null);
   const waiting = useRef<Roll["kind"] | null>(null);
@@ -102,7 +104,9 @@ function useFigureMotion(view: FigureView, month: string, writeKey: string) {
     if (change === "none") return;
     if (before?.state.amount !== view.amount)
       AccessibilityInfo.announceForAccessibility(view.spoken);
-    const kind = change === "roll" && !reduced ? "roll" : "fade";
+    // The columns are as tall as the text at its own size: larger, it fades.
+    const kind =
+      change === "roll" && !reduced && fontScale <= 1 ? "roll" : "fade";
     // Under another screen (Add), it waits for this one to show again.
     waiting.current = focused ? null : kind;
     setMove((m) => ({
@@ -207,6 +211,9 @@ export function FigureButton({
     return { euros, cents };
   };
   const at = typeAt(fit.size);
+  // A digit is taller than its line: its text and its rolling column get
+  // room around it, which the stroke doesn't count.
+  const roomy = { lineHeight: at.euros.lineHeight + 2 * OVERDRAW };
   const measure = typeAt(trying);
   const parts = figureParts(view.text);
 
@@ -222,13 +229,15 @@ export function FigureButton({
 
   const figure =
     move.kind === "roll" && !fit.wrap ? (
-      <Odometer
-        from={move.from}
-        to={move.to}
-        euroStyle={at.euros}
-        centsStyle={at.cents}
-        euroLength={figureParts(move.to).euros.length}
-      />
+      <View style={styles.roomy}>
+        <Odometer
+          from={move.from}
+          to={move.to}
+          euroStyle={{ ...at.euros, ...roomy }}
+          centsStyle={{ ...at.cents, ...roomy }}
+          euroLength={figureParts(move.to).euros.length}
+        />
+      </View>
     ) : (
       <Animated.View
         key={`${month}-${move.id}`}
@@ -236,13 +245,15 @@ export function FigureButton({
       >
         <Text
           {...(fit.wrap ? {} : { numberOfLines: 1, ellipsizeMode: "clip" })}
-          style={at.euros}
+          style={[at.euros, styles.room, styles.roomy]}
         >
           {widenSeparators(parts.euros, at.euros)}
           {fit.wrap ? null : <Text style={at.cents}>{parts.cents}</Text>}
         </Text>
         {fit.wrap ? (
-          <Text style={[at.euros, at.cents]}>{parts.cents}</Text>
+          <Text style={[at.euros, at.cents, styles.room, styles.roomy]}>
+            {parts.cents}
+          </Text>
         ) : null}
       </Animated.View>
     );
@@ -319,7 +330,7 @@ export function FigureButton({
           {inside}
         </View>
       )}
-      {view.under.map((line) => (
+      {view.under.map((line, i) => (
         <Text
           key={line}
           // The figure's own words say it.
@@ -327,6 +338,7 @@ export function FigureButton({
           style={[
             textStyle("bodyLarge"),
             styles.under,
+            i === 0 && styles.firstUnder,
             {
               color:
                 ink.month === "past" ? withOpacity(color, 0.77) : ink.pencil,
@@ -442,6 +454,8 @@ const styles = StyleSheet.create({
     paddingLeft: space[5] - space[1],
     paddingRight: space[5],
   },
+  room: { paddingVertical: OVERDRAW },
+  roomy: { marginVertical: -OVERDRAW },
   chevron: { marginRight: -GAP, opacity: 0.7 },
   ring: {
     ...StyleSheet.absoluteFill,
@@ -449,5 +463,6 @@ const styles = StyleSheet.create({
     borderWidth: size.fieldBorderFocus,
     borderRadius: space[3],
   },
+  firstUnder: { marginTop: 10 },
   under: { fontSize: 15, lineHeight: 21, paddingHorizontal: space[5] },
 });

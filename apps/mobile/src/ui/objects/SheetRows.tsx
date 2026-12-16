@@ -146,7 +146,7 @@ export function RestBody({
   const { colors, pocket } = useTheme();
   const total = amountTextStyle("title", "real");
   return (
-    <View>
+    <View style={styles.inset}>
       {view.rows.map((row) => (
         <RestLine key={row.key} row={row} onDetail={onDetail} />
       ))}
@@ -301,7 +301,7 @@ export function AccountBody({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.body}>
+    <View style={[styles.body, styles.inset]}>
       <SheetRows rows={view.rows} />
       {view.belowZero ? (
         <Text style={[textStyle("titleSmall"), { color: colors.onSurface }]}>
@@ -331,7 +331,7 @@ export function PaymentBody({
   const { day, account, choices } = ticket.sheet;
   const words = [textStyle("bodyLarge"), { color: colors.onSurface }];
   return (
-    <View style={styles.body}>
+    <View style={[styles.body, styles.inset]}>
       <View>
         <View style={styles.row}>
           <Text style={[words, styles.label]}>{day}</Text>
@@ -391,7 +391,7 @@ export function PaceBody({ pace, end }: { pace: PaceView; end: IsoDate }) {
       : []),
   ];
   return (
-    <View style={styles.body}>
+    <View style={[styles.body, styles.inset]}>
       <View>
         {lines.map((line, i) => (
           <Row
@@ -518,12 +518,12 @@ export function PurchaseBody({
           <Text
             accessibilityLiveRegion="polite"
             style={[
-              textStyle("titleLarge"),
+              textStyle("titleMedium"),
               styles.answer,
               { color: colors.onSurface },
             ]}
           >
-            {widenSeparators(view.verdict, textStyle("titleLarge"))}
+            {widenSeparators(view.verdict, textStyle("titleMedium"))}
           </Text>
         ) : null}
       </View>
@@ -615,10 +615,14 @@ export function PurchaseActions({
 
 const styles = StyleSheet.create({
   body: { gap: space[4] },
+  // `InfoSheet` leaves its sides to what it holds: the title's edge.
+  inset: { paddingHorizontal: space[6] },
   row: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
+    // A row that may wrap sits at the top of its height without it.
+    alignContent: "center",
     justifyContent: "space-between",
     columnGap: space[3],
     minHeight: space[10],
@@ -634,6 +638,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
+    alignContent: "center",
     columnGap: space[3],
     paddingBottom: space[2],
   },
@@ -677,7 +682,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   verdict: { minHeight: 50, justifyContent: "center" },
-  answer: { textAlign: "center" },
+  answer: { fontSize: 19, lineHeight: 25, textAlign: "center" },
   ends: { gap: space[2] },
   centered: { alignSelf: "center" },
 });
