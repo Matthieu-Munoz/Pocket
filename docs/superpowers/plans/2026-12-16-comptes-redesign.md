@@ -79,14 +79,14 @@ Stop before anything leaves the machine. Only with the owner’s explicit word a
 
 ## Motion report
 
-| ID                                                                     | Decision                                            | Web             | Android |
-| ---------------------------------------------------------------------- | --------------------------------------------------- | --------------- | ------- |
+| ID                                                                     | Decision                                            | Web             | Android    |
+| ---------------------------------------------------------------------- | --------------------------------------------------- | --------------- | ---------- |
 | `accounts.line.read-a-day`                                             | Direct tracking, return on drag release, pin on tap | pending Hb      | pending Hb |
 | `accounts.pot.change-the-monthly-amount`                               | 250 ms, immediate reduced                           | pending Hb      | pending Hb |
 | `accounts.ink.cest-fait`                                               | Use `home.slips.put-away` after success             | pending Hb      | pending Hb |
 | `accounts.loan.open-in-place`                                          | Use `home.lines.open`                               | pending Hb      | pending Hb |
-| `accounts.detail.open-an-account-savings-pocket-or-loan`               | Account and pot only                                | existing custom | native  |
-| `home.objects.press`, `home.slips.bring-forward`, `home.balance.local` | Reuse approved owners                               | pending         | pending |
+| `accounts.detail.open-an-account-savings-pocket-or-loan`               | Account and pot only                                | existing custom | native     |
+| `home.objects.press`, `home.slips.bring-forward`, `home.balance.local` | Reuse approved owners                               | pending         | pending    |
 
 The owner approved all four Comptes uses on 16 December 2026. Reduced changes are immediate. Preserve native dialogs, focus and Back. Loading blocks, lid, passive rows and remote feedback stay free of new movement. Android CONFIRM once on a successful save, none while reading. No web haptics. Recheck all applicable IDs per surface with `motion:find`, record impact and `motion:record` including deletions, regenerate and rerun checks. No verification from previews alone.
 
