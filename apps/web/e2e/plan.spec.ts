@@ -17,6 +17,7 @@ import {
   expectAccessible,
   expectNoSidewaysScroll,
   homeAvailable,
+  homeForecast,
   shotsDir,
   skipShots,
   test,
@@ -590,11 +591,13 @@ test.describe
       for (const box of await page.getByRole("checkbox").all()) {
         await box.check();
       }
-      // 1 625,85 on the accounts + 2 580 − 1 517,65 of bills and savings.
-      await expect(strip6).toContainText("2 688,20 €");
+      // 1 625,85 on the accounts + 2 580 − 1 517,65 of bills and savings
+      // = 2 688,20 available, − 480 of spending lines = 2 208,20.
+      await expect(strip6).toContainText("2 208,20 €");
       await page.getByRole("button", { name: "Commencer" }).click();
       // _Commencer_ lands on Home, on the same figure.
       await expect(page).toHaveURL("/");
+      await expect(homeForecast(page)).toContainText("2 208,20 €");
       await expect(homeAvailable(page)).toContainText("2 688,20 €");
     });
 

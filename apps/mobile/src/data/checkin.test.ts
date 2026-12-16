@@ -108,6 +108,7 @@ describe("localWeekReview", () => {
     monthReminder: {
       month: DEC,
       leftToSpend: 0,
+      forecast: 0,
       perDay: 0,
       monthEnd: date("2027-01-04"),
     },

@@ -22,8 +22,9 @@ const golden = {
   spent: 29470,
   beforePocketSpent: 0,
   leftToSpend: 78565,
-  perDay: 3021,
-  leftThisWeek: 12086,
+  forecast: 50785, // 78565 − 27780 still planned
+  perDay: 1953,
+  leftThisWeek: 7813,
   daysLeft: 26,
   daysLeftInWeek: 4,
 };
@@ -113,14 +114,19 @@ describe("getMonthSummary", () => {
     );
   });
 
-  it("with Courses on Wednesdays: plans 14000 (planned expenses 201265, margin 56735, leftToSpend 78565)", () => {
+  it("with Courses on Wednesdays: plans 14000 (planned expenses 201265, margin 56735, leftToSpend 78565, forecast 78565 − 26280 = 52285)", () => {
     const s = new TestStore(W, today);
     s.ok({ type: "line.patch", id: L.courses, body: { weekDay: 3 } });
     const summary = summaryOf(s, DEC);
     expect(summary.lines.find((l) => l.lineId === L.courses)?.planned).toBe(
       14000,
     );
-    expect(summary.figures).toEqual(golden);
+    expect(summary.figures).toEqual({
+      ...golden,
+      forecast: 52285,
+      perDay: 2010, // 52285 ÷ 26
+      leftThisWeek: 8043, // × 4
+    });
     expect(summary.plannedMargin).toBe(56735);
     const plan = planSummary(planFor(DEC, monthInputFor(s.state, DEC)));
     expect(plan).toMatchObject({ expenses: 201265, margin: 56735 });

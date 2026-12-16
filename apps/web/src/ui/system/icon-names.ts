@@ -26,6 +26,7 @@ export const ICON_NAMES = [
   "receipt",
   "shopping_basket",
   "savings",
+  "shopping_bag", // Tester un achat: the second action behind Add
   // Accounts
   "account_balance",
   "restaurant",

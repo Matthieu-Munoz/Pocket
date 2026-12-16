@@ -1,0 +1,389 @@
+// What waits in the pocket's mouth: one slip per thing, in home.md's order
+// (docs/design/screens/home.md § What waits; pocket-objects.md § Slip).
+import type { DueItem } from "../../api/months";
+import type { Line } from "../../domain/lines";
+import type { Cents, Id, IsoDate, MonthKey } from "../../domain/primitives";
+import type { PendingTransferKind } from "../../domain/transfers";
+import { capitalize } from "../../format/dates";
+import { formatMoney, NARROW_NBSP, spokenMoney } from "../../format/money";
+import type { HomeMonthKind } from "../home";
+import { withDe } from "../schedule";
+import {
+  agree,
+  count,
+  dayNumber,
+  dayWords,
+  monthWord,
+  sameMonth,
+} from "./words";
+
+export type SlipKey =
+  | "words"
+  | "unsent"
+  | "session"
+  | "restart"
+  | "tip"
+  | "short"
+  | "due"
+  | "close"
+  | "checkin"
+  | "transfer"
+  /** Comptes only: an account that will go below zero. `slipsView` never returns it. */
+  | "low";
+
+export type SlipChoice = {
+  kind: "later" | "edit" | "skip" | "ignore";
+  label: string;
+  /** _Plus tard_ for good on this device, not until the next launch. */
+  forGood?: boolean;
+};
+
+/** What a tap on the front slip's text opens. */
+export type SlipMore = {
+  text: string | null;
+  choices: SlipChoice[];
+  /** The operations not sent, from sync's own list. */
+  opens?: "unsent";
+};
+
+/** One slip, as the stack draws it: it never reads `key`. */
+export type SlipView = {
+  id: string;
+  key: SlipKey;
+  title: string;
+  detail: string;
+  button: string;
+  /** The button's accessible name: it names its object. */
+  spoken: string;
+  more: SlipMore | null;
+};
+
+/** The first-use tips, in the order the parts appear on the screen. */
+export const TIPS = ["figure", "colour", "purchase"] as const;
+export type Tip = (typeof TIPS)[number];
+
+/** What the button does, as data. */
+export type SlipAction =
+  | { kind: "words" }
+  | { kind: "retry" }
+  | { kind: "signIn" }
+  | { kind: "restart" }
+  | { kind: "cover"; amount: Cents }
+  | { kind: "validate"; lineId: Id; month: MonthKey; amount: Cents }
+  | { kind: "tip"; tip: Tip }
+  | { kind: "close"; month: MonthKey }
+  | { kind: "checkIn"; week: IsoDate }
+  | { kind: "transfer"; id: Id };
+
+export type HomeSlip = SlipView & { action: SlipAction };
+
+/** A transfer to make, with what its slip says of it. */
+export type SlipTransfer = {
+  id: Id;
+  kind: PendingTransferKind;
+  amount: Cents;
+  pot: string;
+  /** Out of the pot (_Reprendre_), else into it (_Mettre_). */
+  out: boolean;
+  /** The expense the pot pays (`pendingExpenseName`). */
+  expense: string | null;
+  month: MonthKey | null;
+  since: IsoDate;
+};
+
+/** What the budget knows (`homeObjects` fills it). */
+export type SlipFacts = {
+  kind: HomeMonthKind;
+  /** The month shown. */
+  month: MonthKey;
+  /** It is over for every account too: it can be closed. */
+  monthOver: boolean;
+  today: IsoDate;
+  /** _Reste à dépenser_. */
+  forecast: Cents;
+  restart: boolean;
+  due: readonly DueItem[];
+  lines: readonly Pick<Line, "id" | "name">[];
+  /** The oldest month over and not closed. */
+  monthToClose: MonthKey | null;
+  /** The week's review while it is due; `unplanned`: its expenses with no line. */
+  checkIn: { week: IsoDate; spent: Cents; unplanned: number } | null;
+  /** Oldest first. */
+  transfers: readonly SlipTransfer[];
+};
+
+/** What only the device knows. */
+export type SlipDevice = {
+  /** Null: sync off, or the web. */
+  sync: { words: boolean; unsent: number; expired: boolean } | null;
+  tipsSeen: readonly Tip[];
+  /** A mouse: the last tip names the hover, not the hold. */
+  mouse: boolean;
+  /** The ids put off with _Plus tard_. */
+  later: readonly string[];
+};
+
+export type SlipInput = SlipFacts & SlipDevice;
+
+export type SlipStack<T extends SlipView = SlipView> = {
+  front: T | null;
+  /** Named behind the front one: two at most, one when `rest` takes a place. */
+  behind: T[];
+  /** Counted on the last slip (_et 2 autres_, `moreSlips`), 0 up to three. */
+  rest: number;
+  all: T[];
+};
+
+/** Three places: the last one becomes the count from the fourth slip on. */
+export function stackSlips<T extends SlipView>(all: T[]): SlipStack<T> {
+  const named = all.length > 3 ? 2 : 3;
+  return {
+    front: all[0] ?? null,
+    behind: all.slice(1, named),
+    rest: Math.max(0, all.length - named),
+    all,
+  };
+}
+
+/**
+ * Whether the item waits for the person today: a slip. Everything else still
+ * to come is a ticket, so nothing is both.
+ */
+export const waitsToday = (item: Pick<DueItem, "status" | "automatic">) =>
+  item.status === "due" && !item.automatic;
+
+const LATER: SlipChoice = { kind: "later", label: "Plus tard" };
+
+const TIP_WORDS: Record<Tip, { title: string; detail: string }> = {
+  figure: {
+    title: "Voici ton reste",
+    detail: "Tout ce qui est prévu en est déjà retiré.",
+  },
+  colour: {
+    title: "La couleur, c’est ce qu’il reste",
+    detail: "Touche une ligne pour voir combien.",
+  },
+  purchase: {
+    title: `Envie d’un achat${NARROW_NBSP}?`,
+    detail: "Garde + appuyé pour le tester avant.",
+  },
+};
+
+/** The slips of the month shown (home.md § What waits), and how they stack. */
+export function slipsView(input: SlipInput): SlipStack<HomeSlip> {
+  const { kind } = input;
+  const all =
+    kind === "current"
+      ? currentSlips(input)
+      : kind === "pastOpen" && input.monthOver && input.monthToClose !== null
+        ? [closeSlip(input.month, input.monthToClose)]
+        : [];
+  const later = new Set(input.later);
+  return stackSlips(
+    all.filter(
+      (s) =>
+        !later.has(s.id) || !s.more?.choices.some((c) => c.kind === "later"),
+    ),
+  );
+}
+
+type Words = Omit<HomeSlip, "spoken"> & { spoken?: string };
+const slip = (s: Words): HomeSlip => ({
+  ...s,
+  spoken: s.spoken ?? `${s.button}, ${s.title}`,
+});
+
+function currentSlips(input: SlipInput): HomeSlip[] {
+  const { sync, forecast, today, checkIn } = input;
+  const slips: HomeSlip[] = [];
+  if (sync?.words) {
+    slips.push(
+      slip({
+        id: "words",
+        key: "words",
+        title: "Note tes 12 mots",
+        detail: "Ils ouvrent ton budget ailleurs",
+        button: "Les noter",
+        more: {
+          text: "Sans eux, un téléphone perdu emporte ton budget.",
+          choices: [],
+        },
+        action: { kind: "words" },
+      }),
+    );
+  }
+  if (sync && sync.unsent > 0) {
+    const one = sync.unsent === 1;
+    slips.push(
+      slip({
+        id: "unsent",
+        key: "unsent",
+        title: `${count(sync.unsent, "opération")} pas ${one ? "envoyée" : "envoyées"}`,
+        detail: one ? "Elle est gardée ici" : "Elles sont gardées ici",
+        button: "Réessayer",
+        more: { text: null, choices: [], opens: "unsent" },
+        action: { kind: "retry" },
+      }),
+    );
+  }
+  if (sync?.expired) {
+    slips.push(
+      slip({
+        id: "session",
+        key: "session",
+        title: "Reconnecte-toi",
+        detail: "pour synchroniser",
+        button: "Se reconnecter",
+        more: null,
+        action: { kind: "signIn" },
+      }),
+    );
+  }
+  if (input.restart) {
+    slips.push(
+      slip({
+        id: "restart",
+        key: "restart",
+        title: `Repartir d’aujourd’hui${NARROW_NBSP}?`,
+        detail: "Ton mois part de tes soldes",
+        button: "Repartir",
+        more: {
+          text: "Ton mois part de ce que tu as sur tes comptes. Ton plan et tes opérations restent.",
+          choices: [{ ...LATER, forGood: true }],
+        },
+        action: { kind: "restart" },
+      }),
+    );
+  }
+  if (forecast < 0) {
+    slips.push(
+      slip({
+        id: "short",
+        key: "short",
+        title: "Le mois est trop juste",
+        detail: "Prends sur une autre ligne",
+        button: "Choisir",
+        more: null,
+        action: { kind: "cover", amount: -forecast },
+      }),
+    );
+  }
+  const waiting = input.due
+    .filter(waitsToday)
+    // Stable: plan order stays within a day.
+    .sort((a, b) =>
+      a.dueDate === b.dueDate ? 0 : a.dueDate < b.dueDate ? -1 : 1,
+    );
+  for (const item of waiting) {
+    const line = input.lines.find((l) => l.id === item.lineId);
+    if (line) slips.push(dueSlip(item, line.name, today));
+  }
+  const tip = TIPS.find((t) => !input.tipsSeen.includes(t));
+  if (tip) {
+    const { title, detail } = TIP_WORDS[tip];
+    slips.push(
+      slip({
+        id: `tip:${tip}`,
+        key: "tip",
+        title,
+        detail:
+          tip === "purchase" && input.mouse
+            ? "Survole Ajouter pour le tester avant."
+            : detail,
+        button: "Compris",
+        more: null,
+        action: { kind: "tip", tip },
+      }),
+    );
+  }
+  if (input.monthToClose !== null) {
+    slips.push(closeSlip(input.monthToClose, input.monthToClose));
+  }
+  if (checkIn) {
+    slips.push(
+      slip({
+        id: `checkin:${checkIn.week}`,
+        key: "checkin",
+        title: "Point de la semaine",
+        detail:
+          checkIn.unplanned > 0
+            ? `${count(checkIn.unplanned, "dépense")} à ranger`
+            : `${formatMoney(checkIn.spent)} ${agree(checkIn.spent, "dépensé")}`,
+        button: "Commencer",
+        more: { text: null, choices: [LATER] },
+        action: { kind: "checkIn", week: checkIn.week },
+      }),
+    );
+  }
+  return [...slips, ...input.transfers.map(transferSlip)];
+}
+
+function dueSlip(item: DueItem, name: string, today: IsoDate): HomeSlip {
+  const { lineId, month, planned, dueDate } = item;
+  const amount = formatMoney(planned);
+  const day = sameMonth(dueDate, today)
+    ? dayNumber(dueDate)
+    : dayWords(dueDate);
+  return slip({
+    id: `due:${lineId}:${month}`,
+    key: "due",
+    title: name,
+    detail:
+      dueDate === today
+        ? `${amount} aujourd’hui`
+        : `${amount} ${agree(planned, "prévu")} le ${day}`,
+    button: "Valider",
+    spoken: `Valider ${name}`,
+    more: {
+      text: null,
+      choices: [
+        { kind: "edit", label: "Modifier" },
+        { kind: "skip", label: "Pas ce mois-ci" },
+      ],
+    },
+    action: { kind: "validate", lineId, month, amount: planned },
+  });
+}
+
+/** `first`: the month to close before `month`, or itself. */
+function closeSlip(month: MonthKey, first: MonthKey): HomeSlip {
+  return slip({
+    id: `close:${month}`,
+    key: "close",
+    title: `${capitalize(monthWord(month))} est terminé`,
+    detail:
+      first === month
+        ? "Clôture-le en 10 secondes"
+        : `Clôture d’abord ${monthWord(first)}`,
+    button: "Clôturer",
+    spoken: `Clôturer ${monthWord(first)}`,
+    more: { text: null, choices: [LATER] },
+    action: { kind: "close", month: first },
+  });
+}
+
+function transferSlip(t: SlipTransfer): HomeSlip {
+  const amount = formatMoney(t.amount);
+  const said = spokenMoney(t.amount);
+  const where = t.out ? `de la poche ${t.pot}` : `dans la poche ${t.pot}`;
+  const why =
+    t.kind === "potRepay"
+      ? t.expense && `Pour ${t.expense}, payé avec la poche.`
+      : t.month &&
+        (t.kind === "leftoverToPot"
+          ? `Le reste ${withDe(monthWord(t.month))}.`
+          : `Pour couvrir ${monthWord(t.month)}.`);
+  return slip({
+    id: `transfer:${t.id}`,
+    key: "transfer",
+    title: `${t.out ? "Reprendre" : "Mettre"} ${amount}`,
+    detail: where,
+    button: "C’est fait",
+    spoken: `C’est fait, ${said} ${t.out ? "repris" : "mis"} ${where}`,
+    more: {
+      text: [why, `Depuis le ${dayWords(t.since)}.`].filter(Boolean).join(" "),
+      choices: [{ kind: "ignore", label: "Ignorer" }],
+    },
+    action: { kind: "transfer", id: t.id },
+  });
+}

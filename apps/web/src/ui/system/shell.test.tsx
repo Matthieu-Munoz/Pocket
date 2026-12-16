@@ -172,9 +172,9 @@ describe("TopAppBar", () => {
     );
   });
 
-  it("turns surfaceContainer once content is under it, as a toggled state (not scroll-linked)", () => {
+  it("keeps the page's colour and shows its fade once content is under it, a toggled state", () => {
     const html = renderToStaticMarkup(<TopAppBar title="Plan" />);
-    expect(html).toMatch(/class="app-bar-scrolled sticky/);
+    expect(html).toMatch(/class="app-bar-scrolled sticky[^"]* bg-surface /);
     expect(html).toContain("data-app-bar-flag");
   });
 

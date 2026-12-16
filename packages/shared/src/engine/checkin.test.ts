@@ -139,11 +139,12 @@ describe("check-in: the example week (dimanche 13 décembre, 19:05)", () => {
     });
   });
 
-  it("example week: monthReminder décembre, 76575 left, 3329 per day, monthEnd 2027-01-04", () => {
+  it("example week: monthReminder décembre, 76575 − 26530 still planned = 50045 left, ÷ 23 = 2175 per day, monthEnd 2027-01-04", () => {
     expect(review.monthReminder).toEqual({
       month: DEC,
       leftToSpend: 76575,
-      perDay: 3329,
+      forecast: 50045,
+      perDay: 2175,
       monthEnd: "2027-01-04",
     });
   });

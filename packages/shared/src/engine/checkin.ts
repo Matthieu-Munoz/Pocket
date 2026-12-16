@@ -132,6 +132,7 @@ export function weekReview(
     monthReminder: {
       month: input.month,
       leftToSpend: figures.leftToSpend,
+      forecast: figures.forecast,
       perDay: figures.perDay,
       monthEnd: input.range.end,
     },

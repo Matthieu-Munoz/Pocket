@@ -274,7 +274,7 @@ export function beginResult(
   const rules = ledgerRules(after);
   if (rules.length === 0) return { left: 0 };
   const input = ledgerMonthInput(after, budgetMonthOf(ctx.today, rules));
-  return { left: leftToSpend(input, ctx.today).leftToSpend };
+  return { left: leftToSpend(input, ctx.today).forecast };
 }
 
 /**

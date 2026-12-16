@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { type TypeRole, type } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import appJson from "../../app.json";
@@ -14,6 +15,17 @@ const embedded = (
 describe("FONT_FILES", () => {
   it("names exactly the static instances the expo-font plugin embeds", () => {
     expect([...FONT_FILES].sort()).toEqual([...embedded].sort());
+  });
+});
+
+describe("Home's hero in a future month", () => {
+  it("has its own wide, round and slanted instance: Android can't slant a static font", () => {
+    expect(FONT_FILES).toContain("PocketHero-Pencil");
+    const file = readFileSync(
+      new URL("../../assets/fonts/PocketHero-Pencil.ttf", import.meta.url),
+    );
+    // A TrueType file: sfnt version 1.0.
+    expect(file.readUInt32BE(0)).toBe(0x00010000);
   });
 });
 
@@ -79,6 +91,29 @@ describe("amountTextStyle", () => {
     expect(amountTextStyle("body", "planned", true)).toMatchObject({
       fontFamily: "PocketNum-PencilLarge",
       fontSize: amountTextStyle("body", "planned").fontSize,
+    });
+  });
+
+  it("draws the objects' amounts at weight 600, 550 in pencil", () => {
+    for (const style of [
+      "path",
+      "opened",
+      "level",
+      "pace",
+      "account",
+      "ticket",
+      "pot",
+    ] as const) {
+      expect(amountTextStyle(style, "real").fontFamily, style).toBe(
+        "PocketNum-SemiBold",
+      );
+      expect(amountTextStyle(style, "planned").fontFamily, style).toBe(
+        "PocketNum-PencilLarge",
+      );
+    }
+    expect(amountTextStyle("pace", "real")).toMatchObject({
+      fontSize: 23,
+      lineHeight: 28,
     });
   });
 

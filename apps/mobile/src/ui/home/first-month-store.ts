@@ -138,7 +138,7 @@ export async function firstMonthStore(
     left: (day) => {
       const bundle = homeBundle(store.state, { today: day });
       if (bundle.kind !== "month") throw new Error("Home is before setup");
-      return bundle.summary.figures.leftToSpend;
+      return bundle.summary.figures.forecast;
     },
   };
 }

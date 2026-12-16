@@ -73,7 +73,7 @@ async function rejection(promise: Promise<unknown>): Promise<ServiceError> {
 }
 
 describe("moveMoneyService", () => {
-  it("20 € from Coiffeur to Sorties: the two overrides, nothing before, left to spend unchanged", async () => {
+  it("20 € from Coiffeur to Sorties: the two overrides, nothing before, the overspend covered: 20 € more to spend", async () => {
     const before = await getMonthSummary(t.db, DEC, today);
     const res = await move(L.coiffeur, L.sorties, 2000);
     expect(res.overrides).toEqual([
@@ -85,7 +85,10 @@ describe("moveMoneyService", () => {
       { lineId: L.sorties, month: DEC, amount: null },
     ]);
     const after = await getMonthSummary(t.db, DEC, today);
-    expect(after.figures).toEqual(before.figures);
+    expect(after.figures).toMatchObject({
+      leftToSpend: before.figures.leftToSpend,
+      forecast: before.figures.forecast + 2000,
+    });
     expect(after.lines.find((l) => l.lineId === L.sorties)).toMatchObject({
       planned: 8000,
       over: 0,
@@ -150,7 +153,7 @@ describe("moveMoneyService", () => {
     });
   });
 
-  it("from a negative hero (no target): only the savings source's override; left to spend rises by it", async () => {
+  it("from a savings line with no target: only its override; what is available rises by it", async () => {
     const before = await getMonthSummary(t.db, DEC, today);
     const res = await move(L.provision, null, 2917);
     expect(res.overrides).toEqual([
@@ -163,6 +166,19 @@ describe("moveMoneyService", () => {
     expect(after.figures.leftToSpend).toBe(before.figures.leftToSpend + 2917);
   });
 
+  it("a short month takes from a spending line with room: the forecast rises by it", async () => {
+    const before = await getMonthSummary(t.db, DEC, today);
+    const res = await move(L.cadeaux, null, 5215);
+    expect(res.overrides).toEqual([
+      expect.objectContaining({ lineId: L.cadeaux, month: DEC, amount: 6785 }),
+    ]);
+    const after = await getMonthSummary(t.db, DEC, today);
+    expect(after.figures).toMatchObject({
+      leftToSpend: before.figures.leftToSpend,
+      forecast: before.figures.forecast + 5215,
+    });
+  });
+
   it("above the source's room: 400, nothing written", async () => {
     // Coiffeur has 25 € of room.
     const error = await rejection(move(L.coiffeur, L.sorties, 2501));
@@ -172,10 +188,9 @@ describe("moveMoneyService", () => {
     await move(L.coiffeur, L.sorties, 2500);
   });
 
-  it("a bill as source, a spending line with no target, or a line to itself: 400", async () => {
+  it("a bill as source or target, or a line to itself: 400", async () => {
     for (const [from, to] of [
       [L.electricite, L.sorties],
-      [L.cadeaux, null],
       [L.sorties, L.sorties],
       [L.coiffeur, L.electricite],
     ] as const) {

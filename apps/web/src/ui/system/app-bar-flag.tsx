@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 /**
  * Sets `data-scrolled` on its parent (the compact top app bar) while content
  * is under it: the page has scrolled (system-components § Top app bars; 06 §
- * App bar: a toggled state, the colour fading on effects-default).
+ * App bar: a toggled state, the fade under it easing on effects-default).
  */
 export function AppBarFlag() {
   const ref = useRef<HTMLSpanElement>(null);

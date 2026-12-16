@@ -1,6 +1,7 @@
 // _Prendre sur une autre ligne_ (the service `move.ts`), on the local state.
 // The engine decides: `moveSources` gives what each line can give for the
-// target, `moveMoney` the overrides to write. The amount must fit in the
+// target (a line, or the short month itself: null), `moveMoney` the
+// overrides to write. The amount must fit in the
 // source's room (400 otherwise). The answer carries each touched line's
 // override before the move, so undo puts back exactly what was there. A
 // closed month refuses (409); future months can move.

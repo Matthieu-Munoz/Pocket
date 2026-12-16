@@ -2,14 +2,13 @@
 // Task A4 and Decisions; patterns.md § The move-money flow).
 //
 // - The engine decides: `moveSources` gives what each line can give for the
-//   target (spending lines with room, unsettled savings lines; never bills;
-//   only savings when there is no target), `moveMoney` the overrides to write
-//   (an existing override adjusted, a weekly line's extra, its weekly amount
+//   target (spending lines with room, unsettled savings lines; never bills),
+//   `moveMoney` the overrides to write (an existing override adjusted, a weekly line's extra, its weekly amount
 //   untouched). The amount must fit in the source's room (400 otherwise):
 //   a move never pushes the source into overspend.
 // - The target, when there is one, is a spending line (the overspent line the
-//   action came from). `toLineId: null` is the move from a negative hero: it
-//   only lowers a savings line's plan.
+//   action came from). `toLineId: null` is a short month: the move only lowers
+//   the source's plan.
 // - The answer carries each touched line's override before the move (null:
 //   none), so undo puts back exactly what was there.
 // - A closed month refuses (409 _Novembre est clôturé…_); future months can

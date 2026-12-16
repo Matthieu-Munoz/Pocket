@@ -121,7 +121,12 @@ export function checkInMonthTitle(month: MonthKey): string {
   return `Reste à dépenser en ${monthOnly(month)}`;
 }
 
-/** _33,29 € par jour jusqu’au 4 janvier_ (`monthReminder.perDay`, `monthEnd`). */
+/** _Il manque 52,15 € en décembre_: that line when `monthReminder.forecast` is below zero, alone. */
+export function checkInShortText(forecast: Cents, month: MonthKey): string {
+  return `Il manque ${formatMoney(Math.abs(forecast))} en ${monthOnly(month)}`;
+}
+
+/** _21,75 € par jour jusqu’au 4 janvier_ (`monthReminder.perDay`, `monthEnd`). */
 export function checkInPerDayText(perDay: Cents, monthEnd: IsoDate): string {
   return `${formatMoney(perDay)} par jour jusqu’au ${dayMonth(monthEnd)}`;
 }

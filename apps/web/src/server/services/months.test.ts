@@ -67,8 +67,9 @@ const golden = {
   spent: 29470,
   beforePocketSpent: 0,
   leftToSpend: 78565,
-  perDay: 3021,
-  leftThisWeek: 12086,
+  forecast: 50785, // 78565 − 27780 still planned
+  perDay: 1953,
+  leftThisWeek: 7813,
   daysLeft: 26,
   daysLeftInWeek: 4,
 };
@@ -298,14 +299,19 @@ describe("getMonthSummary", () => {
   });
 
   // Owner round, Task A1, turned on between the waves (weeklyBase merged).
-  it("summary 2026-12 with Courses on Wednesdays plans 14000 (planned expenses 201265, margin 56735, leftToSpend 78565)", async () => {
+  it("summary 2026-12 with Courses on Wednesdays plans 14000 (planned expenses 201265, margin 56735, leftToSpend 78565, forecast 78565 − 26280 = 52285)", async () => {
     await patchLine(t.db, L.courses, { weekDay: 3 });
     const summary = await getMonthSummary(t.db, DEC, today);
     expect(summary.lines.find((l) => l.lineId === L.courses)?.planned).toBe(
       14000,
     );
-    // A spending line's plan isn't in leftToSpend: every golden figure holds.
-    expect(summary.figures).toEqual(golden);
+    // Courses plans 15 € less: only the forecast and its pace follow.
+    expect(summary.figures).toEqual({
+      ...golden,
+      forecast: 52285,
+      perDay: 2010, // 52285 ÷ 26
+      leftThisWeek: 8043, // × 4
+    });
     expect(summary.plannedMargin).toBe(56735);
     const plan = planSummary(
       planFor(DEC, await loadMonthInput(t.db, DEC, today)),

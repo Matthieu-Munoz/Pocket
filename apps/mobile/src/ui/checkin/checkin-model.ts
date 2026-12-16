@@ -309,7 +309,7 @@ export function checkInView(
       title: since
         ? `${checkInMonthTitle(review.monthReminder.month)}, ${since}`
         : checkInMonthTitle(review.monthReminder.month),
-      leftToSpend: review.monthReminder.leftToSpend,
+      leftToSpend: review.monthReminder.forecast,
       perDay: checkInPerDayText(
         review.monthReminder.perDay,
         review.monthReminder.monthEnd,

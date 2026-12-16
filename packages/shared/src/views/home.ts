@@ -24,7 +24,14 @@ import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { monthToClose } from "../ui/close";
 import type { HomeMonthKind } from "../ui/home";
-import { type HomeForecast, homeForecast } from "../ui/home-forecast";
+import {
+  breakdownView,
+  type HomeForecast,
+  homeForecast,
+  type PaceView,
+  paceView,
+  type RestBreakdown,
+} from "../ui/home-forecast";
 import { type HomePages, homePageAccounts } from "../ui/home-pages";
 import { checkInBannerOf } from "./checkin";
 import { monthInputWithRules } from "./month-input";
@@ -84,12 +91,16 @@ export type HomeBundle =
       pendingSource: Transaction | null;
       monthToClose: MonthKey | null;
       defaultAccountId: Id | null;
+      /** Under the figure: the current month's, and a month ahead's, which has no week. */
+      pace: PaceView | null;
+      /** _D’où vient ton reste_: the current month only. */
+      breakdown: RestBreakdown | null;
       /** The budget forecast and account strip are current-month only. */
       forecast: HomeForecast | null;
       accountPages: HomePages | null;
       /** Savings lines filling a pot a bill is paid from (_Provision_). */
       provisions: Id[];
-      /** By target line id, and `HERO_MOVE` for the negative hero. */
+      /** By target line id, and `HERO_MOVE` for the short month. */
       moves: Record<string, MoveOffer>;
       /** Each pot's name and what it can give, for the hero and the move sheet. */
       potNames: { id: Id; name: string; available: Cents }[];
@@ -151,11 +162,10 @@ function homeBundleOnce(
     one.sourceTransactionId !== null
       ? getTransactionOf(state, one.sourceTransactionId)
       : null;
-  const potNames = pots.map((p) => ({ id: p.id, name: p.name }));
   const provisionPots = new Set(
     lines.flatMap((l) => (l.paidFromPotId ? [l.paidFromPotId] : [])),
   );
-  const moves = movesOf(state, shown, summary, lines, potNames, today);
+  const moves = movesOf(state, shown, summary, lines, today);
   const input =
     shown.kind === "current"
       ? monthInputWithRules(state, rules, shown.info.month)
@@ -167,9 +177,11 @@ function homeBundleOnce(
           input,
           summary,
           settings.defaultAccountId,
-          !!moves[HERO_MOVE]?.sources.savings.length,
+          moves[HERO_MOVE]?.sources.preselected != null,
         )
       : null,
+    pace: paceOf(shown.kind, summary),
+    breakdown: input ? breakdownView(input, summary.figures) : null,
     today,
     rules,
     settings,
@@ -208,6 +220,23 @@ function homeBundleOnce(
     })),
     restart: canRestart(state, today),
   };
+}
+
+/** The month's pace, from the figure `heroView` shows: none once it is over. */
+function paceOf(
+  kind: HomeMonthKind,
+  { figures, plannedMargin }: ShownMonthSummary,
+): PaceView | null {
+  if (kind === "current") return paceView(figures);
+  if (kind !== "future") return null;
+  // Ahead, the figure is the margin: what already counts there doesn't move
+  // it. No week: its first one may hold today's.
+  return paceView({
+    ...figures,
+    forecast: plannedMargin,
+    perDay: Math.floor(plannedMargin / figures.daysLeft),
+    daysLeftInWeek: 0,
+  });
 }
 
 /** `homePageAccounts` with what is left on each, for today's budget month. */

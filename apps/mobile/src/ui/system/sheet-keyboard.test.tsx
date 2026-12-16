@@ -43,6 +43,7 @@ vi.mock("react-native-safe-area-context", () => ({}));
 vi.mock("expo-router", () => ({}));
 vi.mock("@expo/ui/jetpack-compose", () => ({}));
 vi.mock("../bars/chrome", () => ({}));
+vi.mock("../bars/HeaderEdge", () => ({}));
 vi.mock("./IconButton", () => ({}));
 vi.mock("./PocketHost", () => ({}));
 vi.mock("../theme", () => ({}));

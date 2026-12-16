@@ -170,6 +170,9 @@ const commencer = () =>
     await seen.saved;
   });
 
+/** What Courses plans from the 15th: in the figure on every day it is 300 € × the days left ÷ 31. */
+const COURSES = 20300;
+
 describe("the last step (§1.3)", () => {
   beforeEach(() => {
     seen.left = 0;
@@ -183,7 +186,7 @@ describe("the last step (§1.3)", () => {
     unmount = null;
   });
 
-  it("the 15th: the two lines to come, ticked; 1 084 €, then Home's hero", async () => {
+  it("the 15th: the two lines to come, ticked; 1 084 − 203 of Courses = 881 €, then Home's hero", async () => {
     const world = await open("2026-12-15");
     expect(ticked()).toEqual([
       ["Téléphone, le 20", true],
@@ -195,14 +198,14 @@ describe("the last step (§1.3)", () => {
     expect(seen.help).toBeUndefined();
     expect(seen.strip).toMatchObject({
       label: "Reste à dépenser aujourd’hui",
-      amount: 108400,
+      amount: 108400 - COURSES,
       kind: "real",
       size: "display",
     });
     expect(seen.buttons?.onSkip).toBeUndefined();
     await commencer();
     expect(seen.left).toBe(1);
-    expect(world.left("2026-12-15" as IsoDate)).toBe(108400);
+    expect(world.left("2026-12-15" as IsoDate)).toBe(108400 - COURSES);
     expect(world.store.state.all("settings")[0]).toMatchObject({
       setupStep: null,
       setupDoneAt: expect.any(String),
@@ -212,15 +215,15 @@ describe("the last step (§1.3)", () => {
   it("the figure follows a tick, a balance and an amount, then Home has it", async () => {
     const world = await open("2026-12-15");
     await tick("Téléphone, le 20", false);
-    expect(seen.strip?.amount).toBe(110000);
+    expect(seen.strip?.amount).toBe(110000 - COURSES);
     await tick("Téléphone, le 20", true);
     await type("Modifier le solde de Espèces", 2000);
-    expect(seen.strip?.amount).toBe(105400);
+    expect(seen.strip?.amount).toBe(105400 - COURSES);
     await type("Modifier le montant de Téléphone", 2050);
     expect(seen.sheet?.title).toBe("Téléphone, ce mois-ci");
-    expect(seen.strip?.amount).toBe(104950);
+    expect(seen.strip?.amount).toBe(104950 - COURSES);
     await commencer();
-    expect(world.left("2026-12-15" as IsoDate)).toBe(104950);
+    expect(world.left("2026-12-15" as IsoDate)).toBe(104950 - COURSES);
     // This month only: the line keeps its amount.
     expect(world.store.state.get("line", world.ids.telephone)?.amount).toBe(
       1600,
@@ -235,7 +238,7 @@ describe("the last step (§1.3)", () => {
     await live(() => call(seen.field, "onChange", null, null));
     await live(() => call(seen.save, "onPress"));
     expect(seen.field?.errorText).toBe("Indique un montant");
-    expect(seen.strip?.amount).toBe(108400);
+    expect(seen.strip?.amount).toBe(108400 - COURSES);
   });
 
   it("the 5th, the first day: today's lines unticked, with their sentence", async () => {
@@ -252,31 +255,31 @@ describe("the last step (§1.3)", () => {
     expect(box("Téléphone, le 20").supportingText).toBeUndefined();
     await tick("Salaire, le 5", true);
     expect(box("Salaire, le 5").supportingText).toBeUndefined();
-    expect(seen.strip?.amount).toBe(348400);
+    expect(seen.strip?.amount).toBe(348400 - 30000);
     await commencer();
-    expect(world.left("2026-12-05" as IsoDate)).toBe(348400);
+    expect(world.left("2026-12-05" as IsoDate)).toBe(348400 - 30000);
   });
 
   it("4 January: nothing to come, the balances and _Commencer_; the salary may be in already", async () => {
     const world = await open("2027-01-04");
     expect(seen.help).toBe("Rien d’autre n’est prévu ce mois-ci.");
     expect(ticked()).toEqual([["Salaire, le 5", false]]);
-    expect(seen.strip?.amount).toBe(120000);
+    expect(seen.strip?.amount).toBe(120000 - 1000);
     await commencer();
-    expect(world.left("2027-01-04" as IsoDate)).toBe(120000);
+    expect(world.left("2027-01-04" as IsoDate)).toBe(120000 - 1000);
   });
 
   it("31 December: the salary received early leaves the figure, whatever was received", async () => {
     const world = await open("2026-12-31");
     await type("Modifier le solde de Compte courant", 360000);
-    expect(seen.strip?.amount).toBe(365000);
+    expect(seen.strip?.amount).toBe(365000 - 4800);
     await tick("Salaire, le 5", true);
-    expect(seen.strip?.amount).toBe(125000);
+    expect(seen.strip?.amount).toBe(125000 - 4800);
     await type("Modifier le montant de Salaire", 245000);
     expect(seen.sheet?.title).toBe("Salaire");
-    expect(seen.strip?.amount).toBe(120000);
+    expect(seen.strip?.amount).toBe(120000 - 4800);
     await commencer();
-    expect(world.left("2026-12-31" as IsoDate)).toBe(120000);
+    expect(world.left("2026-12-31" as IsoDate)).toBe(120000 - 4800);
     const row = world.store.state.all("transaction")[0];
     expect(row).toMatchObject({
       countsFor: "2027-01" as MonthKey,
@@ -311,11 +314,11 @@ describe("the last step (§1.3)", () => {
       const world = await restart();
       // The old way: the salary and every bill of the month count.
       const before = world.left(today);
-      expect(before).toBe(240000 - 78000 - 1600 - 10000);
-      expect(seen.strip?.amount).toBe(108400);
+      expect(before).toBe(240000 - 78000 - 1600 - 10000 - 30000);
+      expect(seen.strip?.amount).toBe(108400 - COURSES);
       await type("Modifier le solde de Compte courant", 110000);
       await commencer();
-      expect(world.left(today)).toBe(103400);
+      expect(world.left(today)).toBe(103400 - COURSES);
       expect(seen.snackbars[0]).toMatchObject({
         message: "Ton mois part d’aujourd’hui",
         action: { label: "Annuler" },
@@ -349,7 +352,7 @@ describe("the last step (§1.3)", () => {
       seen.today = today;
       unmount = (await mount(<BeginStep />)).unmount;
       expect(seen.texts).toContain("Déjà compté en janvier");
-      expect(seen.strip?.amount).toBe(108400);
+      expect(seen.strip?.amount).toBe(108400 - COURSES);
     });
   });
 });

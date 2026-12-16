@@ -55,6 +55,7 @@
           "fonts": [
             "./assets/fonts/PocketDisplay-Round.ttf",
             "./assets/fonts/PocketHero-Medium.ttf",
+            "./assets/fonts/PocketHero-Pencil.ttf",
             "./assets/fonts/PocketHero-SemiBold.ttf",
             "./assets/fonts/PocketKey-Medium.ttf",
             "./assets/fonts/PocketNum-Medium.ttf",

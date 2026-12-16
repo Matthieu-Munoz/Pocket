@@ -568,7 +568,6 @@ export function MoveSheet({
       {view.spending ? (
         <RadioGroup<Id>
           legend={view.spending.title}
-          supportingText={view.spending.helper}
           options={options(view.spending.rows)}
           value={view.selected}
           onChange={setSelected}
@@ -577,7 +576,6 @@ export function MoveSheet({
       {view.savings ? (
         <RadioGroup<Id>
           legend={view.savings.title}
-          supportingText={view.savings.helper}
           options={options(view.savings.rows)}
           value={view.selected}
           onChange={setSelected}

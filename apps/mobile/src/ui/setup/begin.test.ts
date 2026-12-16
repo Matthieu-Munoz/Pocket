@@ -38,7 +38,7 @@ async function confirm(s: FirstMonthStore, body: MonthBegin, today: IsoDate) {
 }
 
 describe("the worked example on the last step (§7)", () => {
-  it("the 15th: Téléphone and Épargne to come, 1 084 €", async () => {
+  it("the 15th: Téléphone and Épargne to come, 1 084 − 203 of Courses = 881 €", async () => {
     const today = d("2026-12-15");
     const s = await firstMonthStore(today);
     const step = preview(s, today);
@@ -50,7 +50,9 @@ describe("the worked example on the last step (§7)", () => {
     ]);
     expect(step.early).toEqual([]);
     expect(beginTotal(step, emptyDraft)).toBe(120000);
-    expect(await confirm(s, beginBody(step, emptyDraft), today)).toBe(108400);
+    expect(await confirm(s, beginBody(step, emptyDraft), today)).toBe(
+      108400 - 20300,
+    );
   });
 
   it("the 5th, the month's first day: every line, those of today unticked", async () => {
@@ -67,8 +69,12 @@ describe("the worked example on the last step (§7)", () => {
     ]);
     // The salary not there yet: ticked, it is still to come.
     const draft = { ...emptyDraft, ticks: new Map([[s.ids.salaire, true]]) };
-    expect(result(s, beginBody(step, draft), today)).toBe(108400 + 240000);
-    expect(await confirm(s, beginBody(step, emptyDraft), today)).toBe(108400);
+    expect(result(s, beginBody(step, draft), today)).toBe(
+      108400 + 240000 - 30000,
+    );
+    expect(await confirm(s, beginBody(step, emptyDraft), today)).toBe(
+      108400 - 30000,
+    );
   });
 
   it("4 January, the month's last day: nothing to come, the salary offered as early", async () => {
@@ -79,7 +85,9 @@ describe("the worked example on the last step (§7)", () => {
     expect(step.early.map((e) => [e.name, e.amount])).toEqual([
       ["Salaire", 240000],
     ]);
-    expect(await confirm(s, beginBody(step, emptyDraft), today)).toBe(120000);
+    expect(await confirm(s, beginBody(step, emptyDraft), today)).toBe(
+      120000 - 1000,
+    );
   });
 
   it("31 December: one of the last five days, a salary ticked leaves the figure", async () => {
@@ -94,10 +102,10 @@ describe("the worked example on the last step (§7)", () => {
       early: new Map([[s.ids.salaire, true]]),
     };
     expect(beginTotal(step, draft)).toBe(360000);
-    expect(await confirm(s, beginBody(step, draft), today)).toBe(120000);
+    expect(await confirm(s, beginBody(step, draft), today)).toBe(120000 - 4800);
     // 4 January, the same month: the salary is January's, still in no figure.
     s.setToday(d("2027-01-04"));
-    expect(s.left(d("2027-01-04"))).toBe(120000);
+    expect(s.left(d("2027-01-04"))).toBe(120000 - 4800);
   });
 });
 
@@ -109,9 +117,16 @@ describe("what changes on the step", () => {
     const step = preview(s, today);
     const left = (draft: Partial<typeof emptyDraft>) =>
       result(s, beginBody(step, { ...emptyDraft, ...draft }), today);
-    expect(left({ ticks: new Map([[s.ids.telephone, false]]) })).toBe(110000);
-    expect(left({ balances: new Map([[s.ids.especes, 2000]]) })).toBe(105400);
-    expect(left({ amounts: new Map([[s.ids.telephone, 2000]]) })).toBe(108000);
+    // Each less the 203 € Courses plans from the 15th.
+    expect(left({ ticks: new Map([[s.ids.telephone, false]]) })).toBe(
+      110000 - 20300,
+    );
+    expect(left({ balances: new Map([[s.ids.especes, 2000]]) })).toBe(
+      105400 - 20300,
+    );
+    expect(left({ amounts: new Map([[s.ids.telephone, 2000]]) })).toBe(
+      108000 - 20300,
+    );
   });
 
   it("sends only what changed, and every balance", async () => {

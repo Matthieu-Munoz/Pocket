@@ -1,12 +1,13 @@
-// The top bar's scroll state (system-components § Top app bars; bars spec
-// § Header): the container turns surfaceContainer as soon as content
-// scrolls under it, on `spring.effects.default`. Top-level titles have no
+// The top bar's scroll state (system-components § The quiet header,
+// everywhere; navigation.header.keep-the-page-colour): the bar keeps the
+// page's colour, and as soon as content is under it a short fade shows just
+// below, on `spring.effects.default`. Top-level titles have no
 // highlighter swipe any more (B5): the tabs draw their own header
 // (`ui/bars`), the pushed screens keep the Compose small bar.
-import { motion } from "@pocket/tokens";
+import { motion, size } from "@pocket/tokens";
 import type { Theme } from "../theme-map";
 
-/** Bar colour (system-components § Top app bars, Tokens). */
+/** The fade under the bar (system-components § Top app bars, Tokens). */
 export const BAR_SPRING = motion.expressive.effectsDefault;
 
 export type BarState = { scrolled: boolean };
@@ -17,11 +18,20 @@ export function barState(scrollY: number): BarState {
   return { scrolled: scrollY > 0 };
 }
 
-export function barColors(theme: Theme): { rest: string; scrolled: string } {
-  return {
-    rest: theme.colors.surface,
-    scrolled: theme.colors.surfaceContainer,
-  };
+export type HeaderEdge = {
+  kind: "fade" | "line";
+  height: number;
+  color: string;
+};
+
+/**
+ * What shows under the bar once content is there: a fade from the page's
+ * colour to clear, or in high contrast an `outline` line.
+ */
+export function headerEdge(theme: Theme): HeaderEdge {
+  return theme.highContrast
+    ? { kind: "line", height: size.hairline, color: theme.colors.outline }
+    : { kind: "fade", height: size.headerFade, color: theme.colors.surface };
 }
 
 /**

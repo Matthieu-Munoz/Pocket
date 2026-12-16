@@ -101,7 +101,8 @@ describe("the example week (checkin.figures)", () => {
     expect(r.monthReminder).toEqual({
       month: "2026-12",
       leftToSpend: 76575,
-      perDay: 3329,
+      forecast: 50045,
+      perDay: 2175,
       monthEnd: "2027-01-04",
     });
     expect(r.straddle).toBeNull();

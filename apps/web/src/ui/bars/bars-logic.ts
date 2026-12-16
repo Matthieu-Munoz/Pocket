@@ -2,6 +2,7 @@
 // heading's swipe, the dock's reselect, where Add shows).
 import type { MonthKey, RangeSyncState } from "@pocket/shared";
 import type { SyncStatus } from "@/local/sync";
+import type { IconName } from "@/ui/system/icon-names";
 
 /**
  * How a month's name is marked (bars spec § Month states): the current one
@@ -104,4 +105,18 @@ export function rangeSyncOf(
     return unsent > 0 ? { state: "failed", failed: unsent } : null;
   }
   return null;
+}
+
+const RANGE_SYNC_ICON = {
+  offline: "cloud_off",
+  sending: "sync",
+  failed: "sync_problem",
+} as const satisfies Record<RangeSyncState["state"], IconName>;
+
+/**
+ * The sync state's icon, as Android's range line has it: what stays beside
+ * the month's name when Accueil's compact header hides the range.
+ */
+export function rangeSyncIcon(sync: RangeSyncState) {
+  return RANGE_SYNC_ICON[sync.state];
 }

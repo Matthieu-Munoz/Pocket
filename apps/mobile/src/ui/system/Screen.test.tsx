@@ -7,8 +7,11 @@
 import { space } from "@pocket/tokens";
 import type { EffectCallback, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { device, render } from "@/test/native-host";
+import { device, type HostNode, render, type Style } from "@/test/native-host";
+import { springFor } from "../motion";
+import { themeFor } from "../theme-map";
 import { supportingRoom } from "./keyboard";
+import { BAR_SPRING } from "./top-app-bar";
 
 // A static render runs no effects: `effects.list` keeps them, so a test can
 // mount (run them) and unmount (run what they returned) a scroll view.
@@ -30,19 +33,53 @@ vi.mock("react-native", () =>
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 24, bottom: 48, left: 0, right: 0 }),
 }));
-/** The scroll handler the screen hands its scroll view. */
-const scrollHandler = vi.hoisted(() => ({ handler: () => {} }));
+/** The scroll handler the screen hands its scroll view, and its worklet. */
+const scrollHandler = vi.hoisted(() => ({
+  handler: () => {},
+  worklet: null as ((event: unknown) => void) | null,
+}));
+/**
+ * The last render's reactions, so a test can scroll (`scrollTo`), and the
+ * springs they started. An animated style keeps its worklet under `animated`:
+ * `styleNow` reads it again after a scroll.
+ */
+const worklets = vi.hoisted(() => ({
+  reactions: [] as (() => void)[],
+  springs: [] as unknown[][],
+}));
 vi.mock("react-native-reanimated", async () => {
   const { View } = await import("@/test/native-host");
   return {
     default: { View, ScrollView: View },
     ReduceMotion: { Never: "never" },
-    interpolateColor: () => "transparent",
-    useAnimatedReaction: () => {},
-    useAnimatedScrollHandler: () => scrollHandler.handler,
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ value, get: () => value }),
-    withSpring: (value: unknown) => value,
+    interpolateColor: (at: number, _input: number[], colors: string[]) =>
+      colors[Math.round(at)],
+    useAnimatedReaction: (
+      pick: () => unknown,
+      react: (now: unknown, before: unknown) => void,
+    ) => {
+      let before: unknown = null;
+      worklets.reactions.push(() => {
+        const now = pick();
+        react(now, before);
+        before = now;
+      });
+    },
+    useAnimatedScrollHandler: (worklet: (event: unknown) => void) => {
+      scrollHandler.worklet = worklet;
+      return scrollHandler.handler;
+    },
+    useAnimatedStyle: (animated: () => unknown) => ({ animated }),
+    useSharedValue: (value: unknown) => ({
+      value,
+      get() {
+        return this.value;
+      },
+    }),
+    withSpring: (...spring: unknown[]) => {
+      worklets.springs.push(spring);
+      return spring[0];
+    },
   };
 });
 vi.mock("react-native-keyboard-controller", async () => {
@@ -54,6 +91,17 @@ vi.mock("react-native-keyboard-controller", async () => {
     KeyboardStickyView: (props: Record<string, unknown>) => (
       <View {...props} testID="keyboard-sticky" />
     ),
+  };
+});
+vi.mock("react-native-svg", async () => {
+  const { View } = await import("@/test/native-host");
+  const Part = (props: Record<string, unknown>) => <View {...props} />;
+  return {
+    default: Part,
+    Defs: Part,
+    LinearGradient: Part,
+    Rect: Part,
+    Stop: Part,
   };
 });
 vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
@@ -86,14 +134,21 @@ vi.mock("./PocketHost", async () => {
     ),
   };
 });
+const scheme = vi.hoisted(() => ({
+  now: "light" as "light" | "dark" | "highContrastLight",
+}));
+const reduced = vi.hoisted(() => ({ now: false }));
+vi.mock("./useReducedMotion", () => ({
+  useReducedMotion: () => reduced.now,
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
-  return { useTheme: () => themeFor("light") };
+  return { useTheme: () => themeFor(scheme.now) };
 });
 
 const { Screen, ScreenScrollView, useScreenScrollY } = await import("./Screen");
 const { BottomBar } = await import("./BottomBar");
-const { Text } = await import("@/test/native-host");
+const { flatten, Text } = await import("@/test/native-host");
 
 /** What `Probe` last read: the screen's scroll offset. */
 const probed: { y: { value: number } | null } = { y: null };
@@ -276,5 +331,127 @@ describe("The detail screen's top bar", () => {
     device.fontScale = 1;
     const tree = render(<Screen title={TITLE} onBack={() => {}} />);
     expect(() => tree.text(TITLE)).toThrow();
+  });
+});
+
+// navigation.header.keep-the-page-colour (D47; system-components § The quiet
+// header, everywhere): tabs' headers and small bars alike.
+describe("The quiet header", () => {
+  afterEach(() => {
+    scheme.now = "light";
+    reduced.now = false;
+    device.fontScale = 1;
+  });
+  /** Every bar a screen can have. */
+  const BARS = {
+    "small bar": { title: "Réglages", onBack: () => {} },
+    "tab's header": { header: <Text>Décembre</Text> },
+    "title control": { titleContent: <Text>Courses</Text> },
+  };
+  const draw = (bar: object = BARS["small bar"]) => {
+    worklets.reactions = [];
+    worklets.springs = [];
+    const tree = render(
+      <Screen {...bar}>
+        <ScreenScrollView>
+          <Text>Compte Google</Text>
+        </ScreenScrollView>
+      </Screen>,
+    );
+    const edge = tree.nodes.find((n) => n.props.testID === "header-edge");
+    if (!edge) throw new Error("no header edge");
+    const run = () => {
+      for (const reaction of worklets.reactions) reaction();
+    };
+    // Reanimated runs each reaction once on mount.
+    run();
+    const scrollTo = (y: number) => {
+      scrollHandler.worklet?.({ contentOffset: { y } });
+      run();
+    };
+    return { tree, edge, scrollTo };
+  };
+  /** A node's style with its animated part as it is now. */
+  const styleNow = ({ style: { animated, ...style } }: HostNode): Style => ({
+    ...style,
+    ...(typeof animated === "function" ? flatten(animated()) : {}),
+  });
+
+  it("keeps the page's colour at the top and under scroll", () => {
+    for (const name of ["light", "dark"] as const)
+      for (const fontScale of [1, 2])
+        for (const [kind, bar] of Object.entries(BARS)) {
+          scheme.now = name;
+          device.fontScale = fontScale;
+          const { tree, scrollTo } = draw(bar);
+          for (const y of [0, 1, 400]) {
+            scrollTo(y);
+            const painted = tree.nodes
+              .map((n) => styleNow(n).backgroundColor)
+              .filter((c) => c !== undefined);
+            expect(
+              new Set(painted),
+              `${kind}, ${name}, ${fontScale}, y ${y}`,
+            ).toEqual(new Set([themeFor(name).colors.surface]));
+          }
+        }
+  });
+
+  it("shows its edge while content is under it, on effects.default", () => {
+    const { edge, scrollTo } = draw();
+    const opacity = () => styleNow(edge).opacity;
+    expect(opacity()).toBe(0);
+    worklets.springs = [];
+    scrollTo(1);
+    expect(opacity()).toBe(1);
+    expect(worklets.springs).toEqual([[1, springFor(BAR_SPRING)]]);
+    // Further down nothing starts again.
+    scrollTo(400);
+    expect(opacity()).toBe(1);
+    expect(worklets.springs).toHaveLength(1);
+    // Back at the top, and pulled past it, the edge is gone.
+    scrollTo(0);
+    expect(opacity()).toBe(0);
+    expect(worklets.springs.at(-1)).toEqual([0, springFor(BAR_SPRING)]);
+    scrollTo(-40);
+    expect(opacity()).toBe(0);
+  });
+
+  it("sets its edge at once under reduced motion", () => {
+    reduced.now = true;
+    const { edge, scrollTo } = draw();
+    const opacity = () => styleNow(edge).opacity;
+    expect(opacity()).toBe(0);
+    scrollTo(1);
+    expect(opacity()).toBe(1);
+    scrollTo(0);
+    expect(opacity()).toBe(0);
+    expect(worklets.springs).toEqual([]);
+  });
+
+  it("fades from it over the first 18dp of the content, and takes no touch", () => {
+    const { tree, edge } = draw();
+    expect(edge.style).toMatchObject({ position: "absolute", top: 0 });
+    expect(edge.style.height).toBe(18);
+    expect(edge.props.pointerEvents).toBe("none");
+    const stops = tree.nodes.filter((n) => n.props.stopColor);
+    expect(stops.map((n) => [n.props.stopColor, n.props.stopOpacity])).toEqual([
+      [themeFor("light").colors.surface, 1],
+      [themeFor("light").colors.surface, 0],
+    ]);
+    // Over the content: after it, in the same container.
+    expect(tree.nodes.indexOf(edge)).toBeGreaterThan(
+      tree.nodes.indexOf(tree.text("Compte Google")),
+    );
+  });
+
+  it("is a 1dp outline line in high contrast", () => {
+    scheme.now = "highContrastLight";
+    const { tree, edge } = draw();
+    expect(edge.style.height).toBe(1);
+    expect(edge.style.backgroundColor).toBe(
+      themeFor("highContrastLight").colors.outline,
+    );
+    expect(tree.nodes.some((n) => n.props.stopColor)).toBe(false);
   });
 });
