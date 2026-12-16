@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 4 partial, 0 missing, 272 unverified.
-- android — 0 verified, 3 partial, 0 missing, 284 unverified.
+- web — 0 verified, 5 partial, 0 missing, 271 unverified.
+- android — 0 verified, 4 partial, 0 missing, 283 unverified.
 
 ## Outside the backlog
 
@@ -202,14 +202,14 @@ The amount entry opens
 
 Open the existing modal immediately. Preserve the active tab and the draft.
 
-- web — custom · unverified · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Show the pressed face instantly. Cross-fade to entry without lip lift or turn.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — VIRTUAL_KEY
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-- Gap — Compare the current modal with the entry study. Preserve native navigation and every exit branch.
+- Gap — Verify the animated pocket in every placement, with large text and physical haptics.
 
 <a id="interaction-accounts.add.start-virement-from-an-account"></a>
 

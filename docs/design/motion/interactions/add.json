@@ -9,10 +9,10 @@
     "origin": "own",
     "context": "Open the existing modal immediately. Preserve the active tab and the draft.",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
+      "web": "partial",
+      "android": "partial"
     },
-    "gap": "Compare the current modal with the entry study. Preserve native navigation and every exit branch."
+    "gap": "Verify the animated pocket in every placement, with large text and physical haptics."
   },
   {
     "id": "add.sidebar.open",

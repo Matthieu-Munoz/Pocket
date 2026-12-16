@@ -2,8 +2,15 @@
 // on a base, its color, and the haptic on press-in. `pressLook` from
 // `@pocket/shared` decides the state; this maps it onto Android's tokens.
 import { type PressLook, type PressVariant, pressLook } from "@pocket/shared";
-import type { PocketColors } from "@pocket/tokens";
+import { type PocketColors, size } from "@pocket/tokens";
 import type { Haptic } from "./haptic-kinds";
+
+/** Keep the highlighter at the seam's original height as the face presses. */
+export function addContact(travel: number, reduced: boolean) {
+  "worklet";
+  if (reduced || travel <= 0) return { lift: 0, turn: 0 };
+  return { lift: -travel, turn: (12 * travel) / size.pressDepth };
+}
 
 /** The base's color, or null when the object is flat (no base, or disabled). */
 export function pressBaseColor(

@@ -1000,9 +1000,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/AddButton.tsx": {
+    "decision": "extend",
+    "ids": ["add.open"],
+    "reason": "Lift the lip relative to the pressing face and turn the plus inside its box. Release, blur and drag off reverse the same transition. Reduced motion keeps the original press.",
+    "evidence": "Press, button and motion Vitest suites passed. Compare press.spec.ts with kit captures.",
     "area": "add",
-    "digest": "f76b2d2db87c15580a0e643f0ceaabe85a630a54a84c5f3b7feeee78a92337c8",
-    "baseline": true
+    "digest": "d1db498df7e5d33cebabc1fd0df10edad83dde2dc7f8e59daeefe5bec619c98c"
   },
   "apps/mobile/src/ui/system/AmountField.tsx": {
     "area": "controls",
@@ -1075,9 +1078,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/PressBase.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.button.press", "controls.button.cancel"],
+    "reason": "Reuse stationary press target, spring and cancellation. The Add face shares travel without a second event handler.",
+    "evidence": "Android press and Add tests passed including half-travel and reduced motion. Verify haptic feel on hardware.",
     "area": "controls",
-    "digest": "2283559629fd70b92c3cc7e3da0589bd785725e3616da860befb20b8b1bf31cd",
-    "baseline": true
+    "digest": "18f5fc0963f933645bda483d12ce2b5f0510614e1ce77acd1bdb881adef288ab"
   },
   "apps/mobile/src/ui/system/Pressable.tsx": {
     "area": "controls",
@@ -1146,9 +1152,12 @@
     "legacy": ["performAndroidHapticsAsync("]
   },
   "apps/mobile/src/ui/system/press.ts": {
+    "decision": "reuse",
+    "ids": ["controls.button.press", "controls.button.cancel"],
+    "reason": "Reuse stationary press target, spring and cancellation. The Add face shares travel without a second event handler.",
+    "evidence": "Android press and Add tests passed including half-travel and reduced motion. Verify haptic feel on hardware.",
     "area": "controls",
-    "digest": "5774283f8448a4c53fe8b67b561b4f94ae5c5ccbdd6bf763abd8890a068d40f4",
-    "baseline": true
+    "digest": "007ec22afb7514ae65788467e74f940411cc861ea29469e5b46b46f6a73438d8"
   },
   "apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx": {
     "area": "controls",
@@ -2158,9 +2167,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/add-button.tsx": {
+    "decision": "extend",
+    "ids": ["add.open"],
+    "reason": "Lift the lip relative to the pressing face and turn the plus inside its box. Release, blur and drag off reverse the same transition. Reduced motion keeps the original press.",
+    "evidence": "Press, button and motion Vitest suites passed. Compare press.spec.ts with kit captures.",
     "area": "add",
-    "digest": "75d9b94df33a15b887f988a91f6fc9d15c2fbe5e3be96f7f9a4f10f9351306dd",
-    "baseline": true
+    "digest": "9f702b755e680fdc566eab734fb55b5ff60a3d3933be94aeee796993eb97a826"
   },
   "apps/web/src/ui/system/app-bar-flag.tsx": {
     "area": "controls",

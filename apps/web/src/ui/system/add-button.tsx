@@ -76,6 +76,7 @@ export function AddButton({
   const iconOnly = fab && !wide;
   const classes = cx(
     TOOLTIP_TRIGGER,
+    !flat && "group/add",
     "state-layer inline-flex shrink-0 select-none items-center justify-center gap-3 font-medium",
     flat ? "bg-on-surface/12 text-on-surface/38" : "bg-primary text-on-primary",
     pressClasses(
@@ -106,12 +107,16 @@ export function AddButton({
       <span
         aria-hidden
         className={cx(
-          "pointer-events-none absolute inset-x-[6%] -top-3 h-2 rounded-full",
+          "pointer-events-none motion-safe:transition-[translate] motion-safe:duration-(--duration-standard-spatial-fast) motion-safe:ease-(--easing-standard-spatial-fast) motion-safe:group-active/add:-translate-y-press-depth motion-safe:group-[.press-down]/add:-translate-y-press-depth absolute inset-x-[6%] -top-3 h-2 rounded-full",
           fab ? "-rotate-4" : "-rotate-1",
           flat ? "bg-on-surface/12" : "bg-hero-swipe",
         )}
       />
-      <Icon name="add" weight="navigation" />
+      <Icon
+        name="add"
+        weight="navigation"
+        className="motion-safe:rotate-0 motion-safe:transition-[rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast) motion-safe:group-active/add:rotate-12 motion-safe:group-[.press-down]/add:rotate-12"
+      />
       {fab && extended ? (
         // The label folds away with the width (spatial-default) and fades
         // (effects-fast); the pocket is redrawn at each width.

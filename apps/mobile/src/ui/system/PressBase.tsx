@@ -18,6 +18,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, {
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -71,6 +72,8 @@ export type PressBaseProps = {
   /** The object itself: its fill, border, padding. */
   objectStyle?: StyleProp<ViewStyle>;
   testID?: string;
+  /** A custom face may follow this same travel without a second press handler. */
+  faceTravel?: SharedValue<number>;
   children: ReactNode;
 };
 
@@ -95,6 +98,7 @@ export function PressBase({
   minTarget,
   testID,
   children,
+  faceTravel,
 }: PressBaseProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
@@ -110,7 +114,8 @@ export function PressBase({
   const baseColor = pressBaseColor(look, theme.pocket);
   const room = hasBase(variant) ? size.pressDepth : 0;
 
-  const travel = useSharedValue(0);
+  const localTravel = useSharedValue(0);
+  const travel = faceTravel ?? localTravel;
   useEffect(() => {
     travel.value = look.animate
       ? withSpring(look.offset, PRESS_SPRING)

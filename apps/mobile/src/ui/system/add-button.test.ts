@@ -14,6 +14,7 @@ import {
   addButtonShape,
   scrollFold,
 } from "./add-button";
+import { addContact } from "./press";
 
 describe("addButtonLook (pocket-controls § Add button)", () => {
   it("takes the action color, not pocket.brand: primary body, onPrimary icon", () => {
@@ -209,4 +210,14 @@ describe("scrollFold (collapse on scroll)", () => {
     for (const y of [60, 200, 600]) s = scrollFold(s, y);
     expect(s.collapsed).toBe(true);
   });
+});
+
+it("ties lip and plus to the face and stops them on release or reduced motion", () => {
+  expect(addContact(0, false)).toEqual({ lift: 0, turn: 0 });
+  expect(addContact(size.pressDepth, false)).toEqual({
+    lift: -size.pressDepth,
+    turn: 12,
+  });
+  expect(addContact(size.pressDepth / 2, false).turn).toBe(6);
+  expect(addContact(size.pressDepth, true)).toEqual({ lift: 0, turn: 0 });
 });

@@ -12,6 +12,7 @@
 // edge (`addButtonLabelClip`), the pocket redrawn from `pocketPath` at each
 // width (`addButtonPocket`). Reduced motion: the new form at once. Collapsed,
 // a long-press shows the name as a plain tooltip.
+
 import { corner, motion, size } from "@pocket/tokens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -41,6 +42,7 @@ import {
 } from "./add-button";
 import { Icon } from "./Icon";
 import { PressBase } from "./PressBase";
+import { addContact } from "./press";
 import { usePlainTooltip } from "./Tooltip";
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -101,13 +103,31 @@ const POCKET_CORNERS = {
   borderBottomRightRadius: size.fab,
 };
 
+function useContact(reduced: boolean) {
+  const travel = useSharedValue(0);
+  const lip = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: addContact(travel.value, reduced).lift },
+      { rotate: ADD_BAR_TILT },
+    ],
+  }));
+  const turn = useAnimatedStyle(() => ({
+    transform: [
+      { rotate: `${addContact(travel.value, reduced).turn}deg` as const },
+    ],
+  }));
+  return { travel, lip, turn };
+}
+
 function Fab({ label, onPress, testID }: AddButtonProps) {
   const theme = useTheme();
   const look = addButtonLook(theme);
   const { show, tooltip } = usePlainTooltip(label);
+  const contact = useContact(useReducedMotion());
   return (
     <PressBase
       variant="add"
+      faceTravel={contact.travel}
       onPress={onPress}
       onLongPress={show}
       accessibilityLabel={label}
@@ -118,14 +138,14 @@ function Fab({ label, onPress, testID }: AddButtonProps) {
       renderBase={(color) => <Pocket fill={color} />}
     >
       {tooltip}
-      <View
+      <Animated.View
         pointerEvents="none"
-        style={[styles.bar, { backgroundColor: look.bar }]}
+        style={[styles.bar, { backgroundColor: look.bar }, contact.lip]}
       />
       <Pocket fill={look.body} />
-      <View style={styles.icon} pointerEvents="none">
+      <Animated.View style={[styles.icon, contact.turn]} pointerEvents="none">
         <Icon name="add" color={look.content} />
-      </View>
+      </Animated.View>
     </PressBase>
   );
 }
@@ -139,6 +159,7 @@ function ExtendedAddButton({
   const theme = useTheme();
   const look = addButtonLook(theme);
   const reduced = useReducedMotion();
+  const contact = useContact(reduced);
   const { show, tooltip } = usePlainTooltip(label);
   // The label's own width, measured once laid out (it follows the font scale).
   const [labelWidth, setLabelWidth] = useState<number | null>(null);
@@ -177,6 +198,7 @@ function ExtendedAddButton({
     <Animated.View style={[styles.extended, box]}>
       <PressBase
         variant="add"
+        faceTravel={contact.travel}
         onPress={onPress}
         onLongPress={wide ? undefined : show}
         accessibilityLabel={label}
@@ -196,7 +218,12 @@ function ExtendedAddButton({
         {wide ? null : tooltip}
         <Animated.View
           pointerEvents="none"
-          style={[styles.wideBar, { backgroundColor: look.bar }, bar]}
+          style={[
+            styles.wideBar,
+            { backgroundColor: look.bar },
+            bar,
+            contact.lip,
+          ]}
         />
         <FoldingPocket
           fill={look.body}
@@ -204,9 +231,9 @@ function ExtendedAddButton({
           progress={progress}
           fullWidth={fullWidth}
         />
-        <View style={styles.icon} pointerEvents="none">
+        <Animated.View style={[styles.icon, contact.turn]} pointerEvents="none">
           <Icon name="add" color={look.content} />
-        </View>
+        </Animated.View>
         <Animated.View
           style={[styles.labelClip, clip]}
           pointerEvents="none"
@@ -284,14 +311,12 @@ const styles = StyleSheet.create({
     width: SHAPE.bar.width,
     height: SHAPE.bar.height,
     borderRadius: SHAPE.bar.height / 2,
-    transform: [{ rotate: ADD_BAR_TILT }],
   },
   wideBar: {
     position: "absolute",
     top: SHAPE.bar.top,
     height: SHAPE.bar.height,
     borderRadius: SHAPE.bar.height / 2,
-    transform: [{ rotate: ADD_BAR_TILT }],
   },
   icon: {
     position: "absolute",

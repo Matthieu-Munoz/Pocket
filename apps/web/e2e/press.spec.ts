@@ -62,3 +62,25 @@ test("a press that starts on the button's top edge still fires on release", asyn
   await page.mouse.up();
   await expect(button).toHaveAttribute("data-clicks", "1");
 });
+
+test("Add responds inside the pocket and cancels without firing", async ({
+  page,
+}) => {
+  await page.goto("/kit");
+  const add = page
+    .locator("[data-add-button]")
+    .filter({ visible: true })
+    .first();
+  const plus = add.locator(".icon");
+  await add.hover();
+  await page.mouse.down();
+  await expect(plus).toHaveCSS("rotate", "12deg");
+  await page.mouse.move(1, 1);
+  await page.mouse.up();
+  await expect(plus).toHaveCSS("rotate", "0deg");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await add.hover();
+  await page.mouse.down();
+  await expect(plus).toHaveCSS("rotate", "none");
+  await page.mouse.up();
+});
