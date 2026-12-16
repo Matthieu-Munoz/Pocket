@@ -166,6 +166,66 @@ describe("the slips", () => {
     vi.useRealTimers();
   });
 
+  // Doing a tip makes the next one wait.
+  const TIP = slip("tip-1", "Voici ton reste");
+  const NEXT_TIP = slip("tip-2", "La couleur");
+  it.each([
+    ["reduced motion", true],
+    ["animations", false],
+  ])(
+    "a slip that comes with the save is the next in front (%s)",
+    async (_, off) => {
+      motionOff.current = off;
+      vi.useFakeTimers();
+      let saved = noop;
+      const onAct = () =>
+        new Promise<void>((r) => {
+          saved = r;
+        });
+      for (const behind of [[], [pot]]) {
+        focused.length = 0;
+        drawn.length = 0;
+        const root = await mount(all([TIP, ...behind], onAct as never));
+        await live(() => press(named("Valider Voici ton reste")));
+        await root.rerender(all([NEXT_TIP, ...behind], onAct as never));
+        await live(() => saved());
+        await live(() => vi.advanceTimersByTimeAsync(150));
+        expect(front()).toBe("La couleur");
+        // It rises where motion is on, and the figure doesn't get the focus.
+        expect(
+          drawn.some(
+            (d) =>
+              (
+                flatten(d.props.style).transform as
+                  | { translateY: number }[]
+                  | undefined
+              )?.[0]?.translateY === -6,
+          ),
+        ).toBe(!off);
+        // (The host stand-in has no button to focus, so nothing is recorded.)
+        expect(focused).toEqual([]);
+        await root.unmount();
+      }
+      vi.useRealTimers();
+    },
+  );
+
+  it("a slip that only opened its sheet shows no progress", async () => {
+    const root = await mount(
+      <SlipStack
+        slips={stackSlips([bill])}
+        onAct={() => new Promise<void>(noop)}
+        onChoice={noop}
+        asks={() => true}
+        onMore={noop}
+        onAll={noop}
+      />,
+    );
+    await live(() => press(named("Valider Électricité")));
+    expect(named("Valider Électricité").busy).toBe(false);
+    await root.unmount();
+  });
+
   it("the last one gone, the figure takes the focus", async () => {
     const root = await mount(all([bill]));
     await live(() => press(named("Valider Électricité")));
@@ -280,6 +340,180 @@ describe("the slips", () => {
     await root.rerender(all([{ ...bill }, pot]));
     expect(front()).toBe("Électricité");
     await root.unmount();
+  });
+
+  it("reviews the selected slip through cancellation and a live save, even from overflow", async () => {
+    motionOff.current = false;
+    vi.useFakeTimers();
+    const review = Promise.withResolvers<"done" | "ignore" | false>();
+    const onMore = vi
+      .fn()
+      .mockReturnValueOnce(Promise.resolve(false))
+      .mockReturnValueOnce(review.promise);
+    const onAct = vi.fn();
+    const onAll = vi.fn();
+    const extra = slip("extra", "Voyage", true);
+    const show = (items: SlipView[]) => (
+      <SlipStack
+        slips={stackSlips(items)}
+        onAct={onAct}
+        onChoice={noop}
+        onMore={onMore}
+        onAll={onAll}
+      />
+    );
+    const root = await mount(show([bill, pot, week, extra]));
+    try {
+      await live(() => press(named("Électricité, 68 € aujourd’hui")));
+      expect(front()).toBe(bill.title);
+      await live(() => press(named("et 2 autres")));
+      await live(() => onAll.mock.calls[0]?.[0](extra));
+      expect(front()).toBe(extra.title);
+      await live(() => press(named("Valider Voyage")));
+      expect(onAct).not.toHaveBeenCalled();
+      await root.rerender(show([pot]));
+      expect(front()).toBe(extra.title);
+      expect(timed).toHaveLength(0);
+      await live(() => review.resolve("done"));
+      expect(timed).toHaveLength(1);
+      await live(() => vi.advanceTimersByTimeAsync(150));
+      expect(front()).toBe(pot.title);
+    } finally {
+      await root.unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not collapse or focus the figure when Undo restores the departing slip", async () => {
+    motionOff.current = false;
+    vi.useFakeTimers();
+    const root = await mount(all([bill]));
+    try {
+      await live(() => press(named("Valider Électricité")));
+      expect(timed).toHaveLength(1);
+      await root.rerender(all([]));
+      await root.rerender(all([{ ...bill }]));
+      await live(() => vi.advanceTimersByTimeAsync(800));
+      expect(focused).toHaveLength(0);
+      expect(front()).toBe(bill.title);
+      const card = last(
+        (p, type) => type === "Animated.View" && p.onLayout !== undefined,
+      );
+      expect(flatten(card.style).transform).toEqual([{ translateY: 0 }]);
+    } finally {
+      await root.unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("a new live slip prevents a stale last-item collapse", async () => {
+    motionOff.current = false;
+    vi.useFakeTimers();
+    const root = await mount(all([bill]));
+    try {
+      await live(() => press(named("Valider Électricité")));
+      await root.rerender(all([week]));
+      await live(() => vi.advanceTimersByTimeAsync(150));
+      expect(front()).toBe(week.title);
+      await live(() => vi.advanceTimersByTimeAsync(800));
+      expect(focused).toHaveLength(0);
+    } finally {
+      await root.unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("lets a fresh pending request override an in-tab choice, once, and ignores a vanished target", async () => {
+    const show = (request?: { id: string | null }) => (
+      <SlipStack
+        slips={stackSlips([bill, pot, week])}
+        request={request}
+        onAct={noop}
+        onChoice={noop}
+        onMore={noop}
+        onAll={noop}
+      />
+    );
+    const root = await mount(show());
+    await live(() => press(named(week.title)));
+    expect(front()).toBe(week.title);
+    const request = { id: pot.id };
+    await root.rerender(show(request));
+    expect(front()).toBe(pot.title);
+    await live(() => press(named(week.title)));
+    await root.rerender(show(request));
+    expect(front()).toBe(week.title);
+    await root.rerender(show({ id: "gone" }));
+    expect(front()).toBe(bill.title);
+    await root.unmount();
+  });
+
+  it("uses the reviewed slip’s last visible wording and respects reduced motion switching on before success", async () => {
+    motionOff.current = false;
+    const review = Promise.withResolvers<"done" | "ignore" | false>();
+    const show = (items: SlipView[]) => (
+      <SlipStack
+        slips={stackSlips(items)}
+        onAct={noop}
+        onChoice={noop}
+        onMore={() => review.promise}
+        onAll={noop}
+      />
+    );
+    const root = await mount(show([bill, pot]));
+    try {
+      await live(() => press(named("Électricité, 68 € aujourd’hui")));
+      const corrected = { ...bill, title: "Nouvelle facture" };
+      await root.rerender(show([corrected, pot]));
+      expect(front()).toBe(corrected.title);
+      motionOff.current = true;
+      await root.rerender(show([pot]));
+      expect(front()).toBe(corrected.title);
+      await live(() => review.resolve("done"));
+      expect(front()).toBe(pot.title);
+      expect(timed).toHaveLength(0);
+    } finally {
+      await root.unmount();
+    }
+  });
+
+  it("releases a vanished choice so a later sync does not bring it forward again", async () => {
+    const root = await mount(all([bill, pot]));
+    try {
+      await live(() => press(named(pot.title)));
+      await root.rerender(all([bill]));
+      await root.rerender(all([bill, { ...pot }]));
+      expect(front()).toBe(bill.title);
+    } finally {
+      await root.unmount();
+    }
+  });
+
+  it("uses a fresh review callback for an item added while overflow is open", async () => {
+    const onAll = vi.fn();
+    const extra = slip("new", "Nouvelle facture", true);
+    const oldHandler = vi.fn();
+    const nextHandler = vi.fn();
+    const show = (handler: typeof oldHandler, items: SlipView[]) => (
+      <SlipStack
+        slips={stackSlips(items)}
+        onAct={noop}
+        onChoice={noop}
+        onMore={handler}
+        onAll={onAll}
+      />
+    );
+    const initial = [bill, pot, week, slip("d", "Autre")];
+    const root = await mount(show(oldHandler, initial));
+    try {
+      await live(() => press(named("et 2 autres")));
+      await root.rerender(show(nextHandler, [...initial, extra]));
+      await live(() => onAll.mock.calls[0]?.[0](extra));
+      expect(nextHandler).toHaveBeenCalledWith(extra);
+      expect(oldHandler).not.toHaveBeenCalled();
+    } finally {
+      await root.unmount();
+    }
   });
 
   it("one behind comes to the front, and nothing is done", async () => {

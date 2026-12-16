@@ -11,7 +11,6 @@ import { textStyle } from "../fonts";
 import { Pocket } from "../objects/Pocket";
 import { PocketAccountRows } from "../objects/PocketAccountRows";
 import { SlipStack } from "../objects/SlipStack";
-import { FormError } from "../plan/FormError";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { InfoSheet } from "../system/InfoSheet";
@@ -28,16 +27,18 @@ export function ComptesPocket({
   view,
   onSheet,
   onCreateAccount,
-  onSaved,
+  request,
   readerRef,
 }: ListPocketProps & { readerRef: ReaderRef }) {
   const figure = useRef<HostInstance | null>(null);
-  const [allOpen, setAllOpen] = useState(false);
-  const pending = usePendingTransfer(onSaved);
-  const { lead, others, conclusion } = view.everyday;
+  const [fromList, setFromList] = useState<((slip: SlipView) => void) | null>(
+    null,
+  );
+  const pending = usePendingTransfer();
+  const { lead, others, conclusion, total } = view.everyday;
   const { all } = view.slips;
   useEffect(() => {
-    if (!all.length) setAllOpen(false);
+    if (!all.length) setFromList(null);
   }, [all.length]);
 
   // On Comptes the words of a warning always lead to its account. Home's
@@ -59,7 +60,7 @@ export function ComptesPocket({
     const slip = resolve(shown);
     if (!slip) return;
     if (slip.key === "low") openAccount(slip.accountId);
-    else onSheet({ kind: "pending", id: slip.action.id });
+    else return onSheet({ kind: "pending", id: slip.action.id });
   }
   function submit(shown: SlipView, choice: "done" | "ignore") {
     const slip = resolve(shown);
@@ -77,16 +78,31 @@ export function ComptesPocket({
     });
   }
   const error = pending.error;
+  const failed =
+    error && all.find((s) => s.key === "transfer" && s.action.id === error.id);
   const waiting = (
     <SlipStack
       slips={stack}
       figure={figure}
+      request={request}
+      asks={(slip) => slip.key === "low"}
+      failure={
+        error && failed
+          ? {
+              id: failed.id,
+              message: error.message,
+              label: copy.retry,
+              ignore: error.action === "ignore",
+              retry: pending.retry,
+            }
+          : undefined
+      }
       onAct={(slip) => submit(slip, "done")}
       onChoice={(slip, choice) =>
         choice.kind === "ignore" && submit(slip, "ignore")
       }
       onMore={open}
-      onAll={() => setAllOpen(true)}
+      onAll={(next) => setFromList(() => next)}
     />
   );
   const content = lead ? (
@@ -99,7 +115,12 @@ export function ComptesPocket({
         onPress={() => openAccount(lead.id)}
       />
       {others.length > 0 && (
-        <PocketAccountRows rows={others} note={null} onAccount={openAccount} />
+        <PocketAccountRows
+          header={false}
+          rows={others}
+          note={null}
+          onAccount={openAccount}
+        />
       )}
     </>
   ) : (
@@ -119,16 +140,13 @@ export function ComptesPocket({
         slips={waiting}
         pages={[{ key: "accounts", name: copy.title, content }]}
         foot={conclusion}
+        footAmount={total?.text}
       />
-      {error &&
-        all.some((s) => s.key === "transfer" && s.action.id === error.id) && (
-          <FormError message={error.message} onRetry={pending.retry} />
-        )}
-      {allOpen && all.length > 0 && (
+      {fromList && all.length > 0 && (
         <WaitingList
           all={all}
-          onOpen={open}
-          onClose={() => setAllOpen(false)}
+          onOpen={fromList}
+          onClose={() => setFromList(null)}
         />
       )}
     </>

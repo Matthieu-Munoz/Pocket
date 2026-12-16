@@ -14,14 +14,20 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
-import { choose, drawn, motionOff, named, press } from "../objects/testing";
+import {
+  choose,
+  drawn,
+  motionOff,
+  named,
+  press,
+  timed,
+} from "../objects/testing";
 import { ComptesPocket } from "./ComptesPocket";
 
 const ui = vi.hoisted(() => ({
   open: vi.fn(),
   create: vi.fn(),
   sheet: vi.fn(),
-  saved: vi.fn(),
   submit: vi.fn(),
   retry: vi.fn(),
   failure: null as {
@@ -126,10 +132,8 @@ const pocket = (data: ComptesView = view) => (
   <ComptesPocket
     view={data}
     readerRef={{ current: null }}
-    onSaved={ui.saved}
     onCreateAccount={ui.create}
     onSheet={ui.sheet}
-    saved={null}
   />
 );
 beforeEach(() => {
@@ -137,15 +141,19 @@ beforeEach(() => {
   vi.stubGlobal("requestAnimationFrame", (fn: () => void) => fn());
   ui.failure = null;
   drawn.length = 0;
+  timed.length = 0;
   motionOff.current = true;
   device.fontScale = 1;
 });
 
 it("has a single page without dots, opens each account, concludes only a group and leaves the blue inert", () => {
   const tree = render(pocket());
-  expect(tree.nodes.some((n) => n.text === view.everyday.conclusion)).toBe(
-    true,
-  );
+  expect(tree.nodes.some((n) => n.text === "Comptes")).toBe(false);
+  const total = tree.text(view.everyday.total?.text ?? "");
+  expect(total.style.fontFamily).toBe("PocketNum-SemiBold");
+  expect(total.style.fontSize).toBe(14);
+  expect(total.style.lineHeight).toBe(20);
+  expect(total.text + tree.parentOf(total).text).toBe(view.everyday.conclusion);
   expect(
     tree.nodes.some((n) =>
       String(n.props.accessibilityLabel).includes("page 1 sur"),
@@ -163,6 +171,49 @@ it("has a single page without dots, opens each account, concludes only a group a
   expect(one.nodes.some((n) => n.text.includes("en tout"))).toBe(false);
   expect(one.nodes.filter((n) => n.props.onPress)).toHaveLength(3);
 });
+
+it.each([1, 1.3, 2])(
+  "sizes the single-amount rows and exposes their spoken balances at %s×",
+  (scale) => {
+    device.fontScale = scale;
+    const tree = render(pocket());
+    const amount = tree.text(row.today);
+    expect(amount.style.fontSize).toBe(17);
+    expect(named(row.spoken).accessibilityRole).toBe("button");
+    const name = tree.text(row.name);
+    expect(tree.parentOf(name).style.flexDirection).toBe(
+      scale >= 1.3 ? "column" : "row",
+    );
+  },
+);
+
+it.each(["done", "ignore"] as const)(
+  "holds the sheet’s %s until the native result and only moves a confirmed slip",
+  async (action) => {
+    motionOff.current = false;
+    vi.useFakeTimers();
+    const review = Promise.withResolvers<"done" | "ignore" | false>();
+    ui.sheet.mockReturnValueOnce(review.promise);
+    const root = await mount(pocket());
+    try {
+      await live(() => press(named(words(pending))));
+      await root.rerender(
+        pocket({
+          ...view,
+          slips: { ...stackSlips([]), focusId: view.slips.focusId },
+        }),
+      );
+      expect(named(pending.spoken).loading).toBe(false);
+      expect(timed).toHaveLength(0);
+      await live(() => review.resolve(action));
+      expect(timed).toHaveLength(action === "done" ? 1 : 0);
+      expect(ui.submit).not.toHaveBeenCalled();
+    } finally {
+      await root.unmount();
+      vi.useRealTimers();
+    }
+  },
+);
 
 it("offers account creation without opening a blank balance", () => {
   render(
@@ -224,9 +275,10 @@ it("opens the pending sheet from the words, holds a single save, and checks the 
 
 it("keeps a failed confirmation available and routes TalkBack ignore to the same guard", async () => {
   ui.failure = { id, action: "done", message: "Échec" };
+  ui.retry.mockResolvedValueOnce(false);
   ui.submit.mockResolvedValue(false);
   const root = await mount(pocket());
-  press(named(copy.retry));
+  await live(() => press(named(copy.retry)));
   expect(ui.retry).toHaveBeenCalledOnce();
   await live(() => choose(named(words(pending)), copy.ignore));
   expect(ui.submit).toHaveBeenCalledExactlyOnceWith(id, "ignore", {
@@ -234,6 +286,60 @@ it("keeps a failed confirmation available and routes TalkBack ignore to the same
     detail: pending.detail,
   });
   await root.unmount();
+});
+
+it("only retries the visible failed slip through the stack, then retires it after success", async () => {
+  motionOff.current = false;
+  vi.useFakeTimers();
+  ui.failure = { id, action: "done", message: "Échec" };
+  const result = Promise.withResolvers<boolean>();
+  ui.retry.mockReturnValueOnce(result.promise);
+  const other = {
+    ...pending,
+    id: "transfer:other",
+    action: { ...pending.action, id: "other" as Id },
+    title: "Autre",
+    spoken: "Confirmer autre",
+  };
+  const screen = await mount(
+    pocket({
+      ...view,
+      slips: { ...stackSlips([pending, other]), focusId: view.slips.focusId },
+    }),
+  );
+  try {
+    const stale = named(copy.retry);
+    const namedOrOther = named(other.title);
+    drawn.length = 0;
+    await live(() => press(namedOrOther));
+    expect(drawn.some((d) => d.props.accessibilityLabel === copy.retry)).toBe(
+      false,
+    );
+    await live(() => press(stale));
+    expect(ui.retry).not.toHaveBeenCalled();
+    await live(() => press(named(pending.title)));
+    await live(() => {
+      press(named(copy.retry));
+      press(named(copy.retry));
+    });
+    expect(ui.retry).toHaveBeenCalledOnce();
+    expect(named(pending.spoken).loading).toBe(true);
+    ui.failure = null;
+    await screen.rerender(
+      pocket({
+        ...view,
+        slips: { ...stackSlips([other]), focusId: view.slips.focusId },
+      }),
+    );
+    expect(timed).toHaveLength(0);
+    await live(() => result.resolve(true));
+    expect(timed).toHaveLength(1);
+    await live(() => vi.advanceTimersByTimeAsync(150));
+    expect(named(other.spoken)).toBeDefined();
+  } finally {
+    await screen.unmount();
+    vi.useRealTimers();
+  }
 });
 
 it("opens all slips from the overflow count and closes that sheet before a detail opens", async () => {

@@ -1,13 +1,10 @@
 .stack {
   scroll-margin-block-start: var(--spacing-month-header);
 }
-.rows > div > p:empty {
-  display: none;
-}
 .rows > div > ul {
   padding-block-start: 0.375rem;
 }
-.rows button {
+.rows a {
   min-height: max(2.875rem, 44px);
 }
 .empty,

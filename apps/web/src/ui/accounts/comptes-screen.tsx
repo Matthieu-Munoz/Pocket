@@ -35,6 +35,7 @@ import {
   AccountSheets,
   usePendingSave,
 } from "./account-sheet";
+import type { PendingAction } from "./account-sheet-model";
 import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
 import { useComptesReturn } from "./comptes-return";
@@ -48,9 +49,11 @@ import {
   PotDialog,
 } from "./dialogs";
 
+type SheetClose = (saved?: PendingAction) => void;
+
 export type ComptesPocketProps = {
   view: ComptesView;
-  onSheet: (sheet: AccountSheetRequest) => void;
+  onSheet: (sheet: AccountSheetRequest, finish?: SheetClose) => void;
   onCreateAccount: () => void;
   onPending: ReturnType<typeof usePendingSave>;
 };
@@ -91,7 +94,9 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
   const [adjusted, setAdjusted] = useState<{ id: Id; text: string } | null>(
     null,
   );
-  const [sheet, setSheet] = useState<AccountSheetRequest | null>(null);
+  const [sheet, setSheet] = useState<
+    (AccountSheetRequest & { finish?: SheetClose }) | null
+  >(null);
   const [account, setAccount] = useState<AccountSheet | null>(null);
   const [pot, setPot] = useState<{
     pot: PotWithBalance | null;
@@ -112,9 +117,9 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
     router.replace("/accounts");
   }, [bar, missing, router]);
   const navigation = useComptesReturn(detail, headingId);
-  function openSheet(request: AccountSheetRequest) {
+  function openSheet(request: AccountSheetRequest, finish?: SheetClose) {
     setAdjusted(null);
-    setSheet(request);
+    setSheet({ ...request, finish });
   }
   function edit(choice: ComptesSelection) {
     if (choice.kind === "pot") {
@@ -273,7 +278,10 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
             text: formatMoney(amount, { centsMode: "always" }),
           })
         }
-        onClose={() => setSheet(null)}
+        onClose={(saved) => {
+          sheet?.finish?.(saved);
+          setSheet(null);
+        }}
         onPending={pending}
       />
       <AccountDialog

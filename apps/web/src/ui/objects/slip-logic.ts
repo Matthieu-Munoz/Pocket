@@ -2,6 +2,22 @@
 // (pocket-objects § Slip). Pure; slip-stack.tsx draws it.
 import type { SlipView } from "@pocket/shared";
 
+/** Undo can restore the slip before the write resolves or while it is
+ * leaving. A new snapshot alone is not a restoration: first it must leave. */
+export function slipPassage(id: string) {
+  let absent = false;
+  return {
+    restored: false,
+    observe(slips: readonly Pick<SlipView, "id">[], cancel: () => void) {
+      if (!slips.some((s) => s.id === id)) absent = true;
+      else if (absent && !this.restored) {
+        this.restored = true;
+        cancel();
+      }
+    },
+  };
+}
+
 /**
  * The slips saved here that their list hasn't heard of yet: `done` holds each
  * as it was read when pressed, and it stays away while the list gives that

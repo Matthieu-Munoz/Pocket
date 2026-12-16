@@ -5,9 +5,18 @@
     "baseline": true
   },
   "apps/mobile/src/app/(tabs)/accounts.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.skeleton.wait-for-a-list",
+      "accounts.line.read-a-day",
+      "accounts.ink.cest-fait",
+      "accounts.loan.open-in-place",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "Compose the approved list, route transitions and still skeleton with the shared drawings.",
+    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
     "area": "accounts",
-    "digest": "939b63f39f6b8bba1d3879e696e59fe4e8afe2e9c188793d20fd1a253f899068",
-    "baseline": true
+    "digest": "c1cc0aa984d7f62d224c6a484945602b6e0ba03453f613e2dc3add2bc4f8afdd"
   },
   "apps/mobile/src/app/(tabs)/activity.tsx": {
     "area": "activity",
@@ -2997,9 +3006,9 @@
       "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "Chromium on synthetic data. A failed transfer kept Retry until a remote change from 180 to 155.55. The sheet announced the change inline and required fresh confirmation. Keyboard and 200% checked on earlier revision. Phone pending.",
+    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
     "area": "accounts",
-    "digest": "c0d22490ecd62d2dfca06fc98e4ad3ec0df991765b7168980db44f0533914a7a"
+    "digest": "ab06b9f62a5600dada3d631a5bbcd915eeb03146c1335899f3c8891c77268b8a"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "reuse",
@@ -3068,12 +3077,13 @@
     "ids": [
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "accounts.sheet.review-a-pending-transfer"
     ],
     "reason": "Only a successful write calls back to the slip owner. Ignore is quiet.",
-    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
+    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
     "area": "accounts",
-    "digest": "d947852f0b4132556c38a4bd6ad32cc0e2c5766129db695acffd9c7ecd34768a"
+    "digest": "971ee41ead539d38f3c90816d22892e18978246e38a7e66d673bcab23d992dbd"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "reuse",
@@ -3134,12 +3144,15 @@
       "accounts.insert.restore-from-comptes-archives",
       "controls.snack.undo-a-recent-change",
       "controls.button.press",
-      "controls.button.cancel"
+      "controls.button.cancel",
+      "accounts.ink.cest-fait",
+      "accounts.sheet.review-a-pending-transfer",
+      "accounts.remove.ignorer-and-undo-a-transfer"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
+    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
     "area": "accounts",
-    "digest": "d75f036b2eeb2651f3d7108db029df75160643861a46511a3b8130f220c181eb"
+    "digest": "ff66d27f114772cfb69efb9dd0ebf97e4fe0e4c7b39d3c5e71a802592159179c"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",
@@ -3206,12 +3219,15 @@
       "controls.button.cancel",
       "controls.snack.undo-a-recent-change",
       "controls.retry.retry-a-failed-request",
-      "accounts.line.read-a-day"
+      "accounts.line.read-a-day",
+      "accounts.sheet.review-a-pending-transfer",
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
     ],
     "reason": "Use the native menu and confirmation. A loan captures Back only when the page is focused and no dialog is open.",
-    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
+    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
     "area": "accounts",
-    "digest": "09a4e01ab01c67043cfcaac22ebe8067e1ecb34cf6910034753ef49706109ab4"
+    "digest": "8079089356db4fa3eb4c0d12a3b929440c8ee87540624803168df369406b9203"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "reuse",
@@ -3284,12 +3300,14 @@
       "accounts.add.start-virement-from-an-account",
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "controls.button.press",
-      "controls.button.cancel"
+      "controls.button.cancel",
+      "controls.retry.retry-a-failed-request",
+      "accounts.remove.ignorer-and-undo-a-transfer"
     ],
     "reason": "Use home.slips.put-away and home.slips.bring-forward inside the Hb stack. No travel before confirmation.",
-    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
+    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
     "area": "accounts",
-    "digest": "cd1eff13235bede25e38d8a43fe7a4c800fbc3ec0b57e7ecadbf93cd2f280773"
+    "digest": "ad550c1be1c0f9c3f987c2d8981a39c7c517fd46c6fbb8e2890813399f9c7613"
   },
   "apps/web/src/ui/accounts/comptes-pocket.tsx": {
     "decision": "reuse",
@@ -3299,12 +3317,14 @@
       "accounts.add.start-virement-from-an-account",
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "controls.button.press",
-      "controls.button.cancel"
+      "controls.button.cancel",
+      "controls.retry.retry-a-failed-request",
+      "accounts.remove.ignorer-and-undo-a-transfer"
     ],
     "reason": "Use home.slips.put-away and home.slips.bring-forward inside the Hb stack. No travel before confirmation.",
-    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
+    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
     "area": "accounts",
-    "digest": "15972f44ec67afaee24162f72f3eb229176181a144213b7397d14dffbc4a6858"
+    "digest": "392466696c3cfcf1181bba615ba04647f400ad76706f51c7d21564f88d3350fd"
   },
   "apps/mobile/src/ui/accounts/AccountDayReader.tsx": {
     "decision": "extend",
@@ -3326,12 +3346,13 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "controls.button.press",
       "controls.button.cancel",
-      "accounts.remove.ignorer-and-undo-a-transfer"
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "controls.retry.retry-a-failed-request"
     ],
     "reason": "Use home.slips.put-away and home.slips.bring-forward in the shared stack. Sheet completion requires the shared stack hook.",
-    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
     "area": "accounts",
-    "digest": "4586e1d2a1c04f0f963c4cdc61b988da14b57686a8309adc146987ec8eecd257"
+    "digest": "75afcce78ba929c8291a5c406bf006159d37e5f77db1dc88a8bb1c8db505ad06"
   },
   "apps/mobile/src/ui/accounts/ComptesSkeleton.tsx": {
     "decision": "reuse",
@@ -3406,5 +3427,67 @@
     "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending.",
     "area": "controls",
     "digest": "77230c860836c4ca810a12e01a0fe901138f4ecc74a6227b280c4fab676c676b"
+  },
+  "apps/mobile/src/ui/objects/SlipStack.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "accounts.sheet.review-a-pending-transfer",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Hold a reviewed slip until save and dismissal, then use the same approved stack, retry on failure.",
+    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
+    "area": "controls",
+    "digest": "78c7bb9c8b43273f606cbe6e475053a73e529b5ca568a1539f510098bd2f0045"
+  },
+  "apps/mobile/src/ui/objects/Pocket.tsx": {
+    "decision": "reuse",
+    "ids": ["home.pocket.turn-the-page"],
+    "reason": "Keep the existing turn on Home and use a still surface without dots for one Comptes page.",
+    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
+    "area": "controls",
+    "digest": "b62fa34817d59154144a507245e13b23b41d371b1f884b7169e889c40f0c0662"
+  },
+  "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.state.layer",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "Keep the press layer on each account link and separate the secondary action.",
+    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
+    "area": "controls",
+    "digest": "0189ff718d4e8e825ca9c3e57f6400cdb5ec8c97d56db5f878129681aef9c928"
+  },
+  "apps/web/src/ui/objects/slip-stack.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "accounts.sheet.review-a-pending-transfer",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Keep the pending slip until write success, using the existing departure and front slip transitions.",
+    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
+    "area": "controls",
+    "digest": "ea0ddb795e335674deb40b5b4de3e4c69faaa80f250e53dac8b3a99b8a4720a6"
+  },
+  "apps/web/src/ui/objects/pocket-account-row.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.state.layer",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "The action is separate from the account link and reuses its native state treatment.",
+    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
+    "area": "controls",
+    "digest": "f8b739ec885d6718e204cfe6deb16e82a028f9ac9687a2d8a3ff8f42e822105c"
   }
 }

@@ -225,7 +225,7 @@ export function usePendingTransfer(onSaved?: PendingSaved) {
         : null,
     submit: (id: Id, action: PendingAction, seen?: PendingShown) =>
       save.submit({ id, action, shown: seen, transactionId: newId() }),
-    retry: changed ? undefined : save.retry,
+    retry: changed || !failed || stale ? undefined : () => save.submit(failed),
     isBusy: save.isBusy,
   };
 }

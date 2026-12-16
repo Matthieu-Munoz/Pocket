@@ -36,11 +36,7 @@ import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { type ReaderRef, useReadingDismissal } from "./AccountDayReader";
 import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
-import {
-  type PendingSaved,
-  saveWithUndo,
-  useAccountSave,
-} from "./account-sheet-save";
+import { saveWithUndo, useAccountSave } from "./account-sheet-save";
 import { ComptesSections, type ComptesSectionsProps } from "./ComptesSections";
 import { RepaymentBar } from "./RepaymentBar";
 import {
@@ -51,12 +47,12 @@ import {
 } from "./routes";
 import { useComptesRequest, useLoanBack } from "./useComptesRequest";
 
+type PendingResult = "done" | "ignore" | false;
 export type ListPocketProps = {
   view: ComptesView;
-  onSheet: (sheet: AccountSheetRequest) => void;
+  onSheet: (sheet: AccountSheetRequest) => undefined | Promise<PendingResult>;
   onCreateAccount: () => void;
-  onSaved: PendingSaved;
-  saved: { id: Id; action: "done" | "ignore" } | null;
+  request?: { id: string | null };
 };
 type ListProps = Pick<ComptesSectionsProps, "renderPot"> & {
   renderPocket: (p: ListPocketProps & { readerRef: ReaderRef }) => ReactNode;
@@ -70,16 +66,20 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
   const today = deviceToday();
   const { data, failed } = usePocketData(today);
   const scroll = useRef<ScrollViewInstance | null>(null);
-  const [pending, setPending] = useState<Id>();
+  const [request, setRequest] = useState<ListPocketProps["request"]>();
   const [open, setOpen] = useState<Id | null>(null);
   const [focus, setFocus] = useState<Id | null>(null);
   const [menu, setMenu] = useState<"add" | "kinds" | null>(null);
   const [sheet, setSheet] = useState<AccountSheetRequest | null>(null);
-  const [saved, setSaved] = useState<ListPocketProps["saved"]>(null);
+  const review = useRef<{
+    id: Id;
+    result: PendingResult;
+    resolve: (result: PendingResult) => void;
+  } | null>(null);
   const [ask, setAsk] = useState<Archive | null>(null);
   const read = useCallback(
-    (state: LocalState) => comptesPage(state, today, undefined, pending),
-    [today, pending],
+    (state: LocalState) => comptesPage(state, today),
+    [today],
   );
   const page = useBundle(read);
   const view = page?.view;
@@ -102,7 +102,13 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
     const loan = request.kind === "loan" ? request.id : null;
     setFocus(loan);
     setOpen(loan);
-    setPending(request.kind === "pending" ? request.id : undefined);
+    const requested =
+      request.kind === "pending"
+        ? view?.slips.all.find(
+            (s) => s.key === "transfer" && s.action.id === request.id,
+          )
+        : null;
+    setRequest({ id: requested?.id ?? null });
     if (!loan) scroll.current?.scrollTo({ y: 0, animated: false });
   });
   const active =
@@ -119,8 +125,22 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
     setFocus(active);
   }, [active]);
   useLoanBack(!!active && !sheet && !ask && !menu, closeLoan);
-  const onSaved = useCallback<PendingSaved>(
-    (id, action) => setSaved({ id, action }),
+  // A review finishes after native exit. The shared stack holds its
+  // slip through the write and the close, including a failed retry.
+  const openSheet: ListPocketProps["onSheet"] = (next) => {
+    if (review.current) return;
+    setSheet(next);
+    if (next.kind === "pending") {
+      return new Promise<PendingResult>((resolve) => {
+        review.current = { id: next.id, result: false, resolve };
+      });
+    }
+  };
+  useEffect(
+    () => () => {
+      review.current?.resolve(false);
+      review.current = null;
+    },
     [],
   );
   const kinds = () => setMenu("kinds");
@@ -169,9 +189,8 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
             {renderPocket({
               readerRef,
               view,
-              onSheet: setSheet,
-              onSaved,
-              saved,
+              onSheet: openSheet,
+              request,
               onCreateAccount: kinds,
             })}
             <ComptesSections
@@ -252,8 +271,16 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
       {sheet ? (
         <AccountSheet
           request={sheet}
-          onClose={() => setSheet(null)}
-          onPendingSaved={onSaved}
+          onClose={() => {
+            const waiting = review.current;
+            review.current = null;
+            setSheet(null);
+            waiting?.resolve(waiting.result);
+          }}
+          onPendingSaved={(id, action) => {
+            const waiting = review.current;
+            if (waiting?.id === id) waiting.result = action;
+          }}
         />
       ) : null}
     </GestureHandlerRootView>

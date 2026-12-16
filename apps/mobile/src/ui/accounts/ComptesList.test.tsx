@@ -197,7 +197,10 @@ it("promotes a pending id, then opens and closes one loan at a time", async () =
     throw Error("missing fixture");
   const id = slip.action.id;
   await live(() => host.pick?.({ kind: "pending", id }));
-  expect(pocket.view.slips.focusId).toBe(slip.id);
+  expect(pocket.request?.id).toBe(slip.id);
+  const once = pocket.request;
+  await live(() => host.pick?.({ kind: "pending", id }));
+  expect(pocket.request).not.toBe(once);
   await live(() => host.pick?.({ kind: "loan", id: X.accounts.pretAuto }));
   expect(host.view?.openLoan).toBe(X.accounts.pretAuto);
   expect(host.view?.focusLoan).toBe(X.accounts.pretAuto);
@@ -207,6 +210,27 @@ it("promotes a pending id, then opens and closes one loan at a time", async () =
   await live(() => host.close?.());
   expect(host.view?.openLoan).toBeNull();
 });
+it("keeps a pending review open until native dismissal and tells the stack which action succeeded", async () => {
+  await render();
+  const id = X.pendingTransfers.voyageBilletsDeTrain;
+  const request = { kind: "pending" as const, id };
+  const settled = vi.fn();
+  await live(() => {
+    void Promise.resolve(pocket.onSheet(request)).then(settled);
+  });
+  expect(settled).not.toHaveBeenCalled();
+  const first = host.sheet.mock.calls.at(-1)?.[0];
+  await live(() => first.onPendingSaved(id, "ignore"));
+  expect(settled).not.toHaveBeenCalled();
+  await live(() => first.onClose());
+  expect(settled).toHaveBeenCalledWith("ignore");
+  await live(() => {
+    void Promise.resolve(pocket.onSheet(request)).then(settled);
+  });
+  await live(() => host.sheet.mock.calls.at(-1)?.[0].onClose());
+  expect(settled).toHaveBeenLastCalledWith(false);
+});
+
 it("offers the three creations and still reaches each everyday account type", async () => {
   await render();
   expect(host.buttons.has("Comptes archivés")).toBe(false);

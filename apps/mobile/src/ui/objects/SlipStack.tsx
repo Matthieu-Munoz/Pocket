@@ -5,7 +5,8 @@
 // - `home.slips.put-away`: the front slip goes down behind the pocket once
 //   `onAct` has resolved, never before; a save that fails leaves it where it
 //   is, with its error, and a second tap while saving does nothing. The next
-//   one is then in front, its button focused; after the last, the figure.
+//   one is then in front, its button focused; after the last, the figure. The
+//   next one is the list's as it is by then: the save may have added a slip.
 //   _Ignorer_ from TalkBack's menu ends the same way, with nothing moving.
 // - `home.slips.bring-forward`: a slip behind rises to the front. Nothing is
 //   done or lost: the order is the data's again at the next visit.
@@ -85,10 +86,23 @@ export type SlipStackProps = {
     choice: SlipChoice,
     // biome-ignore lint/suspicious/noConfusingVoidType: what an async handler returns
   ) => Promise<boolean | void> | boolean | void;
-  /** The front slip's text, when it has more to say or other choices. */
-  onMore: (slip: SlipView) => void;
-  /** _et 2 autres_: the list of everything waiting. */
-  onAll: () => void;
+  /** Its action opens a sheet first: no progress on the button meanwhile. */
+  asks?: (slip: SlipView) => boolean;
+  /** A reviewing sheet may report its action after its native exit. */
+  // biome-ignore lint/suspicious/noConfusingVoidType: Home opens a sheet without awaiting its result
+  onMore: (slip: SlipView) => void | Promise<"done" | "ignore" | false>;
+  /** The list can open any slip through the same review path. */
+  onAll: (open: (slip: SlipView) => void) => void;
+  /** A new request takes precedence over a previously chosen slip. */
+  request?: { id: string | null };
+  /** A failed action belongs only to its own front slip. */
+  failure?: {
+    id: string;
+    message: string;
+    label: string;
+    ignore: boolean;
+    retry?: () => Promise<boolean>;
+  };
   /** Takes the focus once no slip is left (`FigureButton`'s ref). */
   figure?: RefObject<HostInstance | null>;
   errorText?: (error: unknown) => string;
@@ -97,9 +111,14 @@ export type SlipStackProps = {
 type Held = {
   /** The slips as they were when the button was pressed. */
   all: SlipView[];
-  step: "saving" | "ignoring" | "leaving" | "closing";
+  step: "saving" | "ignoring" | "reviewing" | "leaving" | "closing";
 };
-type Arrival = { id: string; from: number; focus: "button" | "text" } | null;
+type Arrival = {
+  /** Null: whichever is in front once the list is drawn without the one done. */
+  id: string | null;
+  from: number;
+  focus: "button" | "text";
+} | null;
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -107,13 +126,17 @@ export function SlipStack({
   slips,
   onAct,
   onChoice,
+  asks,
   onMore,
   onAll,
   figure,
+  request,
+  failure,
   errorText = writeErrorMessage,
 }: SlipStackProps) {
   const reduced = useReducedMotion();
-  const busy = useRef(false);
+  const busy = useRef<symbol | null>(null);
+  const activeFront = useRef<SlipView | null>(null);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -127,9 +150,7 @@ export function SlipStack({
   const [first, setFirst] = useState<string | null>(null);
   // Another screen is shown: at the next visit the order is the data's again.
   const visited = useIsFocused();
-  useEffect(() => {
-    if (!visited) setFirst(null);
-  }, [visited]);
+
   // Put away, until the data follows. The slip itself, not its id: one that
   // comes back (Undo) is another.
   const [gone, setGone] = useState<SlipView | null>(null);
@@ -144,47 +165,142 @@ export function SlipStack({
   const shown = held?.all ?? order;
   const { front, behind, rest } = stackSlips(shown);
 
-  const act = async (slip: SlipView, choice?: SlipChoice) => {
-    // Only what the slip asks for goes into the pocket.
-    const still = reduced || choice !== undefined;
-    if (busy.current) return;
-    busy.current = true;
+  // The list as last given, for what is still running.
+  const latest = useRef(slips.all);
+  const openDetail = useRef(onMore);
+  const reduce = useRef(reduced);
+  useLayoutEffect(() => {
+    latest.current = slips.all;
+    openDetail.current = onMore;
+    reduce.current = reduced;
+  }, [slips.all, onMore, reduced]);
+  const landing = arrival !== null && arrival.id === null && held === null;
+  if (landing && front) setArrival({ ...arrival, id: front.id });
+  const toFigure = landing && !front;
+  useEffect(() => {
+    if (!toFigure) return;
+    setArrival(null);
+    if (figure)
+      focusOn(() =>
+        alive.current && !activeFront.current ? figure.current : null,
+      );
+  }, [toFigure, figure]);
+
+  useLayoutEffect(() => {
+    activeFront.current = front;
+    if (!held) {
+      if (first && !chosen) setFirst(null);
+      if (arrival?.id && arrival.id !== front?.id) setArrival(null);
+      return;
+    }
+    // A native review can be open during sync. Follow the wording still
+    // under review until the accepted slip disappears from the ledger.
+    if (held.step === "reviewing") {
+      const current = slips.all.find((s) => s.id === front?.id);
+      if (current && current !== front)
+        setHeld({
+          ...held,
+          all: [current, ...slips.all.filter((s) => s !== current)],
+        });
+      return;
+    }
+    if (held.step !== "leaving" && held.step !== "closing") return;
+    // A restored slip, or new work arriving as the mouth closes,
+    // supersedes the pending departure and its deferred focus.
+    const restored = slips.all.some((s) => s.id === front?.id && s !== front);
+    if (
+      restored ||
+      (held.step === "closing" && slips.all.some((s) => s !== front))
+    ) {
+      busy.current = null;
+      setHeld(null);
+      setArrival(null);
+    } else if (reduced) {
+      busy.current = null;
+      setGone(front);
+      setHeld(null);
+      setArrival({ id: null, from: 0, focus: "button" });
+    }
+  }, [slips.all, front, held, first, chosen, arrival, reduced]);
+  useLayoutEffect(() => {
+    if (visited) return;
+    setFirst(null);
+    setArrival(null);
+    setHeld(null);
+    busy.current = null;
+  }, [visited]);
+  useLayoutEffect(() => {
+    if (!request) return;
+    const match = latest.current.find((s) => s.id === request.id);
+    busy.current = null;
+    setHeld(null);
+    setFirst(match?.id ?? null);
+    setArrival(match ? { id: match.id, from: 0, focus: "text" } : null);
+  }, [request]);
+
+  const act = async (
+    slip: SlipView,
+    perform: () =>
+      | ReturnType<SlipStackProps["onAct"]>
+      | Promise<"done" | "ignore" | false>,
+    step: "saving" | "ignoring" | "reviewing",
+  ) => {
+    if (busy.current || !alive.current) return;
+    if (
+      step !== "reviewing" &&
+      activeFront.current &&
+      activeFront.current !== slip
+    )
+      return;
+    const token = Symbol();
+    busy.current = token;
+    const active = () => alive.current && busy.current === token;
+    const selected =
+      step === "reviewing"
+        ? [slip, ...latest.current.filter((s) => s.id !== slip.id)]
+        : shown;
     setError(null);
     setArrival(null);
-    setHeld({ all: shown, step: choice ? "ignoring" : "saving" });
+    setHeld({ all: selected, step });
     const stay = (text?: string) => {
-      busy.current = false;
-      if (!alive.current) return;
+      if (!active()) return;
+      busy.current = null;
       setHeld(null);
       if (text) setError({ id: slip.id, text });
     };
+    let still = reduced || step === "ignoring";
     try {
-      const done = await (choice ? onChoice(slip, choice) : onAct(slip));
+      const done = await perform();
       if (done === false) return stay();
+      if (done === "ignore" || reduce.current) still = true;
     } catch (e) {
       return stay(errorText(e));
     }
-    if (!alive.current) return;
-    const next = shown.find((s) => s !== slip);
+    if (!active()) return;
     if (!still) {
-      setHeld({ all: shown, step: "leaving" });
+      setHeld((current) => current && { ...current, step: "leaving" });
       await wait(LEAVE.duration);
-      if (!next) {
-        setHeld({ all: shown, step: "closing" });
+      if (!active()) return;
+      if (latest.current.every((s) => s === slip)) {
+        setHeld((current) => current && { ...current, step: "closing" });
         await wait(CLOSE_MS);
       }
     }
-    busy.current = false;
-    if (!alive.current) return;
+    if (!active()) return;
+    busy.current = null;
     setGone(slip);
     setHeld(null);
-    if (next)
-      setArrival({
-        id: next.id,
-        from: still ? 0 : NEXT_FROM,
-        focus: "button",
-      });
-    else if (figure) focusOn(() => figure.current);
+    setArrival({ id: null, from: still ? 0 : NEXT_FROM, focus: "button" });
+  };
+  const review = (slip: SlipView) => {
+    if (busy.current || !alive.current) return;
+    const current = latest.current.find(
+      (s) =>
+        s.id === slip.id && s.title === slip.title && s.detail === slip.detail,
+    );
+    if (!current) return;
+    const result = openDetail.current(current);
+    if (result) void act(current, () => result, "reviewing");
   };
   const bring = (slip: SlipView) => {
     if (busy.current) return;
@@ -199,6 +315,8 @@ export function SlipStack({
 
   if (!front) return null;
   const last = held?.step === "closing";
+  const failed = failure?.id === front.id && !held ? failure : undefined;
+  const retry = failed?.retry;
   // The front slip is first in the tree, at the bottom of the drawing.
   return (
     <Mouth closing={last}>
@@ -208,13 +326,32 @@ export function SlipStack({
           <Front
             key={front.id}
             slip={front}
-            saving={held?.step === "saving"}
+            saving={held?.step === "saving" && !asks?.(front)}
             leaving={held?.step === "leaving"}
             arrival={arrival?.id === front.id ? arrival : null}
-            error={error?.id === front.id ? error.text : null}
-            onAct={() => void act(front)}
-            onMore={front.more ? () => onMore(front) : undefined}
-            onIgnore={(choice) => void act(front, choice)}
+            error={
+              failed?.message ?? (error?.id === front.id ? error.text : null)
+            }
+            retry={
+              failed && retry
+                ? {
+                    label: failed.label,
+                    press: () => {
+                      if (activeFront.current === front)
+                        void act(
+                          front,
+                          retry,
+                          failed.ignore ? "ignoring" : "saving",
+                        );
+                    },
+                  }
+                : undefined
+            }
+            onAct={() => void act(front, () => onAct(front), "saving")}
+            onMore={front.more ? () => review(front) : undefined}
+            onIgnore={(choice) =>
+              void act(front, () => onChoice(front, choice), "ignoring")
+            }
           />
         )}
         {behind.map((slip, i) => (
@@ -230,7 +367,7 @@ export function SlipStack({
             depth={behind.length + 1}
             title={moreSlips(rest)}
             onPress={() => {
-              if (!busy.current) onAll();
+              if (!busy.current) onAll(review);
             }}
           />
         ) : null}
@@ -273,6 +410,7 @@ function Front({
   leaving,
   arrival,
   error,
+  retry,
   onAct,
   onMore,
   onIgnore,
@@ -282,6 +420,7 @@ function Front({
   leaving: boolean;
   arrival: Arrival;
   error: string | null;
+  retry?: { label: string; press: () => void };
   onAct: () => void;
   onMore?: () => void;
   onIgnore: (choice: SlipChoice) => void;
@@ -291,20 +430,29 @@ function Front({
   const y = useSharedValue(arrival?.from ?? 0);
   const button = useRef<HostInstance | null>(null);
   const words = useRef<HostInstance | null>(null);
-  const focus = arrival?.focus;
   useEffect(() => {
-    if (!focus) return;
-    y.value = withSpring(0, RISE);
-    if (focus === "button") focusOn(() => button.current, true);
-    else focusOn(() => words.current);
-  }, [focus, y]);
+    if (!arrival) return;
+    let active = true;
+    y.value = arrival.from ? withSpring(0, RISE) : 0;
+    if (arrival.focus === "button")
+      focusOn(() => (active ? button.current : null), true);
+    else focusOn(() => (active ? words.current : null));
+    return () => {
+      active = false;
+    };
+  }, [arrival, y]);
   // Its own height: larger text makes a taller slip.
   const tall = useRef(size.slip + HIDDEN);
   useEffect(() => {
-    if (leaving) y.value = withTiming(tall.current, LEAVE);
+    if (!leaving) return;
+    y.value = withTiming(tall.current, LEAVE);
+    return () => {
+      y.value = 0;
+    };
   }, [leaving, y]);
+  const moving = leaving || !!arrival;
   const travel = useAnimatedStyle(() => ({
-    transform: [{ translateY: y.value }],
+    transform: [{ translateY: moving ? y.value : 0 }],
   }));
   const text = (
     <>
@@ -378,6 +526,14 @@ function Front({
           >
             {error}
           </Text>
+        ) : null}
+        {retry ? (
+          <Button
+            variant="text"
+            label={retry.label}
+            accessibilityLabel={retry.label}
+            onPress={retry.press}
+          />
         ) : null}
       </View>
       <View ref={button} collapsable={false}>

@@ -61,6 +61,8 @@ export type PocketProps = {
   slips?: ReactNode;
   /** With one page, a line in the dots' place. */
   foot?: string | null;
+  /** The real amount at the start of the conclusion, if it has one. */
+  footAmount?: string;
   /** The blue itself, for the splash to fly into (`useSplashTarget`). */
   bodyRef?: Ref<ViewInstance>;
   testID?: string;
@@ -83,6 +85,7 @@ export function Pocket({
   loading = false,
   slips,
   foot,
+  footAmount,
   bodyRef,
   testID,
 }: PocketProps) {
@@ -99,7 +102,11 @@ export function Pocket({
             <>
               {/* The figure's stroke starts outside the pocket. */}
               <View style={styles.page}>{pages[0]?.content}</View>
-              {foot ? <Foot text={foot} /> : <View style={styles.noDots} />}
+              {foot ? (
+                <Foot text={foot} amount={footAmount} />
+              ) : (
+                <View style={styles.noDots} />
+              )}
             </>
           )}
         </PocketBody>
@@ -291,8 +298,9 @@ function Dot({
   );
 }
 
-function Foot({ text }: { text: string }) {
+function Foot({ text, amount }: { text: string; amount?: string }) {
   const ink = usePocketInk();
+  const figure = amount && text.startsWith(amount) ? amount : "";
   return (
     <View style={[styles.dots, styles.foot]}>
       <Text
@@ -301,7 +309,17 @@ function Foot({ text }: { text: string }) {
           { color: ink.pencil, textAlign: "center" },
         ]}
       >
-        {text}
+        {figure ? (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: ink.content, fontFamily: "PocketNum-SemiBold" },
+            ]}
+          >
+            {figure}
+          </Text>
+        ) : null}
+        {text.slice(figure.length)}
       </Text>
     </View>
   );

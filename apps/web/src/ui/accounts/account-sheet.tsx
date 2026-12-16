@@ -54,7 +54,7 @@ type Transfer = Extract<Visible, { kind: "transfer" }>;
 type Props = {
   corrected?: SheetWriter["corrected"];
   sheet: AccountSheetRequest | null;
-  onClose: () => void;
+  onClose: (saved?: PendingAction) => void;
   onPending: (
     id: Id,
     action: PendingAction,
@@ -137,6 +137,7 @@ function OpenSheet({
   const [once] = useState(saveOnce);
   const form = useRef<HTMLFormElement>(null);
   const blocked = useRef(false);
+  const saved = useRef<PendingAction | undefined>(undefined);
   const dismissed = useRef(false);
   const errorId = useId();
   const { today } = writer;
@@ -207,11 +208,9 @@ function OpenSheet({
       setFailure(null);
       try {
         if (view.kind === "pending") {
-          await onPending(
-            view.done.command.id,
-            action === "done" ? "done" : "ignore",
-            view,
-          );
+          const choice = action === "done" ? "done" : "ignore";
+          await onPending(view.done.command.id, choice, view);
+          saved.current = choice;
         } else {
           await saveSheet(
             { ...writer, corrected },
@@ -273,7 +272,7 @@ function OpenSheet({
       open
       title={view.title}
       form
-      onClose={onClose}
+      onClose={() => onClose(saved.current)}
       className={cx(styles.dialog, compact && "pocket-picker")}
       actions={
         <IconButton
