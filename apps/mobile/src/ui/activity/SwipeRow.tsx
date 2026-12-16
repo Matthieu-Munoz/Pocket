@@ -137,6 +137,7 @@ export function SwipeAction({
       "worklet";
       const touch = e.allTouches[0];
       if (e.numberOfTouches > 1 || !touch) {
+        finger.value = 0;
         GestureStateManager.fail(e.handlerTag);
         return;
       }
@@ -148,7 +149,13 @@ export function SwipeAction({
     onTouchesMove: (e) => {
       "worklet";
       const touch = e.allTouches[0];
-      if (!touch) return;
+      // Some streams report a second contact in the move batch. Never
+      // retain the armed displacement if the original finger was lost.
+      if (e.numberOfTouches !== 1 || !touch) {
+        finger.value = 0;
+        GestureStateManager.fail(e.handlerTag);
+        return;
+      }
       const dx = touch.absoluteX - start.value.x;
       if (!claimed.value) {
         const claim = claimOf(dx, touch.absoluteY - start.value.y);

@@ -51,6 +51,19 @@ export class RowFades extends Component<{
   children: ReactNode;
 }> {
   private root = createRef<HTMLDivElement>();
+  private departing = new Map<HTMLElement, Animation>();
+
+  private clearDepartures() {
+    for (const [copy, play] of this.departing) {
+      play.cancel();
+      copy.remove();
+    }
+    this.departing.clear();
+  }
+
+  override componentWillUnmount() {
+    this.clearDepartures();
+  }
 
   private drawn(): Element[] {
     return Array.from(
@@ -76,9 +89,25 @@ export class RowFades extends Component<{
   }
 
   override componentDidUpdate(_: unknown, __: unknown, before: Before | null) {
-    if (!before) return;
+    // A replacement snapshot (including Undo or another filter) owns all
+    // visible rows. Its predecessor must never paint over a restored row.
+    if (!before) {
+      this.clearDepartures();
+      return;
+    }
     for (const row of this.drawn()) {
       if (before.has(row)) continue;
+      for (const [copy, play] of this.departing) {
+        if (
+          row.id
+            ? row.id !== copy.dataset.departing
+            : copy.textContent !== row.textContent
+        )
+          continue;
+        play.cancel();
+        copy.remove();
+        this.departing.delete(copy);
+      }
       if (inWindow(row.getBoundingClientRect())) fade(row, "row-in");
     }
     for (const [row, was] of before) {
@@ -99,6 +128,7 @@ export class RowFades extends Component<{
     copy.setAttribute("aria-hidden", "true");
     copy.setAttribute("data-row-out", "");
     copy.inert = true;
+    if (row.id) copy.dataset.departing = row.id;
     Object.assign(copy.style, {
       position: "absolute",
       boxSizing: "border-box",
@@ -108,13 +138,19 @@ export class RowFades extends Component<{
       width: `${rect.width}px`,
       height: `${rect.height}px`,
       pointerEvents: "none",
+      userSelect: "none",
     });
     parent.append(copy);
     const at = copy.getBoundingClientRect();
     copy.style.top = `${rect.top - at.top}px`;
     copy.style.left = `${rect.left - at.left}px`;
-    const gone = () => copy.remove();
-    fade(copy, "row-out").finished.then(gone, gone);
+    const play = fade(copy, "row-out");
+    this.departing.set(copy, play);
+    const gone = () => {
+      this.departing.delete(copy);
+      copy.remove();
+    };
+    play.finished.then(gone, gone);
   }
 
   override render() {

@@ -282,8 +282,8 @@
       "android": "apps/mobile/src/ui/activity/SwipeRow.tsx"
     },
     "implementation": {
-      "android": "unverified"
+      "android": "partial"
     },
-    "gap": "Keep toggleOn and toggleOff on threshold crossings. Inspect the reduced icon state and confirm on device."
+    "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware."
   }
 ]

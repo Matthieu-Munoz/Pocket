@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 20 partial, 0 missing, 256 unverified.
-- android — 0 verified, 18 partial, 0 missing, 269 unverified.
+- web — 0 verified, 21 partial, 0 missing, 255 unverified.
+- android — 0 verified, 21 partial, 0 missing, 266 unverified.
 
 ## Outside the backlog
 
@@ -4993,13 +4993,13 @@ The operation returns intact
 Track a horizontal drag and enlarge the bin at 40%. Only a release beyond the threshold commits.
 
 - web — not applicable
-- android — custom · unverified · [SwipeRow.tsx](<../../../apps/mobile/src/ui/activity/SwipeRow.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- android — custom · partial · [SwipeRow.tsx](<../../../apps/mobile/src/ui/activity/SwipeRow.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Follow the finger. Use a threshold state change without a spring. Snap on cancellation.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
-- Gap — Keep toggleOn and toggleOff on threshold crossings. Inspect the reduced icon state and confirm on device.
+- Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
 
 <a id="interaction-accounts.swipe.swipe-a-pending-transfer-to-ignore-it"></a>
 
@@ -5012,13 +5012,13 @@ A completed swipe removes the reminder
 Track a horizontal drag and enlarge the bin at 40%. Only a release beyond the threshold commits.
 
 - web — not applicable
-- android — custom · unverified · [SwipeRow.tsx](<../../../apps/mobile/src/ui/activity/SwipeRow.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- android — custom · partial · [SwipeRow.tsx](<../../../apps/mobile/src/ui/activity/SwipeRow.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Follow the finger. Use a threshold state change without a spring. Snap on cancellation.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
-- Gap — Keep toggleOn and toggleOff on threshold crossings. Inspect the reduced icon state and confirm on device.
+- Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
 
 <a id="sample-reorder"></a>
 
@@ -5417,13 +5417,14 @@ Only the affected content updates
 
 Cross-fade changed figures in place. Background changes never roll digits or replay arrival.
 
-- web — custom · unverified · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- web — custom · partial · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — custom · unverified · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
+- Gap — Check rapid remote replacement, unmount and scroll anchoring.
 
 <a id="interaction-sync.cached.open"></a>
 
@@ -6160,12 +6161,13 @@ The operation disappears and Annuler appears
 A partial swipe springs back. A committed deletion closes the gap and offers the exact inverse action.
 
 - web — not applicable
-- android — custom · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- android — custom · partial · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Track the finger, snap or fade at release, fade back on Undo.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
 
 <a id="interaction-activity.activityflow.choose-supprimer-and-undo"></a>
 

@@ -60,9 +60,10 @@
     "android": "custom",
     "origin": "remote",
     "implementation": {
-      "web": "unverified",
+      "web": "partial",
       "android": "unverified"
-    }
+    },
+    "gap": "Check rapid remote replacement, unmount and scroll anchoring."
   },
   {
     "id": "sync.retry.retry-a-failed-sync-or-reconnect",

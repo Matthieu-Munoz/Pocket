@@ -144,9 +144,9 @@
       "android": "apps/mobile/src/ui/activity/SwipeRow.tsx"
     },
     "implementation": {
-      "android": "unverified"
+      "android": "partial"
     },
-    "gap": "Keep toggleOn and toggleOff on threshold crossings. Inspect the reduced icon state and confirm on device."
+    "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware."
   },
   {
     "id": "activity.activityflow.swipe-past-the-threshold-and-release",
@@ -157,8 +157,9 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "android": "unverified"
-    }
+      "android": "partial"
+    },
+    "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware."
   },
   {
     "id": "activity.activityflow.choose-supprimer-and-undo",

@@ -288,6 +288,23 @@ describe("SwipeAction's gesture", () => {
     await root.unmount();
   });
 
+  it("cancels a claimed row when the move itself reports a second contact", async () => {
+    const action = vi.fn();
+    const root = await swiped(action);
+    try {
+      move(-200);
+      await live(() =>
+        gesture.pan.onTouchesMove(touches([90, 500], [120, 500])),
+      );
+      expect(gesture.state).toBe("failed");
+      expect(offset()).toBe(0);
+      release();
+      expect(action).not.toHaveBeenCalled();
+    } finally {
+      await root.unmount();
+    }
+  });
+
   it("another finger puts the row back, and nothing acts", async () => {
     const onAction = vi.fn();
     const root = await swiped(onAction);

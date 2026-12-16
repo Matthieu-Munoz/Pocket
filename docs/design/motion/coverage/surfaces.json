@@ -473,9 +473,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
-    "area": "activity",
-    "digest": "f9e84d7b08bc079ae6c6c048262d06bd490074beddd0d354657487f97d6dd12c",
-    "baseline": true
+    "decision": "extend",
+    "ids": [
+      "activity.swipe.swipe-left-and-release-below-threshold",
+      "activity.activityflow.swipe-past-the-threshold-and-release",
+      "accounts.swipe.swipe-a-pending-transfer-to-ignore-it"
+    ],
+    "reason": "Abort on multiple or missing touches even after activation. Keep threshold, release, ignore, haptic and TalkBack owners unchanged.",
+    "evidence": "333 focused Activity and gesture tests passed. A second contact in a move batch failed before the fix. Emulator baseline gesture run retained records, clock and selected screen.",
+    "area": "controls",
+    "digest": "0fb2c6f030ba4b69ee80218a912afc4f13becc459f672e1e4639cbe03ad37c9f"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "area": "activity",
@@ -2351,9 +2358,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/row-fades.tsx": {
+    "decision": "extend",
+    "ids": ["sync.quiet.receive-an-automatic-date-or-list-change"],
+    "reason": "Retire an inert outgoing copy when its row returns, scope changes or the parent unmounts. Retain the passive fade.",
+    "evidence": "333 focused Activity and gesture tests passed. A second contact in a move batch failed before the fix. Emulator baseline gesture run retained records, clock and selected screen.",
     "area": "controls",
-    "digest": "5e93de3a786e304e679e8b32810b2f3cb6c0225fe2180f0b21157f82951e2423",
-    "baseline": true
+    "digest": "5661c128d3d3aed3cacd36cbb2d73f6f92e845123a7ed1472a92ca7742e3d9d7"
   },
   "apps/web/src/ui/system/screen-arrival-logic.ts": {
     "area": "controls",
