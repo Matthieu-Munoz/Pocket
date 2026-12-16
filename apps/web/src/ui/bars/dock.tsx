@@ -92,7 +92,12 @@ function useDockMarker(active: string | null) {
 export const DOCK_LABEL = "Navigation principale";
 
 /** Where the Add button goes (the app layout passes `addHref`). */
-export type DockAdd = { addHref?: string; onAdd?: () => void };
+export type DockAdd = {
+  addHref?: string;
+  onAdd?: () => void;
+  /** _Tester un achat_, its second action. */
+  onTest?: () => void;
+};
 
 const reducedMotion = () =>
   typeof matchMedia === "function" &&
@@ -113,6 +118,7 @@ export function Dock({
   active,
   addHref,
   onAdd,
+  onTest,
   badge = null,
 }: {
   active: string | null;
@@ -186,6 +192,7 @@ export function Dock({
                 tooltip="aboveEnd"
                 href={addHref}
                 onClick={onAdd}
+                onTest={onTest}
               />
             </div>
           ) : null

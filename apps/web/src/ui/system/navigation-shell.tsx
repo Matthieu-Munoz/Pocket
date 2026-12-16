@@ -42,8 +42,15 @@ import { PocketGlyph, Wordmark } from "./wordmark";
 const NAV_LABEL = "Navigation principale";
 const SYNC_NAME = "Synchronisation";
 
-/** Where the Add button goes; without either it is shown disabled (and flat). */
-type AddAction = { addHref?: string; onAdd?: () => void };
+/**
+ * Where the Add button goes; without either it is shown disabled (and flat).
+ * `onTest`: _Tester un achat_, its second action, everywhere Add is.
+ */
+type AddAction = {
+  addHref?: string;
+  onAdd?: () => void;
+  onTest?: () => void;
+};
 
 /**
  * The app's navigation at every window class (04-layout § Web; bars spec §
@@ -59,6 +66,7 @@ export function NavigationShell({
   banner,
   addHref,
   onAdd,
+  onTest,
 }: {
   children: ReactNode;
   /** App-level banner above the page (the offline banner). */
@@ -99,13 +107,13 @@ export function NavigationShell({
           collapsed={collapsed}
           onCollapse={() => toggle(true)}
           collapseRef={closeRef}
-          add={{ addHref, onAdd }}
+          add={{ addHref, onAdd, onTest }}
           badge={badge}
         />
         <Rail
           active={active}
           sync={sync}
-          add={{ addHref, onAdd }}
+          add={{ addHref, onAdd, onTest }}
           badge={badge}
         />
 
@@ -149,7 +157,13 @@ export function NavigationShell({
           </main>
         </div>
 
-        <Dock active={active} addHref={addHref} onAdd={onAdd} badge={badge} />
+        <Dock
+          active={active}
+          addHref={addHref}
+          onAdd={onAdd}
+          onTest={onTest}
+          badge={badge}
+        />
       </div>
     </LeaveGuardProvider>
   );
@@ -262,6 +276,7 @@ function Sidebar({
           label="Ajouter"
           href={add.addHref}
           onClick={add.onAdd}
+          onTest={add.onTest}
           className="mt-7 mb-[calc(--spacing(4)+var(--spacing-press-depth))]"
         />
         <ul className="flex flex-col gap-0.5">
@@ -374,6 +389,7 @@ function Rail({
         tooltip="end"
         href={add.addHref}
         onClick={add.onAdd}
+        onTest={add.onTest}
         className="mb-10"
       />
       <div className="flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto pb-4">
