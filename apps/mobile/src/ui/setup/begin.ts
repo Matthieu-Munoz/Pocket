@@ -15,9 +15,9 @@ import {
   type LocalState,
   ledgerRules,
   ledgerWithWrites,
-  leftToSpend,
   type MonthBegin,
   monthInputFor,
+  monthParts,
   parseIsoDate,
   runCommand,
 } from "@pocket/shared";
@@ -85,23 +85,54 @@ export function beginBody(step: BeginStep, draft: BeginDraft): MonthBegin {
   };
 }
 
+/** What the figure counts besides the balances and the ticked lines: the step's last rows. */
+export type OtherRows = {
+  /** What the spending lines still plan: taken off. */
+  planned: Cents;
+  /**
+   * Per pot, what it can cover of the ticked bills it pays: given back, since
+   * each bill's own row shows its full amount.
+   */
+  pots: { id: Id; name: string; amount: Cents }[];
+};
+
 /**
- * What the spending lines still plan once this draft is confirmed, which the
- * pinned figure takes off too: with it the step's rows add up to the figure.
+ * The rows that make the step add up to its pinned figure, once this draft is
+ * confirmed (setup.md § Step 6), in the month's own reading (`monthParts`).
  */
-export function stillPlanned(
+export function otherRows(
   state: LocalState,
-  body: MonthBegin,
+  step: BeginStep,
+  draft: BeginDraft,
   ctx: CommandContext,
-): Cents {
+): OtherRows {
+  const body = beginBody(step, draft);
   const out = runCommand(state, { type: "month.begin", body }, ctx);
   const after =
     "error" in out ? state : ledgerWithWrites(state, out.writes, ctx);
   const rules = ledgerRules(after);
-  if (rules.length === 0) return 0;
-  const month = budgetMonthOf(ctx.today, rules);
-  const figures = leftToSpend(monthInputFor(after, month), ctx.today);
-  return figures.leftToSpend - figures.forecast;
+  if (rules.length === 0) return { planned: 0, pots: [] };
+  const input = monthInputFor(after, budgetMonthOf(ctx.today, rules));
+  const ticked = new Map(
+    step.lines
+      .filter((l) => isTicked(l, draft))
+      .map((l) => [l.lineId, amountOf(l, draft)]),
+  );
+  let planned = 0;
+  const covered = new Map<Id, Cents>();
+  for (const { line, counted, remaining } of monthParts(input).lines) {
+    planned += remaining;
+    const amount = ticked.get(line.id);
+    const potId = line.kind === "bill" ? line.paidFromPotId : null;
+    if (potId === null || amount === undefined || amount === counted) continue;
+    covered.set(potId, (covered.get(potId) ?? 0) + amount - counted);
+  }
+  const pots = [...covered].map(([id, amount]) => ({
+    id,
+    name: input.pots.find((p) => p.id === id)?.name ?? "",
+    amount,
+  }));
+  return { planned, pots };
 }
 
 /** The pinned figure as Home says it: below zero, _Il manque_ and a positive amount. */

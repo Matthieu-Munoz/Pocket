@@ -1,5 +1,6 @@
 // node --test scripts/stress/core.test.ts
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import { describe, it } from "node:test";
 import {
   CLOCK_PLAN,
@@ -28,6 +29,27 @@ import {
   WEIGHTS,
   type WriteLog,
 } from "./core.ts";
+
+// The shared package's sources import each other without an extension.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    try {
+      return nextResolve(specifier, context);
+    } catch (error) {
+      if (!specifier.startsWith(".")) throw error;
+      for (const suffix of [".ts", "/index.ts"]) {
+        try {
+          return nextResolve(`${specifier}${suffix}`, context);
+        } catch {}
+      }
+      throw error;
+    }
+  },
+});
+// What both apps' Home says: the heading's label and the figure's.
+const { figureView, monthSwitcherText } = await import(
+  "../../packages/shared/src/index.ts"
+);
 
 describe("the plan", () => {
   it("is the same for the same seed, and uses every action", () => {
@@ -384,38 +406,58 @@ describe("the figures the apps show, read to the cent", () => {
     );
   });
 
-  it("reads Home's figure for the month on screen, to the cent, and only that month's", () => {
-    const december =
-      "Décembre, du 5 décembre au 4 janvier, mois en cours. Choisir un mois.";
-    const shows = (heading: string, ...said: string[]) => [
-      "Mois précédent",
-      heading,
-      ...said,
-    ];
-    assert.equal(
-      heroFigure(
-        shows(
-          december,
-          "Reste à dépenser",
-          "Reste à dépenser 507 euros 85. Voir le calcul.",
-          "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme.",
-        ),
-        null,
-      ),
-      50_785,
+  type Heading = Parameters<typeof monthSwitcherText>[3];
+  type Figure = Parameters<typeof figureView>[0];
+  const rules = [{ fromMonth: "2025-01", startDay: 5 }];
+  /** Home's labels for a month, as both apps build them on 13 December. */
+  const home = (
+    month: string,
+    kind: Figure["kind"],
+    cents: number,
+    heading: Heading = {},
+    close: unknown = null,
+  ) => [
+    "Mois précédent",
+    monthSwitcherText(month, "2026-12-13", rules, heading).spoken,
+    "Reste à dépenser",
+    figureView({
+      kind,
+      month,
+      range: { start: `${month}-05`, end: "2027-01-04" },
+      figures: { forecast: cents, leftToSpend: cents },
+      plannedMargin: 58_235,
+      close,
+      lateChange: heading?.lateChange ?? null,
+      pots: [{ id: "p", name: "Voyage" }],
+      pace: null,
+    } as unknown as Figure).spoken,
+    "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme.",
+  ];
+
+  it("reads Home's figure for the current month, above, at and below zero", () => {
+    const december = home("2026-12", "current", 50_785);
+    // The words themselves, so a change of copy shows here.
+    assert.deepEqual(
+      december.slice(1, 4).map((s) => s.replace(/\s/g, " ")),
+      [
+        "Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois.",
+        "Reste à dépenser",
+        "Reste à dépenser, 507 euros 85. Voir le calcul.",
+      ],
     );
+    assert.equal(heroFigure(december, null), 50_785);
+    assert.equal(heroFigure(home("2026-12", "current", 0), null), 0);
     // Short: the label carries the minus.
-    assert.equal(
-      heroFigure(
-        shows(december, "Il manque 52 euros 15. Voir le calcul."),
-        null,
-      ),
-      -5215,
-    );
-    const october = shows(
-      "Octobre, du 5 octobre au 4 novembre. Choisir un mois.",
-      "Il restait 412 euros 37.",
-    );
+    assert.equal(heroFigure(home("2026-12", "current", -5215), null), -5215);
+    for (const status of ["hors ligne", "hors ligne · 2 en attente", "envoi…"])
+      assert.equal(
+        heroFigure(home("2026-12", "current", 50_785, { status }), null),
+        50_785,
+      );
+  });
+
+  it("reads a past month's figure, to the cent, and only that month's", () => {
+    const october = home("2026-10", "pastOpen", 41_237);
     assert.equal(heroFigure(october, "octobre"), 41_237);
     // Still on October: neither November's figure nor the current month's.
     assert.equal(heroFigure(october, "novembre"), null);
@@ -428,26 +470,19 @@ describe("the figures the apps show, read to the cent", () => {
       ),
       [{ name: "month 2026-10", truth: 41_286, seen: 41_237 }],
     );
-    assert.equal(
-      heroFigure(
-        shows(
-          "Novembre, du 5 novembre au 4 décembre, clôturé, modifié après clôture : moins 12 euros. Choisir un mois.",
-          "Il restait 120 euros 04. Envoyé à la poche Voyage.",
-        ),
-        "novembre",
-      ),
+    const november = home(
+      "2026-11",
+      "closed",
       12_004,
+      { closed: true, lateChange: -1200 },
+      {
+        snapshot: { leftover: 12_004 },
+        leftoverChoice: { kind: "pot", potId: "p" },
+      },
     );
-    assert.equal(
-      heroFigure(
-        shows(
-          "Août 2025, clôturé. Choisir un mois.",
-          "Il a manqué 3 euros 50.",
-        ),
-        "août",
-      ),
-      -350,
-    );
+    assert.equal(heroFigure(november, "novembre"), 12_004);
+    const august = home("2025-08", "pastOpen", -350);
+    assert.equal(heroFigure(august, "août"), -350);
     // Two figures on the screen that disagree: no figure.
     assert.ok(
       Number.isNaN(

@@ -514,12 +514,13 @@ const HERO_SIGN: Record<string, 1 | -1> = {
 
 /**
  * Home's figure from its spoken label, for the month on screen: the current
- * month's _Reste à dépenser 507 euros 85. Voir le calcul._ or _Il manque 52
+ * month's _Reste à dépenser, 507 euros 85. Voir le calcul._ or _Il manque 52
  * euros 15._, a past one's _Il restait …_ or _Il a manqué …_. The figure
  * doesn't name its month, so the header must say it is `month` (_octobre_;
- * null, the current one: _Décembre, …, mois en cours. Choisir un mois._).
- * Signed, exact to the cent; null when the screen shows no figure for that
- * month; NaN when two disagree.
+ * null, the current one: _Décembre, …, en cours. Choisir un mois._, the sync
+ * status after it when there is one; `monthSwitcherText`). Signed, exact to the
+ * cent; null when the screen shows no figure for that month; NaN when two
+ * disagree.
  */
 export function heroFigure(
   labels: readonly string[],
@@ -530,14 +531,16 @@ export function heroFigure(
     const m = /^(\S+?)(?: \d{4})?(?:,.*)?\. Choisir un mois\.$/.exec(text);
     if (!m) return false;
     return month === null
-      ? text.includes(", mois en cours")
+      ? /, en cours[,.]/.test(text)
       : (m[1] ?? "").toLowerCase() === month;
   });
   if (!shown) return null;
   const values: number[] = [];
   for (const text of texts) {
     const m =
-      /^(Reste à dépenser|Il manque|Il restait|Il a manqué) (\d.*)$/.exec(text);
+      /^(Reste à dépenser|Il manque|Il restait|Il a manqué),? (\d.*)$/.exec(
+        text,
+      );
     const cents = m ? centsFromSpoken(m[2] ?? "") : null;
     if (m && cents !== null) values.push((HERO_SIGN[m[1] ?? ""] ?? 1) * cents);
   }

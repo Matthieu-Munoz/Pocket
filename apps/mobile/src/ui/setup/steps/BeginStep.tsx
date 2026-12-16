@@ -22,6 +22,7 @@ import { size, space } from "@pocket/tokens";
 import { type ReactNode, useCallback, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { correctedNow } from "@/data/today";
+import { potChipLabel } from "../../add/pot-payment";
 import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
 import { PLAN_COPY } from "../../plan/copy";
@@ -47,8 +48,8 @@ import {
   isReceived,
   isTicked,
   lineText,
+  otherRows,
   receivedAmount,
-  stillPlanned,
   withEntry,
 } from "../begin";
 import { SETUP_COPY as C } from "../copy";
@@ -84,7 +85,7 @@ export function BeginStep() {
         step,
         body,
         left: beginResult(state, body, ctx).left,
-        planned: stillPlanned(state, body, ctx),
+        others: otherRows(state, step, draft, ctx),
       };
     },
     [today, draft],
@@ -92,7 +93,7 @@ export function BeginStep() {
   const view = useStoreView(build);
   const saving = busy !== null;
   if (!view) return null;
-  const { step, body, left, planned } = view;
+  const { step, body, left, others } = view;
   const failed = (error: unknown) =>
     snackbar.show({ message: writeErrorMessage(error) });
   const sayRestarted = () =>
@@ -163,7 +164,7 @@ export function BeginStep() {
           />
         )}
       </View>
-      {step.lines.length > 0 || planned > 0 ? (
+      {step.lines.length > 0 || others.planned > 0 ? (
         <View style={styles.list}>
           {step.lines.map((l) => {
             const ticked = isTicked(l, draft);
@@ -195,10 +196,24 @@ export function BeginStep() {
               />
             );
           })}
-          {/* Not a line to tick: what Home takes off too, so the rows add up
-              to the pinned figure. */}
-          {planned > 0 ? (
-            <Figure name={C.stillPlanned} cents={-planned} signed planned />
+          {/* Not lines to tick: what Home counts too, so the rows add up to
+              the pinned figure. */}
+          {others.pots.map((pot) => (
+            <Figure
+              key={pot.id}
+              name={potChipLabel(pot.name)}
+              cents={pot.amount}
+              signed
+              planned
+            />
+          ))}
+          {others.planned > 0 ? (
+            <Figure
+              name={C.stillPlanned}
+              cents={-others.planned}
+              signed
+              planned
+            />
           ) : null}
         </View>
       ) : null}
@@ -256,7 +271,7 @@ export function BeginStep() {
   );
 }
 
-/** The total, an account's balance, what January already counts or the lines still plan: one stop, then its `✎`. */
+/** The total, an account's balance, what January already counts, a pot pays or the lines still plan: one stop, then its `✎`. */
 function Figure({
   name,
   cents,

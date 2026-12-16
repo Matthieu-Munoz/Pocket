@@ -220,6 +220,24 @@ describe("the last step (§1.3)", () => {
     expect(seen.strip).toMatchObject({ label: "Il manque", amount: 26900 });
   });
 
+  it("a bill its pot pays: one more row gives back what the pot covers", async () => {
+    const world = await open("2026-12-15");
+    expect(seen.texts).not.toContain("Payé avec la poche Voyage");
+    const { telephone, pot } = world.ids;
+    await live(async () => {
+      await world.api.potsPatch({
+        params: { id: pot },
+        body: { startingBalance: 400000 },
+      });
+      await world.api.linesPatch({
+        params: { id: telephone },
+        body: { paidFromPotId: pot },
+      });
+    });
+    expect(seen.texts).toContain("Payé avec la poche Voyage");
+    expect(seen.strip?.amount).toBe(110000 - COURSES);
+  });
+
   it("the figure follows a tick, a balance and an amount, then Home has it", async () => {
     const world = await open("2026-12-15");
     await tick("Téléphone, le 20", false);

@@ -27,7 +27,7 @@ import {
   worldTransaction,
 } from "./store";
 
-const { accounts: A, lines: L } = exampleIds;
+const { accounts: A, lines: L, pots: P } = exampleIds;
 const DEC = "2026-12" as MonthKey;
 const SET_UP = "2026-12-06T10:00:00.000Z";
 
@@ -84,6 +84,34 @@ async function shoot(page: Page, name: string) {
   }
   await page.emulateMedia({ colorScheme: "light" });
 }
+
+test.describe("setup's last step, a bill its pot pays", () => {
+  const world = firstMonthWorld({ current: 115000, cash: 5000 });
+  test.use({
+    seed: {
+      ...world,
+      lines: world.lines.map((l) =>
+        l.id === L.telephone ? { ...l, paidFromPotId: P.epargneGenerale } : l,
+      ),
+    },
+  });
+
+  test("one more row gives back what the pot covers: 1 200 − 16 − 100 + 16 − 203 = 897 € @2026-12-15", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await expect(
+      main(page)
+        .getByRole("listitem")
+        .filter({ hasText: "Payé avec la poche Épargne générale" }),
+    ).toContainText("+16 €");
+    await expect(stillPlanned(page)).toContainText("−203 €");
+    await expectAccessible(page, "setup step 6, a pot-paid bill");
+    await expectNoSidewaysScroll(page, "setup step 6, a pot-paid bill", 195);
+    await shoot(page, "setup-step-6-pot");
+    await begin(page, "897,00 €");
+  });
+});
 
 test.describe("setup's last step", () => {
   test.use({ seed: firstMonthWorld({ current: 115000, cash: 5000 }) });

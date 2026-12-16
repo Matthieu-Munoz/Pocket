@@ -10,6 +10,7 @@ import {
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useClockOffset } from "@/local/react";
+import { potOptionLabel } from "@/ui/add/draft";
 import { useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { useLoadedBundle, useRun } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
@@ -39,9 +40,9 @@ import {
   lineWhen,
   missingBalance,
   openingTotal,
+  otherRows,
   STILL_PLANNED,
   signedAmount,
-  stillPlanned,
   typeBalance,
   typedBalance,
 } from "../first-month";
@@ -85,7 +86,7 @@ export function BeginStep({
         step,
         body,
         left: beginFigure(state, body, today, now),
-        planned: stillPlanned(state, body, today, now),
+        others: otherRows(state, step, draft, today, now),
       };
     },
     [today, offset, draft],
@@ -105,7 +106,7 @@ export function BeginStep({
     [],
   );
   if (!read) return null;
-  const { step, body, left, planned } = read;
+  const { step, body, left, others } = read;
   const saving = busy !== null;
   const fieldId = (accountId: Id) => `${uid}-balance-${accountId}`;
 
@@ -152,7 +153,7 @@ export function BeginStep({
           }}
         />
 
-        {step.lines.length > 0 || planned > 0 ? (
+        {step.lines.length > 0 || others.planned > 0 ? (
           <ul className="-mx-4 flex flex-col">
             {step.lines.map((line) => {
               const ticked = isTicked(line, draft);
@@ -184,22 +185,17 @@ export function BeginStep({
                 </li>
               );
             })}
-            {/* Not a line to tick: what Home takes off too, so the rows add
-                up to the pinned figure. */}
-            {planned > 0 ? (
-              <li className="flex min-h-list-one-line flex-wrap items-center gap-x-4 py-2 ps-4 pe-15">
-                <span className="min-w-0 flex-1 max-[18.75rem]:basis-full text-body-large text-on-surface">
-                  {STILL_PLANNED}
-                </span>
-                <MoneyText
-                  cents={-planned}
-                  sign="ledger"
-                  centsMode="hideZero"
-                  style="pencil"
-                  className="ms-auto"
-                  inRow
-                />
-              </li>
+            {/* Not lines to tick: what Home counts too, so the rows add up to
+                the pinned figure. */}
+            {others.pots.map((pot) => (
+              <CountedRow
+                key={pot.id}
+                name={potOptionLabel(pot.name)}
+                cents={pot.amount}
+              />
+            ))}
+            {others.planned > 0 ? (
+              <CountedRow name={STILL_PLANNED} cents={-others.planned} />
             ) : null}
           </ul>
         ) : null}
@@ -372,6 +368,25 @@ function Balances({
         ) : null}
       </ul>
     </section>
+  );
+}
+
+/** A planned amount the figure counts that no tick changes: pencil, signed, no `✎`. */
+function CountedRow({ name, cents }: { name: string; cents: Cents }) {
+  return (
+    <li className="flex min-h-list-one-line flex-wrap items-center gap-x-4 py-2 ps-4 pe-15">
+      <span className="min-w-0 flex-1 max-[18.75rem]:basis-full text-body-large text-on-surface">
+        {name}
+      </span>
+      <MoneyText
+        cents={cents}
+        sign="ledger"
+        centsMode="hideZero"
+        style="pencil"
+        className="ms-auto"
+        inRow
+      />
+    </li>
   );
 }
 
