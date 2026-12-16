@@ -58,7 +58,7 @@ async function begin(page: Page, figure: string) {
   await expect(pinned(page)).toContainText(figure);
   await page.getByRole("button", { name: "Commencer" }).click();
   await expect(page).toHaveURL("/");
-  await expect(homeAvailable(page)).toContainText(figure);
+  await expect(homeForecast(page)).toContainText(figure);
 }
 
 async function shoot(page: Page, name: string) {
@@ -84,7 +84,7 @@ async function shoot(page: Page, name: string) {
 test.describe("setup's last step", () => {
   test.use({ seed: firstMonthWorld({ current: 115000, cash: 5000 }) });
 
-  test("the 15th: 1 084 €, followed by every change, then on every screen @2026-12-15", async ({
+  test("the 15th: 1 084 − 203 of Courses = 881 €, followed by every change, then on every screen @2026-12-15", async ({
     page,
   }) => {
     await openStep(page);
@@ -94,7 +94,7 @@ test.describe("setup's last step", () => {
     await expect(page.getByRole("button", { name: "Passer" })).toHaveCount(0);
     await expect(main(page)).toContainText("Sur tes comptes aujourd’hui");
     await expect(main(page)).toContainText("1 200,00 €");
-    await expect(pinned(page)).toContainText("1 084,00 €");
+    await expect(pinned(page)).toContainText("881,00 €");
     // What was due before today is in the balances: not listed.
     await expect(page.getByRole("checkbox")).toHaveCount(2);
     await expect(line(page, "Téléphone")).toBeChecked();
@@ -106,7 +106,7 @@ test.describe("setup's last step", () => {
 
     // A tick.
     await line(page, "Téléphone").uncheck();
-    await expect(pinned(page)).toContainText("1 100,00 €");
+    await expect(pinned(page)).toContainText("897,00 €");
     await line(page, "Téléphone").check();
     // An amount, for this month only.
     await page
@@ -117,7 +117,7 @@ test.describe("setup's last step", () => {
     await shoot(page, "setup-step-6-amount");
     await dialog.getByLabel("Montant").fill("20");
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(pinned(page)).toContainText("1 080,00 €");
+    await expect(pinned(page)).toContainText("877,00 €");
     // A balance, in place; emptied, it is asked for.
     await page
       .getByRole("button", { name: "Modifier le solde de Espèces" })
@@ -130,10 +130,9 @@ test.describe("setup's last step", () => {
     await cash.fill("54");
     await expect(main(page)).toContainText("1 204,00 €");
     await shoot(page, "setup-step-6-balance");
-    await begin(page, "1 084,00 €");
+    await begin(page, "881,00 €");
 
-    // The forecast also reserves 203 € of Courses for the remaining days.
-    await expect(homeForecast(page)).toContainText("881,00 €");
+    await expect(homeAvailable(page)).toContainText("1 084,00 €");
     // Home: the opening leads the breakdown.
     await homeForecast(page).click();
     const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
@@ -178,7 +177,7 @@ test.describe("setup's last step", () => {
     page,
   }) => {
     await openStep(page);
-    await begin(page, "1 084,00 €");
+    await begin(page, "881,00 €");
     await page.goto(`/add?line=${L.courses}`);
     const note = page.getByText(
       "Avant le 15 décembre, c’est déjà dans tes soldes",
@@ -208,7 +207,7 @@ test.describe("setup's last step", () => {
     page,
   }) => {
     await openStep(page);
-    await begin(page, "1 084,00 €");
+    await begin(page, "881,00 €");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/add");
     const note = page.getByText(
@@ -253,7 +252,7 @@ test.describe("setup's last step", () => {
     page,
   }) => {
     await openStep(page);
-    await begin(page, "1 084,00 €");
+    await begin(page, "881,00 €");
     await page.goto(`/add?pot=${exampleIds.pots.epargneGenerale}`);
     await page.getByLabel("Montant").first().fill("42");
     const repay = page.getByText(/à reprendre de la poche/);
@@ -277,17 +276,18 @@ test.describe("setup's last step", () => {
     await expect(
       page.getByText("Coche-le s’il n’est pas encore passé."),
     ).toHaveCount(2);
-    await expect(pinned(page)).toContainText("1 084,00 €");
+    await expect(pinned(page)).toContainText("784,00 €");
     await shoot(page, "setup-step-6-first-day");
-    // Both still to come: + 2 400 − 780.
+    // Both still to come: 784 + 2 400 − 780.
     await line(page, "Salaire").check();
     await line(page, "Loyer").check();
-    await begin(page, "2 704,00 €");
+    await begin(page, "2 404,00 €");
   });
 
   test("31 December: janvier's salary already in leaves the opening @2026-12-31", async ({
     page,
   }) => {
+    // Each figure less the 48 € Courses plans for the last days.
     await openStep(page);
     await expect(
       page.getByText("Rien d’autre n’est prévu ce mois-ci."),
@@ -300,11 +300,11 @@ test.describe("setup's last step", () => {
       .click();
     // 1 150 € and the 2 400 € received this morning.
     await page.getByLabel("Compte courant", { exact: true }).fill("3550");
-    await expect(pinned(page)).toContainText("3 600,00 €");
+    await expect(pinned(page)).toContainText("3 552,00 €");
     await line(page, "Salaire").check();
     await expectAccessible(page, "setup step 6, the last days");
     await shoot(page, "setup-step-6-last-days");
-    await begin(page, "1 200,00 €");
+    await begin(page, "1 152,00 €");
   });
 
   test("4 January, the month's last day: nothing left to come @2027-01-04", async ({
@@ -315,7 +315,8 @@ test.describe("setup's last step", () => {
       page.getByRole("button", { name: /^Modifier le montant/ }),
     ).toHaveCount(0);
     await shoot(page, "setup-step-6-last-day");
-    await begin(page, "1 200,00 €");
+    // 1 200 less the 10 € Courses plans today.
+    await begin(page, "1 190,00 €");
   });
 
   test("begun on 31 December with the salary in, read on 4 January @2027-01-04", async ({
@@ -382,7 +383,7 @@ test.describe("the restart of a first month under way", () => {
       page.getByRole("button", { name: "Terminer plus tard" }),
     ).toHaveCount(0);
     await expect(main(page)).toContainText("1 200,00 €");
-    await expect(pinned(page)).toContainText("1 084,00 €");
+    await expect(pinned(page)).toContainText("881,00 €");
     await expectAccessible(page, "the restart's step");
     await shoot(page, "restart-step");
     await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
@@ -448,7 +449,7 @@ test.describe("the restart of a first month under way", () => {
     await expect(pinned(page)).toContainText(figure);
     await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
     await expect(page).toHaveURL("/");
-    await expect(homeAvailable(page)).toContainText(figure);
+    await expect(homeForecast(page)).toContainText(figure);
   };
 
   test("an expense added after leaving the step is taken once @2026-12-15", async ({
@@ -456,12 +457,12 @@ test.describe("the restart of a first month under way", () => {
   }) => {
     await page.goto("/");
     await reopen(page);
-    await expect(pinned(page)).toContainText("1 084,00 €");
+    await expect(pinned(page)).toContainText("881,00 €");
     await leaveStep(page);
     await addCourses(page);
     await reopen(page);
     await expect(main(page)).toContainText("1 180,00 €");
-    await restart(page, "1 064,00 €");
+    await restart(page, "861,00 €");
   });
 
   test("a balance typed before leaving holds until the account moves @2026-12-15", async ({
@@ -474,23 +475,23 @@ test.describe("the restart of a first month under way", () => {
       .click();
     const field = page.getByLabel("Compte courant", { exact: true });
     await field.fill("1300");
-    await expect(pinned(page)).toContainText("1 184,00 €");
+    await expect(pinned(page)).toContainText("981,00 €");
     await leaveStep(page);
     await reopen(page);
-    await expect(pinned(page)).toContainText("1 184,00 €");
+    await expect(pinned(page)).toContainText("981,00 €");
     await leaveStep(page);
     await addCourses(page);
     await reopen(page);
     await expect(main(page)).toContainText("1 180,00 €");
     await expect(field).toHaveValue(/^1\s?180(,00)?$/);
-    await restart(page, "1 064,00 €");
+    await restart(page, "861,00 €");
   });
 
   test("an expense synced while the step is open is taken once @2026-12-15", async ({
     page,
   }) => {
     await openStep(page);
-    await expect(pinned(page)).toContainText("1 084,00 €");
+    await expect(pinned(page)).toContainText("881,00 €");
     await runOnRelay(
       pocketOf(page),
       {
@@ -510,7 +511,7 @@ test.describe("the restart of a first month under way", () => {
       window.dispatchEvent(new Event("online"));
     });
     await expect(main(page)).toContainText("1 180,00 €", { timeout: 90_000 });
-    await restart(page, "1 064,00 €");
+    await restart(page, "861,00 €");
   });
 
   test("a restart from elsewhere closes the open step, on the new figure @2026-12-15", async ({

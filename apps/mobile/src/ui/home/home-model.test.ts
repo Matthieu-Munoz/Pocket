@@ -98,8 +98,9 @@ describe("summaryFromInput", () => {
     expect(s.current).toBe(true);
     expect(s.today).toBe(TODAY);
     expect(s.figures.leftToSpend).toBe(78565);
-    expect(s.figures.perDay).toBe(3021);
-    expect(s.figures.leftThisWeek).toBe(12086);
+    expect(s.figures.forecast).toBe(50785);
+    expect(s.figures.perDay).toBe(1953);
+    expect(s.figures.leftThisWeek).toBe(7813);
     expect(s.unplanned).toEqual({ amount: 4250, count: 3 });
     expect(s.close).toBeNull();
   });
@@ -128,8 +129,8 @@ describe("homeModel", () => {
     expect(m.kind).toBe("current");
     expect(m.hero.text).toBe("785,65 €");
     expect(m.hero.look).toBe("swipe");
-    expect(m.hero.summary?.perDay).toBe("30,21 €");
-    expect(m.hero.summary?.week).toBe("120,86 €");
+    expect(m.hero.summary?.perDay).toBe("19,53 €");
+    expect(m.hero.summary?.week).toBe("78,13 €");
   });
 
   it("lists the spending lines in plan order (group, then line) with their groups", () => {

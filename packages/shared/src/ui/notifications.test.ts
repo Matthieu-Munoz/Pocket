@@ -18,13 +18,14 @@ const _eur = (s: string) => s.replace(/ €/g, `${NBSP}€`);
 const month = {
   month: "2026-12" as MonthKey,
   leftToSpend: 76575,
-  perDay: 3329,
+  forecast: 50045,
+  perDay: 2175,
   monthEnd: "2027-01-04" as IsoDate,
 };
-const review = (spent: number, unplanned: number, left = 76575) => ({
+const review = (spent: number, unplanned: number, left = 50045) => ({
   spent,
   unplanned: Array.from({ length: unplanned }, () => ({})),
-  monthReminder: { ...month, leftToSpend: left },
+  monthReminder: { ...month, forecast: left },
 });
 
 describe("the reminders' words", () => {

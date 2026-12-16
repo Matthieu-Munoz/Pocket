@@ -132,7 +132,7 @@ describe("Home (§7)", () => {
 
   it("31 December then 4 January: the same opening, less what was spent", async () => {
     const s = await begun("2026-12-31");
-    expect(s.left(d("2026-12-31"))).toBe(120000);
+    expect(s.left(d("2026-12-31"))).toBe(120000 - 4800);
     s.setToday(d("2027-01-04"));
     await addRow(s, ROW, { amount: 4250, date: d("2027-01-04") });
     expect(breakdown(s, d("2027-01-04"))).toEqual([
@@ -210,7 +210,7 @@ describe("Plan", () => {
     ]);
     expect(section?.total).toBe(31900);
     expect(view.summary.expenses).toBe(31900);
-    expect(s.left(d("2026-12-15"))).toBe(108400 - 78000);
+    expect(s.left(d("2026-12-15"))).toBe(108400 - 78000 - 20300);
   });
 
   it("so does its group's only line, and as the month closed", async () => {
@@ -385,7 +385,8 @@ describe("a row from before the start", () => {
     const s = await begun("2026-12-15");
     await addRow(s, ROW, { amount: 4250, date: today });
     await addRow(s, LATE, { amount: 3000, date: d("2026-12-12") });
-    expect(s.left(today)).toBe(108400 - 4250);
+    // Courses had planned it: 203 € less, with or without the 42,50 € spent.
+    expect(s.left(today)).toBe(108400 - 20300);
     const data = dataOf(s, today);
     const ctx = rowContext(data, today);
     const late = data.transactions.find((t) => t.id === LATE);
@@ -431,7 +432,7 @@ describe("a row from before the start", () => {
       lineId: s.ids.telephone,
       date: d("2026-12-12"),
     });
-    expect(s.left(today)).toBe(110000);
+    expect(s.left(today)).toBe(110000 - 20300);
     expect(startNote(noted(today, s.ids.courses), undefined, data)).toBeNull();
   });
 

@@ -14,6 +14,12 @@ export {
   isGroupIcon,
 } from "./group-icons";
 export {
+  PACE_COPY,
+  type PaceRow,
+  type PaceView,
+  paceView,
+} from "./home-forecast";
+export {
   defaultAutomatic,
   EXPENSE_TIMINGS,
   type ExpenseTiming,

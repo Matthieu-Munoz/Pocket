@@ -57,6 +57,7 @@ function fakeReview(
     monthReminder: {
       month: input.month,
       leftToSpend: 0,
+      forecast: 0,
       perDay: 0,
       monthEnd: input.range.end,
     },

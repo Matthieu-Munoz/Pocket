@@ -132,11 +132,12 @@ test("the golden figures for décembre", async ({ page }) => {
     "785,65 € disponibles − 277,80 € prévus",
   );
   const pace = hero(page).getByRole("button", {
-    name: /En utilisant tout le budget sur 26 jours.*30 euros 21 par jour/,
+    name: /Par jour, pendant 26 jours.*19 euros 53 par jour/,
   });
-  await expect(pace).toContainText("En utilisant tout le budget sur 26 jours");
-  await expect(pace).toContainText("30,21 €");
-  await expect(pace).toContainText("120,86 €");
+  await expect(pace).toContainText("Par jour, pendant 26 jours");
+  // 507,85 ÷ 26, then × 4 up to Sunday.
+  await expect(pace).toContainText("19,53 €");
+  await expect(pace).toContainText("78,13 €");
   await expect(
     page.getByRole("heading", { name: "Dépenses au fil du mois" }),
   ).toBeVisible();
@@ -579,9 +580,9 @@ test("daily and weekly pace share a row, below the forecast on phones, beside it
   const cardBox = await card.boundingBox();
   const calculation = await homeForecast(page).boundingBox();
   const [perDay, perDayLabel, week, weekLabel] = await Promise.all([
-    box("30,21 €"),
+    box("19,53 €"),
     box("par jour"),
-    box("120,86 €"),
+    box("78,13 €"),
     box("jusqu’à dimanche"),
   ]);
   expect(perDay.y).toBeGreaterThanOrEqual(
@@ -606,9 +607,9 @@ test("daily and weekly pace share a row, below the forecast on phones, beside it
 
   await page.setViewportSize({ width: 1440, height: 900 });
   const [wideDay, wideDayLabel, wideWeek] = await Promise.all([
-    box("30,21 €"),
+    box("19,53 €"),
     box("par jour"),
-    box("120,86 €"),
+    box("78,13 €"),
   ]);
   const forecast = await homeForecast(page).boundingBox();
   expect(wideDay.x).toBeGreaterThan(
@@ -829,7 +830,7 @@ test("D’où vient ce chiffre", async ({ page }) => {
   const part = (name: string) =>
     detail.getByRole("listitem").filter({ hasText: name });
   await expect(part("Déjà dépensé")).toContainText("−294,70 €");
-  await expect(part("Reste à dépenser")).toContainText("785,65 €");
+  await expect(part("Disponible")).toContainText("785,65 €");
   await expect(part("Dépenses encore prévues")).toContainText("−277,80 €");
   await expect(part("Reste prévu au 4 janvier")).toContainText("507,85 €");
   await detail
@@ -855,19 +856,19 @@ test("D’où vient ce chiffre", async ({ page }) => {
   await expect(detail).toBeHidden();
 });
 
-test("the pace explains how to spread the available budget over the remaining days", async ({
+test("the pace spreads the forecast over the remaining days: 507,85 ÷ 26, × 4 up to Sunday", async ({
   page,
 }) => {
   await page.goto("/");
   await hero(page)
-    .getByRole("button", { name: /30 euros 21 par jour/ })
+    .getByRole("button", { name: /19 euros 53 par jour/ })
     .click();
-  const pace = page.getByRole("dialog", { name: "Ton rythme de dépense" });
-  await expect(pace).toContainText("785,65 €");
+  const pace = page.getByRole("dialog", { name: "Ton rythme" });
+  await expect(pace).toContainText("507,85 €");
   await expect(pace).toContainText("26 jours");
-  await expect(pace).toContainText("30,21 €");
+  await expect(pace).toContainText("19,53 €");
   await expect(pace).toContainText("4 jours");
-  await expect(pace).toContainText("120,86 €");
+  await expect(pace).toContainText("78,13 €");
   await expectAccessible(page, "Home, spending pace");
 });
 

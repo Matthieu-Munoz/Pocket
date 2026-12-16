@@ -55,7 +55,7 @@ const progress = (lineId: Id) =>
   );
 
 describe("plan.move", () => {
-  it("20 € from Coiffeur to Sorties: the two overrides, nothing before, left to spend unchanged", () => {
+  it("20 € from Coiffeur to Sorties: the two overrides, nothing before, the overspend covered: 20 € more to spend", () => {
     const before = figures();
     const res = ok(L.coiffeur, L.sorties, 2000);
     expect(res.overrides).toEqual([
@@ -66,7 +66,11 @@ describe("plan.move", () => {
       { lineId: L.coiffeur, month: DEC, amount: null },
       { lineId: L.sorties, month: DEC, amount: null },
     ]);
-    expect(figures()).toEqual(before);
+    // Nothing more is available, but Sorties is no longer 20 € over.
+    expect(figures()).toMatchObject({
+      leftToSpend: before.leftToSpend,
+      forecast: before.forecast + 2000,
+    });
     expect(progress(L.sorties)).toMatchObject({ planned: 8000, over: 0 });
   });
 

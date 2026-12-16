@@ -76,8 +76,8 @@ describe("the keys' strings", () => {
   });
 
   it("says the migration's check passed with the hero figure", () => {
-    expect(nbsp(migrationPassed(78565 as Cents, "2027-01-04" as IsoDate))).toBe(
-      "Tout est là : 785,65 € à dépenser jusqu’au 4 janvier, comme avant.",
+    expect(nbsp(migrationPassed(50785 as Cents, "2027-01-04" as IsoDate))).toBe(
+      "Tout est là : 507,85 € à dépenser jusqu’au 4 janvier, comme avant.",
     );
   });
 });

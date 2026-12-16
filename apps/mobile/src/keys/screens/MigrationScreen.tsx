@@ -113,7 +113,7 @@ export function MigrationScreen() {
         ))}
       </View>
       {shown && state.kind !== "checkFailed" ? (
-        <Para live>{migrationPassed(shown.leftToSpend, shown.until)}</Para>
+        <Para live>{migrationPassed(shown.forecast, shown.until)}</Para>
       ) : null}
       {state.kind === "checkFailed" ? (
         <Para live>{C.migrateFailed}</Para>

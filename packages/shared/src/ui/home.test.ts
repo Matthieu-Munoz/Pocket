@@ -122,9 +122,10 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
       hint: "Voir le détail",
     });
     expect(v.summary).toEqual({
-      perDay: `30,21${NB}€`,
-      week: `120,86${NB}€`,
-      spoken: "30 euros 21 par jour, 120 euros 86 cette semaine.",
+      // 507,85 ÷ 26, × 4 ÷ 26
+      perDay: `19,53${NB}€`,
+      week: `78,13${NB}€`,
+      spoken: "19 euros 53 par jour, 78 euros 13 cette semaine.",
     });
     expect(v.spoken).toBe(
       `Reste à dépenser${NB}: 785 euros 65, jusqu’au 4 janvier.`,
@@ -169,12 +170,12 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
     );
   });
 
-  it("last day of the month: per day equals the hero, this week hidden", () => {
+  it("last day of the month: per day is the whole forecast, this week hidden", () => {
     const last = d("2027-01-04");
     const v = hero({}, leftToSpend(input, last));
-    expect(v.summary?.perDay).toBe(v.text);
+    expect(v.summary?.perDay).toBe(`507,85${NB}€`);
     expect(v.summary?.week).toBeNull();
-    expect(v.summary?.spoken).toBe("785 euros 65 par jour.");
+    expect(v.summary?.spoken).toBe("507 euros 85 par jour.");
   });
 
   it("last day of the week (a Sunday): this week hidden too", () => {

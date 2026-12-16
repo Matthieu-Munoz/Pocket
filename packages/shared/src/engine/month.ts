@@ -176,83 +176,149 @@ function daysLeftInWeek(range: DateRange, today: IsoDate): number {
 
 // ---- the figures ----
 
-/**
- * Left to spend = expected income + carried in − committed − spent
- * (docs/spec/02-concepts.md#left-to-spend-this-month-one-pool), plus the
- * first month's `opening`, the balances it started from:
- *
- * - expected income: income lines at their actual when settled, else planned,
- *   plus income with no line;
- * - committed: bill and savings lines the same way (a dated line paid in a
- *   month it isn't planned in still counts its actual), less what a pot
- *   pays: a settled line its rows' `potCovered`; an unsettled bill paid from
- *   a pot only what the pot can't cover today, `max(0, planned − available)`,
- *   bills sharing a pot drawing on it in plan order;
- * - spent: expenses − refunds on spending lines and hors plan, less what a
- *   pot pays (`potCovered`); `beforePocketSpent` is the before-Pocket part
- *   of it;
- * - carried in: every carried entry into the month.
- *
- * _Par jour_ = floor(left ÷ days left), _cette semaine_ = floor(left × days
- * left in this week inside the month ÷ days left); both 0 when left ≤ 0.
- *
- * Input: the rows counting for the month (and the week's); a pot-paid bill
- * not settled yet reads its pot's available amount from `input.pots`
- * (balances over every row), not from these rows.
- */
-export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
-  const lines = linesById(input);
-  const live = liveInMonth(input);
-  const actuals = datedActuals(live, lines);
-  const pending = input.pendingTransfers;
-  const covered = coveredByLine(live, lines, pending);
+/** What a line puts in the month: its plan, and what the month counts for it. */
+export type MonthPart = {
+  line: Line;
+  /** In _Marge prévue_ (`planSummary`): 0 for a bill a pot pays, and for a line the month doesn't plan. */
+  planned: Cents;
+  /**
+   * What the month counts. A dated line: its real amount once settled, else
+   * its plan, less what a pot pays. A spending line: its expenses − refunds.
+   */
+  counted: Cents;
+  /** A planned spending line's plan not spent yet, never below 0; 0 for any other. */
+  remaining: Cents;
+};
 
-  let spent = 0;
+/** What the month is made of besides its opening and its carried entries. */
+export type MonthParts = {
+  /** The planned lines in plan order, then those with rows the month doesn't plan. */
+  lines: MonthPart[];
+  /** The rows on no line, with what each adds to the month: income and refunds up, expenses (less a pot's part) down. */
+  loose: { tx: Transaction; amount: Cents }[];
+  beforePocketSpent: Cents;
+};
+
+/**
+ * The one reading of the month behind `leftToSpend` and _D’où vient ton
+ * reste_ (`breakdownView`), so the two can't disagree:
+ *
+ * - a settled dated line counts its rows, less their `potCovered`, also in a
+ *   month it isn't planned in; one not settled its plan;
+ * - a bill not settled yet and paid from a pot counts only what the pot can't
+ *   cover today, `max(0, planned − available)`, bills sharing a pot drawing
+ *   on it in plan order (`input.pots`: balances over every row);
+ * - spending lines and loose rows count expenses − refunds, less what a pot
+ *   pays.
+ */
+export function monthParts(input: MonthInput): MonthParts {
+  const byId = linesById(input);
+  const live = liveInMonth(input);
+  const actuals = datedActuals(live, byId);
+  const pending = input.pendingTransfers;
+  const covered = coveredByLine(live, byId, pending);
+
+  const spentByLine = new Map<string, Cents>();
+  const loose: MonthParts["loose"] = [];
   let beforePocketSpent = 0;
-  let expectedIncome = 0;
   for (const tx of live) {
-    const line = lineOfTx(tx, lines);
+    const line = lineOfTx(tx, byId);
     if (line && line.kind !== "spending") continue;
     const spending = spendingOf(tx, pending);
-    spent += spending;
     if (tx.beforePocket) beforePocketSpent += spending;
-    if (!line && tx.type === "income") expectedIncome += tx.amount;
+    if (line) {
+      spentByLine.set(line.id, (spentByLine.get(line.id) ?? 0) + spending);
+      continue;
+    }
+    const amount = tx.type === "income" ? tx.amount : -spending;
+    if (amount !== 0) loose.push({ tx, amount });
   }
 
-  let committed = 0;
-  const counted = new Set<string>();
-  const add = (line: Line, amount: Cents) => {
-    if (line.kind === "income") expectedIncome += amount;
-    else committed += amount;
-  };
+  const parts: MonthPart[] = [];
+  const planned = new Set<string>();
   const settledPart = (lineId: string, actual: Cents) =>
     actual - (covered.get(lineId) ?? 0);
   let available: Map<string, Cents> | null = null;
   for (const p of planFor(input.month, input)) {
-    if (p.line.kind === "spending") continue;
-    counted.add(p.line.id);
-    const actual = actuals.get(p.line.id);
-    if (actual !== undefined) {
-      add(p.line, settledPart(p.line.id, actual));
+    const { line } = p;
+    const total = p.planned + p.carried;
+    planned.add(line.id);
+    if (line.kind === "spending") {
+      const counted = spentByLine.get(line.id) ?? 0;
+      parts.push({
+        line,
+        planned: total,
+        counted,
+        remaining: Math.max(0, total - counted),
+      });
       continue;
     }
-    const planned = p.planned + p.carried;
-    const potId = p.line.kind === "bill" ? p.line.paidFromPotId : null;
-    if (potId === null || planned <= 0) {
-      add(p.line, planned);
+    const potId = line.kind === "bill" ? line.paidFromPotId : null;
+    const part = { line, planned: potId === null ? total : 0, remaining: 0 };
+    const actual = actuals.get(line.id);
+    if (actual !== undefined) {
+      parts.push({ ...part, counted: settledPart(line.id, actual) });
+      continue;
+    }
+    if (potId === null || total <= 0) {
+      parts.push({ ...part, counted: total });
       continue;
     }
     available ??= availableByPot(input);
     const left = available.get(potId) ?? 0;
-    const fromPot = Math.min(Math.max(left, 0), planned);
+    const fromPot = Math.min(Math.max(left, 0), total);
     available.set(potId, left - fromPot);
-    add(p.line, planned - fromPot);
+    parts.push({ ...part, counted: total - fromPot });
   }
-  for (const [lineId, actual] of actuals) {
-    const line = lines.get(lineId);
-    if (line && !counted.has(lineId)) add(line, settledPart(lineId, actual));
+  for (const [lineId, amount] of [
+    ...[...actuals].map(([id, a]) => [id, settledPart(id, a)] as const),
+    ...spentByLine,
+  ]) {
+    const line = byId.get(lineId);
+    if (line && !planned.has(lineId)) {
+      parts.push({ line, planned: 0, counted: amount, remaining: 0 });
+    }
   }
+  return { lines: parts, loose, beforePocketSpent };
+}
 
+/**
+ * The month's figures (docs/spec/02-concepts.md#left-to-spend-this-month-one-pool).
+ *
+ * `leftToSpend`, what is available = expected income + carried in − committed
+ * − spent, plus the first month's `opening`, the balances it started from:
+ *
+ * - expected income: income lines at their actual when settled, else planned,
+ *   plus income with no line;
+ * - committed: bill and savings lines the same way, less what a pot pays;
+ * - spent: expenses − refunds on spending lines and hors plan, less what a
+ *   pot pays; `beforePocketSpent` is the before-Pocket part of it;
+ * - carried in: every carried entry into the month.
+ *
+ * `forecast`, _Reste à dépenser_ = `leftToSpend` − what each spending line
+ * still plans (`MonthPart.remaining`): a planned purchase doesn't move it.
+ * _Par jour_ = floor(forecast ÷ days left), _jusqu’à dimanche_ = floor(
+ * forecast × days left in this week inside the month ÷ days left); both 0
+ * when the forecast is ≤ 0.
+ *
+ * Input: the rows counting for the month (and the week's).
+ */
+export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
+  const { lines, loose, beforePocketSpent } = monthParts(input);
+  let spent = 0;
+  let expectedIncome = 0;
+  let committed = 0;
+  let remaining = 0;
+  for (const part of lines) {
+    if (part.line.kind === "income") expectedIncome += part.counted;
+    else if (part.line.kind === "spending") spent += part.counted;
+    else committed += part.counted;
+    remaining += part.remaining;
+  }
+  for (const { tx, amount } of loose) {
+    if (tx.type === "income") expectedIncome += amount;
+    else spent -= amount;
+  }
   const carriedIn = input.carried
     .filter((c) => c.intoMonth === input.month)
     .reduce((sum, c) => sum + c.amount, 0);
@@ -260,9 +326,10 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
   const first = withOpening(input.month, input.rules);
   const left =
     (first.opening ?? 0) + expectedIncome + carriedIn - committed - spent;
+  const forecast = left - remaining;
   const days = daysLeft(input.range, today);
   const weekDays = daysLeftInWeek(input.range, today);
-  const positive = left > 0 && days > 0;
+  const positive = forecast > 0 && days > 0;
   return {
     expectedIncome,
     carriedIn,
@@ -271,8 +338,9 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
     beforePocketSpent,
     ...first,
     leftToSpend: left,
-    perDay: positive ? Math.floor(left / days) : 0,
-    leftThisWeek: positive ? Math.floor((left * weekDays) / days) : 0,
+    forecast,
+    perDay: positive ? Math.floor(forecast / days) : 0,
+    leftThisWeek: positive ? Math.floor((forecast * weekDays) / days) : 0,
     daysLeft: days,
     daysLeftInWeek: weekDays,
   };

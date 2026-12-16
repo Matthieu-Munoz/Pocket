@@ -101,7 +101,8 @@ const review: ReviewInput = {
   monthReminder: {
     month: "2026-12",
     leftToSpend: 76575,
-    perDay: 3329,
+    forecast: 50045, // 76575 − 26530 still planned
+    perDay: 2175,
     monthEnd: "2027-01-04",
   },
   lateChanges: [],
@@ -218,8 +219,8 @@ describe("CheckInScreen, the example week", () => {
     expect(seen).toContain("sur 35 €");
     expect(seen).not.toContain("ce mois-ci");
     expect(seen).toContain("Reste à dépenser en décembre");
-    expect(seen).toContain("765,75 €");
-    expect(seen).toContain("33,29 € par jour jusqu’au 4 janvier");
+    expect(seen).toContain("500,45 €");
+    expect(seen).toContain("21,75 € par jour jusqu’au 4 janvier");
   });
 
   it("Hors plan à ranger: each row with its chips as a toolbar, then Autre…", () => {

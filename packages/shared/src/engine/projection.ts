@@ -218,7 +218,7 @@ export function yearGridColumns(
       lateChange: null,
       endOfMonthActual:
         status === "current"
-          ? leftToSpend(inputFor(ctx, month), today).leftToSpend
+          ? leftToSpend(inputFor(ctx, month), today).forecast
           : null,
       endOfMonthPlanned: planSummary(
         planFor(month, ctx),

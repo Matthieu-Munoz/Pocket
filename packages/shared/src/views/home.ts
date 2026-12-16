@@ -151,11 +151,10 @@ function homeBundleOnce(
     one.sourceTransactionId !== null
       ? getTransactionOf(state, one.sourceTransactionId)
       : null;
-  const potNames = pots.map((p) => ({ id: p.id, name: p.name }));
   const provisionPots = new Set(
     lines.flatMap((l) => (l.paidFromPotId ? [l.paidFromPotId] : [])),
   );
-  const moves = movesOf(state, shown, summary, lines, potNames, today);
+  const moves = movesOf(state, shown, summary, lines, today);
   const input =
     shown.kind === "current"
       ? monthInputWithRules(state, rules, shown.info.month)
@@ -167,7 +166,7 @@ function homeBundleOnce(
           input,
           summary,
           settings.defaultAccountId,
-          !!moves[HERO_MOVE]?.sources.savings.length,
+          moves[HERO_MOVE]?.sources.preselected != null,
         )
       : null,
     today,

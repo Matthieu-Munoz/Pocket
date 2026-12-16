@@ -125,7 +125,8 @@ it("the example week: 189,00 €, Courses 34,50 € sur 35 €, two hors plan, n
   expect(review.monthReminder).toEqual({
     month: "2026-12",
     leftToSpend: 76575,
-    perDay: 3329,
+    forecast: 50045, // 76575 − 26530 still planned
+    perDay: 2175,
     monthEnd: "2027-01-04",
   });
   expect(review.straddle).toBeNull();

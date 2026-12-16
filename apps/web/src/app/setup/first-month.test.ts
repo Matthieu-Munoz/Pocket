@@ -29,30 +29,30 @@ describe("the last step's draft (design §1.3)", () => {
   const figure = (draft = EMPTY_DRAFT) =>
     beginFigure(state, beginBody(step, draft), day("2026-12-15"), NOW);
 
-  it("the worked example: 1 200 − 16 − 100 = 1 084 €, Salaire and Loyer not listed", () => {
+  it("the worked example: 1 200 − 16 − 100 − 203 of Courses = 881 €, Salaire and Loyer not listed", () => {
     expect(step.lines.map((l) => [l.name, l.ticked])).toEqual([
       ["Téléphone", true],
       ["Épargne", true],
     ]);
     expect(openingTotal(step, EMPTY_DRAFT)).toBe(120000);
-    expect(figure()).toBe(108400);
+    expect(figure()).toBe(108400 - 20300);
   });
 
   it("follows a tick, an amount and a balance", () => {
     const phone = L.telephone as Id;
     const savings = L.epargneGenerale as Id;
     const unticked = { ...EMPTY_DRAFT, ticks: new Map([[phone, false]]) };
-    expect(figure(unticked)).toBe(110000);
+    expect(figure(unticked)).toBe(110000 - 20300);
     expect(beginBody(step, unticked).kept).toEqual([savings]);
     expect(
       figure({ ...EMPTY_DRAFT, amounts: new Map([[savings, cents(15000)]]) }),
-    ).toBe(103400);
+    ).toBe(103400 - 20300);
     const cash = {
       ...EMPTY_DRAFT,
       balances: new Map([[A.especes as Id, cents(2000)]]),
     };
     expect(openingTotal(step, cash)).toBe(117000);
-    expect(figure(cash)).toBe(105400);
+    expect(figure(cash)).toBe(105400 - 20300);
   });
 
   it("an emptied balance is asked for, and counts as it was until then", () => {
@@ -62,7 +62,7 @@ describe("the last step's draft (design §1.3)", () => {
     };
     expect(missingBalance(step, empty)).toBe(A.especes);
     expect(missingBalance(step, EMPTY_DRAFT)).toBeNull();
-    expect(figure(empty)).toBe(108400);
+    expect(figure(empty)).toBe(108400 - 20300);
   });
 
   it("a balance typed before leaving holds until its account moves, for good", () => {
@@ -115,7 +115,7 @@ describe("the last step's draft (design §1.3)", () => {
       early: new Set([L.salaire as Id]),
     });
     expect(body.early).toEqual([{ lineId: L.salaire, amount: 240000 }]);
-    expect(beginFigure(state, body, today, NOW)).toBe(-120000);
+    expect(beginFigure(state, body, today, NOW)).toBe(-120000 - 4800);
   });
 
   it("a row: its day, its sign, its spoken name", () => {

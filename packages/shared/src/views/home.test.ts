@@ -85,7 +85,8 @@ describe("homeBundle", () => {
     expect(v.sentence).toBe(
       `114,35${NB}€ de plus que le plan ce mois-ci, dont 942,50${NB}€ hors plan.`,
     );
-    // The negative hero offers a move covering the shortfall.
-    expect(b.moves[HERO_MOVE]).toMatchObject({ target: null, over: 11435 });
+    // The short month offers a move covering what is missing:
+    // 507,85 − 900 = −392,15.
+    expect(b.moves[HERO_MOVE]).toMatchObject({ target: null, over: 39215 });
   });
 });

@@ -179,8 +179,8 @@ describe("migrateFromLegacy", () => {
     ]);
     expect(steps).toEqual(MIGRATION_STEPS);
     expect(d.calls).toEqual(["flushQueue", "fetchExport", "makeKey", "upload"]);
-    // _Tout est là : 785,65 € à dépenser jusqu’au 4 janvier, comme avant._
-    const hero = { leftToSpend: 78565, until: "2027-01-04" };
+    // _Tout est là : 507,85 € à dépenser jusqu’au 4 janvier, comme avant._
+    const hero = { forecast: 50785, until: "2027-01-04" };
     expect(result).toEqual({ status: "done", hero });
     expect(heroes).toEqual([hero]);
     expect(d.saved()).toBe("done");

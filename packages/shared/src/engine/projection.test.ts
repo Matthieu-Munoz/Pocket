@@ -329,7 +329,8 @@ describe("yearGridColumns", () => {
 
   it("décembre: _Reste à dépenser_ now over its _Marge prévue_", () => {
     const dec = cols.find((c) => c.month === DEC);
-    expect(dec?.endOfMonthActual).toBe(leftToSpend(ctx, TODAY).leftToSpend);
+    expect(dec?.endOfMonthActual).toBe(50785);
+    expect(dec?.endOfMonthActual).toBe(leftToSpend(ctx, TODAY).forecast);
     expect(dec?.endOfMonthPlanned).toBe(planSummary(planFor(DEC, ctx)).margin);
     expect(dec?.lateChange).toBeNull();
   });

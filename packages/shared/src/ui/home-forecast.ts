@@ -1,8 +1,8 @@
 // Home's live forecast. All amounts come from the same local read as Home.
 // Neither a close preview (unresolved bills would disappear) nor Plan's
 // original margin (which wouldn't reflect actual spending).
-import type { LineProgress, MonthSummary } from "../api/months";
-import type { Cents, Id } from "../domain/primitives";
+import type { LeftToSpend, LineProgress, MonthSummary } from "../api/months";
+import type { Cents, Id, IsoDate } from "../domain/primitives";
 import {
   type ForecastItem,
   forecastDues,
@@ -20,8 +20,101 @@ import {
   breakdownRows,
   dayWords,
   type HeroView,
+  HOME_COPY,
   heroView,
 } from "./home";
+
+const always = { centsMode: "always" } as const;
+
+// ---- the pace ----
+
+/** _Ton rythme_ and the row under the figure (09-content § Home). */
+export const PACE_COPY = {
+  title: "Ton rythme",
+  note: "Ce que tu peux dépenser en plus de ton plan, jour après jour.",
+  /** Under the row's two amounts. */
+  day: "par jour",
+  week: "jusqu’à dimanche",
+  /** _Il te resterait le 4 janvier_: over `PaceView.rows`, with the month's last day. */
+  leftOn: (end: IsoDate) => `Il te resterait le ${dayWords(end)}`,
+} as const;
+
+/** What would be left on the month's last day at a pace: one bar of _Ton rythme_. */
+export type PaceRow = {
+  /** A day's spending. */
+  rate: Cents;
+  /** _à 10 €_. */
+  label: string;
+  left: Cents;
+  /** _247,85 €_, pencil. */
+  text: string;
+  /** The bar, from 0 to 1: `left` ÷ the forecast. */
+  level: number;
+  /** _à 10 euros, 247 euros 85_. */
+  spoken: string;
+};
+
+export type PaceView = {
+  /** _19,53 €_. */
+  day: string;
+  /** _78,13 €_; null when it would repeat the day or the figure. */
+  week: string | null;
+  /** At nothing, at about half the pace, at the pace. */
+  rows: PaceRow[];
+  /** The sheet's two lines: _Par jour, pendant 26 jours_, _Jusqu’à dimanche, 4 jours_. */
+  dayLabel: string;
+  weekLabel: string | null;
+  /** The row, one button: _19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme._ */
+  spoken: string;
+};
+
+/** Half a pace: to the nearest 5 € from 10 € a day, down to the cent below. */
+function halfPace(perDay: Cents): Cents {
+  return perDay >= 1000
+    ? Math.round(perDay / 1000) * 500
+    : Math.floor(perDay / 2);
+}
+
+/**
+ * The figure as a day's and a week's worth (pocket-objects § Pace row). Null
+ * at zero and below, and on the month's last day, where it would repeat the
+ * figure. No week on a Sunday, nor when the month ends by Sunday.
+ */
+export function paceView(
+  figures: Pick<
+    LeftToSpend,
+    "forecast" | "perDay" | "leftThisWeek" | "daysLeft" | "daysLeftInWeek"
+  >,
+): PaceView | null {
+  const { forecast, perDay, leftThisWeek, daysLeft, daysLeftInWeek } = figures;
+  if (forecast <= 0 || daysLeft <= 1) return null;
+  const hasWeek = daysLeftInWeek > 1 && daysLeftInWeek < daysLeft;
+  const rates = [...new Set([0, halfPace(perDay), perDay])];
+  const spokenWeek = hasWeek
+    ? `, ${spokenMoney(leftThisWeek)} ${PACE_COPY.week}`
+    : "";
+  return {
+    day: formatMoney(perDay, always),
+    week: hasWeek ? formatMoney(leftThisWeek, always) : null,
+    rows: rates.map((rate) => {
+      // At the pace itself, the cents lost to rounding aren't a result.
+      const left = rate > 0 && rate === perDay ? 0 : forecast - rate * daysLeft;
+      return {
+        rate,
+        label: `à ${formatMoney(rate)}`,
+        left,
+        text: formatMoney(left),
+        level: left / forecast,
+        spoken: `à ${spokenMoney(rate)}, ${spokenMoney(left)}`,
+      };
+    }),
+    dayLabel: `Par jour, pendant ${daysLeft} jours`,
+    weekLabel: hasWeek ? `Jusqu’à dimanche, ${daysLeftInWeek} jours` : null,
+    spoken: `${spokenMoney(perDay)} ${PACE_COPY.day}${spokenWeek}. Voir ton rythme.`,
+  };
+}
+
+// ---- the current month ----
 
 export type HomeForecast = {
   available: Cents;
@@ -36,7 +129,6 @@ export type HomeForecast = {
   dayLabel: string;
 };
 
-const always = { centsMode: "always" } as const;
 export function figureRow(
   key: BreakdownRow["key"],
   label: string,
@@ -140,6 +232,9 @@ function explain(
     else if (row.key === "left") {
       row.key = "available";
       row.subtotal = true;
+      // _Reste à dépenser_ is the forecast, never this amount.
+      row.label = "Disponible";
+      row.spoken = `${row.label}, ${spokenMoney(row.amount)}.`;
     }
   }
   const children = planned.map((item) =>
@@ -186,9 +281,9 @@ export function homeForecast(
     new Map(input.lines.map((l) => [l.id, l])),
     summary.monthLines ?? summary.lines,
   );
-  const remaining = planned.reduce((sum, item) => sum + item.amount, 0);
   const available = f.leftToSpend;
-  const amount = available - remaining;
+  const amount = f.forecast;
+  const remaining = available - amount;
   const base = {
     ...summary,
     kind: "current" as const,
@@ -199,9 +294,7 @@ export function homeForecast(
   const label = `Reste prévu au ${dayWords(range.end)}`;
   const days = f.daysLeft === 1 ? "1 jour" : `${f.daysLeft} jours`;
   const paceLabel =
-    available <= 0
-      ? "Il ne reste rien à dépenser."
-      : `En utilisant tout le budget sur ${days}`;
+    amount <= 0 ? "Il ne reste rien à dépenser." : `Par jour, pendant ${days}`;
   function calculation(spoken: boolean) {
     const money = spoken ? spokenMoney : (n: Cents) => formatMoney(n, always);
     const planned = remaining < 200 ? "prévu" : "prévus";
@@ -242,8 +335,9 @@ export function homeForecast(
   if (available < 0) {
     const contributor = biggestContributor(base, "", "Tu as dépensé");
     if (contributor) details.breakdown.contributor = contributor;
-    if (canMove && pool.button) details.breakdown.move = pool.shortfall;
   }
+  const shortfall = Math.max(0, -amount);
+  if (canMove && shortfall > 0) details.breakdown.move = shortfall;
   const hero: HeroView = {
     ...pool,
     label: amount > 0 ? `Au ${dayWords(range.end)} si tu suis le plan` : label,
@@ -253,10 +347,11 @@ export function homeForecast(
     sentence: amount > 0 ? null : outcome(formatMoney),
     contributor: null,
     button: null,
+    shortfall,
     spoken:
       `${label}${NBSP}: ${spokenMoney(amount)}. ${outcome(spokenMoney)} ${calculation(true)}`.trim(),
     summary:
-      available > 0
+      amount > 0
         ? {
             perDay: formatMoney(f.perDay, always),
             week,
@@ -265,9 +360,9 @@ export function homeForecast(
         : null,
   };
   const pace: BreakdownView = {
-    title: "Ton rythme de dépense",
+    title: PACE_COPY.title,
     rows: [
-      figureRow("available", "Reste à dépenser", available),
+      figureRow("available", HOME_COPY.heroLabel, amount),
       figureRow("entry", `Par jour · ${days}`, f.perDay, {
         text: formatMoney(f.perDay, always),
         spoken: spokenMoney(f.perDay) + " par jour.",
@@ -285,10 +380,7 @@ export function homeForecast(
     ],
     perDay: null,
     week: null,
-    note:
-      available <= 0
-        ? "Il ne reste rien à dépenser."
-        : "Ce rythme répartit tout le budget disponible, dépenses prévues comprises, à partir d’aujourd’hui. Pour garder le reste prévu, suis les montants de ton plan.",
+    note: amount <= 0 ? "Il ne reste rien à dépenser." : PACE_COPY.note,
   };
   return {
     available,

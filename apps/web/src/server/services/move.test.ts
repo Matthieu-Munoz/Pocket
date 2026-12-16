@@ -73,7 +73,7 @@ async function rejection(promise: Promise<unknown>): Promise<ServiceError> {
 }
 
 describe("moveMoneyService", () => {
-  it("20 € from Coiffeur to Sorties: the two overrides, nothing before, left to spend unchanged", async () => {
+  it("20 € from Coiffeur to Sorties: the two overrides, nothing before, the overspend covered: 20 € more to spend", async () => {
     const before = await getMonthSummary(t.db, DEC, today);
     const res = await move(L.coiffeur, L.sorties, 2000);
     expect(res.overrides).toEqual([
@@ -85,7 +85,10 @@ describe("moveMoneyService", () => {
       { lineId: L.sorties, month: DEC, amount: null },
     ]);
     const after = await getMonthSummary(t.db, DEC, today);
-    expect(after.figures).toEqual(before.figures);
+    expect(after.figures).toMatchObject({
+      leftToSpend: before.figures.leftToSpend,
+      forecast: before.figures.forecast + 2000,
+    });
     expect(after.lines.find((l) => l.lineId === L.sorties)).toMatchObject({
       planned: 8000,
       over: 0,

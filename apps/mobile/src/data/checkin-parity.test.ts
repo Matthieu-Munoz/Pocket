@@ -111,7 +111,7 @@ describe("the check-in on the phone equals the server's (example week)", () => {
     }
   });
 
-  it("same figures: 189,00 € spent, Courses 34,50 € of 35 €, two hors plan, Netflix and Prêt étudiant next week, 765,75 € left, 33,29 € a day", () => {
+  it("same figures: 189,00 € spent, Courses 34,50 € of 35 €, two hors plan, Netflix and Prêt étudiant next week, 500,45 € left (765,75 − 265,30 still planned), ÷ 23 = 21,75 € a day", () => {
     const server = weekReview(
       buildMonthInput(world, DEC),
       weekOf(SUNDAY),
@@ -130,7 +130,8 @@ describe("the check-in on the phone equals the server's (example week)", () => {
     expect(local?.monthReminder).toMatchObject({
       month: DEC,
       leftToSpend: 76575,
-      perDay: 3329,
+      forecast: 50045,
+      perDay: 2175,
       monthEnd: "2027-01-04",
     });
   });

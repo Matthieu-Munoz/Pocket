@@ -127,7 +127,8 @@ describe("the worked example, 15 December", () => {
       margin: -31900,
     });
     expect(yearGridColumns(input, 2026, TODAY)[0]).toMatchObject({
-      endOfMonthActual: 108400,
+      // 108400 available − 20300 of Courses.
+      endOfMonthActual: 88100,
       endOfMonthPlanned: 88100,
     });
     expect(comingMonths(input, DEC, 1, TODAY)[0]).toMatchObject({

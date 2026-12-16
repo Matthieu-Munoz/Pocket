@@ -262,12 +262,13 @@ test.describe("at 200 % zoom", () => {
   });
 
   // Amounts of 1 000 € and more where the example world has short ones: the
-  // month over plan, a large sum left, then a line far over its plan.
+  // month over plan, a large sum left, then a line far over its plan. The
+  // figure is the forecast: 507,85 less (or plus) the entry.
   for (const [what, seed, left] of [
-    ["over plan", worldWith("expense", 203021), "1 244,56"],
-    ["a lot left", worldWith("income", 1000000), "10 785,65"],
+    ["over plan", worldWith("expense", 203021), "1 522,36"],
+    ["a lot left", worldWith("income", 1000000), "10 507,85"],
     ["a line far over", worldWith("expense", 123456, X.lines.courses), null],
-    ["far over plan", worldWith("expense", 1179545), "11 009,80"],
+    ["far over plan", worldWith("expense", 1179545), "11 287,60"],
     [
       "a long word over",
       renamed(worldWith("expense", 12345, X.lines.courses), "Remboursements"),
