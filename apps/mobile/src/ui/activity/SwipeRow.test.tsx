@@ -195,7 +195,7 @@ function offset(): number {
 }
 
 /** A row 400 dp wide, with a finger down on it at 300, 500. */
-async function swiped(onAction: () => void, enabled = true) {
+async function swiped(onAction: (restore: () => void) => void, enabled = true) {
   const root = await mount(
     <SwipeAction onAction={onAction} enabled={enabled}>
       {() => null}
@@ -211,6 +211,22 @@ async function swiped(onAction: () => void, enabled = true) {
 }
 
 describe("SwipeAction's gesture", () => {
+  it("restores the same row and re-enables actions if the local write fails", async () => {
+    let refused: (() => void) | undefined;
+    const row = await swiped((restore) => {
+      refused = restore;
+    });
+    try {
+      move(-220);
+      await live(release);
+      expect(gesture.pan.enabled).toBe(false);
+      await live(() => refused?.());
+      expect(gesture.pan.enabled).toBe(true);
+      expect(offset()).toBe(0);
+    } finally {
+      await row.unmount();
+    }
+  });
   it("gives the row `remove`, which runs the action (at once under reduced motion)", () => {
     const onAction = vi.fn();
     let remove: (() => void) | null = null;

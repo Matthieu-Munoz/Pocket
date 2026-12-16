@@ -30,7 +30,7 @@ import {
   useOptionalStoreSelect,
   usePinnedToday,
 } from "@/local";
-import { useToday } from "@/local/react";
+import { useRecordRevision, useToday } from "@/local/react";
 import { ownChange } from "@/ui/pocket/own-change";
 
 /**
@@ -85,15 +85,16 @@ export type Run = <T extends CommandType>(
 ) => Promise<ResultOf<T>>;
 
 export function useRun(): Run {
+  const revision = useRecordRevision();
   const run = useOptionalStoreActions()?.run ?? null;
   return useCallback(
     async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
     ): Promise<ResultOf<T>> => {
       if (!run) throw new NoLeaderError();
-      return ownChange(async () => commandResult(await run(command)));
+      return ownChange(async () => commandResult(await run(command)), revision);
     },
-    [run],
+    [run, revision],
   ) as Run;
 }
 

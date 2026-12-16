@@ -2,17 +2,17 @@
 
 import { POCKET_STAR, STAR_COPY } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { iconButtonClasses } from "@/ui/system/icon-button";
 import { PlainTooltip } from "@/ui/system/tooltip";
 
 /** The pocket and its star (07-iconography § The star), 24px. */
-function PocketStar({ on }: { on: boolean }) {
+function PocketStar({ on, reward }: { on: boolean; reward: number }) {
   const mark = useRef<SVGSVGElement>(null);
-  const previous = useRef(on);
+  const played = useRef(0);
   useLayoutEffect(() => {
-    const joined = on && !previous.current;
-    previous.current = on;
+    const joined = on && reward > 0 && reward !== played.current;
+    if (on) played.current = reward;
     const node = mark.current;
     if (!node || !joined) return;
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,7 +28,7 @@ function PocketStar({ on }: { on: boolean }) {
       preference.removeEventListener("change", cancel);
       cancel();
     };
-  }, [on]);
+  }, [on, reward]);
   return (
     <svg
       ref={mark}
@@ -68,10 +68,12 @@ export function StarButton({
   starred: boolean;
   /** The default account: always on Home. */
   main: boolean;
-  onChange: (starred: boolean) => void;
+  onChange: (starred: boolean) => Promise<boolean>;
   className?: string;
 }) {
   const on = main || starred;
+  const action = useRef(0);
+  const [reward, setReward] = useState(0);
   const label = main ? STAR_COPY.main(name) : STAR_COPY.star(name);
   return (
     <button
@@ -80,11 +82,14 @@ export function StarButton({
       aria-pressed={on}
       aria-disabled={main || undefined}
       className={iconButtonClasses("standard", className)}
-      onClick={() => {
-        if (!main) onChange(!starred);
+      onClick={async () => {
+        if (main) return;
+        const id = ++action.current;
+        if ((await onChange(!starred)) && !starred && action.current === id)
+          setReward(id);
       }}
     >
-      <PocketStar on={on} />
+      <PocketStar on={on} reward={main ? 0 : reward} />
       <PlainTooltip label={label} />
     </button>
   );

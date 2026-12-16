@@ -166,7 +166,18 @@ function Figure({
       )}
       onAnimationEnd={(event) => {
         const { dataset } = event.target as HTMLElement;
-        if (dataset.last !== undefined) end();
+        if (event.animationName === "pocket-digit-roll") {
+          // A handed-off place can finish before a newly staggered place.
+          const moving = event.currentTarget
+            .getAnimations({ subtree: true })
+            .some(
+              (a) =>
+                a instanceof CSSAnimation &&
+                a.animationName === event.animationName &&
+                a.playState === "running",
+            );
+          if (!moving) end();
+        } else if (dataset.last !== undefined) end();
       }}
     >
       {view.look === "swipe" ? (

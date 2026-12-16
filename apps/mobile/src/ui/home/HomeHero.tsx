@@ -191,14 +191,15 @@ export function HomeHero({
   const [motionState, setMotion] = useState<{
     kind: "roll" | "fade" | "none";
     from: string;
+    to: string;
     id: number;
-  }>({ kind: "none", from: hero.text, id: 0 });
+  }>({ kind: "none", from: hero.text, to: hero.text, id: 0 });
   const pending = useRef<"roll" | "fade" | null>(null);
 
   // Runs when the figure, the month or the phone's writes change; focus and
   // reduced motion are read as they are then.
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the hero's state
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = shown.current;
     const change = heroChange(before?.state ?? null, state);
     const from = before?.text ?? hero.text;
@@ -222,10 +223,10 @@ export function HomeHero({
     if (!focused) {
       // Played when Home shows again (Add collapsing back).
       pending.current = kind;
-      setMotion((m) => ({ kind: "none", from, id: m.id }));
+      setMotion((m) => ({ kind: "none", from, to: hero.text, id: m.id }));
       return;
     }
-    setMotion((m) => ({ kind, from, id: m.id + 1 }));
+    setMotion((m) => ({ kind, from, to: hero.text, id: m.id + 1 }));
   }, [hero.text, hero.amount, month, writeKey, calculation]);
 
   useEffect(() => {
@@ -238,7 +239,7 @@ export function HomeHero({
     if (!focused || pending.current === null) return;
     const kind = pending.current;
     pending.current = null;
-    setMotion((m) => ({ kind, from: m.from, id: m.id + 1 }));
+    setMotion((m) => ({ ...m, kind, id: m.id + 1 }));
   }, [focused, hero.summary, forecast?.paceLabel]);
 
   useEffect(() => {
@@ -358,7 +359,9 @@ export function HomeHero({
     motionState.kind === "roll" ? (
       <Odometer
         from={motionState.from}
-        to={hero.text}
+        // Keep both endpoints together until the next layout effect. An
+        // immediate Undo must retain each moving column by decimal place.
+        to={motionState.to}
         euroStyle={euroStyle}
         centsStyle={{ ...centsStyle, lineHeight: euroStyle.lineHeight }}
         euroLength={parts.euros.length}

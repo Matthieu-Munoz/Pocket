@@ -189,14 +189,9 @@ function KeyButton({
         // Touch browsers implicitly capture the pointer. Leaving the key
         // does not necessarily fire pointerleave until after release.
         if (!timer.current || event.pointerType === "mouse") return;
-        const { left, right, top, bottom } =
-          event.currentTarget.getBoundingClientRect();
-        if (
-          event.clientX < left ||
-          event.clientX > right ||
-          event.clientY < top ||
-          event.clientY > bottom
-        ) {
+        // The depressed face moves, its extended hit area stays put.
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        if (!event.currentTarget.contains(hit)) {
           longPressed.current = true;
           stop();
         }

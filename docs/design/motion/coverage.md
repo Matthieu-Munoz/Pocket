@@ -804,14 +804,14 @@ The account is included on Home or removed
 
 The outline fills with ink. The gold star settles inside the pocket as it joins Home.
 
-- web — custom · partial · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · partial · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [star-button.tsx](<../../../apps/web/src/ui/accounts/star-button.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · partial · [StarButton.tsx](<../../../apps/mobile/src/ui/accounts/StarButton.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Cross-fade the fill inside the unchanged star bounds.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Check reversal while the star settles on a device with haptics.
+- Gap — Remote updates are covered on web. Check rapid reversal and TalkBack on a physical device.
 
 <a id="sample-toggle"></a>
 

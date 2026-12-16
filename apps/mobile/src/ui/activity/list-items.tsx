@@ -27,7 +27,7 @@ export type ListOptions = {
   query?: string;
   amountMatches?: Set<Id>;
   /** Swipe end to start, or TalkBack's _Supprimer_. */
-  onDelete: (tx: Transaction) => void;
+  onDelete: (tx: Transaction, restore: () => void) => void;
 };
 
 type ListRowProps = {
@@ -36,7 +36,7 @@ type ListRowProps = {
   /** The search's words, "" for none. */
   query: string;
   amountMatch: boolean;
-  onDelete: (tx: Transaction) => void;
+  onDelete: (tx: Transaction, restore: () => void) => void;
 };
 
 /**
@@ -52,7 +52,7 @@ const ListRow = memo(
         onPress={() => openTransaction(tx.id)}
         highlight={query ? (words) => highlightRanges(words, query) : undefined}
         amountMatch={amountMatch}
-        onDelete={() => onDelete(tx)}
+        onDelete={(restore) => onDelete(tx, restore)}
       />
     );
   },

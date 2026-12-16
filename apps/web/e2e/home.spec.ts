@@ -1546,6 +1546,34 @@ test("Quick Add updates available funds without rolling an unchanged forecast, t
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await page.waitForTimeout(550);
   await expect(input).toHaveValue("4,20");
+  // A touch one pixel into the key remains inside the stationary hit
+  // area even when the face has descended by three pixels.
+  const edge = await erase.boundingBox();
+  if (!edge) throw new Error("Missing erase key");
+  const point = {
+    x: Math.round(edge.x + edge.width / 2),
+    y: Math.round(edge.y) + 1,
+  };
+  const touch = await page.context().newCDPSession(page);
+  try {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [point],
+    });
+    await page.waitForTimeout(170);
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ ...point, x: point.x + 4 }],
+    });
+    await expect(input).toHaveValue("");
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  } finally {
+    await touch.detach();
+  }
+  for (const name of ["4", "Virgule", "2", "0"]) await key(name).click();
   await erase.click();
   await expect(input).toHaveValue("4,2");
   await key("0").click();

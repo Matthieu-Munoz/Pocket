@@ -2,6 +2,7 @@
 // December 2026: the fixed budget forecast, starred accounts and the separate recap.
 
 import type { Page } from "@playwright/test";
+import type { IsoDate } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -14,6 +15,7 @@ import {
   shotsDir,
   test,
 } from "./fixtures";
+import { runOnRelay } from "./store";
 
 test.use({ seed: exampleWorld });
 
@@ -240,4 +242,41 @@ test("another month keeps the one card", async ({ page }) => {
   await expect(page.getByText("Reste du mois").first()).toBeVisible();
   await expect(page.getByTestId("home-pages")).toHaveCount(0);
   await expect(homeForecast(page)).toHaveCount(0);
+});
+
+test("only the locally starred account celebrates joining Home", async ({
+  page,
+  account,
+}) => {
+  await page.goto("/accounts");
+  const star = page
+    .getByRole("button", { name: "Afficher Livret A à l’accueil" })
+    .first();
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await star.evaluate((button) => {
+    const animate = SVGSVGElement.prototype.animate;
+    SVGSVGElement.prototype.animate = function (...args) {
+      if (button.contains(this))
+        button.dataset.rewards = String(
+          Number(button.dataset.rewards ?? 0) + 1,
+        );
+      return animate.apply(this, args);
+    };
+  });
+  await runOnRelay(
+    account.pocketId,
+    {
+      type: "account.star",
+      id: exampleIds.accounts.livretA,
+      body: { starred: true },
+    },
+    "2026-12-10" as IsoDate,
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  expect(await star.getAttribute("data-rewards")).toBeNull();
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await star.press("Space");
+  await expect(star).toHaveAttribute("data-rewards", "1");
 });

@@ -13,11 +13,12 @@ import { useSnackbar } from "../system/snackbar";
 import { ACTIVITY_COPY as C } from "./copy";
 import { deletedMessage } from "./detail";
 
-export function useDelete(): (tx: Transaction) => void {
+export function useDelete(): (tx: Transaction, restore?: () => void) => void {
   const snackbar = useSnackbar();
   return useCallback(
-    (tx: Transaction) => {
+    (tx: Transaction, restore?: () => void) => {
       settle(writes.deleteTransaction(tx.id), {
+        failed: () => restore?.(),
         done: () =>
           snackbar.show({
             message: deletedMessage(tx),

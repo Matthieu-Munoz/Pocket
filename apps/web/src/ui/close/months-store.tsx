@@ -28,7 +28,7 @@ import {
   useStoreActions,
   useStoreSelect,
 } from "@/local";
-import { useToday as useStoreToday } from "@/local/react";
+import { useRecordRevision, useToday as useStoreToday } from "@/local/react";
 import { ownChange } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
 import {
@@ -102,12 +102,13 @@ export function useRun(): <T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ) => Promise<ResultOf<T>> {
   const { run } = useStoreActions();
+  const revision = useRecordRevision();
   return useCallback(
     async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
     ): Promise<ResultOf<T>> =>
-      ownChange(async () => resultOf(await run(command))),
-    [run],
+      ownChange(async () => resultOf(await run(command)), revision),
+    [run, revision],
   );
 }
 

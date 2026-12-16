@@ -3,9 +3,10 @@
 // always on: a press says so instead.
 import { type Id, POCKET_STAR, STAR_COPY } from "@pocket/shared";
 import { motion, size } from "@pocket/tokens";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -28,7 +29,15 @@ export function useStar(
   main: boolean,
 ) {
   const snackbar = useSnackbar();
+  const action = useRef(0);
+  const [reward, setReward] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a reused detail header must forget the prior account's pending acknowledgement
+  useLayoutEffect(() => {
+    action.current++;
+    setReward(0);
+  }, [account.id, main]);
   return {
+    reward: main ? 0 : reward,
     on: main || account.starred,
     label: main ? STAR_COPY.main(account.name) : STAR_COPY.star(account.name),
     toggle: () => {
@@ -36,17 +45,27 @@ export function useStar(
         snackbar.show({ message: STAR_COPY.main(account.name) });
         return;
       }
+      const id = ++action.current;
       settle(
         api.accountsStar({
           params: { id: account.id },
           body: { starred: !account.starred },
         }),
-        { failed: (e) => snackbar.show({ message: writeErrorMessage(e) }) },
+        {
+          done: () => {
+            if (!account.starred && action.current === id) setReward(id);
+          },
+          failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+        },
       );
     },
   };
 }
 
+const TINT = {
+  ...springFor(motion.expressive.effectsFast),
+  reduceMotion: ReduceMotion.Never,
+};
 const STAR_SPRING = springFor(motion.expressive.spatialFast);
 
 export function StarButton({
@@ -57,13 +76,13 @@ export function StarButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, pocket } = useTheme();
-  const { on } = star;
+  const { on, reward } = star;
   const reduced = useReducedMotion();
-  const last = useRef(on);
+  const played = useRef(0);
   const scale = useSharedValue(1);
   useLayoutEffect(() => {
-    const joined = on && !last.current;
-    last.current = on;
+    const joined = on && reward > 0 && reward !== played.current;
+    if (on) played.current = reward;
     if (reduced) scale.value = 1;
     else if (joined)
       scale.value = withSequence(
@@ -71,7 +90,13 @@ export function StarButton({
         withSpring(1, STAR_SPRING),
       );
     else if (!on) scale.value = withSpring(1, STAR_SPRING);
-  }, [on, reduced, scale]);
+  }, [on, reduced, scale, reward]);
+  const fill = useSharedValue(on ? 1 : 0);
+  useLayoutEffect(() => {
+    fill.value = withSpring(on ? 1 : 0, TINT);
+  }, [on, fill]);
+  const outline = useAnimatedStyle(() => ({ opacity: 1 - fill.value }));
+  const filled = useAnimatedStyle(() => ({ opacity: fill.value }));
   const styleStar = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
@@ -91,22 +116,35 @@ export function StarButton({
       style={[styles.button, style]}
     >
       <Animated.View pointerEvents="none" style={styleStar}>
-        <Svg
-          width={24}
-          height={24}
-          viewBox={POCKET_STAR.viewBox}
-          accessible={false}
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Path d={POCKET_STAR.bar} fill={on ? pocket.heroSwipe : muted} />
-          <Path
-            d={POCKET_STAR.body}
-            fill={on ? colors.primary : "none"}
-            stroke={on ? "none" : muted}
-            strokeWidth={POCKET_STAR.stroke}
-          />
-          <Path d={POCKET_STAR.star} fill={on ? pocket.heroSwipe : muted} />
-        </Svg>
+        {[false, true].map((selected) => (
+          <Animated.View
+            key={String(selected)}
+            style={selected ? [StyleSheet.absoluteFill, filled] : outline}
+          >
+            <Svg
+              width={24}
+              height={24}
+              viewBox={POCKET_STAR.viewBox}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Path
+                d={POCKET_STAR.bar}
+                fill={selected ? pocket.heroSwipe : muted}
+              />
+              <Path
+                d={POCKET_STAR.body}
+                fill={selected ? colors.primary : "none"}
+                stroke={selected ? "none" : muted}
+                strokeWidth={POCKET_STAR.stroke}
+              />
+              <Path
+                d={POCKET_STAR.star}
+                fill={selected ? pocket.heroSwipe : muted}
+              />
+            </Svg>
+          </Animated.View>
+        ))}
       </Animated.View>
     </RingPressable>
   );

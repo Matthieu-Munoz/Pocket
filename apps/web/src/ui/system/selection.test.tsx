@@ -232,9 +232,9 @@ describe("Switch (pocket-controls § Switch)", () => {
   });
 
   it("grows the pressed thumb to 28px around the same centre", () => {
-    expect(off).toContain("group-active/switch:size-7");
-    expect(off).toContain("group-active/switch:translate-x-0");
-    expect(on).toContain("group-active/switch:translate-x-5");
+    expect(off).toContain("group-[:active:enabled]/switch:size-7");
+    expect(off).toContain("group-[:active:enabled]/switch:translate-x-0");
+    expect(on).toContain("group-[:active:enabled]/switch:translate-x-5");
   });
 });
 

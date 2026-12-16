@@ -84,7 +84,7 @@ export function SwipeAction({
   enabled = true,
   children,
 }: {
-  onAction: () => void;
+  onAction: (restore: () => void) => void;
   panel?: SwipePanel;
   enabled?: boolean;
   children: (remove: () => void) => ReactNode;
@@ -101,11 +101,23 @@ export function SwipeAction({
     if (!removing) rowHeight.current = e.nativeEvent.layout.height;
   };
 
+  const acted = useSharedValue(false);
+  const offset = useSharedValue(0);
+  // A refused local write leaves the same keyed row mounted. Give its
+  // gesture and TalkBack action back without replacing the focus target.
+  const restore = useCallback(() => {
+    acted.value = false;
+    offset.value = 0;
+    opacity.value = 1;
+    height.value = rowHeight.current;
+    setRemoving(false);
+  }, [acted, offset, opacity, height]);
+
   const remove = useCallback(() => {
     if (removing) return;
     setRemoving(true);
     if (reducedMotion) {
-      onAction();
+      onAction(restore);
       return;
     }
     height.value = rowHeight.current;
@@ -120,16 +132,15 @@ export function SwipeAction({
     // The action runs from a JS timer at the end of the exit, not from the
     // animation's completion callback: on the emulator that callback never
     // reached JS, so the row collapsed and nothing was deleted.
-    setTimeout(onAction, EXIT_HALF * 2);
-  }, [removing, reducedMotion, onAction, opacity, height]);
+    setTimeout(() => onAction(restore), EXIT_HALF * 2);
+  }, [removing, reducedMotion, onAction, opacity, height, restore]);
 
   // Where the finger came down, how far it is from there (dp), whether the
   // row has the touch, and the row's own offset.
   const start = useSharedValue({ x: 0, y: 0 });
   const finger = useSharedValue(0);
   const claimed = useSharedValue(false);
-  const acted = useSharedValue(false);
-  const offset = useSharedValue(0);
+
   const pan = usePanGesture({
     enabled: enabled && width > 0 && !removing,
     manualActivation: true,
@@ -213,7 +224,9 @@ export function SwipeAction({
 export function SwipeRow({
   onDelete,
   ...row
-}: Omit<TransactionRowProps, "onDelete"> & { onDelete: () => void }) {
+}: Omit<TransactionRowProps, "onDelete"> & {
+  onDelete: (restore: () => void) => void;
+}) {
   return (
     <SwipeAction onAction={onDelete}>
       {(remove) => <TransactionRow {...row} onDelete={remove} />}

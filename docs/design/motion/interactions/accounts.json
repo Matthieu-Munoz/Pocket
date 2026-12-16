@@ -2,6 +2,10 @@
   {
     "id": "accounts.star.toggle",
     "preview": "star",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/star-button.tsx",
+      "android": "apps/mobile/src/ui/accounts/StarButton.tsx"
+    },
     "action": "Star or unstar an eligible account",
     "outcome": "The account is included on Home or removed",
     "web": "custom",
@@ -11,7 +15,7 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Check reversal while the star settles on a device with haptics."
+    "gap": "Remote updates are covered on web. Check rapid reversal and TalkBack on a physical device."
   },
   {
     "id": "accounts.tooltip.inspect-the-main-account-star",

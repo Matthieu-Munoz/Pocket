@@ -4,6 +4,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ownApi, ownChange, ownChangeNow, takeOwnChange } from "./own-change";
 
 describe("own changes", () => {
+  it("discards a local write when a sync advances the records before Home returns", async () => {
+    let revision = 1;
+    await ownChange(
+      async () => {
+        revision++;
+      },
+      () => revision,
+    );
+    revision++;
+    expect(takeOwnChange()).toBe(false);
+  });
+
   it("waits for the next figure, once", async () => {
     await ownChange(async () => "saved");
     expect(takeOwnChange()).toBe(true);

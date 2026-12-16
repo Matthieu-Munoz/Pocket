@@ -181,8 +181,10 @@ export function AccountsScreen({
   const star = (account: AccountWithBalance) => async (starred: boolean) => {
     try {
       await run({ type: "account.star", id: account.id, body: { starred } });
+      return true;
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
+      return false;
     }
   };
 
@@ -301,6 +303,7 @@ export function AccountsScreen({
           onArchive={() => void archive(d.item.account)}
           star={
             <StarButton
+              key={d.item.account.id}
               name={d.item.account.name}
               starred={d.item.account.starred}
               main={d.item.account.id === data.defaultAccountId}

@@ -424,10 +424,10 @@
   "apps/mobile/src/ui/accounts/StarButton.tsx": {
     "decision": "extend",
     "ids": ["accounts.star.toggle"],
-    "reason": "Settle on an observed off-to-on change only. Preserve the switch, focus and haptic owners. Reduced motion suppresses scale.",
-    "evidence": "Account, badge, dock and result unit suites passed. Main account remains fixed.",
+    "reason": "Scale only after a successful local toggle, including the Android accessible action. Keep remote updates and reduced motion to a color fade.",
+    "evidence": "Remote-star Playwright failed with an unexpected reward. Now the remote fill is quiet and a keyboard toggle rewards once. Physical Android review remains open.",
     "area": "accounts",
-    "digest": "0905c847c10e455abef689b57680dfb9ef8d6afc2fdf6e66fe88100f723e9cb5"
+    "digest": "cf83d9394f1a60777c083fb1e173c592c8b0a276e0f0d5f04c271f94c33d2cd7"
   },
   "apps/mobile/src/ui/accounts/parts.tsx": {
     "area": "accounts",
@@ -491,10 +491,10 @@
       "activity.activityflow.swipe-past-the-threshold-and-release",
       "accounts.swipe.swipe-a-pending-transfer-to-ignore-it"
     ],
-    "reason": "Abort on multiple or missing touches even after activation. Keep threshold, release, ignore, haptic and TalkBack owners unchanged.",
-    "evidence": "333 focused Activity and gesture tests passed. A second contact in a move batch failed before the fix. Emulator baseline gesture run retained records, clock and selected screen.",
+    "reason": "Keep the threshold and existing haptics. Restore the same keyed row after write refusal, including reduced and TalkBack actions. Ignore retains its existing recovery.",
+    "evidence": "Rejection test failed with disabled gesture before restoration. All 328 Activity and accounts tests passed.",
     "area": "controls",
-    "digest": "0fb2c6f030ba4b69ee80218a912afc4f13becc459f672e1e4639cbe03ad37c9f"
+    "digest": "c12d9e964cf80297a31f7e5f702f389d8e78a3a0bbe7d91e05b92c184a6625a1"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "area": "activity",
@@ -507,9 +507,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/list-items.tsx": {
-    "area": "activity",
-    "digest": "bdb59a224a1b305fae80f7dea796f661923a2e62512b42130339a9975f344d13",
-    "baseline": true
+    "decision": "extend",
+    "ids": [
+      "activity.swipe.swipe-left-and-release-below-threshold",
+      "activity.activityflow.swipe-past-the-threshold-and-release",
+      "accounts.swipe.swipe-a-pending-transfer-to-ignore-it"
+    ],
+    "reason": "Keep the threshold and existing haptics. Restore the same keyed row after write refusal, including reduced and TalkBack actions. Ignore retains its existing recovery.",
+    "evidence": "Rejection test failed with disabled gesture before restoration. All 328 Activity and accounts tests passed.",
+    "area": "controls",
+    "digest": "4001ab78a493faaff694335cff2aef8e5210d972fd89cddafcecc60123491768"
   },
   "apps/mobile/src/ui/activity/swipe-gesture.ts": {
     "area": "activity",
@@ -672,10 +679,10 @@
   "apps/mobile/src/ui/home/HomeHero.tsx": {
     "decision": "extend",
     "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
-    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
+    "reason": "End after every staggered strip finishes. Keep Android endpoints paired through layout so Undo can reverse the same running columns.",
+    "evidence": "28 Android hero and 36 web tests passed. Playwright checked own, remote, reduced, interrupted and flat forecasts. Hardware interruption review remains open.",
     "area": "home",
-    "digest": "92cc96dd136fadaece23acffe14a615a9bf70a861e2646730b7dc2882058e47f"
+    "digest": "93df64313b0247f610839481953f03e114362195a93b4074d71f0f8e221611fc"
   },
   "apps/mobile/src/ui/home/HomePages.tsx": {
     "decision": "extend",
@@ -1706,9 +1713,15 @@
     "baseline": true
   },
   "apps/web/src/local/react.tsx": {
+    "decision": "extend",
+    "ids": [
+      "home.balance.local",
+      "sync.quiet.receive-an-automatic-date-or-list-change"
+    ],
+    "reason": "Invalidate unconsumed local motion when the record revision advances. Read the current revision without subscribing controls. Preserve write order and storage.",
+    "evidence": "The stale marker test failed before revision checks and passes with them. Local, remote and reduced Playwright coverage passed.",
     "area": "controls",
-    "digest": "29099c2433a8337590f3eeab1dd4000852debd474a5b4f71a6e1d2f2b89c234a",
-    "baseline": true
+    "digest": "529eef05c11c3ff7c65517c889ccee91ace7b51d5c68e8b91550787e0ac706f5"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",
@@ -1741,9 +1754,12 @@
     "baseline": true
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
+    "decision": "extend",
+    "ids": ["accounts.star.toggle"],
+    "reason": "Scale only after a successful local toggle, including the Android accessible action. Keep remote updates and reduced motion to a color fade.",
+    "evidence": "Remote-star Playwright failed with an unexpected reward. Now the remote fill is quiet and a keyboard toggle rewards once. Physical Android review remains open.",
     "area": "accounts",
-    "digest": "52bbfb9f85b050a2d9427b58058ed05a9a327ea607d3b6ac79edf58876fd2da4",
-    "baseline": true
+    "digest": "c8b65e4785f316272b8e59a5fc1a6e68e6e9bced9478eda6481d42bfc5327251"
   },
   "apps/web/src/ui/accounts/details.tsx": {
     "area": "accounts",
@@ -1768,10 +1784,10 @@
   "apps/web/src/ui/accounts/star-button.tsx": {
     "decision": "extend",
     "ids": ["accounts.star.toggle"],
-    "reason": "Settle on an observed off-to-on change only. Preserve the switch, focus and haptic owners. Reduced motion suppresses scale.",
-    "evidence": "Account, badge, dock and result unit suites passed. Main account remains fixed.",
+    "reason": "Scale only after a successful local toggle, including the Android accessible action. Keep remote updates and reduced motion to a color fade.",
+    "evidence": "Remote-star Playwright failed with an unexpected reward. Now the remote fill is quiet and a keyboard toggle rewards once. Physical Android review remains open.",
     "area": "accounts",
-    "digest": "de367b24b5a0382393a0962ac00122dbbdc9c976aee42430cf9cc06df7369568"
+    "digest": "6465d194d8508ae0f24f7fddccb8d3dc0cd0c97462c87434d51820d7953a55e0"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
     "area": "activity",
@@ -1838,10 +1854,10 @@
       "add.keypad.press-backspace",
       "add.keypad.hold-backspace"
     ],
-    "reason": "Keep the live number and caret intact. React at the active glyph using key travel. Cancel web holds on blur, hidden tab, unmount and touch escape. Keep native clear semantics.",
-    "evidence": "204 amount, draft and keypad tests passed. Home Playwright reproduced a late clear on blur before the fix and passed afterward.",
+    "reason": "Touch escape uses the painted stationary hit area, including the depth extension. Keep cancellation, long hold and caret rules.",
+    "evidence": "Playwright held one pixel inside the moving key and verified clear, cancellation and draft accuracy.",
     "area": "add",
-    "digest": "c87a9865dbfc32072c537cfdc1b364718f3a555e7a6dcd82b72581a3bf4172ab"
+    "digest": "70062011d31da069b36f0faca8d253da0956cc397c1c991dedf6fc2f85cc5d2d"
   },
   "apps/web/src/ui/add/line-picker.tsx": {
     "area": "add",
@@ -1934,10 +1950,10 @@
   "apps/web/src/ui/bars/pending-badge.tsx": {
     "decision": "extend",
     "ids": ["navigation.badge.receive-a-pending-transfer-count"],
-    "reason": "Keep the badge mounted. Fade count changes without moving the icon. Android scales only a new badge after store readiness.",
-    "evidence": "CountBadge test failed for a repeated pop and now passes. Dock large text tests passed.",
+    "reason": "Enter only on loaded empty to positive. Leave initial hydration quiet. Changing counts still reuse the bounded opacity treatment.",
+    "evidence": "Inspect first arrival and reversal in all three web navigation layouts. Integration checks pending.",
     "area": "navigation",
-    "digest": "eabf6316d022b3fc82e52f3b3fcbad58cf7b9a1db2e8a432f2a0e94cc82b33b5"
+    "digest": "0427cfe0a9da8f6aa8854981d9e15b5f678fcf9d0004a4452995c34614d5609d"
   },
   "apps/web/src/ui/bars/scroll-flags.tsx": {
     "decision": "extend",
@@ -1982,9 +1998,15 @@
     "baseline": true
   },
   "apps/web/src/ui/close/months-store.tsx": {
-    "area": "close",
-    "digest": "649e6555dbe7898adcdd2773632af72de736d10c523b0e45ddd87365dee70130",
-    "baseline": true
+    "decision": "extend",
+    "ids": [
+      "home.balance.local",
+      "sync.quiet.receive-an-automatic-date-or-list-change"
+    ],
+    "reason": "Invalidate unconsumed local motion when the record revision advances. Read the current revision without subscribing controls. Preserve write order and storage.",
+    "evidence": "The stale marker test failed before revision checks and passes with them. Local, remote and reduced Playwright coverage passed.",
+    "area": "controls",
+    "digest": "9de886889e06e82539ae37a2563c5b8f7b539893cf8338a3f66282191777d1aa"
   },
   "apps/web/src/ui/emoji/emoji.tsx": {
     "area": "controls",
@@ -1999,10 +2021,10 @@
   "apps/web/src/ui/home/hero-card.tsx": {
     "decision": "extend",
     "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
-    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
+    "reason": "End after every staggered strip finishes. Keep Android endpoints paired through layout so Undo can reverse the same running columns.",
+    "evidence": "28 Android hero and 36 web tests passed. Playwright checked own, remote, reduced, interrupted and flat forecasts. Hardware interruption review remains open.",
     "area": "home",
-    "digest": "9cb8e7d92030b45be575c5354ab49d0aecae22bd26a5a7dc1660a7929754f434"
+    "digest": "6eae58df4b5e151d032bd919c1c4dafc6b4cb16a021ccb88b35fc3f66b8fae67"
   },
   "apps/web/src/ui/home/hero-motion-logic.ts": {
     "area": "home",
@@ -2127,9 +2149,15 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/local-data.tsx": {
-    "area": "plan",
-    "digest": "e20020d7ac89c35920cb9f6ca422587f6e6311f87a4158af3f3a680eeff2c446",
-    "baseline": true
+    "decision": "extend",
+    "ids": [
+      "home.balance.local",
+      "sync.quiet.receive-an-automatic-date-or-list-change"
+    ],
+    "reason": "Invalidate unconsumed local motion when the record revision advances. Read the current revision without subscribing controls. Preserve write order and storage.",
+    "evidence": "The stale marker test failed before revision checks and passes with them. Local, remote and reduced Playwright coverage passed.",
+    "area": "controls",
+    "digest": "55e2c2d202bae9d5cdea3405193a38c53f37d6c892732f15684226a9699fb0d5"
   },
   "apps/web/src/ui/plan/overrides-section.tsx": {
     "area": "plan",
@@ -2202,9 +2230,15 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/own-change.ts": {
+    "decision": "extend",
+    "ids": [
+      "home.balance.local",
+      "sync.quiet.receive-an-automatic-date-or-list-change"
+    ],
+    "reason": "Invalidate unconsumed local motion when the record revision advances. Read the current revision without subscribing controls. Preserve write order and storage.",
+    "evidence": "The stale marker test failed before revision checks and passes with them. Local, remote and reduced Playwright coverage passed.",
     "area": "controls",
-    "digest": "caa61693964aa64d3f9988cc0ce2d6f571ffa9c7e7091482b0fa68b980162aab",
-    "baseline": true
+    "digest": "710896d55faee8898c5eb9cad84b355bb31aaff53cb1496c70fd0ec6b695a20e"
   },
   "apps/web/src/ui/pocket/result-strip.tsx": {
     "decision": "reuse",
@@ -2280,10 +2314,10 @@
     "baseline": true
   },
   "apps/web/src/ui/system/add-button.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.disabled.try-an-unavailable-action"],
-    "reason": "Keep disabled face free of press utilities, including decorative selectors.",
-    "evidence": "Disabled button test failed with active selectors in static markup and passed after their removal.",
+    "decision": "reuse",
+    "ids": ["add.open", "controls.disabled.try-an-unavailable-action"],
+    "reason": "Retain the Add lip and plus on enabled press. Disabled faces carry no active-state selectors.",
+    "evidence": "Held Add traces show fixed target geometry in both modes. Disabled markup and press coverage passed.",
     "area": "add",
     "digest": "2e22c78c00f0545ffe9761d292e8ae4e7295f603876cf9985589018c1e8eb0b1"
   },

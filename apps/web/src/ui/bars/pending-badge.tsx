@@ -7,7 +7,8 @@ import {
   listPendingTransfersOf,
   type PendingTransfer,
 } from "@pocket/shared";
-import { useSyncExternalStore } from "react";
+import { motion } from "@pocket/tokens";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { cx } from "@/ui/system/cx";
 import { useValueFade } from "../system/use-value-motion";
 
@@ -56,6 +57,39 @@ export function usePendingBadge(): ComptesBadge | null {
     () => pending,
     () => pending,
   );
+  // The shell outlives the badge. Only an observed empty → positive
+  // count should enter, never hydrate a pre-existing count with a pop.
+  const count = list?.length;
+  const previous = useRef(count);
+  useLayoutEffect(() => {
+    const enter = previous.current === 0 && !!count;
+    previous.current = count;
+    if (!enter) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const nodes = document.querySelectorAll<HTMLElement>("[data-badge]");
+    const animations = Array.from(nodes, (node) => {
+      const { duration, easing } = reduced.matches
+        ? motion.web.effectsDefault
+        : motion.web.spatialFast;
+      return node.animate(
+        reduced.matches
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, scale: 0.75 },
+              { opacity: 1, scale: 1 },
+            ],
+        { duration, easing },
+      );
+    });
+    const cancel = () => {
+      for (const animation of animations) animation.cancel();
+    };
+    reduced.addEventListener("change", cancel);
+    return () => {
+      reduced.removeEventListener("change", cancel);
+      cancel();
+    };
+  }, [count]);
   if (list === null) return null;
   const badge = comptesBadge([...list]);
   return badge.count > 0 ? badge : null;

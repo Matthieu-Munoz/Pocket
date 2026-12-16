@@ -11,13 +11,16 @@ import { mount } from "@/test/live-render";
 
 const rows = vi.hoisted(() => ({
   drawn: [] as string[],
-  onDelete: new Map<string, () => void>(),
+  onDelete: new Map<string, (restore: () => void) => void>(),
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("./SwipeRow", () => ({
-  SwipeRow: (p: { text: { primary: string }; onDelete: () => void }) => {
+  SwipeRow: (p: {
+    text: { primary: string };
+    onDelete: (restore: () => void) => void;
+  }) => {
     rows.drawn.push(p.text.primary);
     rows.onDelete.set(p.text.primary, p.onDelete);
     return null;
@@ -99,9 +102,11 @@ describe("the list after a save", () => {
       />,
     );
     expect(rows.drawn).toEqual(["Café"]);
-    rows.onDelete.get("Café")?.();
+    const restore = vi.fn();
+    rows.onDelete.get("Café")?.(restore);
     expect(onDelete).toHaveBeenCalledWith(
       expect.objectContaining({ id: "tx-1", amount: 450 }),
+      restore,
     );
     await root.unmount();
   });

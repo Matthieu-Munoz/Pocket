@@ -273,6 +273,13 @@ export function useOptionalStore(): LocalStoreHandle | null {
 
 const NO_STORE: ContextValue = { tab: null };
 
+/** Read the record revision at command completion without subscribing a
+ * write-only control to every change of the store. */
+export function useRecordRevision() {
+  const tab = useContext(Context)?.tab;
+  return useMemo(() => () => tab?.snapshot.version, [tab]);
+}
+
 /** The store's actions, without its snapshot: stable while the tab is. */
 type StoreActions = Omit<LocalStoreHandle, keyof TabSnapshot>;
 
