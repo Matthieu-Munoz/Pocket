@@ -15,6 +15,8 @@ const at = vi.hoisted(() => ({
   closed: 0,
   body: null as Props | null,
   actions: null as Props | null,
+  /** Every answer drawn. */
+  views: [] as unknown[],
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -34,6 +36,7 @@ vi.mock("@/data/today", async (real) => ({
 vi.mock("../objects", () => ({
   PurchaseBody: (p: Props) => {
     at.body = p;
+    at.views.push(p.view);
     return null;
   },
   PurchaseActions: (p: Props) => {
@@ -61,6 +64,7 @@ vi.mock("../system/snackbar", () => ({
 }));
 
 const { PurchaseHost } = await import("./PurchaseSheet");
+const { writes } = await import("./writes");
 const { testPurchase } = await import("../system/AddButtonSecond");
 const { focusedTab } = await import("../bars/chrome-store");
 const { homeMonth } = await import("./purchase");
@@ -99,6 +103,7 @@ beforeEach(async () => {
   at.said.length = 0;
   at.body = null;
   at.actions = null;
+  at.views.length = 0;
   focusedTab.set("index");
   homeMonth.set(DEC);
   purchasePrefill.done();
@@ -136,6 +141,32 @@ describe("_Tester un achat_", () => {
     at.said[0]?.action?.onPress();
     await settled();
     expect(rows()).toHaveLength(before);
+    await root.unmount();
+  });
+
+  it("the answer stays what it was while the purchase is saved", async () => {
+    const root = await opened(55000);
+    const answer = at.body?.view;
+    at.views.length = 0;
+    await run("onBought");
+    await settled();
+    expect(at.views.length).toBeGreaterThan(0);
+    for (const view of at.views) expect(view).toEqual(answer);
+    await root.unmount();
+  });
+
+  it("a refused _Annuler_ says so", async () => {
+    const root = await opened(55000);
+    await run("onBought");
+    await settled();
+    const refuse = vi
+      .spyOn(writes, "deleteTransaction")
+      .mockRejectedValueOnce(new Error("no"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    at.said[0]?.action?.onPress();
+    await settled();
+    expect(at.said).toHaveLength(2);
+    refuse.mockRestore();
     await root.unmount();
   });
 

@@ -22,7 +22,6 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { type AmountRoleStyle, amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
-import { AmountField } from "../system/AmountField";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
@@ -31,6 +30,7 @@ import {
   type SegmentOptions,
 } from "../system/SegmentedButtons";
 import { useTheme } from "../theme";
+import { AmountEntry } from "./AmountEntry";
 import { FadedHatch } from "./FadedHatch";
 import { Unfold } from "./Unfold";
 
@@ -507,26 +507,23 @@ export function PurchaseBody({
   const selected = view.choices.find((c) => c.selected) ?? view.choices[0];
   return (
     <View style={styles.body}>
-      <AmountField
-        main
+      <AmountEntry
         label={OBJECTS_COPY.askPrice}
         value={amount}
         onChange={onAmount}
       />
       <View style={styles.verdict}>
-        {/* Without a price the field already asks for it. */}
-        {view.ready ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[
-              textStyle("titleMedium"),
-              styles.answer,
-              { color: colors.onSurface },
-            ]}
-          >
-            {widenSeparators(view.verdict, textStyle("titleMedium"))}
-          </Text>
-        ) : null}
+        {/* Without a price, it asks for it. */}
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[
+            textStyle("titleMedium"),
+            styles.answer,
+            { color: colors.onSurface },
+          ]}
+        >
+          {widenSeparators(view.verdict, textStyle("titleMedium"))}
+        </Text>
       </View>
       {selected ? (
         <SegmentedButtons

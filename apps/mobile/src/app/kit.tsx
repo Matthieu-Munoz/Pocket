@@ -9,7 +9,6 @@ import {
   type Cents,
   EXPENSE_TIMINGS,
   type ExpenseTiming,
-  formatMoney,
   type IsoDate,
   LINE_GENRES,
   type LineGenre,
@@ -23,7 +22,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { GroupAvatar } from "@/ui/plan/GroupAvatar";
 import { EmptyState } from "@/ui/pocket/EmptyState";
-import { HeroCard } from "@/ui/pocket/HeroCard";
 import { AddButton } from "@/ui/system/AddButton";
 import { AmountField } from "@/ui/system/AmountField";
 import { Button } from "@/ui/system/Button";
@@ -140,14 +138,6 @@ function Gallery() {
 
   return (
     <>
-      <Section title="HeroCard (preview)">
-        <HeroCard
-          label="Reste à dépenser"
-          cents={78565}
-          subline={`${formatMoney(3021)} par jour`}
-        />
-      </Section>
-
       <Section title="Button">
         <Button variant="primary" label="Enregistrer" onPress={noop} />
         <Button variant="secondary" label="Exporter en CSV" onPress={noop} />

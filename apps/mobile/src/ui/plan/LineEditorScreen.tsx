@@ -16,6 +16,7 @@
 // paid from a pot offers _Mettre de côté chaque mois_ (the set-aside form,
 // started from it).
 import {
+  addedToPlanMessage,
   budgetMonthOf,
   type Cents,
   capitalize,
@@ -46,7 +47,6 @@ import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
-import { addedToPlanMessage } from "../pocket/sheet-copy";
 import { useSharedMonth } from "../shared-month";
 import { subscriptionsRoute } from "../subscriptions/row-tap";
 import { BottomBar } from "../system/BottomBar";
@@ -378,7 +378,11 @@ function LineEditor({
       await writeThenLeave(write, leave, refreshBehind);
       if (bought)
         snackbar.show({
-          message: addedToPlanMessage(bought.month, current),
+          message: addedToPlanMessage(
+            // The month saved, whichever the form was opened on.
+            form.frequency === "once" ? form.onceMonth : form.startMonth,
+            current,
+          ),
           action: {
             label: C.undo,
             onPress: () => {

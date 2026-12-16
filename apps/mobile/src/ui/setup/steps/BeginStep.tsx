@@ -11,6 +11,7 @@
 import {
   beginPreview,
   beginResult,
+  beginStrip,
   type Cents,
   FIRST_MONTH_COPY as F,
   type LocalState,
@@ -42,14 +43,13 @@ import {
   type BeginDraft,
   balanceOf,
   beginBody,
-  beginStrip,
   beginTotal,
   emptyDraft,
   isReceived,
   isTicked,
   lineText,
-  otherRows,
   receivedAmount,
+  tickedAmounts,
   withEntry,
 } from "../begin";
 import { SETUP_COPY as C } from "../copy";
@@ -84,8 +84,7 @@ export function BeginStep() {
       return {
         step,
         body,
-        left: beginResult(state, body, ctx).left,
-        others: otherRows(state, step, draft, ctx),
+        result: beginResult(state, body, ctx, tickedAmounts(step, draft)),
       };
     },
     [today, draft],
@@ -93,7 +92,7 @@ export function BeginStep() {
   const view = useStoreView(build);
   const saving = busy !== null;
   if (!view) return null;
-  const { step, body, left, others } = view;
+  const { step, body, result } = view;
   const failed = (error: unknown) =>
     snackbar.show({ message: writeErrorMessage(error) });
   const sayRestarted = () =>
@@ -109,11 +108,23 @@ export function BeginStep() {
 
   return (
     <StepLayout
-      help={step.lines.length === 0 ? F.nothingLeft : undefined}
+      // Nothing to tick: the sentence that says so, or none while the spending
+      // lines' own row says what is still planned.
+      help={
+        step.lines.length > 0
+          ? undefined
+          : result.planned > 0
+            ? null
+            : F.nothingLeft
+      }
       errorBox={errorBox}
       bottom={
         <>
-          <ResultStrip {...beginStrip(left)} kind="real" size="display" />
+          <ResultStrip
+            {...beginStrip(result.left)}
+            kind="real"
+            size="display"
+          />
           <StepButtons
             busy={busy}
             label={restart ? F.restart : undefined}
@@ -164,7 +175,7 @@ export function BeginStep() {
           />
         )}
       </View>
-      {step.lines.length > 0 || others.planned > 0 ? (
+      {step.lines.length > 0 || result.planned > 0 ? (
         <View style={styles.list}>
           {step.lines.map((l) => {
             const ticked = isTicked(l, draft);
@@ -198,7 +209,7 @@ export function BeginStep() {
           })}
           {/* Not lines to tick: what Home counts too, so the rows add up to
               the pinned figure. */}
-          {others.pots.map((pot) => (
+          {result.pots.map((pot) => (
             <Figure
               key={pot.id}
               name={potChipLabel(pot.name)}
@@ -207,10 +218,10 @@ export function BeginStep() {
               planned
             />
           ))}
-          {others.planned > 0 ? (
+          {result.planned > 0 ? (
             <Figure
-              name={C.stillPlanned}
-              cents={-others.planned}
+              name={F.stillPlanned}
+              cents={-result.planned}
               signed
               planned
             />

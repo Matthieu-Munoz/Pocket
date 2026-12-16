@@ -40,9 +40,6 @@ export const SETUP_COPY = {
   newLine: "Nouvelle ligne",
   noIncome: "Sans revenu prévu, le reste à dépenser sera négatif.",
   margin: "Marge prévue pour un mois complet",
-  // Step 6
-  stillPlanned: "Dépenses au fil du mois, encore prévues",
-  short: "Il manque",
 } as const;
 
 /** Each step's one sentence of help (setup.md § Steps); step 6 with nothing to come has its own. */

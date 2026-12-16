@@ -5,7 +5,8 @@
 // - `home.slips.put-away`: the front slip goes down behind the pocket once
 //   `onAct` has resolved, never before; a save that fails leaves it where it
 //   is, with its error, and a second tap while saving does nothing. The next
-//   one is then in front, its button focused; after the last, the figure.
+//   one is then in front, its button focused; after the last, the figure. The
+//   next one is the list's as it is by then: the save may have added a slip.
 //   _Ignorer_ from TalkBack's menu ends the same way, with nothing moving.
 // - `home.slips.bring-forward`: a slip behind rises to the front. Nothing is
 //   done or lost: the order is the data's again at the next visit.
@@ -85,6 +86,8 @@ export type SlipStackProps = {
     choice: SlipChoice,
     // biome-ignore lint/suspicious/noConfusingVoidType: what an async handler returns
   ) => Promise<boolean | void> | boolean | void;
+  /** Its action opens a sheet first: no progress on the button meanwhile. */
+  asks?: (slip: SlipView) => boolean;
   /** The front slip's text, when it has more to say or other choices. */
   onMore: (slip: SlipView) => void;
   /** _et 2 autres_: the list of everything waiting. */
@@ -99,7 +102,12 @@ type Held = {
   all: SlipView[];
   step: "saving" | "ignoring" | "leaving" | "closing";
 };
-type Arrival = { id: string; from: number; focus: "button" | "text" } | null;
+type Arrival = {
+  /** Null: whichever is in front once the list is drawn without the one done. */
+  id: string | null;
+  from: number;
+  focus: "button" | "text";
+} | null;
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -107,6 +115,7 @@ export function SlipStack({
   slips,
   onAct,
   onChoice,
+  asks,
   onMore,
   onAll,
   figure,
@@ -144,6 +153,20 @@ export function SlipStack({
   const shown = held?.all ?? order;
   const { front, behind, rest } = stackSlips(shown);
 
+  // The list as last given, for what is still running.
+  const latest = useRef(slips.all);
+  useLayoutEffect(() => {
+    latest.current = slips.all;
+  }, [slips.all]);
+  const landing = arrival !== null && arrival.id === null && held === null;
+  if (landing && front) setArrival({ ...arrival, id: front.id });
+  const toFigure = landing && !front;
+  useEffect(() => {
+    if (!toFigure) return;
+    setArrival(null);
+    if (figure) focusOn(() => figure.current);
+  }, [toFigure, figure]);
+
   const act = async (slip: SlipView, choice?: SlipChoice) => {
     // Only what the slip asks for goes into the pocket.
     const still = reduced || choice !== undefined;
@@ -165,11 +188,10 @@ export function SlipStack({
       return stay(errorText(e));
     }
     if (!alive.current) return;
-    const next = shown.find((s) => s !== slip);
     if (!still) {
       setHeld({ all: shown, step: "leaving" });
       await wait(LEAVE.duration);
-      if (!next) {
+      if (latest.current.every((s) => s === slip)) {
         setHeld({ all: shown, step: "closing" });
         await wait(CLOSE_MS);
       }
@@ -178,13 +200,7 @@ export function SlipStack({
     if (!alive.current) return;
     setGone(slip);
     setHeld(null);
-    if (next)
-      setArrival({
-        id: next.id,
-        from: still ? 0 : NEXT_FROM,
-        focus: "button",
-      });
-    else if (figure) focusOn(() => figure.current);
+    setArrival({ id: null, from: still ? 0 : NEXT_FROM, focus: "button" });
   };
   const bring = (slip: SlipView) => {
     if (busy.current) return;
@@ -208,7 +224,7 @@ export function SlipStack({
           <Front
             key={front.id}
             slip={front}
-            saving={held?.step === "saving"}
+            saving={held?.step === "saving" && !asks?.(front)}
             leaving={held?.step === "leaving"}
             arrival={arrival?.id === front.id ? arrival : null}
             error={error?.id === front.id ? error.text : null}

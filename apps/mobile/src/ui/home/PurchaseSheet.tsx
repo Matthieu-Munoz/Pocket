@@ -5,10 +5,12 @@
 // _Annuler_. Both run once for one opening of the sheet.
 import {
   addMonths,
+  boughtMessage,
   type Cents,
   HOME_COPY,
   newId,
   OBJECTS_COPY,
+  type PurchaseView,
   purchaseView,
 } from "@pocket/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,7 +26,6 @@ import {
   prefillOf,
 } from "../plan/purchase-prefill";
 import { writeErrorMessage } from "../plan/useOnline";
-import { boughtMessage } from "../pocket/sheet-copy";
 import { settle } from "../settle";
 import { testPurchase } from "../system/AddButtonSecond";
 import { useSnackbar } from "../system/snackbar";
@@ -79,7 +80,11 @@ export function PurchaseSheet({
   const form = useRef<PurchasePrefill | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const view = purchaseView(input, { amount: amount ?? 0, when });
+  const live = purchaseView(input, { amount: amount ?? 0, when });
+  // From the press on, the answer stays what it was: once saved, the month
+  // counts the purchase, and the sheet would count it again as it leaves.
+  const [pressed, setPressed] = useState<PurchaseView | null>(null);
+  const view = pressed ?? live;
 
   const add = (close: () => void) => {
     if (acted.current || !amount) return;
@@ -91,6 +96,7 @@ export function PurchaseSheet({
   const bought = async (close: () => void) => {
     if (acted.current || !amount || !accountId) return;
     acted.current = true;
+    setPressed(live);
     setSaving(true);
     setError(null);
     try {
@@ -100,6 +106,7 @@ export function PurchaseSheet({
       );
     } catch (e) {
       acted.current = false;
+      setPressed(null);
       setSaving(false);
       setError(writeErrorMessage(e));
       return;
@@ -108,7 +115,10 @@ export function PurchaseSheet({
       message: boughtMessage(amount),
       action: {
         label: HOME_COPY.undo,
-        onPress: () => settle(writes.deleteTransaction(id)),
+        onPress: () =>
+          settle(writes.deleteTransaction(id), {
+            failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+          }),
       },
     });
     close();

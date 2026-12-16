@@ -4,6 +4,7 @@ export {
   AccountPath,
   type AccountPathProps,
 } from "./AccountPath";
+export { AmountEntry, type AmountEntryProps } from "./AmountEntry";
 export { FigureButton, type FigureButtonProps } from "./FigureButton";
 export {
   FilledPocket,

@@ -166,6 +166,66 @@ describe("the slips", () => {
     vi.useRealTimers();
   });
 
+  // Doing a tip makes the next one wait.
+  const TIP = slip("tip-1", "Voici ton reste");
+  const NEXT_TIP = slip("tip-2", "La couleur");
+  it.each([
+    ["reduced motion", true],
+    ["animations", false],
+  ])(
+    "a slip that comes with the save is the next in front (%s)",
+    async (_, off) => {
+      motionOff.current = off;
+      vi.useFakeTimers();
+      let saved = noop;
+      const onAct = () =>
+        new Promise<void>((r) => {
+          saved = r;
+        });
+      for (const behind of [[], [pot]]) {
+        focused.length = 0;
+        drawn.length = 0;
+        const root = await mount(all([TIP, ...behind], onAct as never));
+        await live(() => press(named("Valider Voici ton reste")));
+        await root.rerender(all([NEXT_TIP, ...behind], onAct as never));
+        await live(() => saved());
+        await live(() => vi.advanceTimersByTimeAsync(150));
+        expect(front()).toBe("La couleur");
+        // It rises where motion is on, and the figure doesn't get the focus.
+        expect(
+          drawn.some(
+            (d) =>
+              (
+                flatten(d.props.style).transform as
+                  | { translateY: number }[]
+                  | undefined
+              )?.[0]?.translateY === -6,
+          ),
+        ).toBe(!off);
+        // (The host stand-in has no button to focus, so nothing is recorded.)
+        expect(focused).toEqual([]);
+        await root.unmount();
+      }
+      vi.useRealTimers();
+    },
+  );
+
+  it("a slip that only opened its sheet shows no progress", async () => {
+    const root = await mount(
+      <SlipStack
+        slips={stackSlips([bill])}
+        onAct={() => new Promise<void>(noop)}
+        onChoice={noop}
+        asks={() => true}
+        onMore={noop}
+        onAll={noop}
+      />,
+    );
+    await live(() => press(named("Valider Électricité")));
+    expect(named("Valider Électricité").busy).toBe(false);
+    await root.unmount();
+  });
+
   it("the last one gone, the figure takes the focus", async () => {
     const root = await mount(all([bill]));
     await live(() => press(named("Valider Électricité")));

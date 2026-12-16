@@ -9,6 +9,7 @@
 // Offline too: the save is a command on the local store (Task RMP1).
 // The state and its checks are `instalment-form`'s.
 import {
+  addedToPlanMessage,
   addMonths,
   budgetMonthOf,
   capitalize,
@@ -29,7 +30,6 @@ import {
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { ResultStrip } from "../pocket/ResultStrip";
-import { addedToPlanMessage } from "../pocket/sheet-copy";
 import { AmountField } from "../system/AmountField";
 import { haptic } from "../system/haptics";
 import { Screen } from "../system/Screen";

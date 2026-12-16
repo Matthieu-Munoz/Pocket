@@ -13,13 +13,14 @@ import {
   OBJECTS_COPY,
   type SlipChoice,
   type SlipStack as Slips,
+  type SlipView,
   type TicketChoice,
   type TicketView,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { type ReactNode, useRef } from "react";
 import { type HostInstance, StyleSheet, Text, View } from "react-native";
-import { textStyle } from "../fonts";
+import { pencilTextStyle, textStyle } from "../fonts";
 import {
   AccountPath,
   FigureButton,
@@ -53,6 +54,12 @@ export type HomeActions = {
   onAhead: () => void;
   onPot: (id: Id) => void;
   onAllPots: () => void;
+};
+
+/** A slip whose button opens a sheet, which shows the progress itself. */
+const asks = (slip: SlipView) => {
+  const { kind } = (slip as HomeSlip).action;
+  return kind === "validate" || kind === "cover";
 };
 
 const POCKET_MONTH = {
@@ -131,6 +138,7 @@ export function HomeContent({
             onChoice={(slip, choice) =>
               actions.onSlipChoice(slip as HomeSlip, choice)
             }
+            asks={asks}
             onMore={(slip) => actions.onSlipMore(slip as HomeSlip)}
             onAll={actions.onAllSlips}
             figure={figureButton}
@@ -211,7 +219,9 @@ function Section({
           {title}
         </Text>
         {note ? (
-          <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+          <Text
+            style={[pencilTextStyle("bodyMedium"), { color: pocket.pencil }]}
+          >
             {note}
           </Text>
         ) : null}

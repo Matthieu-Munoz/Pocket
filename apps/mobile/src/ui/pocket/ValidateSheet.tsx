@@ -1,16 +1,20 @@
 // The _Valider_ sheet (patterns § À valider): _Montant de la facture_, filled
 // in with the plan on the decimal keyboard, _Prévu : 68 €_ under it or what
 // it differs by; one row for the date and the account, which opens them, and
-// is open already when the date falls in another month (_Compte pour …_); one
-// full-width _Valider_ (D31). Works offline (queued). A pot-paid bill shows
-// its pot (the line's, not changed here) and, as the amount changes, what the
-// pot covers or the shortfall (Phase 4).
+// is open already when the date falls in another month (_Compte pour …_), and
+// stays open once it has been; one full-width _Valider_ (D31). Works offline
+// (queued). A pot-paid bill shows its pot (the line's, not changed here) and,
+// as the amount changes, what the pot covers or the shortfall (Phase 4).
 import {
   type Account,
+  againstPlan,
   type Cents,
+  dateAndAccount,
   HOME_COPY,
   type Id,
   type IsoDate,
+  OBJECTS_COPY,
+  realAmountTitle,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
@@ -25,22 +29,16 @@ import {
   type HomeUpcomingRow,
   validateDefaults,
 } from "../home/home-model";
+import { AmountEntry } from "../objects/AmountEntry";
 import { FormError } from "../plan/FormError";
 import { FormSheet, SheetButton } from "../plan/FormSheet";
 import { writeErrorMessage } from "../plan/useOnline";
-import { AmountField } from "../system/AmountField";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { SelectField } from "../system/SelectField";
 import { useTheme } from "../theme";
 import { widenSeparators } from "./MoneyText";
-import {
-  DATE_AND_ACCOUNT,
-  dateAndAccount,
-  gapText,
-  validateTitle,
-} from "./sheet-copy";
 
 export type ValidateResult = {
   amount: Cents;
@@ -82,6 +80,9 @@ export function ValidateSheet({
   const busy = useRef(false);
   const lastClose = useRef<() => void>(() => {});
   const countsFor = countsForText(row.item, date, ctx);
+  // Shown once, the two fields stay: a date that puts the bill back in its
+  // own month doesn't fold them under the finger.
+  if (countsFor && !details) setDetails(true);
   const potPayment = defaults.pot
     ? potLine(pots, defaults.pot.id, amount)
     : null;
@@ -115,7 +116,7 @@ export function ValidateSheet({
 
   return (
     <FormSheet
-      title={validateTitle(row.line.kind)}
+      title={realAmountTitle(row.line.kind)}
       subtitle={row.view.name}
       dirty={dirty && !saving}
       onClose={onClose}
@@ -131,10 +132,10 @@ export function ValidateSheet({
         message={formError}
         onRetry={() => void save(lastClose.current)}
       />
-      <AmountField
+      <AmountEntry
+        ink
         label={HOME_COPY.realAmount}
         value={amount}
-        main
         onChange={(cents, err) => {
           setAmount(cents);
           setParseError(err);
@@ -142,7 +143,7 @@ export function ValidateSheet({
         }}
         errorText={error}
         supportingText={
-          gapText(amount, row.item.planned)?.text ?? defaults.planned
+          againstPlan(amount, row.item.planned)?.text ?? defaults.planned
         }
       />
       {defaults.pot ? (
@@ -152,7 +153,7 @@ export function ValidateSheet({
           line={potPayment}
         />
       ) : null}
-      {details || countsFor ? null : (
+      {details ? null : (
         <Details
           text={dateAndAccount(
             date,
@@ -161,7 +162,7 @@ export function ValidateSheet({
           onPress={() => setDetails(true)}
         />
       )}
-      {details || countsFor ? (
+      {details ? (
         <>
           <DateField
             label={HOME_COPY.date}
@@ -189,7 +190,7 @@ function Details({ text, onPress }: { text: string; onPress: () => void }) {
     <RingPressable
       ring={{ radius: corner.small, inside: true }}
       accessibilityRole="button"
-      accessibilityLabel={`${DATE_AND_ACCOUNT}, ${text}`}
+      accessibilityLabel={`${OBJECTS_COPY.dateAndAccount}, ${text}`}
       accessibilityState={{ expanded: false }}
       onPress={onPress}
       style={styles.details}
@@ -198,7 +199,7 @@ function Details({ text, onPress }: { text: string; onPress: () => void }) {
         <Text
           style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
         >
-          {DATE_AND_ACCOUNT}
+          {OBJECTS_COPY.dateAndAccount}
         </Text>
         <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
           {text}

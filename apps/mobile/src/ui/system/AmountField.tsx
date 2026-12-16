@@ -4,7 +4,6 @@
 // at `titleLarge`. The field holds text, the form integer cents.
 import type { Cents } from "@pocket/shared";
 import { type } from "@pocket/tokens";
-import { useState } from "react";
 import {
   type ReturnKeyTypeOptions,
   StyleSheet,
@@ -13,13 +12,10 @@ import {
 } from "react-native";
 import { amountTextStyle } from "../fonts";
 import { useTheme } from "../theme";
-import {
-  type AmountInputOptions,
-  amountInputText,
-  readAmountInput,
-} from "./amount";
+import type { AmountInputOptions } from "./amount";
 import { amountKeyboard } from "./field-colors";
 import { TextField } from "./TextField";
+import { useAmountText } from "./useAmountText";
 
 export type AmountFieldProps = AmountInputOptions & {
   label: string;
@@ -70,15 +66,10 @@ export function AmountField({
   testID,
 }: AmountFieldProps) {
   const theme = useTheme();
-  const [text, setText] = useState(() => amountInputText(value));
-  const [lastValue, setLastValue] = useState(value);
-  // A new value from outside (a reset, an undo) replaces the text.
-  if (value !== lastValue) {
-    setLastValue(value);
-    const read = readAmountInput(text, { allowZero, allowNegative });
-    if (!("cents" in read) || read.cents !== value)
-      setText(amountInputText(value));
-  }
+  const [text, onType] = useAmountText(value, onChange, {
+    allowZero,
+    allowNegative,
+  });
   const style = amountStyle(main);
 
   return (
@@ -86,13 +77,7 @@ export function AmountField({
       label={label}
       optional={optional}
       value={text}
-      onChangeText={(next) => {
-        setText(next);
-        const read = readAmountInput(next, { allowZero, allowNegative });
-        const cents = "cents" in read ? read.cents : null;
-        setLastValue(cents);
-        onChange(cents, "error" in read ? read.error : null);
-      }}
+      onChangeText={onType}
       keyboardType={amountKeyboard(allowNegative === true)}
       returnKeyType={returnKeyType}
       onSubmit={onSubmit}

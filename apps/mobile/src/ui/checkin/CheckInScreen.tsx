@@ -439,7 +439,6 @@ export function CheckInPage({
             key={row.line.id}
             row={row}
             onPress={() => on.openLine(row.line.id)}
-            onMove={() => {}}
           />
         ))}
         <MonthLine

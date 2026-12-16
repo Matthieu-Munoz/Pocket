@@ -20,6 +20,7 @@ type Props = Record<string, unknown>;
 const at = vi.hoisted(() => ({
   world: null as WorldStore | null,
   phase: null as null | { phase: string },
+  offline: null as null | { state: "offline" },
   today: "2026-12-10",
   now: "2026-12-10T10:00:00.000Z",
   kept: new Map<string, string>(),
@@ -28,7 +29,11 @@ const at = vi.hoisted(() => ({
   went: [] as unknown[],
   said: [] as { message: string; action?: { onPress: () => void } }[],
   haptics: [] as string[],
-  header: null as null | { month: string; onChange: (m: string) => void },
+  header: null as null | {
+    month: string;
+    onChange: (m: string) => void;
+    sync: unknown;
+  },
 }));
 
 vi.mock("react-native", () =>
@@ -65,8 +70,11 @@ vi.mock("@/data/local-store/device", () => ({
   localController: () => {
     if (!at.world) throw new Error("no store");
     const { controller } = at.world;
-    const phase = at.phase;
-    return phase ? { ...controller, getPhase: () => phase } : controller;
+    const { phase, offline } = at;
+    if (phase) return { ...controller, getPhase: () => phase };
+    return offline
+      ? { ...controller, getSyncStatus: () => offline }
+      : controller;
   },
   setLocalSession: () => {},
 }));
@@ -165,7 +173,7 @@ vi.mock("../plan/FormSheet", async () => {
   };
 });
 const nothing = () => null;
-vi.mock("../system/AmountField", () => ({ AmountField: nothing }));
+vi.mock("../objects/AmountEntry", () => ({ AmountEntry: nothing }));
 vi.mock("../system/DateField", () => ({ DateField: nothing }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../system/RadioGroup", () => ({ RadioGroup: nothing }));
@@ -192,6 +200,7 @@ vi.mock("../theme", async () => {
 const { HomeScreen } = await import("./HomeScreen");
 const { beforeSetup } = await import("./purchase");
 const { putOff } = await import("./use-slips");
+const { relayRangeView } = await import("../sync/relay-status");
 
 const plain = (s: unknown) => String(s ?? "").replace(/[\u00a0\u202f]/g, " ");
 const ALL_TIPS = "figure,colour,purchase";
@@ -293,6 +302,7 @@ beforeEach(async () => {
   at.now = "2026-12-10T10:00:00.000Z";
   at.world = await worldStore(at.today as IsoDate);
   at.phase = null;
+  at.offline = null;
   at.kept.clear();
   at.kept.set("pocket.tips.seen", ALL_TIPS);
   at.words = false;
@@ -498,6 +508,21 @@ describe("Home's states (home.md § States)", () => {
     await failed.unmount();
   });
 
+  it("offline: no slip for it, the header says it", async () => {
+    await settleAll();
+    const status = at.world?.controller.getSyncStatus();
+    at.offline = { ...status, state: "offline", outbox: 0 } as never;
+    const home = await screen();
+    expect((await home.headings())[0]).toBe("Reste à dépenser");
+    // The range line's words are `relayRangeView`'s, given the data.
+    expect(at.header?.sync).toBeTruthy();
+    expect(relayRangeView(at.offline as never)).toMatchObject({
+      icon: "cloud_off",
+      text: "hors ligne",
+    });
+    await home.unmount();
+  });
+
   it("large text keeps every part", async () => {
     device.fontScale = 2;
     const home = await screen();
@@ -532,8 +557,12 @@ describe("what each part opens (home.md § Interactions)", () => {
     const home = await screen();
     await home.press("Valider Électricité");
     expect(await home.sheet()).toBe("Montant de la facture");
-    // The slip waits for the save.
+    // The slip waits for the save, with no progress of its own.
     expect(await home.labels()).toContain("À faire, 2");
+    expect(
+      (await home.find((p) => p.accessibilityLabel === "Valider Électricité"))
+        ?.loading,
+    ).toBe(false);
     const save = await home.find((p) => p.testID === "sheet-button");
     await live(() => {
       press(save ?? {});
@@ -591,6 +620,22 @@ describe("what each part opens (home.md § Interactions)", () => {
       "180 € sur ton compte courant",
     ]);
     expect(await home.labels()).toContain("À faire, 1");
+    await home.unmount();
+  });
+
+  it("a transfer into a pot says which", async () => {
+    // Its transfer taken back, November's leftover waits again.
+    await store().run({
+      type: "transaction.delete",
+      id: X.transactions.virementResteNovembre,
+    });
+    const home = await screen();
+    await home.press("Mettre 126,40 €");
+    await home.press(/^C’est fait, 126 euros 40/);
+    await live(() => new Promise((r) => setTimeout(r, 60)));
+    expect(at.said.map((s) => plain(s.message))).toEqual([
+      "126,40 € dans la poche Voyage",
+    ]);
     await home.unmount();
   });
 
