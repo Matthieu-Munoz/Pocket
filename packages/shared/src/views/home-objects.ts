@@ -94,7 +94,7 @@ function homeObjectsOnce(
     slips: slipFacts(state, home, forecast),
     lines: spendingBars({
       kind: home.monthKind,
-      progress: summary.lines,
+      progress: progressShown(summary),
       kinds: home.lineKinds,
       lines,
       groups,
@@ -107,7 +107,7 @@ function homeObjectsOnce(
             ])
           : [],
       ),
-      unplanned: summary.unplanned,
+      unplanned: unplannedShown(summary),
       unplannedRows: unplannedRows(shown),
     }),
     tickets: isCurrent
@@ -130,6 +130,30 @@ function homeObjectsOnce(
     },
   };
 }
+
+/**
+ * A closed month's lines as its close froze them, like the figure above them:
+ * a later change is said once, by _Modifié après clôture_. A totals-only
+ * snapshot has no lines: the live ones.
+ */
+function progressShown({
+  close,
+  lines,
+}: HomeMonth["summary"]): HomeMonth["summary"]["lines"] {
+  const closed = new Map(close?.snapshot.lines.map((l) => [l.lineId, l]));
+  return lines.map((line) => {
+    const at = closed.get(line.lineId);
+    return at ? { ...line, planned: at.planned, spent: at.actual } : line;
+  });
+}
+
+const unplannedShown = ({ close, unplanned }: HomeMonth["summary"]) =>
+  close
+    ? {
+        amount: close.snapshot.unplanned,
+        count: close.snapshot.unplannedCount,
+      }
+    : unplanned;
 
 function slipFacts(
   state: LocalState,
