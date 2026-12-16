@@ -25,6 +25,14 @@ describe("safeNextPath", () => {
     expect(safeNextPath(["/plan", "/x"])).toBe("/plan");
   });
 
+  it("sends to / a path whose dot segments resolve to another host", () => {
+    expect(safeNextPath("/.//evil.example")).toBe("/");
+    expect(safeNextPath("/..//evil.example/plan")).toBe("/");
+    expect(safeNextPath("/x/..//evil.example")).toBe("/");
+    expect(safeNextPath("/%2e//evil.example")).toBe("/");
+    expect(safeNextPath("/./plan")).toBe("/plan");
+  });
+
   it("never sends the user back to the sign-in page", () => {
     expect(safeNextPath("/connexion")).toBe("/");
     expect(safeNextPath("/connexion?next=/plan")).toBe("/");

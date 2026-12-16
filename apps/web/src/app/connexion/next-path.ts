@@ -33,6 +33,9 @@ export function safeNextPath(
   if (/[\u0000-\u001f\u007f\\]/.test(value)) return "/";
   const url = new URL(value, "http://pocket.invalid");
   if (url.origin !== "http://pocket.invalid") return "/";
+  // Dot segments resolve after the checks above: `/.//host` keeps the origin
+  // but leaves a pathname of `//host`, which a browser reads as another host.
+  if (url.pathname.startsWith("//")) return "/";
   if (url.pathname === SIGN_IN_PATH) return "/";
   return `${url.pathname}${url.search}${url.hash}`;
 }
