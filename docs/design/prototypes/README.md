@@ -10,6 +10,7 @@ Nothing here ships: no app may import from this folder, and Biome doesn't check 
 | Comptes | Comptes | [comptes/index.html](comptes/index.html) | [phone 1](comptes/shots/phone-1.jpg), [phone 2](comptes/shots/phone-2.jpg), [desktop](comptes/shots/desktop.jpg) | Locked by the owner on 16 December 2026 |
 | Plan | Plan | [plan/index.html](plan/index.html) | [phone 1](plan/shots/phone-1.jpg), [phone 2](plan/shots/phone-2.jpg), [desktop](plan/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 | Activité | Activité | [activite/index.html](activite/index.html) | [phone 1](activite/shots/phone-1.jpg), [phone 2](activite/shots/phone-2.jpg), [desktop](activite/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
+| À venir | À venir | [avenir/index.html](avenir/index.html) | [phone 1](avenir/shots/phone-1.jpg), [phone 2](avenir/shots/phone-2.jpg), [desktop](avenir/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 
 **Locked** means: build it as it is, and don't redesign it unless the owner asks. When a screen's doc in [screens/](../screens/) or its spec says something else, the doc wins if it is newer than the lock, because it also covers what the prototype never showed. Report any other disagreement instead of choosing.
 
@@ -107,6 +108,34 @@ These, and editing on the expense's own page, change the [Activité](../screens/
 
 Locking the design did not explicitly approve the three motions listed at the bottom of its page (one new, two changed). Get that decision before building them.
 
+## À venir: what was locked
+
+Its question: where will I be in a year, and what happens before then? [Plan](../screens/plan.md) already shows thirteen margins, so this screen adds them up.
+
+| Part | Decision |
+| --- | --- |
+| Header | The title, with a back arrow to Plan on a phone, where the dock keeps Plan selected. One _Projet_ button |
+| Pocket | _De côté fin décembre 2027_ in pencil: everything the pots will hold. Under it, the margin that builds up until then, marked in yellow. The two are never added together |
+| Columns | One per month: put aside in white, margin in yellow above it. Drag, tap or arrow keys read a month, and the last line says what happens in it |
+| No pots | The figure becomes the margin that builds up |
+| Ce qui change | Home's tickets, only for what breaks the routine in the next twelve months: a yearly bill, a last payment, a project. A ticket opens its month |
+| Mois après mois | One bar per month, as long as its margin. The tightest month is named in the heading. What happens in a month is written beside its name |
+| A month | Opens in place: income, bills at a fixed date, everyday spending, savings, then what is put aside and what is left to repay. _Ouvrir le plan de mars_ goes further |
+| Ligne par ligne | Replaces _Vue année_, on the phone too. One row per line, 18 small columns: strong colour for the past, pale for the plan, both for the current month. One marker picks the month and one column gives its amounts. _Revenus_, _À date fixe_ and _Épargne_ unfold |
+| Prévoir un projet | Type a price. Pocket gives the earliest month that never empties a margin, the amount per month from January, and the smallest margin left. A later month can be chosen. _Ajouter au plan_ creates the pot and its monthly saving |
+| A month that falls short | A slip above the pocket. When one bill is the cause and spreading it is enough, _Préparer_ divides it over the months before and shows each new margin first. Otherwise _Voir_ opens the month |
+| No plan yet | No pocket: one sentence and one button |
+| Desktop | Pocket and months on the left, tickets and lines on the right. Reading a month in the pocket moves the lines to the same month |
+
+The owner locked the page knowing these changes:
+
+- **The year table goes.** Every amount is no longer visible at once, a cell no longer opens its operations, and the marks for a month over its plan or changed after closing disappear.
+- **Voyage stops in June**, as in the app, so July's margin is 782,35 €. The locked Plan prototype lets it continue and shows 582,35 €. Follow the app.
+
+The lock also settles two directions in [12-composition.md](../12-composition.md) differently: the tickets show what changes over twelve months, not the coming month's payments, and the months are bars, not dated rows. These and the list above change the [À venir](../screens/ahead.md) doc, which is older than the lock. The build updates both docs.
+
+Locking the design did not explicitly approve the three motions marked _to approve_ at the bottom of its page (two new, one changed). Get that decision before building them.
+
 ## Change or check one
 
 `index.html` is generated. Edit the parts beside it (`app.js` holds the example data, the wording and the behaviour), then run:
@@ -127,6 +156,10 @@ sh docs/design/prototypes/plan/build.sh
 sh docs/design/prototypes/activite/build.sh
 ```
 
+```bash
+sh docs/design/prototypes/avenir/build.sh
+```
+
 The checks drive Chrome through the repo's Playwright (`pnpm install` first). Run them with `node` from a scratch folder, because they write their screenshots where they run.
 
 | Check | What it plays |
@@ -139,10 +172,12 @@ The checks drive Chrome through the repo's Playwright (`pnpm install` first). Ru
 | `plan/checks/widths.mjs` | Every situation from 320 to 1440 px |
 | `activite/checks/behaviour.mjs` | Every total against the rows below it, search, giving a line, correcting, splitting, deleting by swipe, doubles, months, returning to the same place |
 | `activite/checks/widths.mjs` | Every situation from 320 to 1440 px |
+| `avenir/checks/behaviour.mjs` | Margins and balances against the À venir doc, every month adding up, reading a month by mouse, finger and keys, projects, spreading a bill, undo |
+| `avenir/checks/widths.mjs` | Every situation from 320 to 1440 px, with overlapping or cut text |
 | `*/checks/shots.mjs` | Screenshots of every state (`d` for dark) |
 
 ## Known limits
 
-Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry). On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
+Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry, À venir's daily spending from July to October, its sofa and its property tax). On À venir, the first month of use and a bill larger than its pot aren't drawn. In the Plan and Activité prototypes an amount can split over two lines, because their space before € is an ordinary one. Use a non-breaking space. On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
 
-The same four pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV). The files here are identical to them, so no agent needs those links.
+The same five pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV), [À venir](https://claude.ai/artifact/51sVTJ54ZJiUjnjwuZQ9Gg). The files here are identical to them, so no agent needs those links.

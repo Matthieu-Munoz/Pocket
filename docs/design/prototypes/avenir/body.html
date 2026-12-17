@@ -1,0 +1,40 @@
+</style></head><body><header class="band hero"><div class="in"><div><h1>Pocket’s À venir, redesigned to show where a year takes you</h1><p class="lead">The current screen lists twelve margins. This one adds them up: what you will have put aside, what else could be yours, and the few dates that change anything.</p>
+<div class="ctl"><h3>Try it</h3><div class="pills"><button class="go" data-try="read">Read a month</button><button class="go" data-try="open">Open March</button><button class="go" data-try="project">Plan a purchase</button><button class="go" data-try="lines">See the year by line</button></div></div>
+<div class="ctl"><h3>See À venir when</h3><div class="pills"><button data-scen="today" aria-pressed="true">All goes to plan</button><button data-scen="project" aria-pressed="false">You planned a sofa</button><button data-scen="short" aria-pressed="false">A big bill is coming</button><button data-scen="nopots" aria-pressed="false">You put nothing aside</button><button data-scen="first" aria-pressed="false">There’s no plan yet</button></div></div>
+<p class="note">Everything responds. Drag across the columns, or use the arrow keys. Figures are Pocket’s example budget on 10 December. The sofa, the property tax and the daily spending from July to October are invented. November matches the locked Home and Activité.</p></div>
+<div id="phone" class="app" lang="fr" role="group" aria-label="Pocket on a phone"></div></div></header>
+
+<section class="band"><div class="in"><h2>On a computer, the whole year fits on one page</h2><p>Move over the blue pocket: the lines on the right show the same month. There is no second view to switch to.</p><div class="deskwrap"><div id="desk" class="app" lang="fr" role="group" aria-label="Pocket on a computer"></div></div></div></section>
+
+<section class="band tint"><div class="in"><h2>What was wrong with À venir</h2><p>It answers with figures and leaves you to find the meaning. The redesigned Plan also shows each month’s margin, so this screen needed a question of its own: where will I be in a year, and what happens before then?</p>
+<div class="cmp"><div class="old" tabindex="0" role="region" aria-label="Current À venir, scrollable"><img src="before-ahead.jpg" alt="Current À venir on a phone: twelve months, each with the same three labels and amounts" width="390" height="1456"></div>
+<div class="meas"><div><h3>Months of the year view visible on a phone</h3><div class="ba"><span>Now</span><div><i style="width:4%"></i><b>1</b></div><span>New</span><div class="new"><i style="width:72%"></i><b>18</b></div></div></div>
+<div><h3>Amounts on the computer page before you touch it</h3><div class="ba"><span>Now</span><div><i style="width:72%"></i><b>132</b></div><span>New</span><div class="new"><i style="width:19.6%"></i><b>36</b></div></div></div>
+<div><h3>Views to switch between</h3><div class="ba"><span>Now</span><div><i style="width:72%"></i><b>2</b></div><span>New</span><div class="new"><i style="width:36%"></i><b>1</b></div></div></div>
+<p class="note" style="margin:0">Same budget, on a phone of 390 × 844. The phone page is longer, 1,977 px instead of 1,456, because it now holds the year view.</p></div></div>
+<table class="t"><thead><tr><th>Finding</th><th>Severity</th><th>What the redesign does</th></tr></thead><tbody>
+<tr><td>Nothing says what twelve months add up to</td><td class=sev>Critical</td><td>One figure, in the pocket: what you will have put aside. The margin that builds up is above it in yellow.</td></tr>
+<tr><td>On a phone, the year view shows one month and tells you to use a bigger screen</td><td class=sev>Critical</td><td>Each line is a row of small columns. All the months fit, and amounts follow your finger.</td></tr>
+<tr><td>What changes is hidden: a yearly bill only shows as a smaller margin</td><td class=sev>Critical</td><td>A ticket for each event, with its date, before the list of months.</td></tr>
+<tr><td>“Revenus 2 580 €” appears twelve times</td><td class=sev>Moderate</td><td>Once, inside the month you open.</td></tr>
+<tr><td>On a computer, a table of 120 rounded figures under a chart that repeats its first row</td><td class=sev>Moderate</td><td>Columns to compare, and one month of exact amounts at a time.</td></tr>
+<tr><td>You see a difficult month coming and can’t do anything about it here</td><td class=sev>Moderate</td><td>A slip offers to spread the bill over the months before it.</td></tr></tbody></table></div></section>
+
+<section class="band"><div class="in"><h2>What’s new</h2><table class="t"><thead><tr><th>Feature</th><th>How it works</th></tr></thead><tbody>
+<tr><td>A year that adds up</td><td>Drag across the pocket to read any month: money put aside, margin so far, and what happens that month.</td></tr>
+<tr><td><span lang="fr">Prévoir un projet</span></td><td>Type a price. Pocket finds the earliest month you could pay it, what to set aside each month, and the margin left. Choose a later month to set aside less.</td></tr>
+<tr><td>Spread a big bill</td><td>When one bill makes a month short, <span lang="fr">Préparer</span> divides it over the months before and shows each new margin first.</td></tr>
+<tr><td>What you still owe</td><td>Each month, opened, also says what is put aside and what is left to repay.</td></tr>
+<tr><td>Past and future in one line</td><td>Strong colour for what happened, pale for what is planned. This month shows both.</td></tr></tbody></table></div></section>
+
+<section class="band tint"><div class="in"><h2>To decide before building</h2><table class="t"><thead><tr><th>Subject</th><th>What this changes</th></tr></thead><tbody>
+<tr><td>The margin is an estimate</td><td>The yellow part is true only if you spend no more than the plan. Pocket doesn’t move it to savings by itself, so it is never added to the main figure.</td></tr>
+<tr><td>The year table</td><td><span lang="fr">Vue année</span> disappears as a table. You no longer see every amount of every month at once, and a cell no longer opens its operations. Marks for a month over its plan, or changed after closing, go too.</td></tr>
+<tr><td>Voyage stops in June</td><td>This page follows the app, where that saving ends in June and July’s margin is 782,35 €. The locked Plan prototype lets it continue, and shows 582,35 €. The build should follow the app.</td></tr>
+<tr><td>Not drawn</td><td>The first month of use, a bill larger than its pot, loading, offline and very large text.</td></tr></tbody></table>
+<h3 style="margin-top:32px">Movements</h3><table class="t"><thead><tr><th>Movement</th><th>Status</th></tr></thead><tbody>
+<tr><td>The pocket’s figure follows your finger, and the other months fade</td><td>New, to approve</td></tr>
+<tr><td>The month marker slides across the lines and the amounts follow</td><td>New, to approve</td></tr>
+<tr><td>A month opens in place instead of leaving the page<br><code>ahead.detail.open-a-coming-month</code></td><td>Changed, to approve</td></tr>
+<tr><td>Columns and bars move to their new size after a change<br><code>ahead.bar.review-projected-spending-and-targets</code></td><td>Already approved</td></tr></tbody></table></div></section>
+<script>

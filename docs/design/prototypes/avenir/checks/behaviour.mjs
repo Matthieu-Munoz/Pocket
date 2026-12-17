@@ -1,0 +1,41 @@
+import {open} from './open.mjs';
+let ok=0,ko=0;const t=(n,a,e)=>{JSON.stringify(a)===JSON.stringify(e)?ok++:(ko++,console.log('KO',n,a,e))};
+const N=s=>s.replace(/[  ]/g,' ');
+const {b,p,errs}=await open({h:1000});p.setDefaultTimeout(5000);const P=p.locator('#phone'),D=p.locator('#desk');
+const ev=(f,a)=>p.evaluate(f,a),tx=async l=>N((await l.innerText()).trim()).replace(/\s*\n\s*/g,' '),load=k=>ev(k=>{phone.load(k);desk.load(k)},k);
+const pk=async(r=P)=>[await tx(r.locator('.lab')),await tx(r.locator('.mar')),await tx(r.locator('.plus'))],bars=async()=>(await P.locator('.mth .bar .end').allInnerTexts()).map(N);
+// the spec's own table of months
+const SPEC=['582,35 €','597,35 €','552,36 €','587,35 €','582,35 €','587,35 €','782,35 €','782,35 €','787,35 €','782,35 €','787,35 €','782,35 €'];
+t('margins',await bars(),SPEC);t('a year',await pk(),['De côté fin décembre 2027','8 245,89 €','8 193,21 € de marge d’ici là']);
+// the spec's balances: Voyage, Épargne générale, provision
+for(const [m,v,w] of [[1,182000+418000+17502,'janvier'],[6,282000+468000+32087,'juin'],[7,282000+478000+4,'juillet'],[8,282000+488000+2921,'août']]){await ev(m=>phone.read(m),m);const e=Math.floor(v/100),s=String(e).replace(/\B(?=(\d{3})+$)/g,' ')+','+String(v%100).padStart(2,'0')+' €';t('aside '+w,(await pk()).slice(0,2),['De côté fin '+w,s])}
+t('words',await tx(P.locator('.what')),'Marge d’août : 782,35 €');await ev(()=>phone.read(6));t('june',await tx(P.locator('.what')),'Voyage s’arrête');
+// reading by keyboard, finger and mouse
+await load('today');const S=P.locator('.cols13');await S.focus();await p.keyboard.press('ArrowLeft');t('arrow',[await S.getAttribute('aria-valuenow'),(await pk())[0]],['11','De côté fin novembre']);await p.keyboard.press('Home');t('home',(await pk()).slice(0,1).concat((await pk())[2]),['De côté fin décembre','ce mois-ci']);await p.keyboard.press('Escape');t('escape',(await pk())[0],'De côté fin décembre 2027');
+{const r=await S.boundingBox();await p.mouse.move(r.x+r.width*6.5/13,r.y+40);t('hover',(await pk())[0],'De côté fin juin');await p.mouse.move(r.x+20,r.y-200);t('leave',(await pk())[0],'De côté fin décembre 2027');
+ const touch=(type,x)=>S.evaluate((e,[type,x])=>e.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:300,pointerType:'touch',bubbles:true})),[type,x]);const X=m=>r.x+r.width*(m+.5)/13;
+ await touch('pointerdown',X(2));await touch('pointermove',X(4));await touch('pointermove',X(7));await touch('pointerup',X(7));t('drag holds',(await pk())[0],'De côté fin juillet');await touch('pointerdown',X(7));await touch('pointerup',X(7));t('tap lets go',(await pk())[0],'De côté fin décembre 2027');await touch('pointerdown',X(3));await touch('pointerup',X(3));t('tap',(await pk())[0],'De côté fin mars')}
+// tickets and months
+await load('today');t('tickets',(await P.locator('.tk').allInnerTexts()).map(x=>N(x).replace(/\s*\n\s*/g,' ').replace(/ [a-z_]+ (?=[A-Z])/,' ')).length,4);t('ticket words',await P.locator('.tk').evaluateAll(x=>x.map(y=>y.getAttribute('aria-label').replace(/[  ]/g,' '))),['Stockage en ligne, 29,99 €, le 20 mars 2027, une fois par an','Voyage, 200 €, le 5 juin 2027, dernière fois','Assurance auto, 350 €, le 30 juillet 2027, avec sa poche','Prêt étudiant, 95 €, le 15 décembre 2027, dernière fois']);
+await P.locator('.tk').first().click();t('opens march',await P.locator('.line.open').getAttribute('data-m'),'3');t('march',(await P.locator('.more .mv li').allInnerTexts()).map(x=>N(x).replace(/\s*\n\s*/g,' ')),['Revenus +2 580 €','Dépenses à date fixe −1 218,47 €','Dépenses au fil du mois −480 €','Épargne −329,17 €']);t('balances',await tx(P.locator('.more .cap')),'À la fin du mois : 6 833,36 € de côté, 3 447 € à rembourser.');
+t('every month adds up',await ev(()=>{const c=t=>{const [e,c='']=t.replace(/[^\d,]/g,'').split(',');return (+e*100+ +c.padEnd(2,'0'))*(t.includes('−')?-1:1)};for(let m=1;m<=12;m++){phone.act('open',m);const L=[...document.querySelectorAll('#phone .more .mv b')].map(x=>c(x.textContent)).reduce((a,b)=>a+b,0),v=c(document.querySelector('#phone .line.open .end').textContent);if(L!=v)return [m,L,v]}return true}),true);
+await load('today');await P.locator('.mth .bar').first().click();await P.locator('.mth .bar').first().click();t('closes',await P.locator('.line.open').count(),0);
+await ev(()=>phone.act('open',12));t('loan over',(await tx(P.locator('.more .cap'))).endsWith('648 € à rembourser.'),true);
+// year by line, against the locked screens
+const ya=async id=>tx(P.locator(`.yl[data-r=${id}]`).first().locator('.ya'));await load('today');t('now',[await tx(P.locator('.ym')),await ya('sort'),await ya('courses'),await ya('off'),await ya('fix')],['Décembre, en cours','80 € sur 60 €','64,30 € sur 155 €','42,50 €','996 € sur 1 188,48 €']);
+await ev(()=>phone.pick(-1));t('november',[await ya('courses'),await ya('off'),await ya('cad')],['141,30 € sur 150 €','512,05 €','90 € sur 120 €']);await ev(()=>phone.pick(3));t('mars',[await tx(P.locator('.ym')),await ya('fix'),await ya('off')],['Mars 2027','1 218,47 €','·']);
+t('18 months',await P.locator('.yl').first().locator('.st i').count(),18);await P.locator('[data-a=fold][data-v=fix]').click();t('unfolds',await P.locator('.yl.kid').count(),8);t('month kept',await tx(P.locator('.ym')),'Mars 2027');await P.locator('.scrub').focus();await p.keyboard.press('ArrowRight');t('scrub key',await tx(P.locator('.ym')),'Avril 2027');
+// project
+await load('today');await P.locator('[data-a=project]').click();t('nothing yet',await P.locator('[data-a=add]').isDisabled(),true);for(const k of '1200')await P.locator(`[data-a=key][data-v="${k}"]`).click();const st=()=>tx(P.locator('.outp .step b')),l2=()=>tx(P.locator('.lead2'));
+t('soonest',[await st(),await l2()],['en mars','400 € par mois dès janvier. Il te restera au moins 152,36 € de marge.']);t('not before',await P.locator('[data-a=sooner]').isDisabled(),true);await P.locator('[data-a=later]').click();t('later',[await st(),await l2()],['en avril','300 € par mois dès janvier. Il te restera au moins 252,36 € de marge.']);await P.locator('[data-a=sooner]').click();
+await P.locator('[data-k=n]').fill('Canapé');await P.locator('[data-a=add]').click();t('margins follow',(await bars()).slice(0,4),['182,35 €','197,35 €','152,36 €','587,35 €']);t('ready in time',await ev(()=>{const m=[1,2,3].map(k=>{phone.read(k);return document.querySelector('#phone .mar').textContent.replace(/\D/g,'')});return m}),['657502','730419','683336']);t('ticket',await P.locator('.tk',{hasText:'Canapé'}).count(),1);
+await P.locator('[data-a=undo]').click();t('undo',await bars(),SPEC);
+await P.locator('[data-a=project]').click();await P.locator('.amtin input').fill('9000');t('too much',await tx(P.locator('.verd')),'Trop pour les douze prochains mois. Tes marges vont jusqu’à 6 628 €.');await P.locator('.amtin input').fill('6628');t('the most works',await st(),'en décembre 2027');await p.keyboard.press('Escape');t('closed',await P.locator('dialog').count(),0);
+// a big bill
+await load('short');t('slip',await tx(P.locator('.slip>div')),'Mars est trop juste Il manque 87,64 €');t('march short',(await bars())[2],'manque 87,64 €');await P.locator('.slip .btn').click();t('spread',(await P.locator('dialog .mv li').allInnerTexts()).map(x=>N(x).replace(/\s*\n\s*/g,' ')),['Marge de janvier 369,01 €','Marge de février 384,01 €','Marge de mars 339,02 €']);await P.locator('[data-a=doit]').click();await p.waitForTimeout(250);t('spread done',[await P.locator('.slip').count(),(await bars()).slice(0,4)],[0,['369,01 €','384,01 €','339,02 €','587,35 €']]);
+// nothing aside, no plan
+await load('nopots');t('no pots',(await pk()).slice(0,2),['Marge d’ici décembre 2027','10 593,25 €']);await load('first');t('empty',[await P.locator('.pk').count(),await tx(P.locator('.nil p'))],[0,'Rien de prévu pour l’instant']);
+// computer: the pocket leads the lines
+await load('today');await ev(()=>desk.read(7));t('linked',await tx(D.locator('.ym')),'Juillet 2027');await ev(()=>desk.read(null));t('back',await tx(D.locator('.ym')),'Décembre, en cours');
+for(const k of ['read','open','project','lines']){await p.locator(`[data-try=${k}]`).click();await p.waitForTimeout(250)}t('try',await tx(P.locator('.ym')),'Novembre 2026');
+t('errors',errs,[]);console.log(ok,'ok',ko,'ko');await b.close();
