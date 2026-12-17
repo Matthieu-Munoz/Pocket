@@ -16,7 +16,7 @@ Variable axes Pocket uses:
 | `ROND` roundness    | 0 to 100  | 0 for words (title, body and label roles), 60 for amounts, 100 for display and headline roles and the hero amount   |
 | `slnt` slant        | −10 to 0  | −10 for planned amounts (pencil), 0 otherwise                                                                       |
 
-OpenType features: `tnum` (tabular figures) on every amount, `lnum` lining figures, `zero` off. `ss01` and `ss02` stay off unless a later review picks them.
+OpenType features: `tnum` (tabular figures) on every amount except Home's figure (`pnum`), `lnum` lining figures, `zero` off. `ss01` and `ss02` stay off unless a later review picks them.
 
 Fallback stack: `"Google Sans Flex", "Roboto Flex", Roboto, system-ui, sans-serif`. Both fallbacks have tabular figures; slant and roundness are lost, so pencil numbers must still be distinguishable by color and context (they are: see [Pencil and ink](#pencil-and-ink)).
 
@@ -54,17 +54,17 @@ Notes:
 
 Money has its own styles. All of them: `tnum`, `lnum`, `ROND 60` (soft numerals) unless noted.
 
-| Style              | Size / line                                                                                                   | Weight | Axes                                                                        | Where                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `amount.hero`      | Home 80 / 58 (64 from 1 000 €, 70 under 350 wide); the close's and setup's hero: Android 64 / 68, web 88 / 92 | 600    | `wdth 110`, `ROND 100`, `opsz 144`, tracking −2.5% on Home, −1.5% elsewhere | _Reste à dépenser_, ink on the yellow stroke in the pocket. One per screen.      |
-| `amount.heroCents` | Home 36 (30 from 1 000 €); elsewhere 50% of the hero                                                          | 550    | `wdth 110`, `ROND 100`, `opsz 72`                                           | The `,85 €` part, baseline-aligned on the hero's line                            |
-| `amount.display`   | 36 / 44                                                                                                       | 600    | `ROND 60`                                                                   | Month close leftover, pot balance, loan remaining on detail screens              |
-| `amount.title`     | 22 / 28                                                                                                       | 600    | `ROND 60`                                                                   | Per day / this week beside the hero, account balances, totals in section headers |
-| `amount.body`      | 16 / 24                                                                                                       | 500    | `ROND 60`                                                                   | Amounts in list rows (transactions, lines)                                       |
-| `amount.small`     | 14 / 20                                                                                                       | 500    | `ROND 60`                                                                   | Second amount in a row (_sur 155 €_), year grid cells on web                     |
-| `amount.caption`   | 12 / 16                                                                                                       | 500    | `ROND 60`                                                                   | Chart labels, inline notes                                                       |
-| `amount.key`       | 28 / 32                                                                                                       | 500    | `ROND 100`                                                                  | Keypad digits                                                                    |
-| `amount.entry`     | 56 / 60                                                                                                       | 600    | `wdth 110`, `ROND 100`                                                      | The amount being typed on Add                                                    |
+| Style              | Size / line                                                                                                   | Weight | Axes                                                                                | Where                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `amount.hero`      | Home 80 / 58 (64 from 1 000 €, 70 under 350 wide); the close's and setup's hero: Android 64 / 68, web 88 / 92 | 600    | `wdth 110`, `ROND 100`, `opsz 144`; on Home no tracking and `pnum`, elsewhere −1.5% | _Reste à dépenser_, ink on the yellow stroke in the pocket. One per screen.      |
+| `amount.heroCents` | Home 36 (30 from 1 000 €); elsewhere 50% of the hero                                                          | 550    | `wdth 110`, `ROND 100`, `opsz 72`                                                   | The `,85 €` part, baseline-aligned on the hero's line                            |
+| `amount.display`   | 36 / 44                                                                                                       | 600    | `ROND 60`                                                                           | Month close leftover, pot balance, loan remaining on detail screens              |
+| `amount.title`     | 22 / 28                                                                                                       | 600    | `ROND 60`                                                                           | Per day / this week beside the hero, account balances, totals in section headers |
+| `amount.body`      | 16 / 24                                                                                                       | 500    | `ROND 60`                                                                           | Amounts in list rows (transactions, lines)                                       |
+| `amount.small`     | 14 / 20                                                                                                       | 500    | `ROND 60`                                                                           | Second amount in a row (_sur 155 €_), year grid cells on web                     |
+| `amount.caption`   | 12 / 16                                                                                                       | 500    | `ROND 60`                                                                           | Chart labels, inline notes                                                       |
+| `amount.key`       | 28 / 32                                                                                                       | 500    | `ROND 100`                                                                          | Keypad digits                                                                    |
+| `amount.entry`     | 56 / 60                                                                                                       | 600    | `wdth 110`, `ROND 100`                                                              | The amount being typed on Add                                                    |
 
 **On [objects](components/pocket-objects.md)** the same axes (`ROND 60`, tabular) at the object's own size: 30 / 36 on the account path, 26 / 30 in an opened bar, 24 / 30 on a level card, 23 / 28 in the pace row, 18 / 23 or 18 / 24 in an account row or on a ticket, 17 / 23 under a pot, weight 600. A ticket's date is 34 / 40, `wdth 108`, `ROND 100`.
 
@@ -86,7 +86,7 @@ The core of [the direction](01-direction.md#the-idea-le-cahier), applied to type
 | -------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Color                      | `pocket.ink` (`onSurface`); on a brand surface `pocket.onBrand` | `pocket.pencil` (`onSurfaceVariant`); on a brand surface `pocket.brandPencil` |
 | Slant                      | `slnt 0` (upright)                                              | `slnt −10` (oblique)                                                          |
-| Weight                     | style weight                                                    | style weight −50                                                              |
+| Weight                     | style weight                                                    | style weight −50; on [objects](components/pocket-objects.md) the weight stays |
 | Prefix in compact contexts | none                                                            | none: the style carries it. Use the word _prévu_ in labels when space allows. |
 
 Examples (style → rendering):
@@ -178,19 +178,27 @@ Set axes with `font-variation-settings` per style, and `font-feature-settings: "
 
 **Android:** React Native and Compose handle font weights reliably, other axes less so. Ship **static instances** generated from the variable font (fonttools `varLib.instancer`), subset to Latin, French punctuation, `€`, U+202F, U+00A0 and U+2212. Load them with `expo-font` and reference them by name from both React Native text and Expo UI `Text`.
 
-| File                    | Axes                                   | Styles that use it                    |
-| ----------------------- | -------------------------------------- | ------------------------------------- |
-| `PocketText-Regular`    | wght 400, opsz 16                      | body roles                            |
-| `PocketText-Medium`     | wght 500, opsz 16                      | label roles, `titleLarge`             |
-| `PocketText-SemiBold`   | wght 600, opsz 16                      | `titleMedium`, `titleSmall`           |
-| `PocketDisplay-Round`   | wght 550, ROND 100, opsz 36            | display and headline roles            |
-| `PocketNum-Medium`      | wght 500, ROND 60, opsz 16             | `amount.body`, `.small`, `.caption`   |
-| `PocketNum-SemiBold`    | wght 600, ROND 60, opsz 28             | `amount.title`, `.display`            |
-| `PocketNum-Pencil`      | wght 450, ROND 60, slnt −10, opsz 16   | pencil amounts at body sizes          |
-| `PocketNum-PencilLarge` | wght 550, ROND 60, slnt −10, opsz 28   | pencil amounts at title/display sizes |
-| `PocketHero-SemiBold`   | wght 600, wdth 110, ROND 100, opsz 144 | `amount.hero`, `amount.entry`         |
-| `PocketHero-Medium`     | wght 550, wdth 110, ROND 100, opsz 72  | `amount.heroCents`                    |
-| `PocketKey-Medium`      | wght 500, ROND 100, opsz 28            | `amount.key`                          |
+| File                       | Axes                                            | Styles that use it                    |
+| -------------------------- | ----------------------------------------------- | ------------------------------------- |
+| `PocketText-Regular`       | wght 400, opsz 16                               | body roles                            |
+| `PocketText-Medium`        | wght 500, opsz 16                               | label roles, `titleLarge`             |
+| `PocketText-SemiBold`      | wght 600, opsz 16                               | `titleMedium`, `titleSmall`           |
+| `PocketText-Strong`        | wght 550, opsz 16                               | names and buttons on objects          |
+| `PocketText-Pencil`        | wght 450, slnt −10, opsz 16                     | planned words on objects              |
+| `PocketDisplay-Round`      | wght 550, ROND 100, opsz 36                     | display and headline roles            |
+| `PocketNum-Medium`         | wght 500, ROND 60, opsz 16                      | `amount.body`, `.small`, `.caption`   |
+| `PocketNum-SemiBold`       | wght 600, ROND 60, opsz 28                      | `amount.title`, `.display`            |
+| `PocketNum-Pencil`         | wght 450, ROND 60, slnt −10, opsz 16            | pencil amounts at body sizes          |
+| `PocketNum-PencilLarge`    | wght 550, ROND 60, slnt −10, opsz 28            | pencil amounts at title/display sizes |
+| `PocketNum-PencilSemiBold` | wght 600, ROND 60, slnt −10, opsz 28            | planned amounts on objects            |
+| `PocketNum-Bold`           | wght 700, ROND 60, opsz 24                      | a pace in its sheet                   |
+| `PocketNum-Black`          | wght 900, ROND 60, opsz 24                      | first and last rows of a sheet        |
+| `PocketNum-PencilBlack`    | wght 900, ROND 60, slnt −10, opsz 24            | the same, planned                     |
+| `PocketHero-SemiBold`      | wght 600, wdth 110, ROND 100, opsz 80           | `amount.hero`, `amount.entry`         |
+| `PocketHero-Medium`        | wght 550, wdth 110, ROND 100, opsz 36           | `amount.heroCents`                    |
+| `PocketHero-Pencil`        | wght 600, wdth 110, ROND 100, slnt −10, opsz 80 | a planned figure or entry             |
+| `PocketHero-PencilMedium`  | wght 550, wdth 110, ROND 100, slnt −10, opsz 36 | its cents                             |
+| `PocketKey-Medium`         | wght 500, ROND 100, opsz 28                     | `amount.key`                          |
 
 Tabular figures on Android: `fontVariant: ['tabular-nums']` in React Native; `fontFeatureSettings = "tnum"` in Compose.
 

@@ -7,6 +7,11 @@ import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 
 const seen = vi.hoisted(() => ({ button: {} as Record<string, unknown> }));
+vi.mock("../system/SheetHeader", () => ({
+  SheetHeader: () => null,
+  SHEET_END: 4,
+  SHEET_SCRIM: 0.47,
+}));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );

@@ -763,12 +763,16 @@ it("rolls the live adjustment once after close, then quiets a remote interruptio
     expect.objectContaining({
       from: "1 482,35 €",
       to: "1 382,19 €",
-      euroLength: 5,
       euroStyle: expect.objectContaining({
         fontSize: 48,
+        fontVariant: ["tabular-nums"],
         fontFamily: "PocketHero-SemiBold",
       }),
-      centsStyle: expect.objectContaining({ fontSize: 26 }),
+      centsStyle: expect.objectContaining({
+        fontSize: 26,
+        fontVariant: ["tabular-nums"],
+        color: expect.any(String),
+      }),
     }),
   );
   expect(ui.say).toHaveBeenCalledExactlyOnceWith(spokenMoney(138219));

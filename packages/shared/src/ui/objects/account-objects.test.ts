@@ -185,7 +185,12 @@ const example3 = path(
     }),
     point("2026-12-11", 118000, {
       items: [
-        { id: "v", label: "À reprendre de la poche Voyage", amount: 18000 },
+        {
+          id: "v",
+          label: "À reprendre de la poche Voyage",
+          amount: 18000,
+          transfer: true,
+        },
       ],
       undated: -41435,
     }),
@@ -238,15 +243,15 @@ describe("the path's scale", () => {
         point("2026-12-10", 100, { real: true }),
         point("2026-12-10", 50),
         point("2026-12-11", 0),
-        point("2026-12-20", 100),
+        point("2026-12-19", 100),
       ],
       size,
     );
     expect(points).toEqual([
       { x: 0, y: 6 },
-      // Today's step is drawn at the same place.
-      { x: 0, y: 39 },
-      { x: 10, y: 72 },
+      // What today still pays is a step of its own.
+      { x: 10, y: 39 },
+      { x: 20, y: 72 },
       { x: 100, y: 6 },
     ]);
     expect(zero).toBeNull();
@@ -310,8 +315,9 @@ describe("the account's sheet", () => {
     expect(view.rows.map((r) => [r.label, plain(r.text), r.planned])).toEqual([
       ["Aujourd’hui", "1 482,35 €", false],
       ["Électricité", "−68 €", true],
-      ["À reprendre de la poche Voyage", "+180 €", true],
       ["Salaire", "+73,60 €", true],
+      // Its day is the person's: after what has one.
+      ["À reprendre de la poche Voyage", "+180 €", true],
       ["Dépenses encore prévues", "−414,35 €", true],
       ["Prévu au 4 janvier", "1 253,60 €", true],
     ]);

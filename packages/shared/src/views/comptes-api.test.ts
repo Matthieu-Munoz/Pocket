@@ -32,7 +32,11 @@ it("lets either app read the low point, preview a transfer, save once and undo o
   const warning = before.slips.front;
   if (!line || warning?.key !== "low" || warning.action.kind !== "transfer")
     throw Error("missing warning");
-  const points = pathScale(line.points, { width: 300, height: 116 }).points;
+  const points = pathScale(line.points, {
+    width: 300,
+    height: 116,
+    sameDay: "align",
+  }).points;
   const index = stepReading(line.points, line.todayIndex, "next");
   const dot = points[index];
   if (!dot) throw Error("missing dot");

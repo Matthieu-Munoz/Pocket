@@ -42,6 +42,7 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useScreenReader } from "../system/useScreenReader";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { DASHES } from "./Dashes";
 import { type PocketMonth, PocketMonthContext, usePocketInk } from "./tone";
 
 export type PocketPage = {
@@ -161,7 +162,7 @@ function PocketBody({
             }
             stroke={outlined ? pocket.pencilLine : undefined}
             strokeWidth={inset}
-            strokeDasharray={outlined ? [4, 4] : undefined}
+            strokeDasharray={outlined ? DASHES : undefined}
           />
         </Svg>
       ) : null}

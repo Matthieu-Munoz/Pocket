@@ -26,6 +26,7 @@ export function dayDrawing(line: DayLine) {
     top: short ? 34 : 10,
     bottom: 4,
     includeZero: true,
+    sameDay: "align",
   });
   const singleDay = days[0]?.day === days.at(-1)?.day;
   const points = scale.points.map(({ x, y }) => ({

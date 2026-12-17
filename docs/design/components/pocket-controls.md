@@ -105,10 +105,11 @@ Not used: elevated buttons, split buttons, connected button groups (segmented bu
 
 ### Sizes
 
-| Size            | Height                                                                              | Padding (start/end) | Icon                | Label            | Pocket use                                                                                                          |
-| --------------- | ----------------------------------------------------------------------------------- | ------------------- | ------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Small (default) | 40dp (`size.button`), plus the 3dp base on primary and secondary; 48dp touch target | `space.4`           | 20dp, gap `space.2` | `labelLarge` 500 | Everything except below                                                                                             |
-| Medium          | 56dp (`size.buttonMedium`), plus the 3dp base                                       | `space.6`           | 24dp, gap `space.2` | `titleMedium`    | The single primary action at the bottom of a full-screen flow on Android: Setup steps, Month close, Weekly check-in |
+| Size            | Height                                                                              | Padding (start/end)          | Icon                | Label              | Pocket use                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------- | ---------------------------- | ------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Small (default) | 40dp (`size.button`), plus the 3dp base on primary and secondary; 48dp touch target | `space.4`                    | 20dp, gap `space.2` | `labelLarge` 500   | Everything except below                                                                                             |
+| Object          | 40dp, plus the 3dp base on a primary; 48dp touch target                             | 18dp, 10dp for a text button | none                | 15 / 20 weight 550 | On [objects](pocket-objects.md): slips, opened bars, and their sheets                                               |
+| Medium          | 56dp (`size.buttonMedium`), plus the 3dp base                                       | `space.6`                    | 24dp, gap `space.2` | `titleMedium`      | The single primary action at the bottom of a full-screen flow on Android: Setup steps, Month close, Weekly check-in |
 
 ### Tokens
 
@@ -469,6 +470,7 @@ Four or more options use radio buttons ([Selection controls](#selection-controls
 | Selected   | `primaryContainer` fill, label and `check` (18dp, `FILL 1`) `onPrimaryContainer`                                                                                                                                                                           |
 | Label      | `labelLarge`, one line                                                                                                                                                                                                                                     |
 | Base       | None                                                                                                                                                                                                                                                       |
+| `plain`    | In an object's sheet (_Tester un achat_): full width, 44dp, 15 / 20 weight 500, the selected one 600 on `primaryContainer`, no check and no inner border                                                                                                   |
 | Spacing    | Sits `space.3` below the top app bar (Android) or the page title (web), `space.6` above content                                                                                                                                                            |
 
 ### States
@@ -480,7 +482,7 @@ Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: 
 - Form choice: `role="radiogroup"` with `role="radio"` segments on web, `accessibilityRole="radiogroup"` / `"radio"` on Android, labelled by the group: Add's type row _Type_, the instalment form's row _Paiement en plusieurs fois_. TalkBack announces each segment with its selected state and "1 sur 3".
 - View switch on web: `role="tablist"` / `role="tab"` / `role="tabpanel"`, automatic activation (content is local), `Home`/`End` jump. On Android it announces as a radio group, as before the rebrand.
 - Web radiogroup: `Tab` enters the group on the selected segment, arrow keys move and select, wrapping from last to first.
-- Selected is never color only: the check marks it.
+- Selected is never color only: the check marks it; on a `plain` strip, the weight does.
 
 ### Do / don't
 

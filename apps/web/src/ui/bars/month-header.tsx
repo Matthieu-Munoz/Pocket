@@ -114,7 +114,6 @@ export function HomeHeader({
           ) : null}
         </div>
       </header>
-      <MonthNote nav={nav} />
       <BackToNowAccessory nav={nav} />
     </>
   );

@@ -171,7 +171,7 @@ describe("web CSS", () => {
     const colorNames = [...theme.keys()].filter((n) =>
       n.startsWith("--color-"),
     );
-    expect(colorNames.length).toBe(49 + 33 + 10 * 6);
+    expect(colorNames.length).toBe(49 + 33 + 10 * 7);
     for (const scheme of [dark, hcLight, hcDark]) {
       for (const name of colorNames) expect(scheme.has(name)).toBe(true);
     }
@@ -381,7 +381,8 @@ describe("Pocket objects", () => {
       expect(s).toMatchObject({
         lineHeight: 58,
         fontWeight: 600,
-        fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 144',
+        fontVariationSettings: '"wdth" 110, "ROND" 100',
+        fontFeatureSettings: '"pnum", "lnum"',
         minFontSize: 22,
       });
     const { figureCents, figureCentsLong, figureCentsNarrow } = type.amount;
@@ -389,9 +390,7 @@ describe("Pocket objects", () => {
       [figureCents, figureCentsLong, figureCentsNarrow].map((s) => s.fontSize),
     ).toEqual([36, 30, 31]);
     for (const name of ["figure", "figure-long", "figure-narrow"])
-      expect(theme().get(`--text-amount-${name}--letter-spacing`)).toBe(
-        "-0.025em",
-      );
+      expect(theme().get(`--text-amount-${name}--letter-spacing`)).toBe("0");
     expect(theme().get("--text-amount-figure--min-font-size")).toBe("3.5rem");
     expect(theme().get("--text-amount-figure-cents--font-weight")).toBe("550");
     expect(theme().get("--text-amount-hero-cents--font-weight")).toBe("550");
@@ -418,7 +417,9 @@ describe("Pocket objects", () => {
     expect(type.amount.ticketDate.fontVariationSettings).toBe(
       '"wdth" 108, "ROND" 100',
     );
-    expect(theme().get("--pencil-amount-path-font-weight")).toBe("550");
+    // In pencil too: the slant and the colour say it.
+    expect(theme().get("--pencil-amount-path-font-weight")).toBe("600");
+    expect(theme().get("--pencil-amount-figure-font-weight")).toBe("600");
   });
 });
 

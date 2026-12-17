@@ -212,7 +212,7 @@ export function SecondAction({
         data-second-action=""
         data-side={side}
         data-hot={hot || undefined}
-        className="obj-second py-3 ps-4 pe-5 text-start text-[1rem]/[1.5rem] font-medium"
+        className="obj-second py-3 ps-4 pe-5 text-start text-[1rem]/[1.5rem] font-(--text-headline-small--font-weight)"
         onClick={() => {
           hold.close();
           addRef.current?.focus({ preventScroll: true });

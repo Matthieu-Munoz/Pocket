@@ -215,8 +215,9 @@ describe("the figure", () => {
       figure({ ...view, look: "pencil", opens: null }, "future"),
     );
     expect(drawn.some((d) => d.type === "Pressable")).toBe(false);
+    // One span a character: the digits are in the figure's own.
     const digits = tree.nodes.find(
-      (n) => n.text === "507" && !tree.parentOf(n).style.opacity,
+      (n) => n.text === "5" && !tree.parentOf(tree.parentOf(n)).style.opacity,
     );
     expect(
       tree.nodes.some((n) => n.style.fontFamily === "PocketHero-Pencil"),
@@ -351,7 +352,9 @@ describe("the pace", () => {
       />,
     );
     expect(drawn.some((d) => d.type === "Pressable")).toBe(false);
-    expect(tree.text("19,53 €").style.fontFamily).toBe("PocketNum-PencilLarge");
+    expect(tree.text("19,53 €").style.fontFamily).toBe(
+      "PocketNum-PencilSemiBold",
+    );
   });
 });
 

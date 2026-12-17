@@ -242,7 +242,7 @@ export function SecondActionPill({ state }: { state: SecondActionState }) {
       style={[
         styles.pill,
         {
-          backgroundColor: filled ? colors.primary : pocket.object,
+          backgroundColor: filled ? colors.primary : pocket.slip,
           boxShadow: `0 8px 24px -6px ${withOpacity(colors.shadow, theme.dark ? 0.67 : 0.3)}`,
         },
         highContrast && {
@@ -327,5 +327,5 @@ const styles = StyleSheet.create({
     paddingLeft: space[4],
     paddingRight: space[5],
   },
-  label: { flexShrink: 1 },
+  label: { flexShrink: 1, fontFamily: "PocketText-Strong" },
 });

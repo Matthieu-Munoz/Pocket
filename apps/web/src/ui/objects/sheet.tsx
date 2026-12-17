@@ -48,7 +48,7 @@ export function ObjectSheet({
       }}
       className="pocket-dialog obj-sheet flex-col p-0 wrap-anywhere text-on-surface open:flex"
     >
-      <div className="flex min-h-12 shrink-0 items-center gap-2 ps-4 pe-2 pt-2 medium:ps-6 medium:pe-4 medium:pt-3.5">
+      <div className="flex min-h-12 shrink-0 items-center gap-2 ps-4 pe-3 pt-2 medium:ps-6 medium:pe-5 medium:pt-3.5">
         <h2
           id={titleId}
           className="flex-1 text-headline-small-compact [font-variation-settings:var(--text-headline-small-compact--font-variation-settings)]"

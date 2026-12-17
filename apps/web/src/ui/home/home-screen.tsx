@@ -79,12 +79,12 @@ function Section({
       <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
         <h2
           id={id}
-          className="text-[1.125rem]/[1.5rem] font-semibold text-on-surface"
+          className="text-[1.125rem]/[1.5rem] font-semibold text-on-surface [font-variation-settings:var(--text-amount-body--font-variation-settings)]"
         >
           {title}
         </h2>
         {note ? (
-          <span className="text-[0.875rem]/[1.25rem] num-pencil text-pencil">
+          <span className="text-[0.875rem]/[1.25rem] text-pencil [font-variation-settings:var(--pencil-font-variation-settings)]">
             {note}
           </span>
         ) : null}
@@ -334,7 +334,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   return (
     <div className="mx-auto w-full max-w-143 px-4 medium:px-4 medium:pb-12 expanded:max-w-264 expanded:px-8">
-      {/* No `lateChange`: the pocket says _Modifié après clôture_ itself. */}
       <HomeHeader
         nav={{
           month,

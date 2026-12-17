@@ -193,14 +193,14 @@ export function Ticket({
       >
         {date ? (
           <>
-            <Text style={[styles.number, { color: group.onFill }]}>
+            <Text style={[styles.number, { color: colors.onSurface }]}>
               {date.number}
             </Text>
             <Text
               style={[
                 textStyle("labelLarge"),
                 styles.weekday,
-                { color: group.onFill },
+                { color: colors.onSurface },
               ]}
             >
               {date.month ?? date.weekday}
@@ -211,7 +211,7 @@ export function Ticket({
           <Icon
             name={view.icon as SymbolName}
             size={ICON}
-            color={group.onFill}
+            color={colors.onSurface}
           />
         </View>
       </View>

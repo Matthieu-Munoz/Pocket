@@ -51,7 +51,11 @@ export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
   });
   const line = stepPath(points);
   const planned = amountTextStyle("path", "planned");
-  const word = [textStyle("labelLarge"), styles.word, { color: pocket.pencil }];
+  const word = [
+    amountTextStyle("small", "real"),
+    styles.word,
+    { color: pocket.pencil },
+  ];
   const read = (e: GestureResponderEvent) => {
     const x = e.nativeEvent.locationX;
     const at = points.reduce(
@@ -99,7 +103,7 @@ export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
             {view.name}
           </Text>
         </View>
-        <Text style={[planned, { color: pocket.pencil }]}>
+        <Text style={[planned, styles.planned, { color: pocket.pencil }]}>
           {widenSeparators(view.planned, planned)}
         </Text>
       </View>
@@ -187,6 +191,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
+  planned: { marginTop: 3 },
   below: { paddingHorizontal: 14 },
   drawing: { minHeight: size.pathLine, justifyContent: "flex-end" },
   ends: {

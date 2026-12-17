@@ -538,6 +538,7 @@ function Front({
       </View>
       <View ref={button} collapsable={false}>
         <Button
+          object
           variant="tonal"
           label={slip.button}
           accessibilityLabel={slip.spoken}
@@ -594,8 +595,9 @@ const styles = StyleSheet.create({
     gap: space[3],
     minHeight: size.slip + HIDDEN,
     marginBottom: -HIDDEN,
-    paddingTop: space[2],
-    paddingBottom: HIDDEN + space[2],
+    // Round the button's 48dp target: 62 in all.
+    paddingTop: 7,
+    paddingBottom: HIDDEN + 7,
     paddingLeft: space[3],
     paddingRight: 10,
     borderTopLeftRadius: corner.slip,

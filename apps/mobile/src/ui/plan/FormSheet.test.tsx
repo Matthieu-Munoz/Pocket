@@ -6,6 +6,11 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 
+vi.mock("../system/SheetHeader", () => ({
+  SheetHeader: () => null,
+  SHEET_END: 4,
+  SHEET_SCRIM: 0.47,
+}));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );

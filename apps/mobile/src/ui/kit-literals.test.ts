@@ -58,6 +58,11 @@ const ALLOWED: Record<string, string> = {
   "bars/MonthHeading.tsx: const SWIPE_RADIUS = 3": "the highlighter's ends",
   "bars/BackToNowAccessory.tsx: const RISE = 10": "the accessory's rise",
   "bars/dock-geometry.ts: start: 10": "a geometry fixture's start, not a style",
+  // The locked prototype's own, in what a Pocket object opens or holds.
+  "system/Button.tsx: fontSize: 15": "a button on a Pocket object",
+  "system/SheetHeader.tsx: fontSize: 21": "an object's sheet's title",
+  "system/SheetHeader.tsx: lineHeight: 26": "an object's sheet's title",
+  "system/SheetHeader.tsx: const SHEET_SCRIM = 0.47": "its scrim's opacity",
   // Not dp: off-screen measuring rooms, a hidden anchor, a stacking order.
   "system/Tooltip.tsx: width: 1000": "an off-screen room to measure text in",
   "bars/Dock.tsx: width: 1000": "an off-screen room to measure labels in",

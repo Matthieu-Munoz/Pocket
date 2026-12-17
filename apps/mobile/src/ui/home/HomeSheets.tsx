@@ -85,7 +85,7 @@ function OpenSheet({
   switch (sheet.kind) {
     case "rest":
       return breakdown ? (
-        <InfoSheet title={breakdown.title} onClose={onClose}>
+        <InfoSheet cross title={breakdown.title} onClose={onClose}>
           {(close) => (
             <RestBody
               view={breakdown}
@@ -97,7 +97,7 @@ function OpenSheet({
     case "pace": {
       const { pace } = objects.figure;
       return pace ? (
-        <InfoSheet title={PACE_COPY.title} onClose={onClose}>
+        <InfoSheet cross title={PACE_COPY.title} onClose={onClose}>
           {() => <PaceBody pace={pace} end={end} />}
         </InfoSheet>
       ) : null;
@@ -105,7 +105,7 @@ function OpenSheet({
     case "account": {
       const view = objects.accounts?.sheets[sheet.id];
       return view ? (
-        <InfoSheet title={view.title} onClose={onClose}>
+        <InfoSheet cross title={view.title} onClose={onClose}>
           {(close) => (
             <AccountBody
               view={view}
@@ -120,7 +120,7 @@ function OpenSheet({
         .flatMap((d) => d.tickets)
         .find((t) => t.id === sheet.id);
       return ticket ? (
-        <InfoSheet title={ticket.sheet.title} onClose={onClose}>
+        <InfoSheet cross title={ticket.sheet.title} onClose={onClose}>
           {(close) => (
             <PaymentBody
               ticket={ticket}
@@ -135,7 +135,7 @@ function OpenSheet({
     case "slip": {
       const slip = slips.find((s) => s.id === sheet.id);
       return slip ? (
-        <InfoSheet title={slip.title} onClose={onClose}>
+        <InfoSheet cross title={slip.title} onClose={onClose}>
           {(close) => (
             <SlipDetail
               slip={slip}
@@ -181,6 +181,7 @@ function SlipDetail({
           {choices.map((choice) => (
             <Button
               key={choice.kind}
+              object
               variant="text"
               label={choice.label}
               onPress={() => onChoice(choice)}
@@ -227,7 +228,7 @@ function ToDoSheet({
     }
   };
   return (
-    <InfoSheet title={OBJECTS_COPY.toDo} onClose={onClose}>
+    <InfoSheet cross title={OBJECTS_COPY.toDo} onClose={onClose}>
       {(close) => (
         <View style={styles.list}>
           {slips.map((slip, i) => (
@@ -293,6 +294,7 @@ function ToDoRow({
         ) : null}
       </View>
       <Button
+        object
         variant="tonal"
         label={slip.button}
         accessibilityLabel={slip.spoken}
@@ -304,15 +306,14 @@ function ToDoRow({
 }
 
 const styles = StyleSheet.create({
-  detail: { paddingHorizontal: space[6], gap: space[3] },
+  detail: { paddingHorizontal: space[4], gap: space[3] },
   choices: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: space[2],
-    // A text button's words on the sheet's edge.
-    marginHorizontal: -space[3],
+    justifyContent: "center",
   },
-  list: { paddingHorizontal: space[6] },
+  list: { paddingHorizontal: space[4] },
   row: {
     flexDirection: "row",
     alignItems: "center",

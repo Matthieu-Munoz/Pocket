@@ -7,7 +7,9 @@ import { Icon } from "@/ui/system/icon";
 import { RollingDigits, useDigitHandoff, useHeroMotion } from "./figure-motion";
 import { lastToRest, rollColumns } from "./figure-motion-logic";
 
-/** `507` and `,85 €`: the cents and `€` are smaller, on the same baseline. */
+/**
+ * `507` and `,85 €`: the cents and `€` are smaller, on the same baseline.
+ */
 export function figureParts(text: string): { euros: string; cents: string } {
   const comma = text.lastIndexOf(",");
   return comma < 0
@@ -15,17 +17,24 @@ export function figureParts(text: string): { euros: string; cents: string } {
     : { euros: text.slice(0, comma), cents: text.slice(comma) };
 }
 
-// The widths of `amount.figure`'s tabular glyphs and spacing, in em: what
-// the size is fitted with before the first paint.
+// The widths of `amount.figure`'s glyphs and spacing, in em, each digit its
+// own: what the size is fitted with before the first paint.
+const DIGITS = [0.73, 0.45, 0.62, 0.63, 0.68, 0.65, 0.66, 0.58, 0.66, 0.66];
+const OTHERS: Record<string, number> = {
+  ",": 0.28,
+  "€": 0.7,
+  "\u202f": 0.12,
+  "−": 0.63,
+};
 const widthOf = (text: string) =>
   [...text].reduce(
-    (sum, c) => sum + (/[\d€]/.test(c) ? 0.715 : c === "\u202f" ? 0.18 : 0.24),
+    (sum, c) => sum + (OTHERS[c] ?? DIGITS[Number(c)] ?? 0.72),
     0,
   );
 
 /** What a figure's size is computed from (`.obj-sized`): from 1 000 € up, one size down. */
 function sizedBy(text: string) {
-  const { euros, cents } = figureParts(text);
+  const { euros, cents } = figureParts(close(text));
   return {
     "data-long": euros.replace(/\D/g, "").length > 3 || undefined,
     style: {
@@ -35,9 +44,12 @@ function sizedBy(text: string) {
   };
 }
 
+/** At the figure's size, the space before `€` is the narrow one. */
+const close = (text: string) => text.replace("\u00a0", "\u202f");
+
 function Digits({
-  text,
-  from = null,
+  text: said,
+  from: before = null,
   handoff,
 }: {
   text: string;
@@ -45,6 +57,8 @@ function Digits({
   from?: string | null;
   handoff?: ReturnType<typeof useDigitHandoff>;
 }) {
+  const text = close(said);
+  const from = before === null ? null : close(before);
   const { euros, cents } = figureParts(text);
   const columns = from === null ? null : rollColumns(from, text);
   const last = columns ? lastToRest(columns) : -1;
@@ -63,11 +77,7 @@ function Digits({
       <span>{part(0, euros.length, euros)}</span>
       {cents ? (
         <span className="obj-figure-cents">
-          {/* The comma keeps its own width: a tabular one leaves a hole. */}
-          <span className="obj-figure-comma">
-            {part(euros.length, euros.length + 1, cents.slice(0, 1))}
-          </span>
-          {part(euros.length + 1, text.length, cents.slice(1))}
+          {part(euros.length, text.length, cents)}
         </span>
       ) : null}
     </span>

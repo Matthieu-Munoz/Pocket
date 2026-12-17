@@ -215,6 +215,8 @@ export function accountPathView(
 }
 
 export type PathSize = {
+  /** The interactive reader aligns readings by day. Home shows each step. */
+  sameDay?: "align" | "step";
   /** Keep zero in range for the everyday account. A card fits the values. */
   includeZero?: boolean;
   width: number;
@@ -227,19 +229,25 @@ export type PathSize = {
 /**
  * Where each point falls in a drawing of `size`, for both apps: the days
  * evenly across, the highest balance at the top, the lowest at the bottom. The
- * line is made of steps: across to the next point's `x`, then to its `y`. Two
- * points of one day share their `x`, and any day before today is placed as
- * the others. `zero` is the zero line's `y`, null while nothing is below it.
+ * line is made of steps: across to the next point's `x`, then to its `y`. A
+ * card gives today's second point (what today still has to pay) a step as
+ * wide as a day: the balance it starts from is seen before it drops. `zero` is
+ * the zero line's `y`, null while nothing is below it.
  */
 export function pathScale(
   points: readonly Pick<PathPoint, "day" | "balance">[],
   size: PathSize,
 ): { points: { x: number; y: number }[]; zero: number | null } {
   const first = points[0];
-  const last = points.at(-1);
-  if (!first || !last) return { points: [], zero: null };
+  if (!first) return { points: [], zero: null };
   const { width, height, top = 0, bottom = 0 } = size;
-  const span = diffDays(first.day, last.day);
+  let seconds = 0;
+  const steps = points.map((p, i) => {
+    if (size.sameDay !== "align" && i > 0 && p.day === points[i - 1]?.day)
+      seconds += 1;
+    return diffDays(first.day, p.day) + seconds;
+  });
+  const span = steps.at(-1) ?? 0;
   const balances = points.map((p) => p.balance);
   const below = balances.some((b) => b < 0);
   const high = Math.max(...balances, ...(below ? [0] : []));
@@ -248,13 +256,8 @@ export function pathScale(
     top + ((high - balance) / (high - low || 1)) * (height - top - bottom);
   return {
     points: points.map((p, i) => ({
-      // One day alone (the month's last): its step takes the whole width.
-      x:
-        span > 0
-          ? (diffDays(first.day, p.day) / span) * width
-          : i === 0
-            ? 0
-            : width,
+      // With only one date, give both readings room. The reader centres the pair.
+      x: span > 0 ? ((steps[i] ?? 0) / span) * width : i === 0 ? 0 : width,
       y: y(p.balance),
     })),
     zero: below ? y(0) : null,
@@ -286,8 +289,11 @@ export function accountSheetView(
   path: AccountPath,
 ): AccountSheetView {
   const ledger = { sign: "ledger" } as const;
+  // What has a day, in order; then the transfers to make, then what has none.
+  const items = path.points.flatMap((p) => p.items);
   const coming = [
-    ...path.points.flatMap((p) => p.items),
+    ...items.filter((i) => !i.transfer),
+    ...items.filter((i) => i.transfer),
     ...(path.undated === 0
       ? []
       : [
@@ -310,11 +316,13 @@ export function accountSheetView(
         planned: false,
         spoken: `Aujourd’hui, ${spokenMoney(account.balance)}`,
       },
-      ...coming.map((item) => ({
-        ...item,
-        text: formatMoney(item.amount, ledger),
+      ...coming.map(({ id, label, amount }) => ({
+        id,
+        label,
+        amount,
+        text: formatMoney(amount, ledger),
         planned: true,
-        spoken: `${item.label}, ${spokenMoney(item.amount, { ...ledger, planned: true })}`,
+        spoken: `${label}, ${spokenMoney(amount, { ...ledger, planned: true })}`,
       })),
       {
         id: "end",

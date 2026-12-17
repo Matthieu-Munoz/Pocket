@@ -91,7 +91,7 @@ export function AccountPath({
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <span className="absolute inset-x-3.5 bottom-2.25 flex justify-between gap-3 text-[0.8125rem]/[1rem] font-medium text-pencil">
+      <span className="absolute inset-x-3.5 bottom-2.25 flex justify-between gap-3 num-ink text-[0.8125rem]/[1rem] font-medium text-pencil">
         <span>{view.from}</span>
         <span>{view.to}</span>
       </span>

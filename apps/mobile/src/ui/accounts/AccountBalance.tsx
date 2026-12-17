@@ -156,11 +156,11 @@ export function AccountBalance({
           <Odometer
             from={active.from}
             to={active.to}
-            euroLength={euros.length}
             euroStyle={{ ...styles.figure, color: pocket.ink, lineHeight }}
             centsStyle={{
+              ...styles.figure,
               ...styles.cents,
-              fontFamily: styles.figure.fontFamily,
+              color: pocket.ink,
               lineHeight,
             }}
           />

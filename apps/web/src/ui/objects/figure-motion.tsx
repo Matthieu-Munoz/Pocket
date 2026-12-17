@@ -142,8 +142,11 @@ export function useDigitHandoff() {
 }
 
 /**
- * Digits on their way: the new number in the flow, its changed digits each
- * hidden under a 0–9 strip rolling from the old digit (`.m-hero-digit`).
+ * Digits on their way: the new number as it is set at rest, its changed
+ * digits hidden, and over each one a 0–9 strip rolling from the old digit
+ * (`.m-hero-digit`). The strips are beside the number, not in it: each digit
+ * has its own width and is kerned with its neighbours, so a strip in between
+ * would move them, then move them back as it went.
  * `last` is the whole figure's (`lastToRest`): these columns may be its
  * euros or its cents only.
  */
@@ -156,40 +159,69 @@ export function RollingDigits({
   handoff?: (node: HTMLSpanElement | null) => void;
   last: number;
 }) {
-  return columns.map((column, index) => {
-    // The row of columns is fixed for the length of one roll.
-    const key = `${index}-${column.char}`;
-    if (column.from === null) return <span key={key}>{column.char}</span>;
-    return (
-      <span key={key} className="relative inline-block">
-        <span className="opacity-0">{column.char}</span>
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 overflow-y-clip select-none"
-        >
+  const number = useRef<HTMLSpanElement>(null);
+  // Before the paint, and once only: the number is fixed for the roll.
+  useLayoutEffect(() => {
+    const run = number.current;
+    const start = run?.getBoundingClientRect().left;
+    if (!run || start === undefined) return;
+    for (const strip of run.parentElement?.querySelectorAll<HTMLElement>(
+      "[data-over]",
+    ) ?? []) {
+      const at = run.children[Number(strip.dataset.over)];
+      const digit = at?.getBoundingClientRect();
+      if (!digit) continue;
+      strip.style.left = `${digit.left - start}px`;
+      strip.style.width = `${digit.width}px`;
+    }
+  }, []);
+  // The row of columns is fixed for the length of one roll.
+  const keyOf = (column: RollColumn, index: number) =>
+    `${index}-${column.char}`;
+  return (
+    <span className="relative block">
+      <span ref={number}>
+        {columns.map((column, index) => (
           <span
-            ref={handoff}
-            data-place={column.i}
-            data-last={column.i === last || undefined}
-            className="m-hero-digit absolute inset-x-0 top-0 flex flex-col"
-            style={
-              {
-                "--from": column.from,
-                "--to": Number(column.char),
-                "--i": column.i,
-              } as CSSProperties
-            }
+            key={keyOf(column, index)}
+            className={column.from === null ? undefined : "opacity-0"}
           >
-            {[...DIGITS].map((d) => (
-              <span
-                key={d}
-                data-digit={d}
-                className="before:content-[attr(data-digit)]"
-              />
-            ))}
+            {column.char}
           </span>
-        </span>
+        ))}
       </span>
-    );
-  });
+      {columns.map((column, index) =>
+        column.from === null ? null : (
+          <span
+            key={keyOf(column, index)}
+            aria-hidden
+            data-over={index}
+            className="pointer-events-none absolute inset-y-0 overflow-y-clip select-none"
+          >
+            <span
+              ref={handoff}
+              data-place={column.i}
+              data-last={column.i === last || undefined}
+              className="m-hero-digit absolute inset-x-0 top-0 flex flex-col items-center"
+              style={
+                {
+                  "--from": column.from,
+                  "--to": Number(column.char),
+                  "--i": column.i,
+                } as CSSProperties
+              }
+            >
+              {[...DIGITS].map((d) => (
+                <span
+                  key={d}
+                  data-digit={d}
+                  className="before:content-[attr(data-digit)]"
+                />
+              ))}
+            </span>
+          </span>
+        ),
+      )}
+    </span>
+  );
 }

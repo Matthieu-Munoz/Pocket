@@ -9,10 +9,12 @@ import { corner, motion, size, space, type } from "@pocket/tokens";
 import type { ComponentProps } from "react";
 import {
   type LayoutChangeEvent,
+  type StyleProp,
   StyleSheet,
   type TextStyle,
   useWindowDimensions,
   View,
+  type ViewStyle,
 } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -61,7 +63,7 @@ export type KeypadProps = {
 
 // The glyph follows the accepted press. No parallel timer or mutation,
 // and no reformatting the live amount while a key is being held.
-function KeyFace({
+export function KeyFace({
   digitStyle,
   forward = false,
   reduced,
@@ -97,6 +99,61 @@ function KeyFace({
         </Animated.View>
       )}
     </PressBase>
+  );
+}
+
+/** One TalkBack node: _Effacer_, with the custom action _Tout effacer_. */
+export function BackKey({
+  reduced,
+  onKey,
+  radius,
+  cell,
+  face,
+  ink = false,
+}: {
+  reduced: boolean;
+  onKey: (key: KeypadKey) => void;
+  radius: number;
+  cell: StyleProp<ViewStyle>;
+  face: StyleProp<ViewStyle>;
+  /** In ink, as the digits. */
+  ink?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={ADD_COPY.keys.back}
+      accessibilityActions={[
+        { name: "activate" },
+        { name: "clear", label: ADD_COPY.keys.clear },
+      ]}
+      onAccessibilityAction={(e) =>
+        onKey(e.nativeEvent.actionName === "clear" ? "clear" : "back")
+      }
+      style={cell}
+    >
+      {/* The pressable inside is no second, nameless node (the 7c walk). */}
+      <View importantForAccessibility="no-hide-descendants">
+        <KeyFace
+          reduced={reduced}
+          variant="key"
+          radius={radius}
+          stateLayer={colors.onSurfaceVariant}
+          onPress={() => onKey("back")}
+          onLongPress={() => onKey("clear")}
+          style={cell}
+          objectStyle={face}
+          testID="key-back"
+        >
+          <Icon
+            name="backspace"
+            color={ink ? colors.onSurface : colors.onSurfaceVariant}
+          />
+        </KeyFace>
+      </View>
+    </View>
   );
 }
 
@@ -165,37 +222,13 @@ export function Keypad({
           ))}
         </View>
         <View style={styles.side}>
-          {/* One TalkBack node: _Effacer_, with the custom action _Tout effacer_. */}
-          <View
-            accessible
-            accessibilityRole="button"
-            accessibilityLabel={ADD_COPY.keys.back}
-            accessibilityActions={[
-              { name: "activate" },
-              { name: "clear", label: ADD_COPY.keys.clear },
-            ]}
-            onAccessibilityAction={(e) =>
-              onKey(e.nativeEvent.actionName === "clear" ? "clear" : "back")
-            }
-            style={cell}
-          >
-            {/* The pressable inside is no second, nameless node (the 7c walk). */}
-            <View importantForAccessibility="no-hide-descendants">
-              <KeyFace
-                reduced={reduced}
-                variant="key"
-                radius={corner.large}
-                stateLayer={theme.colors.onSurfaceVariant}
-                onPress={() => onKey("back")}
-                onLongPress={() => onKey("clear")}
-                style={[styles.cell, cell]}
-                objectStyle={keyFace}
-                testID="key-back"
-              >
-                <Icon name="backspace" color={theme.colors.onSurfaceVariant} />
-              </KeyFace>
-            </View>
-          </View>
+          <BackKey
+            reduced={reduced}
+            onKey={onKey}
+            radius={corner.large}
+            cell={cell}
+            face={keyFace}
+          />
           <KeyFace
             reduced={reduced}
             forward={saveIcon === "arrow_forward"}

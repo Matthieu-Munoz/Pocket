@@ -30,6 +30,7 @@ import { IconButton } from "./IconButton";
 import { infoSheetCap, SHEET_BOTTOM, sheetWidth } from "./keyboard";
 import { PocketHost } from "./PocketHost";
 import { ScrollPress } from "./Pressable";
+import { SHEET_END, SHEET_SCRIM, SheetHeader } from "./SheetHeader";
 
 /** Slides the sheet out, then `then` (or `onClose` without one). */
 export type CloseSheet = (then?: () => void) => void;
@@ -44,6 +45,7 @@ export function InfoSheet({
   children,
   footer,
   scrollRef,
+  cross = false,
 }: {
   title: string;
   /** A labelled close button beside the title, when the sheet calls for one. */
@@ -60,6 +62,8 @@ export function InfoSheet({
   /** Pinned under the content: the sheet's one button. */
   footer?: ReactNode | ((close: CloseSheet) => ReactNode);
   scrollRef?: Ref<ScrollViewInstance>;
+  /** A Pocket object's sheet: the page's paper, _Fermer_ and no handle. */
+  cross?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -91,39 +95,55 @@ export function InfoSheet({
               : undefined
           }
           skipPartiallyExpanded
-          containerColor={colors.surfaceContainerLow}
-          scrimColor={withOpacity(colors.scrim, elevation.scrimOpacity)}
+          showDragHandle={!cross}
+          containerColor={cross ? colors.surface : colors.surfaceContainerLow}
+          scrimColor={withOpacity(
+            colors.scrim,
+            cross ? SHEET_SCRIM : elevation.scrimOpacity,
+          )}
         >
           <RNHostView matchContents={{ vertical: true }}>
-            <View style={[styles.sheet, { width: sheetWidth(width) }]}>
+            <View
+              style={[
+                styles.sheet,
+                cross && styles.crossed,
+                { width: sheetWidth(width) },
+              ]}
+            >
               <View
                 onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
               >
-                <View style={closeLabel ? styles.titleWithClose : styles.title}>
-                  {icon ? (
-                    <Icon name={icon} color={colors.onSurfaceVariant} />
-                  ) : null}
-                  <Text
-                    accessibilityRole="header"
-                    style={[
-                      textStyle("headlineSmall"),
-                      { color: colors.onSurface },
-                      closeLabel && styles.wrap,
-                    ]}
+                {cross ? (
+                  <SheetHeader title={title} onClose={() => close()} />
+                ) : (
+                  <View
+                    style={closeLabel ? styles.titleWithClose : styles.title}
                   >
-                    {title}
-                  </Text>
-                  {closeLabel ? (
-                    <IconButton
-                      icon="close"
-                      label={closeLabel}
-                      disabled={locked === true}
-                      onPress={() => {
-                        if (locked !== true) close();
-                      }}
-                    />
-                  ) : null}
-                </View>
+                    {icon ? (
+                      <Icon name={icon} color={colors.onSurfaceVariant} />
+                    ) : null}
+                    <Text
+                      accessibilityRole="header"
+                      style={[
+                        textStyle("headlineSmall"),
+                        { color: colors.onSurface },
+                        closeLabel && styles.wrap,
+                      ]}
+                    >
+                      {title}
+                    </Text>
+                    {closeLabel ? (
+                      <IconButton
+                        icon="close"
+                        label={closeLabel}
+                        disabled={locked === true}
+                        onPress={() => {
+                          if (locked !== true) close();
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                )}
                 {header?.(close)}
               </View>
               <ScrollPress>
@@ -135,7 +155,8 @@ export function InfoSheet({
                       window: height,
                       top: insets.top,
                       bottom: insets.bottom,
-                      title: titleHeight,
+                      title: titleHeight + (cross ? SHEET_END : 0),
+                      handle: cross ? 0 : undefined,
                       footer: footed ? footerHeight : null,
                     }),
                   }}
@@ -162,6 +183,7 @@ export function InfoSheet({
 const styles = StyleSheet.create({
   host: { position: "absolute", width: 0, height: 0 },
   sheet: { paddingBottom: SHEET_BOTTOM },
+  crossed: { paddingBottom: SHEET_BOTTOM + SHEET_END },
   title: {
     paddingHorizontal: space[6],
     paddingBottom: space[4],

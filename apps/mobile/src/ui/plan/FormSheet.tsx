@@ -37,15 +37,21 @@ import {
 import { PocketHost } from "../system/PocketHost";
 import { ScrollPress } from "../system/Pressable";
 import { useSheetKeyboard } from "../system/Screen";
+import { SHEET_END, SHEET_SCRIM, SheetHeader } from "../system/SheetHeader";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { pressOnce } from "./press-once";
+
+/** Less than this over the keys doesn't show an amount and its answer. */
+const CRAMPED = space[20] * 2;
 
 export function FormSheet({
   title,
   subtitle,
   dirty,
   prose = false,
+  cross = false,
+  keypad,
   onClose,
   action,
   children,
@@ -63,6 +69,16 @@ export function FormSheet({
    * edge, `space.4`, not 8dp in from it (ledger MF-1).
    */
   prose?: boolean;
+  /**
+   * A Pocket object's sheet: the page's paper, _Fermer_ and no handle, its
+   * action in the middle.
+   */
+  cross?: boolean;
+  /**
+   * Pocket's keys, along the sheet's bottom edge: the sheet then has no
+   * field for the system's keyboard.
+   */
+  keypad?: (bottomInset: number) => ReactNode;
   /** Dismissed (after _Abandonner_ when dirty), or closed after a save. */
   onClose: () => void;
   /** The full-width primary button (and anything right above it). */
@@ -80,10 +96,47 @@ export function FormSheet({
   // the scroll area all that is left and no more.
   const [titleHeight, setTitleHeight] = useState(0);
   const [actionHeight, setActionHeight] = useState(0);
+  const [keysHeight, setKeysHeight] = useState(0);
   const close = () => {
     const sheet = ref.current;
     closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
   };
+  /** Back, the scrim and the cross: what was typed is asked about first. */
+  const dismiss = () => (dirty ? setAsking(true) : close());
+  const { surface, surfaceContainerLow, scrim } = theme.colors;
+  const bottom = keypad ? 0 : insets.bottom;
+  const room = sheetMaxHeight({
+    window: height,
+    top: insets.top,
+    bottom,
+    chrome: sheetChrome({
+      title: titleHeight,
+      // With keys, the action scrolls with the fields.
+      action: keypad ? keysHeight : actionHeight,
+      padding: keypad ? 0 : SHEET_BOTTOM + (cross ? SHEET_END : 0),
+      handle: cross ? 0 : undefined,
+    }),
+    keyboard,
+  });
+  // A window too short for the keys and the amount: the keys scroll too.
+  const cramped = keypad !== undefined && room < CRAMPED;
+  const keys = keypad ? (
+    <View onLayout={(e) => setKeysHeight(e.nativeEvent.layout.height)}>
+      {keypad(insets.bottom)}
+    </View>
+  ) : null;
+  const ending = (
+    <View
+      onLayout={(e) => setActionHeight(e.nativeEvent.layout.height)}
+      style={[
+        styles.action,
+        cross && styles.middle,
+        keypad !== undefined && styles.overKeys,
+      ]}
+    >
+      {action(close)}
+    </View>
+  );
   return (
     <>
       {asking ? null : (
@@ -98,43 +151,65 @@ export function FormSheet({
                 shouldDismissOnBackPress: true,
                 shouldDismissOnClickOutside: !dirty,
               }}
-              containerColor={theme.colors.surfaceContainerLow}
+              showDragHandle={!cross}
+              containerColor={cross ? surface : surfaceContainerLow}
               scrimColor={withOpacity(
-                theme.colors.scrim,
-                elevation.scrimOpacity,
+                scrim,
+                cross ? SHEET_SCRIM : elevation.scrimOpacity,
               )}
+              // The keys' own ground goes under the navigation bar.
+              contentWindowInsets={keypad ? { top: insets.top } : undefined}
             >
               <RNHostView matchContents={{ vertical: true }}>
-                <View style={[styles.sheet, { width: sheetWidth(width) }]}>
+                <View
+                  style={[
+                    keypad
+                      ? null
+                      : cross
+                        ? [styles.sheet, styles.crossed]
+                        : styles.sheet,
+                    { width: sheetWidth(width) },
+                  ]}
+                >
                   <View
                     onLayout={(e) =>
                       setTitleHeight(e.nativeEvent.layout.height)
                     }
                   >
-                    <Text
-                      accessibilityRole="header"
-                      style={[
-                        textStyle("headlineSmall"),
-                        styles.title,
-                        prose && styles.proseTitle,
-                        subtitle !== undefined && styles.titleOverSubtitle,
-                        { color: theme.colors.onSurface },
-                      ]}
-                    >
-                      {title}
-                    </Text>
-                    {subtitle !== undefined ? (
-                      <Text
-                        style={[
-                          textStyle("bodyLarge"),
-                          styles.title,
-                          prose && styles.proseTitle,
-                          { color: theme.colors.onSurfaceVariant },
-                        ]}
-                      >
-                        {subtitle}
-                      </Text>
-                    ) : null}
+                    {cross ? (
+                      <SheetHeader
+                        title={title}
+                        subtitle={subtitle}
+                        onClose={dismiss}
+                      />
+                    ) : (
+                      <>
+                        <Text
+                          accessibilityRole="header"
+                          style={[
+                            textStyle("headlineSmall"),
+                            styles.title,
+                            prose && styles.proseTitle,
+                            subtitle !== undefined && styles.titleOverSubtitle,
+                            { color: theme.colors.onSurface },
+                          ]}
+                        >
+                          {title}
+                        </Text>
+                        {subtitle !== undefined ? (
+                          <Text
+                            style={[
+                              textStyle("bodyLarge"),
+                              styles.title,
+                              prose && styles.proseTitle,
+                              { color: theme.colors.onSurfaceVariant },
+                            ]}
+                          >
+                            {subtitle}
+                          </Text>
+                        ) : null}
+                      </>
+                    )}
                   </View>
                   <ScrollPress>
                     <ScrollView
@@ -146,31 +221,21 @@ export function FormSheet({
                       scrollEventThrottle={16}
                       onScrollBeginDrag={sheetKeyboard.onScrollBeginDrag}
                       style={{
-                        maxHeight: sheetMaxHeight({
-                          window: height,
-                          top: insets.top,
-                          bottom: insets.bottom,
-                          chrome: sheetChrome({
-                            title: titleHeight,
-                            action: actionHeight,
-                            padding: SHEET_BOTTOM,
-                          }),
-                          keyboard,
-                        }),
+                        maxHeight: cramped ? room + keysHeight : room,
                       }}
-                      contentContainerStyle={styles.fields}
+                      contentContainerStyle={cross ? null : styles.fields}
                     >
-                      {children}
+                      {cross ? (
+                        <View style={styles.crossedFields}>{children}</View>
+                      ) : (
+                        children
+                      )}
+                      {keypad ? ending : null}
+                      {cramped ? keys : null}
                     </ScrollView>
                   </ScrollPress>
-                  <View
-                    onLayout={(e) =>
-                      setActionHeight(e.nativeEvent.layout.height)
-                    }
-                    style={styles.action}
-                  >
-                    {action(close)}
-                  </View>
+                  {keypad ? null : ending}
+                  {cramped ? null : keys}
                 </View>
               </RNHostView>
             </ModalBottomSheet>
@@ -191,7 +256,8 @@ export function FormSheet({
 }
 
 /**
- * The sheet's one full-width primary button (_Enregistrer_). A double tap
+ * The sheet's one primary button (_Enregistrer_), full width, or its label's
+ * in a `cross` sheet. A double tap
  * acts once (ledger R2, `pressOnce`): the second tap lands before the
  * caller's `saving` is rendered, so the button holds until it renders again.
  */
@@ -200,11 +266,14 @@ export function SheetButton({
   onPress,
   loading,
   disabled,
+  object = false,
 }: {
   label: string;
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
+  /** A Pocket object's button, as wide as its label. */
+  object?: boolean;
 }) {
   const [guard] = useState(pressOnce);
   // A render after the tap: the caller's state is on screen.
@@ -214,7 +283,8 @@ export function SheetButton({
     <Button
       variant="primary"
       label={label}
-      fullWidth
+      fullWidth={!object}
+      object={object}
       loading={loading}
       disabled={disabled}
       onPress={() =>
@@ -233,6 +303,7 @@ export function SheetButton({
 const styles = StyleSheet.create({
   host: { position: "absolute", width: 1, height: 1 },
   sheet: { paddingBottom: SHEET_BOTTOM },
+  crossed: { paddingBottom: SHEET_BOTTOM + SHEET_END },
   title: { paddingHorizontal: space[6], paddingBottom: space[4] },
   proseTitle: { paddingHorizontal: space[4] },
   titleOverSubtitle: { paddingBottom: space[1] },
@@ -241,5 +312,14 @@ const styles = StyleSheet.create({
     gap: space[4],
     paddingBottom: space[2],
   },
+  crossedFields: { paddingHorizontal: space[4], gap: space[3] },
   action: { paddingHorizontal: space[4], paddingTop: space[4], gap: space[2] },
+  // `.pair`: in the middle, side by side while they fit.
+  middle: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    paddingTop: 10,
+  },
+  overKeys: { paddingBottom: space[3] },
 });

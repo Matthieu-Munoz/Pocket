@@ -17,7 +17,7 @@ it("no raw color, no raw duration", () => {
 it("every var is a token or one the parts set", () => {
   const set = new Set([
     // On the element, by the part (look.ts and each component).
-    ...["euros", "cents", "fill", "on-fill", "track", "box", "accent"],
+    ...["euros", "cents", "fill", "on-fill", "track", "box", "edge"],
     ...["chars", "level", "keyboard-inset"],
   ]);
   const declared = new Set(

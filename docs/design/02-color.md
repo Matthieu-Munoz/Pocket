@@ -185,6 +185,7 @@ The colors of [Pocket objects](components/pocket-objects.md) (D44 to D46). Every
 | `pocket.path`         | `#E0E0FF`                   | `#1B2052`                   | `surface`, outlined                                   | The account path's card                                                                                                                          |
 | `pocket.pathLine`     | `#3A47E7`                   | `#9AA2FF`                   | `primary`                                             | Its line, 5.0:1 / 6.5:1 on the card; at 16 % for the tint under it                                                                               |
 | `group.<color>.track` | 17 % of `fill` in `#ECEAF6` | 14 % of `fill` in `#181B38` | `surface`, outlined, and the level's end drawn in ink | What's gone from a bar or a level. Ink text on it 13.8:1 / 11.9:1; the level against it only 1.2:1 / 2:1, so the level is never the only carrier |
+| `group.<color>.edge`  | the group's hue at T66      | the same at T72             | `onContainer` in light, `accent` in dark              | The surface line of a filled pocket. Decoration: the amount under the pocket says it                                                             |
 
 ### Brand surfaces
 

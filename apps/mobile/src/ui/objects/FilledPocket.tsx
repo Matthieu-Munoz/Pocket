@@ -104,7 +104,7 @@ export function FilledPocket({
       >
         {view.name}
       </Text>
-      <Text style={[amount, styles.name, { color: colors.onSurface }]}>
+      <Text style={[amount, styles.amount, { color: colors.onSurface }]}>
         {widenSeparators(view.amount, amount)}
       </Text>
       <Text
@@ -205,18 +205,18 @@ export function FilledPocketArt({
           {view.level > 0 ? (
             <Rect y={top} width={width} height={height} fill={group.fill} />
           ) : null}
-          {home && view.level > 0 && view.level < 1 ? (
+          {home && view.level > 0 ? (
             <Rect
-              y={top}
+              y={top - space.half}
               width={width}
               height={space.half}
-              fill={group.accent}
+              fill={group.edge}
             />
           ) : null}
           {home && view.laterLevel !== undefined ? (
             <Path
               d={`M0 ${height * (1 - view.laterLevel)}H${width}`}
-              stroke={group.accent}
+              stroke={group.edge}
               strokeWidth={size.fieldBorder}
               strokeDasharray={[3, 3]}
             />
@@ -330,5 +330,6 @@ const styles = StyleSheet.create({
     borderRadius: corner.full,
   },
   name: { lineHeight: 18, textAlign: "center" },
+  amount: { textAlign: "center" },
   goal: { fontSize: 13, lineHeight: 17, textAlign: "center" },
 });

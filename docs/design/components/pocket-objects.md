@@ -87,7 +87,7 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 **Anatomy.**
 
-- Type: `amount.hero` at 80 over a 58 line, width 110, round 100, weight 600; cents and `€` at 36, weight 550, on the same baseline. From 1 000 € up: 64 and 30. Under 350 wide: 70 and 31.
+- Type: `amount.hero` at 80 over a 58 line, width 110, round 100, weight 600; cents and `€` at 36, weight 550, on the same baseline, the space before `€` the narrow one. No tracking; digits keep their own width (`pnum`), since a lone figure lines up with nothing. From 1 000 € up: 64 and 30. Under 350 wide: 70 and 31.
 - Stroke: `pocket.heroSwipe` behind the whole figure, 17 above and below the digits. It starts **outside** the pocket's left edge and ends 17 after the chevron, with an uneven end and a slight slant: a highlighter that came in from the margin. The digits' left edge stays on the 20 edge.
 - A `chevron_right` 24 at 70 % at the end of the stroke says it opens.
 - The label above is text, not part of the button.
@@ -190,23 +190,23 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 **Anatomy.**
 
-- Full width, 46 high, 7 apart, radius 8. Group icon 22 in ink, 12 from the edge, then the name, 16 weight 550.
+- Full width, 46 high, 7 apart, radius 8. Group icon 22 in ink, 12 from the edge, then the name, 16 weight 550; the word at the end 15 weight 450, pencil.
 - **Level**: the group's `fill`, from the start edge, as wide as what is left ÷ the plan; its end is cut at a slant (5), like a highlighter lifted. A full bar is square at the end.
 - **Track**: the group's `track`, the same colour nearly washed out.
 - **No amount on the closed bar.** The level answers "is there any left?"; opening answers "how much?".
 
 **States.**
 
-| State                                       | Bar                                                       | Word at the end         |
-| ------------------------------------------- | --------------------------------------------------------- | ----------------------- |
-| Some left                                   | Level on track                                            | none                    |
-| Nothing left                                | Track only                                                | none                    |
-| Overspent                                   | No colour; ink hatching from the end and a 1.5 outline    | _dépassé_               |
-| Weekly line over its week, month still fine | Track only                                                | _dépassé cette semaine_ |
-| Nothing planned                             | No level, no track, outline only when something was spent | none                    |
-| _Hors plan_                                 | No level: there is no plan. Transparent, `more_horiz`     | _3 dépenses_            |
-| Future month                                | Full, at 50 %, the name in pencil                         | none                    |
-| Past month                                  | Its final level                                           | _dépassé_ if it was     |
+| State                                       | Bar                                                                                | Word at the end         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------- |
+| Some left                                   | Level on track                                                                     | none                    |
+| Nothing left                                | Track only                                                                         | none                    |
+| Overspent                                   | No colour; ink hatching from the end and a 1.5 outline, ink at 33 % (40 % in dark) | _dépassé_               |
+| Weekly line over its week, month still fine | Track only                                                                         | _dépassé cette semaine_ |
+| Nothing planned                             | No level, no track, outline only when something was spent                          | none                    |
+| _Hors plan_                                 | No level: there is no plan. Transparent, `more_horiz`                              | _3 dépenses_            |
+| Future month                                | Full, at 50 %, the name slanted, weight 450, in ink                                | none                    |
+| Past month                                  | Its final level                                                                    | _dépassé_ if it was     |
 
 - A weekly line shows the **week**: the smaller of what the week and the month leave, over the week's plan.
 - Lines keep the **plan's order** in every state, so a line is always found at the same place.
@@ -236,7 +236,7 @@ _Hors plan_ opens on its total and its expenses.
 
 - **Stub**, 56 high, in the group's `fill`: the day at 34/40 (wide, round), the weekday abbreviated at 14 beside it, the group's icon at the end.
 - **Perforation**: two 5 half-circles in the page colour where the stub meets the body.
-- **Body**: the name at 15/19 on up to two lines, the amount at 18/24 in **pencil**, then _automatique_ with `bolt` or _à valider_ with `schedule` at 13.
+- **Body**: the name at 15/19 on up to three lines, the amount at 18/24 in **pencil**, then _automatique_ with `bolt` or _à valider_ with `schedule` at 13.
 - Income shows a plus, _+2 400 €_.
 - **Same day**: tickets join into one strip, the date on the first, a dashed line between them.
 - **Last ticket**: outlined, _Voir les mois à venir_, opens À venir.
@@ -255,6 +255,8 @@ _Hors plan_ opens on its total and its expenses.
 
 **Use it for** one account at a time, the one that moves most. **Not for** comparing accounts ([Level card](#level-card)).
 
+On Home’s card the two points today are one step apart, so the starting balance stays visible. On the blue pocket, Comptes aligns both readings with today’s date.
+
 **Home shows** today to the month's end, as one button. The part also takes past days and a day reader, both off by default: Comptes needs them, and its own docs will say how they look. Home passes neither.
 
 **Anatomy.** A card 176 high, radius 16, `pocket.path`, full width: icon and name at the start, the final balance at 30/36 in **pencil** at the end, and under them a step line 112 high over its own tint, in `pocket.pathLine`, 2.5 thick. Two words under it: _aujourd’hui_, _4 janv._ No axis, no grid, no intermediate figure: the sheet has them.
@@ -263,7 +265,7 @@ _Hors plan_ opens on its total and its expenses.
 
 - It starts at today's real balance and ends **exactly** on the planned one, the same figure as the pocket's second page.
 - Dated payments and income drop or rise on their day. What has no day (what's left of the lines, undated items) goes down evenly over the days after today; the last day takes the cents left by rounding. A transfer to make counts tomorrow.
-- Today has a real point and, when something lands today or today ends the account’s month, a second point with `real: false` at the same x coordinate. The second includes today’s and overdue items, and on the last day everything left. Comptes reads them separately by point index.
+- Today has a real point and, when something lands today or today ends the account’s month, a second point with `real: false`. The second includes today’s and overdue items, and on the last day everything left. Comptes reads them separately by point index.
 - If it passes below zero before the end, a zero line appears with the sentence _Sous zéro le 28 décembre_, in ink. No red.
 - Steps, not a curve: money moves on a day.
 
@@ -289,7 +291,7 @@ _Hors plan_ opens on its total and its expenses.
 
 **Use it for** pots. **Not for** lines or accounts: only a pot has this shape.
 
-**Anatomy.** Three columns. A pocket 82 × 64 in the pot's `container`, filled from the bottom with its `fill` up to what it holds ÷ its goal, under a 2 surface line; its icon 24 in the middle. Under it: name 14, amount 17/23 weight 600, then _sur 3 000 €_ or _sans objectif_ at 13.
+**Anatomy.** Three columns. A pocket 82 × 64 in the pot's `container`, filled from the bottom with its `fill` up to what it holds ÷ its goal, under a 2 surface line in `group.<color>.edge`, drawn above the level, so a full pocket shows none; its icon 24 in the middle. Under it: name 14, amount 17/23 weight 600, then _sur 3 000 €_ or _sans objectif_ at 13.
 
 **Rules.** No goal: full. Goal reached: full, and _objectif atteint_. Empty: no fill, _0 €_. Six at most on Home, in Comptes' order, then _Toutes les poches (9)_. One or two pots keep their column width, from the start edge. The part also takes a second, later level, absent by default and never on Home: Comptes' docs will say how it looks.
 
@@ -327,11 +329,15 @@ A plain tap still opens Add, at once, with no delay. The pill replaces Add's too
 **Rules.**
 
 - The sheet has the **name of the thing you pressed**: _D’où vient ton reste_, _Ton rythme_, _Compte courant_, _Netflix_. Two parts never open sheets with the same title.
-- Rows are 40 high at least: name, amount, hairline. First and last rows are the start and the end, at 22 weight 600.
+- Rows are 40 high at least: name, amount, hairline. First and last rows are the start and the end: the name at 16 weight 600, the amount at 22 weight 900 (700 for a row that counts inside the sheet, as in _Ton rythme_).
+- Order: what has a day, by day; then transfers to make, whose day is yours; then what has none.
 - **They add up exactly.** The last row equals the figure you pressed; a test checks it on every budget it generates.
 - Only what isn't zero. _D’où vient ton reste_ starts from the plan's margin and lists only what moved it: _Marge prévue_, _Montants changés pour décembre_, _Reporté de novembre_, _Hors plan_, _Dépassements_, _Écart sur les factures_. Each row opens on its details.
 - What is planned is in pencil, what happened in ink.
 - One closing sentence at most, only for what the rows can't say.
+- Title at the start, ✕ at the end, no handle. Buttons are **centred** at the foot, `object` size ([Sizes](pocket-controls.md#sizes)).
+- A sheet that asks for an amount shows it at 54/64, centred, and brings **Pocket's own keypad** on a phone: three columns, keys 46 high, 22 weight 500, at the sheet's foot. The first key replaces the amount proposed. The system keyboard never opens for it. From 600 wide, or under 480 high (a turned phone, a page zoomed in), the field takes the real keyboard.
+- Options are a `plain` strip ([Segmented buttons](pocket-controls.md#segmented-buttons)).
 
 **Platform.** Web: the native `<dialog>`, at the bottom under 600, 430 wide and centred above. Android: the Compose sheet Home already uses (`InfoSheet`, `FormSheet`).
 

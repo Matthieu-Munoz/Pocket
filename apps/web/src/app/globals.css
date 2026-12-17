@@ -136,8 +136,15 @@
   font-feature-settings: var(--text-amount-hero-cents--font-feature-settings);
 }
 
+/* A button's words on an object or in its sheet (pocket-objects). */
+@utility text-object-label {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 550;
+}
+
 /* Pencil: planned amounts are slanted (the pencil modifier, slnt −10); the
-   weight drop comes from --pencil-amount-<style>-font-weight (MoneyText). */
+   weight comes from --pencil-amount-<style>-font-weight (MoneyText). */
 @utility num-pencil {
   font-feature-settings: "tnum", "lnum";
   font-variation-settings: var(--pencil-amount-body-font-variation-settings);

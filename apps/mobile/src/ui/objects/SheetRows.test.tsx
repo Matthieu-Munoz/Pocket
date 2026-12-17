@@ -28,8 +28,8 @@ vi.mock("../system/Button", async () => {
   };
 });
 vi.mock("./AmountEntry", () => ({ AmountEntry: () => null }));
-vi.mock("../system/SegmentedButtons", () => ({
-  SegmentedButtons: ({ onChange }: { onChange: (v: string) => void }) => {
+vi.mock("./ChoiceStrip", () => ({
+  ChoiceStrip: ({ onChange }: { onChange: (v: string) => void }) => {
     chosen.change = onChange;
     return null;
   },
@@ -91,7 +91,10 @@ describe("an account's sheet", () => {
     expect(look("−68 €")).toEqual([16, "PocketNum-Pencil"]);
     expect(named("Aujourd’hui, 1 482,35 €.").accessible).toBe(true);
     const big = tree.nodes.filter((n) => n.style.fontSize === 22);
-    expect(big.length).toBeGreaterThanOrEqual(2);
+    expect(big.map((n) => n.style.fontFamily)).toEqual([
+      "PocketNum-Black",
+      "PocketNum-PencilBlack",
+    ]);
     expect(tree.text("Sous zéro le 28 décembre")).toBeDefined();
     press(named(OBJECTS_COPY.operations));
     expect(onOperations).toHaveBeenCalledOnce();
@@ -219,14 +222,7 @@ describe("testing a purchase", () => {
 
   it("answers, hatches a month that falls short, and changes when", () => {
     const onWhen = vi.fn();
-    const tree = render(
-      <PurchaseBody
-        view={view}
-        amount={1000}
-        onAmount={vi.fn()}
-        onWhen={onWhen}
-      />,
-    );
+    const tree = render(<PurchaseBody view={view} text="10" onWhen={onWhen} />);
     expect(tree.text("Oui, ça passe.").props.accessibilityLiveRegion).toBe(
       "polite",
     );
@@ -235,13 +231,24 @@ describe("testing a purchase", () => {
     expect(onWhen).toHaveBeenCalledWith("three");
   });
 
+  it("without a price, its question is in pencil", () => {
+    const tree = render(
+      <PurchaseBody
+        view={{ ...view, ready: false, verdict: "Combien ?" }}
+        text=""
+        onWhen={vi.fn()}
+      />,
+    );
+    expect(tree.text("Combien ?").style.fontSize).toBe(16);
+  });
+
   it("ends on one primary button; already bought only for now", () => {
     const actions = (v: PurchaseView) =>
       render(<PurchaseActions view={v} onAdd={vi.fn()} onBought={vi.fn()} />);
     actions({ ...view, ready: false });
     expect(named(OBJECTS_COPY.addToPlan)).toMatchObject({
       variant: "primary",
-      fullWidth: true,
+      object: true,
       disabled: true,
     });
     expect(named(OBJECTS_COPY.alreadyBought).variant).toBe("text");

@@ -290,6 +290,7 @@ function Day({ line, readerRef, ...account }: Props & { line: Timeline }) {
     width: Math.max(0, width - edge * 2),
     height,
     includeZero: true,
+    sameDay: "align",
     top: large ? edge : space[6] + space[1],
     bottom: edge,
   });

@@ -13,7 +13,7 @@ const before = { day: "2026-12-09" as IsoDate, balance: 300 };
 const today = { day: "2026-12-10" as IsoDate, balance: 200 };
 const planned = { ...today, balance: 100 };
 const end = { day: "2026-12-11" as IsoDate, balance: 0 };
-const size = { width: 200, height: 120 };
+const size = { width: 200, height: 120, sameDay: "align" } as const;
 
 it("selects the nearest day first, then the nearer height of today’s two points", () => {
   const { points } = pathScale([before, today, planned, end], size);

@@ -272,6 +272,7 @@ export function SlipStack<T extends SlipView>({
             ) : null}
           </div>
           <Button
+            size="object"
             variant="tonal"
             data-slip-do=""
             aria-label={
@@ -424,6 +425,7 @@ export function SlipList<T extends SlipView>({
               )}
             </div>
             <Button
+              size="object"
               variant="tonal"
               data-slip-do=""
               aria-label={
@@ -459,6 +461,7 @@ export function SlipDetail<T extends SlipView>({
           {choices.map((choice) => (
             <Button
               key={choice.kind}
+              size="object"
               variant="text"
               onClick={() => onChoose(choice)}
             >
