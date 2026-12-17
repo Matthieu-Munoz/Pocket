@@ -1,0 +1,47 @@
+</style></head><body>
+<header class="band hero"><div class="in"><div>
+<h1>Pocket’s Plan, redesigned to show where the income goes</h1>
+<p class="lead">The blue pocket splits a month’s income into what is already taken and what is left. Below it, every line is a bar as long as its amount. Tap one to change it, and see the margin before you save.</p>
+<div class="ctl"><h3>Try it</h3><div class="pills"><button class="go" data-try="line">Adjust a line</button><button class="go" data-try="split">Pay in several times</button><button class="go" data-try="prov">Prepare a big bill</button><button class="go" data-try="months">See the next months</button></div></div>
+<div class="ctl"><h3>See Plan when</h3><div class="pills"><button data-scen="today" aria-pressed="true">It’s a normal month</button><button data-scen="over" aria-pressed="false">It costs more than you earn</button><button data-scen="july" aria-pressed="false">It’s July, with a yearly bill</button><button data-scen="past" aria-pressed="false">The month is closed</button><button data-scen="busy" aria-pressed="false">You have many lines</button><button data-scen="first" aria-pressed="false">You have just started</button></div></div>
+<p class="note">Everything responds. Figures are Pocket’s example budget for December. The crèche and the extra lines are invented for those two cases.</p>
+</div><div id="phone" class="app" lang="fr" role="group" aria-label="Pocket on a phone"></div></div></header>
+
+<section class="band"><div class="in"><h2>On a computer, the editor sits beside the plan</h2><p>Choose a line and type: the pocket on the left follows as you type. With nothing selected, the right side shows the months ahead.</p><div class="deskwrap"><div id="desk" class="app" lang="fr" role="group" aria-label="Pocket on a computer"></div></div></div></section>
+
+<section class="band tint"><div class="in"><h2>What was wrong with Plan</h2><p>The current screen is a complete form, but a long one. It lists every amount without showing which ones matter, or what changing one would do.</p>
+<div class="cmp"><div class="old" tabindex="0" role="region" aria-label="Current Plan, scrollable"><img src="before-plan.jpg" alt="Current Plan on a phone: a receipt, then eleven groups of lines, each with its own button to add a line" width="390" height="2927"></div>
+<div class="meas"><div><h3>Length of the page</h3><div class="ba"><span>Now</span><div><i style="width:72%"></i><b>2,927 px</b></div><span>New</span><div class="new"><i style="width:49%"></i><b>1,994 px</b></div></div></div>
+<div><h3>Buttons to add a line</h3><div class="ba"><span>Now</span><div><i style="width:72%"></i><b>11</b></div><span>New</span><div class="new"><i style="width:6.5%"></i><b>1</b></div></div></div>
+<div><h3>Small icons to decode beside the lines</h3><div class="ba"><span>Now</span><div><i style="width:72%"></i><b>18</b></div><span>New</span><div class="new"><i style="width:1%"></i><b>0</b></div></div></div>
+<p class="note" style="margin:0">Same budget and same phone size, 390 × 844. The new page is shorter even though it now includes the next twelve months.</p></div></div>
+<table class="t"><thead><tr><th>Finding</th><th>Severity</th><th>What the redesign does</th></tr></thead><tbody>
+<tr><td>On a computer, the editor for a line far down the list opens out of sight</td><td class=sev>Critical</td><td>The editor stays in view beside the list, wherever you are in it.</td></tr>
+<tr><td>You change an amount without seeing what it does to the month</td><td class=sev>Critical</td><td>The new margin shows before you save, above the button.</td></tr>
+<tr><td>Rent at €780 and Netflix at €13.49 look the same</td><td class=sev>Critical</td><td>Bars as long as their amounts, compared within each section.</td></tr>
+<tr><td>Eleven buttons add a line, one per group</td><td class=sev>Moderate</td><td>One <span lang="fr">Ligne</span> button in the header. It offers every kind, including a purchase in several payments and a provision.</td></tr>
+<tr><td>A group with one line and a group with several look like different things</td><td class=sev>Moderate</td><td>One shape for all. Lines of a group touch and share a colour. The group’s total is in the line’s editor.</td></tr>
+<tr><td>Clocks, bolts and arrows explain how each line is paid</td><td class=sev>Moderate</td><td>A short word beside the name: <span lang="fr">le 5</span>, <span lang="fr">35 € par semaine</span>. The rest is in the editor.</td></tr>
+<tr><td>On a phone, the dock covers the form</td><td class=sev>Moderate</td><td>The dock leaves. <span lang="fr">Enregistrer</span> comes up with the first change and stays at the bottom.</td></tr>
+<tr><td>Yearly bills sit in every month, even when nothing is due</td><td class=sev>Minor</td><td>They appear in their month, and in <span lang="fr">Ce qui change</span> until then.</td></tr>
+</tbody></table></div></section>
+
+<section class="band"><div class="in"><h2>What’s new on Plan</h2><div class="feat">
+<div class="f"><h3>Where the income goes</h3><p>One bar in the pocket: fixed bills, everyday spending, savings, and the margin in yellow. Tap a part to go to its lines.</p><p class="s">If the plan costs too much, a mark shows where your income stops.</p></div>
+<div class="f"><h3>A plan that matches real life</h3><p>A spending line shows what you really spent in the last five months. If the plan is off, <span lang="fr">Prévoir 75 €</span> corrects it.</p><p class="s">It stays quiet for irregular spending, such as gifts or the hairdresser.</p></div>
+<div class="f"><h3>This month, or from now on</h3><p>Change an amount and choose <span lang="fr">Dès décembre</span> or <span lang="fr">Décembre seulement</span>.</p><p class="s">This replaces the separate <span lang="fr">Montants différents</span> form.</p></div>
+<div class="f"><h3>Month after month</h3><p>Thirteen months of margin, the tightest one named, and only the lines that change. Tap a month to open its plan.</p><p class="s">The list of months also shows each margin.</p></div>
+<div class="f"><h3>Fix a plan that costs too much</h3><p>A slip says the plan is too tight. <span lang="fr">Choisir</span> finds the missing amount on a line you can reduce.</p><p class="s">The same slip and the same gesture as on Home.</p></div>
+<div class="f"><h3>Big purchases and big bills</h3><p>Type a total and the number of payments, or a bill and its month. Pocket works out the monthly amount as you type.</p><p class="s">The provision creates the bill, its pot and the monthly saving together.</p></div>
+</div></div></section>
+
+<section class="band tint"><div class="in"><h2>Motion to approve before building</h2><p>One movement is new and three approved ones change. The others are used as they are.</p>
+<table class="t"><thead><tr><th>Interaction</th><th>Status</th><th>Behaviour</th></tr></thead><tbody>
+<tr><td>Change month</td><td class=sev>Approved, <code>navigation.month.press-previous-or-next-month</code></td><td>The page slides in from the side you chose.</td></tr>
+<tr><td>Open or fold a group in a long plan</td><td class=sev>Approved, <code>plan.expand.open-or-collapse-a-group</code></td><td>Its lines open in place.</td></tr>
+<tr><td>Open a line</td><td class=sev>Changes <code>plan.detail.select-a-line-or-single-line-group</code></td><td>The page slides in on a phone. On a computer the pane fades, as on Comptes.</td></tr>
+<tr><td>Save a line</td><td class=sev>Changes <code>plan.save.save-a-line-or-group</code></td><td>The margin counts to its new value, the bars move to their new length in 450 ms, and the saved bar keeps an outline that fades.</td></tr>
+<tr><td>Change this month or all months</td><td class=sev>Changes <code>plan.radio.change-this-month-or-all-months</code></td><td>Two buttons side by side instead of a list. The margin above the button updates at once.</td></tr>
+<tr><td>See the margin while typing, on a computer</td><td class=sev>New</td><td>The pocket’s figure and bar follow each change in 450 ms, and go back if you cancel.</td></tr>
+</tbody></table><p class="note">With reduced motion, every change is immediate.</p></div></section>
+<script>

@@ -11,7 +11,7 @@ Personal budget app. Monorepo: `apps/web` (Next.js 16, also the API), `apps/mobi
 - Web E2E: `pnpm --filter @pocket/web e2e [spec…]` runs on a production build, each spec file on its own database and server, in parallel; a targeted run runs only that spec (plus `plan.spec.ts` for the on-plan specs). `--dev` runs `next dev`. Screenshots only with `E2E_SHOTS=1` (into `/private/tmp/pocket-shots/<folder>`); see `apps/web/e2e/world.ts`.
 - Never commit `.env*` files except `*.example`.
 - **Each phase runs in its own session, from kick-off to ship, never in the session the owner talks to.** That session first reads the roadmap and the earlier phases' outcomes, so it knows what was done, what comes next and why. The owner's session only coordinates. See `docs/superpowers/phase-sessions.md`.
-- **Locked screen designs** are in [docs/design/prototypes](docs/design/prototypes/README.md): the owner's rules for every screen, and the clickable Home and Comptes prototypes with screenshots. Read it before planning, building or reviewing a screen. A newly locked prototype is saved there too.
+- **Locked screen designs** are in [docs/design/prototypes](docs/design/prototypes/README.md): the owner's rules for every screen, and the clickable Home, Comptes and Plan prototypes with screenshots. Read it before planning, building or reviewing a screen. A newly locked prototype is saved there too.
 
 ## graphify
 

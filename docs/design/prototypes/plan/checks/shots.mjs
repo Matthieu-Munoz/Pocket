@@ -1,0 +1,14 @@
+import {open} from './open.mjs';
+const dark=process.argv[2]=='d',n=dark?'d':'l',D='';
+const {b,p,errs}=await open({dark,h:1000});
+const ph=p.locator('#phone'),snap=async k=>{await p.waitForTimeout(120);await ph.screenshot({path:`${D}${n}_${k}.png`})};
+const S=(k,f)=>p.evaluate(([k,f])=>{phone.load(k);(0,eval)(f||'0')},[k,f]);
+await snap('1');await S('today','phone.sc.scrollTop=560');await snap('2');await S('today','phone.sc.scrollTop=9999');await snap('3');
+await S('today',"phone.act('line','carb')");await snap('4');await S('today',"phone.act('line','carb');phone.act('set','75')");await snap('5');
+await S('today',"phone.act('line','voy')");await snap('6');await S('today',"phone.act('line','loyer');document.querySelector('#phone .opt').open=true");await snap('7');
+await S('today',"phone.act('new','split')");await p.locator('#phone .amtl input').fill('899,99');await snap('8');
+await S('today',"phone.act('new','prov')");await p.locator('#phone .amtl input').fill('600');await snap('9');
+await S('over');await snap('a');await S('over',"phone.act('cover')");await snap('b');await S('july');await snap('c');await S('past');await snap('d');await S('busy',"phone.act('fold','Logement');phone.sc.scrollTop=330");await snap('e');await S('first');await snap('f');
+await S('today');await p.locator('#phone .newl').click();await snap('g');await S('today',"phone.act('subs')");await snap('h');await S('today',"phone.act('months')");await snap('i');
+await S('today',"desk.load('today')");await p.locator('#desk').screenshot({path:`${D}${n}_desk.png`});await p.evaluate(()=>{desk.act('line','carb');desk.act('set','75')});await p.locator('#desk').screenshot({path:`${D}${n}_desk2.png`});
+console.log(errs);await b.close();
