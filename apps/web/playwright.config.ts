@@ -15,6 +15,7 @@ const chrome = devices["Desktop Chrome"];
 const SEEDED = [
   "accounts.spec.ts",
   "audit-tour.spec.ts",
+  "audit-clicks.spec.ts",
   "activity.spec.ts",
   "activity-pages.spec.ts",
   "add.spec.ts",
