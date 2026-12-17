@@ -1,0 +1,10 @@
+import {open} from './open.mjs';
+const dark=process.argv[2]=='d',n=dark?'d':'l',D='';
+const {b,p,errs}=await open({dark,h:1000});const ph=p.locator('#phone');
+const S=async(i,k,f)=>{await p.evaluate(([k,f])=>{phone.load(k);(0,eval)(f||'0')},[k,f]);await p.waitForTimeout(130);await ph.screenshot({path:`${D}${n}_${i}.png`})};
+const O=t=>`phone.act('open',phone.s.ops.find(o=>(o.n||o.l)=='${t}').id)`;
+await S('1','today');await S('2','today','phone.sc.scrollTop=520');await S('3','today','phone.goto(1)');await S('4','line');await S('5','today',"phone.act('line','fix')");await S('6','search');
+await S('7','today',"phone.act('search')");await S('8','today',O('Pharmacie'));await S('9','today',O('Pharmacie')+";phone.act('put','coiffeur')");await S('a','today',O('Resto'));await S('b','today',O('auto'));await S('c','twice');
+await S('d','twice',"phone.act('twin')");await S('e','past');await S('f','next');await S('g','first');await S('h','today',O('Resto')+";phone.act('part')");await S('i','past',"phone.act('open',phone.s.ops.find(o=>o.n=='Billets de train').id)");
+await p.evaluate(()=>desk.load('today'));await p.locator('#desk').screenshot({path:`${D}${n}_desk.png`});await p.evaluate(()=>{desk.act('open',desk.s.ops.find(o=>o.n=='Pharmacie').id);desk.act('put','coiffeur')});await p.locator('#desk').screenshot({path:`${D}${n}_desk2.png`});
+console.log(errs);await b.close();
