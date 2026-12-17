@@ -730,7 +730,7 @@
     "reason": "Replace the year grid with a linked reader, use inline expansion, shared sheets and standard navigation.",
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "6cb21fd26415c496550e8f79ab5a909b66f11ee9a551dcd6d5515c97cc982728"
+    "digest": "8329022e20e6face5637032ded472232b4cbe7e6ea1e0a1cfd30fd01380029f9"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -2463,7 +2463,7 @@
     "reason": "Replace the year grid with a linked reader, use inline expansion, shared sheets and standard navigation.",
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "1e013cd461dfa815edae8ae65093ad59c1dff8b24d152a5a022fbda419b4651c"
+    "digest": "0240d2038bf966db123c947cc1cf603e4d55ee27c7d9cfe05715006bdc0fa7f3"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "area": "ahead",

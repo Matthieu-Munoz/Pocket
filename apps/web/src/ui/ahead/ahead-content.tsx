@@ -469,7 +469,7 @@ function Project({
         ) : spread ? (
           "Le plan a changé. Vérifie les montants."
         ) : (
-          "Combien ça coûte ?"
+          "Combien ça coûte ?"
         )}
         {!spread ? (
           <label>

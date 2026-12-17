@@ -688,7 +688,7 @@ function Project({
           <Text style={ink}>
             {spread
               ? "Le plan a changé. Vérifie les montants."
-              : "Combien ça coûte ?"}
+              : "Combien ça coûte ?"}
           </Text>
         )}
         {!spread ? (
