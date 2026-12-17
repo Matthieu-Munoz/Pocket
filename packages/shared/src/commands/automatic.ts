@@ -332,8 +332,9 @@ function paymentsOf(
   }
   return [...groups.values()].flatMap(({ line, rows }) => {
     if (rows.every((r) => r.deletedAt !== null)) return [];
-    if (rows.length === 1 && !ownMonthAccounts(ctx.accounts)) return [];
-    if (rows.length > 1 && !rows.every((r) => loggedFor(line, r))) return [];
+    // Even the last account can return to the budget's calendar. Settle its
+    // old payment before logging the same due date under a new month id.
+    if (!rows.every((r) => loggedFor(line, r))) return [];
     const planned = rows.map((r) =>
       monthPlanning(line, dueOnOf(r), first, ctx),
     );
