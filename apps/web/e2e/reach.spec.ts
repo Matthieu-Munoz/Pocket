@@ -93,16 +93,16 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
       await page
         .getByRole("button", { name: "Abonnements", exact: true })
         .click();
-      await expect(page).toHaveURL(/\/plan\?panel=subscriptions$/);
+      await expect(page).toHaveURL(/\/subscriptions$/);
       const payments = page
         .getByRole("main")
-        .getByRole("listitem")
+        .locator("button[aria-expanded]")
         .filter({
           hasText: /Téléphone|Netflix|Stockage en ligne/,
         });
       await expect(payments).toHaveCount(3);
       const fromPlan = await payments.allTextContents();
-      await page.goto("/subscriptions");
+      await page.goto("/plan?panel=subscriptions");
       await expect(payments).toHaveText(fromPlan);
       led.push("/subscriptions");
     }
@@ -121,10 +121,12 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
       await expect(payment).toBeChecked();
       led.push(saved);
     }
-    // Its two views are segmented buttons, not links (ahead.md).
+    // The previous year link lands on the inline timeline.
     if (url === "/ahead") {
-      await page.getByRole("radio", { name: "Vue année" }).click();
-      await page.waitForURL("/ahead/year");
+      await page.goto("/ahead/year");
+      await expect(
+        page.getByRole("slider", { name: "Mois des lignes" }),
+      ).toBeVisible();
       led.push("/ahead/year");
     }
     for (const path of led) {

@@ -125,7 +125,10 @@ function PaymentPanel({
                 anchor={styles.anchor}
                 groups={[
                   [
-                    { label: copy.monthsAhead, onPress: openProjection },
+                    {
+                      label: copy.monthsAhead,
+                      onPress: () => openProjection(row.id),
+                    },
                     ...row.menu.map((action) => ({
                       label: action.label,
                       onPress: () => act(action),

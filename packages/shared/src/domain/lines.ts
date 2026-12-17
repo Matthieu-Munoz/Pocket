@@ -12,7 +12,12 @@ import {
   timestampSchema,
 } from "./common";
 import { SCHEMA_MESSAGES as M } from "./messages";
-import { idSchema, isoWeekdaySchema, monthKeySchema } from "./primitives";
+import {
+  idSchema,
+  isoDateSchema,
+  isoWeekdaySchema,
+  monthKeySchema,
+} from "./primitives";
 
 export const LINE_KINDS = ["income", "bill", "spending", "savings"] as const;
 export const lineKindSchema = z.enum(LINE_KINDS);
@@ -137,6 +142,13 @@ export const lineSchema = z
   .object({
     ...rowFields,
     ...lineFields,
+    // Optional on older encrypted records. Kept with the bill across devices.
+    renewalReminder: z.enum(["week", "month"]).nullable().optional(),
+    previousPrice: positiveCentsSchema.optional(),
+    priceChangedOn: isoDateSchema.optional(),
+    stoppedDebit: z
+      .object({ month: monthKeySchema, amount: centsSchema.nullable() })
+      .optional(),
     // A line stored before the owner round has no day (a cached bootstrap).
     weekDay: lineFields.weekDay.default(null),
     archivedAt: timestampSchema.nullable(),

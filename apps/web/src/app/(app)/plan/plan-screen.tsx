@@ -23,7 +23,6 @@ import {
   type PotWithBalance,
   planPocket,
   type SetupStep,
-  type SubscriptionsBundle,
   type savingsLinePrefill,
   startingKind,
   type Transaction,
@@ -66,7 +65,7 @@ import {
   deleteLineTitle,
   notStartedText,
 } from "@/ui/plan/plan-copy";
-import { PlanMonths, SubscriptionList } from "@/ui/plan/plan-months";
+import { PlanMonths } from "@/ui/plan/plan-months";
 import { BudgetPocket } from "@/ui/plan/plan-pocket";
 import type { PlanView } from "@/ui/plan/plan-view";
 import { saveGroup as saveGroupLook } from "@/ui/plan/plan-writes";
@@ -123,7 +122,7 @@ export type PlanScreenProps = {
   panel?: string;
   source?: string;
   newKind?: LineKind;
-  subscriptions: SubscriptionsBundle | null;
+
   showNotStarted: boolean;
   archivedView: boolean;
   groups: Group[];
@@ -337,7 +336,7 @@ export function PlanScreen(props: PlanScreenProps) {
       navigate(
         href({
           line: id,
-          source: panel === "subscriptions" ? panel : undefined,
+          source: props.source,
         }),
       ) &&
       focusEditor
@@ -697,9 +696,9 @@ export function PlanScreen(props: PlanScreenProps) {
     go(
       stay
         ? href({ line: line.id, source: props.source })
-        : href({
-            panel: props.source === "subscriptions" ? props.source : undefined,
-          }),
+        : props.source === "subscriptions"
+          ? "/subscriptions"
+          : href(),
     );
   };
 
@@ -711,12 +710,9 @@ export function PlanScreen(props: PlanScreenProps) {
     dirty.current = false;
     setMarked(id);
     if (id) setActive(id);
-    router.push(
-      href({
-        panel: props.source === "subscriptions" ? props.source : undefined,
-      }),
-      { scroll: false },
-    );
+    router.push(props.source === "subscriptions" ? "/subscriptions" : href(), {
+      scroll: false,
+    });
   };
 
   const empty = lines.length === 0;
@@ -725,8 +721,7 @@ export function PlanScreen(props: PlanScreenProps) {
     selection !== null ||
     panel === "split" ||
     panel === "provision" ||
-    panel === "groups" ||
-    panel === "subscriptions";
+    panel === "groups";
   const detailKey = [
     month,
     panel,
@@ -924,7 +919,7 @@ export function PlanScreen(props: PlanScreenProps) {
       empty={empty}
       onMonth={onMonth}
       onOpen={(id) => openRow(id, false)}
-      onSubscriptions={() => navigate(href({ panel: "subscriptions" }))}
+      onSubscriptions={() => navigate("/subscriptions")}
       onArchives={() => navigate(href({ archived: "1" }))}
       compact={compact}
     />
@@ -1021,7 +1016,7 @@ export function PlanScreen(props: PlanScreenProps) {
     current,
     onSaved,
   };
-  if (panel === "groups" || panel === "subscriptions") {
+  if (panel === "groups") {
     detail = (
       <>
         <div className="flex min-h-14 items-center">
@@ -1031,9 +1026,7 @@ export function PlanScreen(props: PlanScreenProps) {
             icon="arrow_back"
             onClick={() => closeDetail(null)}
           />
-          <h2 className="flex-1 text-headline-small">
-            {panel === "groups" ? "Groupes" : "Abonnements"}
-          </h2>
+          <h2 className="flex-1 text-headline-small">Groupes</h2>
           <IconButton
             className="max-large:hidden"
             label="Fermer"
@@ -1041,43 +1034,22 @@ export function PlanScreen(props: PlanScreenProps) {
             onClick={() => closeDetail(null)}
           />
         </div>
-        {panel === "groups" ? (
-          <>
-            <Button
-              className="my-3"
-              icon="add"
-              variant="tonal"
-              onClick={newGroup}
-            >
-              Nouveau groupe
-            </Button>
-            <ul className="divide-y divide-divider">
-              {groups.map((group) => (
-                <li key={group.id} className="flex min-h-14 items-center gap-3">
-                  <GroupAvatar
-                    color={group.color}
-                    icon={group.icon}
-                    size="dense"
-                  />
-                  <span className="min-w-0 flex-1 wrap-anywhere">
-                    {group.name}
-                  </span>
-                  <Menu
-                    label={`Plus d’actions pour ${group.name}`}
-                    items={groupMenu(group)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : props.subscriptions ? (
-          <SubscriptionList
-            bundle={props.subscriptions}
-            overrides={props.overrides}
-            today={props.today}
-            onOpen={(id) => openRow(id, false)}
-          />
-        ) : null}
+
+        <Button className="my-3" icon="add" variant="tonal" onClick={newGroup}>
+          Nouveau groupe
+        </Button>
+        <ul className="divide-y divide-divider">
+          {groups.map((group) => (
+            <li key={group.id} className="flex min-h-14 items-center gap-3">
+              <GroupAvatar color={group.color} icon={group.icon} size="dense" />
+              <span className="min-w-0 flex-1 wrap-anywhere">{group.name}</span>
+              <Menu
+                label={`Plus d’actions pour ${group.name}`}
+                items={groupMenu(group)}
+              />
+            </li>
+          ))}
+        </ul>
       </>
     );
   } else if (panel === "split") {

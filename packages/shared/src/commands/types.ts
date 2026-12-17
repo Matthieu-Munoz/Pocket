@@ -64,14 +64,18 @@ import {
   type Line,
   type LineOverride,
   lineCreateSchema,
+  lineFields,
   lineOverridePutSchema,
+  lineOverrideSchema,
   linePatchSchema,
+  lineSchema,
 } from "../domain/lines";
 import { type Pot, potCreateSchema, potPatchSchema } from "../domain/pots";
 import {
   type Id,
   type IsoDate,
   idSchema,
+  isoDateSchema,
   type MonthKey,
   monthKeySchema,
 } from "../domain/primitives";
@@ -129,6 +133,31 @@ const activityUndoSchema = z.object({
   covered: z.int().nonnegative(),
 });
 export type ActivityUndo = z.infer<typeof activityUndoSchema>;
+
+// Only these four kinds can be written by a project or subscription change.
+const futureUndoSchema = z.object({
+  kind: z.literal("undo"),
+  revision: z.string(),
+  rows: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.object({ ...id, kind: z.literal("group"), data: z.null() }),
+        z.object({ ...id, kind: z.literal("pot"), data: z.null() }),
+        z.object({
+          ...id,
+          kind: z.literal("line"),
+          data: lineSchema.nullable(),
+        }),
+        z.object({
+          ...id,
+          kind: z.literal("lineOverride"),
+          data: lineOverrideSchema.nullable(),
+        }),
+      ]),
+    )
+    .min(1),
+});
+export type FutureUndo = z.output<typeof futureUndoSchema>;
 
 /** Every command, parsed by the store before it runs (a failure is `invalid`). */
 export const commandSchema = z.discriminatedUnion("type", [
@@ -235,6 +264,57 @@ export const commandSchema = z.discriminatedUnion("type", [
     ]),
   }),
 
+  command("future.save", {
+    action: z.discriminatedUnion("kind", [
+      futureUndoSchema,
+      z.object({
+        kind: z.literal("project"),
+        name: lineFields.name,
+        amount: positiveCentsSchema,
+        month: monthKeySchema,
+        accountId: idSchema,
+        billId: idSchema.optional(),
+      }),
+      z.object({
+        kind: z.literal("new"),
+        name: lineFields.name,
+        amount: positiveCentsSchema,
+        day: z.int().min(1).max(31),
+        annualMonth: z.int().min(1).max(12).nullable(),
+      }),
+      z.object({
+        kind: z.literal("stop"),
+        items: z
+          .array(
+            z.object({
+              ...id,
+              next: z
+                .object({
+                  month: monthKeySchema,
+                  date: isoDateSchema,
+                  amount: positiveCentsSchema,
+                })
+                .nullable(),
+            }),
+          )
+          .min(1),
+        after: z.boolean(),
+      }),
+      z.object({ kind: z.literal("resume"), id: idSchema }),
+      z.object({ kind: z.literal("attach"), id: idSchema }),
+      z.object({
+        kind: z.literal("price"),
+        from: positiveCentsSchema,
+        id: idSchema,
+        amount: positiveCentsSchema,
+      }),
+      z.object({
+        kind: z.literal("remind"),
+        id: idSchema,
+        value: z.enum(["week", "month"]).nullable(),
+      }),
+    ]),
+  }),
   // run by the store, not a screen (automatic.ts, import.ts)
   /** `ensureAutomaticLogged`'s successor: at launch, on foreground, after each pull. */
   command("automatic.materialize", {}),
@@ -303,6 +383,7 @@ export type CommandResults = {
   "account.star": Account;
   "month.begin": MonthBeginResponse;
   "month.undoRestart": Record<string, never>;
+  "future.save": { undo: FutureUndo | null; message: string };
   /** How many automatic entries it wrote (0: nothing due). */
   "automatic.materialize": { logged: number };
   /** How many records the import wrote. */

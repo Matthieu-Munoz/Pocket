@@ -27,6 +27,7 @@ export type SlipKey =
   | "session"
   | "restart"
   | "tip"
+  | "renewal"
   | "short"
   | "due"
   | "close"
@@ -68,6 +69,7 @@ export type Tip = (typeof TIPS)[number];
 
 /** What the button does, as data. */
 export type SlipAction =
+  | { kind: "renewal" }
   | { kind: "words" }
   | { kind: "retry" }
   | { kind: "signIn" }
@@ -97,6 +99,7 @@ export type SlipTransfer = {
 
 /** What the budget knows (`homeObjects` fills it). */
 export type SlipFacts = {
+  renewals?: { id: Id; name: string; detail: string }[];
   kind: HomeMonthKind;
   /** The month shown. */
   month: MonthKey;
@@ -282,6 +285,18 @@ function currentSlips(input: SlipInput): HomeSlip[] {
     const line = input.lines.find((l) => l.id === item.lineId);
     if (line) slips.push(dueSlip(item, line.name, today));
   }
+  for (const item of input.renewals ?? [])
+    slips.push(
+      slip({
+        id: `renewal-${item.id}`,
+        key: "renewal",
+        title: item.name,
+        detail: item.detail,
+        button: "Voir",
+        action: { kind: "renewal" },
+        more: { text: null, choices: [{ kind: "later", label: "Plus tard" }] },
+      }),
+    );
   const tip = TIPS.find((t) => !input.tipsSeen.includes(t));
   if (tip) {
     const { title, detail } = TIP_WORDS[tip];

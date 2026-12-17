@@ -472,7 +472,7 @@ it("opens a pot payment and prefilled transfer, edits the pot and offers archive
   await live(() => press("Voir la projection"));
   expect(ui.navigate).toHaveBeenCalledWith({
     pathname: "/plan",
-    params: { view: "ahead" },
+    params: { view: "ahead", projection: voyage },
   });
   await live(() => press("Plus d’actions"));
   await live(() => press("Modifier"));

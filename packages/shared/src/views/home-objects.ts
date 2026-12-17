@@ -1,3 +1,4 @@
+import { renewalSlips } from "./renewals";
 // Home's objects (docs/design/components/pocket-objects.md) from the local
 // state: what `ui/objects` draws, gathered once for both apps. Pure.
 
@@ -91,7 +92,10 @@ function homeObjectsOnce(
       pots: home.pots,
       pace: home.pace,
     }),
-    slips: slipFacts(state, home, forecast),
+    slips: {
+      ...slipFacts(state, home, forecast),
+      ...(isCurrent ? { renewals: renewalSlips(now, today) } : {}),
+    },
     lines: spendingBars({
       kind: home.monthKind,
       progress: progressShown(summary),

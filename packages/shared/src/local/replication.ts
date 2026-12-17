@@ -30,3 +30,10 @@ export function pushBatch(pending: readonly SealedRow[]): SealedRow[] {
   }
   return rows;
 }
+
+/**
+ * With Cloud Sync on, tombstone data is wiped only this soon after a
+ * complete pull (design §7.5's "caught up"), so a restore made elsewhere is
+ * pulled before the purge could beat it.
+ */
+export const CAUGHT_UP_MS = 30_000;

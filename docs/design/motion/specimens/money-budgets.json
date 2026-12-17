@@ -206,6 +206,48 @@
       "reduced": "Immediate final figure and widths. Keep selection contrast without travel.",
       "timing": "450 ms",
       "note": "The owner approved all three Activité interactions for web and Android on 17 December 2026."
+    },
+    {
+      "id": "readMonth",
+      "title": "Read a budget month",
+      "trigger": "Tap, drag or step by keyboard",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Follow the chosen column immediately, dim the others and update the pocket reading.",
+      "states": ["Rest", "Selection", "Rest"],
+      "components": ["ComingMonthRow", "SubscriptionTotals"],
+      "haptic": "none",
+      "reduced": "Show the final amounts, contrast and marker immediately without counting or travel.",
+      "note": "Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input."
+    },
+    {
+      "id": "monthMarker",
+      "title": "Read across lines",
+      "trigger": "Tap, drag or step by keyboard",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "proposal": "Slide the single marker to the selected month. Update exact amounts together.",
+      "states": ["Rest", "Selection", "Rest"],
+      "components": ["ComingMonthRow"],
+      "haptic": "none",
+      "reduced": "Show the final amounts, contrast and marker immediately without counting or travel.",
+      "note": "Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input."
+    },
+    {
+      "id": "trialCost",
+      "title": "Try without subscriptions",
+      "trigger": "Try without or keep",
+      "scope": "",
+      "status": "approved",
+      "curve": "sheet",
+      "proposal": "Count the average as avoided debits turn yellow. Keep paid amounts in place.",
+      "states": ["Rest", "Selection", "Rest"],
+      "components": ["SubscriptionTotals"],
+      "haptic": "none",
+      "reduced": "Show the final amounts, contrast and marker immediately without counting or travel.",
+      "note": "Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input."
     }
   ]
 }

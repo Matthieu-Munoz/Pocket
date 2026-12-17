@@ -136,7 +136,7 @@ The owner locked the page knowing these changes:
 
 The lock also settles two directions in [12-composition.md](../12-composition.md) differently: the tickets show what changes over twelve months, not the coming month's payments, and the months are bars, not dated rows. These and the list above change the [À venir](../screens/ahead.md) doc, which is older than the lock. The build updates both docs.
 
-Locking the design did not explicitly approve the three motions marked _to approve_ at the bottom of its page (two new, one changed). Get that decision before building them.
+The owner approved following the selected month and dimming the other columns, moving the marker and opening a month inline on web and Android. Reduced motion updates directly. See the [implementation review](../motion/references/outlook-redesign.md).
 
 ## Rapports: what was locked
 
@@ -264,7 +264,7 @@ The figures keep the rules of the [Abonnements](../screens/subscriptions.md) doc
 
 Not drawn: one that repeats every few months, one that starts later. The doc's rules for them stand.
 
-Locking the design did not explicitly approve the two changed motions listed at the bottom of its page. Get that decision before building them.
+The owner approved inline subscription expansion and the trial countdown with yellow savings on web and Android, including immediate reduced-motion updates. Both pockets share the approved month reader. See the [implementation review](../motion/references/outlook-redesign.md).
 
 ## Change or check one
 

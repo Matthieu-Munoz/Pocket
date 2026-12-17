@@ -812,6 +812,70 @@ function example(c) {
     case "now":
     case "back":
       return navigation(c);
+    case "readMonth":
+    case "monthMarker":
+    case "trialCost": {
+      const trial = id === "trialCost",
+        marker = id === "monthMarker";
+      show(
+        box(
+          '<b>31,98 €</b><div style="display:flex;position:relative;align-items:end;gap:4px;height:68px">' +
+            [30, 50, 45, 38]
+              .map(
+                (h) =>
+                  '<span style="height:' +
+                  h +
+                  'px;background:var(--yellow);flex:1;display:grid;align-items:end"><i style="background:var(--ink);height:100%"></i></span>',
+              )
+              .join("") +
+            '<div class="cursor" style="position:absolute;inset:0 auto 0 0;width:25%;outline:2px solid currentColor"></div></div>' +
+            btn(trial ? "Tester sans" : "Lire mars", "chip"),
+          "stack",
+        ),
+      );
+      q(".cursor").hidden = !marker;
+      let value = 3198;
+      act(() => {
+        state = !state;
+        const turn = ++version,
+          from = value,
+          to = state ? (trial ? 1849 : 5947) : 3198;
+        q("button").textContent = state
+          ? "Revenir"
+          : trial
+            ? "Tester sans"
+            : "Lire mars";
+        function change(node, prop, end) {
+          const start = getComputedStyle(node)[prop];
+          node.getAnimations().forEach((a) => a.cancel());
+          node.style[prop] = end;
+          if (!reduced)
+            motion(
+              node,
+              [{ [prop]: start }, { [prop]: end }],
+              trial ? "sheet" : "standard",
+            );
+        }
+        if (marker) change(q(".cursor"), "left", state ? "50%" : "0%");
+        else
+          all("i").forEach((el, i) =>
+            trial
+              ? change(el, "height", state ? "60%" : "100%")
+              : change(el, "opacity", state && i !== 2 ? "0.35" : "1"),
+          );
+        function paint(n) {
+          value = n;
+          q("b").textContent = money(n);
+        }
+        if (!trial || reduced) return paint(to);
+        for (let i = 1; i <= 24; i++)
+          after((T.plan * i) / 24, () => {
+            if (version === turn)
+              paint(Math.round(from + ((to - from) * i) / 24));
+          });
+      });
+      return twice();
+    }
     case "activityTotal":
     case "planPreview":
     case "planSave": {

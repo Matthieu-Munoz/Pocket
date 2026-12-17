@@ -372,7 +372,8 @@ function dayIn(
   return makeIsoDate(y, m, Math.min(dueDay, lastDayOfMonth(y, m)));
 }
 
-function isDated(line: Line): line is Line & { dueDay: number } {
+type DatedFields = Pick<Line, "kind" | "dueDay" | "defaultAccountId">;
+function isDated(line: DatedFields): line is DatedFields & { dueDay: number } {
   return DATED_LINE_KINDS.includes(line.kind) && line.dueDay !== null;
 }
 
@@ -391,7 +392,7 @@ function isDated(line: Line): line is Line & { dueDay: number } {
  * (`lineRules`).
  */
 export function dueDate(
-  line: Line,
+  line: DatedFields,
   month: MonthKey,
   ctx: CalendarContext,
 ): IsoDate | null {

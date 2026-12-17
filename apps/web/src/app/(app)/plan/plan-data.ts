@@ -17,7 +17,6 @@ import {
   planBundle,
   savingsLinePrefill,
   settingsResponseOf,
-  subscriptionsBundle,
 } from "@pocket/shared";
 import { buildPlanView } from "@/ui/plan/plan-view";
 import type { PlanScreenProps, PlanSelection } from "./plan-screen";
@@ -102,10 +101,6 @@ export function planScreenData(
     newKind: lineKindSchema.safeParse(params.kind).data,
     panel: params.panel,
     source: params.source,
-    subscriptions:
-      params.panel === "subscriptions"
-        ? subscriptionsBundle(state, { today })
-        : null,
     showNotStarted,
     archivedView: params.archived === "1",
     groups: data.groups,

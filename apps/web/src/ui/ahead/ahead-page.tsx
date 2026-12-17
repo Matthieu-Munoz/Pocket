@@ -13,7 +13,7 @@ export function NoPlan() {
       icon="calendar_view_month"
       title={AHEAD_COPY.noPlan}
       action={
-        <Button variant="tonal" href="/plan">
+        <Button variant="tonal" href="/plan?line=new">
           {AHEAD_COPY.addLine}
         </Button>
       }

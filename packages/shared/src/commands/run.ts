@@ -14,6 +14,7 @@ import { closeCommands } from "./close";
 import { correctCommands } from "./correct";
 import { dueCommands } from "./due";
 import { firstMonthCommands } from "./first-month";
+import { futureCommands } from "./future";
 import { groupCommands } from "./groups";
 import { importCommands } from "./import";
 import { instalmentCommands } from "./instalment";
@@ -41,6 +42,7 @@ import {
 
 /** Every command's rule, by type. */
 export const COMMAND_HANDLERS: CommandHandlers<CommandType> = {
+  ...futureCommands,
   ...settingsCommands,
   ...startDayCommands,
   ...setupCommands,

@@ -133,9 +133,9 @@ Starting points already agreed, from the critique of 16 December:
 | Comptes         | Done: [accounts.md](screens/accounts.md), and [what it added](#what-comptes-added)    |
 | Plan            | Lines as pencil strokes sized by amount, one add button, an editor that stays in view |
 | Activité        | What was bought first, its line as a colour; days group the list                      |
-| À venir         | Tickets for the next month, then what changes: a yearly bill, a loan that ends        |
+| À venir         | Pot balances, cumulative margin and tickets for a year of changes                     |
 | Rapports        | One sentence that concludes, then the chart that proves it                            |
-| Abonnements     | A view inside Plan, by next payment                                                   |
+| Abonnements     | Monthly cost, upcoming payments and a trial without selected bills                    |
 | Check-in, close | The same slips, one at a time, until the pocket closes                                |
 
 ## What Comptes added
@@ -172,8 +172,8 @@ Starting points with the parts that now exist. Each one still needs its prototyp
 
 - **Plan.** Its question: does my month hold? The section headings with a total replace its group cards. A line opens in place, with the stepper and its effect on the margin in a sentence, saved by _Garder 160 €_. Income, bills and savings are dated rows in pencil. One _Ajouter_ in the header.
 - **Activité.** [The locked design](screens/activity.md) puts everyday spending and its split by line above the list. The pocket follows a search or a single selection. Sticky day headings group purchase-first rows with right-aligned amounts. The operation opens directly into its form. Desktop shows a breakdown by line until an operation is selected.
-- **À venir.** Tickets for the coming month, then dated rows by month. A loan's end and a pot's goal are read from the same calculation as Comptes, so both say the same month. Each month's margin is its section's total.
+- **À venir.** [À venir](screens/ahead.md) keeps projected pots separate from cumulative margins. Tickets highlight changes across twelve months. Bars open the monthly breakdown. Reading the pocket moves the marker over the lines. A project tests each margin before adding a pot and saving.
 - **Rapports.** One sentence, then one drawing. The account line's rules apply: what is real is solid, what is planned is dotted, reading a point replaces the figure above instead of opening a tooltip.
-- **Abonnements.** Dated rows by next payment, the yearly sum as the heading's total.
+- **Abonnements.** [Abonnements](screens/subscriptions.md) leads with monthly average and annual cost. The pocket shows when payments fall. Bars ordered by next payment open in place. Trying without one or several turns only unpaid savings yellow.
 - **Point de la semaine, clôture.** The balance step is _Solde à ta banque_ as it is. The close can use the filled pocket with its later level to show where the leftover goes.
 - **Réglages.** _Visible à l’accueil_ shows the pattern: a setting about one thing lives in that thing's menu, and Réglages keeps what concerns the whole app.

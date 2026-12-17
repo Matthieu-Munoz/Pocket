@@ -10,16 +10,16 @@ Choose a budget month in the same header as Home. _Ligne_ offers income, fixed b
 
 Open Plan from the main navigation. Existing links to a line open its editor. Back returns to the list or to the originating detail. The month picker gives each month's margin.
 
-| Destination                       | Android                               | Web                                             |
-| --------------------------------- | ------------------------------------- | ----------------------------------------------- |
-| Plan                              | `/(tabs)/plan`                        | `/plan`                                         |
-| Line                              | `/plan/line/[id]` or `/plan/line/new` | `/plan?line=<id>` or `/plan?line=new`           |
-| Groups                            | `/plan/groups`                        | `/plan?panel=groups`                            |
-| Purchase                          | `/plan/instalment/new`                | `/plan?panel=split`                             |
-| Set-aside                         | `/plan/set-aside/new`                 | `/plan?panel=provision`                         |
-| [Subscriptions](subscriptions.md) | `/subscriptions`                      | `/plan?panel=subscriptions` or `/subscriptions` |
-| [À venir](ahead.md)               | Plan with `view=ahead`                | `/ahead`                                        |
-| Archive                           | `/plan/archived`                      | `/plan?archived=1`                              |
+| Destination                       | Android                               | Web                                   |
+| --------------------------------- | ------------------------------------- | ------------------------------------- |
+| Plan                              | `/(tabs)/plan`                        | `/plan`                               |
+| Line                              | `/plan/line/[id]` or `/plan/line/new` | `/plan?line=<id>` or `/plan?line=new` |
+| Groups                            | `/plan/groups`                        | `/plan?panel=groups`                  |
+| Purchase                          | `/plan/instalment/new`                | `/plan?panel=split`                   |
+| Set-aside                         | `/plan/set-aside/new`                 | `/plan?panel=provision`               |
+| [Subscriptions](subscriptions.md) | `/(tabs)/plan?view=subscriptions`     | `/subscriptions`                      |
+| [À venir](ahead.md)               | Plan with `view=ahead`                | `/ahead`                              |
+| Archive                           | `/plan/archived`                      | `/plan?archived=1`                    |
 
 ## Android layout: lines
 

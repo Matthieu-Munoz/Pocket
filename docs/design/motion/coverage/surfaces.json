@@ -29,9 +29,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/(tabs)/plan.tsx": {
+    "decision": "reuse",
+    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
+    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "plan",
-    "digest": "c1f3ccc98eaea16f7fdb4d4cdf1bb2cc7028b4b6cf2edef20e5aac3eb66a7ada",
-    "baseline": true
+    "digest": "c0491b0d488122f4045eec4b048e22397c2570f39be6b350a8f91dba481ece54"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "area": "controls",
@@ -712,14 +715,30 @@
     "digest": "e109b318e960631ca1794c547a2ce32b94fe5b72074174bf2fe95c3f2d446b49"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
+    "decision": "extend",
+    "ids": [
+      "ahead.detail.open-a-coming-month",
+      "ahead.lines.read",
+      "ahead.lines.expand",
+      "ahead.ticket.open",
+      "ahead.month.plan",
+      "ahead.project.open",
+      "ahead.project.preview",
+      "ahead.project.save",
+      "ahead.pocket.read"
+    ],
+    "reason": "Replace the year grid with a linked reader, use inline expansion, shared sheets and standard navigation.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "dfcf5a442884ffbe6b4d604744f3b3db0fd54cd9173dab0053a7b39040f7ffe0",
-    "baseline": true
+    "digest": "6cb21fd26415c496550e8f79ab5a909b66f11ee9a551dcd6d5515c97cc982728"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.lines.read"],
+    "reason": "Remove the old segmented table and static month rows. New timeline and bars recorded on their owners.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "f40a918fdd77cb9d74011505bf87229c0d931ae0839531646ecd706199b6e1a2",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/ahead/PlanViewSegment.tsx": {
     "area": "plan",
@@ -895,20 +914,11 @@
   },
   "apps/mobile/src/ui/home/HomeScreen.tsx": {
     "decision": "reuse",
-    "ids": [
-      "home.arrival",
-      "home.pocket.turn-the-page",
-      "home.slips.put-away",
-      "home.slips.bring-forward",
-      "home.lines.open",
-      "home.objects.press",
-      "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer"
-    ],
-    "reason": "Places the approved parts; adds no motion of its own",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "ids": ["ahead.subscription.slip", "home.slips.bring-forward"],
+    "reason": "Use the standard Home slip stack and destination for yearly renewal reminders.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "accounts",
-    "digest": "50171ff579c8926679f070e24029d4a088eed57809f4839dee27b8068c25d281"
+    "digest": "cf1eac11b2711b95e8f18744efff3e187b8966b3a664ffe1de80f9098e63a7f6"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "reuse",
@@ -1354,12 +1364,22 @@
     "digest": "7c9e6414c351355b94c76ce896573f399782fcffd68e047f82d542112ffe370e"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "reuse",
-    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
-    "reason": "Next payment rows keep the standard press treatment and open the line.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "extend",
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.amount.change-a-subscription",
+      "ahead.subscription.form",
+      "ahead.subscription.trial",
+      "ahead.subscription.edit",
+      "ahead.subscription.remind",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.pocket.read"
+    ],
+    "reason": "Read actual payments, open rows inline, follow local trial totals, reuse tray, form and save treatments.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "96f40a2553acf4c32391bf9f0e74986ca9665ba9ca7596f20dc62fdb2045b325"
+    "digest": "8df29899c16125784eb88fd031ef84c71e5ec30f631fdca1f2876150b855143e"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "area": "sync",
@@ -1785,14 +1805,20 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/ahead/page.tsx": {
+    "decision": "none",
+    "ids": ["ahead.loading"],
+    "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "a8786280cc1c99b74717d065736fd9a09022ef6a1ac962b371f52d32c976c2a5",
-    "baseline": true
+    "digest": "75656d71a033983bd43dee7b32198576b8a804ca67047b4e352431b3c2bbcd04"
   },
   "apps/web/src/app/(app)/ahead/year/page.tsx": {
+    "decision": "none",
+    "ids": ["ahead.loading"],
+    "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "4845d987e6656277e924c01ea5c09b8ff068bc872f1ff9602614498c5afe6e40",
-    "baseline": true
+    "digest": "d33d0f41f43113c819946373b1778c0326bed4c9068451f8ea4b65f10fb8d589"
   },
   "apps/web/src/app/(app)/check-in/layout.tsx": {
     "area": "navigation",
@@ -1844,11 +1870,11 @@
   },
   "apps/web/src/app/(app)/plan/page.tsx": {
     "decision": "reuse",
-    "ids": ["plan.detail.select-a-line-or-single-line-group"],
-    "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
+    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "plan",
-    "digest": "493969d4e17d72f2e2e77ac314924a08a8c034c38f86fa0f4d38a47ae2afb4ab"
+    "digest": "08f38f643a5c0de34a96c751733bb057d808d5ccf5d9e9238a88b060be1a44b7"
   },
   "apps/web/src/app/(app)/plan/plan-route.tsx": {
     "decision": "reuse",
@@ -1860,18 +1886,11 @@
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
     "decision": "reuse",
-    "ids": [
-      "plan.detail.select-a-line-or-single-line-group",
-      "plan.save.save-a-line-or-group",
-      "plan.pocket.jump",
-      "plan.shortfall.choose",
-      "plan.months.choose",
-      "plan.expand.open-or-collapse-a-group"
-    ],
-    "reason": "Restore focus to the saved line while keeping the desktop editor open. Reuse the save mark and suppress it in reduced motion. Group, jump, month and shortfall interactions are unchanged.",
-    "evidence": "Safari 27.3 passed six runs across desktop keyboard, desktop pointer and compact keyboard, light normal and dark reduced. Confirmed row focus, December save and unchanged January. Both Chromium Plan suites passed 12 tests. VoiceOver remains open.",
+    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
+    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "plan",
-    "digest": "25c035b5983f5eb11446e049a954984734b220d04a58925ac39b6709099aed67"
+    "digest": "457ea866b09b15940d474da3569e55bbfcef5fd86aa1702e5dc7533e7b0a2fc3"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -2429,9 +2448,22 @@
     "digest": "ff5c427931a4a601f7587575fcd30ab49d2e91b416dffb4698eb6726e4539bd6"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
+    "decision": "extend",
+    "ids": [
+      "ahead.detail.open-a-coming-month",
+      "ahead.lines.read",
+      "ahead.lines.expand",
+      "ahead.ticket.open",
+      "ahead.month.plan",
+      "ahead.project.open",
+      "ahead.project.preview",
+      "ahead.project.save",
+      "ahead.pocket.read"
+    ],
+    "reason": "Replace the year grid with a linked reader, use inline expansion, shared sheets and standard navigation.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "3afa55b68737d2302c6b12b0b255f7fffb979a5888c9ecb7402fc54eb8e68286",
-    "baseline": true
+    "digest": "1e013cd461dfa815edae8ae65093ad59c1dff8b24d152a5a022fbda419b4651c"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "area": "ahead",
@@ -2439,26 +2471,28 @@
     "baseline": true
   },
   "apps/web/src/ui/ahead/ahead-page.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.month.plan"],
+    "reason": "Use the normal Plan editor when adding a first line.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "7fae9bb3f6e92a29cfacd806ef22fc5f512d4192e13def6e49ad667569458365",
-    "baseline": true
+    "digest": "43c00de125a8c31e111538ddf51cbc4c717755ba01f193e88977cc11542430e4"
   },
   "apps/web/src/ui/ahead/coming-months.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.lines.read"],
+    "reason": "Remove the old segmented table and static month rows. New timeline and bars recorded on their owners.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "62a80f9a717554dc931cbcb6fcd37b6c46dc87492a58f8c1930476a2918905a0",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/ahead/year-grid.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "ahead.year.navigate-vue-annee-with-arrow-keys",
-      "ahead.year.open-a-real-or-planned-cell-with-enter",
-      "ahead.month.select-a-year-grid-month-heading"
-    ],
-    "reason": "Figures and words only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "reuse",
+    "ids": ["ahead.lines.read"],
+    "reason": "Remove the old segmented table and static month rows. New timeline and bars recorded on their owners.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "e9e85406fcf1df627a54153bf1f41ef86575ac8e553d96990aa7f8f14f929b0e"
+    "digest": "removed"
   },
   "apps/web/src/ui/bars/back-to-now.tsx": {
     "area": "navigation",
@@ -2467,14 +2501,11 @@
   },
   "apps/web/src/ui/bars/dock.tsx": {
     "decision": "reuse",
-    "ids": [
-      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
-      "activity.detail.inspect-a-transaction"
-    ],
-    "reason": "Leave the phone dock with the list when opening a transaction.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
+    "reason": "Keep the Plan dock destination active on the two child screens.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "controls",
-    "digest": "3731e1f0afec77f1a490de77fbdc6b22361c10b42b8dbb8c8b78cda549d7319f"
+    "digest": "c66457f52e5b0a77222bbdf1a0e747016f2221103811fd465788e05562e8c155"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -2685,18 +2716,11 @@
   },
   "apps/web/src/ui/home/home-screen.tsx": {
     "decision": "reuse",
-    "ids": [
-      "home.arrival",
-      "home.pocket.turn-the-page",
-      "home.slips.put-away",
-      "home.slips.bring-forward",
-      "home.lines.open",
-      "home.objects.press"
-    ],
-    "reason": "Places the approved parts; adds no motion of its own",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["ahead.subscription.slip", "home.slips.bring-forward"],
+    "reason": "Use the standard Home slip stack and destination for yearly renewal reminders.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "home",
-    "digest": "0efbc80b19505bee7cb264c80be7a1945dcf5e911cd2ffa205fd6ce64b8dc8ab"
+    "digest": "68e08eeabb38d25f8cac800448226b5736f6b99fe058199eeff423d1ce0f7452"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "reuse",
@@ -3008,25 +3032,38 @@
     "digest": "de95e47c9111af0118bef5780b118b10e89e766affaba34fa3b24092ffddb6db"
   },
   "apps/web/src/ui/subscriptions/subscriptions-route.tsx": {
-    "decision": "reuse",
-    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
-    "reason": "Next payment rows keep the standard press treatment and open the line.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "none",
+    "ids": ["ahead.loading"],
+    "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "ffb0b3029518586e63be3aa8e898189f0b1917fb255c2b71205c2bfdbf6a85de"
+    "digest": "de57fbc66e731fc475a765ee13045fc01f5088abeb0b2c63ad19ca9dea6617ef"
   },
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
-    "decision": "reuse",
-    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
-    "reason": "Next payment rows keep the standard press treatment and open the line.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "extend",
+    "ids": [
+      "ahead.detail.open-a-subscription",
+      "ahead.amount.change-a-subscription",
+      "ahead.subscription.form",
+      "ahead.subscription.trial",
+      "ahead.subscription.edit",
+      "ahead.subscription.remind",
+      "ahead.subscription.save",
+      "ahead.subscription.slip",
+      "ahead.pocket.read"
+    ],
+    "reason": "Read actual payments, open rows inline, follow local trial totals, reuse tray, form and save treatments.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "83cab11bb76e94a16e453bc4f020ec7d6c11687da9d937cd9bd10ff0dd69af67"
+    "digest": "296ee7072307f640023c807a1959388eaa170f38db9886a94acf767c9d5322c5"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
+    "decision": "none",
+    "ids": ["ahead.loading"],
+    "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
-    "digest": "865045738e8e6ee565c6656520e7e67bd7185a9ebbcfba6610155c1d2a646b0a",
-    "baseline": true
+    "digest": "43c6fbadd69d996c630951e343d70e1d22526529e92cbdceefae9236ac62df0b"
   },
   "apps/web/src/ui/system/add-button.tsx": {
     "decision": "extend",
@@ -3595,19 +3632,11 @@
   },
   "apps/mobile/src/ui/accounts/ComptesDetail.tsx": {
     "decision": "reuse",
-    "ids": [
-      "accounts.pot.change-the-monthly-amount",
-      "accounts.add.payer-avec-cette-poche",
-      "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.result.update",
-      "controls.snack.undo-a-recent-change"
-    ],
-    "reason": "Keep trials local and announce the saved value only after success. Level motion belongs to Home’s filled pocket.",
-    "evidence": "88 correction, detail and shared digit tests. Android 17 emulator verified the earlier release plus amount and result spacing fixes, 320/360/390 dp at 100% and 200%, and four rapid eight-tap entries after clearing. Device roll and TalkBack pending.",
+    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
+    "reason": "Carry the selected pot into the existing native Plan route without extra travel.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "accounts",
-    "digest": "12d7e5fe594d0d85270c82b4ce22ac1d88d53e2a0412431ff10c1af06499feaf"
+    "digest": "3cee18f46a88de6f068246e6e0527d4d498c260341e4f3290b0d8b2d47f6bc2c"
   },
   "apps/mobile/src/ui/accounts/PotEditor.tsx": {
     "decision": "reuse",
@@ -3674,18 +3703,11 @@
   },
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
     "decision": "reuse",
-    "ids": [
-      "accounts.loan.open-in-place",
-      "controls.menu.open-more-actions",
-      "accounts.detail.open-a-payment-or-history-row",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.result.update"
-    ],
-    "reason": "Keep a trial with its payment. Use the existing segmented controls, result, menu and history. The caller supplies the expanding bar.",
-    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "ids": ["accounts.loan.open-in-place", "controls.menu.open-more-actions"],
+    "reason": "The existing loan menu keeps the identity of this loan on the forecast route.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "accounts",
-    "digest": "0c5268d4bf621c8a4391a774131e562a8cb51501b677eac76e7f17fd67feac80"
+    "digest": "5140d2c30b6e3cec58134d1b58b8df6dd41c06b23c115471d27422e8b7254209"
   },
   "apps/web/src/ui/accounts/account-day-reader.module.css": {
     "decision": "extend",
@@ -4337,11 +4359,11 @@
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "reuse",
-    "ids": ["plan.months.choose", "plan.detail.open-abonnements"],
-    "reason": "Month selection and subscription drill-in use existing navigation.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
+    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "plan",
-    "digest": "8727a674e1e35de73b1af941952700c80a497d541d97090974c7f6842a65e612"
+    "digest": "fa9e5d80393eb12840aa60c75f041366bd0a1bfc1f8656dd659af9fa719faeba"
   },
   "apps/web/src/ui/plan/plan-bars.tsx": {
     "decision": "reuse",
@@ -4364,18 +4386,11 @@
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "reuse",
-    "ids": [
-      "plan.detail.select-a-line-or-single-line-group",
-      "plan.save.save-a-line-or-group",
-      "plan.pocket.jump",
-      "plan.shortfall.choose",
-      "plan.months.choose",
-      "plan.expand.open-or-collapse-a-group"
-    ],
-    "reason": "Return accessibility focus to the saved line after native navigation independently of the visual save mark. Preserve the existing group, jump, month and shortfall interactions.",
-    "evidence": "API 37 TalkBack double-tap saves focused Loyer. Speech captions showed 495 euros with normal motion and 490 euros with reduced motion. Physical device and audible timing remain open.",
+    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
+    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "plan",
-    "digest": "727dd60da25533493ffd602ba4575f48ba30adb40d93cfb572fe9056a871ef7f"
+    "digest": "c828e2afd4871bb70d0ffac5394bcabf6b16f24a16ec3925bab2a449105f97a1"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "reuse",
@@ -4552,5 +4567,31 @@
     "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "controls",
     "digest": "6b59b0a1a1a60845bf752154b3d9cf1f5bc0bde4e99907e7c3b7dee20f1665b9"
+  },
+  "apps/mobile/src/ui/ahead/Forecast.tsx": {
+    "decision": "extend",
+    "ids": [
+      "controls.snack.undo-a-recent-change",
+      "ahead.pocket.read",
+      "ahead.amount.change-a-subscription",
+      "ahead.bar.review-projected-spending-and-targets"
+    ],
+    "reason": "Owner-approved linked month reading, dimming and trial totals with immediate reduced variants.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "area": "ahead",
+    "digest": "39cc5b0578bcfd061f41381e8c23adb35884f92aa3f5f3d252f4fce0fc0edb1a"
+  },
+  "apps/web/src/ui/ahead/forecast.tsx": {
+    "decision": "extend",
+    "ids": [
+      "controls.snack.undo-a-recent-change",
+      "ahead.pocket.read",
+      "ahead.amount.change-a-subscription",
+      "ahead.bar.review-projected-spending-and-targets"
+    ],
+    "reason": "Owner-approved linked month reading, dimming and trial totals with immediate reduced variants.",
+    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "area": "ahead",
+    "digest": "22dbb1d481aea039e4870c2d75adee179180ec9ec088153b3929f5bdb1d4e102"
   }
 }

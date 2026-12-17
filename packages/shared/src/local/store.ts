@@ -27,9 +27,9 @@ import { addDays, type Id, type IsoDate } from "../domain/primitives";
 import { compareHlc, hlcNow, hlcReceive, hlcZero } from "./hlc";
 import { compareVersions, mergeRecord } from "./merge";
 import { type DataOf, parseRecord, RECORD_VERSION } from "./records";
-import { MAX_CLOCK_AHEAD_MS } from "./replication";
+import { CAUGHT_UP_MS, MAX_CLOCK_AHEAD_MS } from "./replication";
 
-export { MAX_CLOCK_AHEAD_MS } from "./replication";
+export { CAUGHT_UP_MS, MAX_CLOCK_AHEAD_MS } from "./replication";
 
 import { openSnapshot, sealSnapshot } from "./snapshot";
 import {
@@ -89,12 +89,7 @@ export type WipeConfirmation = "SUPPRIMER" | "RECOMMENCER";
 export const SNAPSHOT_IDLE_MS = 2_000;
 /** A tombstone keeps its data this long (undo, restore), then only id, clock and deletedAt. */
 export const TOMBSTONE_DATA_DAYS = 30;
-/**
- * With Cloud Sync on, tombstone data is wiped only this soon after a
- * complete pull (design §7.5's "caught up"), so a restore made elsewhere is
- * pulled before the purge could beat it.
- */
-export const CAUGHT_UP_MS = 30_000;
+
 /**
  * What the relay's `Date` is worth: whole seconds, and the time its answer
  * took. A corrected clock this close to it is right.

@@ -1,162 +1,733 @@
-// Plan's _À venir_ segment (ahead.md § Android layout: coming months,
-// § States; plan.md § Android layout). The title row _Plan_ with `autorenew`
-// and `more_vert`, and no month strip: the list shows many months. Then the
-// segment on _À venir_, _Les mois à venir_ `titleMedium` with _Calculés à
-// partir du plan._ `bodySmall` in pencil, and the 12 coming months from the
-// phone's local store, so it reads the same offline. A row opens its month on Home.
-//
-// States: before the first data, 12 skeleton rows; with no plan, the empty
-// state _Rien de prévu pour l’instant_ with _Ajouter une ligne_. The menu's
-// editors (_Nouvelle ligne_, the instalment, the set-aside, the group) write
-// to the phone's store, offline too (ui/plan/local-api.ts).
-import { corner, size, space } from "@pocket/tokens";
-import { router } from "expo-router";
-import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  capitalize,
+  formatDayMonth,
+  formatMoney,
+  formatMonth,
+  lookout,
+  type MonthKey,
+  monthDetails,
+  monthWord,
+  type Outlook,
+  ofMonth,
+  outlook,
+  projectionText,
+  projectLimit,
+  projectOptions,
+  timelineLabel,
+} from "@pocket/shared";
+import { corner, motion, space } from "@pocket/tokens";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  BackHandler,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { COPY } from "../copy";
 import { textStyle } from "../fonts";
-import { useStoreData, useTodayBundle } from "../home/store-data";
-import { PLAN_COPY } from "../plan/copy";
-import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
+import { useTodayBundle } from "../home/store-data";
+import { springFor } from "../motion";
+import { AmountEntry } from "../objects/AmountEntry";
+import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
+import { FormSheet } from "../plan/FormSheet";
 import { EmptyState } from "../pocket/EmptyState";
+import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
+import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { ScrollPress } from "../system/Pressable";
 import { Refreshable } from "../system/Refreshable";
+import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { AHEAD_COPY, aheadViewOf, buildAhead } from "./ahead-model";
-import { ComingMonthRow } from "./ComingMonthRow";
-import { openComingMonth } from "./open-month";
-import { PlanViewSegment } from "./PlanViewSegment";
-import { takeViewSwitch, viewEntering } from "./view-switch";
+import { withOpacity } from "../theme-map";
+import { AHEAD_COPY } from "./ahead-model";
+import {
+  ForecastBar,
+  ForecastPocket,
+  Reader,
+  ring,
+  style,
+  useFutureSave,
+} from "./Forecast";
 
-/** One skeleton row per coming month (12), keyed by position. */
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
-
-/** _Nouvelle ligne_: the line editor, a command on the store when saved. */
-const newLine = () =>
-  router.push({ pathname: "/plan/line/[id]", params: { id: "new" } });
-
-export function AheadScreen() {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const { data } = useStoreData();
-  // The coming months from the local store (`aheadOf`), any month, offline too.
-  const read = useTodayBundle(buildAhead);
-  const [menuOpen, setMenuOpen] = useState(false);
-  // From Lignes: the months come in from the right (shared axis X).
-  const reduced = useReducedMotion();
-  const [enter] = useState(() => viewEntering(takeViewSwitch(), reduced));
-  const view = useMemo(
-    () => (data ? aheadViewOf(read, data) : null),
-    [data, read],
+const back = () => router.setParams({ view: "lines", projection: undefined });
+export function AheadScreen({ projection }: { projection?: string }) {
+  const view = useTodayBundle(outlook);
+  useFocusEffect(
+    useCallback(() => {
+      const listener = BackHandler.addEventListener("hardwareBackPress", () => {
+        back();
+        return true;
+      });
+      return () => listener.remove();
+    }, []),
   );
+  const [sheet, show] = useState<"project" | "spread" | null>(null);
   return (
-    <View style={styles.root}>
-      <Screen
-        tab="plan"
-        title={COPY.tabs.plan}
-        actions={
-          <>
-            <IconButton
-              icon="autorenew"
-              label={PLAN_COPY.subscriptions}
-              onPress={() => router.push("/subscriptions")}
+    <Screen
+      tab="plan"
+      title="À venir"
+      onBack={back}
+      onReselectAtTop={back}
+      actions={
+        view?.kind === "plan" ? (
+          <Button
+            object
+            variant="tonal"
+            icon="add"
+            label="Projet"
+            onPress={() => show("project")}
+          />
+        ) : null
+      }
+    >
+      {!view ? (
+        <AheadSkeleton />
+      ) : view.kind === "empty" ? (
+        <EmptyState
+          icon="calendar_view_month"
+          title={AHEAD_COPY.empty}
+          action={
+            <Button
+              variant="tonal"
+              label={AHEAD_COPY.addLine}
+              onPress={() =>
+                router.push({
+                  pathname: "/plan/line/[id]",
+                  params: { id: "new" },
+                })
+              }
             />
-            <IconButton
-              icon="more_vert"
-              label={PLAN_COPY.moreActions}
-              onPress={() => setMenuOpen(true)}
+          }
+        />
+      ) : (
+        <>
+          <Year
+            view={view}
+            projection={projection}
+            spread={() => show("spread")}
+          />
+          {sheet ? (
+            <Project
+              view={view}
+              spread={sheet === "spread"}
+              close={() => show(null)}
             />
-          </>
-        }
+          ) : null}
+        </>
+      )}
+    </Screen>
+  );
+}
+function Year({
+  view,
+  spread,
+  projection,
+}: {
+  view: Outlook;
+  spread: () => void;
+  projection?: string;
+}) {
+  const focus = view.projections.find((p) => p.id === projection);
+  const initialScroll = useRef(!!focus);
+  const { pocket, group } = useTheme();
+  const { short, tight, months, timeline } = view;
+  const [index, select] = useState<number | null>(null);
+  const [open, setOpen] = useState<MonthKey | null>(focus ? view.from : null);
+  const [lineMonth, read] = useState(timeline.current);
+  const reduced = useReducedMotion();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const positions = useRef(new Map<MonthKey, number>());
+  const max = Math.max(1, ...months.map((m) => m.margin));
+  const changes = months.flatMap((m) => m.tickets);
+  const ink = { color: pocket.ink };
+  function reveal(month: MonthKey) {
+    setOpen(month);
+    scroll.current?.scrollTo({
+      y: positions.current.get(month) ?? 0,
+      animated: !reduced,
+    });
+  }
+  return (
+    <Refreshable>
+      <ScreenScrollView
+        ref={scroll}
+        nestedScrollEnabled
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6 }}
       >
-        <Refreshable>
-          <ScreenScrollView nestedScrollEnabled>
-            <PlanViewSegment value="ahead" />
-            <Animated.View entering={enter}>
-              {view === null ? (
-                <AheadSkeleton />
-              ) : view.kind === "empty" ? (
-                <EmptyState
-                  icon="calendar_view_month"
-                  title={AHEAD_COPY.empty}
-                  action={
-                    <Button
-                      variant="tonal"
-                      label={AHEAD_COPY.addLine}
-                      onPress={newLine}
-                    />
-                  }
+        <ForecastPocket
+          chart={lookout(view, index)}
+          index={index}
+          read={(i) => {
+            select(i);
+            read(timeline.current + (i ?? 0));
+          }}
+          slips={
+            short ? (
+              <View style={[style.slip, { backgroundColor: pocket.slip }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[style.label, ink]}>
+                    {capitalize(monthWord(short.month))} est trop juste
+                  </Text>
+                  <Text style={ink}>
+                    Il manque {formatMoney(-short.margin)}
+                  </Text>
+                </View>
+                <Button
+                  object
+                  variant="tonal"
+                  label={view.spread ? "Préparer" : "Voir"}
+                  onPress={() => (view.spread ? spread() : reveal(short.month))}
                 />
+              </View>
+            ) : null
+          }
+        />
+        {changes.length ? (
+          <>
+            <Text
+              accessibilityRole="header"
+              style={[style.title, ink, { marginTop: 24, marginBottom: 12 }]}
+            >
+              Ce qui change
+            </Text>
+            <ScrollPress>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+              >
+                {changes.map((t) => (
+                  <RingPressable
+                    key={t.line.id + t.month}
+                    ring={ring}
+                    accessibilityRole="button"
+                    onPress={() => reveal(t.month)}
+                    style={{
+                      width: 136,
+                      backgroundColor: pocket.slip,
+                      borderRadius: 12,
+                      overflow: "hidden",
+                    }}
+                  >
+                    <View
+                      style={[
+                        style.row,
+                        {
+                          backgroundColor: group(t.color).fill,
+                          paddingHorizontal: 10,
+                        },
+                      ]}
+                    >
+                      <Text style={[textStyle("titleLarge"), ink, { flex: 1 }]}>
+                        {formatDayMonth(t.date)}
+                      </Text>
+                      <Icon
+                        name={t.icon as SymbolName}
+                        size={20}
+                        color={pocket.ink}
+                      />
+                    </View>
+                    <View style={{ padding: 12, minHeight: 104, flex: 1 }}>
+                      <Text style={[ink, { flex: 1 }]}>{t.line.name}</Text>
+                      <Text style={[style.money, ink]}>
+                        {formatMoney(t.amount)}
+                      </Text>
+                      <Text style={{ color: pocket.pencil }}>{t.reason}</Text>
+                    </View>
+                  </RingPressable>
+                ))}
+              </ScrollView>
+            </ScrollPress>
+          </>
+        ) : null}
+        <View
+          style={[
+            style.row,
+            {
+              marginTop: 20,
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+            },
+          ]}
+        >
+          <Text accessibilityRole="header" style={[style.title, ink]}>
+            Mois après mois
+          </Text>
+          {tight.margin >= 0 ? (
+            <Text style={{ color: pocket.pencil }}>
+              le plus serré : {monthWord(tight.month)}
+            </Text>
+          ) : null}
+        </View>
+        {months.map((m) => (
+          <View
+            key={m.month}
+            onLayout={(e) => {
+              const y = e.nativeEvent.layout.y;
+              positions.current.set(m.month, y);
+              if (initialScroll.current && m.month === view.from) {
+                initialScroll.current = false;
+                scroll.current?.scrollTo({ y, animated: false });
+              }
+            }}
+          >
+            <ForecastBar
+              name={capitalize(monthWord(m.month))}
+              hint={
+                m.margin < 0
+                  ? "Il manque"
+                  : m.tickets.map((t) => t.description).join(", ")
+              }
+              amount={formatMoney(Math.abs(m.margin))}
+              short={m.margin < 0}
+              ratio={Math.max(0, m.margin / max)}
+              open={open === m.month}
+              onPress={() => setOpen(open === m.month ? null : m.month)}
+            >
+              {monthDetails(m).map((r) => (
+                <View
+                  key={r.label}
+                  style={[
+                    style.row,
+                    {
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      borderBottomColor: pocket.divider,
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
+                  <Text style={ink}>{r.label}</Text>
+                  <Text style={[style.money, ink]}>{r.value}</Text>
+                </View>
+              ))}
+              {focus && (
+                <Text style={[style.label, ink]}>
+                  {projectionText(m, focus)}
+                </Text>
+              )}
+              {m.notes.map((n) => (
+                <Text key={n} style={ink}>
+                  {n}
+                </Text>
+              ))}
+              <Text style={ink}>
+                À la fin du mois · {formatMoney(m.aside)} de côté,{" "}
+                {formatMoney(m.debt)} à rembourser.
+              </Text>
+              <Button
+                object
+                variant="tonal"
+                label={`Ouvrir le plan ${ofMonth(m.month)}`}
+                onPress={() => {
+                  sharedMonth.set(m.month);
+                  back();
+                }}
+              />
+            </ForecastBar>
+          </View>
+        ))}
+        <Timeline timeline={timeline} index={lineMonth} read={read} />
+      </ScreenScrollView>
+    </Refreshable>
+  );
+}
+
+const markerSpring = {
+  ...springFor(motion.standard.spatialDefault),
+  overshootClamping: true,
+};
+function Timeline({
+  timeline: t,
+  index,
+  read,
+}: {
+  timeline: Outlook["timeline"];
+  index: number;
+  read: (i: number) => void;
+}) {
+  const { pocket, group } = useTheme();
+  const [expanded, toggle] = useState<string[]>([]);
+  const label = timelineLabel(t.months[index] ?? t.now, t.now);
+  const rows = t.rows.flatMap((r) =>
+    expanded.includes(r.id) ? [r, ...(r.children ?? [])] : [r],
+  );
+  const reduced = useReducedMotion();
+  const [width, measure] = useState(0);
+  const left = useSharedValue(0);
+  const step = width / t.months.length;
+  useEffect(() => {
+    left.value = reduced
+      ? step * index
+      : withSpring(step * index, markerSpring);
+  }, [index, step, reduced, left]);
+  const marker = useAnimatedStyle(() => ({
+    transform: [{ translateX: left.value }],
+  }));
+  const ink = { color: pocket.ink };
+  return (
+    <View style={{ marginTop: 20, paddingBottom: 24 }}>
+      <View
+        style={[
+          style.row,
+          { flexWrap: "wrap", justifyContent: "space-between" },
+        ]}
+      >
+        <Text accessibilityRole="header" style={[style.title, ink]}>
+          Ligne par ligne
+        </Text>
+        <Text style={[style.label, ink]}>{label}</Text>
+      </View>
+      <View>
+        {rows.map((r) => {
+          const c = r.cells[index];
+          const peak = Math.max(
+            1,
+            ...r.cells.flatMap((p) => [
+              Math.abs(p.actual ?? 0),
+              p.planned ?? 0,
+            ]),
+          );
+          const fill = group(r.color).fill;
+          const name = (
+            <>
+              <Icon name={r.icon as SymbolName} size={16} color={pocket.ink} />
+              <Text style={[ink, { flexShrink: 1 }]}>{r.name}</Text>
+            </>
+          );
+          return (
+            <View
+              key={r.id}
+              style={[
+                style.row,
+                {
+                  gap: 0,
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderColor: pocket.divider,
+                },
+              ]}
+            >
+              {r.children ? (
+                <RingPressable
+                  ring={ring}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: expanded.includes(r.id) }}
+                  style={[style.row, { width: "31%", gap: 2 }]}
+                  onPress={() =>
+                    toggle(
+                      expanded.includes(r.id)
+                        ? expanded.filter((x) => x !== r.id)
+                        : [...expanded, r.id],
+                    )
+                  }
+                >
+                  {name}
+                  <Icon
+                    name={
+                      expanded.includes(r.id) ? "expand_less" : "expand_more"
+                    }
+                    size={14}
+                    color={pocket.ink}
+                  />
+                </RingPressable>
               ) : (
-                <View style={styles.list}>
-                  <View style={styles.heading}>
-                    <Text
-                      accessibilityRole="header"
-                      style={[
-                        textStyle("titleMedium"),
-                        { color: theme.colors.onSurface },
-                      ]}
-                    >
-                      {AHEAD_COPY.title}
-                    </Text>
-                    <Text
-                      style={[
-                        textStyle("bodySmall"),
-                        { color: theme.pocket.pencil },
-                      ]}
-                    >
-                      {AHEAD_COPY.subtitle}
-                    </Text>
-                  </View>
-                  {view.rows.map((row, index) => (
-                    <ComingMonthRow
-                      key={row.month}
-                      row={row}
-                      index={index}
-                      onOpen={openComingMonth}
-                    />
-                  ))}
+                <View style={[style.row, { width: "31%", gap: 3 }]}>
+                  {name}
                 </View>
               )}
-            </Animated.View>
-          </ScreenScrollView>
-        </Refreshable>
-      </Screen>
-      <OverflowMenu
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarCompact }]}
-        groups={[
-          [
-            { label: PLAN_COPY.newLine, onPress: newLine },
-            {
-              label: PLAN_COPY.instalment,
-              onPress: () => router.push("/plan/instalment/new"),
-            },
-            {
-              label: PLAN_COPY.setAside,
-              onPress: () => router.push("/plan/set-aside/new"),
-            },
-            {
-              label: PLAN_COPY.newGroup,
-              onPress: () =>
-                router.push({
-                  pathname: "/plan/group/[id]",
-                  params: { id: "new" },
-                }),
-            },
-          ],
-        ]}
-      />
+              <View
+                style={{
+                  width: "42%",
+                  height: 32,
+                  flexDirection: "row",
+                  gap: 1,
+                }}
+                onLayout={(e) => measure(e.nativeEvent.layout.width)}
+              >
+                {r.cells.map((p, i) => (
+                  <View
+                    key={p.month}
+                    style={{ flex: 1, justifyContent: "flex-end" }}
+                  >
+                    {i >= t.current ? (
+                      <View
+                        style={{
+                          position: "absolute",
+                          bottom: 0,
+                          width: "100%",
+                          height: (32 * (p.planned ?? 0)) / peak,
+                          backgroundColor: withOpacity(fill, 0.42),
+                        }}
+                      />
+                    ) : null}
+                    {i <= t.current ? (
+                      <View
+                        style={{
+                          height: (32 * Math.abs(p.actual ?? 0)) / peak,
+                          backgroundColor: fill,
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+              <View style={{ width: "27%", alignItems: "flex-end" }}>
+                {index <= t.current && c?.actual != null ? (
+                  <Text style={[style.label, ink]}>
+                    {formatMoney(c.actual)}
+                  </Text>
+                ) : null}
+                {index >= t.current &&
+                c?.planned != null &&
+                c.actual !== c.planned ? (
+                  <Text
+                    style={[
+                      style.money,
+                      { color: pocket.pencil, fontSize: 13 },
+                    ]}
+                  >
+                    {index === t.current && c.actual != null ? "sur " : ""}
+                    {formatMoney(c.planned)}
+                  </Text>
+                ) : null}
+                {c?.actual == null &&
+                (index < t.current || c?.planned == null) ? (
+                  <Text style={ink}>—</Text>
+                ) : null}
+              </View>
+            </View>
+          );
+        })}
+        <Reader
+          label="Mois des lignes"
+          value={label}
+          count={t.months.length}
+          index={index}
+          read={read}
+          clear={() => read(t.current)}
+          box={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: "31%",
+            width: "42%",
+          }}
+        >
+          <Animated.View
+            style={[
+              marker,
+              {
+                width: step,
+                height: "100%",
+                borderWidth: 1,
+                borderRadius: 3,
+                borderColor: pocket.action,
+              },
+            ]}
+          />
+        </Reader>
+      </View>
+      <View
+        style={{
+          marginLeft: "31%",
+          width: "42%",
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+        }}
+      >
+        {[t.months[0], t.months.at(-1)].map((m) =>
+          m ? (
+            <Text key={m} style={{ color: pocket.pencil, fontSize: 12 }}>
+              {formatMonth(m, "short")}
+            </Text>
+          ) : null,
+        )}
+      </View>
     </View>
   );
 }
 
+function Project({
+  view,
+  spread,
+  close,
+}: {
+  view: Outlook;
+  spread: boolean;
+  close: () => void;
+}) {
+  const proposal = spread ? view.spread : null;
+  const keys = useKeypadAmount(null);
+  const [name, setName] = useState("");
+  const [target, setTarget] = useState<MonthKey | null>(null);
+  const [account, setAccount] = useState(view.accounts[0]?.id);
+  const { save, busy, error } = useFutureSave();
+  const amount = proposal?.ticket.amount ?? keys.cents ?? 0;
+  const choices = projectOptions(view.months, amount);
+  const option =
+    proposal?.option ?? choices.find((o) => o.month === target) ?? choices[0];
+  const i = choices.findIndex((o) => o.month === option?.month);
+  const title = proposal?.ticket.line.name ?? name.trim();
+  const { pocket } = useTheme();
+  const ink = { color: pocket.ink };
+  return (
+    <FormSheet
+      cross
+      dirty={!!name || !!keys.text}
+      title={spread ? `Préparer ${title}` : "Prévoir un projet"}
+      onClose={close}
+      keypad={
+        spread
+          ? undefined
+          : (bottomInset) => (
+              <SheetKeypad bottomInset={bottomInset} onKey={keys.press} />
+            )
+      }
+      action={(done) => (
+        <>
+          {error}
+          <Button
+            variant="primary"
+            label={spread ? "Étaler" : "Ajouter au plan"}
+            loading={busy}
+            disabled={!account || !title || !option || (spread && !proposal)}
+            onPress={() => {
+              if (account && option)
+                void save(
+                  {
+                    kind: "project",
+                    accountId: account,
+                    name: title,
+                    amount,
+                    month: option.month,
+                    billId: proposal?.ticket.line.id,
+                  },
+                  done,
+                );
+            }}
+          />
+          {spread ? (
+            <Button variant="text" label="Plus tard" onPress={done} />
+          ) : null}
+        </>
+      )}
+    >
+      <View style={{ paddingHorizontal: 12, gap: 8 }}>
+        {!spread ? (
+          <AmountEntry
+            label="Prix"
+            text={keys.text}
+            supportingText={keys.helper}
+          />
+        ) : null}
+        {option ? (
+          <View>
+            {!spread ? (
+              <View style={style.row}>
+                <Text style={[style.title, ink, { flex: 1 }]}>
+                  {i === 0 ? "Au plus tôt en " : "Pour "}
+                  {formatMonth(option.month, "long")}
+                </Text>
+                <IconButton
+                  icon="chevron_left"
+                  label="Mois précédent"
+                  disabled={i <= 0}
+                  onPress={() => setTarget(choices[i - 1]?.month ?? null)}
+                />
+                <IconButton
+                  icon="chevron_right"
+                  label="Mois suivant"
+                  disabled={i >= choices.length - 1}
+                  onPress={() => setTarget(choices[i + 1]?.month ?? null)}
+                />
+              </View>
+            ) : null}
+            <Text style={[textStyle("bodyLarge"), ink]}>
+              {formatMoney(option.monthly)} par mois{" "}
+              {spread && proposal
+                ? "de " +
+                  monthWord(view.from) +
+                  " à " +
+                  monthWord(proposal.ticket.month)
+                : `dès ${monthWord(view.from)}`}
+              .{" "}
+              {spread
+                ? `Au lieu de ${formatMoney(amount)} d’un coup.`
+                : "Il te restera au moins " +
+                  formatMoney(option.minimum) +
+                  " de marge."}
+            </Text>
+            {spread
+              ? option.margins.map((m) => (
+                  <Text style={[style.money, ink]} key={m.month}>
+                    Marge {ofMonth(m.month)} · {formatMoney(m.margin)}
+                  </Text>
+                ))
+              : null}
+          </View>
+        ) : amount > 0 ? (
+          <Text style={ink}>
+            Trop pour les douze prochains mois. Tes marges vont jusqu’à{" "}
+            {formatMoney(projectLimit(view.months))}.
+          </Text>
+        ) : (
+          <Text style={ink}>
+            {spread
+              ? "Le plan a changé. Vérifie les montants."
+              : "Combien ça coûte ?"}
+          </Text>
+        )}
+        {!spread ? (
+          <View style={style.row}>
+            <Text style={ink}>Nom</Text>
+            <TextInput
+              accessibilityLabel="Nom"
+              style={[style.input, ink]}
+              placeholder="Canapé"
+              placeholderTextColor={pocket.pencil}
+              value={name}
+              onChangeText={setName}
+            />
+          </View>
+        ) : null}
+        {view.accounts.length ? (
+          view.accounts.map((a) => (
+            <Button
+              key={a.id}
+              variant={account === a.id ? "tonal" : "text"}
+              object
+              label={a.name}
+              onPress={() => setAccount(a.id)}
+            />
+          ))
+        ) : (
+          <Button
+            label="Ajouter un compte d’épargne"
+            variant="tonal"
+            onPress={() => {
+              close();
+              router.navigate("/accounts");
+            }}
+          />
+        )}
+      </View>
+    </FormSheet>
+  );
+}
 /** 12 skeleton rows (ahead.md § States, Loading): static bars. */
 function AheadSkeleton() {
   const { colors } = useTheme();

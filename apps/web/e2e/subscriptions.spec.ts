@@ -17,8 +17,6 @@ import {
 // The example world, in the browser's store.
 test.use({ seed: exampleWorld });
 
-const NB = " ";
-
 async function shoot(page: Page, name: string) {
   const dir = shotsDir("p3-subscriptions");
   if (!dir) return skipShots(page, { width: 1440, height: 900 });
@@ -41,161 +39,109 @@ async function shoot(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-test("the totals, the rows by next payment, axe", async ({ app: page }) => {
+test("read a month, trial, stop and resume", async ({ app: page }) => {
   await page.goto("/subscriptions");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Abonnements" }),
-  ).toBeVisible();
-
-  const totals = page.getByRole("heading", { level: 2 }).first();
-  await expect(totals).toHaveAccessibleName(
-    `Abonnements${NB}: 31 euros 98 prévus par mois, 383 euros 75 par an, 3 abonnements.`,
-  );
-  await expect(page.getByText(`31,98${NB}€`)).toBeVisible();
-  await expect(
-    page.getByText(`par mois en moyenne, 383,75${NB}€ par an`),
-  ).toBeVisible();
-
-  const rows = page.getByRole("main").getByRole("listitem").getByRole("link");
-  await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toHaveAccessibleName(/^Téléphone, 12 déc.*15,99/);
-  await expect(rows.nth(1)).toHaveAccessibleName(/^Netflix, 15 déc.*13,49/);
-  await expect(rows.nth(2)).toHaveAccessibleName(
-    /^Stockage en ligne, 20 mars.*29,99/,
-  );
-  await expect(rows.nth(2)).toContainText(`2,50${NB}€ par mois`);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expectAccessible(page, "Abonnements, expanded");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expectAccessible(page, "Abonnements, compact");
+  const reader = page.getByRole("slider", { name: "Mois par mois" });
+  await expect(reader).toHaveAttribute("aria-valuetext", /31,98.*383,75/);
   await shoot(page, "subscriptions");
+  await reader.press("Home");
+  for (let i = 0; i < 3; i++) await reader.press("ArrowRight");
+  await expect(reader).toHaveAttribute("aria-valuetext", /mars 2027.*59,47/);
+  await reader.press("Escape");
+  await expectAccessible(page, "Abonnements");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const row = page.getByRole("button", { name: /^Netflix/ });
+  await row.click();
+  await page.getByRole("button", { name: "Tester sans" }).click();
+  await expect(reader).toHaveAttribute("aria-valuetext", /18,49/);
+  await expectAccessible(page, "Tester sans");
+  await page.getByRole("button", { name: "Arrêter Netflix" }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Reprendre" }).click();
+  await expect(row).toBeVisible();
+});
+test("an existing bill can join without a duplicate", async ({ app: page }) => {
+  await page.goto("/subscriptions");
+  await page.getByRole("button", { name: "Nouveau" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Nom").fill("elec");
+  await sheet.getByRole("button", { name: "L’ajouter ici" }).click();
+  await expect(page.getByRole("button", { name: /^Électricité/ })).toHaveCount(
+    1,
+  );
+});
+test("new yearly subscription, reminder and price", async ({ app: page }) => {
+  await page.goto("/subscriptions");
+  await page.getByRole("button", { name: "Nouveau" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Nom").fill("Cinéma");
+  await sheet.locator("input").first().fill("60");
+  await sheet.getByRole("radio", { name: "Tous les ans" }).click();
+  await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
+  const row = page.getByRole("button", { name: /^Cinéma/ });
+  await row.click();
+  await page.getByLabel("Me prévenir").first().selectOption("week");
+  await page.getByRole("button", { name: "Autre prix" }).click();
+  await sheet.locator("input").first().fill("75");
+  await sheet.getByRole("button", { name: "Changer le prix" }).click();
+  await expect(row).toContainText("75 €");
 });
 
-test("upcoming payments show dates and fit both layouts", async ({
-  app: page,
-}) => {
-  await page.goto("/subscriptions");
-  await expect(page.locator("main li time")).toHaveCount(3);
-  await page.evaluate(() => document.fonts.ready);
-  for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          [...document.querySelectorAll("main li a")].every(
-            (el) => el.scrollWidth <= el.clientWidth,
-          ),
-        ),
-      )
-      .toBe(true);
-  }
-});
-
-test("a row opens its line in Plan, whose editor links back", async ({
-  app: page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/subscriptions");
-  await page.getByRole("link", { name: /^Netflix,/ }).click();
-  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+&source=subscriptions$/);
-  await page.getByRole("button", { name: "Plus d’options" }).click();
-  const link = page.getByRole("link", { name: "Voir tous les abonnements" });
-  await expect(link).toBeVisible();
-  await link.click();
-  await expect(page).toHaveURL(/\/subscriptions$/);
-  await expect(page.getByText(`31,98${NB}€`)).toBeVisible();
-});
-
-test("the editor's link asks before dropping unsaved changes", async ({
-  app: page,
-}) => {
-  // patterns § Leaving unsaved changes: the helper link leaves the form like
-  // the close button does, so with changes it asks once.
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/subscriptions");
-  await page.getByRole("link", { name: /^Netflix,/ }).click();
-  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+&source=subscriptions$/);
-  const editor = page.getByRole("region", { name: "Détail" });
-  const amount = editor.getByLabel("Montant", { exact: true });
-  await amount.fill("14,99");
-  await page.getByRole("button", { name: "Plus d’options" }).click();
-  const link = editor.getByRole("link", { name: "Voir tous les abonnements" });
-  const discard = page.getByRole("alertdialog", {
-    name: "Abandonner les modifications ?",
+for (const mode of ["no-preference", "reduce"] as const) {
+  test(`trying two subscriptions is reversible and respects ${mode}`, async ({
+    app: page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: mode });
+    await page.goto("/subscriptions");
+    const ink = page.locator(".plan-figure > [aria-hidden]").first();
+    await expect(ink).toContainText("31,98");
+    await page.getByRole("button", { name: /^Netflix/ }).click();
+    await ink.evaluate((node) => {
+      const values = new Set<number>();
+      new MutationObserver(() => {
+        values.add(Number(node.textContent?.replace(/\D/g, "")));
+      }).observe(node, { subtree: true, characterData: true, childList: true });
+      Object.assign(window, { trialValues: values });
+    });
+    await page.getByRole("button", { name: "Tester sans" }).click();
+    await expect(ink).toContainText("18,49");
+    const values = await page.evaluate(() => [
+      ...(window as unknown as { trialValues: Set<number> }).trialValues,
+    ]);
+    expect(
+      values.some((n) => n > 1849 && n < 3198),
+      values.join(","),
+    ).toBe(mode === "no-preference");
+    await page.getByRole("button", { name: /^Téléphone/ }).click();
+    await page.getByRole("button", { name: "Tester sans" }).click();
+    await expect(ink).toContainText("2,50");
+    await page.getByRole("radio", { name: "Après le prochain" }).click();
+    await expect(page.getByText(/29,48.*restent à payer/)).toBeVisible();
+    await page.getByRole("button", { name: "Tout garder" }).click();
+    await expect(ink).toContainText("31,98");
   });
+}
 
-  await link.click();
-  await expect(discard).toBeVisible();
-  await expect(page).toHaveURL(/\/plan\?line=/);
-  await discard.getByRole("button", { name: "Continuer l’édition" }).click();
-  await expect(discard).toBeHidden();
-  await expect(amount).toHaveValue("14,99");
-
-  await link.click();
-  await discard.getByRole("button", { name: "Abandonner" }).click();
-  await expect(page).toHaveURL(/\/subscriptions$/);
-  // Nothing was saved: the totals are still the seed's.
-  await expect(page.getByText(`31,98${NB}€`)).toBeVisible();
-
-  // And nothing was kept: back on the line, the form shows the stored amount
-  // (Next keeps the Plan route's state in a hidden Activity).
-  await page.goBack();
-  await expect(page).toHaveURL(/\/plan\?line=/);
-  await expect(amount).not.toHaveValue("14,99");
-  await expect(amount).toHaveValue("13,49");
-});
-
-test("with changes, a sidebar link and Back ask too, and Abandonner drops them", async ({
+test("the final payment can be kept and a trial can never stop it twice", async ({
   app: page,
 }) => {
-  // patterns § Leaving unsaved changes: the editor registers the app-wide
-  // guard, so every way out of the form asks, not only its own buttons.
-  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/subscriptions");
-  await page.getByRole("link", { name: /^Netflix,/ }).click();
-  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+&source=subscriptions$/);
-  const editor = page.getByRole("region", { name: "Détail" });
-  const amount = editor.getByLabel("Montant", { exact: true });
-  await amount.fill("14,99");
-  const discard = page.getByRole("alertdialog", {
-    name: "Abandonner les modifications ?",
-  });
-  const sidebar = page
-    .getByRole("navigation")
-    .getByRole("link", { name: "Activité", exact: true });
-
-  await sidebar.click();
-  await expect(discard).toBeVisible();
-  await expect(page).toHaveURL(/\/plan\?line=/);
-  await discard.getByRole("button", { name: "Continuer l’édition" }).click();
-  await expect(discard).toBeHidden();
-  await expect(amount).toHaveValue("14,99");
-
-  await page.evaluate(() => history.back());
-  await expect(discard).toBeVisible();
-  await expect(page).toHaveURL(/\/plan\?line=/);
-  await discard.getByRole("button", { name: "Continuer l’édition" }).click();
-  await expect(discard).toBeHidden();
-  await expect(amount).toHaveValue("14,99");
-
-  // Back, then Abandonner: the step is taken, and the edits are gone.
-  await page.evaluate(() => history.back());
-  await discard.getByRole("button", { name: "Abandonner" }).click();
-  await expect(page).toHaveURL(/\/subscriptions$/);
-  await page.goForward();
-  await expect(page).toHaveURL(/\/plan\?line=/);
-  await expect(amount).toHaveValue("13,49");
-
-  await amount.fill("14,99");
-  await sidebar.click();
-  await discard.getByRole("button", { name: "Abandonner" }).click();
-  await expect(page).toHaveURL(/\/activity$/);
-  // Nothing kept: back on the line, the stored amount.
-  await page.goBack();
-  await expect(page).toHaveURL(/\/plan\?line=/);
-  await expect(amount).toHaveValue("13,49");
-  // And nothing left registered: leaving again doesn't ask.
-  await sidebar.click();
-  await expect(page).toHaveURL(/\/activity$/);
-  await expect(discard).toHaveCount(0);
+  const reader = page.getByRole("slider", { name: "Mois par mois" });
+  await reader.press("Home");
+  await expect(reader).toHaveAttribute("aria-valuetext", /2 paiements/);
+  await reader.press("Escape");
+  const row = page.getByRole("button", { name: /^Netflix/ });
+  await row.click();
+  await page.getByRole("button", { name: "Tester sans" }).click();
+  await page.getByRole("radio", { name: /Après le 15/ }).click();
+  await page.getByRole("button", { name: "Arrêter Netflix" }).click();
+  await expect(row).toContainText("dernier paiement");
+  await row.click();
+  await expect(page.getByRole("button", { name: "Tester sans" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("button", { name: "Autre prix" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Le garder" }).click();
+  await expect(row).not.toContainText("dernier paiement");
+  await expect(reader).toHaveAttribute("aria-valuetext", /31,98/);
 });

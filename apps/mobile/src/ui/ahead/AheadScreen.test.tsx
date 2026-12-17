@@ -1,7 +1,3 @@
-// Plan's À venir segment (ahead.md § Android layout: coming months,
-// § States): the title row with no month strip, the segment on _À venir_,
-// _Les mois à venir_ and its pencil subtitle, 12 rows from the cache (offline
-// too); 12 skeleton rows before the first data; the empty state with no plan.
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
@@ -22,7 +18,12 @@ vi.mock("react-native-safe-area-context", () => ({
 }));
 vi.mock("react-native-reanimated", async () => {
   const { View } = await import("@/test/native-host");
-  return { default: { View } };
+  return {
+    default: { View },
+    useSharedValue: (value: number) => ({ value }),
+    useAnimatedStyle: (fn: () => unknown) => fn(),
+    withSpring: (n: number) => n,
+  };
 });
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
@@ -32,6 +33,7 @@ vi.mock("./view-switch", () => ({
   viewEntering: () => undefined,
 }));
 vi.mock("expo-router", () => ({
+  useFocusEffect: vi.fn(),
   router: { push: vi.fn(), setParams: vi.fn() },
 }));
 // The local store holds the example world; `local.data` stands for what the
@@ -53,7 +55,9 @@ vi.mock("../home/store-data", async () => {
     useTodayBundle: (build: (s: unknown, today: string) => unknown) => {
       const data = local.data as { lines: unknown[] } | null;
       if (!data) return null;
-      return data.lines.length === 0 ? null : build(state, "2026-12-10");
+      return data.lines.length === 0
+        ? { kind: "empty" }
+        : build(state, "2026-12-10");
     },
   };
 });
@@ -108,34 +112,51 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
-vi.mock("./PlanViewSegment", async () => {
-  const { View } = await import("@/test/native-host");
+
+vi.mock("../objects/AmountEntry", () => ({ AmountEntry: () => null }));
+vi.mock("../objects/SheetKeypad", () => ({
+  SheetKeypad: () => null,
+  useKeypadAmount: () => null,
+}));
+vi.mock("../plan/FormSheet", () => ({ FormSheet: () => null }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/Pressable", async () => ({
+  ScrollPress: (await import("@/test/native-host")).View,
+}));
+vi.mock("../system/RingPressable", async () => ({
+  RingPressable: (await import("@/test/native-host")).Pressable,
+}));
+vi.mock("./Forecast", async () => {
+  const { Pressable, Text, View } = await import("@/test/native-host");
   return {
-    PlanViewSegment: ({ value }: { value: string }) => (
-      <View testID={`segment-${value}`} />
+    ring: {},
+    style: {},
+    Reader: () => null,
+    ForecastPocket: ({ chart }: { chart: { label: string } }) => (
+      <Text>{chart.label}</Text>
     ),
-  };
-});
-vi.mock("./ComingMonthRow", async () => {
-  const { Pressable, Text } = await import("@/test/native-host");
-  return {
-    ComingMonthRow: (p: {
-      row: { month: string; title: string };
-      onOpen: (m: string) => void;
+    ForecastBar: ({
+      name,
+      onPress,
+      children,
+    }: {
+      name: string;
+      onPress: () => void;
+      children: ReactNode;
     }) => (
-      <Pressable testID="coming-row" onPress={() => p.onOpen(p.row.month)}>
-        <Text>{p.row.title}</Text>
-      </Pressable>
+      <View>
+        <Pressable testID="forecast-row" onPress={onPress}>
+          <Text>{name}</Text>
+        </Pressable>
+        {children}
+      </View>
     ),
   };
 });
-vi.mock("./open-month", () => ({ openComingMonth: local.open }));
-
+vi.mock("../shared-month", () => ({ sharedMonth: { set: local.open } }));
 const { AheadScreen } = await import("./AheadScreen");
-const { themeFor } = await import("../theme-map");
-
 const rows = (tree: Tree) =>
-  tree.nodes.filter((n) => n.props.testID === "coming-row");
+  tree.nodes.filter((n) => n.props.testID === "forecast-row");
 const has = (tree: Tree, id: string) =>
   tree.nodes.some((n) => n.props.testID === id);
 
@@ -145,36 +166,29 @@ describe("Plan, À venir", () => {
     local.open.mockClear();
   });
 
-  it("shows the segment on À venir, the title and the 12 coming months", () => {
+  it("shows the cumulative pocket, all future months and the shared timeline", () => {
     local.data = bootstrapFixture() as LocalData;
     const tree = render(<AheadScreen />);
-    expect(tree.text("Plan").props.testID).toBe("screen-title");
-    expect(has(tree, "segment-ahead")).toBe(true);
-    expect(tree.text("Les mois à venir").props.accessibilityRole).toBe(
-      "header",
-    );
-    expect(tree.text("Calculés à partir du plan.").style.color).toBe(
-      themeFor("light").pocket.pencil,
-    );
+    expect(tree.text("À venir").props.testID).toBe("screen-title");
+    expect(tree.text("De côté fin décembre 2027")).toBeDefined();
+    expect(tree.text("Ligne par ligne")).toBeDefined();
     expect(rows(tree)).toHaveLength(12);
-    expect(tree.text("Janvier 2027")).toBeDefined();
-    expect(tree.text("Décembre 2027")).toBeDefined();
   });
-
   it("works offline: the same list from the cache", () => {
     local.data = bootstrapFixture() as LocalData;
     local.online = false;
     expect(rows(render(<AheadScreen />))).toHaveLength(12);
   });
 
-  it("a row opens its month on Home", () => {
+  it("the bar expands locally and the explicit action chooses Plan's month", () => {
     local.data = bootstrapFixture() as LocalData;
-    const [first] = rows(render(<AheadScreen />));
-    if (!first) throw new Error("no row");
+    const tree = render(<AheadScreen />);
+    const first = rows(tree)[0];
+    if (!first) throw Error();
     (first.props.onPress as () => void)();
-    expect(local.open).toHaveBeenCalledWith("2027-01");
+    expect(local.open).not.toHaveBeenCalled();
+    expect(tree.text("Ouvrir le plan de janvier")).toBeDefined();
   });
-
   it("shows 12 skeleton rows before the first data", () => {
     local.data = null;
     const tree = render(<AheadScreen />);
@@ -185,7 +199,6 @@ describe("Plan, À venir", () => {
     expect(
       tree.nodes.filter((n) => n.props.testID === "skeleton-row"),
     ).toHaveLength(12);
-    expect(has(tree, "segment-ahead")).toBe(true);
   });
 
   it("with no plan: Rien de prévu pour l’instant and Ajouter une ligne", () => {

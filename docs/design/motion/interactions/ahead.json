@@ -1,18 +1,19 @@
 [
   {
     "id": "ahead.detail.open-a-coming-month",
-    "preview": "detail",
+    "preview": "lineOpen",
     "action": "Open a coming month",
-    "outcome": "The chosen month’s plan opens",
+    "outcome": "Details open below the selected bar",
     "web": "custom",
-    "android": "native",
-    "origin": "navigation",
-    "context": "Change the selected Plan month once. No stacked arrival.",
+    "android": "custom",
+    "origin": "own",
+    "context": "Keep the bar still and focus on it. Close any other row.",
     "implementation": {
       "web": "unverified",
       "android": "unverified"
     },
-    "components": ["ComingMonthRow"]
+    "components": ["ComingMonthRow"],
+    "access": "Expose expanded state and keep actions outside the trigger."
   },
   {
     "id": "ahead.bar.review-projected-spending-and-targets",
@@ -29,22 +30,28 @@
   },
   {
     "id": "ahead.detail.open-a-subscription",
-    "preview": "detail",
+    "preview": "lineOpen",
     "action": "Open a subscription",
-    "outcome": "The selected line’s editor opens",
+    "outcome": "Details open below the selected bar",
     "web": "custom",
-    "android": "native",
-    "origin": "navigation",
-    "context": "Keep subscription context on return from its line editor.",
+    "android": "custom",
+    "origin": "own",
+    "context": "Keep the bar still and focus on it. Close any other row.",
     "guide": "screens/subscriptions.md",
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "access": "Expose expanded state and keep actions outside the trigger.",
+    "components": ["SubscriptionTotals"]
   },
   {
     "id": "ahead.amount.change-a-subscription",
-    "preview": "amount",
+    "owners": {
+      "web": "apps/web/src/ui/ahead/forecast.tsx",
+      "android": "apps/mobile/src/ui/ahead/Forecast.tsx"
+    },
+    "preview": "trialCost",
     "action": "Change a subscription",
     "outcome": "The monthly and annual totals update",
     "web": "custom",
@@ -54,7 +61,8 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "context": "Only trial changes count. Recompute a quiet final amount on sync."
   },
   {
     "id": "ahead.year.navigate-vue-annee-with-arrow-keys",
@@ -67,7 +75,9 @@
     "implementation": {
       "web": "partial"
     },
-    "gap": "Verify keyboard continuity and destination announcement with enlarged text."
+    "gap": "The locked line timeline replaces the year table and its links.",
+    "status": "retired",
+    "replacement": "ahead.lines.read"
   },
   {
     "id": "ahead.year.open-a-real-or-planned-cell-with-enter",
@@ -80,7 +90,9 @@
     "implementation": {
       "web": "partial"
     },
-    "gap": "Verify keyboard continuity and destination announcement with enlarged text."
+    "gap": "The locked line timeline replaces the year table and its links.",
+    "status": "retired",
+    "replacement": "ahead.lines.read"
   },
   {
     "id": "ahead.month.select-a-year-grid-month-heading",
@@ -95,6 +107,252 @@
     "origin": "own",
     "implementation": {
       "web": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "ahead.lines.read",
+    "gap": "The locked line timeline replaces the year table and its links."
+  },
+  {
+    "id": "ahead.pocket.read",
+    "owners": {
+      "web": "apps/web/src/ui/ahead/forecast.tsx",
+      "android": "apps/mobile/src/ui/ahead/Forecast.tsx"
+    },
+    "preview": "readMonth",
+    "action": "Read a pocket month",
+    "outcome": "Select or clear the month without a write",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Select or clear the month without a write. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow", "SubscriptionTotals"],
+    "access": "One adjustable control with exact month and values. Arrow keys step, Escape clears. No per-frame speech.",
+    "interrupt": "Retarget from the current position. Cancel on vertical takeover, reset or unmount."
+  },
+  {
+    "id": "ahead.lines.read",
+    "preview": "monthMarker",
+    "action": "Move the line marker",
+    "outcome": "Read actual and planned values for one month",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "context": "Read actual and planned values for one month. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow"],
+    "access": "One adjustable control with exact month and values. Arrow keys step, Escape clears. No per-frame speech.",
+    "interrupt": "Retarget from the current position. Cancel on vertical takeover, reset or unmount."
+  },
+  {
+    "id": "ahead.lines.expand",
+    "preview": "expand",
+    "action": "Expand a section",
+    "outcome": "Show individual lines under their subtotal",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Show individual lines under their subtotal. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow"]
+  },
+  {
+    "id": "ahead.ticket.open",
+    "preview": "lineOpen",
+    "action": "Open a change ticket or short month",
+    "outcome": "Reveal the month, focus its bar and bring it into view",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Reveal the month, focus its bar and bring it into view. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow"]
+  },
+  {
+    "id": "ahead.month.plan",
+    "preview": "detail",
+    "action": "Open this month in Plan",
+    "outcome": "Navigate to the selected budget month once",
+    "web": "inherited",
+    "android": "native",
+    "origin": "own",
+    "context": "Navigate to the selected budget month once. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow"]
+  },
+  {
+    "id": "ahead.subscription.edit",
+    "preview": "detail",
+    "action": "Edit a subscription",
+    "outcome": "Open its existing Plan editor",
+    "web": "inherited",
+    "android": "native",
+    "origin": "own",
+    "context": "Open its existing Plan editor. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["SubscriptionTotals"],
+    "guide": "screens/subscriptions.md"
+  },
+  {
+    "id": "ahead.project.open",
+    "preview": "sheet",
+    "action": "Plan a purchase or spread a bill",
+    "outcome": "Show a cancellable savings preview",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Show a cancellable savings preview. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow"]
+  },
+  {
+    "id": "ahead.project.preview",
+    "preview": "quiet",
+    "action": "Choose a price or month",
+    "outcome": "Show only affordable months and the remaining margin",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Show only affordable months and the remaining margin. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow"]
+  },
+  {
+    "id": "ahead.project.save",
+    "preview": "save",
+    "action": "Save the project or provision",
+    "outcome": "Commit one write set and refresh the projection",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Commit one write set and refresh the projection. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow"]
+  },
+  {
+    "id": "ahead.subscription.form",
+    "preview": "sheet",
+    "action": "Add or reprice a subscription",
+    "outcome": "Show a form and preview without committing",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Show a form and preview without committing. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["SubscriptionTotals"],
+    "guide": "screens/subscriptions.md"
+  },
+  {
+    "id": "ahead.subscription.trial",
+    "preview": "trialCost",
+    "action": "Try without or change stop date",
+    "outcome": "Reveal the stop tray and recompute unpaid debits",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Reveal the stop tray and recompute unpaid debits. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["SubscriptionTotals"],
+    "guide": "screens/subscriptions.md"
+  },
+  {
+    "id": "ahead.subscription.remind",
+    "preview": "segment",
+    "action": "Choose a yearly reminder",
+    "outcome": "Save the lead time and show a Home slip on the chosen date",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Save the lead time and show a Home slip on the chosen date. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["SubscriptionTotals"],
+    "guide": "screens/subscriptions.md"
+  },
+  {
+    "id": "ahead.subscription.save",
+    "preview": "save",
+    "action": "Save a subscription change",
+    "outcome": "Apply creation, attachment, correction, stop or resume once",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Apply creation, attachment, correction, stop or resume once. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["SubscriptionTotals"],
+    "guide": "screens/subscriptions.md"
+  },
+  {
+    "id": "ahead.subscription.slip",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-screen.tsx",
+      "android": "apps/mobile/src/ui/home/HomeScreen.tsx"
+    },
+    "preview": "slip",
+    "action": "Review a price change or renewal",
+    "outcome": "Offer a price update or open subscriptions from Home",
+    "web": "inherited",
+    "android": "inherited",
+    "origin": "own",
+    "context": "Offer a price update or open subscriptions from Home. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["SubscriptionTotals"],
+    "guide": "screens/subscriptions.md"
+  },
+  {
+    "id": "ahead.loading",
+    "preview": "quiet",
+    "action": "Wait for local data",
+    "outcome": "Keep skeletons and empty states still",
+    "web": "none",
+    "android": "none",
+    "origin": "loading",
+    "context": "Keep skeletons and empty states still. Reuse the host treatment once.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "components": ["ComingMonthRow"]
   }
 ]

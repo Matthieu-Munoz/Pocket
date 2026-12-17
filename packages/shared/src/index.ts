@@ -3,6 +3,7 @@ export * from "./brand";
 // local-first: local, crypto, commands, views
 export * from "./commands";
 export * from "./commands/activity-edits";
+export type { FutureAction } from "./commands/future";
 export * from "./crypto";
 export * from "./domain";
 export * from "./engine";

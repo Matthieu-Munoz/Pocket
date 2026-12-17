@@ -651,7 +651,11 @@ function Projection({
             ring={ring}
             accessibilityRole="button"
             style={styles.row}
-            onPress={() => router.push(path)}
+            onPress={() =>
+              path === "/subscriptions"
+                ? router.setParams({ view: "subscriptions" })
+                : router.push(path)
+            }
           >
             <Icon name={icon} size={20} color={pocket.pencil} />
             <Text

@@ -290,7 +290,7 @@ it("links payments and the three menu actions to the correct account or line", a
   ]);
   for (const action of actions) action.onPress();
   expect(ui.line).toHaveBeenCalledWith(X.lines.pretAuto);
-  expect(ui.ahead).toHaveBeenCalledOnce();
+  expect(ui.ahead).toHaveBeenCalledWith(car);
   expect(ui.edit).toHaveBeenCalledWith(car);
   expect(ui.remove).toHaveBeenCalledWith(car);
   await app.unmount();

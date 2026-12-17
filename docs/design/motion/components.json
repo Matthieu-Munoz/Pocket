@@ -94,8 +94,8 @@
   "ComingMonthRow": {
     "guide": "components/pocket-components.md#coming-month-row",
     "owners": {
-      "web": "apps/web/src/ui/ahead/coming-months.tsx",
-      "android": "apps/mobile/src/ui/ahead/ComingMonthRow.tsx"
+      "web": "apps/web/src/ui/ahead/ahead-content.tsx",
+      "android": "apps/mobile/src/ui/ahead/AheadScreen.tsx"
     },
     "rules": "[Progress bars](#other-changes) grow on first display, [view switch](#transitions-between-screens)"
   },
@@ -478,7 +478,8 @@
   "YearGrid": {
     "guide": "components/pocket-components.md#year-grid",
     "owners": {
-      "web": "apps/web/src/ui/ahead/year-grid.tsx"
+      "web": "apps/web/src/ui/ahead/ahead-content.tsx",
+      "android": "apps/mobile/src/ui/ahead/AheadScreen.tsx"
     },
     "rules": "[Quiet cross-fade](#other-changes), [view switch](#transitions-between-screens)"
   },

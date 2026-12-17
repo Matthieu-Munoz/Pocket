@@ -982,123 +982,11 @@ Plan and Activité keep one line for a past month that isn't closed, _Novembre e
 
 ## Coming month row
 
-**Purpose.** One future budget month in _Les mois à venir_: what should be left, and anything notable about pots and loans that month.
-
-**Why custom.** A list row carrying a pencil bar on a scale shared across rows, a negative case and projection chips; it's the phone-friendly form of a chart ([08-data-viz.md](../08-data-viz.md#coming-months-à-venir)).
-
-**Anatomy.**
-
-```
-Janvier 2027                              Marge prévue   582,35 €
-▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨                pencil bar, shared scale, no track
-Revenus 2 580 €      Dépenses prévues 1 997,65 €
-
-Février 2027                              Marge prévue   597,35 €
-                                                            +15 €     its difference from the month above
-▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨
-Dépenses prévues 1 982,65 €
- …
-Décembre 2027                             Marge prévue   782,35 €
-▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨
-Dépenses prévues 1 797,65 €
-┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
-┊ ▤ Prêt étudiant terminé ┊                                           projection chip, 24dp, request_quote icon
-└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
-```
-
-**Parts.** Month name `titleMedium` (year always shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`, and the margin `amount.title`, **pencil**, end-aligned on the month's line (when they don't fit beside the month name, they wrap together to a second line, still end-aligned), under it on Android its difference from the month above (_+195 €_, `amount.small`, pencil; audit H2); bar; income and planned outgoings line (_Revenus_, on Android only on the first row and where it changes, and _Dépenses prévues_: dépenses à date fixe, épargne and dépenses au fil du mois), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
-
-**The bar.** Follows [08-data-viz.md](../08-data-viz.md#coming-months-à-venir): length = the month's expected margin on a scale shared by all rows (the largest absolute margin is the full width). Drawn in pencil: 1.5dp `pocket.pencilLine` outline, `pocket.pencilHatch` 45° hatch, no fill, 6dp tall, `corner.full`, with no track behind it (an empty track would read as a target). Everything in this list is planned, so nothing is solid. The current month is not in the list (it lives on Home).
-
-**Negative margin.** The zero point moves right to make room; the bar extends left of a 1px `outline` zero line, same pencil treatment, figure `−120 €`, and the sentence _Le plan dépasse les revenus de 120 €._ under the bar (`bodyMedium`, `onSurfaceVariant`). No color change.
-
-**Projection chips.** Only when something notable happens that month, computed from the savings and bill lines: _[pot] atteint [montant]_ when a pot reaches its target, _[nom] terminé_ in a loan's last month (_Prêt étudiant terminé_ in décembre 2027; in the example Voyage stops at 2 820 € in June, so no _Voyage atteint 3 000 €_ chip appears). They are labels, not chips (they do nothing on tap): 24dp tall, `labelMedium`, `onSurfaceVariant`, 1.5dp dashed `pocket.pencilLine` outline (a projection is planned), `corner.small`, leading 18dp icon (the pot's or loan's own icon, not an avatar). At most three per row; more becomes _+2_.
-
-**States.** Default; pressed / hovered / focused (state layer, web focus ring); first-run with no plan (whole list replaced by an [Empty state](#empty-state)).
-
-**Behavior.** Tap: that month's plan, line by line (Home's future-month view). Bars grow from zero on first display (standard spring, staggered 20ms) and morph on plan changes; reduced motion: none.
-
-**Accessibility.** One focus stop: _Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, dépenses prévues 1997 euros 65._ With chips: _Décembre 2027, marge prévue 782 euros 35, revenus 2580 euros prévus, dépenses prévues 1797 euros 65, prêt étudiant terminé._ The parts are joined with commas, so the row reads as one sentence. The list has a _Voir en tableau_ alternative on web ([08-data-viz.md](../08-data-viz.md#accessibility)).
-
-**Don't.** Show the current month in this list. Draw any part solid. Add a line chart of the margins.
-
----
+Use a [margin bar](../screens/ahead.md#reading-the-year) across the available width. All twelve positive fills share a scale. A hatched row names a shortfall. Expand below the trigger and expose the four parts of the margin plus end balances. The explicit Plan action is inside the detail.
 
 ## Year grid
 
-**Purpose.** The web _Vue année_: every line down, every budget month across, real and planned side by side and never in the same style. The owner's old Notion table, done right.
-
-**Why custom.** A dense, sticky, two-value-per-cell data table with pencil/ink cells, overrides, closed-month markers and keyboard grid navigation; no M3 component covers data tables at this density.
-
-**Anatomy.**
-
-```
-Montants en €, arrondis à l’euro
-
-                     │ 2026                                       │ 2027
- Ligne               │ sept. ● │ oct. ●  │ nov. ● ✎ │ déc. ○    │ janv. ○ │ févr. ○ │ …
-                     │         │         │          │ ▀▀▀▀▀     │         │         │     ← highlighter behind « déc. »
-─────────────────────┼─────────┼─────────┼──────────┼───────────┼─────────┼─────────┼──
-(◉) Revenus          │   2 580 │   2 580 │    2 580 │     2 580 │   2 580 │   2 580 │
-                     │   2 580 │   2 580 │    2 580 │     2 580 │         │         │
-    (◎) Salaire      │   2 400 │   2 400 │    2 400 │     2 400 │   2 400 │   2 400 │
-                     │   2 400 │   2 400 │    2 400 │     2 400 │         │         │
-(◎) Sorties          │      52 │      55 │       49 │        80 │      60 │      60 │
-                     │      60 │      60 │       60 │        60 │         │         │
- …
- Hors plan           │      37 │      41 │    524 ✎ │        43 │         │         │
-─────────────────────┼─────────┼─────────┼──────────┼───────────┼─────────┼─────────┼──
- Fin du mois         │      95 │     231 │      126 │       508 │     582 │     597 │
-                     │     587 │     582 │      587 │       552 │         │         │
-```
-
-(Two-figure cells: real above in ink, planned below in pencil. Future months show one pencil figure, vertically centered. `●` closed, `○` open, `✎` changed after close: on the month header and on the cell that changed (novembre's _Hors plan_, which received the late 12 € expense). Novembre's _Fin du mois_ is 126: the 126,40 € leftover of the close day; the 12 € were carried into décembre. Déc. is the fourth visible column. The example has no month override; its `◤` marker is described under Markers.)
-
-**Structure.**
-
-- **Columns**: a sticky first column _Ligne_ (240px, `size.yearGridLabelColumn`: 32px avatar, name `bodyMedium`, truncating with an ellipsis, full name in a tooltip), then one column per budget month (min 96px, `size.yearGridColumn`, amounts right-aligned) from Pocket's first month to 12 months ahead. A year row above the month headers spans each year's months (_2026_, _2027_); budget months belong to the year they start in. There's no yearly restart (spec principle 6), so there's no year switcher and no per-year total column: the grid is one continuous timeline. On open it's scrolled so the current month is the fourth visible column.
-- **Rows**: plan order. A group subtotal row per group ([Group header](#group-header), subtotal variant, the [Total row](#total-row)'s look: `titleSmall`, the main figure `amount.body` at weight 600, the planned one under it still `amount.caption`) followed by its lines (a group with a single line of the same name shows only the line); _Hors plan_ after the groups (real only); a sticky totals row at the bottom, _Fin du mois_ (one row, three figures, so it doesn't borrow a glossary term; its tooltip names the figure; label `titleMedium`, figures as a [Total row](#total-row)'s, a 1px `outline` rule above it and an opaque `surface` fill, so no row shows through while it sticks: audit Y1): closed months show the leftover of the close day (ink; changes after close are carried into the open month) above the planned margin (pencil); the current month shows _Reste à dépenser_ now (ink) above its planned margin; future months show the expected margin (pencil).
-
-**Cells.**
-
-| Month                       | Content                                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Closed                      | current real (`amount.small`, ink), changes after close included, above the snapshot's planned (`amount.caption`, pencil) |
-| Current                     | same; header highlighted                                                                                                  |
-| Future                      | planned only (`amount.small`, pencil), vertically centered                                                                |
-| Before Pocket's first month | not shown (the timeline starts there)                                                                                     |
-| Line not active that month  | empty                                                                                                                     |
-
-All figures use the `euro` cents mode (rounded, no `€`); the caption above the grid says _Montants en €, arrondis à l’euro_. Exact values are in the tooltip. A real figure above its planned one makes the comparison without any color: the eye reads `141` over `150`. A cell whose real is over its plan adds the overspend mark (Markers, below).
-
-**Markers.**
-
-| Marker                                          | Look                                                                                                                                                                                                        | Meaning                                                                           |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Month header status dot                         | 8px, outline `pocket.pencilLine` (open) or filled `pocket.ink` (closed); the grid keeps it, while the [Month switcher](#month-switcher) and the month list dropped theirs with D38                          | open / closed                                                                     |
-| `edit_calendar` 18px after the dot              | `onSurfaceVariant`                                                                                                                                                                                          | changed after close (tooltip: _Modifié après clôture : −12 €_)                    |
-| `edit_calendar` 18px after a cell's real figure | `onSurfaceVariant`                                                                                                                                                                                          | that cell's figure changed after close (its tooltip adds _Modifié après clôture_) |
-| Current month header                            | the month label with the highlighter behind it: the [Hero amount](#hero-amount) geometry scaled to `labelLarge` (4px overhang, `corner.extraSmall` start, full end, −1°)                                    | today's month; the grid's one highlight                                           |
-| Override                                        | 6px right triangle in the cell's top-right corner, `pocket.pencilLine`                                                                                                                                      | _Montant différent pour février_                                                  |
-| Over plan                                       | a 4px band of the overspend hatch (`pocket.over` on `pocket.overTrack`, 2px lines every 5px) under the cell's figures, and the real figure at weight 600 (a subtotal already is). Drawn in its bottom space | real over planned (the tooltip and the accessible name say _… de plus que prévu_) |
-
-**Tokens.** Rows 48px (`size.yearGridRow`: two-line cells, `amount.small` over `amount.caption` plus padding don't fit 40px), cell padding `space.1` vertical and `space.2` horizontal. 1px `outlineVariant` between month columns, none between rows; rows alternate `surfaceContainerLowest` / `surface` only above 20 rows ([05-shape-elevation.md](../05-shape-elevation.md#borders-and-dividers)). Sticky first column `pocket.object` (light `surfaceContainerLowest`, dark `surfaceContainer`); header and totals rows `surface`, turning `surfaceContainer` when content scrolls under them. Page width: the wide page (max 1440px); the grid scrolls horizontally inside its own container, never the page.
-
-**Interaction.**
-
-- Hover a cell: 8% state layer; after 500ms, a tooltip (`inverseSurface`, `inverseOnSurface`, `corner.extraSmall`, `bodySmall`, elevation level 2): _Courses, novembre_, _Réel 141,30 €_, _Prévu 150 €_, _8,70 € de moins que prévu_, and _Montant différent pour novembre_ when overridden. On the _Fin du mois_ row the tooltip names the figure: _Reste du mois 126,40 €_ (closed), _Reste à dépenser 507,85 €_ (current), _Marge prévue 582,35 €_ (future), each over its planned margin.
-- Click a past or current cell: Activity filtered to that line and month. Click a future cell: the line editor at that month, with _Changer pour ce mois seulement_. The grid itself is read-only in v1.
-- Subtotal rows collapse their group (chevron, `spring.spatial.fast`).
-
-**Keyboard and screen reader.** A real `<table>` with a `<caption>` (_Vue année_), the year row as `<th scope="colgroup">`, `<th scope="col">` month headers, `<th scope="row">` line names, `<th scope="rowgroup">` for group subtotal rows. The grid is one tab stop; arrow keys move between cells (roving tabindex), `Home` / `End` go to the row's first and last cell, `Enter` opens the cell, `Escape` closes a tooltip. The focused cell shows the focus ring and its tooltip. Each cell's accessible name uses exact values: _Réel 141 euros 30, prévu 150 euros, 8 euros 70 de moins que prévu_; future: _155 euros prévus_; override: _… montant différent pour ce mois_. Month headers: _Novembre, clôturé, modifié après clôture : moins 12 euros_; _Décembre, mois en cours_.
-
-**States.** Loading: header and first column render, cells are static `surfaceContainerHigh` blocks. Empty year (before setup): [Empty state](#empty-state). Narrow window (compact, medium): same grid, horizontal scroll with the sticky column; no card fallback.
-
-**Do.** Keep real above planned in every cell that has both.
-
-**Don't.** Put a planned and a real figure in the same style, ever. Color cells by over/under (the over mark is the ink hatch and the weight, never a color). Make cells editable inline in v1.
-
----
+[Ligne par ligne](../screens/ahead.md#ligne-par-ligne) replaces the web grid on both platforms. Use one adjustable month marker, an amount column and expandable income, dated bills and savings. Keep the current month's plan visible behind actuals.
 
 ## Close line row
 
@@ -1290,39 +1178,7 @@ Amounts, subscription and rollover flags are not in the summary: the amount is t
 
 ## Subscription totals
 
-**Purpose.** The head of the _Abonnements_ screen: what all subscriptions cost per month and per year.
-
-**Why custom.** A two-figure summary computed with monthly equivalents of non-monthly subscriptions, in pencil; no M3 component holds it, and a card would turn it into a dashboard tile.
-
-**Anatomy.**
-
-```
-31,98 € par mois                     amount.display, pencil (planned)
-383,75 € par an                      amount.title, pencil
-3 abonnements                        bodyMedium, onSurfaceVariant
-
-(◎) Téléphone                                         15,99 €
-    Tous les mois, prélevé le 12, automatique        par mois
-(◎) Netflix                                           13,49 €
-    Tous les mois, prélevé le 15, automatique        par mois
-(◎) Stockage en ligne                                  2,50 €
-    29,99 € par an, en mars, prélevé le 20           par mois   ← mode dropped to fit, no ellipsis
-```
-
-**Rules.**
-
-- Yearly total = Σ what each subscription costs over the next 12 months (amount × its occurrences in those months). Monthly total = the yearly total ÷ 12, rounded to the cent: what the next 12 months really cost per month, not the sum of rounded monthly equivalents. In the example: 15,99 × 12 + 13,49 × 12 + 29,99 = 383,75 € par an; 383,75 ÷ 12 = 31,98 € par mois.
-- Both figures are planned: pencil, `hideZero` cents.
-- Only active, non-archived bill lines with the _Abonnement_ flag. A subscription that ends within the next 12 months shows _jusqu’à_ in its summary; both totals count it only for its remaining months, and the line _Calculé sur les 12 prochains mois_ sits under the yearly figure. At phone width, where the bounds segment is the first to drop from the row, that note keeps each end: _Calculé sur les 12 prochains mois (Netflix jusqu’à mars 2027)_.
-- Rows are [Line rows](#line-row) (plan variant), sorted by monthly equivalent, largest first; every amount is per month, so the column compares; a non-monthly one shows its monthly equivalent and its meta leads with what is paid (_29,99 € par an_). The schedule summary follows the [Schedule summary](#schedule-summary) drop order when it doesn't fit; it's never ellipsized.
-
-**Tokens.** Left aligned on both platforms (it's a page head, not the hero); `space.1` between the two figures; `space.8` to the list. No highlighter (the screen's highlight budget stays unused).
-
-**Accessibility.** One focus stop for the head, heading role: _Abonnements : 31 euros 98 prévus par mois, 383 euros 75 par an, 3 abonnements._
-
-**Don't.** Show the figures in ink (nothing here has happened yet). Add a chart.
-
----
+The [subscription pocket](../screens/subscriptions.md#monthly-cost-and-next-payments) combines usual monthly cost, yearly cost and share of income with twelve debit columns. Show the selected month's figure on direct input. During a trial, separate retained payments from savings and expose the final figure for assistive technology.
 
 ## Instalment progress
 

@@ -76,7 +76,13 @@ describe("row types match the domain schemas field for field", () => {
     >();
     expectTypeOf<typeof s.pots.$inferSelect>().toEqualTypeOf<Pot>();
     expectTypeOf<typeof s.groups.$inferSelect>().toEqualTypeOf<Group>();
-    expectTypeOf<typeof s.lines.$inferSelect>().toEqualTypeOf<Line>();
+    // Subscription reminders, price history and pause information are sealed only.
+    expectTypeOf<typeof s.lines.$inferSelect>().toEqualTypeOf<
+      Omit<
+        Line,
+        "renewalReminder" | "previousPrice" | "priceChangedOn" | "stoppedDebit"
+      >
+    >();
     expectTypeOf<
       typeof s.lineOverrides.$inferSelect
     >().toEqualTypeOf<LineOverride>();

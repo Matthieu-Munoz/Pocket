@@ -105,7 +105,9 @@
     },
     "tests": [
       "apps/web/e2e/ahead.spec.ts",
-      "apps/mobile/src/ui/plan/PlanLineRow.test.tsx"
+      "apps/web/e2e/subscriptions.spec.ts",
+      "apps/mobile/src/ui/ahead/AheadScreen.test.tsx",
+      "packages/shared/src/views/outlook.test.ts"
     ]
   },
   "reports": {

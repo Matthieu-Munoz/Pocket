@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PlanRoute } from "./plan-route";
 import { PlanSkeleton } from "./plan-skeleton";
@@ -30,6 +31,7 @@ async function PlanContent({
   searchParams: PageProps<"/plan">["searchParams"];
 }) {
   const params = await searchParams;
+  if (one(params.panel) === "subscriptions") redirect("/subscriptions");
   return (
     <PlanRoute
       params={{

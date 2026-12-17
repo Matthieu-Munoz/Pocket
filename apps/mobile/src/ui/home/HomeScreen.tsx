@@ -353,6 +353,12 @@ function HomeShown({
       case "close":
         openClose(action.month);
         return false;
+      case "renewal":
+        router.navigate({
+          pathname: "/plan",
+          params: { view: "subscriptions" },
+        });
+        return false;
       case "checkIn":
         router.push("/check-in");
         return false;
@@ -421,7 +427,7 @@ function HomeShown({
       router.push({ pathname: "/plan/line/[id]", params: { id: "new" } }),
     onTicket: (ticket) => setSheet({ kind: "ticket", id: ticket.id }),
     onTicketChoice,
-    onAhead: openProjection,
+    onAhead: () => openProjection(),
     onPot: openPot,
     onAllPots: () => router.navigate("/accounts"),
   };

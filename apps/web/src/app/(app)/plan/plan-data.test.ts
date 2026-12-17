@@ -82,11 +82,9 @@ describe("planScreenData", () => {
     expect(future.board.months[0]?.month).toBe("2026-12");
   });
 
-  it("keeps the explicit kind selected in Ligne, and reads subscriptions only on request", () => {
+  it("keeps the explicit kind selected in Ligne, when adding a line", () => {
     expect(read({ line: "new", kind: "savings" }).newKind).toBe("savings");
     expect(read({ line: "new", kind: "other" }).newKind).toBeUndefined();
-    expect(read().subscriptions).toBeNull();
-    expect(read({ panel: "subscriptions" }).subscriptions?.kind).toBe("list");
   });
 
   it("reads ?all=1 and ?archived=1", () => {

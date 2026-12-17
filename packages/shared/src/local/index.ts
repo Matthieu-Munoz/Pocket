@@ -5,6 +5,7 @@ export * from "./merge";
 export { PullSession } from "./pull";
 export * from "./records";
 export {
+  CAUGHT_UP_MS,
   MAX_CLOCK_AHEAD_MS,
   pushBatch,
   storeRevision,

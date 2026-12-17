@@ -260,7 +260,7 @@ Each card links to its design section and playable examples. [All interactions, 
 | [Cards](components/system-components.md#cards) | [State layers](#touch-reactions), [arrival](#screen-arrival) | [Back gesture](motion-library.html#sample-back), [Pairing code](motion-library.html#sample-code) |
 | [Chips](components/pocket-controls.md#chips) | [Chip select](#touch-reactions), [state layers](#touch-reactions) | [Filter chips](motion-library.html#sample-chip) |
 | [CloseLineRow](components/pocket-components.md#close-line-row) | [Month close steps](#other-changes), [arrival](#screen-arrival) | [List to detail](motion-library.html#sample-detail), [Month close](motion-library.html#sample-close) |
-| [ComingMonthRow](components/pocket-components.md#coming-month-row) | [Progress bars](#other-changes) grow on first display, [view switch](#transitions-between-screens) | [List to detail](motion-library.html#sample-detail), [Budget progress](motion-library.html#sample-bar) |
+| [ComingMonthRow](components/pocket-components.md#coming-month-row) | [Progress bars](#other-changes) grow on first display, [view switch](#transitions-between-screens) | [Save confirmation](motion-library.html#sample-save), [Disclosure](motion-library.html#sample-expand), [List to detail](motion-library.html#sample-detail), [Bottom sheet](motion-library.html#sample-sheet), [Budget progress](motion-library.html#sample-bar), [Open a spending line](motion-library.html#sample-lineOpen), [Read a budget month](motion-library.html#sample-readMonth), [Read across lines](motion-library.html#sample-monthMarker), [Background update](motion-library.html#sample-quiet) |
 | [DatePickers](components/system-components.md#date-and-time-pickers) | [Dialog](#containers), [bottom sheet](#containers), time wheel haptic | [Date picker](motion-library.html#sample-calendar), [Reminder time](motion-library.html#sample-time) |
 | [DayHeader](components/pocket-components.md#day-header) | [Quiet cross-fade](#other-changes) of the day total, [arrival](#screen-arrival) | [Screen arrival](motion-library.html#sample-arrival), [Background update](motion-library.html#sample-quiet) |
 | [Dialogs](components/system-components.md#dialogs) | [Dialog](#containers) | [Confirmation dialog](motion-library.html#sample-dialog) |
@@ -298,7 +298,7 @@ Each card links to its design section and playable examples. [All interactions, 
 | [SelectionControls](components/pocket-controls.md#selection-controls) | [Switch, checkbox, radio button](#touch-reactions) | [Switch](motion-library.html#sample-toggle), [Checkbox](motion-library.html#sample-check), [Radio choice](motion-library.html#sample-radio), [Segmented choice](motion-library.html#sample-segment) |
 | [SetupProgress](components/pocket-components.md#setup-progress) | [Setup progress](#other-changes) | [Setup progress](motion-library.html#sample-step) |
 | [Snackbars](components/system-components.md#snackbars) | [Snackbar](#containers), [delete with undo](#other-changes) | [Undo snackbar](motion-library.html#sample-snack), [Activity and undo](motion-library.html#sample-activityFlow), [Offline to synced](motion-library.html#sample-offlineFlow) |
-| [SubscriptionTotals](components/pocket-components.md#subscription-totals) | [Other amounts changing](#other-changes) | [Amount change](motion-library.html#sample-amount) |
+| [SubscriptionTotals](components/pocket-components.md#subscription-totals) | [Other amounts changing](#other-changes) | [Save confirmation](motion-library.html#sample-save), [Segmented choice](motion-library.html#sample-segment), [List to detail](motion-library.html#sample-detail), [Bottom sheet](motion-library.html#sample-sheet), [Amount change](motion-library.html#sample-amount), [Open a spending line](motion-library.html#sample-lineOpen), [Read a budget month](motion-library.html#sample-readMonth), [Try without subscriptions](motion-library.html#sample-trialCost), [Slip into the pocket](motion-library.html#sample-slip) |
 | [SummaryFigures](components/pocket-components.md#summary-figures) | [Signature](#the-signature-moment-the-number-settles) step 4 cross-fade | [Balance settling](motion-library.html#sample-balance) |
 | [SyncStatus](components/pocket-components.md#sync-status) | [Sync status](#other-changes) | [Sync status](motion-library.html#sample-sync), [Background update](motion-library.html#sample-quiet), [Offline to synced](motion-library.html#sample-offlineFlow) |
 | [TextFields](components/pocket-controls.md#text-field-family) | [Text field](#touch-reactions) (focus border and halo) | [Field focus](motion-library.html#sample-field), [Inline validation](motion-library.html#sample-validate) |
@@ -813,6 +813,30 @@ Count the changed margin, resize the bars and fade the saved line’s outline on
 Count the amount and resize matching segments together. Selecting one line keeps the bar in place and dims the others. The owner approved all three Activité interactions for web and Android on 17 December 2026.
 
 **Reduced motion** — Immediate final figure and widths. Keep selection contrast without travel. **Android feedback** — none.
+
+### Read a budget month
+
+[readMonth](motion-library.html#sample-readMonth) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-readMonth)
+
+Follow the chosen column immediately, dim the others and update the pocket reading. Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input.
+
+**Reduced motion** — Show the final amounts, contrast and marker immediately without counting or travel. **Android feedback** — none.
+
+### Read across lines
+
+[monthMarker](motion-library.html#sample-monthMarker) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-monthMarker)
+
+Slide the single marker to the selected month. Update exact amounts together. Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input.
+
+**Reduced motion** — Show the final amounts, contrast and marker immediately without counting or travel. **Android feedback** — none.
+
+### Try without subscriptions
+
+[trialCost](motion-library.html#sample-trialCost) · approved · standard-spatial-slow · [Uses](motion/coverage.md#sample-trialCost)
+
+Count the average as avoided debits turn yellow. Keep paid amounts in place. Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input.
+
+**Reduced motion** — Show the final amounts, contrast and marker immediately without counting or travel. **Android feedback** — none.
 
 ### New row
 

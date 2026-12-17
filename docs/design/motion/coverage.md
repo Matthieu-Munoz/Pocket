@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-329 approved interactions across 18 areas. 72 registered components.
+341 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 56 partial, 0 missing, 233 unverified.
-- android — 0 verified, 50 partial, 0 missing, 249 unverified.
+- web — 0 verified, 54 partial, 0 missing, 247 unverified.
+- android — 0 verified, 50 partial, 0 missing, 264 unverified.
 
 ## Outside the backlog
 
@@ -26,6 +26,9 @@ The backlog contains approved interactions only. Owners link to reusable compone
 - home.accounts.recap · retired · Retired on 16 December 2026 with the Home redesign: the second page lists the accounts.
 - activity.filter.choose-period-line-tag-account-or-type · retired · Removed by the locked Activité design on 17 December 2026. Weekly review remains on Home. Search and pocket selection replace chips.
 - activity.detail.open-faire-le-point · retired · Removed by the locked Activité design on 17 December 2026. Weekly review remains on Home. Search and pocket selection replace chips.
+- ahead.year.navigate-vue-annee-with-arrow-keys · retired · The locked line timeline replaces the year table and its links.
+- ahead.year.open-a-real-or-planned-cell-with-enter · retired · The locked line timeline replaces the year table and its links.
+- ahead.month.select-a-year-grid-month-heading · retired · The locked line timeline replaces the year table and its links.
 - accounts.star.toggle · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
 - accounts.tooltip.inspect-the-main-account-star · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
 - accounts.snack.press-the-main-account-star · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
@@ -69,7 +72,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### À venir & Abonnements
 
-[ahead.detail.open-a-coming-month](#interaction-ahead.detail.open-a-coming-month) · [ahead.bar.review-projected-spending-and-targets](#interaction-ahead.bar.review-projected-spending-and-targets) · [ahead.detail.open-a-subscription](#interaction-ahead.detail.open-a-subscription) · [ahead.amount.change-a-subscription](#interaction-ahead.amount.change-a-subscription) · [ahead.year.navigate-vue-annee-with-arrow-keys](#interaction-ahead.year.navigate-vue-annee-with-arrow-keys) · [ahead.year.open-a-real-or-planned-cell-with-enter](#interaction-ahead.year.open-a-real-or-planned-cell-with-enter) · [ahead.month.select-a-year-grid-month-heading](#interaction-ahead.month.select-a-year-grid-month-heading)
+[ahead.detail.open-a-coming-month](#interaction-ahead.detail.open-a-coming-month) · [ahead.bar.review-projected-spending-and-targets](#interaction-ahead.bar.review-projected-spending-and-targets) · [ahead.detail.open-a-subscription](#interaction-ahead.detail.open-a-subscription) · [ahead.amount.change-a-subscription](#interaction-ahead.amount.change-a-subscription) · [ahead.pocket.read](#interaction-ahead.pocket.read) · [ahead.lines.read](#interaction-ahead.lines.read) · [ahead.lines.expand](#interaction-ahead.lines.expand) · [ahead.ticket.open](#interaction-ahead.ticket.open) · [ahead.month.plan](#interaction-ahead.month.plan) · [ahead.subscription.edit](#interaction-ahead.subscription.edit) · [ahead.project.open](#interaction-ahead.project.open) · [ahead.project.preview](#interaction-ahead.project.preview) · [ahead.project.save](#interaction-ahead.project.save) · [ahead.subscription.form](#interaction-ahead.subscription.form) · [ahead.subscription.trial](#interaction-ahead.subscription.trial) · [ahead.subscription.remind](#interaction-ahead.subscription.remind) · [ahead.subscription.save](#interaction-ahead.subscription.save) · [ahead.subscription.slip](#interaction-ahead.subscription.slip) · [ahead.loading](#interaction-ahead.loading)
 
 ### Rapports
 
@@ -328,6 +331,42 @@ Keep the tray still at the bottom. Preserve the active input.
 - Android feedback — none
 - Interruption — Keep the final state. Do not start a timeline.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
+<a id="interaction-ahead.project.save"></a>
+
+### ahead.project.save
+
+[Save the project or provision](../motion-library.html#interaction-ahead.project.save) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow
+
+Commit one write set and refresh the projection
+
+Commit one write set and refresh the projection. Reuse the host treatment once.
+
+- web — inherited · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-ahead.subscription.save"></a>
+
+### ahead.subscription.save
+
+[Save a subscription change](../motion-library.html#interaction-ahead.subscription.save) · [À venir & Abonnements](../screens/subscriptions.md) · own · SubscriptionTotals
+
+Apply creation, attachment, correction, stop or resume once
+
+Apply creation, attachment, correction, stop or resume once. Reuse the host treatment once.
+
+- web — inherited · unverified · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="sample-next"></a>
 
@@ -765,6 +804,24 @@ Turn the chevron through 180° while the rows open from the top.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+
+<a id="interaction-ahead.lines.expand"></a>
+
+### ahead.lines.expand
+
+[Expand a section](../motion-library.html#interaction-ahead.lines.expand) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow
+
+Show individual lines under their subtotal
+
+Show individual lines under their subtotal. Reuse the host treatment once.
+
+- web — inherited · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="interaction-close.expand.afficher-toutes-les-lignes"></a>
 
@@ -1324,6 +1381,24 @@ The blue pill stretches into place. The label shifts aside as a check draws in b
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
+<a id="interaction-ahead.subscription.remind"></a>
+
+### ahead.subscription.remind
+
+[Choose a yearly reminder](../motion-library.html#interaction-ahead.subscription.remind) · [À venir & Abonnements](../screens/subscriptions.md) · own · SubscriptionTotals
+
+Save the lead time and show a Home slip on the chosen date
+
+Save the lead time and show a Home slip on the chosen date. Reuse the host treatment once.
+
+- web — inherited · unverified · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="interaction-reports.segment.switch-between-six-and-twelve-months"></a>
 
@@ -2923,41 +2998,41 @@ Open subscriptions. Restore the Plan position on return.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
-<a id="interaction-ahead.detail.open-a-coming-month"></a>
+<a id="interaction-ahead.month.plan"></a>
 
-### ahead.detail.open-a-coming-month
+### ahead.month.plan
 
-[Open a coming month](../motion-library.html#interaction-ahead.detail.open-a-coming-month) · [À venir & Abonnements](../screens/ahead.md) · navigation · ComingMonthRow
+[Open this month in Plan](../motion-library.html#interaction-ahead.month.plan) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow
 
-The chosen month’s plan opens
+Navigate to the selected budget month once
 
-Change the selected Plan month once. No stacked arrival.
+Navigate to the selected budget month once. Reuse the host treatment once.
 
-- web — custom · unverified · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — native · unverified · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
-- Reduced — Cross-fade the destination. Restore the source on return without stagger.
-- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
-
-<a id="interaction-ahead.detail.open-a-subscription"></a>
-
-### ahead.detail.open-a-subscription
-
-[Open a subscription](../motion-library.html#interaction-ahead.detail.open-a-subscription) · [À venir & Abonnements](../screens/subscriptions.md) · navigation · Screen host
-
-The selected line’s editor opens
-
-Keep subscription context on return from its line editor.
-
-- web — custom · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- web — inherited · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
 - android — native · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-ahead.subscription.edit"></a>
+
+### ahead.subscription.edit
+
+[Edit a subscription](../motion-library.html#interaction-ahead.subscription.edit) · [À venir & Abonnements](../screens/subscriptions.md) · own · SubscriptionTotals
+
+Open its existing Plan editor
+
+Open its existing Plan editor. Reuse the host treatment once.
+
+- web — inherited · unverified · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — native · unverified · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Cross-fade the destination. Restore the source on return without stagger.
+- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="interaction-reports.detail.choose-a-group-bar-or-hors-plan"></a>
 
@@ -3919,6 +3994,42 @@ Use the shared chooser. Only an explicit save changes the plan.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
+<a id="interaction-ahead.project.open"></a>
+
+### ahead.project.open
+
+[Plan a purchase or spread a bill](../motion-library.html#interaction-ahead.project.open) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow
+
+Show a cancellable savings preview
+
+Show a cancellable savings preview. Reuse the host treatment once.
+
+- web — inherited · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-ahead.subscription.form"></a>
+
+### ahead.subscription.form
+
+[Add or reprice a subscription](../motion-library.html#interaction-ahead.subscription.form) · [À venir & Abonnements](../screens/subscriptions.md) · own · SubscriptionTotals
+
+Show a form and preview without committing
+
+Show a form and preview without committing. Reuse the host treatment once.
+
+- web — inherited · unverified · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
 <a id="interaction-accounts.sheet.review-a-pending-transfer"></a>
 
 ### accounts.sheet.review-a-pending-transfer
@@ -4459,24 +4570,6 @@ Reuse amount entry and computed feedback. No write.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
-<a id="interaction-ahead.amount.change-a-subscription"></a>
-
-### ahead.amount.change-a-subscription
-
-[Change a subscription](../motion-library.html#interaction-ahead.amount.change-a-subscription) · [À venir & Abonnements](../screens/subscriptions.md) · own · Money, SubscriptionTotals, ScheduleSummary
-
-The monthly and annual totals update
-
-Lift increases 4 px and lower decreases. A brief highlighter stroke marks the updated figure.
-
-- web — custom · unverified · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [line-editor.tsx](<../../../apps/web/src/ui/plan/line-editor.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — custom · unverified · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [LineFields.tsx](<../../../apps/mobile/src/ui/plan/LineFields.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
-- Reduced — Cross-fade values without travel. Retain the highlight fade where allowed.
-- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
-
 <a id="interaction-accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer"></a>
 
 ### accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer
@@ -4529,8 +4622,8 @@ The fill changes up to the plan mark
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -4548,13 +4641,13 @@ Monthly progress is displayed
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="sample-over"></a>
 
@@ -4674,62 +4767,6 @@ Draw columns from the baseline. Focus or hover reveals exact values. Selecting a
 
 [Play year](../motion-library.html#sample-year) · approved · effects-fast · Actuals → Forecast
 
-<a id="interaction-ahead.year.navigate-vue-annee-with-arrow-keys"></a>
-
-### ahead.year.navigate-vue-annee-with-arrow-keys
-
-[Navigate Vue année with arrow keys](../motion-library.html#interaction-ahead.year.navigate-vue-annee-with-arrow-keys) · [À venir & Abonnements](../screens/ahead.md) · own · YearGrid
-
-Focus moves between month cells
-
-Move focus between cells. The selected cell identifies its destination in Plan or Activité.
-
-- web — custom · partial · [year-grid.tsx](<../../../apps/web/src/ui/ahead/year-grid.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — not applicable
-- Reduced — Move keyboard focus immediately. Change the selected cell tint only.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
-- Gap — Verify keyboard continuity and destination announcement with enlarged text.
-
-<a id="interaction-ahead.year.open-a-real-or-planned-cell-with-enter"></a>
-
-### ahead.year.open-a-real-or-planned-cell-with-enter
-
-[Open a real or planned cell with Enter](../motion-library.html#interaction-ahead.year.open-a-real-or-planned-cell-with-enter) · [À venir & Abonnements](../screens/ahead.md) · own · YearGrid
-
-The filtered activity or month editor opens
-
-Move focus between cells. The selected cell identifies its destination in Plan or Activité.
-
-- web — custom · partial · [year-grid.tsx](<../../../apps/web/src/ui/ahead/year-grid.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — not applicable
-- Reduced — Move keyboard focus immediately. Change the selected cell tint only.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
-- Gap — Verify keyboard continuity and destination announcement with enlarged text.
-
-<a id="interaction-ahead.month.select-a-year-grid-month-heading"></a>
-
-### ahead.month.select-a-year-grid-month-heading
-
-[Read a year grid month heading](../motion-library.html#interaction-ahead.month.select-a-year-grid-month-heading) · [À venir & Abonnements](../screens/ahead.md) · own · YearGrid
-
-The column heading describes the month and its status. Navigation belongs to the cells.
-
-Keep the heading still. Only grid cells navigate. The calendar hint keeps its own tooltip.
-
-- web — none · unverified · [year-grid.tsx](<../../../apps/web/src/ui/ahead/year-grid.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — not applicable
-- Reduced — Remain still. The column heading describes the month and its status. Navigation belongs to the cells.
-- Access — Preserve the column header and month status without adding a tab stop.
-- Android feedback — none
-- Interruption — Keep the final state. Do not start a timeline.
-- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
-
 <a id="sample-lineOpen"></a>
 
 ## Open a spending line
@@ -4756,6 +4793,60 @@ The bar stays in place. Its details open under it, then what they say fades in. 
 - Interruption — A second tap closes from the current height.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 - Gap — Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.
+
+<a id="interaction-ahead.detail.open-a-coming-month"></a>
+
+### ahead.detail.open-a-coming-month
+
+[Open a coming month](../motion-library.html#interaction-ahead.detail.open-a-coming-month) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow
+
+Details open below the selected bar
+
+Keep the bar still and focus on it. Close any other row.
+
+- web — custom · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — custom · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — The details appear and leave at final height.
+- Access — Expose expanded state and keep actions outside the trigger.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-ahead.detail.open-a-subscription"></a>
+
+### ahead.detail.open-a-subscription
+
+[Open a subscription](../motion-library.html#interaction-ahead.detail.open-a-subscription) · [À venir & Abonnements](../screens/subscriptions.md) · own · SubscriptionTotals
+
+Details open below the selected bar
+
+Keep the bar still and focus on it. Close any other row.
+
+- web — custom · unverified · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — custom · unverified · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — The details appear and leave at final height.
+- Access — Expose expanded state and keep actions outside the trigger.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-ahead.ticket.open"></a>
+
+### ahead.ticket.open
+
+[Open a change ticket or short month](../motion-library.html#interaction-ahead.ticket.open) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow
+
+Reveal the month, focus its bar and bring it into view
+
+Reveal the month, focus its bar and bring it into view. Reuse the host treatment once.
+
+- web — inherited · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="interaction-accounts.loan.open-in-place"></a>
 
@@ -4903,6 +4994,102 @@ Count and resize from the current frame over 450 ms. Dim the other lines on sele
 - Android feedback — none
 - Interruption — Retarget from the current amount and widths. Stop on unmount or a reduced-motion change.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="sample-readMonth"></a>
+
+## Read a budget month
+
+[Play readMonth](../motion-library.html#sample-readMonth) · approved · standard-spatial-default · Rest → Selection → Rest
+
+Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input.
+
+<a id="interaction-ahead.pocket.read"></a>
+
+### ahead.pocket.read
+
+[Read a pocket month](../motion-library.html#interaction-ahead.pocket.read) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow, SubscriptionTotals
+
+Select or clear the month without a write
+
+Select or clear the month without a write. Reuse the host treatment once.
+
+- web — custom · unverified · [forecast.tsx](<../../../apps/web/src/ui/ahead/forecast.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>) · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>)
+- android — custom · unverified · [Forecast.tsx](<../../../apps/mobile/src/ui/ahead/Forecast.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>) · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>)
+- Reduced — Show the final amounts, contrast and marker immediately without counting or travel.
+- Access — One adjustable control with exact month and values. Arrow keys step, Escape clears. No per-frame speech.
+- Android feedback — none
+- Interruption — Retarget from the current position. Cancel on vertical takeover, reset or unmount.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="sample-monthMarker"></a>
+
+## Read across lines
+
+[Play monthMarker](../motion-library.html#sample-monthMarker) · approved · standard-spatial-default · Rest → Selection → Rest
+
+Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input.
+
+<a id="interaction-ahead.lines.read"></a>
+
+### ahead.lines.read
+
+[Move the line marker](../motion-library.html#interaction-ahead.lines.read) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow
+
+Read actual and planned values for one month
+
+Read actual and planned values for one month. Reuse the host treatment once.
+
+- web — custom · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — custom · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Show the final amounts, contrast and marker immediately without counting or travel.
+- Access — One adjustable control with exact month and values. Arrow keys step, Escape clears. No per-frame speech.
+- Android feedback — none
+- Interruption — Retarget from the current position. Cancel on vertical takeover, reset or unmount.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="sample-trialCost"></a>
+
+## Try without subscriptions
+
+[Play trialCost](../motion-library.html#sample-trialCost) · approved · standard-spatial-slow · Rest → Selection → Rest
+
+Approved on web and Android on 17 December 2026. Keep the final selection accessible and interrupt on new input.
+
+<a id="interaction-ahead.amount.change-a-subscription"></a>
+
+### ahead.amount.change-a-subscription
+
+[Change a subscription](../motion-library.html#interaction-ahead.amount.change-a-subscription) · [À venir & Abonnements](../screens/subscriptions.md) · own · SubscriptionTotals
+
+The monthly and annual totals update
+
+Only trial changes count. Recompute a quiet final amount on sync.
+
+- web — custom · unverified · [forecast.tsx](<../../../apps/web/src/ui/ahead/forecast.tsx>) · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — custom · unverified · [Forecast.tsx](<../../../apps/mobile/src/ui/ahead/Forecast.tsx>) · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Show the final amounts, contrast and marker immediately without counting or travel.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-ahead.subscription.trial"></a>
+
+### ahead.subscription.trial
+
+[Try without or change stop date](../motion-library.html#interaction-ahead.subscription.trial) · [À venir & Abonnements](../screens/subscriptions.md) · own · SubscriptionTotals
+
+Reveal the stop tray and recompute unpaid debits
+
+Reveal the stop tray and recompute unpaid debits. Reuse the host treatment once.
+
+- web — inherited · unverified · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="sample-insert"></a>
 
@@ -5639,6 +5826,42 @@ Still columns. Speak months and amounts in order.
 - Android feedback — none
 - Interruption — Keep the final state. Do not start a timeline.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
+<a id="interaction-ahead.project.preview"></a>
+
+### ahead.project.preview
+
+[Choose a price or month](../motion-library.html#interaction-ahead.project.preview) · [À venir & Abonnements](../screens/ahead.md) · own · ComingMonthRow
+
+Show only affordable months and the remaining margin
+
+Show only affordable months and the remaining margin. Reuse the host treatment once.
+
+- web — inherited · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-ahead.loading"></a>
+
+### ahead.loading
+
+[Wait for local data](../motion-library.html#interaction-ahead.loading) · [À venir & Abonnements](../screens/ahead.md) · loading · ComingMonthRow
+
+Keep skeletons and empty states still
+
+Keep skeletons and empty states still. Reuse the host treatment once.
+
+- web — none · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — none · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Remain still. Keep skeletons and empty states still
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Keep the final state. Do not start a timeline.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="interaction-sync.remote.edit"></a>
 
@@ -6383,6 +6606,24 @@ Nothing is done or lost. The order comes back on the next visit.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 - Gap — Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.
+
+<a id="interaction-ahead.subscription.slip"></a>
+
+### ahead.subscription.slip
+
+[Review a price change or renewal](../motion-library.html#interaction-ahead.subscription.slip) · [À venir & Abonnements](../screens/subscriptions.md) · own · SubscriptionTotals
+
+Offer a price update or open subscriptions from Home
+
+Offer a price update or open subscriptions from Home. Reuse the host treatment once.
+
+- web — inherited · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — inherited · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
 <a id="interaction-accounts.ink.cest-fait"></a>
 

@@ -1,111 +1,542 @@
 "use client";
-// À venir's two views on the browser's store (local-first plan, Task WM1):
-// `aheadBundle` over the records, the skeletons until the store is open.
-import { aheadBundle } from "@pocket/shared";
-import { marginFirst } from "@/app/(app)/ahead/margin-first";
+import {
+  capitalize,
+  formatDayMonth,
+  formatMoney,
+  formatMonth,
+  lookout,
+  type MonthKey,
+  monthDetails,
+  monthWord,
+  type Outlook,
+  type OutlookRow,
+  ofMonth,
+  outlook,
+  projectionText,
+  projectLimit,
+  projectOptions,
+  timelineLabel,
+} from "@pocket/shared";
+import { useCallback, useEffect, useState } from "react";
+import { rawCents } from "@/ui/add/amount";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
+import { AmountEntry } from "@/ui/objects/amount-entry";
+import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { ObjectSheet } from "@/ui/objects/sheet";
+import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import { IconButton } from "@/ui/system/icon-button";
 import { NoPlan } from "./ahead-page";
-import { AHEAD_COPY, aheadNames, aheadTable, comingRows } from "./ahead-view";
-import { AheadTable, ComingMonthList, MarginStrip } from "./coming-months";
-import { YearGrid } from "./year-grid";
-import { yearGridView } from "./year-grid-view";
+import {
+  ForecastHeader,
+  ForecastPocket,
+  pageWidth,
+  Reader,
+  Reveal,
+  useFutureSave,
+} from "./forecast";
 
-/** `{ data }` once the store is open (`data` null: no plan yet), else null. */
-function useAhead() {
-  const today = useToday();
-  return useMonthsBundle((s) => ({ data: aheadBundle(s, { today }) }), [today]);
-}
-
-/** Les mois à venir: the 12 months after today's. */
 export function ComingContent() {
-  const read = useAhead();
-  if (!read) return <ComingSkeleton />;
-  const { data } = read;
-  if (!data) return <NoPlan />;
-  const names = aheadNames(data.input);
-  const rows = comingRows(data.ahead, names);
-  const table = aheadTable(data.ahead, names);
+  const today = useToday();
+  const view = useMonthsBundle((s) => outlook(s, today), [today]);
+  const [sheet, show] = useState<"project" | "spread" | null>(null);
   return (
-    <section aria-labelledby="ahead-coming" className="flex flex-col gap-4">
-      <div>
-        {/* The section's name for assistive tech only: on screen it would
-            repeat the selected segment (audit H1). */}
-        <h2 id="ahead-coming" className="sr-only">
-          {AHEAD_COPY.coming}
-        </h2>
-        <p className="text-body-small text-pencil">{AHEAD_COPY.computed}</p>
+    <div className={pageWidth}>
+      <ForecastHeader
+        title="À venir"
+        action="Projet"
+        onClick={view?.kind === "plan" ? () => show("project") : undefined}
+      />
+      {!view ? (
+        <div data-skeleton="" role="status">
+          Chargement…
+          {Array.from({ length: 12 }, (_, i) => (
+            <div
+              key={String(i)}
+              className="mb-2 h-12 rounded-small bg-surface-container-high"
+            />
+          ))}
+        </div>
+      ) : view.kind === "empty" ? (
+        <NoPlan />
+      ) : (
+        <>
+          <Year view={view} spread={() => show("spread")} />
+          {sheet && (
+            <Project
+              view={view}
+              spread={sheet === "spread"}
+              close={() => show(null)}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+function Year({ view, spread }: { view: Outlook; spread: () => void }) {
+  const [index, select] = useState<number | null>(null);
+  const [open, setOpen] = useState<MonthKey | null>(null);
+  const [hash, setHash] = useState("");
+  const projection = view.projections.find((p) => p.hash === hash);
+  const [lineMonth, read] = useState(view.timeline.current);
+  const { months, tight, short } = view;
+  const max = Math.max(1, ...months.map((m) => m.margin));
+  const changes = months.flatMap((m) => m.tickets);
+  const reveal = useCallback((month: MonthKey) => {
+    setOpen(month);
+    const row = document.getElementById(`month-${month}`);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "center" });
+  }, []);
+  useEffect(() => {
+    const follow = () => {
+      setHash(location.hash);
+      if (location.hash === "#lines")
+        document.getElementById("lines")?.scrollIntoView();
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+  // Refreshes of the local store must not reopen January or steal focus.
+  useEffect(() => {
+    if (projection?.id) reveal(view.from);
+  }, [projection?.id, view.from, reveal]);
+  return (
+    <div className="grid items-start gap-y-7 expanded:grid-cols-2 expanded:gap-x-[6%]">
+      <ForecastPocket
+        chart={lookout(view, index)}
+        index={index}
+        onRead={(i) => {
+          select(i);
+          read(view.timeline.current + (i ?? 0));
+        }}
+        slips={
+          short ? (
+            <div className="obj-slip mx-2 flex items-center justify-between gap-2">
+              <div>
+                <strong>
+                  {capitalize(monthWord(short.month))} est trop juste
+                </strong>
+                <p>Il manque {formatMoney(-short.margin)}</p>
+              </div>
+              <Button
+                variant="tonal"
+                size="object"
+                onClick={() => (view.spread ? spread() : reveal(short.month))}
+              >
+                {view.spread ? "Préparer" : "Voir"}
+              </Button>
+            </div>
+          ) : null
+        }
+      />
+      <div className="contents expanded:col-start-2 expanded:row-start-1 expanded:row-span-2 expanded:flex expanded:min-w-0 expanded:flex-col expanded:gap-7">
+        {changes.length > 0 ? (
+          <section className="min-w-0">
+            <h2 className="plan-heading mb-3">Ce qui change</h2>
+            <div className="flex gap-2 overflow-x-auto p-1 expanded:grid expanded:grid-cols-2">
+              {changes.map((t) => {
+                const [day, word] = formatDayMonth(t.date).split(" ");
+                return (
+                  <button
+                    type="button"
+                    key={t.line.id + t.month}
+                    className="obj-ticket flex shrink-0 flex-col text-start expanded:w-full"
+                    style={groupVars(t.color)}
+                    onClick={() => reveal(t.month)}
+                  >
+                    <span className="obj-stub flex w-full items-center gap-1 px-3">
+                      <strong className="text-amount-ticket-date">{day}</strong>
+                      {word}
+                      <Icon
+                        name={iconOf(t.icon)}
+                        className="ms-auto"
+                        size={20}
+                      />
+                    </span>
+                    <span className="flex flex-1 flex-col p-3 text-[.9375rem]">
+                      <span className="flex-1">{t.line.name}</span>
+                      <strong className="num-pencil text-lg">
+                        {formatMoney(t.amount)}
+                      </strong>
+                      <small>{t.reason}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+        <Timeline timeline={view.timeline} index={lineMonth} read={read} />
       </div>
-      <div className="medium:hidden">
-        <ComingMonthList rows={rows} />
-      </div>
-      <div className="hidden flex-col gap-6 medium:flex">
-        <MarginStrip rows={rows} />
-        <AheadTable
-          columns={table.columns}
-          sections={marginFirst(table.sections)}
+      <section className="expanded:col-start-1 expanded:row-start-2">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between">
+          <h2 className="plan-heading">Mois après mois</h2>
+          {tight.margin >= 0 ? (
+            <span className="text-body-medium text-pencil">
+              le plus serré : {monthWord(tight.month)}
+            </span>
+          ) : null}
+        </div>
+        {months.map((m) => {
+          const active = m.month === open;
+          const projected = projection && projectionText(m, projection);
+          return (
+            <div
+              key={m.month}
+              className={cx("mb-2 rounded-small", active && "bg-slip")}
+            >
+              <button
+                type="button"
+                id={`month-${m.month}`}
+                aria-expanded={active}
+                onClick={() => setOpen(active ? null : m.month)}
+                className={cx(
+                  "obj-bar flex min-h-12 w-full flex-wrap items-center gap-x-2 bg-primary/8 px-3 py-1 text-start",
+                  active && "outline-2 outline-primary",
+                )}
+              >
+                {m.margin < 0 ? (
+                  <span className="obj-hatch" data-whole />
+                ) : (
+                  <span
+                    className="obj-level bg-primary/18"
+                    style={{ inlineSize: percent(m.margin / max) }}
+                  />
+                )}
+                <span className="font-semibold">
+                  {capitalize(monthWord(m.month))}
+                </span>
+                <span className="min-w-0 flex-1 basis-14 text-[.875rem]">
+                  {m.margin < 0
+                    ? "Il manque"
+                    : m.tickets.map((t) => t.description).join(", ")}
+                </span>
+                <strong className="num-pencil ms-auto">
+                  {formatMoney(Math.abs(m.margin))}
+                </strong>
+              </button>
+              <Reveal open={active}>
+                {monthDetails(m).map((r) => (
+                  <p
+                    className="flex flex-wrap justify-between border-b border-divider py-2"
+                    key={r.label}
+                  >
+                    {r.label}
+                    <span className="num-pencil">{r.value}</span>
+                  </p>
+                ))}
+                {projected && <p className="my-2 font-semibold">{projected}</p>}
+                {m.notes.map((n) => (
+                  <p key={n}>{n}</p>
+                ))}
+                <p className="my-3 text-body-medium">
+                  À la fin du mois · <b>{formatMoney(m.aside)}</b> de côté,{" "}
+                  <b>{formatMoney(m.debt)}</b> à rembourser.
+                </p>
+                <Button
+                  variant="tonal"
+                  size="object"
+                  href={`/plan?month=${m.month}`}
+                >
+                  Ouvrir le plan {ofMonth(m.month)}
+                </Button>
+              </Reveal>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+function Timeline({
+  timeline: t,
+  index,
+  read,
+}: {
+  timeline: Outlook["timeline"];
+  index: number;
+  read: (i: number) => void;
+}) {
+  const [expanded, toggle] = useState<string[]>([]);
+  const month = t.months[index] ?? t.now;
+  const label = timelineLabel(month, t.now);
+  const rows = t.rows.flatMap((r) =>
+    expanded.includes(r.id) ? [r, ...(r.children ?? [])] : [r],
+  );
+  function name(r: OutlookRow) {
+    const content = (
+      <>
+        <Icon name={iconOf(r.icon)} size={18} />
+        <span className="min-w-0">{r.name}</span>
+      </>
+    );
+    return r.children ? (
+      <button
+        type="button"
+        className="flex min-h-12 items-center gap-1 text-start"
+        aria-expanded={expanded.includes(r.id)}
+        onClick={() =>
+          toggle(
+            expanded.includes(r.id)
+              ? expanded.filter((x) => x !== r.id)
+              : [...expanded, r.id],
+          )
+        }
+      >
+        {content}
+        <Icon
+          name={expanded.includes(r.id) ? "expand_less" : "expand_more"}
+          size={16}
         />
+      </button>
+    ) : (
+      <span className="flex items-center gap-1">{content}</span>
+    );
+  }
+  return (
+    <section id="lines" className="order-last min-w-0 scroll-mt-20">
+      <div className="mb-3 flex flex-wrap items-center justify-between">
+        <h2 className="plan-heading">Ligne par ligne</h2>
+        <b>{label}</b>
+      </div>
+      <div className="relative">
+        {rows.map((r) => {
+          const c = r.cells[index];
+          const peak = Math.max(
+            1,
+            ...r.cells.flatMap((p) => [
+              Math.abs(p.actual ?? 0),
+              p.planned ?? 0,
+            ]),
+          );
+          return (
+            <div
+              key={r.id}
+              className="grid min-h-12 grid-cols-[30%_44%_26%] max-[23rem]:grid-cols-2 items-center border-b border-divider text-[.875rem]"
+              style={groupVars(r.color)}
+            >
+              {name(r)}
+              <div
+                className="flex h-8 items-end max-[23rem]:col-start-2 max-[23rem]:row-span-2"
+                aria-hidden
+              >
+                {r.cells.map((p, i) => (
+                  <span key={p.month} className="relative mx-px h-full flex-1">
+                    {i >= t.current ? (
+                      <span
+                        className="absolute inset-x-0 bottom-0 bg-(--fill) opacity-40"
+                        style={{ height: percent((p.planned ?? 0) / peak) }}
+                      />
+                    ) : null}
+                    {i <= t.current ? (
+                      <span
+                        className="absolute inset-x-0 bottom-0 bg-(--fill)"
+                        style={{
+                          height: percent(Math.abs(p.actual ?? 0) / peak),
+                        }}
+                      />
+                    ) : null}
+                  </span>
+                ))}
+              </div>
+              <span className="min-w-0 text-end font-semibold tabular max-[23rem]:col-start-1 max-[23rem]:pb-1 max-[23rem]:text-start">
+                {index <= t.current && c?.actual != null
+                  ? formatMoney(c.actual)
+                  : null}
+                {index >= t.current &&
+                c?.planned != null &&
+                c.actual !== c.planned ? (
+                  <span className="num-pencil block text-pencil whitespace-normal! wrap-anywhere">
+                    {index === t.current && c.actual != null ? "sur " : ""}
+                    {formatMoney(c.planned)}
+                  </span>
+                ) : null}
+                {c?.actual == null && (index < t.current || c?.planned == null)
+                  ? "—"
+                  : null}
+              </span>
+            </div>
+          );
+        })}
+        <Reader
+          label="Mois des lignes"
+          months={t.months}
+          index={index}
+          value={label}
+          onRead={read}
+          clear={index === t.current ? undefined : () => read(t.current)}
+          className="absolute! inset-y-0 start-[30%] w-[44%] max-[23rem]:start-1/2 max-[23rem]:w-1/2"
+        >
+          <span
+            className="absolute inset-y-0 rounded-sm border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
+            style={{
+              left: percent(index / t.months.length),
+              width: percent(1 / t.months.length),
+            }}
+          />
+        </Reader>
+      </div>
+      <div className="ms-[30%] flex w-[44%] max-[23rem]:ms-1/2 max-[23rem]:w-1/2 flex-wrap justify-between text-xs text-pencil">
+        {[t.months[0], t.months.at(-1)].map((m) =>
+          m ? <span key={m}>{formatMonth(m, "short")}</span> : null,
+        )}
       </div>
     </section>
   );
 }
-
-/**
- * The year grid's timeline: every year from the first budget month's to the
- * one 12 months after today's.
- */
-export function YearContent() {
-  const read = useAhead();
-  if (!read) return <YearSkeleton />;
-  const { data } = read;
-  if (!data) return <NoPlan />;
-  const view = yearGridView(data.years, {
-    groups: data.input.groups,
-    lines: data.input.lines,
-    closes: data.input.closes,
-    rules: data.input.rules,
-  });
-  return <YearGrid view={view} />;
-}
-
-/** Loading: 12 skeleton rows. */
-export function ComingSkeleton() {
+function Project({
+  view,
+  spread,
+  close,
+}: {
+  view: Outlook;
+  spread: boolean;
+  close: () => void;
+}) {
+  const proposal = spread ? view.spread : null;
+  const { raw, onRaw, onKey } = useSheetAmount("");
+  const [name, setName] = useState("");
+  const [target, setTarget] = useState<MonthKey | null>(null);
+  const [account, setAccount] = useState(view.accounts[0]?.id);
+  const { save, busy, error } = useFutureSave();
+  const amount = proposal?.ticket.amount ?? rawCents(raw) ?? 0;
+  const choices = projectOptions(view.months, amount);
+  const option =
+    proposal?.option ?? choices.find((o) => o.month === target) ?? choices[0];
+  const i = choices.findIndex((o) => o.month === option?.month);
+  const title = proposal?.ticket.line.name ?? name.trim();
   return (
-    <div className="flex flex-col gap-4">
-      <div aria-hidden data-skeleton="" className="flex flex-col gap-5">
-        {[...Array(12).keys()].map((i) => (
-          <div key={i} className="flex flex-col gap-2">
-            <div className="h-5 w-40 rounded-small bg-surface-container-high" />
-            <div className="h-progress-bar w-2/3 rounded-full bg-surface-container-high" />
+    <ObjectSheet
+      open
+      onClose={close}
+      title={spread ? `Préparer ${title}` : "Prévoir un projet"}
+    >
+      <div className="grid gap-3 tabular">
+        {!spread ? <AmountEntry raw={raw} onRaw={onRaw} /> : null}
+        {option ? (
+          <div aria-live="polite">
+            {!spread ? (
+              <div className="flex items-center">
+                <span className="me-auto">
+                  {i === 0 ? "Au plus tôt" : "Pour"}
+                  <b className="block text-xl">
+                    {formatMonth(option.month, "long")}
+                  </b>
+                </span>
+                <IconButton
+                  icon="chevron_left"
+                  label="Mois précédent"
+                  disabled={i <= 0}
+                  onClick={() => setTarget(choices[i - 1]?.month ?? null)}
+                />
+                <IconButton
+                  icon="chevron_right"
+                  label="Mois suivant"
+                  disabled={i >= choices.length - 1}
+                  onClick={() => setTarget(choices[i + 1]?.month ?? null)}
+                />
+              </div>
+            ) : null}
+            <strong>{formatMoney(option.monthly)} par mois</strong>{" "}
+            {spread && proposal
+              ? `de ${monthWord(view.from)} à ${monthWord(proposal.ticket.month)}`
+              : `dès ${monthWord(view.from)}`}
+            .{" "}
+            {spread
+              ? `Au lieu de ${formatMoney(amount)} d’un coup.`
+              : "Il te restera au moins " +
+                formatMoney(option.minimum) +
+                " de marge."}
+            {spread
+              ? option.margins.map((m) => (
+                  <p className="flex justify-between py-2" key={m.month}>
+                    Marge {ofMonth(m.month)}
+                    <i className="num-pencil">{formatMoney(m.margin)}</i>
+                  </p>
+                ))
+              : null}
           </div>
-        ))}
+        ) : amount > 0 ? (
+          <p role="status">
+            Trop pour les douze prochains mois. Tes marges vont jusqu’à{" "}
+            {formatMoney(projectLimit(view.months))}.
+          </p>
+        ) : spread ? (
+          "Le plan a changé. Vérifie les montants."
+        ) : (
+          "Combien ça coûte ?"
+        )}
+        {!spread ? (
+          <label>
+            Nom{" "}
+            <input
+              className="min-h-12 w-2/3 px-3"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Canapé"
+            />
+          </label>
+        ) : null}
+        {view.accounts.length ? (
+          <label>
+            Compte d’épargne{" "}
+            <select
+              className="min-h-12 max-w-full"
+              value={account}
+              onChange={(e) =>
+                setAccount(
+                  view.accounts.find((a) => a.id === e.target.value)?.id ??
+                    account,
+                )
+              }
+            >
+              {view.accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <Button variant="tonal" href="/accounts">
+            Ajouter un compte d’épargne
+          </Button>
+        )}
+        {error}
+        <Button
+          loading={busy}
+          disabled={!account || !title || !option || (spread && !proposal)}
+          onClick={() =>
+            account &&
+            option &&
+            save(
+              {
+                kind: "project",
+                accountId: account,
+                name: title,
+                amount,
+                month: option.month,
+                billId: proposal?.ticket.line.id,
+              },
+              close,
+            )
+          }
+        >
+          {spread ? "Étaler" : "Ajouter au plan"}
+        </Button>
+        {spread ? (
+          <Button variant="text" onClick={close}>
+            Plus tard
+          </Button>
+        ) : (
+          <SheetKeypad onKey={onKey} />
+        )}
       </div>
-      <p className="sr-only" role="status">
-        Chargement…
-      </p>
-    </div>
-  );
-}
-
-/** Loading: the header and skeleton rows. */
-export function YearSkeleton() {
-  return (
-    <div className="flex flex-col gap-2">
-      <div aria-hidden data-skeleton="" className="flex flex-col gap-1">
-        {[...Array(10).keys()].map((i) => (
-          <div key={i} className="flex gap-1">
-            <div className="h-year-grid-row w-year-grid-label-column rounded-small bg-surface-container-high" />
-            {[...Array(6).keys()].map((j) => (
-              <div
-                key={j}
-                className="h-year-grid-row w-year-grid-column rounded-small bg-surface-container-high"
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-      <p className="sr-only" role="status">
-        Chargement…
-      </p>
-    </div>
+    </ObjectSheet>
   );
 }

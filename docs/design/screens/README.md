@@ -24,14 +24,14 @@ One file per screen: what it answers, how it's laid out on Android and web, what
 | Weekly check-in (_Point de la semaine_)                                               | [weekly-check-in.md](weekly-check-in.md)                 | `/check-in`                                                                                          | `/check-in`                                                                  | yes                  | yes                |
 | Month close (_Clôture_), closed month summary                                         | [month-close.md](month-close.md)                         | `/close/[month]`                                                                                     | `/close/[month]`                                                             | yes                  | yes                |
 | Ahead (_À venir_): coming months                                                      | [ahead.md](ahead.md)                                     | `/(tabs)/plan?view=ahead`                                                                            | `/ahead`                                                                     | yes                  | main place         |
-| Ahead: year grid (_Vue année_)                                                        | [ahead.md](ahead.md#web-layout-year-grid)                | none                                                                                                 | `/ahead/year`                                                                | no                   | yes                |
+| Ahead (_Ligne par ligne_)                                                             | [ahead.md](ahead.md#ligne-par-ligne)                     | `/(tabs)/plan?view=ahead`                                                                            | `/ahead#lines`                                                               | yes                  | yes                |
 | Reports (_Rapports_)                                                                  | [reports.md](reports.md)                                 | none                                                                                                 | `/reports`                                                                   | no                   | yes                |
-| Subscriptions (_Abonnements_)                                                         | [subscriptions.md](subscriptions.md)                     | `/subscriptions`                                                                                     | `/subscriptions`                                                             | yes                  | yes                |
+| Subscriptions (_Abonnements_)                                                         | [subscriptions.md](subscriptions.md)                     | `/(tabs)/plan?view=subscriptions` or `/subscriptions`                                                | `/subscriptions`                                                             | yes                  | yes                |
 | Settings (_Réglages_), export                                                         | [settings.md](settings.md)                               | `/settings`                                                                                          | `/settings`                                                                  | yes (with reminders) | yes (no reminders) |
 
 Every screen that shows a month accepts `?month=YYYY-MM` (the month a budget month _starts_ in). Web list-detail selections are in the URL so a reload keeps them ([List-detail on web](../patterns.md#list-detail-on-web)).
 
-This follows [What runs where](../../spec/04-v1-scope.md#what-runs-where): both apps log offline and local notifications are Android only; the year grid and reports are web only; everything else exists on both, with Plan simpler on Android.
+This follows [What runs where](../../spec/04-v1-scope.md#what-runs-where): both apps log offline and local notifications are Android only; the line timeline works on both platforms and reports are web only; everything else exists on both, with Plan simpler on Android.
 
 ## Navigation map
 
@@ -44,7 +44,7 @@ Launch ─► Setup (first run, resumable) ──► Home
                                             │
  ┌──────────────┬───────────────────────────┼──────────────────────────┬───────────────────────┐
  Accueil         Activité                    Plan                       Comptes
- │               │                           [Lignes | À venir]         │
+ │               │                           Mois après mois         │
  ├ ✻ Réglages    ├ row ► Transaction form    ├ Lignes                   ├ Slips
  ├ slip ►        │   └ menu ► split, repeat  │  ├ line ► Line editor    │  └ C’est fait
  │  Clôture      ├ swipe ► delete + undo     │  │   └ Changer pour un   ├ account ► Account detail
@@ -72,7 +72,7 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 
 ### Web
 
-[Web sidebar](../components/system-components.md#web-sidebar) at expanded widths, [navigation rail](../components/system-components.md#navigation-rail) at medium, on compact the same header and [navigation dock](../components/system-components.md#navigation-dock) as Android, with the same four items and the Add button beside it. On compact, the other pages are reached as on Android: _Réglages_ from Home's `settings` icon, _À venir_ from Plan's segmented button, _Abonnements_ from Plan's `autorenew` icon, and _Rapports_ from Plan's overflow menu (compact web only). The Android app downloads from the sidebar's or rail's _App Android_ item, or below 600px from the _Télécharger l’app Android_ link that ends every page ([Web sidebar](../components/system-components.md#web-sidebar)).
+[Web sidebar](../components/system-components.md#web-sidebar) at expanded widths, [navigation rail](../components/system-components.md#navigation-rail) at medium, on compact the same header and [navigation dock](../components/system-components.md#navigation-dock) as Android, with the same four items and the Add button beside it. On compact, the other pages are reached as on Android: _Réglages_ from Home's `settings` icon, _À venir_ from _Mois après mois_ and _Abonnements_ from the link below it, and _Rapports_ from Plan's overflow menu (compact web only). The Android app downloads from the sidebar's or rail's _App Android_ item, or below 600px from the _Télécharger l’app Android_ link that ends every page ([Web sidebar](../components/system-components.md#web-sidebar)).
 
 ```
 ┌──────────────────┐
@@ -82,14 +82,14 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 │ Accueil          │ ► Home: slips, pocket, lines │ À venir, Comptes
 │ Activité         │ ► list-detail: list │ transaction detail (inline edit)
 │ Plan             │ ► list-detail: groups and lines │ line editor
-│ À venir          │ ► [Les mois à venir | Vue année]
+│ À venir          │ ► Mois après mois · Ligne par ligne
 │ Comptes          │ ► list-detail: accounts, pots, loans │ detail
 │ Rapports         │ ► two reports, stacked
-│ Abonnements      │ ► reading page
+│ Abonnements      │ ► trials and next payments
 │                  │
 │ Synchronisation  │   only while offline, above App Android
 │ App Android      │ ► downloads the APK (/pocket.apk)
-│ Réglages         │ ► reading page (pinned to the bottom)
+│ Réglages         │ ► trials and next payments (pinned to the bottom)
 └──────────────────┘
 Month close and weekly check-in open from Home's slips and from links; they keep the sidebar.
 Setup hides it.
@@ -243,10 +243,10 @@ Settled by the owner in December 2026; the screen files follow them.
 13. **Home's second column on web:** from 840 of content, 1.3 : 1 ([home.md](home.md#wide-layout-web), D42 to D46; it replaced the 400px side pane).
 14. **Start day sheet:** one full-width _Enregistrer_ on Android, no _Annuler_; a dialog with _Annuler_ on web medium+ ([settings.md](settings.md#start-day)).
 15. **Month close buttons on Android:** _Continuer_ and _Clôturer [mois]_ are Medium, full width, always enabled (except offline); no split of the leftover in v1 ([month-close.md](month-close.md)).
-16. **Year grid cells** open Activity (real) or the line editor (planned) directly, with no popover; closed months show current figures ([ahead.md](ahead.md#web-layout-year-grid)).
+16. **Ligne par ligne** has one marker for the amounts across all lines ([ahead.md](ahead.md#ligne-par-ligne)).
 17. **Ordinateur is illustration only.** The instalment example (4 × 300 €, 2 paid) shows the instalment components and the creation form; it stays out of every example figure (_Reste à dépenser_ 507,85 €, Activity, margins, reports) ([Example data](#example-data)).
-18. **Year grid example figures** that come from no single source (septembre's _Marge prévue_ 587; _Sorties_ 52 and _Hors plan_ 37 in septembre, 55 and 41 in octobre) are illustrative and stay as drawn ([ahead.md](ahead.md#web-layout-year-grid)).
+18. **Earlier months** use recorded payments and closed figures from the shared projection.
 19. **One word for saving a form.** The set-aside form, like every full-screen form, ends with _Enregistrer_, not _Créer_ ([plan.md](plan.md#set-aside-provision)).
 20. **Month close has three steps** (_Toujours à valider_, _Lignes_, _Reste du mois_) and no summary step: step 3 shows the leftover and the close button, and the close snackbar says what happened ([month-close.md](month-close.md)).
-21. **Projection chips are documented generically.** _Voyage atteint 3 000 €_ stays as the example of the _[poche] atteint [montant]_ chip even though it never fires in the example data (Voyage ends at 2 820 € in juin) ([ahead.md](ahead.md)).
+21. **Projection notes** appear inside a month. Voyage ends at 2 820 € in June ([ahead.md](ahead.md)).
 22. **Spoken planned amounts drop the second unit:** _80 euros dépensés sur 60 prévus_, not _sur 60 euros prévus_. The first amount gives the unit, and the sentence stays short for TalkBack. With no first amount the unit stays: _Coiffeur, rien dépensé sur 25 euros prévus._ ([10-accessibility.md](../10-accessibility.md#money)).

@@ -205,3 +205,23 @@ test("Activité totals, direct editing, saving and undo follow the locked screen
     "retired",
   );
 });
+
+test("Both forecast readers track months and rows expand locally", () => {
+  const c = load();
+  for (const [id, sample] of Object.entries({
+    "pocket.read": "readMonth",
+    "lines.read": "monthMarker",
+    "detail.open-a-coming-month": "lineOpen",
+    "detail.open-a-subscription": "lineOpen",
+    "amount.change-a-subscription": "trialCost",
+  })) {
+    const item = resolve(c, `ahead.${id}`);
+    assert.equal(item.preview, sample);
+    assert.equal(item.status, "approved");
+    assert.equal(item.android, "custom");
+  }
+  assert.equal(
+    resolve(c, "ahead.year.navigate-vue-annee-with-arrow-keys").status,
+    "retired",
+  );
+});

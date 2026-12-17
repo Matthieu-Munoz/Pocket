@@ -25,10 +25,10 @@ describe("openComingMonth", () => {
   });
 
   it("Voir la projection opens Plan on À venir", () => {
-    openProjection();
+    openProjection("pot-1");
     expect(nav.navigate).toHaveBeenCalledWith({
       pathname: "/plan",
-      params: { view: "ahead" },
+      params: { view: "ahead", projection: "pot-1" },
     });
   });
 

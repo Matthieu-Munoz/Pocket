@@ -180,7 +180,10 @@ function Page(props: Props) {
         label: HOME_COPY.editLine,
         onPress: () => openLineEditor(editor.lineId),
       });
-    items.push({ label: AHEAD_COPY.seeProjection, onPress: openProjection });
+    items.push({
+      label: AHEAD_COPY.seeProjection,
+      onPress: () => openProjection(id),
+    });
   }
   items.push(
     {

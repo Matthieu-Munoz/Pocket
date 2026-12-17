@@ -1,14 +1,28 @@
-# Subscriptions (Abonnements)
+# Abonnements
 
-[Motion decisions](../motion/coverage.md#interaction-ahead.detail.open-a-subscription) · [Play the reference](../motion-library.html#interaction-ahead.detail.open-a-subscription) · `pnpm motion:find ahead`
-
-**How much do subscriptions cost, and what comes out next?**
-
-Each row is a bill with _Abonnement_ enabled. Its settings and payments belong to the same Plan line.
+[Locked design](../prototypes/README.md#abonnements-what-was-locked) · [Motion decisions](../motion/coverage.md#interaction-ahead.detail.open-a-subscription) · [Play the trial](../motion-library.html#interaction-ahead.amount.change-a-subscription)
 
 ## Entry points
 
-Use _Abonnements_ in [Plan](plan.md), the web navigation, or _Voir tous les abonnements_ in a bill editor. The web pane uses `/plan?panel=subscriptions`. Keep `/subscriptions` available for direct links and Android.
+Open _Abonnements_ from Plan, web navigation or the bill editor. The full page replaces Plan's short list. Web uses `/subscriptions` and redirects the old Plan panel. Android uses `/(tabs)/plan?view=subscriptions` and keeps the direct editor route. The phone header has Back and _Nouveau_. Plan stays selected until the stop tray takes the dock's place.
+
+## Monthly cost and next payments
+
+Show the usual monthly average, annual cost and share of the coming year's planned income. Omit the share when there is no income. The twelve columns start with this budget month. They use actual payments net of refunds and remaining debits on their own dates. A yearly debit can produce a high column. Tap, drag or use the arrows to read a month. Repeat a tap, close or press Escape to return.
+
+Group rows by the end date of the current budget month and _Plus tard_. Order by next unpaid payment in the line's own calendar, skipping exceptions. Each bar compares annual costs and names the next date and debit. A final payment shows the remaining debit and offers only _Le garder_ and _Modifier_. Open it for annual cost or the monthly equivalent, paid history, previous price when known, _Tester sans_, _Autre prix_ and _Modifier_. A differing payment can offer _Mettre à jour_. Preserve earlier amounts, explicit exceptions and recorded payments.
+
+## Trying and saving
+
+_Tester sans_ previews one or several removals in memory. Yellow shows only avoidable future debits. _Après le prochain_ keeps each selected line's next payment. The headline describes ongoing cost without the selected lines. The columns and tray show the timing. _Tout garder_ discards the preview. On desktop keep the tray, pocket and stopped subscriptions on the left and the payment list on the right.
+
+_Arrêter_ archives immediately or sets a last month. Keep the history, suppress any unpaid current debit for an immediate stop and identify the final payment for a scheduled stop. _Reprendre_ restores the line without charging for the pause. The user must still cancel with the provider. Saved changes offer _Annuler_ until another change makes the receipt stale.
+
+_Nouveau_ takes an amount, name, schedule and day. New subscriptions use the default current account when available. Yearly bills also take a month. Offer matching bills from Plan as the name is typed. Attaching keeps the original line and payments. Exclude one-off purchases, loans and instalments. Recheck the price on save and the scheduled payment for each line before committing a group stop. _Me prévenir_ saves a week or a calendar month of notice with a yearly line. Clamp to the last day of a shorter month. Show a slip on Accueil on the reminder day. There is no system notification.
+
+## States
+
+The local store works offline. Loading is still. With no subscriptions show one invitation to add the first. Keep stopped lines accessible if all have stopped. Expose expansion and adjustable month values. Reduced motion skips counting, travel and unfolding.
 
 ## The example
 
@@ -21,22 +35,6 @@ Use _Abonnements_ in [Plan](plan.md), the web navigation, or _Voir tous les abon
 
 All three are automatic bills in the Abonnements group ([Example data](../components/pocket-components.md#example-data)). Per year: 15,99 × 12 + 13,49 × 12 + 29,99 = 191,88 + 161,88 + 29,99 = 383,75 €; per month: 383,75 ÷ 12 = 31,979… → 31,98 € (the same as 15,99 + 13,49 + 2,50).
 
-## Android layout
-
-Show the monthly average, yearly cost and upcoming debits. Order by next scheduled payment. Each row gives the date, line name and actual payment amount. Name the frequency where it differs from monthly. A line with no further payment sorts last.
-
-## Web layout
-
-Use the same order and amounts in Plan's detail pane, on compact screens and in the standalone reading column. Opening a payment selects that bill in Plan.
-
-## Content hierarchy
-
-Monthly average, yearly cost, then individual debits in date order.
-
-## Components
-
-Use the shared payment row on the web, native press targets on Android, and the standard empty state on both.
-
 ## Data
 
 | Figure                       | Formula                                                                                                                   |
@@ -47,33 +45,3 @@ Use the shared payment row on the web, native press targets on Android, and the 
 | Which lines                  | active bill lines with _Abonnement_ on; archived and ended lines excluded; lines starting later included with their start |
 
 The totals express the usual cost. Individual payments account for exceptions, including a skipped debit. Calculate dates in the line's own budget calendar.
-
-## States
-
-| State       | What shows                                                                                                                                                           |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loading** | Two blocks for the totals, three skeleton rows.                                                                                                                      |
-| **None**    | [Empty state](../components/pocket-components.md#empty-state): `autorenew`, _Aucun abonnement_, _Coche « Abonnement » sur une dépense à date fixe pour la voir ici._ |
-| **Offline** | Readable from the device's store (Android and the web alike).                                                                                                        |
-
-## Interactions
-
-| Target | Gesture       | Result                     |
-| ------ | ------------- | -------------------------- |
-| Row    | Tap           | Line editor for that line. |
-| Back   | Tap / gesture | Plan (Android).            |
-| Row    | Long-press    | Nothing.                   |
-
-Web rows are keyboard reachable. Opening the originating line on Android returns to its existing editor.
-
-## Motion
-
-Use the standard detail navigation and row press feedback.
-
-## Accessibility
-
-Name the totals once. Each row identifies the line, next debit and schedule.
-
-## Copy
-
-_Abonnements_, _Prochains paiements_, _Aucun abonnement_, _Voir tous les abonnements_.

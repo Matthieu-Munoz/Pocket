@@ -4,21 +4,14 @@ import {
   formatMoney,
   formatMonth,
   type Id,
-  type IsoDate,
-  type LineOverride,
   type MonthKey,
   monthName,
   type PlanBoard,
   parseMonthKey,
-  SUBSCRIPTIONS_COPY,
-  type SubscriptionsBundle,
-  subscriptionRows,
 } from "@pocket/shared";
 import Link from "next/link";
 import { useState } from "react";
-import { SubscriptionPayment } from "@/ui/subscriptions/subscription-row";
 import { Icon } from "@/ui/system/icon";
-import { MarginFigure } from "./plan-pocket";
 
 export function PlanMonths({
   month,
@@ -179,43 +172,5 @@ export function PlanMonths({
         ) : null}
       </div>
     </>
-  );
-}
-
-export function SubscriptionList({
-  bundle,
-  today,
-  overrides,
-  onOpen,
-}: {
-  bundle: SubscriptionsBundle;
-  today: IsoDate;
-  overrides: LineOverride[];
-  onOpen: (line: Id) => void;
-}) {
-  const rows =
-    bundle.kind === "list"
-      ? subscriptionRows(bundle.response.lines, bundle.month, {
-          ...bundle.calendar,
-          overrides,
-          current: bundle.month,
-          today,
-        })
-      : [];
-  if (bundle.kind === "none" || !rows.length)
-    return <p className="mt-4 text-pencil">{SUBSCRIPTIONS_COPY.emptyBody}</p>;
-  return (
-    <div className="@container">
-      <MarginFigure amount={bundle.response.monthly} />
-      <p className="text-pencil">
-        par mois en moyenne, {formatMoney(bundle.response.yearly)} par an
-      </p>
-      <h3 className="mt-5 mb-1 font-semibold">Prochains paiements</h3>
-      <ul className="divide-y divide-divider">
-        {rows.map((row) => (
-          <SubscriptionPayment key={row.lineId} row={row} onOpen={onOpen} />
-        ))}
-      </ul>
-    </div>
   );
 }

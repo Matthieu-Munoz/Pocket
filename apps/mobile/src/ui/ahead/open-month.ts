@@ -15,12 +15,9 @@ export function openComingMonth(month: MonthKey): void {
   router.navigate("/");
 }
 
-/**
- * _Voir la projection_ on a pot or loan detail: Plan's _À venir_ list, where
- * the pot's or loan's milestones are chips (ahead.md § Entry points).
- */
-export function openProjection(): void {
-  router.navigate({ pathname: "/plan", params: { view: "ahead" } });
+/** Carry the selected pot or loan through every forecast month. */
+export function openProjection(projection?: string): void {
+  router.navigate({ pathname: "/plan", params: { view: "ahead", projection } });
 }
 
 /** Hands the pending request to `onOpen` once, then clears it. */

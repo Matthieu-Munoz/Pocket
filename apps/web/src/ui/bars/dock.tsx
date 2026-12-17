@@ -125,7 +125,9 @@ export function Dock({
   /** Comptes' badge: the virements à faire (system-components § Badges). */
   badge?: ComptesBadge | null;
 } & DockAdd) {
-  const marker = useDockMarker(active);
+  const selectedTab =
+    active === "/ahead" || active === "/subscriptions" ? "/plan" : active;
+  const marker = useDockMarker(selectedTab);
   const pathname = usePathname();
   const items = NAV_ITEMS.filter((i) => i.primary);
   return (
@@ -149,7 +151,7 @@ export function Dock({
           />
           <ul className="flex h-full items-center">
             {items.map((item, index) => {
-              const selected = active === item.href;
+              const selected = selectedTab === item.href;
               // The pill sits 12px from every edge of the dock, (64 − 40) ÷ 2:
               // a selected first or last tab takes 8px more on its edge side,
               // on top of the dock's 4px (spec § Dock, Inner padding).
@@ -226,7 +228,7 @@ function DockLink({
   // only, so a modifier-click still opens a new tab.
   const router = useRouter();
   const onNavigate = (e: { preventDefault: () => void }) => {
-    if (!selected) return;
+    if (!selected || window.location.pathname !== item.href) return;
     const next = reselectAction({
       href: item.href,
       scrollY: window.scrollY,
