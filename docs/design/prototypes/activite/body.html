@@ -1,0 +1,43 @@
+</style></head><body><header class="band hero"><div class="in"><div><h1>Pocket’s Activité, redesigned so you can find and fix any expense</h1><p class="lead">The list now starts with what you bought, coloured by budget line. The pocket shows the month’s everyday spending. Tap a colour or search, and it totals what you see below.</p>
+<div class="ctl"><h3>Try it</h3><div class="pills"><button class="go" data-try="color">Tap a colour</button><button class="go" data-try="page">See money in and out</button><button class="go" data-try="sort">Give an expense a line</button><button class="go" data-try="find">Search every month</button></div></div>
+<div class="ctl"><h3>See Activité when</h3><div class="pills"><button data-scen="today" aria-pressed="true">It’s a normal day</button><button data-scen="line" aria-pressed="false">You look at one line</button><button data-scen="search" aria-pressed="false">You searched for Léa</button><button data-scen="twice" aria-pressed="false">An expense is there twice</button><button data-scen="past" aria-pressed="false">The month is closed</button><button data-scen="next" aria-pressed="false">The month hasn’t started</button><button data-scen="first" aria-pressed="false">You have just started</button></div></div>
+<p class="note">Everything responds. Swipe a row to the left to delete it. December is Pocket’s example budget. November’s expenses and the double entry are invented.</p></div>
+<div id="phone" class="app" lang="fr" role="group" aria-label="Pocket on a phone"></div></div></header>
+
+<section class="band"><div class="in"><h2>On a computer, the expense opens beside the list</h2><p>Choose an expense to correct it without losing your place. With nothing selected, the right side names each line with its amount.</p><div class="deskwrap"><div id="desk" class="app" lang="fr" role="group" aria-label="Pocket on a computer"></div></div></div></section>
+
+<section class="band tint"><div class="in"><h2>What was wrong with Activité</h2><p>The current screen is a correct list. It puts the budget line before the purchase, keeps six controls above the first row, and never says what the month adds up to on a phone.</p>
+<div class="cmp"><div class="old" tabindex="0" role="region" aria-label="Current Activité, scrollable"><img src="before-activity.jpg" alt="Current Activité on a phone: a search field, filter chips, then rows that lead with the budget line" width="390" height="1870"></div>
+<div class="meas"><div><h3>Named purchases that start with their name</h3><div class="ba"><span>Now</span><div><i style="width:1%"></i><b>0 of 6</b></div><span>New</span><div class="new"><i style="width:72%"></i><b>6 of 6</b></div></div></div>
+<div><h3>Controls above the list, besides the month</h3><div class="ba"><span>Now</span><div><i style="width:72%"></i><b>6</b></div><span>New</span><div class="new"><i style="width:12%"></i><b>1</b></div></div></div>
+<div><h3>Length of the page</h3><div class="ba"><span>Now</span><div><i style="width:72%"></i><b>1,870 px</b></div><span>New</span><div class="new"><i style="width:62.8%"></i><b>1,631 px</b></div></div></div>
+<p class="note" style="margin:0">Same December and same phone size, 390 × 844. The six controls are the search field, four filters and <span lang="fr">Faire le point</span>.</p></div></div>
+<table class="t"><thead><tr><th>Finding</th><th>Severity</th><th>What the redesign does</th></tr></thead><tbody>
+<tr><td>Rows start with the budget line. What you bought is in small grey text</td><td class=sev>Critical</td><td>The purchase comes first. Its line is the colour, and the small word under it.</td></tr>
+<tr><td>On a phone, nothing says what the list adds up to</td><td class=sev>Critical</td><td>The pocket gives the month’s everyday spending, then the total of any line or search you choose. Bills and income are on its second page.</td></tr>
+<tr><td>Correcting an expense opens its page, then a second form</td><td class=sev>Moderate</td><td>The page is the form. Saving appears with the first change.</td></tr>
+<tr><td>An unplanned expense doesn’t suggest a line</td><td class=sev>Moderate</td><td>The lines are offered under its amount, with what each would have left.</td></tr>
+<tr><td>Search, four filters and an arrow stay above the list all the time</td><td class=sev>Moderate</td><td>One search button. Lines, tags and accounts are one tap inside it, and words combine: <span lang="fr">courses novembre</span>.</td></tr>
+<tr><td>Automatic payments turn whole rows yellow, louder than anything you bought</td><td class=sev>Moderate</td><td>The word <span lang="fr">automatique</span>. Yellow only marks what you searched for.</td></tr>
+<tr><td>On a phone, transfer names and accounts wrap over four lines</td><td class=sev>Minor</td><td><span lang="fr">Vers Voyage</span>, in lighter ink because it isn’t spending.</td></tr>
+<tr><td>On the web, amounts stop short of the edge to leave room for a hidden menu</td><td class=sev>Minor</td><td>Amounts line up with the edge. The menu is in the expense.</td></tr></tbody></table></div></section>
+
+<section class="band"><div class="in"><h2>What’s new</h2><table class="t"><thead><tr><th>Feature</th><th>How it works</th></tr></thead><tbody>
+<tr><td>The month by colour</td><td>One bar shows how everyday spending splits between lines. Tap a part to see only that line, and what it has left.</td></tr>
+<tr><td>Money in and out</td><td>Swipe the pocket for income, bills and transfers. Each opens its own list.</td></tr>
+<tr><td>Give it a line</td><td>An expense outside the plan shows the lines under its amount. Choosing one shows <span lang="fr">Reste à dépenser</span> before you save.</td></tr>
+<tr><td>Entered twice?</td><td>When the same amount is on the same line and day from two devices, a slip offers to compare them. Nothing is deleted on its own.</td></tr>
+<tr><td>Split a receipt</td><td>In an expense’s menu, move part of it to another line. The total doesn’t change.</td></tr>
+<tr><td>Same again today</td><td>In the same menu, add an identical expense dated today.</td></tr></tbody></table></div></section>
+
+<section class="band tint"><div class="in"><h2>To decide before building</h2><table class="t"><thead><tr><th>Subject</th><th>What this changes</th></tr></thead><tbody>
+<tr><td>A figure on Activité</td><td>The current design rules say this screen has no big number. Here the pocket has one, because the total is the point once you filter or search. It is money spent, never a second <span lang="fr">Reste à dépenser</span>.</td></tr>
+<tr><td>Filters</td><td>Choosing several lines at once, and a range of dates, are gone. A search covers one line, tag, account or month, or a mix of them.</td></tr>
+<tr><td><span lang="fr">Faire le point</span></td><td>It leaves this screen. Home already offers it when the week ends, but it would no longer be one tap away on other days.</td></tr>
+<tr><td>Not drawn</td><td>Balance corrections, refunds, entries from before Pocket, offline, loading and very large text.</td></tr></tbody></table>
+<h3 style="margin-top:32px">Movements</h3><table class="t"><thead><tr><th>Movement</th><th>Status</th></tr></thead><tbody>
+<tr><td>The pocket’s figure and bar follow a filter or a search</td><td>New, to approve</td></tr>
+<tr><td>Saving returns to the list, the row keeps a tint for a moment, and <span lang="fr">Annuler</span> is offered<br><code>activity.transaction.edit</code></td><td>Changed, to approve</td></tr>
+<tr><td>The expense opens ready to edit, and the dock leaves<br><code>activity.detail.inspect-a-transaction</code></td><td>Changed, to approve</td></tr>
+<tr><td>Pocket pages, month change, search, swipe to delete and its undo</td><td>Already approved</td></tr></tbody></table></div></section>
+<script>

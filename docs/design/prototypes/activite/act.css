@@ -1,0 +1,25 @@
+
+/* ---------- Activité: only what the locked screens don't already have ---------- */
+.mar.real{--s:0}.front.act{padding-bottom:22px}.front.paged{padding-bottom:40px}.front.act .gap{height:14px}
+/* the pocket's bar, in the colours of the lines; pastel in both themes */
+.lines2{color-scheme:light;margin-top:14px}.lines2 .sg{min-width:12px;border-radius:8px;position:relative;transition:opacity .18s}.lines2 .sg i{display:grid;place-items:center;font-style:normal;color:#1A1B24}.lines2 .sg i .i{font-size:22px}.lines2 .sg:only-child i{border-radius:8px}.lines2 .sg.hp i{color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff80;clip-path:none;border-radius:2px}.lines2 .sg.hp:last-child i{border-radius:2px 8px 8px 2px}.lines2 .sg.hp:first-child i{border-radius:8px 2px 2px 8px}.lines2 .dim{opacity:.32}.lines2 .sg::after{content:"";position:absolute;inset:-4px -1px}
+.act .clr{position:absolute;right:8px;top:4px;color:inherit}.act .clr:hover{background:#ffffff1f}.act .clr .i{font-size:22px}.lab2{font-weight:400;font-size:15px;color:var(--brandpen);margin-left:10px}
+.front.act .al{padding-top:2px}.front.act .sent{padding-top:4px}
+/* a day, then what was bought */
+.dy{margin-top:18px}.pk+.dy{margin-top:16px}.dy>header{position:sticky;top:58px;z-index:2;display:flex;align-items:center;justify-content:space-between;height:34px;background:var(--bg)}.app .dy h5{margin:0;font-size:16px;line-height:22px;font-weight:600}.dy>header span{font-size:15px;color:var(--pen)}.wide .dy>header{top:0}
+.ops li{position:relative;border-radius:12px}.op{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:54px;padding:5px 0;background:var(--bg);border-radius:10px;touch-action:pan-y;user-select:none;-webkit-user-select:none}.op:hover .nm{color:var(--act)}.op:hover .nm small{color:var(--pen)}
+.tl{height:40px;display:grid;place-items:center;background:var(--c);border-radius:8px 4px 4px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 4px) 100%,0 100%);padding-right:3px}.tl .i{font-size:22px}.tl.hp{clip-path:none;border-radius:8px;border:1.5px dashed var(--penline);padding:0;color:var(--pen);margin-right:3px}
+.op .nm{font-size:16px;line-height:21px;font-weight:500;overflow-wrap:anywhere}.op small,.sm{display:block;font-size:14px;line-height:18px;font-weight:400;color:var(--pen)}.op b{font-size:16px;font-weight:600}.op b.soft{font-weight:450;color:var(--pen)}
+.sw{background:var(--track)}.sw::after{content:"Supprimer";position:absolute;right:16px;top:50%;translate:0 -50%;font-size:15px;font-weight:550;color:var(--pen)}.sw.go{background:var(--ink)}.sw.go::after{color:var(--bg)}.sw .op{position:relative;z-index:1}
+.wide .op{padding-inline:8px;width:calc(100% + 16px);margin-inline:-8px}.wide .op[aria-current]{background:var(--actbox);color:var(--onactbox)}.wide .op[aria-current] small{color:inherit}
+mark{background:var(--hi);color:var(--onhi);border-radius:2px 4px 3px 2px;padding:0 1px}.app .mth{margin:24px 0 -10px;font-size:20px;line-height:26px;font-weight:600;--r:80}
+/* search takes the header's place */
+.find{flex:1;display:flex;align-items:center;gap:8px;height:48px;border-radius:99px;background:var(--obj);box-shadow:inset 0 0 0 1px var(--div);padding:0 4px 0 14px;cursor:text}.find:focus-within{box-shadow:inset 0 0 0 2px var(--act)}.find input{flex:1;border:0;background:none;outline:0;font-size:17px;height:100%;padding:0;appearance:none}.find input::-webkit-search-cancel-button{display:none}.find input::placeholder{color:var(--pen);opacity:1}.find .i{font-size:22px;color:var(--pen)}.find .ib{width:40px;height:40px}.top.srch{padding:0 16px 0 4px;gap:2px}.wide .find{flex:0 1 340px}.wide .mk2{margin-left:8px}
+.ideas{margin-top:6px}.app .ideas h5{margin:16px 0 0}.ideas .chips{margin-top:8px}.chips.one{grid-template-columns:1fr}.in-find .dock,.in-find .fade{display:none}.in-find .page{padding-bottom:32px}
+.nil{display:grid;justify-items:center;gap:14px;padding:56px 16px;color:var(--pen);text-align:center}
+/* the editor is Plan's, in ink */
+.amtl .eu{font-size:30px;letter-spacing:0}.lv2[hidden]{display:none}.chips.lnk{margin:12px 0 2px}.chips.lnk [aria-pressed=true]{box-shadow:0 0 0 2.5px var(--act)}.how{padding:12px 0 24px}.eff b{--s:0}.in-detail .opt{margin-bottom:0}
+.app .hh{margin:18px 0 8px}.mk.hp{opacity:.35}.wide .bar .end{font-size:16px}
+@media(max-width:350px){.op{gap:10px}.find input{font-size:16px}.lab2{font-size:14px;margin-left:7px}}
+@media(prefers-reduced-motion:reduce){.lines2 .sg{transition:none}}
+.front.act,.front.paged{padding-bottom:40px;min-height:221px}.outp .chips{grid-template-columns:1fr 1fr}
