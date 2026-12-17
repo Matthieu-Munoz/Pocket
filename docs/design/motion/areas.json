@@ -120,12 +120,13 @@
     "title": "Comptes · Poches · Prêts",
     "guide": "screens/accounts.md",
     "owners": {
-      "web": "apps/web/src/ui/accounts/accounts-screen.tsx",
-      "android": "apps/mobile/src/ui/accounts/ComptesScreen.tsx"
+      "web": "apps/web/src/ui/accounts/comptes-screen.tsx",
+      "android": "apps/mobile/src/ui/accounts/ComptesList.tsx"
     },
     "tests": [
       "apps/web/e2e/accounts.spec.ts",
-      "apps/mobile/src/ui/accounts/ComptesScreen.test.tsx"
+      "apps/mobile/src/ui/accounts/ComptesList.test.tsx",
+      "apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx"
     ]
   },
   "check-in": {

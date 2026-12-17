@@ -8,6 +8,64 @@ import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, percent } from "./look";
 import { Spoken } from "./spoken";
 
+/** One drawing, no target. Home supplies its link. Comptes owns the link
+ * around a larger tile and a still, non-interactive detail. */
+export function PocketDrawing({
+  pot,
+  lid = false,
+  size = "home",
+}: {
+  pot: FilledPocketView;
+  lid?: boolean;
+  size?: "home" | "tile" | "detail";
+}) {
+  const later =
+    size !== "tile" &&
+    pot.laterLevel !== undefined &&
+    pot.laterLevel > pot.level
+      ? pot.laterLevel
+      : null;
+  return (
+    <span
+      aria-hidden
+      className={
+        size === "home"
+          ? "obj-pot obj-lift mb-2"
+          : size === "tile"
+            ? "obj-pot obj-lift"
+            : "obj-pot"
+      }
+      style={groupVars(pot.color)}
+      data-pot-size={size}
+      data-lid={lid || undefined}
+    >
+      {later !== null || size === "detail" ? (
+        <span
+          className="obj-pot-later"
+          style={{ blockSize: percent(later ?? pot.level) }}
+        />
+      ) : null}
+      {pot.level > 0 ? (
+        <span
+          className="obj-pot-level"
+          style={{ blockSize: percent(pot.level) }}
+        />
+      ) : null}
+      {lid ? <span className="obj-pot-lid" /> : null}
+      <Icon
+        name={iconOf(pot.icon)}
+        className={
+          size === "home"
+            ? undefined
+            : size === "tile"
+              ? "[--icon-size:1.375rem]!"
+              : "[--icon-size:1.75rem]!"
+        }
+      />
+    </span>
+  );
+}
+
 /**
  * A savings pot, filled up to its goal (pocket-objects § Filled pocket); it
  * leads to the pot. `laterLevel` (Comptes) and `lid`, a goal reached, are
@@ -26,26 +84,10 @@ export function FilledPocket({
   return (
     <Link
       href={href}
-      style={groupVars(pot.color)}
       className="obj-object relative flex w-full flex-col items-center rounded-slip text-center text-[0.875rem]/[1.125rem] text-on-surface active:brightness-95"
     >
       <Spoken name={pot.spoken}>
-        <span className="obj-pot obj-lift mb-2">
-          {pot.laterLevel !== undefined ? (
-            <span
-              className="obj-pot-later"
-              style={{ blockSize: percent(pot.laterLevel) }}
-            />
-          ) : null}
-          {pot.level > 0 ? (
-            <span
-              className="obj-pot-level"
-              style={{ blockSize: percent(pot.level) }}
-            />
-          ) : null}
-          {lid ? <span className="obj-pot-lid" /> : null}
-          <Icon name={iconOf(pot.icon)} />
-        </span>
+        <PocketDrawing pot={pot} lid={lid} />
         <span className="max-w-full wrap-anywhere">{pot.name}</span>
         <span className="max-w-full text-amount-pot num-ink whitespace-normal wrap-anywhere">
           <CrossFade quiet text={pot.amount} align="center" />

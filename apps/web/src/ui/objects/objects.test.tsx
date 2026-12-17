@@ -17,6 +17,7 @@ import {
   PaymentSheet,
   Pocket,
   PocketAccountRows,
+  PocketDrawing,
   PurchaseSheet,
   RestSheet,
   SlipStack,
@@ -220,6 +221,7 @@ it("FilledPockets: links, filled to their level; later and lid are options", () 
   );
   expect(out.match(/<a /g)?.length).toBeGreaterThanOrEqual(3);
   expect(out).not.toMatch(/obj-pot-(later|lid)/);
+  expect(out).toContain('sur 3<span class="money-sep"');
   const [pot] = pots.pots;
   if (!pot) throw new Error("no pot");
   const more = html(
@@ -271,4 +273,25 @@ describe("the sheets' insides", () => {
     expect(out).toContain("Ajouter au plan");
     expect(out).not.toContain("C’est déjà acheté");
   });
+});
+it("shares pot artwork without putting another control inside the tile", () => {
+  const [pot] = pots.pots;
+  if (!pot) throw Error("no pot");
+  const trial = { ...pot, level: 0.5, laterLevel: 0.8 };
+  const tile = html(<PocketDrawing pot={trial} size="tile" />);
+  expect(tile).toContain('data-pot-size="tile"');
+  expect(tile).not.toMatch(/<button|<a |obj-pot-(later|lid)/);
+  const page = html(<PocketDrawing pot={trial} size="detail" />);
+  expect(page).toContain('data-pot-size="detail"');
+  expect(page).toMatch(/obj-pot-later" style="block-size:80%/);
+  expect(page).toMatch(/obj-pot-level" style="block-size:50%/);
+  expect(
+    html(<PocketDrawing pot={{ ...trial, laterLevel: 0.4 }} size="detail" />),
+  ).not.toContain("block-size:40%");
+  expect(
+    html(<PocketDrawing pot={{ ...pot, level: 1 }} size="tile" />),
+  ).not.toContain("obj-pot-lid");
+  expect(
+    html(<PocketDrawing pot={{ ...pot, level: 1 }} size="tile" lid />),
+  ).toContain("obj-pot-lid");
 });

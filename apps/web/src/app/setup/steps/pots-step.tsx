@@ -37,7 +37,7 @@ type Sheet = { pot: PotWithBalance | null };
 /**
  * Step 3, _Poches_: pots with what they hold today and an optional target,
  * shown the way Comptes does (setup.md § Step 3, A1): each savings account
- * as the header with its balance, its pots nested under it, _Non attribué_
+ * as the header with its balance, its pots nested under it, _Sans poche_
  * as the last row, or Comptes' sentence when the pots hold more. Optional
  * (_Passer_); without a savings account there is nothing to create yet.
  */

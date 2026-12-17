@@ -219,9 +219,9 @@ Lines have no icon of their own: a line's avatar is its group's icon (Loyer and 
 | Unplanned expense          | circle with 1.5dp dashed `pocket.pencilLine` border                                              | 40dp                                                                                  | `more_horiz`, `onSurfaceVariant` on `surface` (`pocket.onUnplanned` on `pocket.unplannedContainer`, all four modes)                                                                            |
 | Transfer / adjustment rows | circle                                                                                           | 40dp                                                                                  | type icon, `onSurfaceVariant` on `surfaceContainerHigh`                                                                                                                                        |
 
-## The star
+## The pocket with a star
 
-Home's star is drawn, not a Material symbol: the pocket glyph with a five-pointed star on its body (`POCKET_STAR` in `@pocket/shared`, cut from `POCKET_GLYPH`), 24 in a 48 target. Its two states are in [accounts.md](screens/accounts.md#the-star).
+The [Comptes redesign](screens/accounts.md#an-accounts-page) retired the star on 16 December 2026. Choose _Visible à l’accueil_ in the account menu. A check shows the current choice. The main account is always on Home.
 
 ## App icon
 

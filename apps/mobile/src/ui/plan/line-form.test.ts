@@ -19,6 +19,7 @@ import {
   lineFormFromLine,
   loanEndMonthOptions,
   monthOptions,
+  potLineForm,
   targetMonthOptions,
   validateLineForm,
   yearlyAnchor,
@@ -390,4 +391,24 @@ describe("the field order follows what's edited (plan.md § Line editor, audit P
     expect(existing.ok ? null : existing.first).toBe("amount");
     expect(fresh.ok ? null : fresh.first).toBe("name");
   });
+});
+it("opens Mettre de côté for the selected pot without creating or pricing a line", () => {
+  const form = potLineForm(
+    exampleWorld,
+    exampleIds.pots.voyage,
+    DEC,
+    exampleIds.accounts.compteCourant,
+  );
+  expect(form).toMatchObject({
+    kind: "savings",
+    groupId: G.epargne,
+    name: "Voyage",
+    potId: exampleIds.pots.voyage,
+    defaultAccountId: exampleIds.accounts.compteCourant,
+    frequency: "monthly",
+    amount: null,
+    startMonth: DEC,
+    subscription: false,
+  });
+  expect(potLineForm(exampleWorld, "stale", DEC, null)).toBeNull();
 });

@@ -1,15 +1,8 @@
-// Comptes' rows at large font sizes (10-accessibility § Text size and zoom:
-// rows reflow, the amount drops under the label at 130 %+, nothing truncates
-// an amount). The amount (or the row's trailing part) is the row's other item
-// in a row that wraps. From 130 % (Plan's line rows' threshold) the name
-// takes the whole line, so the amount always goes under it. Below, the name
-// keeps a long word's width scaled by the font (88dp at 100 %): when both
-// don't fit the amount goes under the name instead of squeezing the name to
-// a few letters a line. The pending transfer row (owner round 2, item 9) has
-// its own block: its amount trails the avatars, its buttons wrap at the end.
+// Setup and archive rows reflow at large font sizes. From 130 % the amount
+// drops under the label. Below, the name keeps a word's width.
 // A savings account's pots are rows nested under it (audit A1): indented to
 // the account name's edge, one balance style, the tile's lines one step
-// smaller, then _Non attribué_ (ink, no avatar).
+// smaller, then _Sans poche_ (ink, no avatar).
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, render, Text, type Tree } from "@/test/native-host";
@@ -19,21 +12,9 @@ vi.mock("react-native", () =>
 );
 vi.mock("react-native-reanimated", async () => {
   const { View, Text } = await import("@/test/native-host");
-  const chain = {
-    duration: () => chain,
-    withInitialValues: () => chain,
-    springify: () => chain,
-    damping: () => chain,
-    stiffness: () => chain,
-    mass: () => chain,
-  };
   return {
     default: { View, Text },
-    FadeIn: chain,
     ReduceMotion: { Never: "never" },
-    withTiming: (n: number) => n,
-    withDelay: (_: number, n: number) => n,
-    LinearTransition: chain,
     useAnimatedStyle: () => ({}),
     useSharedValue: (value: unknown) => ({ value }),
     withSpring: (value: unknown) => value,
@@ -43,18 +24,9 @@ vi.mock("react-native-svg", () => {
   const Nothing = () => null;
   return {
     default: Nothing,
-    Defs: Nothing,
-    Line: Nothing,
-    Pattern: Nothing,
     Rect: Nothing,
   };
 });
-vi.mock("./StarButton", () => ({
-  StarButton: () => null,
-  useStar: () => ({ on: false, label: "", toggle: () => {} }),
-}));
-vi.mock("../activity/DayHeader", () => ({ DayHeader: () => null }));
-vi.mock("../activity/TransactionRow", () => ({ TransactionRow: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
@@ -88,29 +60,8 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
-/** Activity's swipe: its props, and its row drawn with `remove` = the action. */
-const swipe = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
-vi.mock("../activity/SwipeRow", () => ({
-  SwipeAction: (props: {
-    onAction: () => void;
-    children: (remove: () => void) => ReactNode;
-  }) => {
-    swipe.props = props;
-    return props.children(props.onAction);
-  },
-}));
-
-const {
-  AccountRowItem,
-  LoanRowItem,
-  NEST_INDENT,
-  PendingRow,
-  PotRowItem,
-  SectionButton,
-  SectionTitle,
-  UnassignedRowItem,
-  FactRow,
-} = await import("./parts");
+const { AccountRowItem, NEST_INDENT, PotRowItem, UnassignedRowItem } =
+  await import("./parts");
 const { ArchivedPotRow } = await import("./ArchivedPots");
 const { formatMoney } = await import("@pocket/shared");
 const { themeFor } = await import("../theme-map");
@@ -155,9 +106,9 @@ const voyage = {
 } as unknown as Props<typeof PotRowItem>["item"];
 
 const unassigned = {
-  label: "Non attribué",
+  label: "Sans poche",
   balance: "203,32 €",
-  spoken: "Non attribué, 203 euros 32.",
+  spoken: "Sans poche, 203 euros 32.",
 };
 
 const account = {
@@ -169,53 +120,6 @@ const account = {
     spoken: "Carte titres-restaurant, 84,20 €.",
   },
 } as Props<typeof AccountRowItem>["item"];
-
-const loan = {
-  kind: "loan",
-  id: "loan-1",
-  accent: null,
-  view: {
-    name: "Prêt voiture",
-    meta: "Depuis le compte courant",
-    remainingLabel: "Reste à rembourser",
-    remaining: "6 480,00 €",
-    bar: null,
-    count: null,
-    spoken: "Prêt voiture.",
-  },
-} as unknown as Props<typeof LoanRowItem>["item"];
-
-const instalment = {
-  kind: "instalment",
-  id: "inst-1",
-  accent: null,
-  view: {
-    title: "Lave-linge en 4 fois",
-    bar: null,
-    paid: "Payé 150,00 €",
-    toPay: "Reste 450,00 €",
-    last: "Dernier paiement le 4 mars",
-    spoken: "Lave-linge en 4 fois.",
-  },
-} as unknown as Props<typeof LoanRowItem>["item"];
-
-const pending = {
-  id: "pt-1",
-  avatar: { kind: "account", icon: "account_balance" },
-  target: { kind: "account", icon: "savings" },
-  view: {
-    title: "Virement à faire",
-    heading: "Compte courant vers Livret A",
-    why: "Reste de novembre, mis de côté à la clôture · depuis le 5 déc.",
-    direction: "Du compte courant vers le Livret A",
-    age: "Depuis le 5 déc.",
-    amount: "50,00 €",
-    spoken:
-      "Virement à faire, 50 euros prévus, du compte courant vers Livret A, reste de novembre, mis de côté à la clôture, depuis le 5 décembre.",
-    doneLabel: "C’est fait",
-    ignoreLabel: "Ignorer",
-  },
-} as unknown as Props<typeof PendingRow>["item"];
 
 const noop = () => {};
 
@@ -230,27 +134,21 @@ function split(tree: Tree, name: string, amount: string) {
 const cases: [string, () => ReactNode, string, string][] = [
   [
     "nested pot row",
-    () => <PotRowItem item={pot} onPress={noop} onShowPending={noop} />,
+    () => <PotRowItem item={pot} onPress={noop} />,
     "Épargne générale",
     "1 240,00 €",
   ],
   [
-    "non attribué row",
+    "Sans poche row",
     () => <UnassignedRowItem row={unassigned} />,
-    "Non attribué",
+    "Sans poche",
     "203,32 €",
   ],
   [
     "account row",
-    () => <AccountRowItem item={account} onPress={noop} />,
+    () => <AccountRowItem item={account} />,
     "Carte titres-restaurant",
     "84,20 €",
-  ],
-  [
-    "loan row",
-    () => <LoanRowItem item={loan} onPress={noop} />,
-    "Prêt voiture",
-    "6 480,00 €",
   ],
   [
     // The archived pot row's balance (ledger: its layout), as the others.
@@ -270,12 +168,6 @@ const cases: [string, () => ReactNode, string, string][] = [
     ),
     "Vacances",
     formatMoney(8420, { centsMode: "always" }),
-  ],
-  [
-    "instalment row",
-    () => <LoanRowItem item={instalment} onPress={noop} />,
-    "Payé 150,00 €",
-    "Reste 450,00 €",
   ],
 ];
 
@@ -297,7 +189,7 @@ function expectSplitRow(parts: ReturnType<typeof split>) {
 }
 
 describe.each([1, Math.fround(1.15)])(
-  "Comptes rows at font scale %s",
+  "Setup and archive rows at font scale %s",
   (fontScale) => {
     beforeEach(() => {
       device.fontScale = fontScale;
@@ -315,7 +207,7 @@ describe.each([1, Math.fround(1.15)])(
 );
 
 describe.each([Math.fround(1.3), 2])(
-  "Comptes rows at font scale %s",
+  "Setup and archive rows at font scale %s",
   (fontScale) => {
     beforeEach(() => {
       device.fontScale = fontScale;
@@ -344,14 +236,10 @@ describe("pots nested under their account (accounts.md § Android layout, A1)", 
   // pots, amount.title over their amount.body, as the web draws it.
   it("the nested row starts at the account name's edge, its balance amount.body ink, one step under the account's amount.title", () => {
     expect(NEST_INDENT).toBe(16 + 40 + 16);
-    const tree = render(
-      <PotRowItem item={voyage} onPress={noop} onShowPending={noop} />,
-    );
+    const tree = render(<PotRowItem item={voyage} onPress={noop} />);
     const row = tree.nodes.find((n) => n.type === "Pressable");
     expect(row?.style.paddingStart).toBe(NEST_INDENT);
-    const accountTree = render(
-      <AccountRowItem item={account} onPress={noop} />,
-    );
+    const accountTree = render(<AccountRowItem item={account} />);
     const balance = style(tree, "1 800,00 €");
     expect(balance).toMatchObject(amountTextStyle("body", "real"));
     const accountBalance = style(accountTree, "84,20 €");
@@ -365,9 +253,7 @@ describe("pots nested under their account (accounts.md § Android layout, A1)", 
   });
 
   it("keeps the tile's target, projection (pencil) and à reprendre lines, in bodySmall", () => {
-    const tree = render(
-      <PotRowItem item={voyage} onPress={noop} onShowPending={noop} />,
-    );
+    const tree = render(<PotRowItem item={voyage} onPress={noop} />);
     const small = textStyle("bodySmall");
     const target = style(tree, "1 800,00 € sur 3 000 € (objectif juin)");
     expect(target).toMatchObject(small);
@@ -382,29 +268,27 @@ describe("pots nested under their account (accounts.md § Android layout, A1)", 
     expect(pending.color).toBe(theme.pocket.pencil);
   });
 
-  it("is one focus stop saying its account, with _Voir le virement à faire_ as a custom action", () => {
-    const onShowPending = vi.fn();
+  it("offers a single edit target that names the account even with a pending transfer", () => {
+    const edit = vi.fn();
     const tree = render(
-      <PotRowItem item={voyage} onPress={noop} onShowPending={onShowPending} />,
+      <PotRowItem item={voyage} onPress={edit} hint="Modifier la poche" />,
     );
-    const row = tree.nodes.find((n) => n.type === "Pressable");
+    const controls = tree.nodes.filter((n) => n.type === "Pressable");
+    expect(controls).toHaveLength(1);
+    const [row] = controls;
     if (!row) throw new Error("no row");
     expect(row.props.accessibilityLabel).toBe(
       "Poche Voyage, dans Livret A, 1800 euros.",
     );
-    expect(row.props.accessibilityActions).toEqual([
-      { name: "pending", label: "Voir le virement à faire" },
-    ]);
-    (row.props.onAccessibilityAction as (e: unknown) => void)({
-      nativeEvent: { actionName: "pending" },
-    });
-    expect(onShowPending).toHaveBeenCalledOnce();
+    expect(row.props.accessibilityHint).toBe("Modifier la poche");
+    expect(row.props.accessibilityActions).toBeUndefined();
+    expect(row.props.onFocus).toBeTypeOf("function");
+    (row.props.onPress as () => void)();
+    expect(edit).toHaveBeenCalledOnce();
   });
 
   it("is a row, not a card: no pocket shape", () => {
-    const tree = render(
-      <PotRowItem item={voyage} onPress={noop} onShowPending={noop} />,
-    );
+    const tree = render(<PotRowItem item={voyage} onPress={noop} />);
     // The pocket card's shape is mocked as a bare View; the row has its
     // Pressable as the outermost node, with no View between it and the text.
     const row = tree.nodes.find((n) => n.type === "Pressable");
@@ -412,9 +296,9 @@ describe("pots nested under their account (accounts.md § Android layout, A1)", 
     expect(row?.style.flexDirection).toBe("row");
   });
 
-  it("_Non attribué_: ink, no avatar, at the pot names' edge, one focus stop", () => {
+  it("_Sans poche_: ink, no avatar, at the pot names' edge, one focus stop", () => {
     const tree = render(<UnassignedRowItem row={unassigned} />);
-    const label = style(tree, "Non attribué");
+    const label = style(tree, "Sans poche");
     expect(label.color).toBe(theme.pocket.ink);
     expect(style(tree, "203,32 €")).toMatchObject(
       amountTextStyle("body", "real"),
@@ -422,13 +306,13 @@ describe("pots nested under their account (accounts.md § Android layout, A1)", 
     expect(style(tree, "203,32 €").color).toBe(theme.pocket.ink);
     const [outer] = tree.nodes;
     expect(outer?.props.accessible).toBe(true);
-    expect(outer?.props.accessibilityLabel).toBe("Non attribué, 203 euros 32.");
+    expect(outer?.props.accessibilityLabel).toBe("Sans poche, 203 euros 32.");
     expect(outer?.style.paddingStart).toBe(NEST_INDENT + 40 + 16);
   });
 });
 
 // Audit item 14 (decided 15 December): pots holding more than the account
-// close the list with a sentence, not a negative Non attribué.
+// close the list with a sentence, not a negative Sans poche.
 describe("pots over their account's balance", () => {
   it("the last row is the sentence: bodyMedium ink, nothing on the amount column, one stop", () => {
     const sentence = "Les poches dépassent le solde de 20 €.";
@@ -455,166 +339,12 @@ describe("pots over their account's balance", () => {
   });
 });
 
-describe("the pending transfer row (owner round 2, item 9)", () => {
-  beforeEach(() => {
-    device.fontScale = 1;
-    swipe.props = {};
-  });
-
-  const row = (props: Partial<Props<typeof PendingRow>> = {}) =>
-    render(
-      <PendingRow
-        item={pending}
-        confirming={false}
-        onDone={noop}
-        onIgnore={noop}
-        onOpen={noop}
-        {...props}
-      />,
-    );
-
-  it("reads top to bottom: the amount by the avatars, the direction, why and since when", () => {
-    const tree = row();
-    const texts = tree.nodes
-      .filter((n) => n.type === "Text" && n.text)
-      .map((n) => n.text);
-    expect(texts).toEqual([
-      "50,00 €",
-      "Compte courant vers Livret A",
-      "Reste de novembre, mis de côté à la clôture · depuis le 5 déc.",
-      "Ignorer",
-      "C’est fait",
-    ]);
-    // The amount trails the avatars in a row that wraps; never shrunk.
-    const amount = tree.text("50,00 €");
-    const head = tree.parentOf(amount);
-    expect(head.style).toMatchObject({
-      flexDirection: "row",
-      flexWrap: "wrap",
-    });
-    expect(amount.style.marginStart).toBe("auto");
-    expect(amount.style.flexShrink ?? 0).toBe(0);
-  });
-
-  it("keeps the confirmation inside the list while it fades, with no floating exit", () => {
-    const card = row({ busy: true, confirming: true }).nodes.find(
-      (n) =>
-        n.props.importantForAccessibility === "no-hide-descendants" &&
-        n.props.pointerEvents === "none",
-    );
-    expect(card).toBeDefined();
-    expect(card?.props.exiting).toBeUndefined();
-    expect(swipe.props.panel).toBeNull();
-    expect(swipe.props.enabled).toBe(false);
-  });
-
-  it("the amount is amount.title, pencil until C’est fait", () => {
-    const { pocket } = themeFor("light");
-    expect(row().text("50,00 €").style.color).toBe(pocket.pencil);
-    expect(row({ confirming: true }).text("50,00 €").style.color).toBe(
-      pocket.ink,
-    );
-  });
-
-  it("Ignorer is a muted text button, C’est fait a tonal one with check, at the end", () => {
-    const tree = row();
-    const ignore = tree.parentOf(tree.text("Ignorer"));
-    const done = tree.parentOf(tree.text("C’est fait"));
-    expect(ignore.props).toMatchObject({ variant: "text", tone: "muted" });
-    expect(done.props).toMatchObject({ variant: "tonal", icon: "check" });
-    expect(tree.commonParent(ignore, done).style).toMatchObject({
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "flex-end",
-    });
-  });
-
-  it("speaks the why; C’est fait and Ignorer are custom actions", () => {
-    const onDone = vi.fn();
-    const onIgnore = vi.fn();
-    const tree = row({ onDone, onIgnore });
-    const card = tree.nodes.find(
-      (n) => n.props.accessibilityLabel === pending.view.spoken,
-    );
-    expect(card?.props.accessibilityActions).toEqual([
-      { name: "done", label: "C’est fait" },
-      { name: "ignore", label: "Ignorer" },
-    ]);
-    const act = card?.props.onAccessibilityAction as (e: unknown) => void;
-    act({ nativeEvent: { actionName: "ignore" } });
-    expect(onIgnore).toHaveBeenCalledTimes(1);
-    act({ nativeEvent: { actionName: "done" } });
-    expect(onDone).toHaveBeenCalledTimes(1);
-  });
-
-  it("swipes left to Ignorer on a neutral panel, offline too; no swipe while confirming", () => {
-    row();
-    expect(swipe.props.panel).toEqual({
-      tone: "neutral",
-      icon: "do_not_disturb_on",
-      label: "Ignorer",
-    });
-    expect(swipe.props.enabled).toBe(true);
-    row({ confirming: true });
-    expect(swipe.props.enabled).toBe(false);
-  });
-});
-
-describe("SectionTitle's count", () => {
-  it("a plain number at the end, bodySmall onSurfaceVariant, spoken with the title", () => {
-    const { colors } = themeFor("light");
-    const title = "Virements à faire";
-    const tree = render(<SectionTitle count={2}>{title}</SectionTitle>);
-    const count = tree.text("2");
-    expect(count.style.color).toBe(colors.onSurfaceVariant);
-    const header = tree.parentOf(count);
-    expect(header.props).toMatchObject({
-      accessibilityRole: "header",
-      accessibilityLabel: "Virements à faire, 2",
-    });
-    expect(header.style).toMatchObject({ flexDirection: "row" });
-  });
-});
-
-// 03-typography § Money (audit X3): an amount set in a row's text widens its
-// thousands separator on screen; the string keeps U+202F.
-describe("the pending transfer row's thousands separator", () => {
-  it("widens U+202F in the amount, the text unchanged", async () => {
-    const { NNBSP, separatorSpacing } = await import("../pocket/separator");
-    device.fontScale = 1;
-    const big = {
-      ...pending,
-      view: { ...pending.view, amount: `1${NNBSP}250,00 €` },
-    } as typeof pending;
-    const tree = render(
-      <PendingRow
-        item={big}
-        confirming={false}
-        onDone={noop}
-        onIgnore={noop}
-        onOpen={noop}
-      />,
-    );
-    const sep = tree.nodes.find((n) => n.type === "Text" && n.text === NNBSP);
-    if (!sep) throw new Error("no widened separator");
-    const amount = tree.parentOf(sep);
-    expect(amount.text).toBe("1250,00 €");
-    const style = amountTextStyle("title", "planned");
-    expect(sep.style.letterSpacing).toBeCloseTo(
-      separatorSpacing(
-        Number(style.fontSize),
-        Number(style.letterSpacing ?? 0),
-      ),
-    );
-  });
-});
-
 // Audit S8 (decided 15 December): an account named after its type has no
 // meta line once the shared meta leaves the type out.
 describe("an account row without meta", () => {
   it("draws no empty meta line", () => {
     const bare = { ...account, view: { ...account.view, meta: "" } };
-    const tree = render(<AccountRowItem item={bare} onPress={noop} />);
+    const tree = render(<AccountRowItem item={bare} />);
     expect(tree.nodes.filter((n) => n.type === "Text")).toHaveLength(2);
   });
 });
@@ -633,25 +363,6 @@ describe("an account row as a header", () => {
         (n) => n.props.accessibilityRole === "header",
       ),
     ).toBe(false);
-  });
-});
-
-// TalkBack on the emulator (wave 7b fix round): Comptes read _Prêts_ before
-// _Créer une poche_. Android orders a parent's children for accessibility
-// by their place on screen, and the button's 48dp target, rounded to pixels,
-// overlapped the next section's title by one pixel: overlapping, the one
-// further left came first, the full-width title before the inset button.
-// The button keeps a full-width box of its own, at the title's left edge, so
-// the tie falls back to the top edge: the button first.
-describe("a section's text button", () => {
-  it("keeps a full-width wrapper Android doesn't flatten, so it reads before the next title", () => {
-    const tree = render(
-      <SectionButton label="Créer une poche" onPress={() => {}} />,
-    );
-    const [outer] = tree.nodes;
-    expect(outer?.type).toBe("View");
-    expect(outer?.props.collapsable).toBe(false);
-    expect(outer?.style.alignSelf ?? "stretch").toBe("stretch");
   });
 });
 
@@ -684,45 +395,5 @@ describe("an archived row's _Désarchiver_", () => {
     expect(shared.style.flexDirection ?? "column").toBe("column");
     expect(action.id).toBeGreaterThan(stop.id);
     expect(shared.id).toBeLessThan(stop.id);
-  });
-});
-
-// The lists' adds are quiet, as Plan's (audit X5).
-describe("a list's add", () => {
-  it("is a muted text button", () => {
-    const tree = render(
-      <SectionButton label="Ajouter un compte" onPress={() => {}} />,
-    );
-    const button = tree.nodes.find((n) => n.props.tone !== undefined);
-    expect(button?.props.tone).toBe("muted");
-  });
-});
-
-// The loan detail at 200 % (G-9): _Mensual/ité_ and _Restant/s_ broke in
-// their fixed column. From 130 % the label sits over its value, as a
-// transaction's detail rows.
-describe("a fact row", () => {
-  const row = (fontScale: number) => {
-    device.fontScale = fontScale;
-    const tree = render(
-      <FactRow label="Mensualité" value="216 € le 10" tone="pencil" />,
-    );
-    const label = tree.text("Mensualité");
-    return {
-      label,
-      row: tree.commonParent(label, tree.text("216 € le 10")),
-    };
-  };
-
-  it("keeps the label's column beside the value at 100 %", () => {
-    const at = row(1);
-    expect(at.row.style.flexDirection).toBe("row");
-    expect(at.label.style.width).toBe(112);
-  });
-
-  it("puts the label over the value, full width, from 130 %", () => {
-    const at = row(1.3);
-    expect(at.row.style.flexDirection).toBe("column");
-    expect(at.label.style.width).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
 // Setup step 3's pots (setup.md § Step 3), shown the way Comptes does
 // (visual hierarchy audit, A1 and S6): each savings account as the header
 // with its balance, its pots nested under it in the same balance style,
-// _Non attribué_ last, so the check the step asks for is the list itself.
+// _Sans poche_ last, so the check the step asks for is the list itself.
 import type { AccountWithBalance, PotWithBalance } from "@pocket/shared";
 import {
   type AccountItem,

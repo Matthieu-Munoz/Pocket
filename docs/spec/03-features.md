@@ -80,12 +80,12 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 
 ## Looking ahead
 
-| Feature           | What it means                                                                                  | Decision                                          | Why                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
-| The next months   | For each coming month: expected income, planned spending and savings, and what should be left. | **In v1**                                         | You asked for it explicitly.                            |
-| Year grid         | Lines down, months across, planned and actual side by side. Your Notion table, done right.     | **In v1**                                         | Your familiar view, without the mixing.                 |
-| Projected balance | Main account balance day by day, from bills and paydays.                                       | **In v1** to the month's end (Home), longer Later | Brought forward by the Home redesign, 16 December 2026. |
-| What-if           | “If I buy this now, in three payments or next month, does it fit?”                             | **In v1** for one purchase (_Tester un achat_)    | Checking before a purchase is a success criterion.      |
+| Feature           | What it means                                                                                  | Decision                                                   | Why                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| The next months   | For each coming month: expected income, planned spending and savings, and what should be left. | **In v1**                                                  | You asked for it explicitly.                                         |
+| Year grid         | Lines down, months across, planned and actual side by side. Your Notion table, done right.     | **In v1**                                                  | Your familiar view, without the mixing.                              |
+| Projected balance | An account's balance day by day, 30 days back and to the month's end.                          | **In v1** to the month's end (Home, Comptes), longer Later | Brought forward by the Home and Comptes redesigns, 16 December 2026. |
+| What-if           | “If I buy this now, in three payments or next month, does it fit?”                             | **In v1** for one purchase (_Tester un achat_)             | Checking before a purchase is a success criterion.                   |
 
 ## Accounts
 
@@ -133,16 +133,16 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 
 ## Reports
 
-| Feature                           | What it means                                        | Decision                            | Why                                       |
-| --------------------------------- | ---------------------------------------------------- | ----------------------------------- | ----------------------------------------- |
-| Income, spending, saved per month | Did I save money this month? A simple bar per month. | **In v1**                           | The one chart that matters most.          |
-| Spending by group                 | Where this month's money went, by group.             | **In v1**                           | Table stakes.                             |
-| Trends over 12 months             | Each group or line month by month.                   | Later                               | The year grid covers most of it at first. |
-| This month vs usual               | Six months of a line, and what it usually costs.     | **In v1** in an opened line on Home | Rest Later: needs history.                |
-| Net worth                         | Accounts and pots minus loans, over time.            | Later                               | Falls out of accounts + loans later.      |
-| Year in review                    | An end-of-year summary.                              | Later                               | Fun, not essential.                       |
-| Custom reports                    | Build your own charts and queries.                   | Never                               | Power-user territory.                     |
-| AI assistant                      | Ask questions about your money in chat.              | Never                               | Not the app's job.                        |
+| Feature                           | What it means                                        | Decision                            | Why                                                               |
+| --------------------------------- | ---------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
+| Income, spending, saved per month | Did I save money this month? A simple bar per month. | **In v1**                           | The one chart that matters most.                                  |
+| Spending by group                 | Where this month's money went, by group.             | **In v1**                           | Table stakes.                                                     |
+| Trends over 12 months             | Each group or line month by month.                   | Later                               | The year grid covers most of it at first.                         |
+| This month vs usual               | Six months of a line, and what it usually costs.     | **In v1** in an opened line on Home | Rest Later: needs history.                                        |
+| Net worth                         | Accounts and pots minus loans, over time.            | Later                               | Comptes shows three totals (everyday, savings, loans), never one. |
+| Year in review                    | An end-of-year summary.                              | Later                               | Fun, not essential.                                               |
+| Custom reports                    | Build your own charts and queries.                   | Never                               | Power-user territory.                                             |
+| AI assistant                      | Ask questions about your money in chat.              | Never                               | Not the app's job.                                                |
 
 ## Import, export and bank
 
@@ -156,14 +156,15 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 
 ## Notifications
 
-| Feature              | What it means                                 | Decision  | Why                                                                 |
-| -------------------- | --------------------------------------------- | --------- | ------------------------------------------------------------------- |
-| Reminder to log      | An evening nudge if nothing was logged today. | **In v1** | Owner's call. A local reminder on the phone; no push server needed. |
-| Month close reminder | “July is over, close it in 10 seconds.”       | **In v1** | Owner's call. A local reminder when a budget month ends.            |
-| Weekly summary       | Sunday recap: spent, left, anything unusual.  | **In v1** | Owner's call. Also the reminder for the weekly check-in.            |
-| Line almost used     | “Going out: 80% used.”                        | Later     | The home screen shows it already.                                   |
-| Bill coming up       | “Car insurance €350 in 3 days.”               | Later     | Most bills leave automatically.                                     |
-| Low balance alert    | Main account under €200.                      | Never     | Loose balances make it unreliable.                                  |
+| Feature              | What it means                                                                    | Decision  | Why                                                                                                           |
+| -------------------- | -------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| Reminder to log      | An evening nudge if nothing was logged today.                                    | **In v1** | Owner's call. A local reminder on the phone; no push server needed.                                           |
+| Month close reminder | “July is over, close it in 10 seconds.”                                          | **In v1** | Owner's call. A local reminder when a budget month ends.                                                      |
+| Weekly summary       | Sunday recap: spent, left, anything unusual.                                     | **In v1** | Owner's call. Also the reminder for the weekly check-in.                                                      |
+| Line almost used     | “Going out: 80% used.”                                                           | Later     | The home screen shows it already.                                                                             |
+| Bill coming up       | “Car insurance €350 in 3 days.”                                                  | Later     | Most bills leave automatically.                                                                               |
+| Low balance alert    | Main account under €200.                                                         | Never     | Loose balances make it unreliable.                                                                            |
+| Going below zero     | Comptes says from which planned day, and prepares the transfer. No notification. | **In v1** | Added by the Comptes redesign, 16 December 2026. It reads your plan, not a threshold, and only when you look. |
 
 ## Sign-in and privacy
 

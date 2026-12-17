@@ -91,6 +91,7 @@ import {
   type LineForm,
   lineBody,
   lineFormFromLine,
+  potLineForm,
   validateLineForm,
 } from "./line-form";
 import { newLineGroup } from "./new-line-group";
@@ -136,9 +137,11 @@ function goBack() {
 export function LineEditorScreen({
   id,
   groupId,
+  savingsPot,
 }: {
   id: string;
   groupId?: string;
+  savingsPot?: string;
 }) {
   const { data } = usePocketData(deviceToday());
   // The last row seen: a delete refreshes the cache before the editor leaves,
@@ -160,6 +163,7 @@ export function LineEditorScreen({
       data={data}
       line={line}
       groupId={groupId}
+      savingsPot={savingsPot}
     />
   );
 }
@@ -184,10 +188,12 @@ function LineEditor({
   data,
   line,
   groupId,
+  savingsPot,
 }: {
   data: LocalData;
   line: Line | null;
   groupId?: string;
+  savingsPot?: string;
 }) {
   const theme = useTheme();
   const { colors } = theme;
@@ -223,10 +229,21 @@ function LineEditor({
     : undefined;
 
   // A purchase tested from Home (_Ajouter au plan_): its price and its month.
-  const [bought] = useState(() => (line ? null : purchasePrefill.get("once")));
+  const [bought] = useState(() =>
+    line || savingsPot ? null : purchasePrefill.get("once"),
+  );
   useEffect(() => purchasePrefill.done, []);
   const [start] = useState(() =>
-    bought ? onceForm(bought) : initialForm(data, line, groupId, current),
+    bought
+      ? onceForm(bought)
+      : ((!line && savingsPot
+          ? potLineForm(
+              data,
+              savingsPot,
+              current,
+              data.settings.defaultAccountId,
+            )
+          : null) ?? initialForm(data, line, groupId, current)),
   );
   const [form, setForm] = useState(start);
   const [errors, setErrors] = useState<LineErrors>({});

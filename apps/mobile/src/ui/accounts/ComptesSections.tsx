@@ -1,0 +1,170 @@
+import {
+  type ComptesPot,
+  type ComptesView,
+  COMPTES_COPY as copy,
+  type Id,
+} from "@pocket/shared";
+import { corner, motion, size, space } from "@pocket/tokens";
+import type { ReactNode } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "../font-scale";
+import { amountTextStyle, textStyle } from "../fonts";
+import { Icon } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import type { AccountSheetRequest } from "./AccountSheet";
+import { ComptesDebts } from "./ComptesDebts";
+import { ComptesSavings } from "./ComptesSavings";
+import { openAccount } from "./routes";
+
+export type ComptesBar = {
+  row: NonNullable<ComptesView["debts"]>["rows"][number];
+  open: boolean;
+  focus: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+};
+
+export type ComptesSectionsProps = {
+  view: ComptesView;
+  openLoan: Id | null;
+  focusLoan?: Id | null;
+  onToggleLoan: (id: Id) => void;
+  onCreatePot: (accountId?: Id) => void;
+  onEditLoan: (id: Id) => void;
+  onDeleteLoan: (id: Id) => void;
+  onSheet: (request: AccountSheetRequest) => void;
+  renderPot: (pot: ComptesPot) => ReactNode;
+  renderBar: (props: ComptesBar) => ReactNode;
+};
+
+function TotalHeading({
+  title,
+  total,
+  account,
+}: {
+  title: string;
+  total: ComptesView["savings"]["total"] | null;
+  account?: ComptesView["savings"]["accounts"][number];
+}) {
+  const { pocket } = useTheme();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const content = (
+    <>
+      <View style={styles.names}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: pocket.ink }]}
+        >
+          {title}
+        </Text>
+        {account ? (
+          <Text style={[styles.name, { color: pocket.pencil }]}>
+            {account.name}
+          </Text>
+        ) : null}
+      </View>
+      {total ? (
+        <Text style={[styles.total, { color: pocket.ink }]}>{total.text}</Text>
+      ) : null}
+    </>
+  );
+  const style = [styles.heading, stacked && styles.stacked];
+  if (!account)
+    return (
+      <View
+        style={style}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={total ? `${title}, ${total.spoken}` : title}
+      >
+        {content}
+      </View>
+    );
+  return (
+    <RingPressable
+      accessibilityLabel={`${title}, ${account.spoken}`}
+      accessibilityRole="button"
+      ring={{ radius: corner.medium }}
+      android_ripple={{
+        color: withOpacity(pocket.ink, motion.stateLayer.pressed),
+      }}
+      onPress={() => openAccount(account.id)}
+      style={styles.link}
+    >
+      <View style={[style, styles.grow]}>{content}</View>
+      <Icon name="chevron_right" size={size.iconDense} color={pocket.pencil} />
+    </RingPressable>
+  );
+}
+
+/** Mount inside the screen's existing gutters. No combined "net" amount. */
+export function ComptesSections(props: ComptesSectionsProps) {
+  const {
+    view: { savings, debts },
+    renderPot,
+    onCreatePot,
+    ...actions
+  } = props;
+  const { accounts } = savings;
+  return (
+    <>
+      <View style={styles.section}>
+        <TotalHeading
+          title={copy.savings}
+          total={accounts.length ? savings.total : null}
+          account={accounts.length === 1 ? accounts[0] : undefined}
+        />
+        <ComptesSavings
+          accounts={accounts}
+          onCreatePot={onCreatePot}
+          renderPot={renderPot}
+          onSheet={actions.onSheet}
+        />
+      </View>
+      {debts ? (
+        <View style={styles.section}>
+          <TotalHeading title={copy.loans} total={debts.total} />
+          <ComptesDebts {...actions} rows={debts.rows} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { marginTop: space[5] },
+  grow: { flex: 1 },
+  heading: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space[2],
+    flexWrap: "wrap",
+  },
+  names: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    flexShrink: 1,
+    columnGap: space[2],
+  },
+  title: { ...textStyle("titleMedium"), fontSize: 18 },
+  name: { ...textStyle("bodyMedium"), fontSize: 15, flexShrink: 1 },
+  total: amountTextStyle("ticket", "real"),
+  stacked: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 0,
+    paddingVertical: space[2],
+  },
+  link: {
+    minHeight: size.touchTarget,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[1],
+    borderRadius: corner.medium,
+  },
+});

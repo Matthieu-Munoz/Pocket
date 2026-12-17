@@ -365,9 +365,8 @@ test("an archived pot in Comptes archivés comes back with Désarchiver", async 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/accounts");
   await main(page)
-    .getByRole("button", { name: "Plus d’actions", exact: true })
+    .getByRole("button", { name: "Comptes archivés", exact: true })
     .click();
-  await page.getByRole("menuitem", { name: "Comptes archivés" }).click();
   const dialog = page.getByRole("dialog", { name: "Comptes archivés" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Livret A")).toBeVisible();

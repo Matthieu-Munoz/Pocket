@@ -47,7 +47,7 @@ describe("localDataOf, as Plan, setup and Comptes read it", () => {
     );
   });
 
-  it("Comptes from it: Livret A 620000 = Voyage 180000 + Épargne générale 408000 + Provision assurance auto 11668 + Non attribué 20332", () => {
+  it("Comptes from it: Livret A 620000 = Voyage 180000 + Épargne générale 408000 + Provision assurance auto 11668 + Sans poche 20332", () => {
     const acc = accountsFrom(data, true);
     const livret = acc.accounts.find((a) => a.id === X.accounts.livretA);
     expect(livret?.balance).toBe(620000);

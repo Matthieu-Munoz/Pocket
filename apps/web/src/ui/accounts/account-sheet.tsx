@@ -1,0 +1,589 @@
+"use client";
+
+import {
+  COMPTES_COPY as copy,
+  type Id,
+  MINUS,
+  newId,
+  type PendingShown,
+  pressLook,
+  type TransferDraft,
+} from "@pocket/shared";
+import {
+  type CSSProperties,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { apiErrorMessage } from "@/lib/api";
+import { useLatestStore } from "@/lib/latest-store";
+import { NoLeaderError } from "@/local";
+import { AmountLayer, amountEdit, figureClass } from "@/ui/add/amount-motion";
+import { useLoadedBundle, useLocalToday, useRun } from "@/ui/plan/local-data";
+import { ResultStrip } from "@/ui/pocket/result-strip";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Dialog } from "@/ui/system/dialog";
+import { Icon } from "@/ui/system/icon";
+import { IconButton } from "@/ui/system/icon-button";
+import type { IconName } from "@/ui/system/icon-names";
+import { pressClasses } from "@/ui/system/press";
+import { useSnackbar } from "@/ui/system/snackbar";
+import { useCompact } from "@/ui/system/use-compact";
+import styles from "./account-sheet.module.css";
+import {
+  type AccountSheetRequest,
+  amountKey,
+  type PendingAction,
+  readSheet,
+  type SheetAction,
+  type SheetView,
+  type SheetWriter,
+  saveOnce,
+  savePending,
+  saveSheet,
+} from "./account-sheet-model";
+import { useRequiredWrite } from "./comptes-write";
+
+export type { AccountSheetRequest } from "./account-sheet-model";
+
+type Visible = Exclude<SheetView, { kind: "gone" }>;
+type Transfer = Extract<Visible, { kind: "transfer" }>;
+type Props = {
+  corrected?: SheetWriter["corrected"];
+  sheet: AccountSheetRequest | null;
+  onClose: (saved?: PendingAction) => void;
+  onPending: (
+    id: Id,
+    action: PendingAction,
+    shown?: PendingShown,
+  ) => Promise<void>;
+};
+
+function useSheetWriter(): SheetWriter {
+  const latest = useLatestStore();
+  const snackbar = useSnackbar();
+  const run = useRun();
+  const today = useLocalToday();
+  const write = useRequiredWrite();
+  return {
+    today,
+    run,
+    ignore: (cmd) => write(cmd, copy.goneTransfer),
+    latest: () => {
+      const state = latest().state;
+      if (!state) throw new NoLeaderError();
+      return state;
+    },
+    show: (message, undo) =>
+      snackbar.show(
+        message,
+        undo
+          ? {
+              label: copy.undo,
+              onAction: async () => {
+                try {
+                  await undo();
+                } catch (error) {
+                  snackbar.show(apiErrorMessage(error));
+                }
+              },
+            }
+          : undefined,
+      ),
+  };
+}
+
+/** The stack and its detail share this save. The stack owns its feedback
+ * and only puts the slip away after the returned promise resolves. */
+export function usePendingSave(): Props["onPending"] {
+  const writer = useSheetWriter();
+  const [once] = useState(saveOnce);
+  return (id, action, shown) =>
+    once(id, () => savePending(writer, id, action, shown));
+}
+
+export function AccountSheets({ sheet, ...props }: Props) {
+  if (!sheet) return null;
+  const key =
+    sheet.kind === "transfer" ? sheet.kind : `${sheet.kind}:${sheet.id}`;
+  return <OpenSheet key={key} initial={sheet} {...props} />;
+}
+
+function OpenSheet({
+  initial,
+  corrected,
+  onClose,
+  onPending,
+}: Omit<Props, "sheet"> & { initial: AccountSheetRequest }) {
+  const writer = useSheetWriter();
+  const snackbar = useSnackbar();
+  const compact = useCompact();
+  const [sheet, setSheet] = useState(initial);
+  const [tx] = useState(newId);
+  const [text, setText] = useState<string>();
+  const [ink, setInk] = useState<ReturnType<typeof amountEdit>>(null);
+  const [failure, setFailure] = useState<{
+    action: SheetAction | null;
+    message: string;
+    pending?: { title: string; amount: string };
+  } | null>(null);
+  const [saving, setSaving] = useState<{
+    action: SheetAction;
+    view: Visible;
+  } | null>(null);
+  const [once] = useState(saveOnce);
+  const form = useRef<HTMLFormElement>(null);
+  const blocked = useRef(false);
+  const saved = useRef<PendingAction | undefined>(undefined);
+  const dismissed = useRef(false);
+  const errorId = useId();
+  const { today } = writer;
+  const live = useLoadedBundle(
+    (state) => readSheet(state, today, tx, sheet, text),
+    [today, tx, sheet, text],
+  );
+  // The local subscription may notify before the write resolves. Hold
+  // whatever was submitted on screen until the writer answers.
+  const view = saving?.view ?? live;
+  // A sync changed the question. Require a fresh confirmation of the
+  // new amount instead of offering a retry of the previous one.
+  if (
+    failure?.pending &&
+    view?.kind === "pending" &&
+    (failure.pending.title !== view.title ||
+      failure.pending.amount !== view.amount)
+  ) {
+    setFailure({ action: null, message: copy.changedTransfer });
+  }
+  const missing = view?.kind === "gone" ? view.message : null;
+
+  useEffect(() => {
+    if (!missing || dismissed.current) return;
+    dismissed.current = true;
+    snackbar.show(missing);
+    onClose();
+  }, [missing, onClose, snackbar]);
+
+  const open = !!view && !missing;
+  useEffect(() => {
+    const dialog = form.current?.closest("dialog");
+    if (!open || !dialog) return;
+    const input = dialog.querySelector("input");
+    input?.focus({ preventScroll: true });
+    input?.select();
+    const cancel = (e: Event) => {
+      if (blocked.current) e.preventDefault();
+    };
+    dialog.addEventListener("cancel", cancel);
+    return () => dialog.removeEventListener("cancel", cancel);
+  }, [open]);
+
+  if (!view || view.kind === "gone") return null;
+  const edit = (value: string, inputType = "keypad") => {
+    if (view.kind === "pending" || blocked.current) return;
+    // Add's decorative layer groups digits. The bank field uses the native
+    // paint for longer values, signs, selections and pasted amounts.
+    const simple = /^\d{0,3}(,\d{0,2})?$/;
+    setInk(
+      simple.test(value) && simple.test(view.raw)
+        ? amountEdit(view.raw, value, inputType)
+        : null,
+    );
+    setText(value);
+    setFailure(null);
+  };
+  const submit = (action: SheetAction) => {
+    if (blocked.current) return;
+    if (view.kind === "pending" && action !== "done" && action !== "ignore")
+      return;
+    void once("sheet", async () => {
+      blocked.current = true;
+      // From this attempt onward even an untouched prefill is a choice.
+      // A sync between refusal and retry must not select another amount.
+      if (view.kind !== "pending") setText(view.raw);
+      setSaving({ action, view });
+      setFailure(null);
+      try {
+        if (view.kind === "pending") {
+          const choice = action === "done" ? "done" : "ignore";
+          await onPending(view.done.command.id, choice, view);
+          saved.current = choice;
+        } else {
+          await saveSheet(
+            { ...writer, corrected },
+            tx,
+            sheet,
+            view.raw,
+            action,
+          );
+        }
+        form.current?.closest("dialog")?.close();
+      } catch (error) {
+        blocked.current = false;
+        setSaving(null);
+        const message = apiErrorMessage(error);
+        setFailure({
+          action: message === copy.changedTransfer ? null : action,
+          message,
+          pending:
+            view.kind === "pending"
+              ? { title: view.title, amount: view.amount }
+              : undefined,
+        });
+      }
+    });
+  };
+  const button = (
+    action: SheetAction,
+    label: string,
+    disabled = false,
+    icon?: string,
+  ) => {
+    const retry = failure?.action === action;
+    const allocating = view.kind === "allocate";
+    return (
+      <Button
+        key={action}
+        type={action === "submit" ? "submit" : "button"}
+        variant={
+          allocating ? "tonal" : action === "ignore" ? "text" : "primary"
+        }
+        className={allocating ? styles.chip : undefined}
+        icon={icon as IconName | undefined}
+        onClick={action === "submit" ? undefined : () => submit(action)}
+        disabled={disabled || (!!saving && saving.action !== action)}
+        loading={saving?.action === action}
+      >
+        {retry ? (allocating ? `${copy.retry} · ${label}` : copy.retry) : label}
+      </Button>
+    );
+  };
+  const error =
+    failure?.message ?? (view.kind === "pending" ? null : view.error);
+  const canSubmit =
+    view.kind === "correct"
+      ? !!view.command
+      : view.kind === "transfer" && view.preview?.ok;
+  return (
+    <Dialog
+      open
+      title={view.title}
+      form
+      onClose={() => onClose(saved.current)}
+      className={cx(styles.dialog, compact && "pocket-picker")}
+      actions={
+        <IconButton
+          icon="close"
+          label={copy.close}
+          noTooltip
+          disabled={!!saving}
+          onClick={() => {
+            if (!blocked.current) form.current?.closest("dialog")?.close();
+          }}
+        />
+      }
+    >
+      <form
+        ref={form}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canSubmit) submit("submit");
+          if (view.kind === "allocate")
+            form.current
+              ?.querySelector<HTMLButtonElement>("[data-pots] button:enabled")
+              ?.focus();
+        }}
+      >
+        {view.kind === "pending" ? (
+          <PendingDetail view={view} />
+        ) : (
+          <>
+            <Amount
+              raw={view.raw}
+              signed={view.kind === "correct"}
+              compact={compact}
+              disabled={!!saving}
+              errorId={error ? errorId : undefined}
+              ink={ink}
+              clearInk={() => setInk(null)}
+              onText={edit}
+            />
+            {view.kind === "transfer" ? (
+              <Places
+                view={view}
+                disabled={!!saving}
+                onChange={(draft) => {
+                  setSheet({ kind: "transfer", draft });
+                  setFailure(null);
+                }}
+              />
+            ) : null}
+            <ResultStrip
+              className="text-center"
+              kind={view.kind === "transfer" ? "planned" : "real"}
+              sentence={view.hint ?? undefined}
+              spoken={
+                view.kind === "correct" ? (view.spoken ?? undefined) : undefined
+              }
+            />
+            {view.kind === "transfer" && view.reminder ? (
+              <p className="text-center">{view.reminder}</p>
+            ) : null}
+          </>
+        )}
+        <p
+          role="alert"
+          id={errorId}
+          className="text-center text-body-medium text-on-surface empty:hidden"
+        >
+          {error}
+        </p>
+        {view.kind === "allocate" ? (
+          <div data-pots="" className="mt-3 grid gap-2">
+            {view.pots.map((p) => button(p.id, p.name, !p.command, p.icon))}
+          </div>
+        ) : (
+          <section className="mt-3 flex flex-wrap justify-center gap-2">
+            {view.kind === "pending" ? (
+              <>
+                {button("done", view.done.label)}
+                {button("ignore", view.ignore.label)}
+              </>
+            ) : (
+              button(
+                "submit",
+                view.kind === "transfer" ? copy.saveTransfer : view.button,
+                !canSubmit,
+              )
+            )}
+          </section>
+        )}
+        {view.kind !== "pending" ? (
+          <NumberKeys
+            disabled={!!saving}
+            onKey={(key) => edit(amountKey(view.raw, key, text === undefined))}
+          />
+        ) : null}
+      </form>
+    </Dialog>
+  );
+}
+
+function PendingDetail({
+  view,
+}: {
+  view: Extract<Visible, { kind: "pending" }>;
+}) {
+  return (
+    <ul className="text-body-large">
+      <li className={styles.row}>
+        <span className="text-on-surface">{view.reason}</span>
+        <span className="num-pencil">
+          <span aria-hidden>{view.amount}</span>
+          <span className="sr-only">{view.spoken}</span>
+        </span>
+      </li>
+      <li className={styles.row}>
+        <span>
+          {view.expenseAmount} {view.label}
+        </span>
+        <span>{view.date}</span>
+      </li>
+    </ul>
+  );
+}
+
+function Places({
+  view,
+  disabled,
+  onChange,
+}: {
+  view: Transfer;
+  disabled: boolean;
+  onChange: (draft: TransferDraft) => void;
+}) {
+  const { draft, places } = view;
+  const picker = (from: boolean) => {
+    const account = from ? draft.accountId : draft.toAccountId;
+    const pot = from ? draft.potId : draft.toPotId;
+    return (
+      <label className={styles.place}>
+        <span>{from ? copy.from : copy.to}</span>
+        <span aria-hidden className={styles.placeName}>
+          {
+            places.find((p) => (p.potId ?? p.accountId) === (pot ?? account))
+              ?.label
+          }
+        </span>
+        <select
+          value={pot ?? account ?? ""}
+          disabled={disabled}
+          onChange={(event) => {
+            const next = places.find(
+              (p) => (p.potId ?? p.accountId) === event.currentTarget.value,
+            );
+            if (!next) return;
+            onChange(
+              from
+                ? { ...draft, accountId: next.accountId, potId: next.potId }
+                : {
+                    ...draft,
+                    toAccountId: next.accountId,
+                    toPotId: next.potId,
+                  },
+            );
+          }}
+        >
+          {places.map((p) => (
+            <option key={p.potId ?? p.accountId} value={p.potId ?? p.accountId}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+        <Icon
+          name="expand_more"
+          size={20}
+          className="pointer-events-none col-start-3 row-start-1"
+        />
+      </label>
+    );
+  };
+  return (
+    <>
+      {picker(true)}
+      {picker(false)}
+    </>
+  );
+}
+
+function Amount({
+  raw,
+  signed,
+  disabled,
+  compact,
+  onText,
+  ink,
+  clearInk,
+  errorId,
+}: {
+  raw: string;
+  signed: boolean;
+  disabled: boolean;
+  compact: boolean;
+  onText: (raw: string, inputType?: string) => void;
+  ink: ReturnType<typeof amountEdit>;
+  clearInk: () => void;
+  errorId?: string;
+}) {
+  const value = raw.replace("-", MINUS);
+  return (
+    <div
+      className={styles.entry}
+      style={
+        {
+          "--amount-chars": Math.min(12, Math.max(value.length, 1)),
+        } as CSSProperties
+      }
+    >
+      {signed ? (
+        <Button
+          className={styles.sign}
+          variant="text"
+          aria-label={copy.sign}
+          disabled={disabled}
+          onClick={() => onText(amountKey(raw, "sign", false))}
+        >
+          ±
+        </Button>
+      ) : null}
+      <input
+        aria-label={copy.amount}
+        value={value}
+        inputMode={compact ? "none" : "decimal"}
+        autoComplete="off"
+        readOnly={disabled}
+        placeholder="0"
+        size={Math.max(1, value.length)}
+        aria-describedby={errorId}
+        aria-invalid={errorId ? true : undefined}
+        className={cx(
+          figureClass,
+          "num-ink",
+          ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
+        )}
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          const native = event.nativeEvent as InputEvent;
+          onText(next, native.isComposing ? "" : (native.inputType ?? ""));
+        }}
+        onPointerDown={clearInk}
+      />
+      <span className={figureClass} aria-hidden>
+        €
+      </span>
+      {ink ? <AmountLayer key={value} edit={ink} finish={clearInk} /> : null}
+    </div>
+  );
+}
+
+const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "back"];
+const press = pressClasses(
+  pressLook({
+    variant: "key",
+    pressed: false,
+    disabled: false,
+    reducedMotion: false,
+  }),
+);
+
+function NumberKeys({
+  disabled,
+  onKey,
+}: {
+  disabled: boolean;
+  onKey: (key: string) => void;
+}) {
+  // A wrapped hint can move a different digit under the next tap. Keep
+  // the pad anchored through this edit only, leaving normal scrolling alone.
+  const pad = useRef<HTMLDivElement>(null);
+  const position = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const node = pad.current;
+    const before = position.current;
+    position.current = null;
+    if (!node || before === null) return;
+    const body = node.closest<HTMLElement>("[data-scroller]");
+    const scroller =
+      body && body.scrollHeight > body.clientHeight
+        ? body
+        : node.closest("dialog");
+    if (scroller)
+      scroller.scrollTop += node.getBoundingClientRect().top - before;
+  });
+  return (
+    <div ref={pad} className={styles.keys}>
+      {keys.map((key) => (
+        <button
+          type="button"
+          className={cx("state-layer text-amount-key num-ink", press)}
+          key={key}
+          disabled={disabled}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            position.current = pad.current?.getBoundingClientRect().top ?? null;
+            onKey(key);
+          }}
+          aria-label={
+            key === "back" ? copy.erase : key === "," ? copy.comma : undefined
+          }
+        >
+          {key === "back" ? <Icon name="backspace" /> : key}
+        </button>
+      ))}
+    </div>
+  );
+}

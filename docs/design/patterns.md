@@ -299,7 +299,7 @@ No confirmation dialog. The row fades, then collapses ([Delete with undo](06-mot
 - Only end-to-start. Start-to-end does nothing: the left edge is the back gesture's territory, and one direction is easier to learn.
 - The row follows the finger; behind it, `surfaceContainerHighest` with the `delete` icon in `onSurfaceVariant` at the trailing edge. No red.
 - Threshold at 40% of the row's width: past it, the icon scales to 1.2 with `GESTURE_THRESHOLD_ACTIVATE`; back under, `GESTURE_THRESHOLD_DEACTIVATE`. Release past the threshold deletes; release before springs back.
-- Swipe is available in Activity, search results and account history. Not on Home (rows there summarise lines, not transactions) and not on due rows (they have their own actions). Pending transfer rows take the same end-to-start swipe, to ignore rather than delete ([Ignoring a pending transfer](#ignoring-a-pending-transfer)).
+- Swipe deletes a transaction in Activity or search results. The dated rows on Comptes open the transaction. To [ignore a pending transfer](#ignoring-a-pending-transfer), open its slip.
 - Accessibility: every swipeable row exposes a custom action _Supprimer_, so TalkBack and switch users never need the gesture.
 
 **Deleting an automatic entry.** If the deleted transaction was logged by an automatic line, that occurrence doesn't get logged again silently. It comes back as _À valider_ on its line (still counting at the planned amount), so a wrongly logged rent can be re-entered with the right amount or skipped with _Pas ce mois-ci_.
@@ -833,7 +833,7 @@ From Add with _Payé avec la poche…_ (see [Adding an expense](#paid-from-a-pot
 1. The expense is recorded on the paying account (the current account's balance goes down), marked as paid from the pot. The covered part doesn't count in _Reste à dépenser_.
 2. A **pending transfer** pot → paying account is created for the covered amount. It's planned money (not moved at the bank yet), so it's pencil and dashed.
 3. The pot tile shows its balance in ink, unchanged (the money is still in the savings account), and under it in pencil _180 € à reprendre de la poche Voyage_. What the pot can still cover is balance minus _à reprendre_.
-4. When the person has moved the money at the bank, they tap _C’est fait_ on the Pending transfer row. The transfer becomes real: the pot's balance goes down, the paying account's goes up, the row turns solid and leaves. Snackbar _Virement noté_ with _Annuler_. If they won't move it, _Ignorer_ drops it ([Ignoring a pending transfer](#ignoring-a-pending-transfer)).
+4. When the person has moved the money at the bank, they tap _C’est fait_ on its slip. The transfer becomes real: the pot's balance goes down, the paying account's goes up, the slip goes into the pocket. The snackbar says where the money is (_180 € sur ton compte courant_), with _Annuler_. If they won't move it, _Ignorer_ drops it ([Ignoring a pending transfer](#ignoring-a-pending-transfer)).
 
 **Shortfall.** If the pot holds less than the expense, the pot covers what it has available and the rest counts as normal spending in the month. A 150 € expense paid with the provision: _La poche Provision assurance auto contient 116,68 €. Les 33,32 € restants comptent dans ce mois._ The pending transfer is for 116,68 €.
 
@@ -841,16 +841,16 @@ From Add with _Payé avec la poche…_ (see [Adding an expense](#paid-from-a-pot
 
 ### Where pending transfers live
 
-- **Comptes**: a section _Virements à faire_ at the top when there are any, with their count, one row per transfer: the source and destination avatars with an arrow, the amount in pencil, the direction as the title (_Poche Voyage vers Compte courant_ or the reverse), why it exists and since when (_Pour Billets de train, payé avec la poche · depuis le 1er déc._), then _Ignorer_ and _C’est fait_ ([Pending transfer row](components/pocket-components.md#pending-transfer-row)).
+- **Comptes**: one [slip](components/pocket-objects.md#slip) per transfer in the pocket's mouth, as on Home: _Reprendre 180 €_, _de la poche Voyage_, with _C’est fait_. Its detail says where the money goes, why it exists and since when, with _Ignorer_ ([screens/accounts.md](screens/accounts.md#what-waits)).
 - **Home**: one slip per transfer, _Reprendre 180 €_ with _C’est fait_; _Ignorer_ is in its detail ([screens/home.md](screens/home.md#what-waits)).
-- **The pot's detail**: its _à reprendre_ line, with the rows.
+- **The pot's page**: _dont 180 € à reprendre_.
 - **Navigation**: a numeric badge on _Comptes_ while any are pending, on the dock's _Comptes_ tab, the rail and the web sidebar ([components/system-components.md#badges](components/system-components.md#badges)). No notification.
 
 A pending transfer can be edited (amount, if the person moved a different sum), confirmed (_C’est fait_) or ignored.
 
 ### Ignoring a pending transfer
 
-_Ignorer_ on the row (both apps), or on Android a swipe from the end edge towards the start, says the transfer won't be made. It is the pending transfer's delete (`transfer.delete`, the same as _Supprimer_ in the transfer's detail), with its undo (`transfer.restore`). Offline it works as any write: saved in the device's own store and sent later. It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
+_Ignorer_, in the slip's detail, says the transfer won't be made. It is the pending transfer's delete (`transfer.delete`, the same as _Supprimer_ in the transfer's detail), with its undo (`transfer.restore`). Offline it works as any write: saved in the device's own store and sent later. It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
 
 Nothing moves: the money simply stays where it is. What that means depends on the kind, and the snackbar says it, with _Annuler_:
 
@@ -862,7 +862,7 @@ Nothing moves: the money simply stays where it is. What that means depends on th
 
 For a close's transfer, the closed month's summary keeps the choice and adds, in `bodySmall` `onSurfaceVariant`: _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._ or _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._ ([Closed month summary](screens/month-close.md#closed-month-summary)).
 
-The swipe follows [Swipe to delete](#deleting), with a neutral reveal: `surfaceContainerHigh` behind the row, `do_not_disturb_on` and _Ignorer_ in `onSurface`, same 40% threshold and haptics. Never red: ignoring is a choice, not a failure. The web has no swipe; the button is always there, and on Android the row's custom action _Ignorer_ means the gesture is never needed.
+Open a pending slip on Home or Comptes and choose _Ignorer_. TalkBack also offers _Ignorer_ directly on the slip. Only a successful local write removes it. _Annuler_ brings it back.
 
 ### Provision: a yearly bill paid from its pot
 
@@ -1037,7 +1037,7 @@ Activity, Plan and Comptes from large width (1200px) up ([04-layout.md](04-layou
 ### Rules
 
 - **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id in the query string (`/activity?tx=<id>`, `/plan?line=<id>`; a new line is `/plan?line=new&group=<id>`) so reload and browser back work. Paths are English, like every web route.
-- **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows the month's summary (total spent, by group); Plan shows the month's _Marge prévue_ and group totals. Comptes is the exception: it has no grand total ([accounts.md](screens/accounts.md#android-layout)), so with nothing selected it keeps its single centred column and opens no detail pane (no totals pane). Never a "select an item" placeholder alone.
+- **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows the month's summary (total spent, by group); Plan shows the month's _Marge prévue_ and group totals. Comptes opens on the account that leads its pocket, so its detail is always there and nothing moves when you choose another ([accounts.md](screens/accounts.md#wide-layout-web)). Never a "select an item" placeholder alone.
 - **Creating** (_Ajouter une ligne_, _Ajouter un compte_) opens an empty editor in the detail pane; saving selects the new row. Add (transactions) stays a dialog, as everywhere.
 - **Editing** happens in the pane. Selecting another row with unsaved changes triggers [Leaving unsaved changes](#leaving-unsaved-changes).
 - **Deleting** the selected item selects the next row (or the previous at the end) and shows the undo snackbar. _Annuler_ restores and reselects it.
@@ -1209,6 +1209,6 @@ The owner settled these in December 2026; the sections above already follow them
 18. **Sync status taps and announcements.** A tap on the range-line segment opens _Pas encore envoyées_ only when changes wait in the outbox or failed; otherwise it does nothing (it is text). Announcements are polite, on going offline, back online with the queue sent, and failure; never while sending.
 19. **Closed and future months in the switcher.** Closed is a filled `task_alt` after the name and future is the name in pencil (D38; no status dot), with no _Clôturé_ line in the header; a future month's note _Mois à venir : seulement le plan._ is the content's first line, like _Modifié après clôture_.
 20. **Month ranges.** Home, Activity and Plan go from the first budget month to 12 months ahead; Rapports stops at the current month.
-21. **Archived lines and accounts live behind the overflow menu.** _Lignes archivées_ (Plan) and _Comptes archivés_ (Comptes) list them with _Désarchiver_; no collapsed archived section inside a group, so Plan only shows what is in the plan.
+21. **Archived items have their own lists.** Open _Lignes archivées_ from the Plan menu. _Comptes archivés_ is the last row of Comptes and appears only when there are archived accounts or pots. Both offer _Désarchiver_.
 22. **Computed results are pinned above the primary button** ([Computed results](#computed-results)): instalment and set-aside show what they'll create in a live result strip, not after the last field (visual hierarchy audit, P12, X9; 11 December 2026).
 23. **The month close shows its equation.** Step 2 and the closed summary end with how the kind totals, _Hors plan_ and the carries make _Reste du mois_, and _Hors plan_ reads like a kind (_rien de prévu_) (visual hierarchy audit, C3; 11 December 2026).

@@ -26,3 +26,12 @@ it("every var is a token or one the parts set", () => {
   const read = [...css.matchAll(/var\(\s*--([\w-]+)/g)].map((m) => m[1] ?? "");
   expect(read.filter((v) => !declared.has(v) && !set.has(v))).toEqual([]);
 });
+
+it("animates only the projected level when motion is allowed", () => {
+  expect(css).toContain("var(--duration-pot-projection)");
+  expect(css.indexOf("var(--duration-pot-projection)")).toBeGreaterThan(
+    css.indexOf("@media (prefers-reduced-motion: no-preference)"),
+  );
+  expect(css).toContain("var(--spacing-pot-page)");
+  expect(css).toContain("var(--spacing-pot-lid)");
+});

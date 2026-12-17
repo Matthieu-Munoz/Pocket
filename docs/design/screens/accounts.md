@@ -1,251 +1,188 @@
 # Accounts (Comptes)
 
-[Motion decisions](../motion/coverage.md#interaction-accounts.star.toggle) · [Play the reference](../motion-library.html#interaction-accounts.star.toggle) · `pnpm motion:find accounts`
+[Composition rules](../12-composition.md) · [Its parts](../components/pocket-objects.md) · [Working prototype](../prototypes/README.md#comptes) · [Motion decisions](../motion/coverage.md#interaction-accounts.line.read-a-day) · `pnpm motion:find accounts`
 
-**Answers:** where is my money, roughly, and what do I still owe?
+**Where is my money, where is it going, and what do I still owe?** The blue pocket holds everyday money: the current account, its past month, and where it will be at the end of this one. Under it, savings in pots that fill, then loans as bars. Each has one total. The rest is one press away.
 
-Accounts, pots and loans on one page, plus their detail screens, balance correction, transfers and pending transfers. Balances here are **loose** (spec principle 7): Pocket computes them from the starting balance and every operation, and the owner corrects them when the bank disagrees.
+Balances are **loose** ([spec, principle 7](../../spec/01-vision.md)): Pocket works them out from the starting balance and every operation, and you correct them when the bank disagrees.
 
-Routes:
+The example data is listed in [README.md](README.md#example-data). Locked by the owner on 16 December 2026 ([spec](../../superpowers/specs/2026-12-16-comptes-redesign-design.md), with every decision and its reason).
 
-| Screen                        | Android                                            | Web                            |
-| ----------------------------- | -------------------------------------------------- | ------------------------------ |
-| Accounts page                 | `/(tabs)/accounts`                                 | `/accounts`                    |
-| Account detail                | `/accounts/[id]`                                   | `/accounts/[id]` (detail pane) |
-| Pot detail                    | `/pots/[id]`                                       | `/accounts/pots/[id]`          |
-| Loan detail                   | `/loans/[id]`                                      | `/accounts/loans/[id]`         |
-| New / edit account, pot, loan | `/accounts/new?type=…`, `/pots/new`, `…/edit`      | dialog                         |
-| Correct balance               | sheet over the detail                              | dialog                         |
-| Transfer                      | Add in _Virement_ mode ([add.md](add.md#virement)) | Add dialog                     |
+| Screen                                    | Android                                         | Web                    |
+| ----------------------------------------- | ----------------------------------------------- | ---------------------- |
+| Comptes                                   | `/(tabs)/accounts`                              | `/accounts`            |
+| Account                                   | `/accounts/[id]`                                | `/accounts/[id]`       |
+| Pot                                       | `/pots/[id]`                                    | `/accounts/pots/[id]`  |
+| A loan, open in its place                 | `/accounts?loan=[id]` (new), from `/loans/[id]` | `/accounts/loans/[id]` |
+| Archived accounts                         | `/accounts/archived`                            | dialog                 |
+| New or edit account, pot, loan            | `/accounts/new?type=…`, `/pots/new`, `…/edit`   | dialog                 |
+| Correct a balance, transfer, sort savings | sheet                                           | dialog                 |
 
 ## Entry points
 
-- The dock's _Comptes_ tab (Android, web compact), sidebar or rail _Comptes_ (web).
-- The dock's badge, and a transfer slip's detail on Home → this page, scrolled to _Virements à faire_.
-- Weekly check-in balance step → Correct balance for the main account.
-- Month close _Mettre dans une poche_ / _Couvrir avec une poche_ creates pending transfers listed here.
-- Transaction detail of a pot-paid expense → its pending transfer.
-- Setup steps 2 and 3 (accounts, pots) use the same forms.
+- The dock's _Comptes_ tab, the sidebar or rail _Comptes_, with their badge when a transfer waits.
+- A transfer slip on Home, a pot-paid expense's detail → Comptes with **that transfer's slip in front**. A link whose transfer is done opens the top of the page.
+- An account sheet, a level card or a pot on Home → its page here.
+- The weekly check-in's balance step → _Solde à ta banque_ for the main account.
+- The close's _Mettre dans une poche_ and _Couvrir avec une poche_ make transfers that wait here.
+- À venir's loan milestone → that loan, open.
+- Setup's accounts and pots steps use the same forms.
 
-## Android layout
+## Phone layout
 
-```
-┌──────────────────────────────────────────┐
-│  Comptes                          ⋮      │ header 66dp: title (headlineSmall, no swipe)
-│  Soldes au 10 déc.                       │ and its subtitle; no month capsule, since
-│                                          │ balances aren't monthly; ⋮ Comptes archivés
-│  Virements à faire                    1  │ titleMedium + count, only if any
-│  ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │ Pending transfer row: dashed outline,
-│  ┊ (⌓) → (⊟)                    180 € ┊  │ source → destination, amount.title pencil
-│  ┊ Poche Voyage vers Compte courant   ┊  │ the direction is the title
-│  ┊ Pour Billets de train, payé avec   ┊  │ why · since when, bodySmall
-│  ┊ la poche · depuis le 1er déc.      ┊  │
-│  ┊        Ignorer  [ ✓ C’est fait ]   ┊  │ text button + tonal button
-│  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘  │
-│                                          │
-│  Comptes                                 │
-│  (⊟) Compte courant          1 482,35 €  │ Account row, amount.title
-│      par défaut                          │ meta: type, par défaut (no badge); the type
-│                                          │ left out when it repeats the name (S8)
-│  (⊟) Livret A                6 200,00 €  │
-│      Compte épargne, 3 poches            │
-│      ⌓ Voyage                1 800,00 €  │ Pot row, nested: indented to the account
-│        ▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░         │ name's edge, amount.body like the accounts;
-│        1 800,00 € sur 3 000 € (objectif  │ fill to 1 620, ▒ 180 owed back, track 3 000
-│        juin)                             │ target line, bodySmall
-│        200 € par mois, à ce rythme       │ projection line, bodySmall, pencil
-│        2 820 € en juin                   │
-│        ◌ 180 € à reprendre               │ pending line: plain text, no chevron
-│      ⌓ Épargne générale      4 080,00 €  │ no target: no bar
-│        100 € par mois                    │
-│      ⌓ Provision assurance     116,68 €  │ set-aside; lines wrap, money never
-│        auto                              │ ellipsized
-│        ▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░         │
-│        116,68 € sur 350 € (objectif      │
-│        juillet)                          │
-│        29,17 € par mois                  │
-│        Non attribué            203,32 €  │ ink, no avatar: the parts add up to 6 200
-│  (⊟) Carte titres-restaurant   143,50 €  │ name = type: no meta line (S8)
-│  (⊟) Espèces                    40,00 €  │
-│  Ajouter un compte                       │ quiet text button (onSurfaceVariant)
-│  Créer une poche                         │ quiet text button
-│                                          │
-│  Prêts                                   │
-│  (⊟) Prêt auto            Reste à payer  │ Loan row
-│      216 € par mois          3 240,00 €  │ meta: the monthly payment
-│      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░    │ payments made ÷ total
-│      Encore 15 paiements, jusqu’en mars  │ what's left, as Reste à payer (A4)
-│      2028                                │
-│  (⊟) Prêt étudiant        Reste à payer  │
-│      95 € par mois           1 235,00 €  │
-│      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░    │
-│      Encore 13 paiements, jusqu’en       │
-│      décembre 2027                       │
-│  Ajouter un prêt                         │
-│ ╭─────────────────────────────╮ ▔▔▔▔▔▔   │ navigation dock, Comptes selected; the
-│ │  ⌂    ▤     ✎   (▣ Comptes) │ │ +  │   │ Add button adds an expense, as on every
-│ ╰─────────────────────────────╯ ╲__╱     │ tab
-└──────────────────────────────────────────┘
-```
-
-- Order: _Virements à faire_ first (only when there are any: they're actions waiting), then _Comptes_, _Prêts_.
-- **Pots are nested under the account that holds them** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1), as in the account detail's _Dans ce compte_: indented to the account name's edge, in the account's order of pots, and closed by _Non attribué_ (ink, no avatar) when the account holds money outside its pots. The account's balance is the total and the nested rows are its parts, so they visibly add up: Livret A 6 200,00 € = 1 800,00 + 4 080,00 + 116,68 + 203,32. A savings account with no pot has no nested rows.
-- **The account outweighs its pots:** an account row's balance is `amount.title`, its nested pots' and _Non attribué_'s `amount.body`, all ink on the same amount column, so the total reads heavier than its parts, as the web already draws it (_Phase 7, decided 15 December on the owner's delegation_, audit question 12). Loans keep `amount.body`. A pot row keeps its target bar, target line, projection line and _à reprendre_ line under its name, one step smaller (`bodySmall`), with the pot's own avatar (its icon on its group fill, the same as in setup step 3).
-- **The meta doesn't repeat the name** (_Phase 7, decided 15 December on the owner's delegation_, audit S8): when an account's name is its type's name (_Espèces_, _Carte titres-restaurant_, _Compte courant_), the meta shows only what's new: _par défaut_, or no meta line at all. The spoken label keeps the type.
-- **Pots holding more than the account** (_Phase 7, decided 15 December on the owner's delegation_, audit item 14): when the pots add up to more than the account's balance, _Non attribué_ shows no negative figure; the row becomes the sentence _Les poches dépassent le solde de 20 €._ (`bodyMedium`, ink, no amount on the amount column; the figure is the excess, unsigned).
-- **Loans count what's left** (_Phase 7, decided 15 December on the owner's delegation_, audit A4): the count line under the bar reads _Encore 15 paiements, jusqu’en mars 2028_ (48 − 33 made), the same framing as _Reste à payer_ and the detail's _Restants_. The bar still fills with the payments made. With the start month unknown, the bar is hidden and the line reads the same.
-- Account rows, pot rows and loan rows are list rows on the page (no containers). On Comptes a pot is a part of its account, so it's a row, not a [Pot tile](../components/pocket-components.md#pot-tile); the tile stays where a pot is chosen on its own (the month close's pot choice), and the pot detail keeps its balance as the one big figure.
-- No grand total across accounts: net worth is _Later_ (spec), and adding a loan to a balance would be misleading.
-- Loan remaining is a real balance, so it's ink with cents (`3 240,00 €`), like every real amount. The monthly payment beside it is planned, so it's pencil without zero cents (`216 € par mois`).
-- The Add button beside the dock adds an expense here too, as on every tab (D38, [bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B3); transfers start from an account's detail.
-- Offline, the subtitle reads _Soldes au 10 déc. · hors ligne_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#header-comptes)).
-
-## The star
-
-A pocket with a star, on each account's row (before its menu and balance) and in the account's page header. It puts the account first on Home: in one of the pocket's three account rows, and among its cards ([home.md](home.md#accounts-in-the-pocket)).
-
-- **On:** the pocket in `primary`, its bar and star in `pocket.heroSwipe`. **Off:** its outline and star in `onSurfaceVariant`. The shape changes too, so color isn't the only sign.
-- The main account's is always on. On the web it is `aria-disabled` and its tooltip says _[compte] est toujours à l’accueil_; on Android a press says it in a snackbar.
-- A loan and an archived account have none. An archived account keeps its star for when it comes back.
-- When the main account changes, the former one stays on Home only if it has a star of its own.
-- Android: TalkBack has it as an action of the row. Web: at 200 % on a phone it is on the account's page only.
-
-## Account detail
+390 wide, Android and web compact. On wider Android displays the list keeps one column of at most 540 dp, aligned with the detail pages.
 
 ```
 ┌──────────────────────────────────────────┐
-│  ←  Livret A                       ⋮     │ overflow: Modifier, Archiver
-│                                          │
-│      6 200,00 €                          │ amount.display, ink
-│      Compte épargne                      │
-│                                          │
-│  [ Corriger le solde ]  Virement         │ tonal + text buttons
-│                                          │
-│  Dans ce compte                          │ savings accounts only
-│  ⌓ Voyage                    1 800,00 €  │
-│      dont 180 € à reprendre              │ pencil: owed back, still in the pot
-│  ⌓ Épargne générale          4 080,00 €  │
-│  ⌓ Provision assurance auto    116,68 €  │
-│    Non attribué                203,32 €  │ ink, no avatar
-│                                          │
-│  Historique                              │
-│  Lundi 7 décembre                        │ day headers
-│  (⇄) Virement depuis Compte   +126,40 €  │ signed both ways
-│      courant, reste de novembre          │
-│  Samedi 5 décembre                       │
-│  (⇄) Virement depuis Compte   +200,00 €  │
-│      courant, Épargne Voyage             │
-│  (⇄) Virement depuis Compte   +100,00 €  │
-│      courant, Épargne générale           │
-│  Dimanche 15 novembre                    │
-│  (⊿) Ajustement de solde        +3,12 €  │ adjustment, signed
-│  ...                                     │
+│  Comptes                   ( + Ajouter ▾)│ header 66: title, then Soldes au 10 déc.
+│  Soldes au 10 déc.                       │ no month: balances aren't monthly
+│  ╭────────────────────────────────────╮  │
+│  │ Reprendre 180 €       ( C’est fait)│  │ Home's slips: transfers to confirm,
+│  │ de la poche Voyage                 │  │ and the early warning
+│ ╭┴────────────────────────────────────┴╮ │
+│ │ Compte courant                     › │ │ opens the account
+│ │ 1 482,35 €                           │ │
+│ │ ▔▔╲▁▁▁▁╱▔▔▔╲▁▁●· · ·                 │ │ solid until today, dotted to come
+│ │                  · · · ·  1 253,60 € │ │ where it ends
+│ │ 10 nov.    ▓aujourd’hui▓    4 janv.  │ │
+│ │ ▯ Titres-resto          143,50 €   › │ │ the other everyday accounts
+│ │ ▯ Espèces                40,00 €   › │ │
+│ │           1 665,85 € en tout         │ │ only with more than one account
+│  ╲                                    ╱  │
+│    ╲________________________________╱    │
+│  Épargne  Livret A           6 200 €   › │ one savings account: named, pressable
+│   ╭────╮      ╭────╮      ╭────╮         │
+│   │▒▒▒▒│      │████│      │    │         │ filled to the goal
+│   ╰████╯      ╰████╯      ╰▄▄▄▄╯         │
+│   Voyage      Épargne     Assurance auto │
+│   1 800 €     4 080 €     116,68 €       │
+│  sur 3 000 € +100 € par mois  sur 350 €  │
+│  203,32 € sans poche        ( Répartir ) │
+│  Prêts                         4 475 €   │
+│  ▐█ Prêt auto █████████████╱░ mars 2028▌ │ filled with what is repaid
+│  ▐█ Prêt étudiant ███████╱░░░ déc. 2027▌ │
+│  Comptes archivés                        │ only if any
+│  ( ▢  ▢  ▢  Comptes )              ⌣+    │
 └──────────────────────────────────────────┘
 ```
 
-A pending transfer is not in the history until it's confirmed with _C’est fait_; until then the money is still in the pot at the bank, so it shows as _dont 180 € à reprendre_ under the pot and in _Virements à faire_.
+## Wide layout (web)
 
-- History amounts are signed both ways (`−12,40 €`, `+300,00 €`) because direction matters for a balance ([Money](../03-typography.md#money)).
-- Current account history includes every expense, income, transfer and adjustment on it, with the same rows as Activity.
-- Meal-voucher card: income from _Titres-restaurant_ and food expenses; no special layout.
-- _Corriger le solde_ on a savings account with pots puts the gap on _Non attribué_.
+- **From 1 200:** two columns, the list (420 at most) and the open detail, 64 apart. The detail starts on the pocket's account, so nothing moves when you choose another. The chosen row, heading or pot is marked as current. The detail stays in view while the list scrolls. The address stays `/accounts` until you choose something.
+- **From 600 to 1 199:** the phone's single column, 540 at most; a detail is a page.
+- Sheets are dialogs, 430 wide. Reading and tab order are the phone's, then the detail.
 
-## Pot detail
+## Parts
 
-```
-┌──────────────────────────────────────────┐
-│  ←  Voyage                          ⋮    │ overflow: Modifier, Archiver
-│                                          │
-│   ⌓                                      │ pocket-shaped avatar, 40dp
-│      1 800,00 €                          │ amount.display
-│      dont 180 € à reprendre              │ pencil; its card is in the list only
-│      sur 3 000 € (objectif juin)         │ pencil
-│   ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░░░      │ Line progress geometry; ▒ owed back
-│                                          │
-│   200 € par mois, à ce rythme            │ projection line, bodyMedium, pencil
-│   2 820 € en juin                        │
-│   Pour juin, il faudrait 230 € par mois  │ fact, no judgement
-│   Changer l’épargne                      │ text button
-│                                          │
-│  [ Payer avec cette poche ]  Virement    │ tonal + text buttons → Add
-│                                          │
-│  Alimentée par                           │
-│  (◎) Épargne Voyage   200 € par mois     │ savings line, pencil; tap → editor
-│      Tous les mois, versé le 5           │
-│                                          │
-│  Historique                              │
-│  ...                                     │
-└──────────────────────────────────────────┘
-```
+| Part              | Component                                                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header            | [Top app bars](../components/system-components.md#top-app-bars), with _Ajouter_ (_Un compte_, _Une poche_, _Un prêt_)                                                              |
+| What waits        | [Slip](../components/pocket-objects.md#slip)                                                                                                                                       |
+| The pocket        | [Pocket with one page](../components/pocket-objects.md#a-pocket-with-one-page), [Account line](../components/pocket-objects.md#account-line)                                       |
+| _Épargne_         | [Section heading with a total](../components/pocket-objects.md#section-heading-with-a-total), [Filled pocket](../components/pocket-objects.md#filled-pocket)                       |
+| _Prêts_           | The same heading, [Repaid bar](../components/pocket-objects.md#repaid-bar)                                                                                                         |
+| An account or pot | [Detail page](../components/pocket-objects.md#detail-page), [Dated rows](../components/pocket-objects.md#dated-rows), [Later level](../components/pocket-objects.md#later-level)   |
+| Sheets            | [Sheet rows](../components/pocket-objects.md#sheet-rows), [Bottom sheets](../components/system-components.md#bottom-sheets), [Dialogs](../components/system-components.md#dialogs) |
 
-- Projection line, as on the [Pot tile](../components/pocket-components.md#pot-tile): _200 € par mois, à ce rythme 2 820 € en juin_ (1 800 − 180 owed back + 6 × 200). When that falls short of the target, the detail adds the fact _Pour juin, il faudrait 230 € par mois_ ((3 000 − 1 620) ÷ 6 months left, rounded up to the euro) with text button _Changer l’épargne_ (opens the savings line editor). If the target date passed: _Objectif de juin dépassé de 120 €_ or _Il manquait 300 € en juin_. It describes, it doesn't judge: no _En bonne voie_, no color.
-- Pot with no target: no bar, no _il faudrait_ sentence.
-- Set-aside pot: target is the bill (_sur 350 € (objectif juillet)_: a pot's target reads _objectif_ everywhere, setup included, and _prélevé_ stays for bills; _Phase 7, decided 15 December on the owner's delegation_, audit question 6), and _Alimentée par_ lists the savings line; a second section _Sert à payer_ lists the bill line _Assurance auto, 350 € en juillet_.
-- _Payer avec cette poche_ opens Add with _Payé avec la poche Voyage_ on.
+## What waits
 
-## Loan detail
+Only what concerns the accounts. The other slips stay on Home.
 
-```
-│  ←  Prêt auto                       ⋮    │
-│                                          │
-│      3 240,00 €                          │ amount.display, ink
-│      Reste à payer                       │
-│                                          │
-│   Mensualité      216 € le 10            │ pencil (planned)
-│   Fin             Mars 2028              │
-│   Restants        15 paiements           │
-│                                          │
-│  [ Corriger le reste à payer ]           │
-│                                          │
-│  Paiements                               │
-│  Aujourd’hui                             │
-│  (◎) Prêt auto              −216,00 €    │
-│      Compte courant, automatique  ↯      │
-│  Mardi 10 novembre                       │
-│  ...                                     │
-```
+| Slip                | Title                       | Detail                 | Button       | Pressing its text                                                         |
+| ------------------- | --------------------------- | ---------------------- | ------------ | ------------------------------------------------------------------------- |
+| Planned today       | _Compte courant trop juste_ | _dès aujourd’hui_      | _Virer_      | The account                                                               |
+| Going below zero    | _Compte courant trop juste_ | _à partir du 12 déc._  | _Virer_      | The account                                                               |
+| Already below zero  | _Compte courant sous zéro_  | _32,10 € de découvert_ | _Virer_      | The account                                                               |
+| Transfer from a pot | _Reprendre 180 €_           | _de la poche Voyage_   | _C’est fait_ | Its sheet: where from, where to, why, since when; _C’est fait_, _Ignorer_ |
+| Transfer to a pot   | _Mettre 126,40 €_           | _dans la poche Voyage_ | _C’est fait_ | The same                                                                  |
 
-- Remaining = starting remaining − Σ payments on the loan's bill line + adjustments ([Account](../../spec/02-concepts.md#account)). Pocket doesn't model interest.
-- _Restants_ = remaining ÷ monthly payment, rounded up. _Fin_ is the bill line's end month; if the two disagree by more than one month, a sentence says so: _Au rythme actuel, le prêt finirait en mai 2028._ with _Corriger le reste à payer_.
-- The bill line is edited from Plan; the overflow offers _Modifier la mensualité_ as a shortcut to the line editor.
+- **Order:** the warnings (main account first), then transfers, oldest first. Three slips, then _et 2 autres_, which opens _À faire_.
+- _C’est fait_ records the transfer, dated today. The snackbar says where the money is now, with _Annuler_.
+- _Ignorer_ drops a transfer that won't be made and says what that changes: [Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer).
+- The warning watches the main account and every current account, until the end of each one's own month. With nothing to take from, its button is _Voir_.
+- The badge counts transfers to confirm, not warnings.
 
-## Pending transfers
+### The proposed transfer
 
-[Pending transfer row](../components/pocket-components.md#pending-transfer-row), pattern in [Pots and pending transfers](../patterns.md#pots-and-pending-transfers). The section's heading _Virements à faire_ ends with the count (`bodySmall`, `onSurfaceVariant`, a plain number); rows are `space.2` apart. Three kinds:
+_Virer_ opens _Virement_ filled in: the deepest shortfall rounded up to 50 €, taken from the first place that covers it. In order: pots without a goal, savings in no pot, pots with a goal, pots that set a bill aside, another current account that stays above zero. Under the amount, _Compte courant au 4 janvier : 120 €_ and _Fais-le à ta banque, puis note-le ici._ If no place covers it: the largest, and _Il manquera encore 80 €_.
 
-| Kind            | Created by                           | Title (direction)                                                                                                                    | Why line                                      |
-| --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| `potRepay`      | Spending from a pot                  | _Poche Voyage vers Compte courant_ (pot row: _180 € à reprendre de la poche Voyage_; Home's slip: _Reprendre 180 €_)                 | _Pour Billets de train, payé avec la poche_   |
-| `leftoverToPot` | Month close _Mettre dans une poche_  | _Compte courant vers Poche Voyage_ (novembre's 126,40 €, done on 7 décembre; Home's slip: _Mettre 126,40 €_, _dans la poche Voyage_) | _Reste de novembre, mis de côté à la clôture_ |
-| `coverFromPot`  | Month close _Couvrir avec une poche_ | _Poche Voyage vers Compte courant_                                                                                                   | _Pour couvrir novembre_                       |
+## The pocket
 
-Each row shows the source and destination avatars with an arrow, the amount in pencil (`amount.title`), the direction as its title, the why line with its age (_ · depuis le 1er déc._), then _Ignorer_ and _C’est fait_. _C’est fait_ records the transfer (dated today, editable in its detail), removes the row, snackbar _Virement noté_ with _Annuler_. The amount is pencil and the outline dashed until then.
+- **One account leads**: the main one when it is everyday money, else the first everyday account. Its name and balance open its page. Only the line reads a day.
+- **The line** runs from 30 days ago (or the account's first day) to the end of the account's own month. [Account line](../components/pocket-objects.md#account-line) says how it is drawn and read.
+- **Today** has a real point, then a planned one when something lands today or the account’s month ends today. A negative second point with a nonnegative real balance warns _dès aujourd’hui_.
+- **The others** are plain rows: icon, name, balance. Every amount with its cents, so they line up.
+- **_1 665,85 € en tout_** adds every everyday account. It is absent with one account.
+- A main account that is a savings account stays in _Épargne_. No everyday account: the pocket holds _Ajouter un compte_.
 
-_Ignorer_ (or, on Android, a swipe from the end edge towards the start, revealing `do_not_disturb_on` _Ignorer_ on a neutral `surfaceContainerHigh`) drops a transfer that won't be made: it is the existing delete, with undo. The money stays where it is, and the snackbar says what that means for the kind (_Virement ignoré. Billets de train compte dans décembre._, _Virement ignoré. Les 126,40 € restent sur le compte courant._, _Virement ignoré. La poche Voyage garde ses 150 €._), with _Annuler_. A close's transfer ignored doesn't reopen the month or change its figures ([Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer)). The pot's _à reprendre_ and the _Comptes_ badge follow at once.
+## Épargne
 
-## Correct balance
+- **One savings account:** the heading names it, carries its balance and opens it. **Several:** the heading carries the sum; each account is a row, followed by its own pots and its own loose money.
+- **Pots** in rows of three, all of them, in the plan's order: name on two lines at most, amount, then one fact: _sur 3 000 €_, _objectif atteint_, or _+100 € par mois_ without a goal (_sans objectif_ when nothing goes in).
+- **Loose money:** _203,32 € sans poche_ and _Répartir_, only with at least one pot and something to place. Pots that hold more than the account: _Les poches dépassent le solde de 20 €._
+- **No pot:** one dashed pocket, _Créer une poche_, _Mets de côté, projet par projet._
 
-A bottom sheet (Android) or dialog (web), from an account's detail, the weekly check-in, or the loan detail (_Corriger le reste à payer_).
+### Répartir
+
+_Ranger dans une poche_: an amount, filled with everything loose, then the account's pots. Pressing one puts the amount there. _Rien à faire à ta banque_: it is the same account. Above what is loose: _Il n’y a que 203,32 € à ranger_, and no pot can be pressed.
+
+## Prêts
+
+- The heading carries what is left to pay, all rows under it included.
+- The bar is filled with what is repaid and ends with its last month. No start date known: an outline, no level.
+- **Open, in place, one at a time:** _Il reste 3 240 € à rembourser_; _Et si tu payais chaque mois_ with _216 €_, _266 €_, _316 €_; _Fini en mars 2028_, or for a try _Fini vers déc. 2027, 3 mois plus tôt_ and _Calcul sans les intérêts_; then _Corriger le reste_, _Paiements_ and the menu (_Modifier la mensualité_, _Modifier_, _Supprimer_).
+- A plan line that stops on another month by more than one: _Dans ton plan, il s’arrête en mai 2028._
+- One payment left, or no monthly payment: no try. Paid off: full, _remboursé_, archived at the next close.
+- **A purchase paid in several times** is the same bar. Open: what is left, _2 paiements sur 4_, _Voir la ligne_.
+
+## An account's page
 
 ```
-│  Corriger le solde                       │ headlineSmall
-│  Compte courant                          │
-│                                          │
-│  Solde dans Pocket       1 482,35 €      │ ink
-│  Solde affiché par ta banque             │
-│  ┌──────────────────────┐                │
-│  │ 1 469,95 €           │                │ decimal field, focused
-│  └──────────────────────┘                │
-│  Ajustement de −12,40 €                  │ live preview, bodyMedium
-│  Ne compte pas dans le budget.           │ helper, pencil
-│                                          │
-│  [          Corriger le solde          ] │ full-width primary button
+│  ←  Compte courant                  ⋮    │ Visible à l’accueil, Modifier, Archiver
+│  1 482,35 €                              │
+│  vérifié le 29 nov.                      │ nothing if never checked
+│  ( Corriger le solde )  Virement         │
+│  D’ici au 4 janvier          1 253,60 €  │ pencil; ends where the pocket's line ends
+│  aujourd’hui  Électricité        −68 €   │
+│  12 déc.      Téléphone       −15,99 €   │
+│  …            Dépenses du plan   …       │ what has no day, last
+│  Passé                                   │
+│  aujourd’hui  Prêt auto         −216 €   │ opens the operation
+│  …                                       │
+│  Voir tout                               │ Activité on this account, past ten rows
 ```
 
-- Android: a [bottom sheet](../components/system-components.md#bottom-sheets) titled with the trigger's label, one full-width primary button and no _Annuler_ (drag, back or the scrim dismiss it). Web medium and up: the same form in a dialog with end-aligned _Annuler_ (text) and the filled _Corriger le solde_.
-- Saving creates an adjustment transaction dated today, not counted as spending or income ([Transaction](../../spec/02-concepts.md#transaction)). Snackbar _Solde corrigé : ajustement de −12,40 €_ with _Annuler_.
-- Same value as Pocket: the button reads _C’est le même solde_ and saves nothing but a "checked today" note (shown in the detail as _Vérifié le 10 déc._).
-- Loans: _Reste à payer affiché par ta banque_.
+- A savings account lists _Dans ce compte_ first: its pots and _Sans poche_, which add up to the balance. Nothing to come: no _D’ici au…_.
+- _D’ici au…_ adds up: today's balance and its rows make the planned one, to the cent. Its rows aren't buttons.
+- **_Visible à l’accueil_** puts the account right after the main one on [Home](home.md#accounts-in-the-pocket). The main account has no such item. When Home has neither a row nor a card left for it: _L’accueil est plein : retire un compte d’abord_.
+- A negative balance is written with its minus, in ink.
+
+### Solde à ta banque
+
+Opens with Pocket's figure. Type the bank's, or press _C’est le bon_.
+
+- Same figure: _Le même que dans Pocket_, _C’est le bon_. Nothing is added; the account is _vérifié aujourd’hui_.
+- Another: _Ajustement de −12,40 €, hors budget_, _Corriger le solde_. An adjustment dated today, never spending or income ([Transaction](../../spec/02-concepts.md#transaction)), and the same date of check. On a savings account with pots, the gap goes to what has no pot.
+- A loan: _Reste à payer affiché par ta banque_.
+
+## A pot's page
+
+```
+│  ←  Voyage                          ⋮    │ Virement, Modifier, Archiver
+│  ╭────────╮   1 800 €                    │
+│  │▒▒▒▒▒▒▒▒│   sur 3 000 €                │ paler: where it will be in June
+│  ╰████████╯   dont 180 € à reprendre     │
+│  Chaque mois          (−)  200 €  (+)    │
+│  2 820 € en juin         Viser 3 000 €   │ what that makes
+│  ( Payer avec cette poche )              │
+│  Passé                                   │
+```
+
+- While the amount is being changed, _Payer avec cette poche_ gives way to _30 € de moins à dépenser par mois, dès janvier_, _Garder 230 €_ and _Annuler_.
+- The stepper needs exactly one monthly savings line. None: _Mettre de côté_ opens the plan's form, filled in. Several, or another rhythm: one row per line, each opening its editor.
+- Goal reached: _Objectif atteint_, full, with its lid; the amount can still change. Goal month passed: _Il manquait 300 € en juin_ or _Objectif de juin dépassé de 120 €_. No goal month: the result is read six months ahead.
+- A pot that sets a bill aside names the bill when it has another name: _pour Assurance auto, 350 € en juillet_.
+- Empty: _Payer avec cette poche_ is disabled with _La poche est vide_.
 
 ## Account form
 
@@ -264,116 +201,79 @@ New or edit: full screen on Android, a dialog on the web. _Nom_, the balance tod
 - The sentence names the first month, from the one today is in for the account, whose dates change (_ira_), read from what the save will store: with the month before closed, only this month's end moves (_Décembre ira du 5 décembre au 1er janvier._); back to _Comme le budget_ in Pocket's first month applies at once. When no date changes, it says the month as it is (_Décembre va du 5 décembre au 4 janvier._).
 - It is saved after the account's own changes, or after a new account is made, and only when the choice changed. If that second write fails, the form stays open with the choice kept, and _Réessayer_ finishes it. No _Annuler_ afterwards: going back is a change like any other.
 
-## Web layout
-
-Large and up (1200px): list-detail. The list pane shows the same sections as Android, pots nested under their account with _Non attribué_ (the same nested pot row as on Android, its bar, target line, projection and _à reprendre_ included, in the narrow pane too); the detail pane shows the selected account, pot or loan. One row style in both states, with or without a selection.
-
-```
-┌────────────┬────────────────────────────────────┬─────────────────────────────────────────┐
-│ Sidebar    │ Comptes             [+ Ajouter ▾]  │  Voyage                          ⋮      │
-│            │ Virements à faire               1  │  1 800,00 €                             │
-│            │ ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │  dont 180 € à reprendre                 │
-│            │ ┊ (⌓) → (⊟)               180 € ┊  │  sur 3 000 € (objectif juin)            │
-│            │ ┊ Poche Voyage vers Compte      ┊  │  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░░       │
-│            │ ┊ courant                       ┊  │  200 € par mois, à ce rythme            │
-│            │ ┊ Pour Billets de train, payé   ┊  │  2 820 € en juin                        │
-│            │ ┊ avec la poche · depuis le     ┊  │                                         │
-│            │ ┊ 1er déc.                      ┊  │                                         │
-│            │ ┊ Ignorer  [ ✓ C’est fait ]     ┊  │                                         │
-│            │ └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘  │  Pour juin, il faudrait 230 € par mois  │
-│            │ Comptes                            │  Changer l’épargne                      │
-│            │ Compte courant         1 482,35 €  │                                         │
-│            │ Livret A               6 200,00 €  │  [Payer avec cette poche]  Virement     │
-│            │▌  Voyage               1 800,00 € ◀│                                         │
-│            │▌  ▓▓▓▓▓▓▓▓▓▒░░░░░░░░░             │  Alimentée par                          │
-│            │   Épargne générale     4 080,00 €  │  Épargne Voyage   200 € par mois        │
-│            │   Provision assurance    116,68 €  │                                         │
-│            │   auto                             │  Historique                             │
-│            │   Non attribué           203,32 €  │  ...                                    │
-│            │ Carte titres-restaurant  143,50 €  │                                         │
-│            │ Espèces                   40,00 €  │                                         │
-│            │ Prêts                              │                                         │
-│            │ Prêt auto              3 240,00 €  │                                         │
-│            │ Prêt étudiant          1 235,00 €  │                                         │
-└────────────┴────────────────────────────────────┴─────────────────────────────────────────┘
-```
-
-- _+ Ajouter_ menu: _Compte_, _Poche_, _Prêt_.
-- **One tonal button per detail** (_Corriger le solde_, _Payer avec cette poche_, _Corriger le reste à payer_); _Virement_, _Voir la projection_ and _Changer l’épargne_ are text buttons (audit A5). The lists' own adds (_Ajouter un compte_, _Créer une poche_, _Ajouter un prêt_) are quiet, in `onSurfaceVariant`, as Plan's _Ajouter une ligne_ (X5).
-- **A pending transfer's card shows once**, in the list, where it is settled. The pot's detail only says what it still owes back, _dont 180 € à reprendre_ in pencil under the balance (A2).
-- An account row ends with its balance. Its `more_vert` comes before it, on hover or focus with a mouse, always on touch; under 600px, where the balance is under the name, it ends the row (X2).
-- Below large (expanded, medium, compact): list full width, detail as a page.
-- **Compact width (375px)** (_Phase 7, decided 15 December on the owner's delegation_, audit question 7): one column. Each row's balance goes under its name, on its own line, instead of on a trailing amount column, so neither the name nor the figure is squeezed; nested pots keep their indent, their bar and lines below the balance.
-
-## Content hierarchy
-
-On the list, names lead each row and balances are the figures, in ink on one amount column: `amount.title` for accounts, `amount.body` for their pots and for loans (Phase 7, audit question 12). A total looks like a total and its parts are visibly its parts: pots sit nested under their account and end with _Non attribué_, so they add up to the account's balance (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1). In details, the balance is the one big figure (`amount.display`), with the main action right under it. Pending transfers go first because they're the only thing asking for action.
-
-## Components
-
-[Account row](../components/pocket-components.md#account-row) (with its nested pot variant), [Pot tile](../components/pocket-components.md#pot-tile) (its bar and lines, on the nested pot rows), [Loan row](../components/pocket-components.md#loan-row), [Pending transfer row](../components/pocket-components.md#pending-transfer-row), [Line progress](../components/pocket-components.md#line-progress), [Avatars](../components/pocket-components.md#avatars), [Transaction row](../components/pocket-components.md#transaction-row), [Day header](../components/pocket-components.md#day-header), [Money](../components/pocket-components.md#money), [Buttons](../components/pocket-controls.md#buttons), [Lists](../components/system-components.md#lists), [Bottom sheets](../components/system-components.md#bottom-sheets), [Dialogs](../components/system-components.md#dialogs), [Text fields](../components/pocket-controls.md#text-field-family), [Menus and selects](../components/system-components.md#menus-and-selects), [Snackbars](../components/system-components.md#snackbars), [Empty state](../components/pocket-components.md#empty-state).
-
 ## Data
 
-| Figure          | Formula                                                                                                                                                                                                           |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account balance | starting balance + Σ its transactions and adjustments ([Account](../../spec/02-concepts.md#account))                                                                                                              |
-| Savings account | Σ its pots + unassigned, which is what the bank shows                                                                                                                                                             |
-| Pot balance     | what is in the pot at the bank: transfers in − transfers out. An amount owed back stays in it until _C’est fait_ and shows as the dashed part of the bar. Never below zero ([Pot](../../spec/02-concepts.md#pot)) |
-| Target progress | pot balance ÷ target                                                                                                                                                                                              |
-| Projection      | balance − owed back + the savings line × months to the target month; _il faudrait_ = (target − (balance − owed back)) ÷ months left, rounded up to the euro                                                       |
-| Loan remaining  | starting remaining − Σ payments + adjustments                                                                                                                                                                     |
-| Example         | Livret A 6 200,00 € = 1 800 (Voyage, 180 of it owed back) + 4 080 + 116,68 + 203,32 (non attribué)                                                                                                                |
+| Figure                | Formula                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Account balance       | Starting balance + Σ its operations and adjustments ([Account](../../spec/02-concepts.md#account))                                |
+| Balance on a past day | The same sum, up to the end of that day                                                                                           |
+| Planned balance       | Today's balance + everything still to come on the account until its month's end: Home's account path, the same figure to the cent |
+| Everyday total        | Σ current, meal voucher and cash accounts                                                                                         |
+| _Épargne_             | Σ savings accounts. Each is its pots + what has no pot                                                                            |
+| Pot balance           | Transfers in − transfers out. An amount owed back stays in it until _C’est fait_ ([Pot](../../spec/02-concepts.md#pot))           |
+| A pot later           | Balance − owed back + the monthly amount × the payments until the goal month                                                      |
+| _Viser_               | (Goal − (balance − owed back)) ÷ the payments left, rounded up to the euro                                                        |
+| Loan left             | Starting remaining − Σ payments + adjustments. No interest                                                                        |
+| Loan level            | 1 − left ÷ (number of payments × the payment)                                                                                     |
+| _Prêts_               | Σ what is left on the rows shown, split purchases included                                                                        |
+| Example               | 1 482,35 + 143,50 + 40 = 1 665,85 €; Livret A 6 200 = 1 800 + 4 080 + 116,68 + 203,32; 3 240 + 1 235 = 4 475 €                    |
 
 ## States
 
-| State                  | What shows                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loading**            | Skeleton rows per section.                                                                                                                  |
-| **No pots**            | Under the _Comptes_ list: _Pas encore de poche_, _Une poche met de l’argent de côté pour un projet._, text button _Créer une poche_.        |
-| **No loans**           | The _Prêts_ section is hidden; _Ajouter un prêt_ moves to the overflow.                                                                     |
-| **Only one account**   | Normal; _par défaut_ still in its meta.                                                                                                     |
-| **Pot target reached** | Bar full, _Objectif atteint_ in ink. No celebration.                                                                                        |
-| **Pot empty**          | `0,00 €`, bar empty; _Payer avec cette poche_ disabled with _La poche est vide_.                                                            |
-| **Loan paid off**      | Remaining `0,00 €`, _Remboursé_. No archive button: the loan moves to _Comptes archivés_ by itself after the next month close.              |
-| **Archived account**   | Hidden from the list; _Comptes archivés_ in the overflow lists them read-only with _Désarchiver_. Archived accounts can't be picked in Add. |
-| **Negative balance**   | Shown in ink with the minus sign (`−32,10 €`). No color. Overdrafts are information.                                                        |
-| **Offline (Android)**  | Readable; balances include queued operations; correction and _C’est fait_ are queued like any operation.                                    |
-| **Offline (web)**      | As Android: readable from the browser's store; corrections and _C’est fait_ are saved in this browser and sent later.                       |
+| State                         | What shows                                                                                                           |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Nothing waiting**           | No slip, no message                                                                                                  |
+| **Going below zero**          | The warning in front, a zero line on the drawing. No red                                                             |
+| **Just started**              | One account: no total, no past on its line; _Créer une poche_; no _Prêts_                                            |
+| **Loading**                   | The pocket with its blocks, three pots, two bars, still                                                              |
+| **Store didn't open**         | [Whole screen failed](../patterns.md#errors), _Réessayer_                                                            |
+| **Offline**                   | Everything works and is sent later. _Soldes au 10 déc. · hors ligne_                                                 |
+| **A save failed**             | Nothing moved; the sheet, the slip or the stepper keeps its value, with the error and _Réessayer_                    |
+| **Changed on another device** | The page follows; an amount being edited is kept. Gone: back to the list, _Ce compte n’existe plus_                  |
+| **Archived**                  | Off the page. _Comptes archivés_ lists accounts and pots, read only, with _Désarchiver_. They can't be picked in Add |
+| **Large text**                | Pots in two columns, then one; amounts under names; the drawing keeps its height, its labels stack. Checked at 200 % |
+| **High contrast**             | Planned as strong as past, still dotted; the marker has an ink ring                                                  |
 
 ## Interactions
 
-| Target                | Gesture                  | Result                                                                                                                                                                                                                                                                                                                   |
-| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Account row           | Tap                      | Account detail.                                                                                                                                                                                                                                                                                                          |
-| Pot row               | Tap                      | Pot detail.                                                                                                                                                                                                                                                                                                              |
-| Loan row              | Tap                      | Loan detail.                                                                                                                                                                                                                                                                                                             |
-| _C’est fait_          | Tap                      | Confirms the pending transfer, `CONFIRM`, row collapses, snackbar _Virement noté_.                                                                                                                                                                                                                                       |
-| _Ignorer_             | Tap                      | Ignores the pending transfer (the delete, with the delete's haptic), row collapses, snackbar per kind with _Annuler_ ([Pending transfers](#pending-transfers)).                                                                                                                                                          |
-| Pending row (Android) | Swipe end-to-start       | Same as _Ignorer_, with Activity's threshold and haptics; neutral reveal, never red. Not on web.                                                                                                                                                                                                                         |
-| Pending row           | Tap (outside the button) | Its detail: amount (editable before confirming), accounts, origin (_Créé par la clôture de novembre_ or the expense it comes from), _Supprimer_ (with undo; for a pot-paid expense, deleting it makes the expense count in the month instead, and the sheet says so: _La dépense comptera dans le budget de décembre._). |
-| _Corriger le solde_   | Tap                      | Correct balance sheet.                                                                                                                                                                                                                                                                                                   |
-| _Virement_            | Tap                      | Add in _Virement_ mode with _De_ set.                                                                                                                                                                                                                                                                                    |
-| Detail overflow       | Tap                      | _Modifier_, _Archiver_ (account: snackbar _Compte archivé_ with _Annuler_), _Supprimer_ (dialog _Supprimer « Livret A » ?_ from 09-content).                                                                                                                                                                             |
-| Any row               | Long-press               | Nothing in v1.                                                                                                                                                                                                                                                                                                           |
-
-**Web keyboard:** list is roving focus, `Enter` opens in the detail pane. _Ignorer_ and _C’est fait_ are regular buttons in the tab order.
+| Target                        | Gesture                                 | Result                                                                |
+| ----------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
+| The account's name or balance | Press                                   | Its page                                                              |
+| The line                      | Drag; mouse over                        | Reads the day under the finger; back to today on release or leave     |
+| The line                      | Tap                                     | Keeps that day until a press elsewhere, the same day again, or Escape |
+| The line                      | ← →, Page, Home, End; TalkBack up, down | One day; a week; the ends                                             |
+| Account row, heading, pot     | Press                                   | Its page, or the detail on a wide screen                              |
+| Loan                          | Press                                   | Opens in place and closes the other one                               |
+| Slip                          | Its button; its text; a slip behind     | Acts; its detail; comes forward                                       |
+| − and +                       | Press                                   | The next tens; nothing saved until _Garder_                           |
+| A past row                    | Press                                   | The operation                                                         |
+| Anything                      | Long press                              | Nothing                                                               |
 
 ## Motion
 
-Pending transfer confirmed: dashed outline becomes solid and the row collapses ([Other changes](../06-motion-haptics.md#other-changes)). Ignored: the row fades, then collapses, like a delete with undo. Pot bars animate with the standard spring (no overshoot). Correct balance: the balance figure cross-fades to the new value.
+| What moves                            | Interaction                                              | Status                            |
+| ------------------------------------- | -------------------------------------------------------- | --------------------------------- |
+| The marker, reading a day             | `accounts.line.read-a-day`                               | Approved, 16 December             |
+| The paler level, changing the amount  | `accounts.pot.change-the-monthly-amount`                 | Approved, 16 December             |
+| A confirmed transfer                  | `accounts.ink.cest-fait`, as `home.slips.put-away`       | Approved for Comptes, 16 December |
+| A loan                                | `accounts.loan.open-in-place`, as `home.lines.open`      | Approved for Comptes, 16 December |
+| An account or a pot opening           | `accounts.detail.open-an-account-savings-pocket-or-loan` | Approved                          |
+| A slip brought forward, a pot pressed | `home.slips.bring-forward`, `home.objects.press`         | Approved, 16 December 2026        |
+| A balance, after a correction         | `home.balance.local`                                     | Approved                          |
+
+With reduced motion every change is immediate. Haptics: `CONFIRM` on _C’est fait_, _Garder_ and a saved sheet; none while reading the line.
 
 ## Accessibility
 
-- Headings: _Comptes_ (h1), then _Virements à faire_, _Comptes_, _Prêts_ (h2). Nested pots are a list inside their account's item, so the nesting is heard: the account row says _3 poches_, and each pot row follows it.
-- Account row: _Compte courant, compte par défaut, solde 1482 euros 35._
-- Pot row: _Poche Voyage, 1800 euros, objectif 3000 euros en juin, 200 euros par mois prévus, à ce rythme 2820 euros en juin. 180 euros à reprendre._
-- Loan row: _Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028._
-- Pending row: _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._ _Ignorer_ and _C’est fait_ are their own focus stops and, on Android, custom actions (so the swipe is never needed).
-- Pocket-shaped avatars are decorative (`importantForAccessibility="no"`); the label carries the meaning.
+- Headings: _Comptes_ (the page's), _À faire, 2_ (hidden text), the leading account's name, _Épargne_, _Prêts_.
+- Reading order: header, slips (the front one first), the account, its line, the other accounts, the total, _Épargne_, pots, loose money, _Prêts_, archived, dock.
+- The account: _Compte courant, 1 482 euros 35. Ouvrir le compte_. A row: _Titres-resto, 143 euros 50_.
+- The line is a slider, _Compte courant, jour par jour_. Its value: _Aujourd’hui, 1 482 euros 35_; _Samedi 5 décembre, 2 103 euros 40. Salaire, plus 2 400 euros_; _Mardi 15 décembre, prévu 1 290 euros_.
+- A pot: _Poche Voyage, 1 800 euros sur 3 000 euros_. An amount in a pot's drawing is always in its name.
+- A loan: _Prêt auto, reste 3 240 euros à payer, fini en mars 2028_, expanded or collapsed. The try's result is a polite live region, like the pot's.
+- A slip's button names its object: _C’est fait, 180 euros repris de la poche Voyage_; _Virer vers Compte courant_.
+- TalkBack: a transfer slip has _Ignorer_ as an action.
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Comptes_, _Compte_, _Compte courant_, _Compte épargne_, _Carte titres-restaurant_, _Espèces_, _Prêt_, _Compte par défaut_, _Solde_, _Corriger le solde_, _Solde affiché par ta banque_, _Reste à payer_, _Reste à payer : 3 240 € (fin en mars 2028)_, _Poche_, _Objectif_, _1 800,00 € sur 3 000 € (objectif juin)_, _Provision_, _Payer avec une poche_, _À reprendre_, _180 € à reprendre de la poche Voyage_, _Virement à faire_, _C’est fait_, _Virement noté_, _Solde corrigé : ajustement de −12,40 €_, _Archivé_, _Archiver_, _Désarchiver_, _Pas encore de poche_, _Une poche met de l’argent de côté pour un projet._, _Créer une poche_, _Supprimer « Livret A » ?_ dialog.
-
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Virements à faire_, _Prêts_, _par défaut_, _3 poches_, _Ajouter un compte_, _Ajouter un prêt_, _Comptes archivés_, _100 € par mois_, _216 € par mois_, _Encore 15 paiements, jusqu’en mars 2028_, _Dans ce compte_, _Non attribué_, _Historique_, _Virement depuis Compte courant_, _200 € par mois, à ce rythme 2 820 € en juin_, _dont 180 € à reprendre_, _Pour juin, il faudrait 230 € par mois_, _Changer l’épargne_, _Objectif de juin dépassé de 120 €_, _Il manquait 300 € en juin_, _Objectif atteint_, _Alimentée par_, _Sert à payer_, _Payer avec cette poche_, _La poche est vide_, _Mensualité_, _Fin_, _Restants_, _15 paiements_, _Corriger le reste à payer_, _Reste à payer affiché par ta banque_, _Au rythme actuel, le prêt finirait en mai 2028._, _Modifier la mensualité_, _Paiements_, _Remboursé_, _De la poche Voyage vers le compte courant_, _Du compte courant vers la poche Voyage_, _Depuis le 1er déc._, _Encore 15 paiements, jusqu’en mars 2028_, _Les poches dépassent le solde de 20 €._, _Créé par la clôture de novembre_, _La dépense comptera dans le budget de décembre._, _Solde dans Pocket_, _Ajustement de −12,40 €_, _Ne compte pas dans le budget._, _C’est le même solde_, _Vérifié le 10 déc._, _Compte archivé_, _Modifier_, _Début du mois_, _Comme le budget_, _Décembre ira du 2 décembre au 1er janvier._.
+All strings are in [09-content.md](../09-content.md#comptes) and come from `@pocket/shared` for both apps.

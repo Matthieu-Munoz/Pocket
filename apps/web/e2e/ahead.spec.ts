@@ -5,7 +5,6 @@
 // figures (ahead.md § The example), with axe and the screenshots.
 import type { Locator, Page } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
-import { homePocket } from "./fixtures";
 import {
   expect,
   expectAccessible,
@@ -187,30 +186,43 @@ test("compact: the list's rows, one link each, to Home's future month", async ({
   ).toContainText("Prêt étudiant terminé");
   await expectAccessible(page, "Les mois à venir, compact");
 
-  // A row opens Home on that future month.
+  // The future month offers the current month. Browser Back finds this list.
   await main(page)
     .getByRole("link", { name: /^Janvier 2027,/ })
     .click();
   await expect(page).toHaveURL(/\/\?month=2027-01$/);
-  await expect(homePocket(page, "Reste prévu")).toBeVisible();
+  await expect(
+    main(page).getByRole("heading", { name: "Reste prévu" }),
+  ).toBeVisible();
+  await expect(
+    main(page).getByRole("link", { name: "Revenir à décembre" }),
+  ).toHaveAttribute("href", "/");
   await expectAccessible(page, "Home, a future month");
   await shoot(page, "home-future");
   await page.goBack();
   await expect(page).toHaveURL(/\/ahead$/);
 });
 
-test("Voir la projection: a pot's and a loan's row of the table", async ({
+test("Les mois à venir from a pot and a legacy loan address", async ({
   page,
 }) => {
   await page.goto(`/accounts/pots/${exampleIds.pots.voyage}`);
-  await main(page).getByRole("link", { name: "Voir la projection" }).click();
+  await main(page)
+    .getByRole("region", { name: "Voyage", exact: true })
+    .getByRole("button", { name: "Plus d’actions", exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: "Les mois à venir" }).click();
   await expect(page).toHaveURL(`/ahead#pot-${exampleIds.pots.voyage}`);
   await expect(
     page.locator(`[id="pot-${exampleIds.pots.voyage}"]`),
   ).toBeInViewport();
 
   await page.goto(`/accounts/loans/${exampleIds.accounts.pretEtudiant}`);
-  await main(page).getByRole("link", { name: "Voir la projection" }).click();
+  await main(page)
+    .getByRole("group", { name: "Prêt étudiant", exact: true })
+    .getByRole("button", { name: "Plus d’actions pour Prêt étudiant" })
+    .click();
+  await page.getByRole("menuitem", { name: "Les mois à venir" }).click();
   await expect(page).toHaveURL(
     `/ahead#loan-${exampleIds.accounts.pretEtudiant}`,
   );

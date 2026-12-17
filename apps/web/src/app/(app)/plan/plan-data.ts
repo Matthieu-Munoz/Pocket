@@ -14,6 +14,7 @@ import {
   monthKeySchema,
   monthOf,
   planBundle,
+  savingsLinePrefill,
   settingsResponseOf,
 } from "@pocket/shared";
 import { buildPlanView } from "@/ui/plan/plan-view";
@@ -26,6 +27,8 @@ export type PlanParams = {
   archived?: string;
   line?: string;
   group?: string;
+  kind?: string;
+  pot?: string;
 };
 
 /** The budget month today falls in (calendar months before step 1). */
@@ -59,7 +62,9 @@ export function planScreenData(
     const group =
       data.groups.find((g) => groupId.success && g.id === groupId.data) ??
       data.groups[0];
-    if (group) selection = { kind: "new", groupId: group.id };
+    const savings = savingsLinePrefill(data, params);
+    if (savings) selection = { kind: "new", groupId: savings.groupId, savings };
+    else if (group) selection = { kind: "new", groupId: group.id };
   } else if (params.line) {
     const id = idSchema.safeParse(params.line);
     const line = id.success

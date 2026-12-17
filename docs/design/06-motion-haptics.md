@@ -280,14 +280,14 @@ Each card links to its design section and playable examples. [All interactions, 
 | [LineProgress](components/pocket-components.md#line-progress) | [Progress bars](#other-changes), overspend stripes | [Budget progress](motion-library.html#sample-bar), [Beyond plan](motion-library.html#sample-over) |
 | [LineRow](components/pocket-components.md#line-row) | [Progress bars](#other-changes), [other amounts](#other-changes), [arrival](#screen-arrival) | [Screen arrival](motion-library.html#sample-arrival), [List to detail](motion-library.html#sample-detail), [Budget progress](motion-library.html#sample-bar) |
 | [Lists](components/system-components.md#lists) | [State layers](#touch-reactions), [insert, delete, reorder](#other-changes), [auto-logged](#other-changes) | [Screen arrival](motion-library.html#sample-arrival), [List to detail](motion-library.html#sample-detail), [New row](motion-library.html#sample-insert), [Remove and undo](motion-library.html#sample-remove), [Reorder groups](motion-library.html#sample-reorder), [Filter results](motion-library.html#sample-filter), [Skeleton to content](motion-library.html#sample-skeleton) |
-| [LoanRow](components/pocket-components.md#loan-row) | [Pencil → ink](#other-changes), [quiet cross-fade](#other-changes) | [List to detail](motion-library.html#sample-detail), [Pencil to ink](motion-library.html#sample-ink), [Background update](motion-library.html#sample-quiet) |
+| [LoanRow](components/pocket-components.md#loan-row) | [Insert, delete, reorder](#other-changes) · one repayment bar opens in place | [List to detail](motion-library.html#sample-detail), [Pencil to ink](motion-library.html#sample-ink), [Background update](motion-library.html#sample-quiet) |
 | [Menus](components/system-components.md#menus-and-selects) | [Menu](#containers) | [More actions](motion-library.html#sample-menu) |
 | [Money](components/pocket-components.md#money) | [Other amounts changing](#other-changes), [quiet cross-fade](#other-changes) | [Balance settling](motion-library.html#sample-balance), [Amount change](motion-library.html#sample-amount), [Background update](motion-library.html#sample-quiet) |
 | [MonthSwitcher](components/pocket-components.md#month-switcher) | [Month switching](#transitions-between-screens) (capsule and heading swipe), closed mark in [month close](#other-changes) | [Month switch](motion-library.html#sample-month), [Month picker](motion-library.html#sample-months) |
 | [MoveMoneySheet](components/pocket-components.md#move-money-sheet) | [Bottom sheet](#containers), [other amounts](#other-changes) | [Bottom sheet](motion-library.html#sample-sheet) |
 | [NavigationDock](components/system-components.md#navigation-dock) | [Selected indicator](#touch-reactions), [between destinations](#transitions-between-screens), [back-to-now accessory](#containers) | [Navigation dock](motion-library.html#sample-dock), [Back to now](motion-library.html#sample-now) |
 | [NavigationRail](components/system-components.md#navigation-rail) | [Selected indicator](#touch-reactions) | [Desktop sidebar](motion-library.html#sample-rail) |
-| [PendingTransferRow](components/pocket-components.md#pending-transfer-row) | [Pencil → ink](#other-changes) | [Pencil to ink](motion-library.html#sample-ink), [Swipe to delete](motion-library.html#sample-swipe) |
+| [PendingTransferRow](components/pocket-components.md#pending-transfer-row) | [Pencil → ink](#other-changes) · put away only after save | [Pencil to ink](motion-library.html#sample-ink), [Swipe to delete](motion-library.html#sample-swipe) |
 | [PressBase](components/pocket-controls.md#press-base) | [Press-down](#touch-reactions), [reduced motion](#reduced-motion) | [Primary press](motion-library.html#sample-press) |
 | [PotTile](components/pocket-components.md#pot-tile) | [Progress bars](#other-changes), [arrival](#screen-arrival) fill | [List to detail](motion-library.html#sample-detail), [Budget progress](motion-library.html#sample-bar) |
 | [Progress](components/system-components.md#progress-and-loading) | [Loading](#loading) | [Pending action](motion-library.html#sample-pending), [Report bars](motion-library.html#sample-chart), [Shape loader](motion-library.html#sample-loader), [Pocket splash](motion-library.html#sample-splash), [Determinate progress](motion-library.html#sample-progress), [Export ready](motion-library.html#sample-download) |
@@ -316,8 +316,9 @@ Each card links to its design section and playable examples. [All interactions, 
 | [SlipStack](components/pocket-objects.md#slip) | Shared by every screen that shows it | [Slip into the pocket](motion-library.html#sample-slip) |
 | [SpendingBar](components/pocket-objects.md#spending-bar) | Shared by every screen that shows it | [Open a spending line](motion-library.html#sample-lineOpen) |
 | [Ticket](components/pocket-objects.md#ticket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress) |
-| [FilledPocket](components/pocket-objects.md#filled-pocket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress) |
+| [FilledPocket](components/pocket-objects.md#filled-pocket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress), [A pot’s later level](motion-library.html#sample-laterLevel) |
 | [AddSecondAction](components/pocket-objects.md#second-action) | A tap still opens Add | [Second action behind Add](motion-library.html#sample-holdAdd) |
+| [AccountLine](components/pocket-objects.md#account-line) | Read both points today on the shared scale. Only horizontal movement takes the gesture. No interpolation. | [Read a day](motion-library.html#sample-readDay) |
 
 ## Playable references
 
@@ -711,7 +712,7 @@ Only changed digits roll, rightmost first at 30 ms intervals. The highlighter fo
 
 [ink](motion-library.html#sample-ink) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-ink)
 
-Close the dashed ring and straighten the figure as a plan becomes a real payment.
+Close the dashed ring and straighten the figure as a plan becomes a real payment. Step in the payment flow. Comptes puts its transfer slip away instead.
 
 **Reduced motion** — Cross-fade planned and actual treatments. Fade the row away. **Android feedback** — CONFIRM.
 
@@ -770,6 +771,22 @@ Move focus between cells. The selected cell identifies its destination in Plan o
 The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first. The bar never changes height, place or length by opening. The page keeps its scroll position.
 
 **Reduced motion** — The details appear and leave at final height. **Android feedback** — none.
+
+### Read a day
+
+[readDay](motion-library.html#sample-readDay) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-readDay)
+
+The marker follows the chosen point without delay. Release a drag to return to today. Tap to keep a reading.
+
+**Reduced motion** — Track directly and return immediately. No interpolation. **Android feedback** — none.
+
+### A pot’s later level
+
+[laterLevel](motion-library.html#sample-laterLevel) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-laterLevel)
+
+Only the pale projected level rises or falls over 250 ms, behind the actual fill. The estimate changes immediately.
+
+**Reduced motion** — Set the projected level immediately. **Android feedback** — none.
 
 ### New row
 

@@ -1,6 +1,7 @@
 // Where Comptes and its details navigate to (accounts.md § Routes, Android).
 import type { AccountKind, Id } from "@pocket/shared";
 import { router } from "expo-router";
+import type { HistoryTarget } from "../activity/HistoryScreen";
 import { sessionStore } from "../session-store";
 
 /**
@@ -24,6 +25,11 @@ export function openAccount(id: Id): void {
 
 export function openPot(id: Id): void {
   router.push({ pathname: "/pots/[id]", params: { id } });
+}
+
+/** Inline destination for loan links, including the former /loans/[id] route. */
+export function loanRoute(id: Id) {
+  return { pathname: "/accounts" as const, params: { loan: id } };
 }
 
 export function openLoan(id: Id): void {
@@ -76,6 +82,15 @@ export function openTransferFrom(accountId: Id): void {
  */
 export function openPayWithPot(potId: Id): void {
   router.push({ pathname: "/add", params: { pot: potId } });
+}
+
+/** Voir tout and Paiements: the search belongs to this stack entry, so Back
+ * returns to the originating detail with its scroll position intact. */
+export function openActivityHistory(subject: HistoryTarget): void {
+  router.push({
+    pathname: "/activity/history",
+    params: { [subject.kind]: subject.id },
+  });
 }
 
 /** A history row: the transaction screen. */

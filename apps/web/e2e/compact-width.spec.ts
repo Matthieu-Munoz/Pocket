@@ -111,18 +111,43 @@ test("no account, pot or loan detail scrolls sideways at 390 px", async ({
   page,
 }) => {
   await settled(page, "/accounts");
+  await expect(
+    page.getByRole("link", { name: /^Compte courant,/ }),
+  ).toBeVisible();
   const details = await page
     .locator('main a[href^="/accounts/"]')
     .evaluateAll((links) => [
       ...new Set(links.map((a) => a.getAttribute("href") ?? "")),
     ]);
-  // Accounts, pots and loans all have a page.
-  expect(details.some((href) => href.startsWith("/accounts/pots/"))).toBe(true);
-  expect(details.some((href) => href.startsWith("/accounts/loans/"))).toBe(
-    true,
+  // Every active account and pot is linked. Loans open inline, including
+  // when following their old detail URLs.
+  expect(details).toEqual(
+    expect.arrayContaining([
+      ...exampleWorld.accounts
+        .filter((a) => a.kind !== "loan" && !a.archivedAt)
+        .map((a) => `/accounts/${a.id}`),
+      ...exampleWorld.pots
+        .filter((p) => !p.archivedAt)
+        .map((p) => `/accounts/pots/${p.id}`),
+    ]),
   );
   for (const url of details) {
     await settled(page, url);
+    await expect(
+      page
+        .locator("main")
+        .getByRole("button", { name: "Plus d’actions", exact: true }),
+    ).toBeVisible();
+    await expectNoSidewaysScroll(page, url);
+  }
+  for (const loan of exampleWorld.accounts.filter(
+    (a) => a.kind === "loan" && !a.archivedAt,
+  )) {
+    const url = `/accounts/loans/${loan.id}`;
+    await settled(page, url);
+    await expect(
+      page.getByRole("group", { name: loan.name, exact: true }),
+    ).toBeVisible();
     await expectNoSidewaysScroll(page, url);
   }
 });
@@ -313,7 +338,7 @@ test.describe("at 200 % zoom", () => {
       name: "home-move",
       url: "/",
       open: async (page) => {
-        await page.getByRole("button", { name: /^Sorties, / }).click();
+        await page.getByRole("button", { name: /^Sorties,/ }).click();
         await page.getByRole("button", { name: "Rattraper" }).click();
       },
     },
@@ -342,14 +367,20 @@ test.describe("at 200 % zoom", () => {
       name: "accounts-add",
       url: "/accounts",
       open: async (page) => {
-        await page.getByRole("button", { name: "Ajouter un compte" }).click();
+        await page
+          .getByRole("button", { name: "Ajouter", exact: true })
+          .click();
+        await page.getByRole("menuitem", { name: "Un compte" }).click();
       },
     },
     {
       name: "accounts-pot",
       url: "/accounts",
       open: async (page) => {
-        await page.getByRole("button", { name: "Créer une poche" }).click();
+        await page
+          .getByRole("button", { name: "Ajouter", exact: true })
+          .click();
+        await page.getByRole("menuitem", { name: "Une poche" }).click();
       },
     },
     {

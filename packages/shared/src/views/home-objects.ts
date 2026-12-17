@@ -1,14 +1,12 @@
 // Home's objects (docs/design/components/pocket-objects.md) from the local
 // state: what `ui/objects` draws, gathered once for both apps. Pure.
 
-import type { GroupColor } from "../domain/groups";
 import type { Cents, Id } from "../domain/primitives";
 import { accountsLeft } from "../engine/account-left";
 import { accountPath } from "../engine/account-path";
 import { addMonths } from "../engine/calendar";
 import { lineHistory } from "../engine/line-history";
 import { rowsOfMonth } from "../engine/month";
-import { parisDayOf } from "../engine/paris-day";
 import { potCovered, potTargetPace } from "../engine/pots";
 import { comingMonths } from "../engine/projection";
 import type { PurchaseInput } from "../engine/purchase";
@@ -25,12 +23,14 @@ import {
   type FigureView,
   figureView,
   type ObjectAccount,
+  potColor,
   potsView,
   type SlipFacts,
   type SpendingBarsInput,
   spendingBars,
   type TicketsView,
   ticketsView,
+  transferFact,
 } from "../ui/objects";
 import { checkInReviewOf } from "./checkin";
 import type { HomeBundle } from "./home";
@@ -186,16 +186,11 @@ function slipFacts(
           ? null
           : getTransactionOf(state, t.sourceTransactionId);
       const line = lines.find((l) => l.id === source?.lineId);
-      return {
-        id: t.id,
-        kind: t.kind,
-        amount: t.amount,
-        pot: potName(t.fromPotId ?? t.toPotId),
-        out: t.fromPotId !== null,
-        expense: pendingExpenseName(source, line?.name ?? null),
-        month: t.sourceMonth,
-        since: parisDayOf(t.createdAt),
-      };
+      return transferFact(
+        t,
+        potName(t.fromPotId ?? t.toPotId),
+        pendingExpenseName(source, line?.name ?? null),
+      );
     }),
   };
 }
@@ -266,12 +261,4 @@ function potsOf(home: HomeMonth, input: MonthInput) {
       goal: potTargetPace(pot, input, home.today).targetAmount,
     })),
   );
-}
-
-/** The group of the line that fills the pot, as on Comptes. */
-function potColor(id: Id, { lines, groups }: HomeMonth): GroupColor {
-  const line = lines.find(
-    (l) => l.kind === "savings" && l.potId === id && l.archivedAt === null,
-  );
-  return groups.find((g) => g.id === line?.groupId)?.color ?? "mimosa";
 }

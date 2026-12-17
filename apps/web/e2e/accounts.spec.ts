@@ -1,13 +1,14 @@
-// Comptes on the example world (accounts.md), the clock pinned to Thursday
-// 10 December 2026 (the seeded project): the seed figures, a
-// 250 € expense paid from Voyage, _C’est fait_ with its undo, a pending
-// edit and delete with undo, a balance correction with undo and _C’est le
-// même solde_, axe on each state, and the screenshots. It has its own copy
-// of the seed (e2e/world.ts, the world's Pocket in the relay), and still
-// puts every row back. Rows it reads or writes itself go through the relay
-// (relay.ts), as another device's.
+// The example Pocket is pinned to 10 December 2026. Check what the user
+// can see and operate, then verify balances and undo on the relay as a
+// second device would. Keep writes scoped to this spec's seeded Pocket.
 import type { Locator, Page } from "@playwright/test";
-import type { Id, IsoDate, LocalState, RecordWrite } from "@pocket/shared";
+import {
+  comptesPage,
+  type Id,
+  type IsoDate,
+  type LocalState,
+  type RecordWrite,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -39,15 +40,16 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** 375 and 1280, light and dark (the plan's Task WA3). */
+/** Phone, pane breakpoint and wide desktop with the same local ledger. */
 async function shoot(page: Page, name: string) {
   const dir = shotsDir("p4-web-accounts");
   if (!dir) {
     await page.mouse.move(0, 0);
     return skipShots(page, { width: 1280, height: 900 });
   }
-  for (const width of [375, 1280]) {
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+  test.setTimeout(90_000);
+  for (const width of [320, 360, 390, 600, 720, 840, 1024, 1199, 1200, 1440]) {
+    await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
@@ -67,17 +69,26 @@ function section(page: Page, name: string): Locator {
   return main(page).getByRole("region", { name, exact: true });
 }
 
-/** A pot's row, nested under its account in _Comptes_ (accounts.md, A1). */
-function potRow(page: Page, name: string): Locator {
-  return section(page, "Comptes").getByRole("link", {
-    name: new RegExp(`^Poche ${name}, dans `),
+function potRow(page: Page, name: string) {
+  return main(page).getByRole("link", { name: new RegExp(`^Poche ${name},`) });
+}
+
+function voucher(page: Page) {
+  const name = /^Carte titres-restaurant,/;
+  return main(page)
+    .getByRole("button", { name })
+    .or(main(page).getByRole("link", { name }));
+}
+
+function frontSlip(page: Page, euros: number) {
+  return main(page).getByRole("button", {
+    name: `Reprendre ${euros} € de la poche Voyage`,
+    exact: true,
   });
 }
 
-function pendingRow(page: Page, amount: string): Locator {
-  return section(page, "Virements à faire")
-    .getByRole("listitem")
-    .filter({ hasText: amount });
+function debts(page: Page) {
+  return main(page).getByRole("region", { name: /^Prêts/ });
 }
 
 function snackbar(page: Page): Locator {
@@ -92,138 +103,245 @@ function comptesLink(page: Page, count: number): Locator {
   return page.getByRole("link", { name }).filter({ visible: true }).first();
 }
 
-test("the seed figures", async ({ page }) => {
+async function voyageBalance(page: Page, balance: number, owedBack: number) {
+  const state = await relayState(page);
+  const { bundle } = comptesPage(state, exampleWorld.today);
+  const voyage = bundle.pots.find((pot) => pot.id === exampleIds.pots.voyage);
+  expect(voyage).toMatchObject({ balance, owedBack });
+  return state;
+}
+
+function correction(page: Page) {
+  return page.getByRole("dialog", { name: "Solde à ta banque" });
+}
+
+function amount(dialog: Locator) {
+  return dialog.getByRole("textbox", { name: "Montant en euros" });
+}
+
+function undo(page: Page) {
+  return snackbar(page).getByRole("button", { name: "Annuler" });
+}
+
+test("the seed figures, a day's forecast and the savings breakdown", async ({
+  page,
+}) => {
   await page.goto("/accounts");
   await expect(page).toHaveTitle(/Comptes/);
-  await expect(main(page)).toContainText("Soldes au 10 déc.");
-
-  // Its pots nested in its item, closed by Non attribué: the parts add up
-  // to 6 200,00 € (accounts.md § Android layout).
-  const livretItem = section(page, "Comptes")
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("link", { name: /^Livret A,/ }) });
-  // The row's link is named by its sentence; its balance shows beside it.
-  await expect(livretItem).toContainText("6 200,00 €");
-  const parts = livretItem.getByRole("list").getByRole("listitem");
-  await expect(parts).toHaveCount(4);
-  await expect(parts.nth(0)).toContainText("Voyage");
-  await expect(parts.nth(1)).toContainText("4 080,00 €");
-  await expect(parts.nth(2)).toContainText("116,68 €");
-  await expect(parts.nth(3)).toContainText("Non attribué");
-  await expect(parts.nth(3)).toContainText("203,32 €");
-  await expect(section(page, "Poches")).toHaveCount(0);
-  await expect(potRow(page, "Voyage")).toContainText("1 800,00 €");
-  await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
-  await expect(potRow(page, "Voyage")).toContainText(
-    "200 € par mois, à ce rythme 2 820 € en juin",
-  );
-  await expect(potRow(page, "Provision assurance auto")).toContainText(
-    "116,68 € sur 350 € (objectif juillet)",
-  );
-  const loans = section(page, "Prêts");
-  await expect(loans).toContainText("216 € par mois");
-  await expect(loans).toContainText("Encore 15 paiements, jusqu’en mars 2028");
-  await expect(loans).toContainText("95 € par mois");
-  await expect(loans).toContainText(
-    "Encore 13 paiements, jusqu’en décembre 2027",
-  );
-  await expect(loans).not.toContainText("fin en mars 2028");
-  const row = pendingRow(page, "180 €");
-  // Round 2, item 9: the direction as title, why and since when.
-  await expect(row).toContainText("Poche Voyage vers Compte courant");
-  await expect(row).toContainText(
-    "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
-  );
+  const screen = main(page);
+  await expect(screen).toContainText("Soldes au 10 déc.");
   await expect(
-    section(page, "Virements à faire").getByRole("list"),
-  ).toBeVisible();
+    screen.getByRole("link", { name: /^Compte courant,/ }),
+  ).toContainText("1 482,35 €");
+  await expect(voucher(page)).toContainText("143,50 €");
+  await expect(screen).toContainText("1 665,85 € en tout");
+  await expect(screen).toContainText("1 253,60 €");
+
+  const savings = screen.getByRole("region", { name: /^Épargne,/ });
+  await expect(
+    savings.getByRole("link", { name: /^Épargne, Livret A,/ }),
+  ).toContainText("6 200 €");
+  await expect(savings.getByRole("link", { name: /^Poche / })).toHaveCount(3);
+  await expect(potRow(page, "Voyage")).toHaveAccessibleName(
+    "Poche Voyage, 1800 euros sur 3000 euros",
+  );
+  await expect(potRow(page, "Épargne générale")).toHaveAccessibleName(
+    "Poche Épargne générale, 4080 euros, plus 100 euros par mois",
+  );
+  await expect(potRow(page, "Provision assurance auto")).toHaveAccessibleName(
+    "Poche Provision assurance auto, 116 euros 68 sur 350 euros",
+  );
+  await expect(savings).toContainText("203,32 € sans poche");
+  await expect(frontSlip(page, 180)).toBeVisible();
   await expect(comptesLink(page, 1)).toBeVisible();
+  await expect(
+    screen.getByRole("button", { name: "Ajouter", exact: true }),
+  ).toHaveAttribute("aria-haspopup", "menu");
   await expectAccessible(page, "Comptes, seed");
   await shoot(page, "comptes");
 
-  // At 375 the rows' names wrap and nothing, not even a hidden tooltip,
-  // widens the page past the window.
   await page.setViewportSize({ width: 375, height: 812 });
+  await expect(voucher(page)).toContainText("Carte titres-restaurant");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
-  await expect(
-    section(page, "Comptes").getByRole("link", {
-      name: /^Carte titres-restaurant,/,
-    }),
-  ).toContainText("Carte titres-restaurant");
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // _+ Ajouter ▾_: a labelled menu button, not a second _Ajouter une dépense_.
-  const add = main(page).getByRole("button", { name: "Ajouter", exact: true });
-  await expect(add).toHaveAttribute("aria-haspopup", "menu");
-  await expect(add).toContainText("Ajouter");
-
-  // An account row's own menu, from the keyboard: Corriger le solde opens
-  // the detail's dialog for that account (pocket-components § Account row).
-  const rowMenu = main(page).getByRole("button", {
-    name: "Plus d’actions pour Carte titres-restaurant",
+  const reader = screen.getByRole("slider", {
+    name: "Compte courant, jour par jour",
   });
-  await rowMenu.focus();
-  await page.keyboard.press("Enter");
-  const correct = page.getByRole("menuitem", { name: "Corriger le solde" });
-  await expect(correct).toBeFocused();
+  await reader.press("ArrowRight");
+  await expect(reader).toHaveAttribute(
+    "aria-valuetext",
+    /^Prévu au 10 déc\., 1414 euros 35\. Électricité, moins 68 euros/,
+  );
+  await reader.press("End");
+  await expect(reader).toHaveAttribute(
+    "aria-valuetext",
+    /^Lundi 4 janvier, prévu 1253 euros 60/,
+  );
+  await reader.press("PageDown");
+  await expect(reader).toHaveAttribute("aria-valuetext", /^Lundi 28 décembre/);
+  await reader.press("Escape");
+  await expect(reader).toHaveAttribute(
+    "aria-valuetext",
+    /^Aujourd’hui, 1482 euros 35/,
+  );
+
+  const account = section(page, "Compte courant");
+  const history = `/activity?period=all&account=${exampleIds.accounts.compteCourant}`;
+  await expect(
+    account.getByRole("link", { name: "Voir tout" }),
+  ).toHaveAttribute("href", history);
+  await expect(
+    account.getByRole("link", {
+      name: /aujourd’hui, Animaux, moins 12 euros 90/,
+    }),
+  ).toHaveAttribute(
+    "href",
+    new RegExp(
+      `^/activity\\?period=all&account=${exampleIds.accounts.compteCourant}&tx=[0-9a-f-]+$`,
+    ),
+  );
+
+  await savings.getByRole("button", { name: "Répartir" }).click();
+  const allocate = page.getByRole("dialog", { name: "Ranger dans une poche" });
+  await expect(amount(allocate)).toHaveValue("203,32");
+  await expectAccessible(page, "Allocate savings");
+  await shoot(page, "allocate");
+  await page.keyboard.press("Escape");
+  await expect(allocate).toBeHidden();
+});
+
+test("voucher actions, Livret A and the Voyage monthly preview", async ({
+  page,
+}) => {
+  await page.goto("/accounts");
+  await voucher(page).press("Enter");
+  const card = section(page, "Carte titres-restaurant");
+  const menu = card.getByRole("button", {
+    name: "Plus d’actions",
+    exact: true,
+  });
+  await menu.press("Enter");
+  await expect(
+    page.getByRole("menuitemcheckbox", { name: "Visible à l’accueil" }),
+  ).toBeFocused();
   await expect(
     page.getByRole("menuitem", { name: "Archiver", exact: true }),
   ).toBeVisible();
-  await page.keyboard.press("Enter");
-  const correcting = page.getByRole("dialog");
-  await expect(correcting).toContainText("Carte titres-restaurant");
   await page.keyboard.press("Escape");
-  await expect(correcting).toBeHidden();
+  await expect(menu).toBeFocused();
+  await card.getByRole("button", { name: "Corriger le solde" }).press("Enter");
+  await expect(amount(correction(page))).toHaveValue("143,50");
+  await page.keyboard.press("Escape");
+  await expect(correction(page)).toBeHidden();
 
-  // Livret A's detail: what the pots hold and the rest.
-  await section(page, "Comptes")
-    .getByRole("link", { name: /^Livret A,/ })
+  await main(page)
+    .getByRole("link", { name: /^Épargne, Livret A,/ })
     .click();
   await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
-  const inside = main(page).getByRole("region", { name: "Dans ce compte" });
-  await expect(inside).toContainText("Non attribué");
-  await expect(inside).toContainText("203,32 €");
-  // Each transfer says what it was (accounts.md § Account detail).
-  const history = main(page).getByRole("region", { name: "Historique" });
-  await expect(history).toContainText("reste de novembre");
-  await expect(history).toContainText("Voyage");
-  await expect(history).toContainText("Épargne générale");
+  const inside = section(page, "Livret A");
+  await expect(
+    inside.getByRole("heading", { name: "Dans ce compte" }),
+  ).toBeVisible();
+  await expect(
+    inside.getByRole("button", { name: "Sans poche 203,32 €" }),
+  ).toBeVisible();
+  await expect(
+    inside.getByRole("link", { name: /Reste de novembre, Voyage/ }),
+  ).toBeVisible();
+  await expect(
+    inside.getByRole("link", { name: /Épargne générale, plus 100 euros/ }),
+  ).toBeVisible();
   await expectAccessible(page, "Livret A");
   await shoot(page, "account");
 
-  // Voyage's detail: the pace facts.
-  await page.goto("/accounts");
-  await potRow(page, "Voyage").click();
+  await inside.getByRole("link", { name: /^Voyage 1 800/ }).click();
   await expect(page).toHaveURL(/\/accounts\/pots\//);
-  await expect(main(page)).toContainText(
-    "Pour juin, il faudrait 230 € par mois",
-  );
+  const voyage = section(page, "Voyage");
+  await expect(voyage).toContainText("dont 180 € à reprendre");
+  await expect(voyage).toContainText("sur 3 000 €");
+  await expect(voyage).toContainText("Chaque mois, 200 euros");
+  await expect(voyage).toContainText("2 820 € en juin");
   await expect(
-    main(page).getByRole("link", { name: "Changer l’épargne" }),
-  ).toBeVisible();
-  // A2: the transfer to make shows once in the detail, as accounts.md
-  // draws it, with no link back to the same row.
+    voyage.getByRole("link", { name: "Payer avec cette poche" }),
+  ).toHaveAttribute("href", `/add?pot=${exampleIds.pots.voyage}`);
+  await voyage.getByRole("button", { name: "Plus d’actions" }).click();
   await expect(
-    main(page).getByRole("link", { name: "Voir le virement à faire" }),
-  ).toHaveCount(0);
+    page.getByRole("menuitem", { name: "Modifier la ligne" }),
+  ).toHaveAttribute("href", `/plan?line=${exampleIds.lines.voyage}`);
+  await expect(
+    page.getByRole("menuitem", { name: "Les mois à venir" }),
+  ).toHaveAttribute("href", `/ahead#pot-${exampleIds.pots.voyage}`);
+  await page.keyboard.press("Escape");
+  // Leave the focused menu trigger before capturing the resting page.
+  await page.keyboard.press("Tab");
   await expectAccessible(page, "Voyage");
   await shoot(page, "pot");
-
-  // Prêt auto's detail.
-  await page.goto("/accounts");
-  await section(page, "Prêts")
-    .getByRole("link", { name: /^Prêt auto,/ })
-    .click();
-  await expect(page).toHaveURL(/\/accounts\/loans\//);
-  await expect(main(page)).toContainText("Mensualité");
-  await expect(main(page)).toContainText("15 paiements");
+  const level = voyage.locator(".obj-pot-later");
+  const painted = () =>
+    level.evaluate((node) => getComputedStyle(node).transitionDuration);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(painted).toBe("0.25s");
+  await voyage.getByRole("button", { name: /^Viser 3000 euros/ }).click();
+  await expect
+    .poll(() => level.evaluate((node) => (node as HTMLElement).style.blockSize))
+    .toBe("100%");
   await expect(
-    main(page).getByRole("region", { name: "Paiements" }),
-  ).toContainText("Compte courant, automatique");
+    voyage.getByRole("button", { name: "Garder 230 €" }),
+  ).toBeVisible();
+  await expect(voyage).toContainText(
+    "30 € de moins à dépenser par mois, dès janvier",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(painted).toBe("0s");
+  await voyage.getByRole("button", { name: "Annuler" }).click();
+  await expect
+    .poll(() => level.evaluate((node) => (node as HTMLElement).style.blockSize))
+    .toBe("94%");
+  expect(await level.evaluate((node) => node.getAnimations().length)).toBe(0);
+  await expect(voyage).toContainText("Chaque mois, 200 euros");
+});
+
+test("only one loan opens, and comparing payments leaves the plan untouched", async ({
+  page,
+}) => {
+  await page.goto("/accounts");
+  const loans = debts(page);
+  const car = loans.getByRole("button", {
+    name: "Prêt auto, reste 3240 euros à payer, fini en mars 2028",
+  });
+  const student = loans.getByRole("button", {
+    name: "Prêt étudiant, reste 1235 euros à payer, fini en décembre 2027",
+  });
+  await car.click();
+  const detail = loans.getByRole("group", { name: "Prêt auto" });
+  await expect(detail).toContainText("Il reste 3 240 € à rembourser");
+  await expect(detail.getByRole("radio", { name: "216 €" })).toBeChecked();
+  await expect(detail.getByRole("link", { name: "Paiements" })).toHaveAttribute(
+    "href",
+    `/activity?period=all&line=${exampleIds.lines.pretAuto}`,
+  );
+  await detail.getByRole("radio", { name: "266 €" }).click();
+  await expect(detail).toContainText("Fini vers janv. 2028, 2 mois plus tôt");
+  await expect(detail).toContainText("Calcul sans les intérêts");
   await expectAccessible(page, "Prêt auto");
   await shoot(page, "loan");
+  await student.click();
+  await expect(car).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    loans.getByRole("radio", { name: "95 €", exact: true }),
+  ).toBeChecked();
+  const { bundle } = comptesPage(await relayState(page), exampleWorld.today);
+  expect(bundle.loans[exampleIds.accounts.pretAuto]).toMatchObject({
+    payment: 21600,
+    remainingPayments: 15,
+  });
+  expect(bundle.loans[exampleIds.accounts.pretEtudiant]).toMatchObject({
+    payment: 9500,
+    remainingPayments: 13,
+  });
 });
 
 // Owner round 3, Task U1. Novembre is closed in the example world: décembre
@@ -232,16 +350,11 @@ test("the voucher card gets its own début du mois, then the budget's again", as
   page,
 }) => {
   await page.goto("/accounts");
-  await section(page, "Comptes")
-    .getByRole("link", { name: /^Carte titres-restaurant,/ })
-    .click();
+  await voucher(page).click();
   await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
   const edit = async () => {
-    await main(page)
-      .getByRole("button", {
-        name: "Plus d’actions pour Carte titres-restaurant",
-      })
-      .last()
+    await section(page, "Carte titres-restaurant")
+      .getByRole("button", { name: "Plus d’actions", exact: true })
       .click();
     await page.getByRole("menuitem", { name: "Modifier", exact: true }).click();
     return page.getByRole("dialog");
@@ -279,7 +392,7 @@ test("the voucher card gets its own début du mois, then the budget's again", as
   await expect(last).toBeHidden();
 });
 
-test("250 € from Voyage, C’est fait with undo, edit and delete with undo", async ({
+test("250 € from Voyage, C’est fait with undo, edit on another device and ignore with undo", async ({
   page,
 }) => {
   // Hôtel, 250 € paid from Voyage, from another device.
@@ -297,49 +410,77 @@ test("250 € from Voyage, C’est fait with undo, edit and delete with undo", a
     },
   });
 
-  await page.goto("/accounts");
-  await expect(potRow(page, "Voyage")).toContainText("430 € à reprendre");
-  await expect(comptesLink(page, 2)).toBeVisible();
+  try {
+    await page.goto("/accounts");
+    await expect(comptesLink(page, 2)).toBeVisible();
+    await voyageBalance(page, 180000, 43000);
+    await main(page)
+      .getByRole("button", { name: /^C’est fait, 180 euros/ })
+      .click();
+    await expect(snackbar(page)).toContainText("180 € vers Compte courant");
+    await expect(potRow(page, "Voyage")).toContainText("1 620 €");
+    await expect(comptesLink(page, 1)).toBeVisible();
+    const done = await voyageBalance(page, 162000, 25000);
+    const payment = repay(done);
+    expect(payment?.doneAt).toBeTruthy();
+    if (!payment?.transferTransactionId) throw new Error("Missing repayment");
+    expect(
+      done.get("transaction", payment.transferTransactionId),
+    ).toMatchObject({ amount: 18000, date: exampleWorld.today });
+    await expectAccessible(page, "Comptes, C’est fait");
+    await undo(page).click();
+    await expect(potRow(page, "Voyage")).toContainText("1 800 €");
+    await expect(comptesLink(page, 2)).toBeVisible();
+    await voyageBalance(page, 180000, 43000);
 
-  // C’est fait on Billets de train: Voyage pays it back to the account.
-  await pendingRow(page, "180 €")
-    .getByRole("button", { name: "C’est fait" })
-    .click();
-  await expect(snackbar(page)).toContainText("Virement noté");
-  await expect(potRow(page, "Voyage")).toContainText("1 620,00 €");
-  await expect(potRow(page, "Voyage")).toContainText("250 € à reprendre");
-  await expect(comptesLink(page, 1)).toBeVisible();
-  await expectAccessible(page, "Comptes, C’est fait");
-  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expect(potRow(page, "Voyage")).toContainText("1 800,00 €");
-  await expect(potRow(page, "Voyage")).toContainText("430 € à reprendre");
-  await expect(pendingRow(page, "180 €")).toBeVisible();
+    // Lift the Hôtel slip from behind the first one and open its details.
+    await main(page)
+      .getByRole("button", { name: "Reprendre 250 €", exact: true })
+      .press("Enter");
+    await frontSlip(page, 250).click();
+    const dialog = page.getByRole("dialog", {
+      name: "De Voyage à Compte courant",
+    });
+    await expect(dialog).toContainText("Hôtel");
+    await expect(
+      dialog.getByRole("button", { name: "C’est fait" }),
+    ).toBeVisible();
+    await expectAccessible(page, "Pending transfer dialog");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
 
-  // Edit the 250 € transfer's amount.
-  await pendingRow(page, "250 €").getByRole("button").first().click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Hôtel");
-  await expectAccessible(page, "Pending transfer dialog");
-  await dialog.getByLabel("Montant").fill("200");
-  await dialog.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(pendingRow(page, "200 €")).toBeVisible();
-  await expect(potRow(page, "Voyage")).toContainText("380 € à reprendre");
-
-  // Delete it, then undo.
-  await pendingRow(page, "200 €").getByRole("button").first().click();
-  await expect(dialog).toContainText("La dépense comptera dans le budget");
-  await dialog.getByRole("button", { name: "Supprimer" }).click();
-  await expect(snackbar(page)).toContainText("Virement supprimé");
-  await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
-  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expect(pendingRow(page, "200 €")).toBeVisible();
-  await expect(potRow(page, "Voyage")).toContainText("380 € à reprendre");
-  await expectAccessible(page, "Comptes, two pending");
-  await shoot(page, "pending-two");
-
-  // The expense goes: its transfer with it.
-  await relayRun(page, { type: "transaction.delete", id: SPEND_ID as Id });
+    // The pending sheet offers completion and ignore. Another device edits
+    // the repayment, leaving the original expense alone.
+    await relayRun(page, {
+      type: "transfer.update",
+      id: REPAY_ID as Id,
+      body: { amount: 20000 },
+    });
+    await page.goto(`/accounts?pending=${REPAY_ID}#virements`);
+    await expect(
+      main(page).getByRole("button", { name: /^C’est fait, 200 euros/ }),
+    ).toBeFocused();
+    const changed = await voyageBalance(page, 180000, 38000);
+    expect(changed.get("transaction", SPEND_ID as Id)?.amount).toBe(25000);
+    await frontSlip(page, 200).click();
+    await expect(dialog).toContainText("Hôtel");
+    await dialog.getByRole("button", { name: "Ignorer" }).click();
+    await expect(snackbar(page)).toContainText("Virement ignoré");
+    await expect(comptesLink(page, 1)).toBeVisible();
+    await voyageBalance(page, 180000, 18000);
+    await undo(page).click();
+    await expect(comptesLink(page, 2)).toBeVisible();
+    const restored = await voyageBalance(page, 180000, 38000);
+    expect(restored.get("pendingTransfer", REPAY_ID as Id)).toMatchObject({
+      amount: 20000,
+      deletedAt: null,
+      doneAt: null,
+    });
+    await expectAccessible(page, "Comptes, two pending");
+    await shoot(page, "pending-two");
+  } finally {
+    await relayRun(page, { type: "transaction.delete", id: SPEND_ID as Id });
+  }
 });
 
 /** Billets de train's repay as the relay holds it: what Ignorer and Annuler change. */
@@ -364,19 +505,29 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
   const start = repay(await relayState(page));
   expect(start?.deletedAt).toBeNull();
   await page.goto("/accounts");
-  const row = pendingRow(page, "180 €");
-  await expect(row).toBeVisible();
-  await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
-  await expect(comptesLink(page, 1)).toBeVisible();
 
-  // Two real buttons: Ignorer then C’est fait.
-  await row.getByRole("button", { name: "Ignorer" }).click();
+  await expect(comptesLink(page, 1)).toBeVisible();
+  await voyageBalance(page, 180000, 18000);
+  await frontSlip(page, 180).click();
+  const dialog = page.getByRole("dialog", {
+    name: "De Voyage à Compte courant",
+  });
+  await expect(dialog).toContainText("Billets de train");
+  await expect(dialog.getByRole("listitem").last()).toHaveText(
+    /Payés avec la poche\s*le 1er décembre/,
+  );
+  await dialog.getByRole("button", { name: "Ignorer" }).click();
   await expect(snackbar(page)).toContainText(
     "Virement ignoré. Billets de train compte dans novembre.",
   );
-  await expect(section(page, "Virements à faire")).toHaveCount(0);
-  await expect(potRow(page, "Voyage")).not.toContainText("à reprendre");
+  await expect(
+    main(page).getByRole("group", { name: /^À faire,/ }),
+  ).toHaveCount(0);
+  const ignored = await voyageBalance(page, 180000, 0);
+  expect(repay(ignored)).toBeNull();
   await expectAccessible(page, "Comptes, ignored");
+  // Focusing the action pauses its normal timeout during the capture sweep.
+  if (shotsDir("p4-web-accounts")) await undo(page).focus();
   await shoot(page, "pending-ignored");
 
   // A loaded empty list gaining its first badge should enter even when
@@ -392,8 +543,8 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
   });
 
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expect(pendingRow(page, "180 €")).toBeVisible();
-  await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
+  await expect(frontSlip(page, 180)).toBeVisible();
+  await voyageBalance(page, 180000, 18000);
   await expect(comptesLink(page, 1)).toBeVisible();
   await expect(page.locator("[data-badge]:visible").first()).toHaveAttribute(
     "data-entered",
@@ -404,36 +555,89 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
   await expectAccessible(page, "Comptes, ignore undone");
 });
 
-test("correct the balance, undo, and C’est le même solde", async ({ page }) => {
+test("offline: correct and undo a balance, then sync the original amount as checked", async ({
+  page,
+}) => {
   await page.goto("/accounts");
-  const courant = section(page, "Comptes").getByRole("link", {
-    name: /^Compte courant,/,
-  });
-  await expect(section(page, "Comptes")).toContainText("1 482,35 €");
-  await courant.click();
+  await main(page)
+    .getByRole("link", { name: /^Compte courant,/ })
+    .click();
   await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
-
-  await main(page).getByRole("button", { name: "Corriger le solde" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Solde affiché par ta banque").fill("1469,95");
-  await expect(dialog).toContainText("Ajustement de −12,40 €");
+  const detail = section(page, "Compte courant");
+  const correct = detail.getByRole("button", { name: "Corriger le solde" });
+  await shoot(page, "current");
+  await page.context().setOffline(true);
+  await correct.click();
+  const dialog = correction(page);
+  await expect(amount(dialog)).toHaveValue("1482,35");
+  await amount(dialog).fill("1469,95");
+  await expect(dialog).toContainText("Ajustement de −12,40 €, hors budget");
   await expectAccessible(page, "Correct balance");
+  await shoot(page, "correction");
   await dialog.getByRole("button", { name: "Corriger le solde" }).click();
   await expect(snackbar(page)).toContainText(
-    "Solde corrigé : ajustement de −12,40 €",
+    "Solde corrigé, ajustement de −12,40 €",
   );
-  const detail = main(page).getByRole("article");
   await expect(detail).toContainText("1 469,95 €");
-  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await undo(page).click();
   await expect(detail).not.toContainText("1 469,95 €");
   await expect(detail).toContainText("1 482,35 €");
 
-  await main(page).getByRole("button", { name: "Corriger le solde" }).click();
-  await dialog.getByLabel("Solde affiché par ta banque").fill("1482,35");
-  await dialog.getByRole("button", { name: "C’est le même solde" }).click();
+  await correct.click();
+  await expect(amount(dialog)).toHaveValue("1482,35");
+  await dialog.getByRole("button", { name: "C’est le bon" }).click();
   await expect(dialog).toBeHidden();
-  await expect(main(page)).toContainText("Vérifié le 10 déc.");
+  await expect(detail).toContainText("vérifié aujourd’hui");
+  await page.context().setOffline(false);
+  await expect
+    .poll(
+      async () =>
+        (await relayState(page)).get(
+          "account",
+          exampleIds.accounts.compteCourant,
+        )?.checkedOn,
+    )
+    .toBe(exampleWorld.today);
   await expectAccessible(page, "Compte courant, checked");
+});
+
+test("at 360px and 200% text the keypad stays under the finger after clearing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/accounts/${exampleIds.accounts.compteCourant}`);
+  const correct = section(page, "Compte courant").getByRole("button", {
+    name: "Corriger le solde",
+  });
+  await expect(correct).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await correct.click();
+  const dialog = correction(page);
+  const field = amount(dialog);
+  await expect(field).toHaveValue("1482,35");
+  await dialog.getByRole("button", { name: "Effacer", exact: true }).click();
+  await expect(field).toHaveValue("");
+  await page.evaluate(() => document.fonts.ready);
+  const key = dialog.getByRole("button", { name: "8", exact: true });
+  await key.scrollIntoViewIfNeeded();
+  const box = await key.boundingBox();
+  if (!box) throw new Error("Missing 8 key");
+  // A locator click would track a moving key and hide the regression.
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  for (let n = 1; n <= 8; n++) {
+    await page.mouse.click(x, y);
+    await expect(field).toHaveValue("8".repeat(n));
+    const current = await key.boundingBox();
+    if (!current) throw new Error("8 key disappeared");
+    expect(Math.abs(current.y - box.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(current.x - box.x)).toBeLessThanOrEqual(1);
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });
 
 // Keyboard only (WS-A7): an account, a pot, then _Corriger le solde_,
@@ -442,10 +646,10 @@ test("keyboard only: Compte courant, the Voyage pot, then Corriger le solde", as
   page,
 }) => {
   await page.goto("/accounts");
-  const courant = section(page, "Comptes").getByRole("link", {
+  const courant = main(page).getByRole("link", {
     name: /^Compte courant,/,
   });
-  await expect(section(page, "Comptes")).toContainText("1 482,35 €");
+  await expect(courant).toContainText("1 482,35 €");
 
   // A pot: its page, then back to Comptes.
   await tabTo(page, potRow(page, "Voyage"));
@@ -466,18 +670,22 @@ test("keyboard only: Compte courant, the Voyage pot, then Corriger le solde", as
     main(page).getByRole("button", { name: "Corriger le solde" }),
   );
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog");
+  const dialog = correction(page);
   await expect(dialog).toBeVisible();
-  await tabTo(page, dialog.getByLabel("Solde affiché par ta banque"), 10);
+  await tabTo(page, amount(dialog), 10);
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("1469,95");
   await tabTo(
     page,
     dialog.getByRole("button", { name: "Corriger le solde" }),
-    10,
+    24,
   );
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(main(page).getByRole("article")).toContainText("1 469,95 €");
+  await expect(section(page, "Compte courant")).toContainText("1 469,95 €");
+  await tabTo(page, undo(page));
+  await page.keyboard.press("Enter");
+  await expect(section(page, "Compte courant")).toContainText("1 482,35 €");
 });
 
 // The seed leaves Ordinateur out (`baselineExcludes`: it would move every
@@ -501,11 +709,20 @@ test("an instalment purchase under Prêts", async ({ page }) => {
   try {
     await relayWrite(page, writes(false));
     await page.goto("/accounts");
-    const loans = section(page, "Prêts");
-    await expect(loans).toContainText("Ordinateur : 2 paiements sur 4");
-    await expect(loans).toContainText("Déjà payé 600,00 €");
-    await expect(loans).toContainText("Reste à payer 600 €");
-    await expect(loans).toContainText("Dernier paiement en février");
+
+    const loans = debts(page);
+    const row = loans.getByRole("button", { name: /^Ordinateur,/ });
+    await expect(row).toHaveAccessibleName(/fini en février 2027/);
+    await row.click();
+    const detail = loans.getByRole("group", { name: "Ordinateur" });
+    await expect(detail).toContainText("2 paiements sur 4");
+    await expect(detail).toContainText("Il reste 600 € à payer");
+    await expect(detail.getByRole("radiogroup")).toHaveCount(0);
+    await expect(
+      detail.getByRole("link", { name: "Voir la ligne" }),
+    ).toHaveAttribute("href", `/plan?line=${id}`);
+    const { bundle } = comptesPage(await relayState(page), exampleWorld.today);
+    expect(bundle.instalments[id]).toMatchObject({ paid: 60000, toPay: 60000 });
     await expectAccessible(page, "Comptes, instalment");
     await shoot(page, "instalment");
   } finally {
@@ -525,7 +742,7 @@ test("a loan added from Comptes: its start unknown, only the payments left", asy
     await main(page)
       .getByRole("button", { name: "Ajouter", exact: true })
       .click();
-    await page.getByRole("menuitem", { name: "Prêt", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Un prêt", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nom").fill("Prêt immo");
     await dialog.getByLabel("Reste à payer").fill("100000");
@@ -534,13 +751,27 @@ test("a loan added from Comptes: its start unknown, only the payments left", asy
     await dialog.getByLabel("Jusqu’à").selectOption("2040-12");
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
     await expect(dialog).toBeHidden();
-    const row = section(page, "Prêts")
-      .getByRole("link")
-      .filter({ hasText: "Prêt immo" });
-    await expect(row).toContainText(
-      "Encore 125 paiements, jusqu’en décembre 2040",
+
+    const row = debts(page).getByRole("button", { name: /^Prêt immo,/ });
+    await row.click();
+    const detail = debts(page).getByRole("group", { name: "Prêt immo" });
+    await expect(detail).toContainText(
+      "Dans ton plan, il s’arrête en décembre 2040.",
     );
-    await expect(row).not.toContainText(" sur 169");
+    await expect(detail).not.toContainText(" sur 169");
+    const { bundle, view } = comptesPage(
+      await relayState(page),
+      exampleWorld.today,
+    );
+    const loan = view.debts?.rows.find((item) => item.name === "Prêt immo");
+    if (!loan) throw new Error("Missing Prêt immo");
+    expect(loan).toMatchObject({
+      level: null,
+      remaining: 10000000,
+      payment: 80000,
+      planEnd: "2040-12",
+    });
+    expect(bundle.loans[loan.id]?.remainingPayments).toBe(125);
   } finally {
     // Prêt immo and its line go again.
     const state = await relayState(page);
@@ -571,7 +802,7 @@ test("empty pots, no loans and a reached target", async ({ page }) => {
       body: { targetAmount: 150000 },
     });
     await page.goto("/accounts");
-    await expect(potRow(page, "Voyage")).toContainText("Objectif atteint");
+    await expect(potRow(page, "Voyage")).toContainText(/objectif atteint/i);
     await expectAccessible(page, "Comptes, target reached");
     await shoot(page, "target-reached");
 
@@ -593,14 +824,15 @@ test("empty pots, no loans and a reached target", async ({ page }) => {
       archived.lines.push(line.id);
     }
     await page.goto("/accounts");
-    await expect(main(page)).toContainText("Pas encore de poche");
-    await expect(section(page, "Prêts")).toHaveCount(0);
-    await page
-      .getByRole("button", { name: "Plus d’actions", exact: true })
-      .click();
+    await expect(main(page)).toContainText("Mets de côté, projet par projet.");
+    await expect(debts(page)).toHaveCount(0);
     await expect(
-      page.getByRole("menuitem", { name: "Ajouter un prêt" }),
+      main(page).getByRole("button", { name: "Créer une poche" }),
     ).toBeVisible();
+    await main(page)
+      .getByRole("button", { name: "Ajouter", exact: true })
+      .click();
+    await expect(page.getByRole("menuitem", { name: "Un prêt" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expectAccessible(page, "Comptes, empty");
     await shoot(page, "empty-pots-no-loans");
@@ -617,4 +849,73 @@ test("empty pots, no loans and a reached target", async ({ page }) => {
       body: { targetAmount: target ?? null },
     });
   }
+});
+
+test("a debit due today puts the account below zero and proposes a transfer", async ({
+  page,
+}) => {
+  // €50 now, then the €68 electricity bill today. The deepest shortfall
+  // is €178.75, so offer €200 from the first pot that covers it.
+  await relayRun(page, {
+    type: "account.correct",
+    id: exampleIds.accounts.compteCourant,
+    body: { balance: 5000 },
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/accounts");
+  const screen = main(page);
+  await expect(screen).toContainText("Compte courant trop juste");
+  await expect(screen).toContainText("dès aujourd’hui");
+  await expect(
+    screen.getByRole("slider", { name: "Compte courant, jour par jour" }),
+  ).toHaveAttribute("aria-valuetext", /^Aujourd’hui, 50 euros/);
+  await expect(comptesLink(page, 1)).toBeVisible();
+  await screen.getByRole("button", { name: /^Virer/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Virement" });
+  await expect(amount(dialog)).toHaveValue("200");
+  await expect(
+    dialog.locator("select").first().locator("option:checked"),
+  ).toHaveText("Poche Épargne générale");
+  await expect(dialog).toContainText("Fais-le à ta banque");
+  await expect(dialog).toContainText("21,25 €");
+  await expectAccessible(page, "Comptes, debit due today");
+});
+
+test("dates fit on one line at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(`/accounts/${exampleIds.accounts.compteCourant}`);
+  const dates = section(page, "Compte courant").getByText("aujourd’hui", {
+    exact: true,
+  });
+  await expect(dates).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await dates.evaluateAll((nodes) =>
+      nodes.every(
+        (node) =>
+          node.getBoundingClientRect().height <=
+          parseFloat(getComputedStyle(node).lineHeight) + 1,
+      ),
+    ),
+  ).toBe(true);
+});
+
+test("forced colors keep the pocket arc bare and the day reader visible", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/accounts");
+  const reader = main(page).getByRole("slider", {
+    name: "Compte courant, jour par jour",
+  });
+  await reader.press("ArrowRight");
+  await expect(reader).toBeFocused();
+  await expect(reader).toHaveAttribute(
+    "aria-valuetext",
+    /^Prévu au 10 déc\., 1414 euros 35/,
+  );
+  await expect(main(page).locator(".obj-front")).toHaveCSS(
+    "border-bottom-width",
+    "0px",
+  );
 });

@@ -266,11 +266,11 @@ describe("CheckInScreen, the example week", () => {
     expect(seen).toContain("Le 15, automatique");
   });
 
-  it("the balance: Pocket's 1 395,16 €, the bank's field, C’est le même solde, Terminer", () => {
+  it("the balance: Pocket's 1 395,16 €, the bank's field, C’est le bon, Terminer", () => {
     expect(seen).toContain("Solde dans Pocket");
     expect(seen).toContain("1 395,16 €");
     expect(seen).toContain("Solde affiché par ta banque");
-    expect(seen).toContain("C’est le même solde");
+    expect(seen).toContain("C’est le bon");
     expect(seen).toContain("Terminer");
     expect(seen).not.toContain("Fermer Fait");
   });

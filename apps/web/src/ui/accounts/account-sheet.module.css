@@ -1,0 +1,198 @@
+.dialog {
+  max-inline-size: 430px;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  padding-block-end: 1.25rem;
+}
+.dialog > h1 {
+  padding: 1.5rem 4rem 0.75rem var(--dialog-inline);
+  font-size: 1.3125rem;
+  line-height: 1.625rem;
+}
+.dialog [data-actions] {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  margin: 0;
+  padding: 0;
+}
+.dialog form {
+  color: var(--color-on-surface-variant);
+}
+
+.entry {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-block-size: 4rem;
+  color: var(--color-on-surface);
+  container-type: inline-size;
+}
+.entry input {
+  field-sizing: content;
+  min-inline-size: 1ch;
+  max-inline-size: calc(100% - 1.5em);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  caret-color: var(--color-primary);
+  border-radius: var(--radius-small);
+}
+.entry input::placeholder {
+  color: var(--color-on-surface-variant);
+}
+.entry > input,
+.entry > span {
+  font-size: min(3.375rem, calc(100cqi / ((var(--amount-chars) + 2) * 0.7)));
+  line-height: 4rem;
+}
+.entry .sign,
+.keys {
+  display: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.5rem;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--color-outline-variant);
+}
+.dialog .chip {
+  min-height: 3rem;
+  justify-content: flex-start;
+  border-radius: var(--radius-small);
+}
+.dialog .chip:enabled {
+  background: var(--color-group-mimosa-container);
+  color: var(--color-group-mimosa-on-container);
+}
+
+.place {
+  display: grid;
+  grid-template-columns: min(3.375rem, 30%) minmax(0, 1fr) 1.5rem;
+  min-height: 3.25rem;
+  align-items: center;
+  border-top: 1px solid var(--color-outline-variant);
+  font-size: var(--text-body-large);
+}
+/* Let long names wrap. The native picker owns the whole row. */
+.place > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+.placeName {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  color: var(--color-on-surface);
+  padding-block: 0.5rem;
+}
+.place:has(select:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.place select {
+  grid-column: 1 / 4;
+  opacity: 0;
+  grid-row: 1;
+  background: transparent;
+  border: 0;
+  appearance: none;
+  padding-inline-end: 1.5rem;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--color-on-surface);
+  font-weight: 500;
+  cursor: pointer;
+}
+.place option {
+  background: var(--color-surface);
+}
+@media (width < 37.5rem) {
+  .dialog {
+    --dialog-inline: 1rem;
+    max-inline-size: 100%;
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+  .dialog > h1 {
+    padding-block: 1.125rem 0.75rem;
+    padding-inline-end: min(4rem, 76px);
+    font-size: min(1.3125rem, 10vw);
+    line-height: 1.25;
+  }
+  .dialog [data-actions] {
+    inset-block-start: 0.75rem;
+    inset-inline-end: min(0.75rem, 12px);
+  }
+  .dialog [data-actions] :where(button) {
+    width: min(3rem, 48px);
+    min-width: 44px;
+    height: min(3rem, 48px);
+  }
+  .entry:has(.sign) {
+    --sign-space: min(3rem, 48px);
+  }
+  .entry .sign {
+    width: var(--sign-space);
+    min-width: 44px;
+    padding-inline: 0;
+    position: absolute;
+    inset-inline-start: 0;
+    align-self: center;
+    display: inline-flex;
+
+    font-size: var(--text-title-large);
+  }
+  .entry:has(.sign) > input,
+  .entry:has(.sign) > span {
+    font-size: min(
+      3.375rem,
+      max(
+        16px,
+        calc(
+          (100cqi - 2 * var(--sign-space)) /
+          ((var(--amount-chars) + 2) * 0.7)
+        )
+      )
+    );
+  }
+  @container (max-width: 13rem) {
+    .entry:has(.sign) > input {
+      margin-inline-start: var(--sign-space);
+      max-inline-size: calc(100% - var(--sign-space) - 1.5em);
+    }
+    .entry:has(.sign) > input,
+    .entry:has(.sign) > span {
+      font-size: max(
+        16px,
+        min(
+          2rem,
+          calc((100cqi - var(--sign-space)) / ((var(--amount-chars) + 2) * 0.7))
+        )
+      );
+    }
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5625rem 0.4375rem;
+    padding: 0.75rem 0.875rem 1.375rem;
+    margin: 0.875rem -1rem -0.25rem;
+    background: var(--color-surface-container-low);
+  }
+  .keys button {
+    display: grid;
+    place-items: center;
+    min-height: 3rem;
+    background: var(--color-object);
+    color: var(--color-on-surface);
+    border-radius: var(--radius-medium);
+  }
+}

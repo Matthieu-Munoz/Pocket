@@ -1,27 +1,49 @@
-import { ACCOUNTS_COPY } from "@pocket/shared";
+import { COMPTES_COPY as copy } from "@pocket/shared";
+import styles from "@/ui/accounts/comptes-screen.module.css";
 import { TitleHeader } from "@/ui/bars/month-header";
+import { Pocket } from "@/ui/objects/pocket-pager";
 
-/** Loading (accounts.md § States): skeleton rows per section. */
+/** One quiet loading announcement. Keep all the placeholders still. */
 export function AccountsSkeleton() {
+  const blocks = (
+    <div className="flex flex-col gap-5 p-pocket-inset">
+      <div className="h-4 w-2/5 rounded-small bg-on-brand/15" />
+      <div className="h-12 w-2/3 rounded-small bg-on-brand/15" />
+      <div className="h-account-line rounded-small bg-on-brand/15" />
+    </div>
+  );
   return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8">
-      <TitleHeader title={ACCOUNTS_COPY.title} subtitle="" />
-      <div aria-hidden data-skeleton="" className="flex flex-col gap-3">
-        {[0, 1, 2].map((section) => (
-          <div key={section} className="flex flex-col gap-3 pt-6">
-            <div className="h-6 w-32 rounded-small bg-surface-container-high" />
-            {[0, 1].map((row) => (
-              <div key={row} className="flex items-center gap-4 px-4">
-                <div className="size-avatar rounded-full bg-surface-container-high" />
-                <div className="h-4 flex-1 rounded-small bg-surface-container-high" />
-                <div className="h-4 w-20 rounded-small bg-surface-container-high" />
-              </div>
+    <div className={styles.page}>
+      <div className={styles.head}>
+        <TitleHeader title={copy.title} subtitle="" />
+      </div>
+      <div className={styles.grid} aria-hidden data-skeleton="">
+        <div className={styles.list}>
+          <Pocket
+            pages={[{ id: "loading", name: copy.title, content: blocks }]}
+          />
+          <div className="mt-12 grid grid-cols-3 gap-3">
+            {[0, 1, 2].map((key) => (
+              <div
+                key={key}
+                data-pot-block=""
+                className="h-21 rounded-[12px_12px_50%_50%/12px_12px_30px_30px] bg-surface-container-high"
+              />
             ))}
           </div>
-        ))}
+          <div className="mt-12 grid gap-(--spacing-spending-bar-gap)">
+            {[0, 1].map((key) => (
+              <div
+                key={key}
+                data-bar-block=""
+                className="h-spending-bar rounded-small bg-surface-container-high"
+              />
+            ))}
+          </div>
+        </div>
       </div>
       <p className="sr-only" role="status">
-        Chargement…
+        {copy.loading}
       </p>
     </div>
   );

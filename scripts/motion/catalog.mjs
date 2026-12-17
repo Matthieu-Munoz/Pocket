@@ -258,7 +258,14 @@ export function validate(a) {
     }
     if (s.status === "approved")
       assert(
-        a.rows.some((r) => r.preview === s.id),
+        a.rows.some((r) => r.preview === s.id) ||
+          a.samples.some(
+            (flow) =>
+              flow.flow &&
+              flow.status === "approved" &&
+              flow.sequence?.includes(s.id) &&
+              a.rows.some((r) => r.preview === flow.id),
+          ),
         `orphan ${s.id}`,
       );
   }

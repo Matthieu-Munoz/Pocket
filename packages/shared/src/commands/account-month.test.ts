@@ -774,6 +774,33 @@ describe("a line edited after its payments were logged: none is lost", () => {
     ]);
   };
 
+  it("keeps the original automatic payment when the card returns to the budget's calendar", () => {
+    open(DEC);
+    rent({ automatic: true, dueDay: 5 });
+    run("2026-12-15");
+    setDay(6);
+    run("2027-01-05");
+    patch({ endMonth: FEB });
+    run("2027-01-14");
+    patch({ defaultAccountId: CARD });
+    run("2027-01-27");
+    patch({ amount: 70000 } as Partial<Line>);
+    run("2027-02-05");
+    const before = logged();
+    expect(rentRows()).toEqual([
+      ["2026-12-05", DEC],
+      ["2027-02-05", JAN],
+    ]);
+    setDay(null);
+    run("2027-02-05");
+    run("2027-02-05");
+    expectKept(before);
+    expect(rentRows()).toEqual([
+      ["2026-12-05", DEC],
+      ["2027-02-05", FEB],
+    ]);
+  });
+
   it("both months closed, due on the 12th from now on: 3 January stays, décembre's late change is 0", () => {
     twoRents();
     close(NOV, DEC);

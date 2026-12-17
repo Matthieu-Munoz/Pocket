@@ -31,11 +31,11 @@ async function settled(page: Page, url: string) {
   await page.goto(url);
   await expect(page.getByText("Chargement…")).toHaveCount(0);
   await expect(page.locator("main").first()).toBeVisible();
-  // The close route renders its shell before the local store opens. Wait
-  // for November's summary so axe can settle its entrance animation.
-  if (url === "/close/2026-11") {
+  // The close has its own “Calcul du mois…” loader inside main. Wait for
+  // the statement before measuring its colours in either theme.
+  if (url.startsWith("/close/")) {
     await expect(
-      page.getByRole("region", { name: "Lignes", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Novembre" }),
     ).toBeVisible();
   }
   await page.evaluate(() => document.fonts.ready);

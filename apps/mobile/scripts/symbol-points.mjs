@@ -17,7 +17,15 @@ const catalog = JSON.parse(
     "utf8",
   ),
 );
-const names = namedSymbols(mobile, catalog);
+// Retain the former purchase icons when their last literal leaves a screen.
+// Saved group choices and previous versions can still supply them at runtime.
+const names = [
+  ...new Set([
+    ...namedSymbols(mobile, catalog),
+    "shopping_bag",
+    "shopping_basket",
+  ]),
+].sort();
 const lines = names.map(
   (name) =>
     `  ${/^[a-z_][a-z0-9_]*$/.test(name) ? name : JSON.stringify(name)}: 0x${catalog[name].toString(16)},`,

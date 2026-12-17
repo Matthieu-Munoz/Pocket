@@ -110,7 +110,7 @@ type Assigned = { lineId: Id; lineName: string; phase: AssignedPhase };
  * _Le point de la semaine_ on the web (weekly-check-in.md): one reading
  * page, _Cette semaine_, _Hors plan à ranger_ (chips as a toolbar, the
  * inline _Annuler_), _La semaine prochaine_, the default account's balance
- * (_Corriger_, _C’est le même solde_), then _Terminer_ (or _Fermer_ once
+ * (_Corriger_, _C’est le bon_), then _Terminer_ (or _Fermer_ once
  * done), which returns to where it was opened. Every write goes to the
  * browser's store, offline too (local-first plan, Task WM1).
  */
@@ -752,7 +752,7 @@ function NextWeekRow({
  * The balance check (weekly-check-in.md § Web layout, § Interactions):
  * Pocket's balance of the default account, the bank's figure with the live
  * _Ajustement de −12,40 €_ as its description and its own _Corriger_
- * (`Enter` submits), and _C’est le même solde_, which records the check.
+ * (`Enter` submits), and _C’est le bon_, which records the check.
  * Either collapses the section to _Solde vérifié_.
  */
 function BalanceSection({

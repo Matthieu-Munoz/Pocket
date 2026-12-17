@@ -18,6 +18,7 @@ import {
   type MonthKey,
   makeMonthKey,
   parseMonthKey,
+  savingsLinePrefill,
 } from "@pocket/shared";
 import { CHOOSE_GROUP } from "./copy";
 
@@ -348,4 +349,20 @@ export function loanEndMonthOptions(
   current: MonthKey,
 ): { value: MonthKey; label: string }[] {
   return monthOptions(current, 0, LOAN_END_MONTHS);
+}
+
+/** The chosen pot supplies the savings group and name. The owner chooses the amount. */
+export function potLineForm(
+  data: Parameters<typeof savingsLinePrefill>[0],
+  pot: string,
+  startMonth: MonthKey,
+  defaultAccountId: string | null,
+): LineForm | null {
+  const values = savingsLinePrefill(data, { kind: "savings", pot });
+  return values
+    ? {
+        ...emptyLineForm({ ...values, startMonth, defaultAccountId }),
+        ...values,
+      }
+    : null;
 }

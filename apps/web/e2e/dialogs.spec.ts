@@ -270,12 +270,18 @@ async function still(page: Page) {
       new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
     await frame();
     await frame();
-    await Promise.all(
+    // A theme or layout change can replace the transition we just sampled.
+    // Wait for the animations still running on the page on each frame.
+    while (
       document
         .getAnimations()
-        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => null)),
-    );
+        .some(
+          (a) =>
+            a.effect?.getTiming().iterations !== Infinity &&
+            (a.pending || a.playState === "running"),
+        )
+    )
+      await frame();
     await frame();
   });
 }
@@ -371,7 +377,7 @@ const button = (page: Page | Locator, name: string | RegExp) =>
 async function fromMenu(
   page: Page,
   menu: string | RegExp,
-  item: string,
+  item: string | RegExp,
   scope: Page | Locator = page,
 ) {
   await button(scope, menu).click();
@@ -523,13 +529,13 @@ const ACCOUNTS: Opening[] = [
   {
     name: "account-new",
     url: "/accounts",
-    open: (page) => fromMenu(page, /^Ajouter$/, "Compte"),
+    open: (page) => fromMenu(page, /^Ajouter$/, "Un compte"),
   },
   {
     name: "loan-new",
     url: "/accounts",
     open: async (page) => {
-      const dialog = await fromMenu(page, /^Ajouter$/, "Prêt");
+      const dialog = await fromMenu(page, /^Ajouter$/, "Un prêt");
       await dialog.getByLabel("Mensualité").fill("300");
       return dialog;
     },
@@ -538,7 +544,7 @@ const ACCOUNTS: Opening[] = [
     name: "pot-new",
     url: "/accounts",
     open: async (page) => {
-      const dialog = await fromMenu(page, /^Ajouter$/, "Poche");
+      const dialog = await fromMenu(page, /^Ajouter$/, "Une poche");
       await dialog.getByLabel(/^Objectif/).fill("300");
       return dialog;
     },
@@ -547,7 +553,12 @@ const ACCOUNTS: Opening[] = [
     name: "pot-edit",
     url: `/accounts/pots/${pots.epargneGenerale}`,
     open: (page) =>
-      fromMenu(page, /^Plus d’actions pour Épargne/, "Modifier la poche"),
+      fromMenu(
+        page,
+        MORE,
+        /^Modifier$/,
+        page.getByRole("region", { name: /^Épargne générale/ }),
+      ),
   },
   {
     name: "account-edit",
@@ -555,18 +566,9 @@ const ACCOUNTS: Opening[] = [
     open: (page) =>
       fromMenu(
         page,
-        /^Plus d’actions pour Compte courant/,
-        "Modifier",
-        // Not its row's menu, beside it on a wide window.
-        page
-          .locator("div")
-          .filter({
-            has: page.getByRole("heading", {
-              name: /^Compte courant/,
-              level: 2,
-            }),
-          })
-          .last(),
+        MORE,
+        /^Modifier$/,
+        page.getByRole("region", { name: /^Compte courant/ }),
       ),
   },
   {
@@ -581,7 +583,7 @@ const ACCOUNTS: Opening[] = [
     name: "pending",
     url: "/accounts",
     open: async (page) => {
-      await button(page, /180/).click();
+      await button(page, /^Reprendre 180/).click();
       return dialogOf(page);
     },
   },
@@ -870,7 +872,7 @@ test.describe("no dialog cuts its text", () => {
     await page.setViewportSize(PHONE_200);
     for (const [url, menu, item] of [
       ["/plan", MORE, "Nouveau groupe"],
-      ["/accounts", /^Ajouter$/, "Compte"],
+      ["/accounts", /^Ajouter$/, "Un compte"],
     ] as const) {
       await page.goto(url);
       const dialog = await fromMenu(page, menu, item);
@@ -966,7 +968,10 @@ test.describe("no dialog cuts its text", () => {
       {
         name: "archived",
         url: "/accounts",
-        open: (page) => fromMenu(page, MORE, "Comptes archivés"),
+        open: async (page) => {
+          await button(page, "Comptes archivés").click();
+          return page.getByRole("dialog", { name: "Comptes archivés" });
+        },
       },
     ]);
   });

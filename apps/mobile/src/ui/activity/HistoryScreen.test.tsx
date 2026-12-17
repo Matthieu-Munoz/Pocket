@@ -1,0 +1,182 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bootstrapFixture, date, ids, tid } from "@/data/test-fixtures";
+import { live, mount } from "@/test/live-render";
+import { SIGNED_IN_ROUTES } from "../account/routes";
+import {
+  type ActivityFilters,
+  filterTransactions,
+  NO_FILTERS,
+  searchContext,
+} from "./filters";
+import { useSessionFilters, useSessionSearchOpen } from "./session";
+
+const nav = vi.hoisted(() => ({
+  params: {} as Record<string, string | string[] | undefined>,
+  back: vi.fn(),
+  replace: vi.fn(),
+  redirect: vi.fn(),
+  stacked: true,
+}));
+vi.mock("expo-router", () => ({
+  router: {
+    back: nav.back,
+    replace: nav.replace,
+    canGoBack: () => nav.stacked,
+  },
+  useLocalSearchParams: () => nav.params,
+  Redirect: ({ href }: { href: string }) => {
+    nav.redirect(href);
+    return null;
+  },
+}));
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-gesture-handler", async () => ({
+  GestureHandlerRootView: (await import("@/test/native-host")).View,
+}));
+vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
+vi.mock("../home/store-data", () => ({
+  useStoreData: () => ({ data: bootstrapFixture() }),
+}));
+vi.mock("../system/Screen", async () => ({
+  Screen: (await import("@/test/native-host")).View,
+}));
+vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("../plan/pocket-store", () => ({ retryOpen: vi.fn() }));
+vi.mock("../pocket/EmptyState", () => ({ EmptyState: () => null }));
+vi.mock("./ActivitySkeleton", () => ({ ActivitySkeleton: () => null }));
+type Search = {
+  filters: ActivityFilters;
+  onFilters: (f: ActivityFilters) => void;
+  onClose: () => void;
+};
+let search: Search;
+vi.mock("./SearchView", () => ({
+  SearchView: (props: Search) => {
+    search = props;
+    return null;
+  },
+}));
+const { default: HistoryRoute } = await import("@/app/activity/history");
+let previous: ReturnType<typeof useSessionFilters>;
+let opened: ReturnType<typeof useSessionSearchOpen>;
+function Tab() {
+  previous = useSessionFilters();
+  opened = useSessionSearchOpen();
+  return null;
+}
+
+afterEach(() => {
+  nav.params = {};
+  nav.stacked = true;
+  vi.clearAllMocks();
+});
+
+describe("Comptes → Activité", () => {
+  it("registers the filtered route inside the signed-in stack", () => {
+    expect(SIGNED_IN_ROUTES).toContain("activity/history");
+  });
+
+  it.each([
+    {
+      kind: "account",
+      field: "accounts",
+      id: ids.accounts.livretA,
+      row: ids.transactions.virementVoyage,
+    },
+    {
+      kind: "pot",
+      field: "pots",
+      id: ids.pots.voyage,
+      row: ids.transactions.billetsDeTrain,
+    },
+    {
+      kind: "line",
+      field: "lines",
+      id: ids.lines.pretAuto,
+      row: ids.transactions.pretAuto,
+    },
+  ])(
+    "an isolated search for $kind sees past and current months and leaves the prior search intact",
+    async ({ kind, field, id, row }) => {
+      const tab = await mount(<Tab />);
+      const initial: ActivityFilters = {
+        ...NO_FILTERS,
+        query: "courses",
+        period: "thisMonth",
+        tags: [ids.tags.anniversaireLea],
+      };
+      await live(() => {
+        previous[1](initial);
+        opened[1](true);
+      });
+      nav.params = { [kind]: [id] };
+      const screen = await mount(<HistoryRoute />);
+      try {
+        expect(search.filters).toEqual({ ...NO_FILTERS, [field]: [id] });
+        const data = bootstrapFixture();
+        const current = data.transactions.find((t) => t.id === row);
+        if (!current) throw new Error("Missing example operation");
+        const old = {
+          ...current,
+          id: tid(30),
+          date: date("2024-01-08"),
+          countsFor: null,
+        };
+        const { results } = filterTransactions(
+          [...data.transactions, old],
+          search.filters,
+          searchContext(data),
+        );
+        expect(results).toContain(current);
+        expect(results).toContain(old);
+        expect(results.some((t) => t.id === ids.transactions.croquettes)).toBe(
+          false,
+        );
+        await live(() => search.onFilters({ ...NO_FILTERS, query: "train" }));
+        // A store update, or returning from a transaction, keeps local edits.
+        await screen.rerender(<HistoryRoute />);
+        expect(search.filters.query).toBe("train");
+        await live(search.onClose);
+        expect(nav.back).toHaveBeenCalledOnce();
+        expect(nav.replace).not.toHaveBeenCalled();
+        expect(previous[0]).toBe(initial);
+        expect(opened[0]).toBe(true);
+      } finally {
+        await screen.unmount();
+        await live(() => {
+          previous[1](NO_FILTERS);
+          opened[1](false);
+        });
+        await tab.unmount();
+      }
+    },
+  );
+
+  it("a fresh stack has a way back to Comptes", async () => {
+    nav.params = { account: ids.accounts.compteCourant };
+    nav.stacked = false;
+    const screen = await mount(<HistoryRoute />);
+    try {
+      await live(search.onClose);
+      expect(nav.replace).toHaveBeenCalledWith("/accounts");
+    } finally {
+      await screen.unmount();
+    }
+  });
+
+  it.each([
+    {},
+    { pot: "invalid" },
+    { line: ids.lines.pretAuto, pot: ids.pots.voyage },
+  ])(
+    "an incomplete or ambiguous address falls back to Comptes (%o)",
+    async (params) => {
+      nav.params = params;
+      const screen = await mount(<HistoryRoute />);
+      expect(nav.redirect).toHaveBeenCalledWith("/accounts");
+      await screen.unmount();
+    },
+  );
+});

@@ -3,7 +3,7 @@
 export { AccountPath } from "./account-path";
 export { AmountEntry } from "./amount-entry";
 export { FigureButton } from "./figure";
-export { FilledPocket, FilledPockets } from "./filled-pocket";
+export { FilledPocket, FilledPockets, PocketDrawing } from "./filled-pocket";
 export { LevelCard, LevelCards } from "./level-card";
 export { PaceRow } from "./pace-row";
 export { PocketAccountRows } from "./pocket-account-row";

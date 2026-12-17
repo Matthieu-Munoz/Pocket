@@ -59,7 +59,10 @@ export type AccountsBundle = {
   loans: Record<Id, LoanProgress>;
   instalments: Record<Id, InstalmentProgress>;
   /** The expense behind each pending transfer. */
-  expenses: Record<Id, Pick<Transaction, "description" | "lineId" | "name">>;
+  expenses: Record<
+    Id,
+    Pick<Transaction, "description" | "lineId" | "name" | "date" | "amount">
+  >;
   leftovers: LeftoverMonths;
 };
 
@@ -119,6 +122,8 @@ function accountsBundleOnce(
   for (const tx of inputs.transactions) {
     if (sources.has(tx.id)) {
       expenses[tx.id] = {
+        date: tx.date,
+        amount: tx.amount,
         description: tx.description,
         lineId: tx.lineId,
         name: tx.name,

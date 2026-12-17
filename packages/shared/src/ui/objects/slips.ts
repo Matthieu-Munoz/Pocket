@@ -3,7 +3,11 @@
 import type { DueItem } from "../../api/months";
 import type { Line } from "../../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../../domain/primitives";
-import type { PendingTransferKind } from "../../domain/transfers";
+import type {
+  PendingTransfer,
+  PendingTransferKind,
+} from "../../domain/transfers";
+import { parisDayOf } from "../../engine/paris-day";
 import { capitalize } from "../../format/dates";
 import { formatMoney, NARROW_NBSP, spokenMoney } from "../../format/money";
 import type { HomeMonthKind } from "../home";
@@ -362,7 +366,25 @@ function closeSlip(month: MonthKey, first: MonthKey): HomeSlip {
   });
 }
 
-function transferSlip(t: SlipTransfer): HomeSlip {
+/** A pending transfer supplies the same words on Home and Comptes. */
+export function transferFact(
+  t: PendingTransfer,
+  pot: string,
+  expense: string | null,
+): SlipTransfer {
+  return {
+    id: t.id,
+    kind: t.kind,
+    amount: t.amount,
+    pot,
+    out: t.fromPotId !== null,
+    expense,
+    month: t.sourceMonth,
+    since: parisDayOf(t.createdAt),
+  };
+}
+
+export function transferSlip(t: SlipTransfer) {
   const amount = formatMoney(t.amount);
   const said = spokenMoney(t.amount);
   const where = t.out ? `de la poche ${t.pot}` : `dans la poche ${t.pot}`;
@@ -373,7 +395,7 @@ function transferSlip(t: SlipTransfer): HomeSlip {
         (t.kind === "leftoverToPot"
           ? `Le reste ${withDe(monthWord(t.month))}.`
           : `Pour couvrir ${monthWord(t.month)}.`);
-  return slip({
+  return {
     id: `transfer:${t.id}`,
     key: "transfer",
     title: `${t.out ? "Reprendre" : "Mettre"} ${amount}`,
@@ -385,5 +407,5 @@ function transferSlip(t: SlipTransfer): HomeSlip {
       choices: [{ kind: "ignore", label: "Ignorer" }],
     },
     action: { kind: "transfer", id: t.id },
-  });
+  } satisfies HomeSlip;
 }

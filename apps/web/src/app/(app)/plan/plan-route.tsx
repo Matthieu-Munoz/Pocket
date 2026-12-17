@@ -10,21 +10,29 @@ import { PlanSkeleton } from "./plan-skeleton";
 /** Plan from the local store: the skeleton until it can be read. */
 export function PlanRoute({ params }: { params: PlanParams }) {
   const today = useLocalToday();
-  const { month, all, archived, line, group } = params;
+  const { month, all, archived, line, group, kind, pot } = params;
   const data = useLoadedBundle(
     (state) =>
       planScreenData(state, {
         today,
-        params: { month, all, archived, line, group },
+        params: { month, all, archived, line, group, kind, pot },
       }),
-    [today, month, all, archived, line, group],
+    [today, month, all, archived, line, group, kind, pot],
   );
   if (!data) return <PlanSkeleton />;
   return (
     // Selecting a line changes no figure of the plan.
     <SettlingAmounts scope={JSON.stringify([data.month, all, archived])}>
       <RowFades
-        scope={JSON.stringify([data.month, all, archived, line, group])}
+        scope={JSON.stringify([
+          data.month,
+          all,
+          archived,
+          line,
+          group,
+          kind,
+          pot,
+        ])}
         rows='[role="option"], [data-total]'
       >
         <PlanScreen {...data} />

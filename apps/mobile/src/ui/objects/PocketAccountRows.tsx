@@ -16,45 +16,53 @@ export type PocketAccountRowsProps = {
   rows: readonly PocketAccountRow[];
   /** _aujourd’hui, puis au 4 janv._: what the two amounts are. */
   note: string | null;
+  /** A lead account and its path already introduce the other accounts. */
+  header?: boolean;
   onAccount: (id: Id) => void;
 };
 
 export function PocketAccountRows({
   rows,
   note,
+  header = true,
   onAccount,
 }: PocketAccountRowsProps) {
   const ink = usePocketInk();
   const { fontScale } = useWindowDimensions();
   const under = stacksAt(fontScale);
-  const today = amountTextStyle("account", "real");
+  const today = {
+    ...amountTextStyle("account", "real"),
+    ...(!header && { fontSize: 17 }),
+  };
   const planned = { ...amountTextStyle("small", "planned"), lineHeight: 18 };
   return (
     <View>
-      <View style={styles.header}>
-        <Text
-          accessibilityRole="header"
-          style={[
-            textStyle("titleMedium"),
-            styles.title,
-            { color: ink.content },
-          ]}
-        >
-          {OBJECTS_COPY.accounts}
-        </Text>
-        {note ? (
+      {header ? (
+        <View style={styles.header}>
           <Text
+            accessibilityRole="header"
             style={[
-              textStyle("bodyMedium"),
-              styles.note,
-              { color: ink.pencil },
+              textStyle("titleMedium"),
+              styles.title,
+              { color: ink.content },
             ]}
           >
-            {note}
+            {OBJECTS_COPY.accounts}
           </Text>
-        ) : null}
-      </View>
-      <View style={styles.rows}>
+          {note ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                styles.note,
+                { color: ink.pencil },
+              ]}
+            >
+              {note}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      <View style={[styles.rows, !header && styles.afterPath]}>
         {rows.map((row) => (
           <RingPressable
             key={row.id}
@@ -63,7 +71,7 @@ export function PocketAccountRows({
             accessibilityLabel={row.spoken}
             android_ripple={rowRipple(ink)}
             onPress={() => onAccount(row.id)}
-            style={styles.row}
+            style={[styles.row, !header && styles.single]}
           >
             <Icon
               name={row.icon as SymbolName}
@@ -81,7 +89,7 @@ export function PocketAccountRows({
               >
                 {row.name}
               </Text>
-              <View>
+              <View style={!header && styles.figures}>
                 <Text
                   style={[
                     today,
@@ -146,6 +154,9 @@ const styles = StyleSheet.create({
     borderRadius: ROW_CORNER,
     overflow: "hidden",
   },
+  afterPath: { paddingTop: space["1half"] },
+  single: { minHeight: size.touchTarget },
+  figures: { flexShrink: 1 },
   words: {
     flex: 1,
     flexDirection: "row",

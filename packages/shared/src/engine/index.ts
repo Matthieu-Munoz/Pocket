@@ -6,6 +6,7 @@ export * from "./calendar";
 export * from "./checkin";
 export * from "./close";
 export * from "./closed-month-edits";
+export { stepReading } from "./comptes-path";
 export * from "./first-month";
 export * from "./line-history";
 export * from "./logging";

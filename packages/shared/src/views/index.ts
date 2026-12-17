@@ -5,6 +5,8 @@ export * from "./add";
 export * from "./ahead";
 export * from "./checkin";
 export * from "./close";
+export * from "./comptes";
+export * from "./comptes-transfer";
 export * from "./home";
 export * from "./home-objects";
 export * from "./line-header";

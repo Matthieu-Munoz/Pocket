@@ -24,6 +24,31 @@ export * from "./ui/accounts";
 export * from "./ui/checkin";
 // Lane close-shared (phase 5): the wording of a month close and of the months ahead.
 export * from "./ui/close";
+export { archiveChoice } from "./ui/comptes/archive";
+export { COMPTES_COPY } from "./ui/comptes/copy";
+export type { Selection as ComptesSelection } from "./ui/comptes/overview";
+export {
+  type PotView as ComptesPot,
+  potView as comptesPotView,
+} from "./ui/comptes/pot";
+export { savingsLinePrefill } from "./ui/comptes/prefill";
+export {
+  beginReading,
+  endReading,
+  moveReading,
+  type ReadingGesture,
+  readDirection,
+  readingAt,
+} from "./ui/comptes/reader";
+export {
+  allocationSheet,
+  correctionSaved,
+  correctionSheet,
+  transferPlaces,
+  transferStart,
+} from "./ui/comptes/sheets";
+export { type PendingShown, pendingReview } from "./ui/comptes/slips";
+export { accountUndoCheck, pendingGuard } from "./ui/comptes/undo";
 // Owner round 4: the first month started from today's balances.
 export * from "./ui/first-month";
 // A transfer's two lines in an account's or pot's history (web and Android).
@@ -43,7 +68,6 @@ export * from "./ui/notifications";
 export * from "./ui/objects";
 // Lane shared-views (audit round): Plan's bands and the lines not due.
 export * from "./ui/plan-bands";
-export * from "./ui/pocket-star";
 export * from "./ui/subscriptions";
 // Lane apk-update (phase 6): the in-app update's wording (Android).
 export * from "./ui/update";

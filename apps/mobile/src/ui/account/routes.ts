@@ -12,6 +12,7 @@ export const SIGNED_IN_ROUTES = [
   "check-in",
   "close/[month]",
   "after-close/[month]",
+  "activity/history",
   "setup/[step]",
   "transaction/[id]",
   "line/[id]",

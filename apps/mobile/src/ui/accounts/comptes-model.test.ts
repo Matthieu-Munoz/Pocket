@@ -1,71 +1,59 @@
 import type { BootstrapResponse, Id } from "@pocket/shared";
-import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import { accountsFrom } from "@/data/accounts-data";
 import { emptyQueue } from "@/data/storage";
-import { bootstrapFixture, date, ids, month, tid } from "@/data/test-fixtures";
+import { bootstrapFixture, date, ids } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
 import { themeFor } from "../theme-map";
 import {
-  comptesModel,
+  currentInput,
   expenseName,
   inAccount,
+  nestedAccountRows,
   POT_TILE_TONES,
+  pendingItem,
   toneColor,
 } from "./comptes-model";
 
-// Comptes on the seed (Phase 4 plan, seed figures; accounts.md § Android
-// layout), Thursday 10 December 2026.
 const TODAY = date("2026-12-10");
 /** French typography's spaces as plain ones: the wording itself is tested in @pocket/shared. */
 const plain = (s: string | null | undefined) =>
   s?.replace(/[  ]/g, " ") ?? null;
 
-/** The seed as the lane database holds it: Ordinateur's instalments too (the test bootstrap leaves them out). */
-function withOrdinateur(b: BootstrapResponse) {
-  const line = W.lines.find((l) => l.id === ids.lines.ordinateur);
-  if (line) b.lines.push(line);
-  b.transactions.push(
-    ...W.transactions.filter((t) => t.lineId === ids.lines.ordinateur),
-  );
-}
-
 function local(change?: (b: BootstrapResponse) => void): LocalData {
   const b = bootstrapFixture();
-  withOrdinateur(b);
   change?.(b);
   return applyQueue(b, emptyQueue());
 }
 
-function model(data: LocalData = local(), online = true) {
-  return comptesModel(data, accountsFrom(data, online), TODAY);
+function rows(data: LocalData = local()) {
+  return nestedAccountRows(data, accountsFrom(data, true), TODAY);
 }
 
-describe("comptesModel on the seed", () => {
-  it("_Virements à faire_: Billets de train's 180 € from Voyage", () => {
-    const m = model();
-    expect(m.pending).toHaveLength(1);
-    const [row] = m.pending;
-    expect(row?.id).toBe(ids.pendingTransfers.voyageBilletsDeTrain);
-    expect(plain(row?.view.amount)).toBe("180 €");
-    expect(row?.view.direction).toBe(
-      "De la poche Voyage vers le compte courant",
+it("supplies setup's nested rows independently of the loans and transfers lists", () => {
+  const data = local();
+  const { accounts, pots } = accountsFrom(data, true);
+  const rows = nestedAccountRows(data, { accounts, pots }, TODAY);
+  const savings = rows.find((row) => row.id === ids.accounts.livretA);
+  expect(savings?.inAccount?.pots.map((p) => p.pot.id)).toEqual(
+    pots.filter((p) => p.accountId === ids.accounts.livretA).map((p) => p.id),
+  );
+  expect(savings?.inAccount?.unassigned?.cents).toBe(20332);
+  expect(plain(savings?.inAccount?.pots[0]?.view.pending)).toBe(
+    "180 € à reprendre",
+  );
+});
+
+describe("Home's message after ignoring a transfer", () => {
+  function pending(data: LocalData = local()) {
+    const { current } = currentInput(data, TODAY);
+    return accountsFrom(data, true).pending.map((p) =>
+      pendingItem(p, data, current),
     );
-    expect(plain(row?.view.age)).toBe("Depuis le 1er déc.");
-    expect(row?.view.origin).toBe("Billets de train");
-    // The source's avatar: the pot, in its savings line's group.
-    expect(row?.avatar).toEqual({
-      kind: "pot",
-      icon: expect.any(String),
-      color: expect.any(String),
-    });
-    // Round 2, item 9: → the destination's avatar, the direction as title,
-    // the why from the expense: its name, description (here) or line.
-    expect(row?.target).toEqual({ kind: "account", icon: "account_balance" });
-    expect(row?.view.heading).toBe("Poche Voyage vers Compte courant");
-    expect(plain(row?.view.why)).toBe(
-      "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
-    );
+  }
+
+  it("names the expense and month for Billets de train", () => {
+    const [row] = pending();
     expect(row?.view.ignoredMessage).toBe(
       "Virement ignoré. Billets de train compte dans novembre.",
     );
@@ -74,7 +62,7 @@ describe("comptesModel on the seed", () => {
   it("the why's name: the expense's name, else its description, else its line, else only the age", () => {
     const why = (name: string | null, description: string | null) =>
       plain(
-        model(
+        pending(
           local((b) => {
             const tx = b.transactions.find(
               (t) => t.id === ids.transactions.billetsDeTrain,
@@ -84,7 +72,7 @@ describe("comptesModel on the seed", () => {
             tx.name = name;
             tx.description = description;
           }),
-        ).pending[0]?.view.why,
+        )[0]?.view.why,
       );
     expect(why("Pizza", "Chez Luigi")).toBe(
       "Pour Pizza, payé avec la poche · depuis le 1er déc.",
@@ -96,55 +84,30 @@ describe("comptesModel on the seed", () => {
       "Pour Sorties, payé avec la poche · depuis le 1er déc.",
     );
     // The expense not on the phone (an older month): the age alone.
-    const gone = model(
+    const gone = pending(
       local((b) => {
         b.transactions = b.transactions.filter(
           (t) => t.id !== ids.transactions.billetsDeTrain,
         );
       }),
-    ).pending[0];
+    )[0];
     expect(plain(gone?.view.why)).toBe("Depuis le 1er déc.");
     expect(gone?.view.ignoredMessage).toBe(
       "Virement ignoré. Hors plan compte dans novembre.",
     );
   });
+});
 
-  it("a close's leftover into a pot (Phase 5 data): the account, then the pot", () => {
-    const m = model(
-      local((b) => {
-        b.pendingTransfers.push({
-          ...b.pendingTransfers[0],
-          id: tid(9002),
-          kind: "leftoverToPot",
-          fromAccountId: ids.accounts.compteCourant,
-          fromPotId: null,
-          toAccountId: ids.accounts.livretA,
-          toPotId: ids.pots.voyage,
-          amount: 12640,
-          sourceTransactionId: null,
-          sourceMonth: month("2026-11"),
-          createdAt: "2026-12-05T09:00:00.000Z",
-        } as BootstrapResponse["pendingTransfers"][number]);
-      }),
-    );
-    const row = m.pending.find((p) => p.pending.kind === "leftoverToPot");
-    expect(row?.avatar).toEqual({ kind: "account", icon: "account_balance" });
-    expect(row?.target).toMatchObject({ kind: "pot" });
-    expect(row?.view.heading).toBe("Compte courant vers Poche Voyage");
-    expect(plain(row?.view.why)).toBe(
-      "Reste de novembre, mis de côté à la clôture · depuis le 5 déc.",
-    );
-  });
-
+describe("setup's nested rows", () => {
   it("_Comptes_: the four accounts with their meta and balance", () => {
-    const m = model();
-    expect(m.accounts.map((a) => a.view.name)).toEqual([
+    const accounts = rows();
+    expect(accounts.map((a) => a.view.name)).toEqual([
       "Compte courant",
       "Livret A",
       "Carte titres-restaurant",
       "Espèces",
     ]);
-    const [cc, livret, titres, especes] = m.accounts;
+    const [cc, livret, titres, especes] = accounts;
     // The type isn't said again when it's the name (S8).
     expect(cc?.view.meta).toBe("par défaut");
     expect(titres?.view.meta).toBeNull();
@@ -156,9 +119,9 @@ describe("comptesModel on the seed", () => {
     expect(livret?.icon).toBe("savings");
   });
 
-  it("Livret A holds its pots, nested in their order, then _Non attribué_ (accounts.md, A1)", () => {
-    const m = model();
-    const livret = m.accounts.find((a) => a.id === ids.accounts.livretA);
+  it("Livret A holds its pots, nested in their order, then _Sans poche_ (accounts.md, A1)", () => {
+    const accounts = rows();
+    const livret = accounts.find((a) => a.id === ids.accounts.livretA);
     const nested = livret?.inAccount;
     expect(nested?.pots.map((p) => p.view.name)).toEqual([
       "Voyage",
@@ -166,8 +129,8 @@ describe("comptesModel on the seed", () => {
       "Provision assurance auto",
     ]);
     expect(plain(nested?.unassigned?.balance)).toBe("203,32 €");
-    expect(nested?.unassigned?.label).toBe("Non attribué");
-    expect(nested?.unassigned?.spoken).toBe("Non attribué, 203 euros 32.");
+    expect(nested?.unassigned?.label).toBe("Sans poche");
+    expect(nested?.unassigned?.spoken).toBe("Sans poche, 203 euros 32.");
     // The parts add up to the account: 1 800 + 4 080 + 116,68 + 203,32.
     const parts =
       (nested?.pots ?? []).reduce((sum, p) => sum + p.pot.balance, 0) +
@@ -176,15 +139,12 @@ describe("comptesModel on the seed", () => {
     expect(parts).toBe(620000);
     // The other accounts hold no pot: no nested rows.
     expect(
-      m.accounts.filter((a) => a.inAccount !== null).map((a) => a.view.name),
+      accounts.filter((a) => a.inAccount !== null).map((a) => a.view.name),
     ).toEqual(["Livret A"]);
-    expect(m.hasPots).toBe(true);
   });
 
   it("a nested pot keeps the tile's bar and lines, and says its account", () => {
-    const nested = model().accounts.find(
-      (a) => a.id === ids.accounts.livretA,
-    )?.inAccount;
+    const nested = rows().find((a) => a.id === ids.accounts.livretA)?.inAccount;
     const [voyage, epargne, provision] = nested?.pots ?? [];
     expect(plain(voyage?.view.balance)).toBe("1 800,00 €");
     expect(plain(voyage?.view.target)).toBe(
@@ -210,8 +170,8 @@ describe("comptesModel on the seed", () => {
     expect(plain(provision?.view.projection?.text)).toBe("29,17 € par mois");
   });
 
-  it("_Non attribué_ only when the account holds money outside its pots", () => {
-    const m = model(
+  it("_Sans poche_ only when the account holds money outside its pots", () => {
+    const accounts = rows(
       local((b) => {
         // Épargne générale now holds Livret A's last 203,32 €.
         b.pots = b.pots.map((p) =>
@@ -225,7 +185,7 @@ describe("comptesModel on the seed", () => {
         );
       }),
     );
-    const nested = m.accounts.find(
+    const nested = accounts.find(
       (a) => a.id === ids.accounts.livretA,
     )?.inAccount;
     expect(nested?.pots).toHaveLength(3);
@@ -233,7 +193,7 @@ describe("comptesModel on the seed", () => {
   });
 
   it("pots holding more than Livret A: the sentence, never a negative figure (audit item 14)", () => {
-    const m = model(
+    const accounts = rows(
       local((b) => {
         // Épargne générale holds 20 € more than Livret A has outside its pots.
         b.pots = b.pots.map((p) =>
@@ -247,7 +207,7 @@ describe("comptesModel on the seed", () => {
         );
       }),
     );
-    const unassigned = m.accounts.find((a) => a.id === ids.accounts.livretA)
+    const unassigned = accounts.find((a) => a.id === ids.accounts.livretA)
       ?.inAccount?.unassigned;
     expect(unassigned?.cents).toBe(-2000);
     expect(unassigned?.balance).toBeNull();
@@ -260,74 +220,17 @@ describe("comptesModel on the seed", () => {
     );
   });
 
-  it("_Prêts_: the two loans, then Ordinateur's instalments", () => {
-    const m = model();
-    expect(m.showLoans).toBe(true);
-    expect(m.loans.map((l) => l.kind)).toEqual(["loan", "loan", "instalment"]);
-    const [auto, etudiant, ordinateur] = m.loans;
-    if (auto?.kind !== "loan" || etudiant?.kind !== "loan")
-      throw new Error("loans first");
-    expect(plain(auto.view.meta)).toBe("216 € par mois");
-    expect(plain(auto.view.remaining)).toBe("3 240,00 €");
-    expect(auto.view.count).toBe("Encore 15 paiements, jusqu’en mars 2028");
-    expect(auto.view.bar).toEqual({ made: 33, total: 48 });
-    expect(plain(etudiant.view.meta)).toBe("95 € par mois");
-    expect(plain(etudiant.view.remaining)).toBe("1 235,00 €");
-    expect(etudiant.view.count).toBe(
-      "Encore 13 paiements, jusqu’en décembre 2027",
-    );
-    if (ordinateur?.kind !== "instalment") throw new Error("instalment last");
-    expect(plain(ordinateur.view.title)).toBe("Ordinateur : 2 paiements sur 4");
-    expect(plain(ordinateur.view.paid)).toBe("Déjà payé 600,00 €");
-    expect(plain(ordinateur.view.toPay)).toBe("Reste à payer 600 €");
-    expect(ordinateur.view.last).toBe("Dernier paiement en février");
-  });
-
-  it("the overflow has _Comptes archivés_; the badge counts one transfer", () => {
-    const m = model();
-    expect(m.menu).toEqual(["archived"]);
-    expect(m.badge.count).toBe(1);
-    expect(m.badge.spoken).toBe("Comptes, 1 virement à faire");
-  });
-});
-
-describe("comptesModel's states (accounts.md § States)", () => {
-  it("no loans: _Prêts_ hidden, _Ajouter un prêt_ moves to the overflow", () => {
-    const m = model(
-      local((b) => {
-        b.accounts = b.accounts.filter((a) => a.kind !== "loan");
-        b.lines = b.lines.filter(
-          (l) => l.loanAccountId === null && l.instalmentCount === null,
-        );
-      }),
-    );
-    expect(m.showLoans).toBe(false);
-    expect(m.loans).toEqual([]);
-    expect(m.menu).toEqual(["archived", "addLoan"]);
-  });
-
-  it("no pots: no nested rows (the screen shows _Pas encore de poche_)", () => {
-    const m = model(
+  it("no pots: no nested rows", () => {
+    const accounts = rows(
       local((b) => {
         b.pots = [];
       }),
     );
-    expect(m.hasPots).toBe(false);
-    expect(m.accounts.every((a) => a.inAccount === null)).toBe(true);
-  });
-
-  it("no pending transfer: no _Virements à faire_, no badge", () => {
-    const m = model(
-      local((b) => {
-        b.pendingTransfers = [];
-      }),
-    );
-    expect(m.pending).toEqual([]);
-    expect(m.badge).toEqual({ count: 0, label: null, spoken: null });
+    expect(accounts.every((a) => a.inAccount === null)).toBe(true);
   });
 
   it("an archived account and its pots leave the list", () => {
-    const m = model(
+    const accounts = rows(
       local((b) => {
         b.accounts = b.accounts.map((a) =>
           a.id === ids.accounts.especes
@@ -336,23 +239,22 @@ describe("comptesModel's states (accounts.md § States)", () => {
         );
       }),
     );
-    expect(m.accounts.map((a) => a.view.name)).not.toContain("Espèces");
+    expect(accounts.map((a) => a.view.name)).not.toContain("Espèces");
   });
 
   it("before setup chose a start day, months start on the 1st", () => {
-    const m = model(
+    const accounts = rows(
       local((b) => {
         b.rules = [];
       }),
     );
-    expect(m.current).toBe("2026-12");
     expect(
-      m.accounts.find((a) => a.id === ids.accounts.livretA)?.inAccount?.pots,
+      accounts.find((a) => a.id === ids.accounts.livretA)?.inAccount?.pots,
     ).toHaveLength(3);
   });
 });
 
-describe("inAccount (the account detail's _Dans ce compte_, Comptes' nesting)", () => {
+describe("inAccount (setup nesting)", () => {
   const pot = (id: string, accountId: string, balance: number) => ({
     id: id as Id,
     accountId: accountId as Id,

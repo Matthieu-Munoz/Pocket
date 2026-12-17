@@ -67,6 +67,7 @@ export function AmountField({
 }: AmountFieldProps) {
   const theme = useTheme();
   const [text, onType] = useAmountText(value, onChange, {
+    optional,
     allowZero,
     allowNegative,
   });

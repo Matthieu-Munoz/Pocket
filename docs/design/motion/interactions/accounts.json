@@ -2,10 +2,6 @@
   {
     "id": "accounts.star.toggle",
     "preview": "star",
-    "owners": {
-      "web": "apps/web/src/ui/accounts/star-button.tsx",
-      "android": "apps/mobile/src/ui/accounts/StarButton.tsx"
-    },
     "action": "Star or unstar an eligible account",
     "outcome": "The account is included on Home or removed",
     "web": "custom",
@@ -15,7 +11,8 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Remote updates are covered on web. Check rapid reversal and TalkBack on a physical device."
+    "gap": "Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.",
+    "status": "retired"
   },
   {
     "id": "accounts.tooltip.inspect-the-main-account-star",
@@ -27,7 +24,9 @@
     "origin": "own",
     "implementation": {
       "web": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible."
   },
   {
     "id": "accounts.snack.press-the-main-account-star",
@@ -39,22 +38,84 @@
     "origin": "own",
     "implementation": {
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible."
   },
   {
     "id": "accounts.detail.open-an-account-savings-pocket-or-loan",
     "preview": "detail",
-    "action": "Open an account, savings pocket or loan",
+    "action": "Open an account or savings pocket",
     "outcome": "Details and history open",
     "web": "custom",
     "android": "native",
     "origin": "navigation",
-    "context": "Retain account, pot or loan identity. Respect the existing detail route.",
+    "context": "Retain account or pot identity and the existing detail route. Loans now open in place.",
     "implementation": {
       "web": "unverified",
       "android": "unverified"
     },
-    "components": ["AccountRow", "PotTile", "LoanRow"]
+    "components": ["AccountRow", "PotTile"]
+  },
+  {
+    "id": "accounts.loan.open-in-place",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/comptes-screen.tsx",
+      "android": "apps/mobile/src/ui/accounts/RepaymentBar.tsx"
+    },
+    "preview": "lineOpen",
+    "action": "Open a loan or split purchase",
+    "outcome": "Show its details under the bar and close any other open loan",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "status": "approved",
+    "implementation": {
+      "web": "partial",
+      "android": "partial"
+    },
+    "access": "Keep focus on the bar with its expanded state. Announce a trial result politely.",
+    "interrupt": "Reverse from the current height. Back closes the panel and restores its bar.",
+    "gap": "Owner approved on 16 December 2026. Check scroll and focus with screen readers and Android predictive Back.",
+    "context": "Use home.lines.open. Keep the bar fixed and reveal the content under it without changing scroll."
+  },
+  {
+    "id": "accounts.line.read-a-day",
+    "preview": "readDay",
+    "action": "Read the balance on a day",
+    "outcome": "Read the day, balance and movements with a marker on the account path",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "status": "approved",
+    "implementation": {
+      "web": "partial",
+      "android": "partial"
+    },
+    "access": "One slider. Arrows or Android adjustable actions move by a day, Page by a week, Home and End to the ends. Speak real and planned today separately.",
+    "interrupt": "Yield vertical movement to scroll. Release a drag or cancel to return to today. A tap stays until the same point, an outside press, blur or Escape.",
+    "gap": "Owner approved on 16 December 2026. Verify vertical scroll, enlarged labels, keyboard, touch and accessibility on the activated lists."
+  },
+  {
+    "id": "accounts.pot.change-the-monthly-amount",
+    "preview": "laterLevel",
+    "action": "Try another monthly saving or choose Viser",
+    "outcome": "Only the projected amount changes. Garder saves the draft.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "status": "approved",
+    "implementation": {
+      "web": "partial",
+      "android": "partial"
+    },
+    "access": "Keep focus on the control. Announce the final estimate after a pause. The level is decorative.",
+    "interrupt": "Retarget from the painted height. Cancel restores the original amount. A failed save keeps the draft. Give one Android CONFIRM only on a successful save.",
+    "gap": "Approved by the owner on 16 December 2026. Check mid-transition reversals on a phone and reduced motion in Safari.",
+    "owners": {
+      "web": "apps/web/src/ui/objects/filled-pocket.tsx",
+      "android": "apps/mobile/src/ui/objects/FilledPocket.tsx"
+    }
   },
   {
     "id": "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
@@ -189,7 +250,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "accounts.pot.change-the-monthly-amount",
+    "gap": "Retired with both Comptes screens on 16 December 2026. The shared pot drawing shows progress. Savings change in place and the payment editor opens from the loan menu."
   },
   {
     "id": "accounts.add.payer-avec-cette-poche",
@@ -218,7 +282,10 @@
       "web": "unverified",
       "android": "unverified"
     },
-    "components": ["PotTile", "LoanRow"]
+    "components": ["PotTile", "LoanRow"],
+    "status": "retired",
+    "replacement": "accounts.pot.change-the-monthly-amount",
+    "gap": "Retired with both Comptes screens on 16 December 2026. The shared pot drawing shows progress. Savings change in place and the payment editor opens from the loan menu."
   },
   {
     "id": "accounts.detail.open-a-payment-or-history-row",
@@ -250,17 +317,25 @@
   },
   {
     "id": "accounts.ink.cest-fait",
-    "preview": "ink",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/comptes-pocket.tsx",
+      "android": "apps/mobile/src/ui/accounts/ComptesPocket.tsx"
+    },
+    "preview": "slip",
     "action": "C’est fait",
-    "outcome": "The pending transfer settles and the count changes",
+    "outcome": "Confirm the transfer once, dated today, and put away its slip",
     "web": "custom",
     "android": "custom",
     "origin": "own",
+    "status": "approved",
     "implementation": {
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Confirm actual ink and cancellation on device, including TalkBack, large text and the Home banner."
+    "access": "Announce once and focus the next slip or the leading account.",
+    "interrupt": "Keep the slip through a pending or failed save. Undo restores it in place without travel.",
+    "gap": "Owner approved on 16 December 2026. Both direct and reviewed transfers use the same stack. Check confirmation and focus on hardware.",
+    "context": "Use home.slips.put-away after a successful local save. Ignore repeated taps. Only then give one Android confirmation."
   },
   {
     "id": "accounts.remove.ignorer-and-undo-a-transfer",
@@ -274,7 +349,7 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Review simultaneous confirmation and ignore attempts plus physical swipe cues. Existing Undo workflow retained."
+    "gap": "Undo retained. Verify focus after simultaneous changes on a phone."
   },
   {
     "id": "accounts.swipe.swipe-a-pending-transfer-to-ignore-it",
@@ -284,12 +359,11 @@
     "web": "n/a",
     "android": "custom",
     "origin": "own",
-    "owners": {
-      "android": "apps/mobile/src/ui/activity/SwipeRow.tsx"
-    },
     "implementation": {
       "android": "partial"
     },
-    "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware."
+    "gap": "Retired with both Comptes screens on 16 December 2026. Ignore is an explicit action on the reviewed transfer.",
+    "status": "retired",
+    "replacement": "accounts.remove.ignorer-and-undo-a-transfer"
   }
 ]

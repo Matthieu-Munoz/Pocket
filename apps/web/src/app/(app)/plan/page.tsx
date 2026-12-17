@@ -37,6 +37,8 @@ async function PlanContent({
         archived: one(params.archived),
         line: one(params.line),
         group: one(params.group),
+        kind: one(params.kind),
+        pot: one(params.pot),
       }}
     />
   );

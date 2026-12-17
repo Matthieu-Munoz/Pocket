@@ -143,7 +143,7 @@ const seconds = (s) =>
     ? "Scroll-linked"
     : s.curve === "spin"
       ? "1 s / turn"
-      : curves[s.curve].ms + " ms";
+      : (s.durationMs ?? curves[s.curve].ms) + " ms";
 const humanPlatform = (p) =>
   p === "w" ? "Web" : p === "a" ? "Android" : "Web & Android";
 const normalize = (s) =>
@@ -263,7 +263,13 @@ function makeWidget(host, spec) {
       Object.assign(node.style, target);
       if (reduced || Object.keys(target).every((k) => target[k] === from[k]))
         return;
-      const flight = motion(node, [from, target], curve, delay);
+      const flight = motion(
+        node,
+        [from, target],
+        curve,
+        delay,
+        spec.durationMs,
+      );
       if (flight) flight.isSettle = true;
       return flight;
     };
@@ -673,7 +679,7 @@ function drag(ctx, n, axis, move, end) {
 
 /* EXAMPLES */
 const tall = new Set(
-  "expand pager radio keypad validate search select months menu sheet dialog rail header arrival detail balance ink bar over chart year insert remove filter auto highlight reorder skeleton progress code unlock pocketPages headerQuiet holdAdd slip objectPress lineOpen".split(
+  "expand pager radio keypad validate search select months menu sheet dialog rail header arrival detail balance ink bar over chart year insert remove filter auto highlight reorder skeleton progress code unlock pocketPages headerQuiet holdAdd slip objectPress lineOpen readDay laterLevel".split(
     " ",
   ),
 );

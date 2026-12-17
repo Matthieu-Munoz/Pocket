@@ -1,0 +1,220 @@
+.lead {
+  position: relative;
+  display: block;
+  margin: 0.375rem 0.5rem 0;
+  padding: 0.5rem 0.75rem 0.125rem;
+  border-radius: var(--radius-slip);
+  color: inherit;
+}
+
+.lead[aria-current] {
+  background-color: color-mix(in srgb, var(--color-on-brand) 11%, transparent);
+}
+.name {
+  display: grid;
+  padding-inline-end: 1.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+}
+.name::after,
+.name > span {
+  grid-area: 1 / 1;
+}
+.name::after {
+  content: attr(data-longest);
+  visibility: hidden;
+}
+.chevron {
+  position: absolute;
+  inset: 0.5625rem 0.5rem auto auto;
+  opacity: 0.75;
+}
+.balance {
+  display: block;
+  font-size: max(
+    1rem,
+    min(3rem, calc((100cqi - 2.5rem) / var(--balance-width)))
+  );
+  line-height: 1.125;
+  font-weight: 600;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.balance small {
+  font-size: 0.542em;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.chart {
+  position: relative;
+  height: min(116px, var(--spacing-account-line));
+  margin-top: 0.125rem;
+  touch-action: pan-y pinch-zoom;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.chart[data-short] {
+  height: min(64px, var(--spacing-account-line-short));
+}
+.chart > svg,
+.chart > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.chart > input {
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.chart:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+  border-radius: var(--radius-small);
+}
+.ink,
+.plan {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plan {
+  stroke: var(--color-brand-pencil);
+}
+.today,
+.marker {
+  position: absolute;
+  /* Leave the stroke full bleed. Only inset the resting dot at each edge. */
+  --marker-edge: calc(var(--spacing-line-dot) / 2 + 2px);
+  left: clamp(var(--marker-edge), var(--marker-x), 100% - var(--marker-edge));
+  translate: -50% -50%;
+  width: var(--spacing-line-dot);
+  height: var(--spacing-line-dot);
+  border-radius: var(--radius-full);
+  background: var(--color-hero-swipe);
+  box-shadow: 0 0 0 0.25rem var(--color-brand);
+}
+.marker {
+  background: var(--color-on-brand);
+  box-shadow: 0 0 0 0.3125rem
+    color-mix(in srgb, var(--color-on-brand) 30%, transparent);
+}
+.forecast {
+  position: absolute;
+  top: var(--planned-top);
+  right: var(--spacing-pocket-inset);
+  max-width: calc(100% - 2 * var(--spacing-pocket-inset));
+  font-size: 1rem;
+  line-height: 1.375rem;
+  font-weight: 600;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 0.25rem var(--color-brand);
+}
+.axis {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--spacing-line-axis);
+  padding-inline: var(--spacing-pocket-inset);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--color-brand-pencil);
+}
+.tag {
+  position: absolute;
+  left: clamp(7.5rem, var(--today), 100% - 7.5rem);
+  translate: -50% 0;
+  padding: 0.0625rem 0.5rem;
+  background: var(--color-hero-swipe);
+  color: var(--color-on-hero-swipe);
+  font-weight: 550;
+  border-radius: 0.125rem 0.375rem 0.25rem 0.1875rem;
+}
+.chart[data-short] + .axis .tag {
+  left: clamp(4.0625rem, var(--today), 100% - 7.5rem);
+}
+.axis[data-reading] > span:not(.items) {
+  visibility: hidden;
+}
+.items {
+  position: absolute;
+  inset-inline: var(--spacing-pocket-inset);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  line-height: var(--spacing-line-axis);
+  color: var(--color-on-brand);
+}
+
+@container (width < 17.5rem) {
+  .chart {
+    margin-bottom: 1.75rem;
+  }
+  .forecast {
+    top: 100%;
+    right: 1rem;
+    max-width: calc(100% - 2rem);
+    line-height: 1.75rem;
+  }
+  .axis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0.25rem;
+    padding-inline: 1rem;
+  }
+  .axis > span:nth-child(3) {
+    text-align: end;
+  }
+  .axis .tag {
+    position: static;
+    translate: none;
+    grid-area: 1 / 1 / 2 / 3;
+    justify-self: center;
+  }
+  .items {
+    white-space: normal;
+    line-height: 1.25rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .forecast {
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .plan {
+    stroke: currentColor;
+  }
+  .today,
+  .marker {
+    outline: 2px solid var(--color-brand);
+  }
+}
+
+@media (forced-colors: active) {
+  .plan {
+    stroke: CanvasText;
+  }
+  .today {
+    background: Highlight;
+    outline: 2px solid Canvas;
+  }
+  .marker {
+    background: CanvasText;
+    outline: 2px solid Canvas;
+  }
+  .tag {
+    outline: 1px solid CanvasText;
+  }
+}

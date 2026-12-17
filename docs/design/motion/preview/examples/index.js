@@ -797,6 +797,10 @@ function example(c) {
       return slipStack(c);
     case "objectPress":
       return objectPress(c);
+    case "readDay":
+      return readDay(c);
+    case "laterLevel":
+      return laterLevel(c);
     case "lineOpen":
       return spendingLine(c);
     case "pager":
@@ -3667,4 +3671,134 @@ function flow(c) {
     draw(0);
     return script("button", 1500, "button", 2900);
   }
+}
+
+function readDay({ show, q, on, script }) {
+  const points = [
+    ["Hier", "1 698,35 €", "Aucun mouvement", 20],
+    ["Aujourd’hui", "1 482,35 €", "Prêt auto −216 €", 39],
+    ["Demain", "1 414,35 €", "Électricité −68 €", 46],
+    ["12 décembre", "1 398,36 €", "Téléphone −15,99 €", 49],
+  ];
+  show(`<div class="readPocket">
+    <span></span><strong></strong>
+    <div role="slider" aria-label="Compte courant, jour par jour" aria-valuemin="0" aria-valuemax="3" tabindex="0">
+      <svg viewBox="0 0 270 70" aria-hidden="true">
+        <path d="M0 20 H90 V39" fill="none" stroke="white" stroke-width="2.5"/>
+        <path d="M90 39 H180 V46 H270 V49" fill="none" stroke="white" stroke-width="2" stroke-dasharray="2 4"/>
+        <circle cx="90" cy="39" r="7" fill="var(--yellow)" />
+        <circle class="reader" r="7" fill="white" stroke="#ffffff55" stroke-width="7" />
+      </svg>
+    </div><small></small></div>`);
+  const slider = q('[role="slider"]');
+  let pinned = null,
+    start,
+    current;
+  function read(i) {
+    current = Math.max(0, Math.min(points.length - 1, i));
+    const [day, value, items, y] = points[current];
+    q("span").textContent = day;
+    q("strong").textContent = value;
+    q("strong").style.fontStyle = current > 1 ? "italic" : "";
+    q("small").textContent = items;
+    q(".reader").setAttribute("cx", current * 90);
+    q(".reader").setAttribute("cy", y);
+    q(".reader").style.display = current === 1 ? "none" : "";
+    slider.setAttribute("aria-valuenow", current);
+    slider.setAttribute("aria-valuetext", [day, value, items].join(", "));
+  }
+  function reset() {
+    start = pinned = null;
+    read(1);
+  }
+  function at(e) {
+    const rect = slider.getBoundingClientRect();
+    return Math.round((3 * (e.clientX - rect.left)) / rect.width);
+  }
+  on(slider, "pointerdown", (e) => {
+    if (!e.isPrimary) return;
+    start = { x: e.clientX, id: e.pointerId, drag: false };
+    slider.setPointerCapture(e.pointerId);
+  });
+  on(slider, "pointermove", (e) => {
+    if (start?.id === e.pointerId) {
+      if (Math.abs(e.clientX - start.x) >= 6) start.drag = true;
+      if (start.drag) read(at(e));
+    } else if (e.pointerType === "mouse" && pinned === null) read(at(e));
+  });
+  on(slider, "pointerup", (e) => {
+    if (start?.id !== e.pointerId) return;
+    if (start.drag || pinned === at(e)) return reset();
+    start = null;
+    pinned = at(e);
+    read(pinned);
+  });
+  on(slider, "pointerleave", () => {
+    if (!start && pinned === null) reset();
+  });
+  on(slider, "pointercancel", reset);
+  on(slider, "blur", reset);
+  on(document, "pointerdown", (e) => {
+    if (!slider.contains(e.target)) reset();
+  });
+  on(slider, "keydown", (e) => {
+    const next = {
+      ArrowRight: current + 1,
+      ArrowUp: current + 1,
+      ArrowLeft: current - 1,
+      ArrowDown: current - 1,
+      Home: 0,
+      PageDown: 0,
+      End: 3,
+      PageUp: 3,
+    }[e.key];
+    if (e.key === "Escape") return reset();
+    if (next === undefined) return;
+    e.preventDefault();
+    read(next);
+    pinned = current;
+  });
+  reset();
+  return script(
+    () => read(0),
+    650,
+    () => read(2),
+    650,
+    reset,
+    550,
+    () => read(3),
+    950,
+    reset,
+  );
+}
+
+function laterLevel({ show, q, settle, script }) {
+  show(
+    `<div class="trialPot" aria-hidden="true"><div></div><i></i>${I("flight", 28)}</div>
+    <div class="trialText">Voyage · 1 800 €<div>${base("−", "", "aria-label=Réduire")}<strong>200 €</strong>${base("+", "", "aria-label=Augmenter")}</div>
+    <span aria-live="polite">2 820 € en juin</span></div>`,
+    "trial",
+  );
+  let monthly = 200;
+  function change(delta) {
+    monthly = Math.max(10, monthly + delta);
+    const total = 1620 + monthly * 6;
+    q("strong").textContent = monthly + " €";
+    q(".trialText > span").textContent =
+      total.toLocaleString("fr-FR") + " € en juin";
+    q("button").disabled = monthly === 10;
+    settle(q(".trialPot div"), { height: Math.min(100, total / 30) + "%" });
+  }
+  q("button").onclick = () => change(-10);
+  q("button:last-of-type").onclick = () => change(10);
+  return script(
+    () => change(-10),
+    380,
+    () => change(-10),
+    400,
+    () => change(10),
+    600,
+    () => change(10),
+    550,
+  );
 }

@@ -35,7 +35,7 @@ export const accountCorrectRequestSchema = z.object({
 export type AccountCorrectRequest = z.infer<typeof accountCorrectRequestSchema>;
 
 export const accountCorrectResponseSchema = z.object({
-  /** Null when the balance was already right (_C’est le même solde_). */
+  /** Null when the balance was already right (_C’est le bon_). */
   transaction: transactionSchema.nullable(),
   account: accountWithBalanceSchema,
 });

@@ -32,7 +32,7 @@ export type FigureStyle = {
   lineHeight: number;
   letterSpacing: number;
   color: string;
-  fontVariant: "proportional-nums"[];
+  fontVariant: "proportional-nums"[] | "tabular-nums"[];
 };
 
 /**
@@ -55,7 +55,12 @@ export function Odometer({
   // A text is as wide as whole pixels: what that adds to one, on average.
   const roundedUp = 0.5 / scale;
   const cols = rollColumns(from, to);
-  const glyphs = figureGlyphs(to, euroStyle, centsStyle);
+  const glyphs = figureGlyphs(
+    to,
+    euroStyle,
+    centsStyle,
+    euroStyle.fontVariant[0] === "tabular-nums" ? "balance" : "hero",
+  );
   return (
     <View
       style={styles.odometer}

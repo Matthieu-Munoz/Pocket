@@ -149,7 +149,7 @@ Android: a pushed screen. Web: the right pane (large and up) or a full page (bel
 - Automatic entries show _Enregistrée toute seule le 5 déc._ in place of _Ajoutée le…_.
 - Pot-paid expenses show the linked pending transfer: _180 € à reprendre de la poche Voyage_ with _C’est fait_.
 - Transfers show _De_ and _Vers_; if the transfer settles a savings line: _Épargne : Voyage, décembre_.
-- Adjustments show _Ajustement de solde_ with the before and after balances; editing opens the [Correct balance](accounts.md#correct-balance) sheet.
+- Adjustments show _Ajustement de solde_ with the before and after balances; editing opens the [Correct balance](accounts.md#solde-à-ta-banque) sheet.
 - Before-Pocket entries show _Avant Pocket_ in place of an account: for the person they have none. They are stored on the default account, flagged `beforePocket`, which never changes a balance. _Modifier_ opens Add in edit mode with only the amount and the line editable.
 - Operations in a closed month show `edit_calendar` _Novembre est clôturé. La différence sera reportée sur décembre._ Edits are allowed ([Month close](../../spec/02-concepts.md#month-close)).
 
@@ -201,7 +201,7 @@ Day headers carry the structure; within a day, the amounts' right edge is the vi
 - On an account with its own _Début du mois_, a row counts for its line’s month (its account’s without a line). The meta and the detail say _Compte pour janvier_ whenever that isn’t the budget month of its date, chosen by hand or not. A month still to come for the budget that already lists such rows drops _Mois à venir : seulement le plan._
 - Day total = Σ expenses − refunds that day on any line (bills included, since they really left that day), excluding pot-paid expenses, transfers and income. This differs on purpose from _spent_ in [Left to spend](../../spec/02-concepts.md#left-to-spend-this-month-one-pool), which leaves bills to _committed_: a day header answers "what left my accounts that day?".
 - Filter summary = same rule over the filtered set; when only income or only transfers are filtered, the sum of those instead, in the same form: _2 opérations, +2 580,00 € au total_ (December's income).
-- Pending transfers are not operations until confirmed; they're listed in Comptes, and shown in the detail of the expense that created them.
+- Pending transfers are not operations until confirmed; they wait as slips on Home and Comptes, and show in the detail of the expense that created them.
 
 ## States
 

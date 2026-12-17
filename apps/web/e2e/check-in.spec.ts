@@ -2,7 +2,7 @@
 // the gate's web check-in), on the example world with the date pinned to
 // Sunday 13 December 2026 (POCKET_TODAY, the `seeded-sunday` project):
 // the example's figures, a hors plan expense given a line from a chip and
-// undone, _C’est le même solde_, _Terminer_ and Home's slip gone, axe on
+// undone, _C’est le bon_, _Terminer_ and Home's slip gone, axe on
 // each state, no sideways scroll at 375 and 188 px (375 at 200 %), and the
 // screenshots at 375 and 1280, light and dark, and at 200 %.
 //
@@ -28,7 +28,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { accountBalance, type Id, type IsoDate } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
-import { homeForecast, homePocket, slipInFront } from "./fixtures";
+import { homeForecast, homePocket } from "./fixtures";
 import { sessionState } from "./session";
 import {
   expect,
@@ -201,7 +201,10 @@ const unplannedRow = (page: Page, name: string): Locator =>
     .getByRole("listitem")
     .filter({ hasText: name });
 
-const WEEK = "Point de la semaine";
+const startCheckIn = (page: Page) =>
+  homePocket(page).getByRole("button", {
+    name: "Commencer, Point de la semaine",
+  });
 
 test("Home's slip opens the example week, to the cent", async ({
   page,
@@ -210,11 +213,15 @@ test("Home's slip opens the example week, to the cent", async ({
   store,
 }) => {
   await page.goto("/");
-  const slip = await slipInFront(page, WEEK);
-  await expect(slip).toContainText("2 dépenses à ranger");
-  await expectAccessible(page, "Home, the check-in's slip");
-  await shoot(page, "home-slip");
-  await slip.getByRole("button", { name: /^Commencer/ }).click();
+  await expect(
+    homePocket(page).getByRole("button", {
+      name: "Point de la semaine 2 dépenses à ranger",
+    }),
+  ).toBeVisible();
+  await expect(homeForecast(page)).toContainText("500,45 €");
+  await expectAccessible(page, "Home, the check-in slip");
+  await shoot(page, "home-check-in");
+  await startCheckIn(page).click();
   await expect(page).toHaveURL(/\/check-in$/);
 
   await expect(
@@ -481,7 +488,7 @@ test("offline, from the keyboard: Autre… files Pharmacie, focus comes back to 
   });
 });
 
-test("C’est le même solde records the check", async ({ page, store }) => {
+test("C’est le bon records the check", async ({ page, store }) => {
   await page.goto("/check-in");
   const balance = section(page, "Solde du compte courant");
   await balance.getByLabel("Solde affiché par ta banque").fill("1382,76");
@@ -489,7 +496,7 @@ test("C’est le même solde records the check", async ({ page, store }) => {
   await expect(balance.getByRole("button", { name: "Corriger" })).toBeVisible();
   await expectAccessible(page, "Check-in, a bank balance typed");
   await balance.getByLabel("Solde affiché par ta banque").fill("");
-  await balance.getByRole("button", { name: "C’est le même solde" }).click();
+  await balance.getByRole("button", { name: "C’est le bon" }).click();
   await expect(balance).toContainText("Solde vérifié");
   // On the relay: checked today, the balance unchanged.
   await expect
@@ -506,17 +513,17 @@ test("C’est le même solde records the check", async ({ page, store }) => {
   );
 });
 
-test("Terminer marks the week done: back to Home, the slip gone; Fermer once done; Activity opens it", async ({
+test("Terminer removes the weekly slip from Home and Activity reopens the finished week", async ({
   page,
 }) => {
   await page.goto("/");
-  const slip = await slipInFront(page, WEEK);
-  await slip.getByRole("button", { name: /^Commencer/ }).click();
+  await startCheckIn(page).click();
   await expect(page).toHaveURL(/\/check-in$/);
   await page.getByRole("button", { name: "Terminer" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(homeForecast(page)).toBeVisible();
-  await expect(homePocket(page)).not.toContainText(WEEK);
+  await expect(homePocket(page)).not.toContainText("Point de la semaine");
+  await expect(startCheckIn(page)).toHaveCount(0);
 
   await page.goto("/activity");
   await page.getByRole("link", { name: "Faire le point" }).click();

@@ -45,14 +45,14 @@ Launch ─► Setup (first run, resumable) ──► Home
  ┌──────────────┬───────────────────────────┼──────────────────────────┬───────────────────────┐
  Accueil         Activité                    Plan                       Comptes
  │               │                           [Lignes | À venir]         │
- ├ ✻ Réglages    ├ row ► Transaction detail  ├ Lignes                   ├ Virements à faire
+ ├ ✻ Réglages    ├ row ► Transaction detail  ├ Lignes                   ├ Slips
  ├ slip ►        │   └ Modifier ► Add (edit) │  ├ line ► Line editor    │  └ C’est fait
  │  Clôture      ├ swipe ► delete + undo     │  │   └ Changer pour un   ├ account ► Account detail
  │  Point de la  ├ search, filters           │  │     mois (sheet)      │  ├ Corriger le solde
- │  semaine      └ ⋮ Faire le point          │  ├ group ► Group editor  │  └ Virement ► Add (virement)
+ │  semaine      └ ⋮ Faire le point          │  ├ group ► Group editor  │  └ Virement ► Virement (sheet)
  │  Comptes                                  │  ├ ⋮ Ajouter ► menu:     ├ pot ► Pot detail
  ├ hero ► breakdown sheet                    │  │   Nouvelle ligne,     │  └ Payer avec cette poche ► Add
- ├ line row ► Activité (filtered by line)    │  │   Paiement en         └ loan ► Loan detail
+ ├ line row ► Activité (filtered by line)    │  │   Paiement en         └ loan ► opens in place
  ├ upcoming ► Line editor / Valider sheet    │  │   plusieurs fois,
  ├ Prendre sur une autre ligne ► Move sheet  │  │   Provision, Nouveau groupe
  ├ Hors plan ► Activité (hors plan)          │  └ ↻ ► Abonnements ► Line editor
@@ -130,7 +130,7 @@ Add ──Payé avec la poche Voyage──► save 180 €
    ├─ expense on Compte courant, not counted in Reste à dépenser
    └─ pending transfer Livret A → Compte courant « 180 € à reprendre »
           │
-Slip « Reprendre 180 € » on Home / Comptes « Virements à faire »
+Slip « Reprendre 180 € » on Home and on Comptes
           └──C’est fait (after moving it at the bank)──► transfer recorded, « Virement noté »
 ```
 

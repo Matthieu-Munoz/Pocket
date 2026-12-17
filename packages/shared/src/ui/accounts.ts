@@ -1,16 +1,6 @@
-// What Comptes and its details show and say, once for both apps (Phase 4, lane
-// pots-shared): the pot tile and pot detail facts (pocket-components § Pot
-// tile, accounts.md § Pot detail), account and loan rows (§ Account row,
-// § Loan row, accounts.md § Loan detail), instalment progress and the
-// instalment form's preview (§ Instalment progress, plan.md § Instalment
-// purchase), pending transfer rows (§ Pending transfer row), Add's pot payment
-// line (patterns § Paid from a pot), the set-aside summary (plan.md
-// § Set-aside), the correct-balance sheet (accounts.md § Correct balance) and
-// the Comptes badge (system-components § Badges). Every string comes from
-// docs/design/09-content.md, in French typography. Pure: no clock, no React;
-// figures come from the engine (`potTargetPace`, `loanProgress`,
-// `instalmentProgress`, `setAsideProposal`, `spendFromPot`).
-//
+// Shared wording and row models still used by setup, Plan, Home, Add,
+// check-in and the Comptes forms. See ui/comptes for the screen views.
+// All money comes from the engine in cents.
 // Rules the book leaves implicit, settled here:
 // - A month in running text drops its year when it is less than 12 months
 //   from the reference month (_objectif juin_ in décembre 2026 for juin 2027,
@@ -43,7 +33,6 @@ import { addMonths, monthsBetween } from "../engine/calendar";
 import { instalmentSchedule } from "../engine/schedule";
 import type {
   InstalmentProgress,
-  LoanProgress,
   PotPace,
   SetAsideProposal,
 } from "../engine/types";
@@ -54,7 +43,7 @@ import {
   monthName,
 } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
-import { dayLabel, withDe } from "./schedule";
+import { withDe } from "./schedule";
 
 // ---- copy ----
 
@@ -71,29 +60,16 @@ export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
 export const ACCOUNTS_COPY = {
   title: "Comptes",
   sections: {
-    pending: "Virements à faire",
-    accounts: "Comptes",
-    pots: "Poches",
     loans: "Prêts",
     inAccount: "Dans ce compte",
-    history: "Historique",
-    fedBy: "Alimentée par",
-    pays: "Sert à payer",
-    payments: "Paiements",
     archived: "Comptes archivés",
   },
   addAccount: "Ajouter un compte",
   createPot: "Créer une poche",
   addLoan: "Ajouter un prêt",
-  noPotsTitle: "Pas encore de poche",
-  noPotsText: "Une poche met de l’argent de côté pour un projet.",
-  unassigned: "Non attribué",
-  payWithPot: "Payer avec cette poche",
+  unassigned: "Sans poche",
   potEmpty: "La poche est vide",
-  changeSavings: "Changer l’épargne",
-  editPayment: "Modifier la mensualité",
   remaining: "Reste à payer",
-  paidOff: "Remboursé",
   pendingTitle: "Virement à faire",
   done: "C’est fait",
   /** Owner round 2, item 9: a pending transfer dismissed (the delete, with undo). */
@@ -107,21 +83,16 @@ export const ACCOUNTS_COPY = {
   unarchive: "Désarchiver",
   accountArchived: "Compte archivé",
   edit: "Modifier",
-  onlineOnly: "Disponible en ligne",
   correct: {
     title: "Corriger le solde",
-    loanTitle: "Corriger le reste à payer",
-    pocketBalance: "Solde dans Pocket",
-    bankBalance: "Solde affiché par ta banque",
     loanBankBalance: "Reste à payer affiché par ta banque",
   },
-  sameBalance: "C’est le même solde",
+  sameBalance: "C’est le bon",
   notInBudget: "Ne compte pas dans le budget.",
   /** _Soldes au 10 déc._: Comptes' subtitle (bars spec § Header, Comptes). */
   balancesAsOf: (today: IsoDate) => `Soldes au ${formatDayMonth(today)}`,
   /**
-   * _Les poches dépassent le solde de 20 €._: in place of a negative _Non
-   * attribué_, the excess unsigned (accounts.md, audit item 14).
+   * _Les poches dépassent le solde de 20 €._: in place of a negative _Sans poche_, the excess unsigned (accounts.md, audit item 14).
    */
   potsOver: (excess: Cents) =>
     `Les poches dépassent le solde de ${formatMoney(excess, { sign: "none" })}.`,
@@ -234,7 +205,7 @@ export type PotTileView = {
 /**
  * A pot on Comptes and its detail's figures (`pace` from `potTargetPace`).
  * `opts.current` is the current budget month (`budgetMonthOf(today, rules)`),
- * as for `loanRowView`: it decides when a month drops its year.
+ * which decides when a month drops its year.
  */
 export function potTileView(
   pot: PotWithBalance,
@@ -362,7 +333,7 @@ export type AccountRowView = {
   spoken: string;
 };
 
-/** An account in Comptes' list (loans use `loanRowView`). */
+/** An account in Comptes' list. */
 export function accountRowView(
   account: AccountWithBalance,
   ctx: { isDefault: boolean; potCount: number },
@@ -396,123 +367,6 @@ export function accountRowView(
         ? metaParts.join(", ")
         : null,
     balance: formatMoney(account.balance, MONEY_ALWAYS),
-    spoken: `${spokenParts.join(", ")}.`,
-  };
-}
-
-/** _Vérifié le 10 déc._ under a detail's balance; null when never checked. */
-export function checkedNote(checkedOn: IsoDate | null): string | null {
-  return checkedOn === null ? null : `Vérifié le ${formatDayMonth(checkedOn)}`;
-}
-
-// ---- loan row and loan detail ----
-
-export type LoanRowView = {
-  name: string;
-  /** _216 € par mois_; null without a line. The end month is on the count line (A4). */
-  meta: string | null;
-  /** _Reste à payer_, above the amount. */
-  remainingLabel: string;
-  /** A real balance, ink, unsigned: _3 240,00 €_. */
-  remaining: string;
-  /** Payments made ÷ total; full when paid off; null when the start is unknown. */
-  bar: { made: number; total: number } | null;
-  /** _Encore 15 paiements, jusqu’en mars 2028_, _Encore 1 paiement, …_; _Remboursé_. */
-  count: string | null;
-  /** The detail: _Mensualité_ _216 € le 10_, _Fin_ _Mars 2028_, _Restants_ _15 paiements_. */
-  rows: { label: string; value: string }[];
-  /** _Au rythme actuel, le prêt finirait en mai 2028._ when it ends more than a month off. */
-  mismatch: string | null;
-  /** _Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028._ */
-  spoken: string;
-};
-
-/**
- * A loan in Comptes and its detail (`progress` from `loanProgress`).
- * `_current`, the current budget month, is no longer read: since A4 the end
- * month always says its year (_jusqu’en mars 2028_) and the meta no longer
- * says _dernier paiement en mars_. Kept so both apps' calls stay as they are.
- */
-export function loanRowView(
-  loan: AccountWithBalance,
-  progress: LoanProgress,
-  _current: MonthKey,
-): LoanRowView {
-  const { payment, endMonth, made, total, remainingPayments, paidOff } =
-    progress;
-
-  // The meta is the payment alone: the count line carries the end month
-  // (A4), so _fin en mars 2028_ would read twice.
-  const meta = payment === null ? null : perMonth(payment);
-  const spokenMeta =
-    payment === null ? null : `${spokenMoney(payment)} par mois`;
-
-  // What's left, as _Reste à payer_ and the detail's _Restants_ (A4), with
-  // or without a known start: _Encore 15 paiements, jusqu’en mars 2028_.
-  let count: string | null = null;
-  if (paidOff) count = ACCOUNTS_COPY.paidOff;
-  else if (remainingPayments !== null) {
-    const left = `Encore ${remainingPayments} ${remainingPayments < 2 ? "paiement" : "paiements"}`;
-    count =
-      endMonth === null
-        ? left
-        : `${left}, jusqu’en ${formatMonth(endMonth, "long")}`;
-  }
-
-  const bar = paidOff
-    ? { made: total ?? 1, total: total ?? 1 }
-    : made !== null && total !== null
-      ? { made, total }
-      : null;
-
-  const rows: LoanRowView["rows"] = [];
-  if (payment !== null) {
-    rows.push({
-      label: "Mensualité",
-      value:
-        progress.dueDay === null
-          ? formatMoney(payment)
-          : `${formatMoney(payment)} ${dayLabel(progress.dueDay)}`,
-    });
-  }
-  if (endMonth !== null) {
-    rows.push({
-      label: "Fin",
-      value: capitalize(formatMonth(endMonth, "long")),
-    });
-  }
-  if (!paidOff && remainingPayments !== null) {
-    rows.push({
-      label: "Restants",
-      value: plural(remainingPayments, "paiement", "paiements"),
-    });
-  }
-
-  const mismatch =
-    !paidOff &&
-    endMonth !== null &&
-    progress.projectedEnd !== null &&
-    Math.abs(monthsBetween(endMonth, progress.projectedEnd)) > 1
-      ? `Au rythme actuel, le prêt finirait en ${formatMonth(progress.projectedEnd, "long")}.`
-      : null;
-
-  const remainingSpoken = `${ACCOUNTS_COPY.remaining.toLocaleLowerCase("fr-FR")} ${spokenMoney(loan.balance, { sign: "none" })}`;
-  const spokenParts = [loan.name, remainingSpoken];
-  if (spokenMeta) spokenParts.push(spokenMeta);
-  if (count)
-    spokenParts.push(
-      paidOff ? "remboursé" : count.charAt(0).toLowerCase() + count.slice(1),
-    );
-
-  return {
-    name: loan.name,
-    meta,
-    remainingLabel: ACCOUNTS_COPY.remaining,
-    remaining: formatMoney(loan.balance, { sign: "none", centsMode: "always" }),
-    bar,
-    count,
-    rows,
-    mismatch,
     spoken: `${spokenParts.join(", ")}.`,
   };
 }
@@ -736,8 +590,7 @@ export function pendingExpenseName(
  * the account on the other side (a `potRepay`'s paying account, a leftover's
  * current account); `names.expense` the pot-paid expense, for its detail;
  * `names.forExpense` its `pendingExpenseName`, for the row's why and the
- * dismiss snackbar. `current` is the current budget month, as for
- * `loanRowView`.
+ * dismiss snackbar. `current` is the current budget month, as for `potTileView`.
  *
  * A `potRepay` with no `forExpense` drops _Pour …_ (the why is its age) and
  * its snackbar says _Hors plan_; a transfer with no `sourceMonth` says only
@@ -932,7 +785,7 @@ export type CorrectPreview = {
   gap: Cents;
   /** _Ajustement de −12,40 €_ (live, under the field); null when the same. */
   adjustment: string | null;
-  /** _Corriger le solde_, or _C’est le même solde_ when nothing changes. */
+  /** _Corriger le solde_, or _C’est le bon_ when nothing changes. */
   button: string;
   /** _Ne compte pas dans le budget._ (pencil). */
   helper: string;
@@ -971,7 +824,7 @@ export function nestedPotSpoken(view: PotTileView): string {
   return `${head}, dans ${view.account}${rest}`;
 }
 
-/** _Non attribué, 203 euros 32._: what an account holds outside its pots. */
+/** _Sans poche, 203 euros 32._: what an account holds outside its pots. */
 export function unassignedSpoken(amount: Cents): string {
   return `${ACCOUNTS_COPY.unassigned}, ${spokenMoney(amount)}.`;
 }

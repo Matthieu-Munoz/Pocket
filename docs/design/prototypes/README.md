@@ -39,7 +39,11 @@ Open `index.html` in a browser: no server is needed. The page loads its two font
 | Comptes | The main account's path, the other accounts, then the filled pots |
 | + | Hold or hover gives _Tester un achat_ |
 
+<a id="comptes"></a>
+
 ## Comptes: what was locked
+
+See the [Comptes redesign spec](../../superpowers/specs/2026-12-16-comptes-redesign-design.md) and [differences from the prototype](../../superpowers/specs/2026-12-16-comptes-redesign-design.md#where-the-build-will-differ-from-the-prototype).
 
 | Part | Decision |
 | --- | --- |
@@ -139,6 +143,6 @@ The checks drive Chrome through the repo's Playwright (`pnpm install` first). Ru
 
 ## Known limits
 
-Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry). On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
+Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry). On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
 
 The same four pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV). The files here are identical to them, so no agent needs those links.

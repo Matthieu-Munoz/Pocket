@@ -22,6 +22,8 @@ import { nextMenuIndex, typeAheadIndex } from "./menu-logic";
 import { PlainTooltip } from "./tooltip";
 
 export type MenuItem = {
+  /** A persistent choice, announced with its current state. */
+  checked?: boolean;
   label: string;
   icon?: IconName;
   onSelect?: () => void;
@@ -210,7 +212,9 @@ export function Menu({
 
   const menuItems = () =>
     Array.from(
-      menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+      menuRef.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitem"],[role="menuitemcheckbox"]',
+      ) ?? [],
     );
 
   useEffect(() => {
@@ -373,7 +377,12 @@ export function Menu({
       <button
         key={key}
         type="button"
-        role="menuitem"
+        {...(item.checked === undefined
+          ? { role: "menuitem" as const }
+          : {
+              role: "menuitemcheckbox" as const,
+              "aria-checked": item.checked,
+            })}
         tabIndex={-1}
         aria-disabled={blocked || undefined}
         className={classes}

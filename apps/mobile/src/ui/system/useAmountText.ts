@@ -12,7 +12,7 @@ import {
 export function useAmountText(
   value: Cents | null,
   onChange: (cents: Cents | null, error: string | null) => void,
-  options: AmountInputOptions = {},
+  options: AmountInputOptions & { optional?: boolean } = {},
 ): [text: string, type: (next: string) => void] {
   const [text, setText] = useState(() => amountInputText(value));
   const [lastValue, setLastValue] = useState(value);
@@ -28,7 +28,10 @@ export function useAmountText(
     const read = readAmountInput(next, options);
     const cents = "cents" in read ? read.cents : null;
     setLastValue(cents);
-    onChange(cents, "error" in read ? read.error : null);
+    // A deliberate clear is valid for an optional field. Invalid text still
+    // needs its message even when it also parses as null.
+    const cleared = options.optional && next.trim() === "";
+    onChange(cents, !cleared && "error" in read ? read.error : null);
   };
   return [text, type];
 }

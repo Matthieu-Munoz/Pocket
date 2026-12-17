@@ -1,0 +1,290 @@
+import {
+  type ComptesPot,
+  type ComptesView,
+  COMPTES_COPY as copy,
+  formatMoney,
+  type Id,
+} from "@pocket/shared";
+import { corner, motion, size, space } from "@pocket/tokens";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { stacksAt } from "../font-scale";
+import { amountTextStyle, textStyle } from "../fonts";
+import { Button } from "../system/Button";
+import { Icon, type SymbolName } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import type { ComptesSectionsProps } from "./ComptesSections";
+import { openAccount, openPot } from "./routes";
+
+type Accounts = ComptesView["savings"]["accounts"];
+type Props = Pick<
+  ComptesSectionsProps,
+  "onCreatePot" | "renderPot" | "onSheet"
+> & { accounts: Accounts };
+
+function CreatePot({
+  accountId,
+  onCreatePot,
+}: {
+  accountId?: Id;
+  onCreatePot: Props["onCreatePot"];
+}) {
+  const { pocket, colors } = useTheme();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  return (
+    <RingPressable
+      accessibilityLabel={copy.createPot}
+      accessibilityHint={copy.noPots}
+      accessibilityRole="button"
+      onPress={() => onCreatePot(accountId)}
+      ring={{ radius: corner.medium }}
+      android_ripple={{
+        color: withOpacity(pocket.ink, motion.stateLayer.pressed),
+      }}
+      style={[styles.empty, stacked && styles.stacked]}
+    >
+      <View
+        style={styles.outline}
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Svg height={84} width={113} style={StyleSheet.absoluteFill}>
+          <Path
+            d="M13 1H100Q112 1 112 13V54A55.5 29 0 0 1 1 54V13Q1 1 13 1Z"
+            stroke={pocket.pencilLine}
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+            fill="none"
+          />
+        </Svg>
+        <Icon name="add" color={colors.primary} />
+      </View>
+      <View style={!stacked && styles.grow}>
+        <Text style={[styles.create, { color: colors.primary }]}>
+          {copy.createPot}
+        </Text>
+        <Text style={[styles.label, { color: pocket.pencil }]}>
+          {copy.noPots}
+        </Text>
+      </View>
+    </RingPressable>
+  );
+}
+
+function PotGrid({
+  pots,
+  renderPot,
+}: {
+  pots: ComptesPot[];
+  renderPot: Props["renderPot"];
+}) {
+  const { pocket } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width < 350;
+  const columns = fontScale >= 1.7 ? 1 : stacksAt(fontScale) ? 2 : 3;
+  const lines = [];
+  for (let i = 0; i < pots.length; i += columns) {
+    const row = pots.slice(i, i + columns);
+    // A short final row keeps the same column widths and start alignment.
+    lines.push(
+      <View
+        key={row[0]?.id}
+        style={[styles.row, { gap: narrow ? space[2] : space[3] }]}
+      >
+        {row.map((pot) => (
+          <RingPressable
+            key={pot.id}
+            accessibilityRole="button"
+            accessibilityLabel={pot.spoken}
+            ring={{ radius: corner.medium }}
+            android_ripple={{
+              color: withOpacity(pocket.ink, motion.stateLayer.pressed),
+            }}
+            style={styles.grow}
+            onPress={() => openPot(pot.id)}
+          >
+            <View
+              importantForAccessibility="no-hide-descendants"
+              style={styles.drawing}
+            >
+              {renderPot(pot)}
+            </View>
+            <Text
+              numberOfLines={2}
+              style={[
+                styles.label,
+                styles.center,
+                columns > 1 && {
+                  minHeight: 2 * textStyle("bodyMedium").lineHeight * fontScale,
+                  textAlignVertical: "bottom",
+                },
+                { color: pocket.ink },
+                narrow && textStyle("bodyMedium"),
+              ]}
+            >
+              {pot.name}
+            </Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[
+                styles.balance,
+                { color: pocket.ink },
+                narrow && amountTextStyle("pot", "real"),
+              ]}
+            >
+              {pot.balance}
+            </Text>
+            <Text style={[styles.fact, { color: pocket.pencil }]}>
+              {pot.fact}
+            </Text>
+          </RingPressable>
+        ))}
+        {row.length < columns ? <View style={styles.grow} /> : null}
+        {row.length + 1 < columns ? <View style={styles.grow} /> : null}
+      </View>,
+    );
+  }
+  return <View style={styles.grid}>{lines}</View>;
+}
+
+function SavingsRow({ account }: { account: Accounts[number] }) {
+  const { pocket } = useTheme();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  return (
+    <RingPressable
+      accessibilityRole="button"
+      accessibilityLabel={account.spoken}
+      android_ripple={{
+        color: withOpacity(pocket.ink, motion.stateLayer.pressed),
+      }}
+      ring={{ radius: corner.medium }}
+      style={styles.account}
+      onPress={() => openAccount(account.id)}
+    >
+      <Icon name={account.icon as SymbolName} color={pocket.pencil} />
+      <View style={[styles.values, stacked && styles.stacked]}>
+        <Text
+          style={[textStyle("bodyLarge"), { color: pocket.ink, flexShrink: 1 }]}
+        >
+          {account.name}
+        </Text>
+        <Text
+          style={[amountTextStyle("body", "real", true), { color: pocket.ink }]}
+        >
+          {account.amount}
+        </Text>
+      </View>
+      <Icon name="chevron_right" size={size.iconDense} color={pocket.pencil} />
+    </RingPressable>
+  );
+}
+
+export function ComptesSavings({
+  accounts,
+  onCreatePot,
+  renderPot,
+  onSheet,
+}: Props) {
+  const { pocket } = useTheme();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  if (!accounts.length) return <CreatePot onCreatePot={onCreatePot} />;
+  return (
+    <>
+      {accounts.map((account) => (
+        <View key={account.id}>
+          {accounts.length > 1 ? <SavingsRow account={account} /> : null}
+          {account.pots.length ? (
+            <PotGrid pots={account.pots} renderPot={renderPot} />
+          ) : (
+            <CreatePot accountId={account.id} onCreatePot={onCreatePot} />
+          )}
+          {account.pots.length && account.loose !== 0 ? (
+            <View style={[styles.loose, stacked && styles.stacked]}>
+              <Text
+                accessibilityLabel={account.looseSpoken}
+                style={[styles.label, { color: pocket.pencil, flexShrink: 1 }]}
+              >
+                {account.loose > 0 ? (
+                  <>
+                    <Text
+                      style={[
+                        amountTextStyle("body", "real", true),
+                        { color: pocket.ink },
+                      ]}
+                    >
+                      {formatMoney(account.loose)}
+                    </Text>
+                    {account.looseText.slice(formatMoney(account.loose).length)}
+                  </>
+                ) : (
+                  account.looseText
+                )}
+              </Text>
+              {account.allocate ? (
+                <Button
+                  variant="tonal"
+                  label={copy.allocate}
+                  onPress={() => onSheet({ kind: "allocate", id: account.id })}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      ))}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { ...textStyle("bodyMedium"), fontSize: 15 },
+  center: { textAlign: "center" },
+  create: { ...textStyle("titleMedium"), fontSize: 17 },
+  empty: { flexDirection: "row", gap: space[4], alignItems: "center" },
+  outline: {
+    width: 113,
+    height: 84,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  grid: { gap: space[4], paddingTop: space[2] },
+  row: { flexDirection: "row", alignItems: "flex-start" },
+  grow: { flex: 1 },
+  drawing: { height: 84, marginBottom: space[2] },
+  balance: {
+    ...amountTextStyle("pot", "real"),
+    fontSize: 19,
+    lineHeight: 25,
+    textAlign: "center",
+  },
+  fact: {
+    ...textStyle("bodySmall"),
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
+  },
+  account: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.touchTarget,
+    gap: space[2],
+  },
+  values: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: space[2],
+    flexWrap: "wrap",
+  },
+  loose: {
+    marginTop: space[3],
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: size.touchTarget,
+    gap: space[2],
+  },
+  stacked: { flexDirection: "column", alignItems: "flex-start" },
+});

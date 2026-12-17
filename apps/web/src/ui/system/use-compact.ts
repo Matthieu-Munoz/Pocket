@@ -1,14 +1,25 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 // Below `medium` (600px, 04-layout): the dock's width.
 const COMPACT = "not all and (min-width: 37.5rem)";
 
-const subscribe = (changed: () => void) => {
-  const query = window.matchMedia(COMPACT);
-  query.addEventListener("change", changed);
-  return () => query.removeEventListener("change", changed);
-};
+/** Both layouts start from the single column during hydration. */
+export function useMedia(query: string) {
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", changed);
+      return () => list.removeEventListener("change", changed);
+    },
+    [query],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
 
 /**
  * Whether the window is at compact width, for what CSS can't leave out: a
@@ -16,9 +27,5 @@ const subscribe = (changed: () => void) => {
  * the first render.
  */
 export function useCompact(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(COMPACT).matches,
-    () => false,
-  );
+  return useMedia(COMPACT);
 }

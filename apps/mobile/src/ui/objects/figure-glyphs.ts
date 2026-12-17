@@ -17,22 +17,24 @@ export function figureGlyphs(
   text: string,
   euros: GlyphStyle,
   cents: GlyphStyle,
+  layout: "hero" | "balance" = "hero",
 ): FigureGlyph[] {
+  // Only Home uses the pulled-in comma and a narrow space before the euro.
   const parts = figureParts(text);
   const whole = [...parts.euros];
   return [
     ...whole.map((char, i) => ({
-      char: tight(char),
+      char: layout === "hero" ? tight(char) : char,
       cents: false,
       after:
         char === NNBSP
           ? separatorSpacing(euros.fontSize, euros.letterSpacing)
-          : parts.cents && i === whole.length - 1
+          : layout === "hero" && parts.cents && i === whole.length - 1
             ? euros.letterSpacing - CENTS_PULL
             : euros.letterSpacing,
     })),
     ...[...parts.cents].map((char) => ({
-      char: tight(char),
+      char: layout === "hero" ? tight(char) : char,
       cents: true,
       after: cents.letterSpacing,
     })),

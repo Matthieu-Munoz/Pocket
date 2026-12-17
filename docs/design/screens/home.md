@@ -154,7 +154,7 @@ Owner round 4, [design § 1.5](../../superpowers/specs/2026-12-15-owner-round-4-
 
 ## Accounts in the pocket
 
-The pocket's second page: up to three [account rows](../components/pocket-objects.md#account-rows-in-the-pocket). The main account first, then starred accounts in list order, then the other everyday accounts. The star on [Comptes](accounts.md) decides who gets the rows; with no star, everyday accounts fill them.
+The pocket's second page: up to three [account rows](../components/pocket-objects.md#account-rows-in-the-pocket). The main account first, then starred accounts in list order, then the other everyday accounts. _Visible à l’accueil_, in an account's menu on [Comptes](accounts.md#an-accounts-page), decides who gets the rows (the docs of Home call those accounts _starred_); with no star, everyday accounts fill them.
 
 _Comptes_, further down, shows the main account's path, then up to four [level cards](../components/pocket-objects.md#level-card) (other everyday accounts, then starred savings accounts), then up to six pots. Its header says _au 4 janvier_, in pencil.
 

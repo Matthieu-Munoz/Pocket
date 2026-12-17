@@ -50,6 +50,21 @@ export type PocketAccountRow = {
   spoken: string;
 };
 
+/** The shared first amount and icon, with no second figure on Comptes. */
+export function todayAccountRow(
+  a: Pick<ObjectAccount, "id" | "kind" | "name" | "balance">,
+): PocketAccountRow {
+  return {
+    id: a.id,
+    name: a.name,
+    icon: LOOK[a.kind].icon,
+    today: exact(a.balance),
+    planned: null,
+    until: null,
+    spoken: `${a.name}, ${spokenMoney(a.balance)}`,
+  };
+}
+
 export type LevelCardView = {
   id: Id;
   name: string;
@@ -83,6 +98,21 @@ export type AccountObjects = {
 const ROWS = 3;
 const CARDS = 4;
 
+/** Comptes uses exactly the same two lists to explain a change of star. */
+export function homeAccountSelection<
+  T extends Pick<Account, "id" | "name" | "kind" | "starred" | "archivedAt">,
+>(accounts: readonly T[], mainId: Id | null) {
+  const shown = homePageAccounts(accounts, mainId);
+  const main = shown?.pages[0];
+  if (!shown || !main) return null;
+  const everyday = shown.recap;
+  const rows = [...new Set([...shown.pages, ...everyday])].slice(0, ROWS);
+  const cards = [...new Set([...everyday, ...shown.pages])]
+    .filter((a) => a !== main)
+    .slice(0, CARDS);
+  return { main, rows, cards };
+}
+
 /**
  * Which accounts Home shows, and where: in the pocket, the main one, the
  * starred ones, then the other everyday ones; as cards, the other everyday
@@ -96,21 +126,13 @@ export function accountObjects(input: {
   monthEnd: IsoDate;
 }): AccountObjects | null {
   const { monthEnd } = input;
-  const shown = homePageAccounts(input.accounts, input.mainId);
-  const main = shown?.pages[0];
-  if (!shown || !main) return null;
-  const everyday = shown.recap;
-  const rows = [...new Set([...shown.pages, ...everyday])].slice(0, ROWS);
-  const cards = [...new Set([...everyday, ...shown.pages])]
-    .filter((a) => a !== main)
-    .slice(0, CARDS);
+  const selection = homeAccountSelection(input.accounts, input.mainId);
+  if (!selection) return null;
+  const { main, rows, cards } = selection;
   return {
     mainId: main.id,
     rows: rows.map((a) => ({
-      id: a.id,
-      name: a.name,
-      icon: LOOK[a.kind].icon,
-      today: exact(a.balance),
+      ...todayAccountRow(a),
       planned: exact(a.planned),
       until: ownEnd(a, monthEnd),
       spoken: `${a.name}, ${spokenMoney(a.balance)} aujourd’hui, ${spokenPlanned(a)}`,
@@ -193,6 +215,10 @@ export function accountPathView(
 }
 
 export type PathSize = {
+  /** The interactive reader aligns readings by day. Home shows each step. */
+  sameDay?: "align" | "step";
+  /** Keep zero in range for the everyday account. A card fits the values. */
+  includeZero?: boolean;
   width: number;
   height: number;
   /** Kept clear above the highest balance and under the lowest. */
@@ -204,7 +230,7 @@ export type PathSize = {
  * Where each point falls in a drawing of `size`, for both apps: the days
  * evenly across, the highest balance at the top, the lowest at the bottom. The
  * line is made of steps: across to the next point's `x`, then to its `y`. A
- * day's second point (what today still has to pay) is a step of its own, as
+ * card gives today's second point (what today still has to pay) a step as
  * wide as a day: the balance it starts from is seen before it drops. `zero` is
  * the zero line's `y`, null while nothing is below it.
  */
@@ -217,19 +243,21 @@ export function pathScale(
   const { width, height, top = 0, bottom = 0 } = size;
   let seconds = 0;
   const steps = points.map((p, i) => {
-    if (i > 0 && p.day === points[i - 1]?.day) seconds += 1;
+    if (size.sameDay !== "align" && i > 0 && p.day === points[i - 1]?.day)
+      seconds += 1;
     return diffDays(first.day, p.day) + seconds;
   });
-  const span = steps.at(-1) || 1;
+  const span = steps.at(-1) ?? 0;
   const balances = points.map((p) => p.balance);
   const below = balances.some((b) => b < 0);
   const high = Math.max(...balances, ...(below ? [0] : []));
-  const low = Math.min(...balances);
+  const low = Math.min(...balances, ...(size.includeZero ? [0] : []));
   const y = (balance: Cents) =>
     top + ((high - balance) / (high - low || 1)) * (height - top - bottom);
   return {
     points: points.map((p, i) => ({
-      x: ((steps[i] ?? 0) / span) * width,
+      // With only one date, give both readings room. The reader centres the pair.
+      x: span > 0 ? ((steps[i] ?? 0) / span) * width : i === 0 ? 0 : width,
       y: y(p.balance),
     })),
     zero: below ? y(0) : null,
