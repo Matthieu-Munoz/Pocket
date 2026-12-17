@@ -131,7 +131,9 @@ function Entry({
             placeholder="0"
             placeholderTextColor={pocket.pencilLine}
             onChangeText={type}
-            selectTextOnFocus
+            // Android also selects on the next layout. Disarm it on focus
+            // so the first digit isn't reselected when the field resizes.
+            selectTextOnFocus={!focus}
             style={{
               fontFamily: "PocketNum-PencilSemiBold",
               fontSize: size,

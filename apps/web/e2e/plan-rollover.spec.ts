@@ -92,6 +92,8 @@ test("keyboard only: override a carried line and keep its existing carry", async
   await tabTo(page, editor.getByRole("button", { name: "Enregistrer" }));
   await page.keyboard.press("Enter");
   await expect(rowOf(page, "Cadeaux")).toContainText("230 €");
+  await expect(rowOf(page, "Cadeaux")).toBeFocused();
+  await expect(editor).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Dépenses au fil du mois" }),
   ).toContainText("590 €");

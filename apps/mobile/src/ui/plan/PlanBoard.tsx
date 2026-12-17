@@ -44,6 +44,7 @@ import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { screenTransitions } from "../system/snackbar/transition";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -322,6 +323,7 @@ function Bar({
   first,
   last,
   saved,
+  focusTarget,
   future,
   menu,
   onPress,
@@ -335,6 +337,7 @@ function Bar({
   first: boolean;
   last: boolean;
   saved: Save;
+  focusTarget?: RefObject<HostInstance | null>;
   future: boolean;
   menu: Menu;
   onPress: () => void;
@@ -362,6 +365,7 @@ function Bar({
   return (
     <View>
       <RingPressable
+        ref={focusTarget}
         ring={ring}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -438,12 +442,14 @@ function Bar({
 function Cluster({
   cluster,
   saved,
+  savedRow,
   future,
   menu,
   reduced,
 }: {
   cluster: PlanCluster;
   saved: Save;
+  savedRow: RefObject<HostInstance | null>;
   future: boolean;
   menu: Menu;
   reduced: boolean;
@@ -482,7 +488,8 @@ function Cluster({
               last={i === rows.length - 1}
               level={foldable ? row.amount / Math.max(1, total) : row.ratio}
               future={future}
-              saved={saved}
+              saved={reduced ? null : saved}
+              focusTarget={saved?.id === row.line.id ? savedRow : undefined}
               menu={menu}
               onPress={() => openLine(row.line.id)}
             />
@@ -705,6 +712,28 @@ export function Board({
   };
   const need = -board.pocket.margin;
   const mark = reduced ? null : saved;
+  const savedRow = useRef<HostInstance>(null);
+  useEffect(() => {
+    if (!saved || !savedRow.current) return;
+    // The native stack initially focuses the month heading. Wait for the
+    // return to finish, then let TalkBack read the updated row once, even
+    // when reduced motion suppresses the visual mark.
+    let frame: number | undefined;
+    const restore = () => {
+      if (screenTransitions.get().name !== "(tabs)") return;
+      unsubscribe();
+      frame = requestAnimationFrame(() => {
+        if (savedRow.current)
+          AccessibilityInfo.sendAccessibilityEvent(savedRow.current, "focus");
+      });
+    };
+    const unsubscribe = screenTransitions.subscribe(restore);
+    restore();
+    return () => {
+      unsubscribe();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+  }, [saved]);
   return (
     <>
       {children}
@@ -758,7 +787,8 @@ export function Board({
                 cluster={cluster}
                 future={month > current}
                 menu={menu}
-                saved={mark}
+                saved={saved}
+                savedRow={savedRow}
                 reduced={reduced}
               />
             ))}
