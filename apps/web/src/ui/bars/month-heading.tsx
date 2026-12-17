@@ -27,6 +27,7 @@ export type MonthNav = {
    */
   started?: boolean;
   /** Only Plan shows the saved margin alongside each month. */
+  spending?: () => ReadonlyMap<MonthKey, Cents>;
   marginFor?: (month: MonthKey) => Cents;
   month: MonthKey;
   /** The budget month today falls in. */
@@ -124,6 +125,7 @@ export function MonthHeading({
   const closed = nav.closed ?? false;
   const rows = monthListRows({
     from: min,
+    spending: open ? nav.spending?.() : undefined,
     marginFor: open ? nav.marginFor : undefined,
     to: max,
     selected: month,

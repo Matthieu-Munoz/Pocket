@@ -515,19 +515,36 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
+    "decision": "unchanged",
+    "ids": ["activity.detail.inspect-a-transaction"],
+    "reason": "Static placeholder or avatar. Do not animate loading or tile artwork.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "f814da007a16bce436211060ec1b7bce0fac9230e662c4179e05b3cc1e805503",
-    "baseline": true
+    "digest": "0597bccc51476f3626cbe043b2c83c530aabfabfb04d9eb239405302d0ae1a1d"
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.transaction.edit",
+      "activity.transaction.undo",
+      "activity.detail.inspect-a-transaction",
+      "activity.search.open-search-and-enter-a-query",
+      "activity.empty.return-from-no-results",
+      "activity.duplicate.keep"
+    ],
+    "reason": "Preserve the list and its active scope on return, including focus after saving a filtered row. Offer Undo for dismissing a comparison.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "35cb46d305d48e8e307ad3179f6d015ff350800abac04497ebd28ff55af13495",
-    "baseline": true
+    "digest": "d536c3bffb662963aed8ff4e962911a45dce11d34cde3cdf373179985df0e557"
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
+    "decision": "unchanged",
+    "ids": ["activity.detail.inspect-a-transaction"],
+    "reason": "Static placeholder or avatar. Do not animate loading or tile artwork.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "81684bc2443f1eedf951ea5abf877ab89b696643d250d4dcbfcd28589796ceee",
-    "baseline": true
+    "digest": "841fbf2a429720ea9b0ec9cd2278b0c53d659d9c6be62f85c01020995b110858"
   },
   "apps/mobile/src/ui/activity/AfterCloseScreen.tsx": {
     "area": "activity",
@@ -535,14 +552,20 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/DayHeader.tsx": {
+    "decision": "unchanged",
+    "ids": ["activity.pocket.filter"],
+    "reason": "Sticky date and conditional total retain quiet updates without replaying the pocket count.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "8e82f4ab72d0f47ae511d6fc27127cbd36da854e87093db955b5f29907484448",
-    "baseline": true
+    "digest": "9a1decb0fae05a395e4deab1b1c52e6dd416a2334d594ee2f2369a05bcfa588a"
   },
   "apps/mobile/src/ui/activity/FilterChips.tsx": {
+    "decision": "extend",
+    "ids": ["activity.search.suggest", "activity.pocket.filter"],
+    "reason": "Remove obsolete filter controls in favour of suggestions and bar selection.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "0af1305fe8359f8ba4c64660e123824d6b032f317abfda6e908f7ec38e986194",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/activity/LineActivityScreen.tsx": {
     "decision": "unchanged",
@@ -558,9 +581,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/SearchView.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.search.suggest",
+      "activity.search.open-search-and-enter-a-query"
+    ],
+    "reason": "Retain native input and immediate suggestions, with static match marks.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "9a4d084c9cb7ed1897b1d081994df9671e175f05d2c51ba00d52f60562dccf83",
-    "baseline": true
+    "digest": "a73638cf1c61e7e53fdaf6319da16569563c557e53e61b0f35f9ff7045389695"
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
     "decision": "reuse",
@@ -574,25 +603,32 @@
     "digest": "b8d0bfab615aabc9eace296041ffab302c14792e66f9efa0a592bbd2f5e1cc51"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
-    "area": "activity",
-    "digest": "dbebf33825bf2a9b2608cc5f0e92451632a125cf1a6edb25bfa14cf1495731c8",
-    "baseline": true
-  },
-  "apps/mobile/src/ui/activity/TransactionScreen.tsx": {
-    "area": "activity",
-    "digest": "009f16083c08df154542f1c86f4b9b01acd13d118c1d54851386f303183f43fc",
-    "baseline": true
-  },
-  "apps/mobile/src/ui/activity/list-items.tsx": {
     "decision": "reuse",
     "ids": [
+      "activity.transaction.edit",
       "activity.swipe.swipe-left-and-release-below-threshold",
       "activity.activityflow.swipe-past-the-threshold-and-release"
     ],
-    "reason": "Only Activity deletion uses swipe. Remove the obsolete neutral transfer panel and its interaction mapping.",
-    "evidence": "3,543 Android tests passed with two skips. Delete-only swipe regression, setup and check-in covered. TalkBack still open.",
+    "reason": "Preserve Android gesture cancellation and announce only the committed action.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "activity",
+    "digest": "6d4cc18b64917369de2a36a430fb8665d79d3973ff4c0c1d32cca3c46628ad20"
+  },
+  "apps/mobile/src/ui/activity/TransactionScreen.tsx": {
+    "decision": "native",
+    "ids": ["activity.detail.inspect-a-transaction"],
+    "reason": "Keep the Android stack transition and hardware Back with the discard guard.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "activity",
+    "digest": "fa745db0c9d1987087b5da6006361efc068abe39d714c5dddf8b770ffe69cb41"
+  },
+  "apps/mobile/src/ui/activity/list-items.tsx": {
+    "decision": "unchanged",
+    "ids": ["activity.pocket.filter"],
+    "reason": "Sticky budget month and day headings retain still totals while the result list pages.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "controls",
-    "digest": "4001ab78a493faaff694335cff2aef8e5210d972fd89cddafcecc60123491768"
+    "digest": "5a44d1e2ae1d04a876fb39be275055d1451af2629e278a14c3785f1050a32dee"
   },
   "apps/mobile/src/ui/activity/swipe-gesture.ts": {
     "area": "activity",
@@ -735,10 +771,10 @@
       "navigation.months.tap-the-month-heading",
       "navigation.months.choose-a-closed-current-or-future-month"
     ],
-    "reason": "Show the planned margin in the existing month control. Preserve the month selection behavior.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "navigation",
-    "digest": "82b2326e36dd319d4414acb55e4b9e278a937ac351d578538eddd2c13367f4b5"
+    "digest": "3b1bdb2bcbfdb46477837036037efa746e5d7849febef325da15411787d85e1b"
   },
   "apps/mobile/src/ui/bars/MonthCapsule.tsx": {
     "decision": "reuse",
@@ -769,10 +805,10 @@
       "navigation.months.tap-the-month-heading",
       "navigation.months.choose-a-closed-current-or-future-month"
     ],
-    "reason": "Show the planned margin in the existing month control. Preserve the month selection behavior.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "navigation",
-    "digest": "a65c2f3fe1923037167538c503dd744ede7edfce8fdad126df7fe990bd2a9b0f"
+    "digest": "9380e9fc3f5efc0e1f0107001fb5b8f073a700bf5cfc6d80e5e46b669a7f726e"
   },
   "apps/mobile/src/ui/bars/MonthNote.tsx": {
     "area": "navigation",
@@ -1494,9 +1530,15 @@
     "digest": "5ad2e298400e54007b9c72d7b4ef1690aa1ceabc23ba2641b3761f79fe0784d1"
   },
   "apps/mobile/src/ui/system/SearchField.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.search.suggest",
+      "activity.search.open-search-and-enter-a-query"
+    ],
+    "reason": "Native editing and shared press feedback. Suggestions need no entrance.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "controls",
-    "digest": "b8390875894b42c253d3f2f779e1b8893eb0e4e836b2888a3904c8964a648984",
-    "baseline": true
+    "digest": "84ed6119df731fb33dbbb3b5f1ba7b88ab3c1f45fb47a81b71282feeedb4fc83"
   },
   "apps/mobile/src/ui/system/SegmentedButtons.tsx": {
     "decision": "extend",
@@ -1686,19 +1728,36 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/activity/activity-route.tsx": {
+    "decision": "reuse",
+    "ids": ["activity.pocket.filter", "activity.detail.inspect-a-transaction"],
+    "reason": "Keep filter changes local and let the existing pocket and editor own all feedback.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser search and offline checks",
     "area": "activity",
-    "digest": "75f62a76e6032f702ae4c90b6e34c64b3618bd8988e10653c419b3485a4822bf",
-    "baseline": true
+    "digest": "54202ec4bd338836ec7f101aab074ccf1b752c0c91d63af114d1418dce6d287f"
   },
   "apps/web/src/app/(app)/activity/activity-screen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.transaction.edit",
+      "activity.transaction.undo",
+      "activity.detail.inspect-a-transaction",
+      "activity.search.open-search-and-enter-a-query",
+      "activity.empty.return-from-no-results",
+      "activity.duplicate.keep"
+    ],
+    "reason": "Restore the list and active scope on return, including focus after saving a filtered row. Pin a budget month with its first sticky day.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "8515dd64eac1ac8aa8deb33df2bf19872344be7be9fad3ec0ae04c33bc02b4cc",
-    "baseline": true
+    "digest": "cef429641ca8a1609cf8ac5294fe6c8de9a2036e9345f3d625c479d4d02fc897"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
+    "decision": "unchanged",
+    "ids": ["activity.pocket.filter"],
+    "reason": "Scope the existing pastel token roles to the bar across themes. The page wrapper is still.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "5768d8e115c776338e034b431b7e4afb36bc894607d4417efd6cbc488062c986",
-    "baseline": true
+    "digest": "26bd8d448c56b8d80155303814da5727fcd9dfd2cf89e6b0337b823439127f8a"
   },
   "apps/web/src/app/(app)/add/add-dialog-route.tsx": {
     "area": "add",
@@ -2109,12 +2168,15 @@
     "baseline": true
   },
   "apps/web/src/keys/unlock.tsx": {
-    "decision": "extend",
-    "ids": ["devices.progress.wait-for-initial-synchronization"],
-    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
-    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
+    "decision": "unchanged",
+    "ids": [
+      "devices.code.renew-an-expired-pairing-code",
+      "devices.progress.wait-for-initial-synchronization"
+    ],
+    "reason": "Load the QR encoder while opening online pairing. Reveal the same complete tile in the existing valid state. Keep loading, error and progress treatments.",
+    "evidence": "Normal and reduced offline previews inspected. Web Vitest keys, local, accounts and home passed 323 checks. Camera hardware and screen reader checks pending.",
     "area": "devices",
-    "digest": "15652d9eab0264487bc270b762fb7435579a4a2e68a1afd1f403879ce9b78881"
+    "digest": "6c79d63c81379b8acd78df15c3355d532316435e307da32dafe29a8be4d4e821"
   },
   "apps/web/src/local/gate.tsx": {
     "area": "controls",
@@ -2232,24 +2294,36 @@
     "digest": "removed"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
+    "decision": "unchanged",
+    "ids": ["activity.detail.inspect-a-transaction"],
+    "reason": "Static placeholder or avatar. Do not animate loading or tile artwork.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "479963052eb39447f2fad336e4619ffe82f8c563f63f07cbb43707541c60ffa0",
-    "baseline": true
+    "digest": "58cccb45bc8dfa3331bec168003aa801219635de74d002715688aa2ae929077f"
   },
   "apps/web/src/ui/activity/day-header.tsx": {
+    "decision": "unchanged",
+    "ids": ["activity.pocket.filter"],
+    "reason": "Sticky month and day headings retain quiet totals while the result list pages.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "15e8f57e2f248ac5659f8d9776b07a2f920666f9b623939f9b33656bf1316280",
-    "baseline": true
+    "digest": "781bb0a4e7a007026a837c87a95a15769cba88965227797897272528a7d5395d"
   },
   "apps/web/src/ui/activity/filter-bar.tsx": {
+    "decision": "extend",
+    "ids": ["activity.search.suggest", "activity.pocket.filter"],
+    "reason": "Remove obsolete filter controls in favour of suggestions and bar selection.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "35fd73b62bccb5526f9be00e39f03bb3bcfac2d466f1307ba3fa7faf71a331fd",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/activity/filter-picker.tsx": {
+    "decision": "extend",
+    "ids": ["activity.search.suggest", "activity.pocket.filter"],
+    "reason": "Remove obsolete filter controls in favour of suggestions and bar selection.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "5e54cf5da35fbcaf19ee691a62efe43b2d24a996e490b7adcd0ca211c1f5aaf2",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/activity/line-header.tsx": {
     "decision": "unchanged",
@@ -2270,9 +2344,16 @@
     "baseline": true
   },
   "apps/web/src/ui/activity/transaction-row.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.transaction.edit",
+      "activity.swipe.touch",
+      "activity.detail.inspect-a-transaction"
+    ],
+    "reason": "Preserve swipe cancellation and keyboard alternatives. Static text and amount highlights remain separate from the return tint.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "activity",
-    "digest": "b5f036387ba1c78fdde824898186ed71c1f7da175ddbeab0cb00fead67e85d47",
-    "baseline": true
+    "digest": "96441f3e5e1125089ea0d6e2feaf1a03cf5f86a2a4d732042fecc29e8eea5ddf"
   },
   "apps/web/src/ui/add/add-on-store.tsx": {
     "area": "add",
@@ -2386,11 +2467,14 @@
   },
   "apps/web/src/ui/bars/dock.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "Hide the dock in the compact editor. Retain the usual tab behavior.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "ids": [
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "activity.detail.inspect-a-transaction"
+    ],
+    "reason": "Leave the phone dock with the list when opening a transaction.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "controls",
-    "digest": "46013c0e118ef53dda847629ceeaf56de6f9cea04c463d0a1e7c0df40a0d7a14"
+    "digest": "3731e1f0afec77f1a490de77fbdc6b22361c10b42b8dbb8c8b78cda549d7319f"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -2406,13 +2490,13 @@
   "apps/web/src/ui/bars/month-header.tsx": {
     "decision": "reuse",
     "ids": [
-      "navigation.header.keep-the-page-colour",
-      "close.detail.view-changes-after-closing"
+      "navigation.months.tap-the-month-heading",
+      "navigation.months.choose-a-closed-current-or-future-month"
     ],
-    "reason": "Preserve the frozen amount. Open the existing after-close entries from the month note.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
+    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "navigation",
-    "digest": "cb4a891c52e40a210da8e44e29fc0099118071e2e923ffeb333cbfc08b4c2e2f"
+    "digest": "ab6fa856835b16795d1e1ab83ce18c61246d32fe0107efba1f8134494dc53418"
   },
   "apps/web/src/ui/bars/month-heading.tsx": {
     "decision": "reuse",
@@ -2420,10 +2504,10 @@
       "navigation.months.tap-the-month-heading",
       "navigation.months.choose-a-closed-current-or-future-month"
     ],
-    "reason": "Keep the title and sync feedback unchanged while separating the Comptes header from the month picker.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
+    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "navigation",
-    "digest": "0d8bacb0003c208a389a8002f96c7f127a6a8a3382debe0c12d4ae02a44b8f29"
+    "digest": "1f778fba54521e0e9973474641ebb8214e1a16c6186da7f85faef1e7e67ff43e"
   },
   "apps/web/src/ui/bars/month-name.tsx": {
     "decision": "reuse",
@@ -2811,14 +2895,11 @@
   },
   "apps/web/src/ui/pocket/month-list.tsx": {
     "decision": "reuse",
-    "ids": [
-      "navigation.months.tap-the-month-heading",
-      "navigation.months.choose-a-closed-current-or-future-month"
-    ],
-    "reason": "Show the planned margin in the existing month control. Preserve the month selection behavior.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "ids": ["activity.pocket.month", "navigation.months.tap-the-month-heading"],
+    "reason": "Use the existing chooser with static everyday spending totals.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "controls",
-    "digest": "9a9f371c1b267b7b1ffbb5334e90c087928a9081de99d55d92e59c64921c0f1b"
+    "digest": "5aab68da65ea8dd4efea81a5633fd37bace761b1c2ecbb0e17526672e26bcbe6"
   },
   "apps/web/src/ui/pocket/month-parts.tsx": {
     "area": "controls",
@@ -3054,11 +3135,14 @@
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "Hide the dock in the compact editor. Retain the usual tab behavior.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "ids": [
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "activity.detail.inspect-a-transaction"
+    ],
+    "reason": "Leave the phone dock with the list when opening a transaction.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "controls",
-    "digest": "ab6996fb2649d4c2ecab4e460eec47765e31099e780870ace7c1e64116377988"
+    "digest": "9a2fd3385868de873e3cd85cfca5d5a1db39563346b4055f0f04cb97078daf5f"
   },
   "apps/web/src/ui/system/notes-field.tsx": {
     "area": "controls",
@@ -3109,9 +3193,15 @@
     "baseline": true
   },
   "apps/web/src/ui/system/search-field.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.search.suggest",
+      "activity.search.open-search-and-enter-a-query"
+    ],
+    "reason": "Native editing and shared press feedback. Suggestions need no entrance.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "controls",
-    "digest": "d08bf120cd06e41d776d7498bc25ecf8165823a570db4945e99b63f34b0abe6c",
-    "baseline": true
+    "digest": "26fe16768d8c1238638a970344f970353f99c78f7d96c9acf29c0ccf1b6d3217"
   },
   "apps/web/src/ui/system/segmented-buttons.tsx": {
     "decision": "unchanged",
@@ -3289,11 +3379,11 @@
     "decision": "reuse",
     "ids": [
       "activity.search.open-search-and-enter-a-query",
-      "activity.filter.choose-period-line-tag-account-or-type",
+      "activity.pocket.filter",
       "controls.skeleton.wait-for-a-list"
     ],
-    "reason": "Run the existing activity search with local filters.",
-    "evidence": "Android history and navigation tests exercise the account, pot, line and transaction cases.",
+    "reason": "Keep the history link scope and shared search, replacing retired chip feedback with the filtered total.",
+    "evidence": "Android HistoryScreen tests and the scoped search cases in docs/design/motion/references/activity-redesign.md",
     "area": "activity",
     "digest": "a4ad2239cd8e70e94f1a4a8c74edfd45c40591e1d89c3c2b8bf023c8b83f7520"
   },
@@ -3400,17 +3490,17 @@
     "digest": "daf4e49d509a487b54b382a7c9f4ef0fcd52f6f9b2690eaf53683f6d3bcf1446"
   },
   "apps/mobile/src/ui/accounts/account-sheet-save.ts": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer",
       "controls.snack.undo-a-recent-change",
       "accounts.sheet.review-a-pending-transfer"
     ],
-    "reason": "Only a successful write calls back to the slip owner. Ignore is quiet.",
-    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
+    "reason": "Offline confirmations of a pending transfer share the same transaction ID until undo. The save callback, haptic, slip and undo timing are unchanged.",
+    "evidence": "Normal and reduced offline previews. Android Vitest src/ui/accounts passed 219 checks. Shared lifecycle tests passed concurrent settlement and undo plus 128 generated traces. Physical haptics, focus and TalkBack pending.",
     "area": "accounts",
-    "digest": "971ee41ead539d38f3c90816d22892e18978246e38a7e66d673bcab23d992dbd"
+    "digest": "19870dc392e6642ebf38bd8ea59fc544fc68f8ab75df56398a3c1d63a84c23a1"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "reuse",
@@ -4133,12 +4223,12 @@
     "digest": "26a5f95031611e4f578f89c87f5cdffd4f54c4af77a7ab975d15710e2cce3f50"
   },
   "apps/web/src/ui/objects/pocket-pager.tsx": {
-    "decision": "extend",
-    "ids": ["home.pocket.turn-the-page"],
-    "reason": "The approved page turn: drag, dots and arrow keys; the pocket and what is under it stay still",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "reuse",
+    "ids": ["activity.pocket.page", "home.pocket.turn-the-page"],
+    "reason": "Keep one pager with existing touch, keyboard and reduced motion behaviour.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "controls",
-    "digest": "b43504cd915e565200a1785d07239439576fe5c846bf1d8eb1b552ae969f9148"
+    "digest": "56025cc392d574641acb13fe22e951e9fb709f1a47d9aa3ee37b56bf69e97a82"
   },
   "apps/web/src/ui/objects/purchase-sheet.tsx": {
     "decision": "reuse",
@@ -4265,17 +4355,12 @@
     "digest": "ba8e123c74262b3203688583ddb2b83cf400a3632e0f4a8e75ed9b4e795f287b"
   },
   "apps/web/src/ui/plan/plan-pocket.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "plan.pocket.jump",
-      "plan.shortfall.choose",
-      "plan.margin.preview",
-      "plan.save.save-a-line-or-group"
-    ],
-    "reason": "Use the approved live preview and save budget. Navigation and cover choices inherit existing controls.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["plan.margin.preview"],
+    "reason": "Extract the number renderer while retaining the Plan budget and interrupt behaviour.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
     "area": "plan",
-    "digest": "85eb0940eb059b33302dbfbc6f9e099c4624cea787c248c8d8139c43a8956bf9"
+    "digest": "bc48666e9355f4f785e954b481ae6b06eb2ea7a071138221e3516e1451a05e14"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "reuse",
@@ -4379,5 +4464,93 @@
     "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
     "area": "navigation",
     "digest": "aa597584ee4acbbbbe562ee574f3fc1fb764302d471efff4c3591313341d3b2e"
+  },
+  "apps/mobile/src/ui/activity/ActivityPocketView.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.pocket.page",
+      "activity.duplicate.compare",
+      "activity.duplicate.keep"
+    ],
+    "reason": "Keep the approved spending count and paging. The comparison closes into the shared notice with Undo for a dismissed pair.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "activity",
+    "digest": "1968e93daddfb7db2ba47cebe15da61ded843e40de33a906a2658e797804a05e"
+  },
+  "apps/web/src/ui/activity/activity-pocket.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.pocket.page",
+      "activity.duplicate.compare",
+      "activity.duplicate.keep"
+    ],
+    "reason": "Keep the approved spending count and paging. The comparison closes into the shared notice with Undo for a dismissed pair.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "activity",
+    "digest": "32d76a7c5bf533c2d78e1f83f5c5557318461762b7c822c589a17962d60246e1"
+  },
+  "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.transaction.edit",
+      "activity.transaction.preview",
+      "activity.select.choose-a-different-line-during-editing",
+      "activity.transaction.repeat",
+      "activity.transaction.split",
+      "activity.menu.open-the-transaction-overflow",
+      "activity.remove.delete-from-details"
+    ],
+    "reason": "Preserve the direct form, draft guard, valid preview and Undo. Keep the date and closed-month context visible.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "activity",
+    "digest": "254c36a8354ccf63fb663263fa0b261c4cb5fb8c19ebb00ddb21f8c5b24539e1"
+  },
+  "apps/web/src/ui/activity/editor.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.transaction.edit",
+      "activity.transaction.preview",
+      "activity.select.choose-a-different-line-during-editing",
+      "activity.transaction.repeat",
+      "activity.transaction.split",
+      "activity.menu.open-the-transaction-overflow",
+      "activity.remove.delete-from-details"
+    ],
+    "reason": "Preserve the direct form, draft guard, valid preview and Undo. Keep the date and closed-month context visible.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "activity",
+    "digest": "05ed4f5d1978b164eb2ffeaffefbcffe625ff5158b413b98e7078b2567849799"
+  },
+  "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.search.suggest",
+      "activity.select.choose-a-different-line-during-editing"
+    ],
+    "reason": "Use the standard press ring and visible selection, without moving the choices.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "activity",
+    "digest": "30f643c88fcdb720b8751dc52e6873f5269fb03be2ae63137cffc8b0286eb7cc"
+  },
+  "apps/mobile/src/ui/activity/ReturnTint.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.transaction.edit",
+      "activity.highlight.return-from-transaction-detail"
+    ],
+    "reason": "Begin the hold on focus before fading the edited row. Keep reduced feedback quiet.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "activity",
+    "digest": "d469872f8f66513bbd69f71e44011a779c413924875b745a575392cc634370eb"
+  },
+  "apps/web/src/ui/objects/total-figure.tsx": {
+    "decision": "reuse",
+    "ids": ["activity.pocket.filter", "plan.margin.preview"],
+    "reason": "Use one token-driven count for both screens. Announce the final value only.",
+    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "area": "controls",
+    "digest": "6b59b0a1a1a60845bf752154b3d9cf1f5bc0bde4e99907e7c3b7dee20f1665b9"
   }
 }

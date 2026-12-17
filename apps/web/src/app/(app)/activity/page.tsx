@@ -1,31 +1,33 @@
+import { groups } from "@pocket/tokens";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { type CSSProperties, Suspense } from "react";
 import { ActivitySkeleton } from "@/ui/activity/activity-skeleton";
-import { parseActivityQuery } from "@/ui/activity/query";
 import { ActivityRoute } from "./activity-route";
 
 export const metadata: Metadata = { title: "Activité" };
 
+// The blue pocket keeps the pastel palette in either theme. Only send the
+// two roles used by its bar, leaving the full token table on the server.
+const palette = Object.fromEntries(
+  Object.entries(groups).flatMap(([color, { light }]) => [
+    [`--segment-${color}`, light.fill],
+    [`--on-segment-${color}`, light.onFill],
+  ]),
+) as CSSProperties;
+
 /**
  * Activité (activity.md): the budget month's operations by day, newest
- * first, with the search and filter chips; while searching, every month.
- * The transaction detail in the right pane from large (`?tx=<id>`), a page
+ * first, with a spending pocket and all-month search.
+ * The transaction editor in the right pane from large (`?tx=<id>`), a page
  * below. The query string holds the month, the search and the filters; the
  * operations come from the browser's local store.
  */
-export default function ActivityPage({ searchParams }: PageProps<"/activity">) {
+export default function ActivityPage() {
   return (
     <Suspense fallback={<ActivitySkeleton />}>
-      <ActivityContent searchParams={searchParams} />
+      <div className="contents" style={palette}>
+        <ActivityRoute />
+      </div>
     </Suspense>
   );
-}
-
-async function ActivityContent({
-  searchParams,
-}: {
-  searchParams: PageProps<"/activity">["searchParams"];
-}) {
-  const query = parseActivityQuery(await searchParams);
-  return <ActivityRoute query={query} />;
 }

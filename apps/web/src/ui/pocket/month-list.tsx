@@ -182,7 +182,7 @@ export function MonthList({
               className={cx(
                 "state-layer flex min-h-list-two-line cursor-default items-center gap-3 px-4 py-2 medium:mx-0 medium:min-h-menu-item-dense medium:rounded-small medium:px-3 pointer-coarse:min-h-touch-target",
                 "group-focus-visible/listbox:data-active:before:opacity-(--state-layer-focus)",
-                row.margin && "flex-wrap gap-y-1",
+                (row.margin || row.spending) && "flex-wrap gap-y-1",
                 row.selected
                   ? "bg-secondary-container text-on-secondary-container"
                   : "text-on-surface",
@@ -192,7 +192,7 @@ export function MonthList({
               <span
                 className={cx(
                   "flex min-w-0 flex-1 flex-col",
-                  row.margin && "basis-24 wrap-anywhere",
+                  (row.margin || row.spending) && "basis-24 wrap-anywhere",
                 )}
               >
                 <span className="text-body-large">
@@ -227,9 +227,11 @@ export function MonthList({
                 ) : null}
               </span>
               {/* The state in words, the dot gone (bars spec § Web, month list). */}
-              {row.margin ? (
+              {row.margin || row.spending ? (
                 <span className="flex min-w-0 flex-col items-end">
-                  <span className="num-pencil">{row.margin}</span>
+                  <span className={row.margin ? "num-pencil" : "num-ink"}>
+                    {row.margin ?? row.spending}
+                  </span>
                   {stateWord(row) ? (
                     <span className="text-label-medium">{stateWord(row)}</span>
                   ) : null}
@@ -252,6 +254,11 @@ export function MonthList({
             </div>
           ))}
         </div>
+        {rows.some((row) => row.spending) ? (
+          <p className="px-4 pb-2 text-sm text-pencil">
+            Dépensé au fil du mois
+          </p>
+        ) : null}
       </div>
     </dialog>
   );

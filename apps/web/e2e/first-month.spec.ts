@@ -447,9 +447,13 @@ test.describe("the restart of a first month under way", () => {
     await shoot(page, "restart-done");
     // The 42 € of the 10th are in the opening: in no group's spending.
     await page.getByRole("link", { name: "Activité" }).first().click();
-    const spent = page.getByRole("heading", { name: /^Déjà dépensé/ });
-    await expect(spent).toContainText("0,00 €");
-    await expect(spent).not.toContainText("42,00 €");
+    const list = page.getByRole("region", { name: "Liste" });
+    await expect(list.getByRole("status")).toHaveText(
+      "Dépensé au fil du mois, 0,00 €",
+    );
+    await expect(
+      list.getByRole("option", { name: /Courses, 42 euros, .*avant Pocket/ }),
+    ).toBeVisible();
     await shoot(page, "restart-activity");
     await page.goBack();
     await page.getByRole("button", { name: "Annuler" }).click();

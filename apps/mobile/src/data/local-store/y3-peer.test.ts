@@ -104,8 +104,8 @@ describe.skipIf(!SERVER)("Y3: the other device", () => {
         store,
         relay: {
           push: relay.push,
-          async pull(after) {
-            const page = await relay.pull(after);
+          async pull(after, receipt) {
+            const page = await relay.pull(after, receipt);
             pulledRows += page.records.length;
             return page;
           },
@@ -115,7 +115,6 @@ describe.skipIf(!SERVER)("Y3: the other device", () => {
         now: () => Date.now(),
       });
       await runner.syncNow();
-      log(`start ${figures(store.state)}`);
       if (YEAR) {
         // The synthetic year sealed under the Pocket's key, straight to the
         // relay: what a new device's first sync then pulls.
@@ -141,7 +140,10 @@ describe.skipIf(!SERVER)("Y3: the other device", () => {
           await relay.push(rows.slice(i, i + 100));
         }
         log(`year ${rows.length} records on the relay`);
+        // A fresh device has no month rule until the fixture has landed.
+        await runner.syncNow();
       }
+      log(`start ${figures(store.state)}`);
 
       const kept: Id[] = [];
       const body = (amount: number, i: number) => ({

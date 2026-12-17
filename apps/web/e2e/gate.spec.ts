@@ -113,7 +113,7 @@ test("axe: the detail pane, the compact detail page, a snackbar", async ({
   await page.goto(`/activity?q=${WORD}`);
   await rowOf(page, ROWS[0] as string).click();
   const detail = page.getByRole("region", { name: "Détail" });
-  await expect(detail.getByRole("link", { name: "Modifier" })).toBeVisible();
+  await expect(detail.getByRole("textbox", { name: /^Montant/ })).toBeVisible();
   await expectAccessible(page, "Activity, the detail pane (1280)");
 
   // Deleting shows the snackbar with Annuler.
@@ -273,7 +273,7 @@ test("Annuler on Add's snackbar while on Activity removes the row", async ({
     .toBe(false);
 });
 
-test("offline: the banner, Modifier waits for the network, deleting and Add's save land in this browser", async ({
+test("offline: the banner, the editor stays available, deleting and Add's save land in this browser", async ({
   page,
   context,
   account,
@@ -281,7 +281,7 @@ test("offline: the banner, Modifier waits for the network, deleting and Add's sa
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/activity?q=${WORD}&tx=${ROWS[0]}`);
   const detail = page.getByRole("region", { name: "Détail" });
-  await expect(detail.getByRole("link", { name: "Modifier" })).toBeVisible();
+  await expect(detail.getByRole("textbox", { name: /^Montant/ })).toBeVisible();
   const banner = page.getByText(
     "Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard.",
   );
@@ -289,10 +289,9 @@ test("offline: the banner, Modifier waits for the network, deleting and Add's sa
   await context.setOffline(true);
   try {
     await expect(banner).toBeVisible();
-    // Modifier opens Add's page: a navigation, which needs the network.
     await expect(
-      detail.getByRole("button", { name: "Modifier" }),
-    ).toBeDisabled();
+      detail.getByRole("textbox", { name: /^Montant/ }),
+    ).toBeEditable();
     await detail.getByRole("button", { name: "Plus d’actions" }).click();
     await expect(
       page.getByRole("menuitem", { name: "Supprimer" }),

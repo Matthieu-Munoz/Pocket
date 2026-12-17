@@ -20,6 +20,7 @@ import {
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { countedMonthOf } from "../engine/account-months";
+import { monthName } from "../format/dates";
 import { amountQuery, searchKey } from "../format/search";
 import type { LocalState } from "../local/types";
 import { transactionsOf } from "./rows";
@@ -215,31 +216,48 @@ function matchingRows(
     state.all("account").map((a) => [a.id, fold(a.name)]),
   );
   const pots = new Map(state.all("pot").map((p) => [p.id, fold(p.name)]));
-  const key = query.q === undefined ? null : fold(query.q);
-  const amount = query.q === undefined ? null : amountQuery(query.q);
-  const has = (text: string | null | undefined) =>
-    key !== null && text?.includes(key) === true;
+  const terms = searchTerms(query.q ?? "").map((text) => ({
+    text,
+    amount: amountQuery(text),
+  }));
   const matches = (t: Transaction): boolean => {
-    if (key === null) return true;
-    if (has(fold(t.description ?? "")) || has(fold(t.name ?? ""))) return true;
+    if (!terms.length) return true;
     const line = t.lineId ? lines.get(t.lineId) : undefined;
-    if (line && (has(fold(line.name)) || has(groups.get(line.groupId))))
-      return true;
-    if (t.tags.some((name) => has(fold(name)))) return true;
-    if (
-      has(accounts.get(t.accountId)) ||
-      (t.toAccountId && has(accounts.get(t.toAccountId)))
-    ) {
-      return true;
-    }
-    for (const p of [t.potId, t.toPotId, t.paidFromPotId]) {
-      if (p && has(pots.get(p))) return true;
-    }
-    if (amount) {
-      const abs = Math.abs(t.amount);
-      if (abs >= amount.min && abs <= amount.max) return true;
-    }
-    return false;
+    const month = rules.length
+      ? countedMonthOf(t, calendar)
+      : (t.countsFor ?? t.date.slice(0, 7));
+    const fields = [
+      fold(t.name ?? ""),
+      fold(t.description ?? ""),
+      line && fold(line.name),
+      line && groups.get(line.groupId),
+      ...t.tags.map(fold),
+      accounts.get(t.accountId),
+      t.toAccountId && accounts.get(t.toAccountId),
+      ...[t.potId, t.toPotId, t.paidFromPotId].map((id) => id && pots.get(id)),
+      fold(monthName(Number(month.slice(5)), "long")),
+      !line && (t.type === "expense" || t.type === "refund")
+        ? "hors plan"
+        : null,
+      t.source === "automatic" ? "automatique" : null,
+      t.beforePocket ? "avant pocket" : null,
+      t.type === "transfer"
+        ? "virement vers"
+        : t.type === "adjustment"
+          ? "ajustement de solde"
+          : t.type === "refund"
+            ? "remboursement"
+            : t.type === "income"
+              ? "revenu"
+              : null,
+    ];
+    const abs = Math.abs(t.amount);
+    return terms.every(
+      ({ text, amount }) =>
+        text === month.slice(0, 4) ||
+        (amount && abs >= amount.min && abs <= amount.max) ||
+        fields.some((field) => field?.includes(text)),
+    );
   };
   const tagIdsOf = new Map(
     state
@@ -292,4 +310,77 @@ function matchingRows(
   });
 
   return { rows, asked: query.limit };
+}
+
+// Keep French thousands groups together, even inside a mixed query.
+// Other words may match different fields of the same operation.
+function searchTerms(query: string) {
+  const folded = foldOnce(query.trim()).replace(/(\d)\s*€/gu, "$1");
+  return (
+    folded.match(/[-−]?\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?(?=\s|$)|\S+/gu) ?? []
+  );
+}
+
+/** Use the same tokens as the result set, including French thousands groups. */
+export function activityAmountMatches(cents: number, query: string): boolean {
+  const value = Math.abs(cents);
+  return searchTerms(query).some((term) => {
+    const range = amountQuery(term);
+    return range !== null && value >= range.min && value <= range.max;
+  });
+}
+
+// Hermes installations without Segmenter still need to keep combining
+// accents, emoji modifiers, flags and joined emoji together.
+let segmenter: Intl.Segmenter | undefined;
+function* characters(text: string) {
+  if (typeof Intl.Segmenter === "function") {
+    segmenter ??= new Intl.Segmenter("fr", { granularity: "grapheme" });
+    yield* segmenter.segment(text);
+    return;
+  }
+  for (const token of text.matchAll(
+    /\p{Regional_Indicator}{2}|[\s\S][\p{M}\p{Emoji_Modifier}]*(?:\u200d.[\p{M}\p{Emoji_Modifier}]*)*/gu,
+  )) {
+    yield { segment: token[0], index: token.index };
+  }
+}
+
+/** Fold for matching, but keep the exact display text (including ligatures). */
+export function activityHighlights(
+  text: string,
+  q: string,
+): { text: string; match: boolean }[] {
+  const words = searchTerms(q);
+  if (!words.length || !text) return [{ text, match: false }];
+  const offsets: number[] = [];
+  let key = "";
+  for (const token of characters(text)) {
+    const folded = searchKey(token.segment);
+    key += folded;
+    for (let i = 0; i < folded.length; i++) offsets.push(token.index);
+  }
+  offsets.push(text.length);
+  const hits = new Set<number>();
+  for (const word of words) {
+    for (
+      let i = key.indexOf(word);
+      i >= 0;
+      i = key.indexOf(word, i + word.length)
+    ) {
+      for (let j = i; j < i + word.length; j++) hits.add(offsets[j] as number);
+    }
+  }
+  const parts: { text: string; match: boolean }[] = [];
+  let start = 0;
+  for (const end of offsets) {
+    if (
+      end === start ||
+      (end < text.length && hits.has(start) === hits.has(end))
+    )
+      continue;
+    parts.push({ text: text.slice(start, end), match: hits.has(start) });
+    start = end;
+  }
+  return parts;
 }

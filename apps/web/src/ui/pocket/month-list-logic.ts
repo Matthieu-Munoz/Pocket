@@ -17,6 +17,7 @@ export type MonthListRow = {
   /** _Décembre_; _Janvier 2027_ outside the current year. */
   title: string;
   margin?: string;
+  spending?: string;
   /** _5 déc. → 4 janv._, or null for calendar months. */
   range: string | null;
   /** _Novembre, du 5 novembre au 4 décembre, clôturé_ */
@@ -45,6 +46,7 @@ export type MonthListInput = {
   rules?: MonthStartRule[];
   closedMonths?: readonly MonthKey[];
   /** Months this field accepts (default: all). */
+  spending?: ReadonlyMap<MonthKey, Cents>;
   marginFor?: (month: MonthKey) => Cents;
   choosable?: (month: MonthKey) => boolean;
 };
@@ -73,6 +75,9 @@ export function monthListRows(input: MonthListInput): MonthListRow[] {
       const state = closed ? "clôturé" : isCurrent ? "en cours" : null;
       spoken = state ? `${title}, ${state}` : title;
     }
+    const spending = input.spending?.get(month);
+    if (spending !== undefined)
+      spoken += `, ${spokenMoney(spending)} dépensés au fil du mois`;
     const margin = input.marginFor?.(month);
     rows.push({
       month,
@@ -82,6 +87,9 @@ export function monthListRows(input: MonthListInput): MonthListRow[] {
         margin === undefined
           ? spoken
           : `${spoken}, ${spokenMoney(margin)} de marge`,
+      ...(spending === undefined
+        ? {}
+        : { spending: formatMoney(spending, { centsMode: "always" }) }),
       ...(margin === undefined
         ? {}
         : { margin: formatMoney(margin, { centsMode: "always" }) }),

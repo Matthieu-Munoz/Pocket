@@ -70,6 +70,7 @@ registerHooks({
 const core = await import("./core.ts");
 const {
   center,
+  centsFromSpoken,
   differences,
   findNode,
   findTab,
@@ -152,7 +153,25 @@ function screen(): UiNode[] {
   for (let i = 0; i < 3; i++) {
     try {
       shell("uiautomator", "dump", "/sdcard/pocket-stress.xml");
-      return parseUi(adb("exec-out", "cat", "/sdcard/pocket-stress.xml"));
+      const nodes = parseUi(
+        adb("exec-out", "cat", "/sdcard/pocket-stress.xml"),
+      );
+      // Metro's warning banner intercepts the decimal key and the tab bar.
+      // Only dismiss its own close icon, never an app dialog or a redbox.
+      const warning = findNode(nodes, /^!, Open debugger to view warnings\.$/);
+      if (!warning) return nodes;
+      const [left, top, right, bottom] = warning.bounds;
+      const close = nodes.find(
+        ({ cls, bounds: [x, y, x2, y2] }) =>
+          cls === "android.widget.ImageView" &&
+          x > left + 0.9 * (right - left) &&
+          x2 <= right &&
+          y >= top &&
+          y2 <= bottom,
+      );
+      if (!close) return [];
+      log("dismiss Metro warning");
+      tap(close);
     } catch {
       // The dump fails while the screen animates: once more.
     }
@@ -212,6 +231,7 @@ function setClock(ms: number): boolean {
 // ---- the run ----
 
 const writes: WriteLog[] = [];
+let addAttempts = 0;
 let clockWrong = false;
 let clockWorks = !opt["no-clock"];
 
@@ -229,6 +249,7 @@ const KEY: Record<string, string> = { ",": "Virgule" };
  * with an error; unknown otherwise.
  */
 async function addOnce(double: boolean): Promise<void> {
+  addAttempts++;
   const n = writes.length;
   const cents = stressCents(n);
   if (findNode(screen(), /^Nouvelle dépense$/)) await leaveAdd();
@@ -253,6 +274,13 @@ async function addOnce(double: boolean): Promise<void> {
     tap(key);
   }
   nodes = screen();
+  const display = findNode(nodes, /^Montant\s*:/);
+  const entered = centsFromSpoken(display?.desc || display?.text || "");
+  if (entered !== cents) {
+    log("add: keypad mismatch", { n, cents, entered });
+    await leaveAdd();
+    return;
+  }
   const next = findNode(nodes, "Suivant");
   if (next) tap(next);
   const row = await waitFor(/, enregistrer$/, 4_000);
@@ -585,13 +613,23 @@ async function compare(
   const verdict = judge(writes, live, today, before);
   const { truth, months, rows } = truthOf(shared, state, today);
   const shown = await webAndPhoneShow(relay, truth, months, rows);
-  const ok = verdict.ok && shown.every((s) => s.differences.length === 0);
+  const ok =
+    verdict.ok &&
+    unreadable === 0 &&
+    addAttempts === writes.length &&
+    writes.some((w) => w.seen === "saved") &&
+    shown.every((s) => s.differences.length === 0);
   writeFileSync(
     path.join(runDir, "verdict.json"),
-    JSON.stringify({ ok, verdict, unreadable, truth, shown }, null, 2),
+    JSON.stringify(
+      { ok, verdict, addAttempts, unreadable, truth, shown },
+      null,
+      2,
+    ),
   );
   log("verdict", {
     ...verdict,
+    addAttempts,
     ok,
     unreadable,
     differences: shown.flatMap((s) =>

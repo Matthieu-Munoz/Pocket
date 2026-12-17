@@ -29,6 +29,7 @@ export function MonthListSheet({
   rules,
   closed,
   marginFor,
+  activityTotals,
   onChoose,
   onClose,
 }: {
@@ -38,6 +39,7 @@ export function MonthListSheet({
   rules: MonthStartRule[];
   closed: ReadonlySet<MonthKey>;
   marginFor?: (month: MonthKey) => number;
+  activityTotals?: ReadonlyMap<MonthKey, number>;
   onChoose: (month: MonthKey) => void;
   onClose: () => void;
 }) {
@@ -48,10 +50,12 @@ export function MonthListSheet({
     rules,
     closed,
     marginFor,
+    activityTotals,
   });
   return (
     <MonthChoices
       title={MONTH_LIST_COPY.title}
+      spending={!!activityTotals}
       rows={list.rows}
       anchor={selected}
       back={list.backToNow ? bounds.current : undefined}
@@ -99,6 +103,7 @@ function MonthChoices<V extends string>({
   anchor,
   back,
   noEnd,
+  spending,
   onClose,
   onChoose,
 }: {
@@ -107,9 +112,11 @@ function MonthChoices<V extends string>({
   anchor: string;
   back?: V;
   noEnd?: Choice<V>;
+  spending?: boolean;
   onClose: () => void;
   onChoose: (month: V) => void;
 }) {
+  const { pocket } = useTheme();
   const scroll = useRef<ScrollViewInstance>(null);
   const choose = (month: V, close: CloseSheet) =>
     close(() => {
@@ -140,6 +147,18 @@ function MonthChoices<V extends string>({
                 <Row row={noEnd} onPress={() => choose(noEnd.month, close)} />
               )
             : undefined
+      }
+      footer={
+        spending ? (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: pocket.pencil, padding: space[3], textAlign: "center" },
+            ]}
+          >
+            Dépensé au fil du mois
+          </Text>
+        ) : undefined
       }
       scrollRef={scroll}
       onClose={onClose}
@@ -198,11 +217,16 @@ function Row({
       android_ripple={{ color: withOpacity(colors.onSurface, 0.1) }}
       style={[
         styles.row,
-        Boolean(row.margin) && styles.wrap,
+        Boolean(row.margin || row.spent) && styles.wrap,
         row.selected && { backgroundColor: colors.secondaryContainer },
       ]}
     >
-      <View style={[styles.texts, Boolean(row.margin) && styles.narrow]}>
+      <View
+        style={[
+          styles.texts,
+          Boolean(row.margin || row.spent) && styles.narrow,
+        ]}
+      >
         <View style={styles.nameLine}>
           <View
             style={[
@@ -234,6 +258,16 @@ function Row({
         ) : null}
       </View>
       <View style={styles.end}>
+        {row.spent ? (
+          <Text
+            style={[
+              textStyle("titleMedium"),
+              { color: pocket.ink, fontFamily: "PocketNum-SemiBold" },
+            ]}
+          >
+            {row.spent}
+          </Text>
+        ) : null}
         {row.margin ? (
           <Text
             style={[

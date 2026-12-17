@@ -4,6 +4,7 @@ import {
   type ApiClient,
   base64urlToBytes,
   bytesToBase64url,
+  pushSealed,
   type SealedRecordWire,
   type SealedRow,
 } from "@pocket/shared";
@@ -27,21 +28,28 @@ export function relayApiOf(
   api: Pick<ApiClient, "syncPull" | "syncPush">,
 ): RelayApi {
   return {
-    async pull(after) {
-      const page = await api.syncPull({ query: { after } });
+    async pull(after, receipt) {
+      const page = await api.syncPull({
+        query: { after, ...(receipt ? { receipt } : {}) },
+      });
       return {
         records: page.records.map(fromWire),
         seq: page.seq,
+        receipt: page.receipt,
+        replay: page.replay,
         more: page.more,
         ...(page.head === undefined ? {} : { head: page.head }),
       };
     },
-    async push(rows) {
-      const answer = await api.syncPush({
-        body: { records: rows.map(toWire) },
-      });
+    async confirmPull(after, receipt) {
+      // The next pull will still start at this cursor if new rows arrived.
+      await api.syncPull({ query: { after, ...(receipt ? { receipt } : {}) } });
+    },
+    async push(rows, active, receipt) {
+      const answer = await pushSealed(api, rows.map(toWire), active, receipt);
       return {
         seq: answer.seq,
+        receipt: answer.receipt,
         superseded: answer.superseded.map((s) => ({
           slot: base64urlToBytes(s.slot),
           hlc: s.hlc,

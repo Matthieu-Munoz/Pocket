@@ -1,5 +1,5 @@
 // Activity (phase 2 plan, Task A4): three expenses, found by amount,
-// deleted from the row's menu and put back with Annuler.
+// deleted from the expense's menu and put back with Annuler.
 //
 // Local-first (plan, Task WT1): every test's browser holds its own Pocket's
 // store, seeded through the relay with the example world's plan and only
@@ -11,7 +11,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { expect, expectAccessible, shotsDir, tabTo, test } from "./fixtures";
-import { quietWorld, relayState, worldTransaction } from "./store";
+import { quietWorld, relayState, runOnRelay, worldTransaction } from "./store";
 
 const CROQUETTES = "0000e2e1-0000-4000-8000-000000000001";
 const PHARMACIE = "0000e2e1-0000-4000-8000-000000000002";
@@ -51,14 +51,13 @@ test("search by amount, delete, then Annuler puts the row back", async ({
     .fill("12,9");
   await expect(page).toHaveURL(/[?&]q=12%2C9/);
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toHaveAccessibleName(/12 euros 90, Croquettes/);
-  await expect(list.getByRole("status")).toHaveText(
-    "1 opération, 12,90 € au total",
-  );
+  await expect(rows.first()).toHaveAccessibleName(/Croquettes, 12 euros 90/);
+  await expect(list.getByRole("status")).toHaveText(/1 opération, 12,90\s€/);
   await expectAccessible(page, "Activity, search results");
 
   // No confirmation: the menu's Supprimer deletes at once.
-  await list.getByRole("button", { name: /^Plus d’actions pour / }).click();
+  await rows.first().click();
+  await page.getByRole("button", { name: "Plus d’actions" }).click();
   await page.getByRole("menuitem", { name: "Supprimer" }).click();
   const snackbar = page.getByText("Dépense supprimée");
   await expect(snackbar).toBeVisible();
@@ -66,44 +65,152 @@ test("search by amount, delete, then Annuler puts the row back", async ({
 
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toHaveAccessibleName(/12 euros 90, Croquettes/);
+  await expect(rows.first()).toHaveAccessibleName(/Croquettes, 12 euros 90/);
 
   // Synced: the relay holds it, live again.
   await expect.poll(() => liveOnRelay(account.pocketId, CROQUETTES)).toBe(true);
 });
 
-test.describe("the filter chips at 390px", () => {
+test.describe("the spending pocket", () => {
   test.use({ seed: exampleWorld, viewport: { width: 390, height: 844 } });
 
-  test("show that they scroll, and where (G-2)", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const mode of ["no-preference", "reduce"] as const) {
+    test(`the figure follows a line selection with motion set to ${mode}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: mode });
+      await page.goto("/activity");
+      const ink = page.locator(".plan-figure > [aria-hidden]").first();
+      await expect(ink).toContainText("294");
+      await page.evaluate(() => {
+        const seen = new Set<string>();
+        const record = () =>
+          seen.add(
+            document
+              .querySelector(".plan-figure > [aria-hidden]")
+              ?.textContent?.replace(/\D/g, "") ?? "",
+          );
+        new MutationObserver(record).observe(document.body, {
+          subtree: true,
+          characterData: true,
+          childList: true,
+        });
+        Object.assign(window, { seen });
+      });
+      const line = page
+        .getByRole("group", { name: "Par ligne" })
+        .getByRole("button", { name: /^Sorties, 80,00/ });
+      await line.click();
+      await expect(ink).toContainText("80,00");
+      const values = await page.evaluate(() => [
+        ...(window as unknown as { seen: Set<string> }).seen,
+      ]);
+      expect(
+        values.some((v) => Number(v) > 8000 && Number(v) < 29470),
+        values.join(","),
+      ).toBe(mode === "no-preference");
+    });
+  }
+
+  test("compact bar keeps its pastel fills and usable small targets in both themes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto("/activity");
-    const chip = (name: RegExp) => page.getByRole("button", { name }).first();
-    await expect(chip(/^Ligne/)).toBeInViewport();
-    const next = page.locator('button[aria-label="Suivant"]');
-    const back = page.locator('button[aria-label="Précédent"]');
-    await expect(back).toHaveCount(0);
-    await next.click();
-    // At the end: the last chip whole, and the way back.
-    await expect(next).toHaveCount(0);
-    await expect(chip(/^Type/)).toBeInViewport({ ratio: 1 });
-    await back.click();
-    await expect(next).toHaveCount(1);
+    const parts = page
+      .getByRole("group", { name: "Par ligne" })
+      .getByRole("button");
+    await expect(parts).toHaveCount(6);
+    const fills = () =>
+      parts.evaluateAll((nodes) =>
+        // Hors plan uses translucent pocket ink, which follows the theme.
+        nodes
+          .filter(
+            (node) =>
+              !node.getAttribute("aria-label")?.startsWith("Hors plan,"),
+          )
+          .map((node) => getComputedStyle(node).backgroundColor),
+      );
+    const light = await fills();
+    await shoot(page, "month");
+    await page.emulateMedia({ colorScheme: "dark" });
+    expect(await fills()).toEqual(light);
+    const widths = await parts.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().width),
+    );
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(24);
+    expect(widths[0]).toBeGreaterThan(widths[1] ?? 0);
+    await parts.last().click();
+    await expect(parts.last()).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("explore a line, clear it and switch pages with the keyboard", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const list = page.getByRole("region", { name: "Liste" });
+    const summary = list.getByRole("status");
+    await expect(summary).toContainText(/294,70/);
+    const line = page
+      .getByRole("group", { name: "Par ligne" })
+      .getByRole("button", { name: /^Sorties, 80,00/ });
+    await line.click();
+    await expect(summary).toContainText(/20\s€ de trop/);
+    await expect(line).toHaveAttribute("aria-pressed", "true");
+    await expect(list.getByRole("option")).toHaveCount(2);
+    await line.click();
+    await expect(summary).toContainText(/294,70/);
+    const first = page.getByRole("button", {
+      name: /Dépensé au fil du mois.*1/,
+    });
+    await first.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("button", { name: /Factures et prêts/ }).click();
+    await expect(list.getByRole("option")).toHaveCount(2);
+    await expect(summary).toContainText(/996,00/);
+    await page.getByRole("button", { name: "Tout afficher" }).click();
+    await expect(list.getByRole("option")).toHaveCount(17);
+    await expectAccessible(page, "Activité after leaving the pocket");
+  });
+  test("suggestions, combined search and returning to the month", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    await page
+      .getByRole("button", { name: "Rechercher une opération" })
+      .click();
+    const field = page.getByRole("searchbox");
+    await expect(field).toBeFocused();
+    await page.getByRole("button", { name: "Anniversaire Léa" }).click();
+    await expect(field).toHaveValue("Anniversaire Léa");
+    await field.fill("lea decembre");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await expect(page.locator("mark").filter({ hasText: "Léa" })).toHaveCount(
+      2,
+    );
+    await expect(
+      page.getByRole("region", { name: "Liste" }).getByRole("status"),
+    ).toContainText(/80,00/);
+    await field.fill("novembre billets");
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await expect(page.getByRole("option")).toHaveAccessibleName(
+      /Billets de train/,
+    );
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("option")).toHaveCount(17);
   });
 });
 
 test.describe("the 5th, with its transfers and its income, at 390px", () => {
   test.use({ seed: exampleWorld, viewport: { width: 390, height: 844 } });
 
-  test("a transfer's row reads whole, and the day's two figures stay apart", async ({
+  test("a transfer reads whole and the single expense has no repeated total", async ({
     page,
   }) => {
     await page.goto("/activity");
     const list = page.getByRole("region", { name: "Liste" });
-    for (const name of [
-      "Virement vers Voyage",
-      "Virement vers Épargne générale",
-    ]) {
+    for (const name of ["Vers Voyage", "Vers Épargne générale"]) {
       const title = list.getByText(name, { exact: true }).first();
       await title.scrollIntoViewIfNeeded();
       await expect(title).toBeVisible();
@@ -114,7 +221,8 @@ test.describe("the 5th, with its transfers and its income, at 390px", () => {
       expect(cut, name).toBe(false);
     }
     const day = list.getByRole("heading", { name: /^Samedi 5 décembre/ });
-    await expect(day).toContainText(/780,00\s€·2\s580,00\s€ entrés/);
+    await expect(day).toBeVisible();
+    await expect(day).not.toContainText(/€/);
     // V4: no meta is cut either (_Compte courant_, never _Compte cou…_).
     const cuts = await list
       .locator("[data-meta]")
@@ -139,9 +247,9 @@ test.describe("the 5th, with its transfers and its income, at 390px", () => {
   });
 });
 
-// Keyboard only (WS-A7): the search, a row, its detail and its edit sheet,
+// Keyboard only (WS-A7): the search, a row, its form and Undo,
 // never a click.
-test("keyboard only: search Pharmacie, open its row, edit it from its sheet", async ({
+test("keyboard only: search Pharmacie, open, edit and undo", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -165,22 +273,21 @@ test("keyboard only: search Pharmacie, open its row, edit it from its sheet", as
   const detail = page.getByRole("region", { name: "Détail" });
   await expect(detail).toContainText("Pharmacie");
 
-  // Its sheet: Modifier, the amount typed over, saved.
-  await tabTo(page, page.getByRole("link", { name: "Modifier" }));
-  await page.keyboard.press("Enter");
-  const edit = page.getByRole("dialog", { name: "Modifier la dépense" });
-  await expect(edit).toBeVisible();
+  const edit = detail.locator("article");
+  await expect(edit.getByRole("button", { name: "Enregistrer" })).toHaveCount(
+    0,
+  );
   await tabTo(page, edit.getByRole("textbox", { name: /^Montant/ }), 20);
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("8,40");
-  await tabTo(
-    page,
-    edit.getByRole("button", { name: "Enregistrer les modifications" }),
-    30,
-  );
+  await tabTo(page, edit.getByRole("button", { name: "Enregistrer" }), 30);
   await page.keyboard.press("Enter");
   await expect(edit).toBeHidden();
-  await expect(rows.first()).toHaveAccessibleName(/8 euros 40, Pharmacie/);
+  await expect(rows.first()).toHaveAccessibleName(/Pharmacie, 8 euros 40/);
+  const undo = page.getByRole("button", { name: "Annuler" });
+  await tabTo(page, undo, 45);
+  await page.keyboard.press("Enter");
+  await expect(rows.first()).toHaveAccessibleName(/Pharmacie, 7 euros 40/);
 });
 
 const HIGHLIGHT = /(^|\s)bg-highlight(\s|$)/;
@@ -202,79 +309,34 @@ test.describe("an automatic entry", () => {
     ),
   });
 
-  test("an automatic entry seen here for the first time is lit 2 s, then fades", async ({
+  test("uses words for automatic payments with no yellow row", async ({
     page,
   }) => {
     await page.goto("/activity");
     const row = page.locator(`[id="operation-${PHARMACIE}"]`);
-    await expect(row).toHaveClass(HIGHLIGHT);
-    // pocket-components § Transaction row, States: held 2 s, then fades.
-    await expect(row).not.toHaveClass(HIGHLIGHT, { timeout: 4_000 });
-    // Seen on this device: not lit again.
-    await page.reload();
-    await expect(row).toBeVisible();
-    await page.waitForTimeout(500);
+    await expect(row).toContainText("automatique");
     await expect(row).not.toHaveClass(HIGHLIGHT);
-  });
-
-  test("the highlight fades even when the device can't store what it saw", async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      Storage.prototype.setItem = () => {
-        throw new DOMException("full", "QuotaExceededError");
-      };
-    });
-    await page.goto("/activity");
-    const row = page.locator(`[id="operation-${PHARMACIE}"]`);
-    await expect(row).toHaveClass(HIGHLIGHT);
-    await expect(row).not.toHaveClass(HIGHLIGHT, { timeout: 4_000 });
+    await expect(row.locator("mark")).toHaveCount(0);
   });
 });
 
-test("multi-select filters apply live, each choice kept while the last one loads", async ({
+test("replacing a search re-evaluates every word and clears the old selection", async ({
   page,
 }) => {
   await page.goto("/activity");
-  const list = page.getByRole("region", { name: "Liste" });
-  await expect(list.getByRole("option")).toHaveCount(3);
-  // A slow network: every server render of the list takes 1.5 s.
-  await page.route(
-    (url) => url.pathname === "/activity",
-    async (route) => {
-      if (route.request().headers().rsc === "1") {
-        await new Promise((resolve) => setTimeout(resolve, 1_500));
-      }
-      await route.continue();
-    },
-  );
-
-  await list.getByRole("button", { name: /^Type/ }).click();
-  const expense = page.getByRole("checkbox", { name: "Dépense" });
-  const income = page.getByRole("checkbox", { name: "Revenu" });
-  await expense.check();
-  // The tick shows at once, before the list has loaded.
-  await expect(expense).toBeChecked({ timeout: 500 });
-  await income.check();
-  await expect(income).toBeChecked({ timeout: 500 });
-  await expect(expense).toBeChecked();
-  await expect(page).toHaveURL(/[?&]type=expense&type=income(&|$)/, {
-    timeout: 10_000,
-  });
-  await page.keyboard.press("Escape");
-
-  // The search, applied while a chip's change is still loading, keeps it.
-  await list.getByRole("button", { name: /^Type/ }).click();
-  await page.getByRole("checkbox", { name: "Revenu" }).uncheck();
-  await page.keyboard.press("Escape");
+  const input = page.getByRole("searchbox");
+  await input.fill("pharm");
+  await input.fill("croq 12,90");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("option")).toHaveAccessibleName(/^Croquettes/);
+  await expect(page).toHaveURL(/[?&]q=croq[+%].*12%2C90/);
+  await input.fill("croq 7,40");
+  await expect(page.getByRole("option")).toHaveCount(0);
   await page
-    .getByRole("searchbox", { name: "Rechercher une opération" })
-    .fill("Croq");
-  await expect(page).toHaveURL(/[?&]q=Croq(&|$)/, { timeout: 10_000 });
-  await expect(page).toHaveURL(/[?&]type=expense(&|$)/);
-  await expect(page).not.toHaveURL(/type=income/);
-  await page.unroute((url) => url.pathname === "/activity");
-  await expect(list.getByRole("option")).toHaveCount(1);
+    .getByRole("region", { name: "Liste" })
+    .getByRole("button", { name: "Effacer la recherche" })
+    .click();
+  await expect(page.getByRole("option")).toHaveCount(3);
 });
 
 for (const [size, width] of [
@@ -320,30 +382,19 @@ test("Deleting the last row left moves focus to the search field", async ({
   await expect(page.getByRole("searchbox")).toBeFocused();
 });
 
-test("Supprimer in a row's menu moves focus to the next row", async ({
+test("Supprimer in the expense menu returns to the list and Annuler restores it", async ({
   page,
 }) => {
   await page.goto("/activity");
-  const list = page.getByRole("region", { name: "Liste" });
-  const rows = list.getByRole("option");
-  await expect(rows).toHaveCount(3);
-  const ids = await rows.evaluateAll((els) => els.map((el) => el.id));
-  const row = (i: number) => page.locator(`[id="${ids[i]}"]`);
-
-  await row(0).focus();
-  // The row's `more_vert` is the next tab stop.
-  await page.keyboard.press("Tab");
-  await expect(
-    list.getByRole("button", { name: /^Plus d’actions pour / }),
-  ).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("menuitem", { name: "Supprimer" })).toBeFocused();
-  await page.keyboard.press("Enter");
+  const rows = page.getByRole("region", { name: "Liste" }).getByRole("option");
+  await rows.first().click();
+  await page.getByRole("button", { name: "Plus d’actions" }).click();
+  await page.getByRole("menuitem", { name: "Supprimer" }).click();
   await expect(page.getByText("Dépense supprimée")).toBeVisible();
   await expect(rows).toHaveCount(2);
-  await expect(row(1)).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(row(2)).toBeFocused();
+  await expect(page).not.toHaveURL(/[?&]tx=/);
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(rows).toHaveCount(3);
 });
 
 test("Annuler after a later filter change keeps the current URL", async ({
@@ -440,7 +491,7 @@ test.describe("named rows", () => {
     // The seeded rows are as they were.
     await expect(
       list.getByRole("option", {
-        name: /^Hors plan, 12 euros 90, Croquettes, /,
+        name: /^Croquettes, 12 euros 90, hors plan, /,
       }),
     ).toBeVisible();
     const row = list.getByRole("option", {
@@ -463,16 +514,13 @@ test.describe("named rows", () => {
       page.getByRole("heading", { name: "Boulangerie", level: 2 }),
     ).toBeVisible();
     await expect(
-      page.getByText("Dépense hors plan, aujourd’hui"),
-    ).toBeVisible();
-    await expect(
-      page.locator("article").locator('img[src="/emoji/1f950.webp"]'),
-    ).toBeVisible();
+      page.getByRole("textbox", { name: "Nom", exact: true }),
+    ).toHaveValue("Boulangerie");
     await expectAccessible(page, "Activity, a named row's detail");
     await shoot(page, "activity-named-unplanned");
   });
 
-  test("Carrefour 🛒 on Courses: titled Carrefour, Courses under it, the cart on the group's fill", async ({
+  test("Carrefour 🛒 on Courses: titled Carrefour, Courses under it, the line icon on the group's fill", async ({
     page,
   }) => {
     await page.goto("/activity");
@@ -481,23 +529,258 @@ test.describe("named rows", () => {
       name: /^Carrefour, 4 euros 20, Courses, /,
     });
     await expect(row).toBeVisible();
-    await expect(row.locator('img[src="/emoji/1f6d2.webp"]')).toBeVisible();
+    await expect(row.locator('img[src="/emoji/1f6d2.webp"]')).toHaveCount(0);
+    await expect(row).toContainText("Courses");
     await expectAccessible(page, "Activity, a named row on a line");
 
     await row.click();
     await expect(
       page.getByRole("heading", { name: "Carrefour", level: 2 }),
     ).toBeVisible();
-    await expect(page.getByText("Dépense, aujourd’hui")).toBeVisible();
-    const article = page.locator("article");
-    // The term's icon is ligature text, so match the term, then its value.
     await expect(
-      article.getByRole("term").filter({ hasText: "Ligne" }),
-    ).toBeVisible();
-    await expect(
-      article.getByRole("definition").filter({ hasText: /^Courses$/ }),
-    ).toBeVisible();
+      page
+        .getByRole("article")
+        .getByRole("combobox", { name: "Ligne", exact: true }),
+    ).toHaveValue(exampleIds.lines.courses);
     await expectAccessible(page, "Activity, a named row on a line, its detail");
     await shoot(page, "activity-named-line");
   });
+});
+
+test.describe("correcting a receipt", () => {
+  test.use({ seed: exampleWorld });
+  test("desktop Escape closes the clicked expense and respects a dirty draft", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/activity");
+    const row = page.locator(
+      `#operation-${exampleIds.transactions.sortiesResto}`,
+    );
+    const form = page.getByRole("article");
+    await row.click();
+    await expect(form).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(form).toBeHidden();
+    await expect(row).toBeFocused();
+    await row.click();
+    const amount = form.getByRole("textbox", { name: /^Montant/ });
+    await amount.fill("14,50");
+    await page.keyboard.press("Escape");
+    const confirm = page.getByRole("alertdialog");
+    await confirm.getByRole("button", { name: "Continuer l’édition" }).click();
+    await expect(amount).toHaveValue("14,50");
+    await page.keyboard.press("Escape");
+    await confirm.getByRole("button", { name: "Abandonner" }).click();
+    await expect(form).toBeHidden();
+    await expect(row).toContainText("42,00");
+  });
+  test("moving a purchase out of the selected line keeps the next match in focus", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const { lines, transactions } = exampleIds;
+    await page.goto(`/activity?focus=${lines.sorties}`);
+    const row = page.locator(`#operation-${transactions.sortiesCine}`);
+    await row.click();
+    const form = page.getByRole("article");
+    await form
+      .getByRole("combobox", { name: "Ligne" })
+      .selectOption(lines.courses);
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(form).toBeHidden();
+    await expect(row).toHaveCount(0);
+    await expect(
+      page.locator(`#operation-${transactions.sortiesResto}`),
+    ).toBeFocused();
+    await expect(
+      page.getByRole("region", { name: "Liste" }).getByRole("status"),
+    ).toContainText("42,00");
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(row).toBeVisible();
+  });
+  test("grouped euro search marks the full amount in the matching row", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    await page.getByRole("searchbox").fill("salaire 2 400 €");
+    const row = page.getByRole("option");
+    await expect(row).toHaveCount(1);
+    await expect(
+      row.locator(".bg-highlight").filter({ hasText: /2\s400/ }),
+    ).toHaveCount(1);
+  });
+  test("two devices, one amount and day require a deliberate duplicate decision", async ({
+    page,
+    account,
+  }) => {
+    await runOnRelay(
+      account.pocketId,
+      {
+        type: "transaction.upsert",
+        id: CARREFOUR as never,
+        body: {
+          type: "expense",
+          amount: 4200,
+          date: "2026-12-10" as never,
+          accountId: exampleIds.accounts.compteCourant,
+          lineId: exampleIds.lines.sorties,
+          description: "Repas du soir",
+        },
+      } as never,
+      "2026-12-10" as never,
+    );
+    await page.goto("/activity");
+    await page
+      .locator(`#operation-${exampleIds.transactions.sortiesResto}`)
+      .click();
+    await page.getByRole("button", { name: "Plus d’actions" }).click();
+    await page.getByRole("menuitem", { name: "Refaire aujourd’hui" }).click();
+    const rows = page
+      .getByRole("region", { name: "Liste" })
+      .getByRole("option");
+    await expect(rows).toHaveCount(19);
+    const compare = page.getByRole("button", { name: "Voir", exact: true });
+    await compare.click();
+    const dialog = page.getByRole("dialog", { name: /Noté deux fois/ });
+    await expect(dialog).toContainText("Repas du soir");
+    await expect(dialog).toContainText("Resto");
+    await dialog.getByRole("button", { name: "Garder les deux" }).click();
+    await expect(compare).toBeHidden();
+    await expect(rows).toHaveCount(19);
+    const keepNotice = page
+      .getByRole("status")
+      .filter({ hasText: "Les deux sont gardés" });
+    const restoreSlip = keepNotice.getByRole("button", { name: "Annuler" });
+    await expect(restoreSlip).toHaveCount(1);
+    await restoreSlip.click();
+    await expect(rows).toHaveCount(19);
+    await compare.click();
+    await dialog.getByRole("button", { name: "Supprimer le deuxième" }).click();
+    await expect(rows).toHaveCount(18);
+    await expect(page.locator(`#operation-${CARREFOUR}`)).toBeVisible();
+    // The repeat notice can still be fading out inside the shared live region.
+    const undoDelete = page
+      .getByRole("status")
+      .filter({ hasText: "Dépense supprimée" })
+      .getByRole("button", { name: "Annuler" });
+    await expect(undoDelete).toHaveCount(1);
+    await undoDelete.click();
+    await expect(rows).toHaveCount(19);
+  });
+  test("assign the purchase and undo without changing the saved note", async ({
+    page,
+    account,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/activity");
+    const id = exampleIds.transactions.pharmacie;
+    const tx = async () =>
+      (await relayState(account.pocketId)).get("transaction", id);
+    const item = page.locator(`#operation-${id}`);
+    await item.click();
+    const form = page.getByRole("article");
+    await expect(form.getByRole("combobox", { name: "Ligne" })).toHaveCount(0);
+    await form.getByRole("button", { name: "Coiffeur" }).click();
+    await expect(form).toContainText(/17,60/);
+    await expect(form.getByRole("status")).toContainText(/515,25/);
+    await shoot(page, "assigned");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(item).toContainText("Coiffeur");
+    await expect.poll(tx).toMatchObject({
+      lineId: exampleIds.lines.coiffeur,
+      description: "Pharmacie",
+      amount: 740,
+    });
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect
+      .poll(tx)
+      .toMatchObject({ lineId: null, description: "Pharmacie", amount: 740 });
+  });
+  test("split and repeat are independently reversible", async ({ page }) => {
+    await page.goto("/activity");
+    const list = page.getByRole("region", { name: "Liste" });
+    const rows = list.getByRole("option");
+    const meal = page.locator(
+      `#operation-${exampleIds.transactions.sortiesResto}`,
+    );
+    const menu = async (name: string) => {
+      await meal.click();
+      await page.getByRole("button", { name: "Plus d’actions" }).click();
+      await page.getByRole("menuitem", { name }).click();
+    };
+    await menu("Séparer une partie");
+    const sheet = page.getByRole("dialog", { name: "Séparer une partie" });
+    const amount = sheet.getByRole("textbox", { name: /^Montant/ });
+    await amount.fill("42");
+    const target = sheet.getByRole("button", { name: "Courses", exact: true });
+    await expect(target).toBeDisabled();
+    await amount.fill("10,25");
+    await target.click();
+    await expect(rows).toHaveCount(18);
+    await expect(meal).toContainText("31,75");
+    await expect(list.getByRole("status")).toContainText("294,70");
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(rows).toHaveCount(17);
+    await expect(meal).toContainText("42,00");
+    await menu("Refaire aujourd’hui");
+    await expect(rows).toHaveCount(18);
+    await expect(list.getByRole("status")).toContainText("336,70");
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(rows).toHaveCount(17);
+    await expect(list.getByRole("status")).toContainText("294,70");
+  });
+});
+
+test("open from a loaded list offline and sync the saved amount on reconnect", async ({
+  page,
+  context,
+  account,
+}) => {
+  await page.goto("/activity");
+  const row = page.locator(`#operation-${PHARMACIE}`);
+  await expect(row).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const saved = async () =>
+    (await relayState(account.pocketId)).get("transaction", PHARMACIE as never)
+      ?.amount;
+  await context.setOffline(true);
+  try {
+    await row.click();
+    const form = page.getByRole("article");
+    await form.getByRole("textbox", { name: /^Montant/ }).fill("9,80");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(row).toContainText("9,80");
+    expect(await saved()).toBe(740);
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect.poll(saved, { timeout: 15000 }).toBe(980);
+});
+
+test("a short swipe cancels, a full swipe deletes and Annuler restores", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/activity");
+  const row = page.locator(`#operation-${PHARMACIE}`);
+  await expect(row).toBeVisible();
+  const swipe = async (distance: number) => {
+    await row.scrollIntoViewIfNeeded();
+    const box = await row.boundingBox();
+    if (!box) throw Error("missing row");
+    const x = box.x + box.width - 24,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - distance, y, { steps: 5 });
+    await page.mouse.up();
+  };
+  await swipe(45);
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await swipe(150);
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(row).toBeVisible();
 });

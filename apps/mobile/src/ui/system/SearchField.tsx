@@ -10,6 +10,7 @@ import { TextField } from "./TextField";
 
 export type SearchFieldProps = {
   label: string;
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
   onClear: () => void;
@@ -21,6 +22,7 @@ export type SearchFieldProps = {
 
 export function SearchField({
   label,
+  placeholder,
   value,
   onChange,
   onClear,
@@ -33,7 +35,7 @@ export function SearchField({
     <TextField
       label={label}
       hideLabel
-      placeholder={label}
+      placeholder={placeholder ?? label}
       shape="pill"
       value={value}
       onChangeText={onChange}

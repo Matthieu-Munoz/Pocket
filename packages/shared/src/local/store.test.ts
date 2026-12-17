@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ERROR_MESSAGES } from "../api/errors";
 import { exportJsonSchema } from "../api/export";
+import { bytesToBase64url } from "../crypto/bytes";
 import { deriveKeys, openRecord, sealRecord, slotOf } from "../crypto/envelope";
 import type { CryptoProvider, PocketKeys } from "../crypto/types";
 import { CRYPTO_VECTORS as V } from "../crypto/vectors";
@@ -8,6 +9,7 @@ import type { Id, IsoDate } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import seedExport from "../views/fixtures/export.json";
 import { idFor } from "./ids";
+import { PullSession } from "./pull";
 import { RECORD_VERSION } from "./records";
 import { openSnapshot } from "./snapshot";
 import {
@@ -26,6 +28,7 @@ import {
   toHex,
 } from "./test-support";
 import { type LocalRecord, RECORD_KINDS, type SealedRow } from "./types";
+import { pushSealed } from "./upload";
 
 vi.mock("../commands/run", async (importOriginal) =>
   (await import("./test-support")).withTestRules(await importOriginal()),
@@ -884,4 +887,144 @@ describe("LocalStore", () => {
       }
     });
   });
+});
+
+describe("interrupted store transitions", () => {
+  it("drains accepted writes, refuses new ones during finalization and resumes on failure", async () => {
+    const { store } = await setup();
+    const accepted = store.run(expense(TX, 100));
+    await expect(
+      store.withWritesPaused(async () => {
+        expect(store.state.get("transaction", TX)?.amount).toBe(100);
+        expect(await store.run(expense(TX2, 101))).toMatchObject({
+          error: "conflict",
+        });
+        throw new Error("upload");
+      }),
+    ).rejects.toThrow("upload");
+    await accepted;
+    await store.run(expense(TX2, 102));
+    expect(store.state.get("transaction", TX2)?.amount).toBe(102);
+  });
+  it("does not commit late pages or commands to a closed store", async () => {
+    const { store, adapter } = await setup();
+    store.close();
+    await expect(store.applyPulled([], 99)).rejects.toThrow("closed");
+    await expect(store.run(expense(TX, 100))).rejects.toThrow("closed");
+    expect(adapter.cursor).toBe(0);
+    expect(adapter.outbox.size).toBe(0);
+  });
+  it("preserves newer quarantined ciphertext when replaying an unreadable journal", async () => {
+    const { p, keys, store, adapter } = await setup();
+    const old = await sealedRow(env, p, keys, txRecord(TX, 1, otherHlc(T + 1)));
+    const newer = await sealedRow(
+      env,
+      p,
+      keys,
+      txRecord(TX, 2, otherHlc(T + 2)),
+    );
+    old.blob.fill(0);
+    newer.blob.fill(0);
+    await adapter.commit({
+      put: [old],
+      quarantinePut: [{ ...newer, reason: "version" }],
+    });
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(again.quarantined().map((q) => q.hlc)).toEqual([newer.hlc]);
+  });
+  it("rejects an oversized transaction without writing orphaned tags", async () => {
+    const { store, adapter } = await setup();
+    const tags = Array.from({ length: 1800 }, (_, i) => `Tag${i}`);
+    const result = await store.run(expense(TX, 101, { tags }));
+    expect(result).toMatchObject({ error: "invalid" });
+    expect(adapter.outbox.size).toBe(0);
+    expect(store.state.all("tag")).toHaveLength(0);
+  });
+  it("reports a winning remote line deletion once, after commit", async () => {
+    const { store, p, keys } = await setup();
+    const line = W.lines[0];
+    if (!line) throw new Error("missing line");
+    await store.run(expense(TX, 100, { lineId: line.id }));
+    const deletedAt = "2026-12-12T10:00:00.000Z";
+    const row = await sealedRow(env, p, keys, {
+      kind: "line",
+      id: line.id,
+      v: RECORD_VERSION.line,
+      hlc: otherHlc(T + 1),
+      deletedAt,
+      data: null,
+    } as LocalRecord);
+    const notes: unknown[] = [];
+    store.subscribe((n) => notes.push(...n));
+    await store.applyPulled([row], 1);
+    await store.applyPulled([row], 1);
+    expect(notes).toEqual([{ code: "lineGone", transactionId: TX }]);
+  });
+});
+
+it("reopens a historical oversized outbox, drains unrelated edits and refuses a partial acknowledgement", async () => {
+  const { p, keys, adapter, store } = await setup();
+  const record = txRecord(TX, 12345, otherHlc(T));
+  if (!record.data) throw new Error("transaction expected");
+  record.data.tags = Array.from({ length: 1800 }, (_, i) =>
+    idFor("tag", [`large${i}`]),
+  );
+  const large = await sealedRow(env, p, keys, record);
+  const normal = await sealedRow(
+    env,
+    p,
+    keys,
+    txRecord(TX2, 124, otherHlc(T + 1)),
+  );
+  expect(large.blob.length).toBeGreaterThan(65536);
+  store.close();
+  await adapter.commit({ put: [large, normal], outboxPut: [large, normal] });
+  const reopened = await open(adapter, p, keys);
+  expect(reopened.pending(1)).toEqual([normal]);
+  await reopened.acknowledge([normal.slot], [], 1);
+  expect(reopened.pending(1)).toEqual([large]);
+  const wire = {
+    ...large,
+    blob: bytesToBase64url(large.blob),
+    slot: bytesToBase64url(large.slot),
+  };
+  await expect(
+    pushSealed(
+      { syncPush: async () => ({ seq: 1, superseded: [], staged: 0 }) },
+      [wire],
+    ),
+  ).rejects.toMatchObject({ code: "bad_response" });
+  reopened.close();
+  const retry = await open(adapter, p, keys);
+  expect(retry.pending(1)).toEqual([large]);
+  expect(await retry.unsentRecords()).toEqual([record]);
+  expect(retry.quarantineCount).toBe(0);
+});
+
+it("commits the rollback cursor, receipt and missing rows together or none of them", async () => {
+  const { p, keys, adapter, store } = await setup();
+  const row = await sealedRow(env, p, keys, txRecord(TX, 997, otherHlc(T)));
+  await store.applyPulled([row], 17, { complete: true, receipt: "old" });
+  const page = {
+    replay: true as const,
+    seq: 0,
+    head: 0,
+    more: false,
+    records: [],
+    receipt: "new",
+  };
+  adapter.failCommits = 1;
+  await expect(new PullSession(store).apply(page)).rejects.toThrow(
+    "commit failed",
+  );
+  expect(store.cursor).toBe(17);
+  expect(store.meta.pullReceipt).toBe("old");
+  expect(store.outboxCount).toBe(0);
+  const retry = await open(adapter, p, keys);
+  await new PullSession(retry).apply(page);
+  const again = await open(adapter, p, keys);
+  expect(again.cursor).toBe(0);
+  expect(again.meta.pullReceipt).toBe("new");
+  expect(hexes(again.pending(1))).toEqual(hexes([row]));
 });

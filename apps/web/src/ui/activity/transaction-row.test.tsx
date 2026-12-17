@@ -27,13 +27,14 @@ describe("TransactionRow (audit V4)", () => {
   it("lets the meta go under the name, on two lines if it must", () => {
     expect(html).toMatch(/class="[^"]*flex-wrap[^"]*"/);
     const meta = /<span class="([^"]*)" data-meta/.exec(html)?.[1] ?? "";
-    expect(meta).toContain("line-clamp-2");
+    expect(meta).toContain("block");
     expect(meta).not.toContain("whitespace-nowrap");
     expect(html).not.toContain(" h-touch-target");
     expect(html).toContain("min-h-touch-target");
   });
 
-  it("keeps each icon with its words", () => {
-    expect(html).toMatch(/automatique\u00a0<span[^>]*>bolt</);
+  it("does not give automatic entries a yellow highlight", () => {
+    expect(html).toContain("automatique");
+    expect(html).not.toContain("bg-highlight");
   });
 });

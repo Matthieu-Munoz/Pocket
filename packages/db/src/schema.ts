@@ -600,6 +600,8 @@ export const devices = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
     lastSeenAt: at("last_seen_at").notNull().defaultNow(),
     revokedAt: at("revoked_at"),
+    /** Last pull page offered. A restore can reuse a sequence but not this receipt. */
+    pullReceipt: uuid("pull_receipt"),
     /**
      * The relay `seq` this device last pulled up to (`GET sync/changes`'s
      * answer): turning sync off picks a home caught up to the relay's
@@ -710,6 +712,23 @@ export const syncRecords = pgTable(
     index("sync_records_pocket_seq_idx").on(t.pocketId, t.seq),
     check("sync_records_size_check", sql`${t.size} = octet_length(${t.blob})`),
   ],
+);
+
+/** One incomplete encrypted upload per device. Invisible to pulls until verified. */
+export const syncParts = pgTable(
+  "sync_parts",
+  {
+    deviceId: ref("device_id")
+      .notNull()
+      .references(() => devices.id, { onDelete: "cascade" }),
+    pocketId: ref("pocket_id")
+      .notNull()
+      .references(() => pockets.id, { onDelete: "cascade" }),
+    upload: text("upload").notNull(),
+    part: integer("part").notNull(),
+    blob: bytes("blob").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.deviceId, t.part] })],
 );
 
 /** The data key wrapped by the recovery phrase, per epoch (design §6.1). */

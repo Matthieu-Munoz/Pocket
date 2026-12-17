@@ -149,3 +149,20 @@ it("includes the Plan margin in the visible and spoken picker values", () => {
   expect(list.rows[0]?.margin).toBe("−12,34 €");
   expect(list.rows[0]?.spoken).toContain("de marge");
 });
+
+it("shows actual spending and no current highlight only for Activité", () => {
+  const list = monthListRows({
+    bounds,
+    selected: bounds.current,
+    today,
+    rules,
+    closed: none,
+    activityTotals: new Map([[bounds.current, 29470]]),
+  });
+  const current = list.rows[list.selectedIndex];
+  expect(current?.margin).toBeUndefined();
+  expect(current?.spent?.replace(/[  ]/g, " ")).toBe("294,70 €");
+  expect(current?.spoken).toContain("dépensés au fil du mois");
+  expect(current?.mark).toBe("none");
+  expect(list.rows[0]?.spent).toBeUndefined();
+});

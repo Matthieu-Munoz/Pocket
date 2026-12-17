@@ -363,6 +363,26 @@ describe("the figures the apps show, read to the cent", () => {
     { key: "pot Voyage", kind: "pot", name: "Voyage" },
     { key: "loan Prêt auto", kind: "loan", name: "Prêt auto" },
   ] as const;
+  it("reads current account, savings and debt rows without the timeline or monthly amounts", () => {
+    assert.deepEqual(
+      rowFigures(
+        [
+          "Compte courant, moins 145562 euros 18. Ouvrir le compte",
+          "Compte courant, jour par jour, 10 euros",
+          "Épargne, Livret A, 6200 euros. Ouvrir le compte",
+          "Poche Voyage, 1800 euros sur 3000 euros",
+          "Prêt auto, reste 3240 euros à payer, fini en mars 2028",
+        ],
+        rows,
+      ),
+      {
+        "account Compte courant": -14556218,
+        "account Livret A": 620000,
+        "pot Voyage": 180000,
+        "loan Prêt auto": 324000,
+      },
+    );
+  });
   const labels = [
     "Compte courant, compte par défaut, solde 1234 euros 56.",
     "Livret A, épargne, 2 poches, solde 1234 euros 10.",

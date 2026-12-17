@@ -7,7 +7,9 @@
 // the store (local-first, Task RMT1). So do the 12 words kept on the phone
 // (and a pending change's, which holds the words it replaces): once the
 // budget has gone, never before, so a failed wipe keeps the phone as it was.
+
 import type { LocalDataPort } from "../auth";
+import { CleanupAfterWipeError } from "./cleanup-error";
 import {
   HOME_LABEL_PREF,
   type LocalController,
@@ -65,10 +67,25 @@ export function localDataPortOf(
           : null;
       return { syncMode, dataHome, ...(keptOn ? { keptOn } : {}) };
     },
+    withWritesPaused: async (work) => {
+      const phase = controller().getPhase();
+      if (phase.phase === "ready") return phase.store.withWritesPaused(work);
+      if (phase.phase === "failed" || phase.phase === "opening")
+        throw new Error("Store unavailable");
+      return work();
+    },
     wipe: async () => {
       await controller().wipe();
-      await oldCache?.clear();
-      await words?.forget();
+      // Both cleanups must run, even if opening the legacy database fails.
+      try {
+        try {
+          await oldCache?.clear();
+        } finally {
+          await words?.forget();
+        }
+      } catch (error) {
+        throw new CleanupAfterWipeError(error);
+      }
     },
   };
 }

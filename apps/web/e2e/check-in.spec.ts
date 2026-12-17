@@ -221,7 +221,10 @@ test("Home's slip opens the example week, to the cent", async ({
   await expect(homeForecast(page)).toContainText("500,45 €");
   await expectAccessible(page, "Home, the check-in slip");
   await shoot(page, "home-check-in");
+  // The compact navigation check runs on Thursday. This entry is due on Sunday.
+  await page.setViewportSize({ width: 390, height: 844 });
   await startCheckIn(page).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page).toHaveURL(/\/check-in$/);
 
   await expect(
@@ -513,7 +516,7 @@ test("C’est le bon records the check", async ({ page, store }) => {
   );
 });
 
-test("Terminer removes the weekly slip from Home and Activity reopens the finished week", async ({
+test("Terminer removes the weekly slip from Home and the finished week is still available by URL", async ({
   page,
 }) => {
   await page.goto("/");
@@ -526,7 +529,10 @@ test("Terminer removes the weekly slip from Home and Activity reopens the finish
   await expect(startCheckIn(page)).toHaveCount(0);
 
   await page.goto("/activity");
-  await page.getByRole("link", { name: "Faire le point" }).click();
+  await expect(page.getByRole("link", { name: "Faire le point" })).toHaveCount(
+    0,
+  );
+  await page.goto("/check-in");
   await expect(page).toHaveURL(/\/check-in$/);
   await expect(page.getByText(/^Fait \S+ à \d\d:\d\d$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Terminer" })).toHaveCount(0);

@@ -1,6 +1,7 @@
 // local-first views (design §5.1): what replaces the loaders, over a LocalState.
 export * from "./accounts";
 export * from "./activity";
+export * from "./activity-pocket";
 export * from "./add";
 export * from "./ahead";
 export * from "./checkin";

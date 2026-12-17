@@ -320,15 +320,20 @@ test.describe("compact (375 px)", () => {
     ).toBeVisible();
   });
 
-  test("Activité keeps its dock, while a Plan editor returns through its back button", async ({
+  test("Activité and Plan editors replace the dock and restore it on Back", async ({
     page,
   }) => {
     await page.goto("/activity?month=2026-11");
     await settle(page);
     await page.getByRole("option").first().click();
     await expect(page).toHaveURL(/[?&]tx=/);
-    await dock(page).getByRole("link", { name: "Activité" }).click();
+    await expect(dock(page)).toBeHidden();
+    await page
+      .getByRole("button", { name: /^Retour/ })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/activity\?month=2026-11$/);
+    await expect(dock(page)).toBeVisible();
 
     await page.goto("/plan");
     await settle(page);
@@ -340,20 +345,18 @@ test.describe("compact (375 px)", () => {
     await expect(dock(page)).toBeVisible();
   });
 
-  test("Activité: the title row, the sticky month strip, no Période on the month view", async ({
+  test("Activité has a sticky month with one search action", async ({
     page,
   }) => {
     await page.goto("/activity");
     await settle(page);
+    await expect(page.locator(".month-header h1")).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Activité" }),
+      page.getByRole("button", { name: /^Période|^Ligne$/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Rechercher une opération" }),
     ).toBeVisible();
-    expect((await box(page, ".title-row")).height).toBe(56);
-    expect((await box(page, ".month-header")).height).toBeGreaterThanOrEqual(
-      54,
-    );
-    await expect(page.getByRole("button", { name: /^Période/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Ligne/ })).toBeVisible();
     await expectAccessible(page, "Activité at 375");
 
     await scrollTo(page, 300);
@@ -367,12 +370,12 @@ test.describe("compact (375 px)", () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page).toHaveURL(/\/activity$/);
 
-    // A search: every month, so the strip goes and Période comes first.
     await page
-      .getByRole("searchbox", { name: "Rechercher une opération" })
-      .fill("Courses");
-    await expect(page.getByRole("button", { name: /^Période/ })).toBeVisible();
-    await expect(page.locator(".month-header")).toHaveCount(0);
+      .getByRole("button", { name: "Rechercher une opération" })
+      .click();
+    await page.getByRole("searchbox").fill("Courses");
+    await expect(page.getByRole("button", { name: /^Période/ })).toHaveCount(0);
+    await expect(page.locator(".month-header")).toBeHidden();
   });
 
   test("Plan: a future month in pencil, the strip's chevrons, the accessory back", async ({
@@ -450,9 +453,7 @@ test.describe("medium and up (1280 px)", () => {
   }) => {
     await page.goto("/activity?month=2026-11");
     await settle(page);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Activité" }),
-    ).toBeVisible();
+    await expect(page.locator(".month-header h1")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Mois suivant" }),
     ).toBeVisible();
@@ -639,17 +640,13 @@ test("opening Add or Modifier over a screen doesn't play its arrival again", asy
   await page.waitForTimeout(500);
   expect(await arrivals()).toBe(1);
 
-  // Activité (a tab: it arrives), a row, then its Modifier over it.
+  // Activité (a tab: it arrives), a row, then its editor in the pane.
   await page.goto("/activity");
   await expect.poll(arrivals).toBe(1);
   const rows = page.getByRole("region", { name: "Liste" }).getByRole("option");
   await rows.first().click();
   await expect(page).toHaveURL(/[?&]tx=/);
-  await page.getByRole("link", { name: "Modifier" }).click();
-  await expect(page).toHaveURL(/\/add\?edit=/);
-  await expect(
-    page.getByRole("dialog", { name: /^Modifier/ }).first(),
-  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /^Montant/ })).toBeVisible();
   await page.waitForTimeout(500);
   expect(await arrivals()).toBe(1);
 });

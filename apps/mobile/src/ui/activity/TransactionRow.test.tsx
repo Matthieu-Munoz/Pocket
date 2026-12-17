@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import type { RowText } from "./days";
 
+vi.mock("./ReturnTint", () => ({ ReturnTint: () => null }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );

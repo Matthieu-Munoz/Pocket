@@ -1,16 +1,29 @@
 // The encrypted relay (local-first plan, Task R2): GET and POST
 // sync/changes through their route modules. Blobs are random bytes: the
 // server never parses one.
+
 import { type Db, schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   BLOB_MAX_BYTES,
+  base64urlToBytes,
   CLOCK_SKEW_MAX_MS,
   clockSkewErrorBodySchema,
+  deriveKeys,
   type Id,
+  idFor,
+  offerRecords,
+  openRecord,
+  PART_BYTES,
   PUSH_MAX_RECORDS,
+  parseRecord,
+  pushSealed,
   type SealedRecordWire,
+  type SyncPushRequest,
+  webCryptoProvider,
 } from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import { recordsFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import {
   afterAll,
   afterEach,
@@ -237,7 +250,8 @@ describe("POST sync/changes", () => {
     const w = await world();
     ok("syncPush", await push(w.phone, [sealed(w.phone)]));
     // Caught up (the home must be, design §8.3 step 1).
-    ok("syncPull", await pull(w.phone, 0));
+    const page = ok("syncPull", await pull(w.phone, 0));
+    ok("syncPull", await pull(w.phone, page.seq));
     const outbox = [sealed(w.phone), sealed(w.phone), sealed(w.phone)];
     ok(
       "pocketSyncMode",
@@ -458,4 +472,213 @@ describe("the day's totals (docs/admin/03-metrics.md)", () => {
     });
     expect(warn).toHaveBeenCalledWith("[relay] metrics unavailable");
   });
+});
+
+describe("lossless recovery", () => {
+  it("hides interrupted parts and checks the exact ciphertext before assigning one sequence", async () => {
+    const w = await world();
+    const row = sealed(w.phone, { blob: randomB64(2 * PART_BYTES + 1) });
+    const requests: SyncPushRequest[] = [];
+    const send = (body: SyncPushRequest) =>
+      call("syncPush", { headers: w.phone.bearer, body });
+    const api = {
+      syncPush: async ({ body }: { body: SyncPushRequest }) => {
+        requests.push(body);
+        expect(JSON.stringify(body).length).toBeLessThan(1048576);
+        if (requests.length === 3) throw new Error("disconnect");
+        return ok("syncPush", await send(body));
+      },
+    };
+    await expect(pushSealed(api, [row])).rejects.toThrow("disconnect");
+    expect(await storedRecords(w.owner.pocketId)).toBe(0);
+    const last = requests[2]?.part;
+    if (!last) throw new Error("expected last part");
+    expect(
+      failure(
+        await send({ records: [], part: { ...last, digest: randomB64(32) } }),
+      ),
+    ).toBe("403 forbidden");
+    expect(
+      failure(
+        await call("syncPush", {
+          headers: w.browser.bearer,
+          body: { records: [], part: last },
+        }),
+      ),
+    ).toBe("403 forbidden");
+    expect(await storedRecords(w.owner.pocketId)).toBe(0);
+    for (let retry = 0; retry < 2; retry++) {
+      expect(await pushSealed(api, [row])).toMatchObject({
+        seq: 1,
+        superseded: [],
+        verified: last.digest,
+      });
+      expect(ok("syncPull", await pull(w.browser, 0)).records).toEqual([row]);
+    }
+    expect(
+      await t.db
+        .select()
+        .from(schema.syncParts)
+        .where(sql`device_id=${w.phone.deviceId}`),
+    ).toHaveLength(0);
+    const newer = sealed(w.browser, { slot: row.slot });
+    await push(w.browser, [newer]);
+    expect((await pushSealed(api, [row])).superseded).toEqual([
+      { slot: row.slot, hlc: newer.hlc },
+    ]);
+    expect(ok("syncPull", await pull(w.browser, 0)).records).toEqual([newer]);
+  });
+  it("detects reused sequence numbers, withholds credit until commit and respects stopped copies", async () => {
+    const w = await world();
+    const ask = (after: number, receipt: string) =>
+      call("syncPull", {
+        headers: w.phone.bearer,
+        query: { after: String(after), receipt },
+      });
+    const old = sealed(w.browser);
+    await push(w.browser, [old]);
+    const before = ok("syncPull", await ask(0, "initial"));
+    if (!before.receipt) throw new Error("no receipt");
+    const id = sql`${schema.devices.id}=${w.phone.deviceId}`;
+    await t.db.update(schema.devices).set({ pullReceipt: null }).where(id);
+    await t.db
+      .delete(schema.syncRecords)
+      .where(sql`pocket_id=${w.owner.pocketId}`);
+    await t.db
+      .update(schema.pockets)
+      .set({ lastSeq: 0 })
+      .where(sql`id=${w.owner.pocketId}`);
+    const other = sealed(w.browser);
+    await push(w.browser, [other]);
+    const replay = ok("syncPull", await ask(1, before.receipt));
+    expect(replay).toMatchObject({ records: [other], replay: true, seq: 1 });
+    expect(replay.receipt).not.toBe(before.receipt);
+    const credit = async () =>
+      (await t.db.select().from(schema.devices).where(id))[0]?.pulledSeq;
+    expect(await credit()).toBe(0);
+    if (!replay.receipt) throw new Error("no replay receipt");
+    expect(ok("syncPull", await ask(1, replay.receipt)).records).toEqual([]);
+    expect(await credit()).toBe(1);
+    expect(ok("syncPull", await ask(99, replay.receipt))).toMatchObject({
+      replay: true,
+      seq: 1,
+      records: [other],
+    });
+    await t.db.update(schema.devices).set({ stoppedAt: new Date() }).where(id);
+    expect(failure(await ask(1, before.receipt))).toBe("409 sync_off");
+    expect(
+      (await t.db.select().from(schema.devices).where(id))[0]?.stoppedAt,
+    ).toBeTruthy();
+  });
+});
+
+it("detects a restore between push and pull, including another push before detection", async () => {
+  const w = await world();
+  const ask = (receipt: string) =>
+    call("syncPull", {
+      headers: w.phone.bearer,
+      query: { after: "0", receipt },
+    });
+  const start = ok("syncPull", await ask("initial")).receipt;
+  if (!start) throw new Error("expected first receipt");
+  const send = async (receipt: string, record: SealedRecordWire) =>
+    ok(
+      "syncPush",
+      await call("syncPush", {
+        headers: w.phone.bearer,
+        body: { records: [record], receipt },
+      }),
+    );
+  const ack = await send(start, sealed(w.phone));
+  if (!ack.receipt) throw new Error("expected acknowledged checkpoint");
+  expect(ack.receipt).not.toBe(start);
+  // Restore the database state before the push, reusing seq=1.
+  await t.db
+    .update(schema.devices)
+    .set({ pullReceipt: start })
+    .where(sql`id=${w.phone.deviceId}`);
+  await t.db
+    .delete(schema.syncRecords)
+    .where(sql`pocket_id=${w.owner.pocketId}`);
+  await t.db
+    .update(schema.pockets)
+    .set({ lastSeq: 0 })
+    .where(sql`id=${w.owner.pocketId}`);
+  const later = sealed(w.phone);
+  expect((await send(ack.receipt, later)).receipt).toBeUndefined();
+  expect(ok("syncPull", await ask(ack.receipt))).toMatchObject({
+    replay: true,
+    records: [later],
+    seq: 1,
+  });
+});
+
+it("re-seals a legacy transaction over 1 MiB and a fresh reader opens all fields across page boundaries", async () => {
+  const w = await world();
+  const provider = webCryptoProvider(globalThis.crypto);
+  const keys = await deriveKeys(provider, new Uint8Array(32).fill(9), 1);
+  const pocketId = w.owner.pocketId;
+  const [first, large, last] = recordsFromWorld(exampleWorld).filter(
+    (r) => r.kind === "transaction",
+  );
+  if (!first || !last || large?.kind !== "transaction" || !large.data)
+    throw new Error("expected three transactions");
+  const record = {
+    ...large,
+    data: {
+      ...large.data,
+      tags: Array.from({ length: 27000 }, (_, i) => idFor("tag", [`tag-${i}`])),
+    },
+  };
+  expect(parseRecord(record).ok).toBe(true);
+  const api = {
+    syncPush: async ({ body }: { body: SyncPushRequest }) =>
+      ok("syncPush", await call("syncPush", { headers: w.phone.bearer, body })),
+  };
+  const offered = [first, record, last];
+  await offerRecords({ api, provider, pocketId }, keys, offered);
+  let after = 0;
+  for (const expected of offered) {
+    const page = ok("syncPull", await pull(w.browser, after));
+    expect(page.records).toHaveLength(1);
+    const row = page.records[0];
+    if (!row) throw new Error("missing row");
+    const plain = await openRecord(
+      provider,
+      keys,
+      { pocketId, slot: base64urlToBytes(row.slot), hlc: row.hlc },
+      base64urlToBytes(row.blob),
+    );
+    expect(plain).toEqual(expected);
+    after = page.seq;
+  }
+  expect(after).toBe(3);
+});
+
+it("clears incomplete ciphertext on sync-off and rejects any continuation", async () => {
+  const w = await world();
+  const part = {
+    ...sealed(w.phone, { blob: randomB64(PART_BYTES) }),
+    digest: randomB64(32),
+    count: 2,
+    index: 0,
+  };
+  const send = () =>
+    call("syncPush", { headers: w.phone.bearer, body: { records: [], part } });
+  expect(ok("syncPush", await send()).staged).toBe(0);
+  const parts = () =>
+    t.db
+      .select({ index: schema.syncParts.part })
+      .from(schema.syncParts)
+      .where(sql`device_id=${w.phone.deviceId}`);
+  expect(await parts()).toHaveLength(1);
+  ok(
+    "pocketSyncMode",
+    await call("pocketSyncMode", {
+      headers: w.phone.bearer,
+      body: { mode: "local", homeDeviceId: w.phone.deviceId },
+    }),
+  );
+  expect(await parts()).toHaveLength(0);
+  expect(failure(await send())).toBe("409 sync_off");
 });

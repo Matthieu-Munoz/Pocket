@@ -1,18 +1,34 @@
-// Activity's search (patterns § Search and filter; activity.md § Search and
-// filters): a full-screen Pocket view with `arrow_back` and the search pill
-// _Rechercher une opération_ at the top, the filter chips beneath, then the
-// summary row and the results across the cached months, grouped by month
-// then day, newest first, in pages of 50. The query applies 250 ms after the
-// last keystroke. Every month is in the phone's local store, so the search
-// covers them all, offline too (local-first, Task RMT1). Back closes it and
-// restores the month.
-import type { IsoDate, Transaction } from "@pocket/shared";
+// Local all-month search. A history route also supplies a fixed scope.
+
+import type { Id, IsoDate } from "@pocket/shared";
+import {
+  type ActivityFilter,
+  activityAmountMatches,
+  activityPocket,
+  budgetMonthOf,
+  type LocalState,
+  searchAllTransactions,
+} from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactElement, useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Keyboard,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { useTodayBundle } from "../home/store-data";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
@@ -20,19 +36,20 @@ import { IconButton } from "../system/IconButton";
 import { ScreenScrollView } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
 import { useTheme } from "../theme";
+import { Choices, lineItems } from "./ActivityChoices";
+import { ActivityPocketView } from "./ActivityPocketView";
 import { useSearchBack } from "./back";
-import { ACTIVITY_COPY as C, noResultsFor, summaryText } from "./copy";
-import { groupByMonth, summaryWithPots } from "./days";
-import { FilterChips } from "./FilterChips";
+import { ACTIVITY_COPY as C, noResultsFor } from "./copy";
+import { groupByMonth, searchPage } from "./days";
 import {
   type ActivityFilters,
   filterTransactions,
   isSearching,
-  NO_FILTERS,
   searchContext,
   setFilterCount,
 } from "./filters";
 import { pushMonths } from "./list-items";
+import { useActivityReturn } from "./ReturnTint";
 import { useDelete } from "./useDelete";
 
 /** 250 ms after the last keystroke (patterns § What a query matches). */
@@ -41,11 +58,6 @@ const DEBOUNCE_MS = 250;
 const PAGE = 50;
 /** Load the next page this far (dp) before the end. */
 const AHEAD = 600;
-
-const newestFirst = (a: Transaction, b: Transaction) =>
-  a.date !== b.date
-    ? b.date.localeCompare(a.date)
-    : b.createdAt.localeCompare(a.createdAt);
 
 export function SearchView({
   data,
@@ -88,51 +100,146 @@ export function SearchView({
     [data, rules, today],
   );
   const searching = isSearching(filters);
-  const found = useMemo(() => {
-    if (!searching) return null;
-    const { results, amountMatches } = filterTransactions(
-      data.transactions,
-      filters,
-      ctx,
-    );
-    return { results: [...results].sort(newestFirst), amountMatches };
-  }, [searching, data.transactions, filters, ctx]);
-  // A new search starts at its first page.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the search changes
-  useEffect(() => setPages(1), [filters]);
+  const [filter, select] = useState<ActivityFilter | null>(null);
+  const returned = useActivityReturn();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const query = filters.query.trim();
+  const scoped = setFilterCount(filters) > 0;
+  const context = filters.afterClose
+    ? C.addedAfterClose
+    : [
+        ...filters.lines.map((id) => ctx.lines.get(id as Id)?.name),
+        ...filters.accounts.map((id) => ctx.accounts.get(id)?.name),
+        ...filters.pots.map((id) => ctx.pots.get(id)?.name),
+      ]
+        .filter(Boolean)
+        .join(", ");
 
+  const model = useTodayBundle(
+    useCallback(
+      (state: LocalState) => {
+        if (!searching) return null;
+        const matches = query
+          ? searchAllTransactions(state, { q: query })
+          : data.transactions;
+        if (!Array.isArray(matches)) return null;
+        const rows = scoped
+          ? filterTransactions(matches, { ...filters, query: "" }, ctx).results
+          : matches;
+        return activityPocket(state, {
+          today,
+          month: budgetMonthOf(today, rules),
+          rows,
+          search: true,
+          filter,
+        });
+      },
+      [searching, today, rules, filters, query, ctx, scoped, data, filter],
+    ),
+  );
+  const total = model?.rows.length ?? 0;
+  useEffect(() => {
+    if (!total && filter) select(null);
+  }, [total, filter]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: jump only after choosing another result set
+  useEffect(() => {
+    setPages(1);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [filters, filter]);
+  const months = useMemo(
+    () => groupByMonth(model?.rows ?? [], today, ctx.counted),
+    [model, today, ctx],
+  );
+  const { page, count } = searchPage(months, pages * PAGE);
   const items: ReactElement[] = [];
   const sticky: number[] = [];
-  if (found && found.results.length > 0) {
-    const summary = summaryWithPots(found.results, ctx.pending);
+  if (context)
     items.push(
       <Text
-        key="summary"
-        accessibilityLiveRegion="polite"
+        key="scope"
+        accessibilityRole="header"
         style={[
-          textStyle("bodyMedium"),
-          styles.summary,
-          { color: colors.onSurfaceVariant },
+          textStyle("titleMedium"),
+          { color: colors.onSurface, paddingHorizontal: 16, paddingBottom: 8 },
         ]}
       >
-        {summaryText(summary)}
+        {context}
       </Text>,
     );
-    const shown = found.results.slice(0, pages * PAGE);
-    pushMonths(items, sticky, groupByMonth(shown, today, ctx.counted), {
+  if (model && total > 0) {
+    const amountMatches = new Set<Id>();
+    if (query) {
+      for (const month of page)
+        for (const day of month.days)
+          for (const tx of day.transactions)
+            if (activityAmountMatches(tx.amount, query))
+              amountMatches.add(tx.id);
+    }
+    items.push(
+      <ActivityPocketView
+        key="summary"
+        board={model}
+        search={query}
+        ctx={ctx}
+        filter={filter}
+        onFilter={select}
+        month="current"
+      />,
+    );
+    pushMonths(items, sticky, page, {
       ctx,
       delivery: data.delivery,
       onDelete: remove,
-      query: filters.query,
-      amountMatches: found.amountMatches,
+      query,
+      amountMatches,
+      closes: data.closes,
+      board: true,
+      returned,
     });
-  } else if (found) {
+  } else if (searching) {
     items.push(
       <NoResults key="none" filters={filters} onFilters={onFilters} />,
     );
+  } else {
+    const groups = [
+      {
+        label: "Étiquettes",
+        items: data.tags.map((t) => ({ ...t, icon: "sell" as const })),
+      },
+      { label: "Lignes", items: lineItems(data.lines, ctx) },
+      {
+        label: "Comptes",
+        items: data.accounts
+          .filter((a) => a.archivedAt === null && a.kind !== "loan")
+          .map((a) => ({ ...a, icon: "payments" as const })),
+      },
+    ];
+    for (const group of groups) {
+      if (group.items.length)
+        items.push(
+          <View
+            key={group.label}
+            style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10 }}
+          >
+            <Text
+              accessibilityRole="header"
+              style={[textStyle("titleMedium"), { color: colors.onSurface }]}
+            >
+              {group.label}
+            </Text>
+            <Choices
+              items={group.items}
+              single={group.label === "Étiquettes"}
+              onPick={(item) => {
+                Keyboard.dismiss();
+                setTyped(item.name);
+                onFilters({ ...filters, query: item.name });
+              }}
+            />
+          </View>,
+        );
+    }
   }
-  const total = found?.results.length ?? 0;
-
   return (
     <View
       style={[
@@ -150,9 +257,14 @@ export function SearchView({
         <View style={styles.field}>
           <SearchField
             label={C.searchPlaceholder}
+            placeholder="Léa, 42, novembre…"
             value={typed}
-            onChange={setTyped}
+            onChange={(q) => {
+              select(null);
+              setTyped(q);
+            }}
             onClear={() => {
+              select(null);
               setTyped("");
               onFilters({ ...filters, query: "" });
             }}
@@ -160,15 +272,16 @@ export function SearchView({
           />
         </View>
       </View>
-      <FilterChips filters={filters} ctx={ctx} onChange={onFilters} />
+
       <ScreenScrollView
+        ref={scroll}
         style={styles.results}
         keyboardShouldPersistTaps="handled"
         stickyHeaderIndices={sticky}
         contentContainerStyle={styles.list}
         onScrollY={(y, height, viewport) => {
-          if (pages * PAGE < total && y + viewport > height - AHEAD)
-            setPages((p) => p + 1);
+          if (count < total && y + viewport > height - AHEAD)
+            setPages(Math.floor(count / PAGE) + 1);
         }}
       >
         {items}
@@ -177,11 +290,7 @@ export function SearchView({
   );
 }
 
-/**
- * No results (patterns § No results): with a query, _Aucune opération pour
- * « … »_ and _Effacer la recherche_ (or _Effacer les filtres_ first when
- * filters are set too); filters only, _Aucune opération avec ces filtres_.
- */
+/** A history route is a fixed scope. Clearing the search stays inside it. */
 function NoResults({
   filters,
   onFilters,
@@ -190,36 +299,18 @@ function NoResults({
   onFilters: (f: ActivityFilters) => void;
 }) {
   const query = filters.query.trim();
-  const withFilters = setFilterCount(filters) > 0;
-  const clearFilters = (
-    <Button
-      variant="text"
-      label={C.clearFilters}
-      onPress={() => onFilters({ ...NO_FILTERS, query: filters.query })}
-    />
-  );
-  if (query === "")
-    return (
-      <EmptyState
-        icon="search_off"
-        title={C.noResultsFilters}
-        action={clearFilters}
-      />
-    );
   return (
     <EmptyState
       icon="search_off"
-      title={noResultsFor(query)}
+      title={query ? noResultsFor(query) : C.noResultsFilters}
       action={
-        withFilters ? (
-          clearFilters
-        ) : (
+        query ? (
           <Button
             variant="text"
             label={C.clearSearch}
             onPress={() => onFilters({ ...filters, query: "" })}
           />
-        )
+        ) : undefined
       }
     />
   );
@@ -237,6 +328,6 @@ const styles = StyleSheet.create({
   },
   field: { flex: 1 },
   results: { flex: 1 },
-  summary: { paddingHorizontal: space[4], paddingTop: space[2] },
+
   list: { paddingBottom: space[20] },
 });

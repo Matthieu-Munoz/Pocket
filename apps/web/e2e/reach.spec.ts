@@ -13,8 +13,9 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const APP = join(__dirname, "../src/app");
 
-/** Pages no signed-in person is led to, and why. */
+/** Pages unavailable to this signed-in Thursday fixture, and why. */
 const NOT_LED_TO: Record<string, string> = {
+  "/check-in": "Home’s weekly slip is due on Sunday (check-in.spec)",
   "/connexion": "signed out only",
   "/unlock": "shown by the key gate, over any page",
   "/appareil": "public, opened by scanning a pairing code (keys.spec)",

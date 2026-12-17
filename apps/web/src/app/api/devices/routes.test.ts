@@ -433,6 +433,7 @@ describe("POST pocket/sync-mode", () => {
     const w = await world();
     await storeRelayRows(w.owner.pocketId, w.pixel8.deviceId);
     ok("syncPull", await pull(w.pixel8, 0));
+    ok("syncPull", await pull(w.pixel8, 1));
     expect(await relayCounts(w.owner.pocketId)).toEqual({
       records: 1,
       envelopes: 1,
@@ -611,14 +612,17 @@ describe("each device's pull position (local-only contract request 1)", () => {
       "Pixel 6": { caughtUp: false },
     });
     ok("syncPull", await pull(w.pixel6, 0));
+    expect((await devicesSeen(w.pixel8))["Pixel 6"]?.caughtUp).toBe(false);
+    ok("syncPull", await pull(w.pixel6, 2));
     expect((await devicesSeen(w.pixel8))["Pixel 6"]).toEqual({
       stopped: false,
       caughtUp: true,
     });
     ok("syncPush", await push(w.firefox));
     expect((await devicesSeen(w.pixel8))["Pixel 6"]?.caughtUp).toBe(false);
-    // Pulling on from where it was: the position is the page's `seq`.
+    // A follow-up from the committed cursor confirms receipt.
     ok("syncPull", await pull(w.pixel6, 2));
+    ok("syncPull", await pull(w.pixel6, 3));
     expect((await devicesSeen(w.pixel8))["Pixel 6"]?.caughtUp).toBe(true);
     const [row] = await t.db
       .select({ pulledSeq: schema.devices.pulledSeq })
@@ -641,6 +645,12 @@ describe("each device's pull position (local-only contract request 1)", () => {
     ).toBe("cloud");
 
     ok("syncPull", await pull(w.pixel6, 0));
+    // The response was lost before the phone could commit it.
+    expect(failure(await turnOff(w.firefox, w.pixel6))).toBe(
+      "409 home_not_caught_up",
+    );
+    expect(await relayCounts(w.owner.pocketId)).toMatchObject({ records: 2 });
+    ok("syncPull", await pull(w.pixel6, 2));
     const info = ok("pocketSyncMode", await turnOff(w.firefox, w.pixel6));
     expect(info.syncMode).toBe("local");
     // What the home had pulled when the server deleted its copy.
@@ -698,7 +708,8 @@ describe("each device's pull position (local-only contract request 1)", () => {
       true,
     );
     // Deleted and paired again: it pulls from 0, and is a device like any.
-    ok("syncPull", await pull(w.firefox, 0));
+    const fresh = ok("syncPull", await pull(w.firefox, 0));
+    ok("syncPull", await pull(w.firefox, fresh.seq));
     expect((await devicesSeen(w.pixel8))["Firefox sur Mac"]).toEqual({
       stopped: false,
       caughtUp: true,
@@ -740,6 +751,7 @@ describe("each device's pull position (local-only contract request 1)", () => {
     );
     const up = ok("syncPush", await push(w.pixel8, 2));
     ok("syncPull", await pull(w.pixel8, up.seq - 2));
+    ok("syncPull", await pull(w.pixel8, up.seq));
     ok("syncPull", await pull(w.pixel6, 0)); // a new copy: no longer stopped
     ok("syncPush", await push(w.pixel6));
     expect(failure(await turnOff(w.pixel8, w.pixel8))).toBe(

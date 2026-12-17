@@ -12,7 +12,7 @@ import {
 } from "@/server/relay/http";
 import { relayLog } from "@/server/relay/log";
 import { takeRelayRequest } from "@/server/relay/rate";
-import { pullChanges, pushChanges, recordPull } from "@/server/relay/relay";
+import { pullForDevice, pushChanges } from "@/server/relay/relay";
 
 const { syncPull, syncPush } = apiRoutes;
 
@@ -68,9 +68,8 @@ async function count(event: "push" | "pull", failed: boolean, ms: number) {
 
 export const GET = deviceRoute(async (request, viewer) =>
   relayed("pull", viewer, async () => {
-    const { after } = await parseQuery(request, syncPull.query);
-    const page = await pullChanges(getDb(), viewer.pocketId, after);
-    await recordPull(getDb(), viewer.deviceId, after, page.seq);
+    const { after, receipt } = await parseQuery(request, syncPull.query);
+    const page = await pullForDevice(getDb(), viewer, after, receipt);
     relayLog("pull", {
       pocket: viewer.pocketId,
       device: viewer.deviceId,
@@ -85,7 +84,13 @@ export const GET = deviceRoute(async (request, viewer) =>
 
 export const POST = deviceRoute(async (request, viewer) =>
   relayed("push", viewer, async () => {
-    const { records } = await parseJson(request, syncPush.request);
-    return json(await pushChanges(getDb(), viewer, records), syncPush.response);
+    const { records, part, receipt } = await parseJson(
+      request,
+      syncPush.request,
+    );
+    return json(
+      await pushChanges(getDb(), viewer, records, new Date(), part, receipt),
+      syncPush.response,
+    );
   }),
 );

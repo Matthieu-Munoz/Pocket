@@ -575,12 +575,17 @@ export function createSqliteAdapter(
               if (state?.meta) {
                 pocketId = (JSON.parse(state.meta) as StoreMeta).pocketId;
               }
+            } catch {
+              // Unreadable identity prevents restore, not counting unsent rows.
+            }
+            try {
               const [count] = await db.getAllAsync<{ n: number }>(
                 `SELECT COUNT(*) AS n FROM ${r.name}_outbox`,
               );
-              outbox = count?.n ?? 0;
+              outbox = count?.n ?? 1;
             } catch {
-              // An aside that can't be read is still listed (never restored).
+              // As for the legacy queue, unknown requires typed confirmation.
+              outbox = 1;
             }
           }
           out.push({

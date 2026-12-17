@@ -5,10 +5,13 @@
 // renders again only when its own words change (`ListRow`, G-34).
 import type { Id, Transaction } from "@pocket/shared";
 import { memo, type ReactElement } from "react";
+import { View } from "react-native";
 import type { LocalData } from "@/data/view";
 import { sameValue } from "../same-value";
 import { DayHeader, MonthHeader } from "./DayHeader";
 import {
+  activityDay,
+  activityRow,
   type DaySection,
   dayHeader,
   type MonthSection,
@@ -21,6 +24,11 @@ import { openTransaction } from "./routes";
 import { SwipeRow } from "./SwipeRow";
 
 export type ListOptions = {
+  board?: boolean;
+  closedAt?: string | null;
+  closes?: LocalData["closes"];
+  monthTitle?: string;
+  returned?: { id: string } | null;
   ctx: RowContext;
   delivery: LocalData["delivery"];
   /** Search: the words to highlight, and the rows found by their amount. */
@@ -31,6 +39,8 @@ export type ListOptions = {
 };
 
 type ListRowProps = {
+  board?: boolean;
+  returned?: object | null;
   tx: Transaction;
   text: RowText;
   /** The search's words, "" for none. */
@@ -45,9 +55,19 @@ type ListRowProps = {
  * second on a slow phone (G-34).
  */
 const ListRow = memo(
-  function ListRow({ tx, text, query, amountMatch, onDelete }: ListRowProps) {
+  function ListRow({
+    board,
+    returned,
+    tx,
+    text,
+    query,
+    amountMatch,
+    onDelete,
+  }: ListRowProps) {
     return (
       <SwipeRow
+        board={board}
+        returned={returned}
         text={text}
         onPress={() => openTransaction(tx.id)}
         highlight={query ? (words) => highlightRanges(words, query) : undefined}
@@ -57,6 +77,8 @@ const ListRow = memo(
     );
   },
   (a, b) =>
+    a.board === b.board &&
+    a.returned === b.returned &&
     a.query === b.query &&
     a.amountMatch === b.amountMatch &&
     a.onDelete === b.onDelete &&
@@ -75,19 +97,41 @@ export function pushDays(
   const query = o.query?.trim() ?? "";
   for (const day of days) {
     sticky.push(items.length);
-    items.push(
+    const header = (
       <DayHeader
         key={`h-${keyPrefix}${day.key}`}
         label={day.label}
-        header={dayHeader(day, o.ctx.pending)}
-      />,
+        header={
+          o.board
+            ? activityDay(day, o.ctx.pending)
+            : dayHeader(day, o.ctx.pending)
+        }
+      />
+    );
+    // Android pins one scroll child at a time. Pair the first date and its
+    // budget month so it doesn't disappear under the first sticky day.
+    items.push(
+      o.monthTitle && day === days[0] ? (
+        <View key={`m-${keyPrefix}`}>
+          <MonthHeader title={o.monthTitle} query={o.query} />
+          {header}
+        </View>
+      ) : (
+        header
+      ),
     );
     for (const tx of day.transactions) {
       items.push(
         <ListRow
           key={tx.id}
           tx={tx}
-          text={rowText(tx, o.ctx, o.delivery[tx.id])}
+          board={o.board}
+          returned={o.returned?.id === tx.id ? o.returned : null}
+          text={
+            o.board
+              ? activityRow(tx, o.ctx, o.delivery[tx.id], o.closedAt)
+              : rowText(tx, o.ctx, o.delivery[tx.id])
+          }
           query={query}
           amountMatch={o.amountMatches?.has(tx.id) ?? false}
           onDelete={o.onDelete}
@@ -97,11 +141,7 @@ export function pushDays(
   }
 }
 
-/**
- * Search results: month headers, then their days. Only the day headers
- * stick: a scroll view pins one header at a time, and the next one pushes
- * the previous away, so a pinned month would be pushed by its first day.
- */
+/** A closed month's rows keep the same context in search as on the board. */
 export function pushMonths(
   items: ReactElement[],
   sticky: number[],
@@ -109,7 +149,15 @@ export function pushMonths(
   o: ListOptions,
 ): void {
   for (const month of months) {
-    items.push(<MonthHeader key={`m-${month.month}`} title={month.title} />);
-    pushDays(items, sticky, month.days, o, `${month.month}-`);
+    const close = o.closes?.find(
+      (c) => c.month === month.month && !c.reopenedAt,
+    );
+    pushDays(
+      items,
+      sticky,
+      month.days,
+      { ...o, monthTitle: month.title, closedAt: close?.closedAt },
+      `${month.month}-`,
+    );
   }
 }

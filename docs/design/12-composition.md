@@ -8,7 +8,7 @@ The parts are specified in [components/pocket-objects.md](components/pocket-obje
 
 ### 1. One screen, one question, one figure
 
-Write the question the screen answers before drawing anything. Home: _combien puis-je encore dépenser ?_ The answer is one figure, the biggest thing on the screen, and it is the only one that size. A screen with no figure to give (Activité) answers with its list, and has no big number at all.
+Write the question the screen answers before drawing anything. Home: _combien puis-je encore dépenser ?_ The answer is one figure, the biggest thing on the screen, and it is the only one that size. Activité has its own figure in ink, the amount spent or the total of the selected operations. Only Home leads with the forecast.
 
 Every other amount near it must come **from** it. If two figures on a screen can't both come true, one of them is wrong or belongs elsewhere.
 
@@ -171,7 +171,7 @@ Comptes (16 December 2026) is the second screen built this way. It needed no new
 Starting points with the parts that now exist. Each one still needs its prototype and the owner's lock.
 
 - **Plan.** Its question: does my month hold? The section headings with a total replace its group cards. A line opens in place, with the stepper and its effect on the margin in a sentence, saved by _Garder 160 €_. Income, bills and savings are dated rows in pencil. One _Ajouter_ in the header.
-- **Activité.** No figure. Days as the dated rows' headings, what was bought first, the line's colour as a small mark, never a filled bar. A filtered list (an account, a pot, a loan) says whose it is in the header, since _Voir tout_ and _Paiements_ now land there.
+- **Activité.** [The locked design](screens/activity.md) puts everyday spending and its split by line above the list. The pocket follows a search or a single selection. Sticky day headings group purchase-first rows with right-aligned amounts. The operation opens directly into its form. Desktop shows a breakdown by line until an operation is selected.
 - **À venir.** Tickets for the coming month, then dated rows by month. A loan's end and a pot's goal are read from the same calculation as Comptes, so both say the same month. Each month's margin is its section's total.
 - **Rapports.** One sentence, then one drawing. The account line's rules apply: what is real is solid, what is planned is dotted, reading a point replaces the figure above instead of opening a tooltip.
 - **Abonnements.** Dated rows by next payment, the yearly sum as the heading's total.

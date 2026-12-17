@@ -9,6 +9,7 @@ import {
   type User,
 } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
+import { CleanupAfterWipeError } from "./local-store/cleanup-error";
 
 vi.mock("expo-secure-store", () => ({}));
 vi.mock("expo-crypto", () => ({}));
@@ -613,6 +614,22 @@ describe("Signing out (design §8.5)", () => {
     expect(auth.getState()).toEqual({ status: "signedOut" });
   });
 
+  it("expires the token but retains ownership until legacy cleanup succeeds", async () => {
+    const wipe = vi
+      .fn(async () => {})
+      .mockRejectedValueOnce(new CleanupAfterWipeError(new Error("legacy")));
+    const { auth, store } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe }),
+    });
+    await expect(auth.signOut()).rejects.toThrow("legacy");
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    expect(store.items.get("pocket.session-token")).toBeFalsy();
+    expect(store.items.get("pocket.session-user")).toBeTruthy();
+    await auth.signOut();
+    expect(auth.getState().status).toBe("signedOut");
+  });
+
   it("keeps everything when the data can't be removed", async () => {
     const { auth, store } = setup({
       stored: STORED_OWNER,
@@ -801,5 +818,55 @@ describe("The nonce", () => {
     const nonce = nonceFrom(bytes);
     expect(nonce).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(nonce).toBe(Buffer.from(bytes).toString("base64url"));
+  });
+});
+
+describe("session transitions interrupted by storage or logout", () => {
+  it("preserves revocation during a profile write", async () => {
+    const { auth, store } = setup({ stored: STORED_OWNER });
+    await auth.restore();
+    const save = store.set;
+    store.set = async (k, v) => {
+      auth.unauthorized("device_revoked");
+      await save(k, v);
+    };
+    await auth.check();
+    expect(auth.getState()).toMatchObject({ status: "expired", revoked: true });
+    expect(await auth.getToken()).toBeNull();
+  });
+  it("keeps the previous owner when the token read fails", async () => {
+    const { auth, store } = setup({
+      stored: STORED_OWNER,
+      answer: signedInAs(OTHER),
+    });
+    vi.spyOn(store, "get").mockRejectedValueOnce(new Error("vault"));
+    await auth.restore();
+    expect(await auth.signInWithGoogle()).toEqual({
+      ok: false,
+      reason: "otherAccount",
+    });
+  });
+  it("never reports success while an offline session can be restored", async () => {
+    const { auth, store } = setup({ stored: STORED_OWNER });
+    store.delete = async () => {
+      throw new Error("vault");
+    };
+    store.set = async () => {
+      throw new Error("vault");
+    };
+    await expect(auth.signOut()).rejects.toThrow("vault");
+    expect(auth.getState().status).not.toBe("signedIn");
+  });
+  it("asks again if changes appear during sign-out everywhere", async () => {
+    const wipe = vi.fn(async () => {});
+    let checks = 0;
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ unsent: async () => checks++, wipe }),
+    });
+    await expect(auth.signOut({ everywhere: true })).rejects.toBeInstanceOf(
+      SignOutNeedsConfirmation,
+    );
+    expect(wipe).not.toHaveBeenCalled();
   });
 });

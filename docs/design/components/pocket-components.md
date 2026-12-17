@@ -434,61 +434,45 @@ Group colors never change with state: an over line keeps its color.
 
 **Purpose.** One operation in a list: what it was for, how much, and anything unusual about it (automatic, paid with a pot, counts for another month, not yet sent).
 
-**Why custom.** M3 list items have no slot for Pocket's sign rules, meta icons with meaning, the auto-logged highlight or a pending-sync marker, and the row must share its anatomy with [Line row](#line-row).
-
-**Anatomy.**
-
-```
-┌──────────────────────────────────────────────┐
-│ (◎)  Sorties                        38,00 €  │  primary bodyLarge; amount.body ink
-│      Ciné avec Léa                            │  secondary bodyMedium, onSurfaceVariant
-└──────────────────────────────────────────────┘  two lines: Compte courant is the default account
-│ (◎)  Prêt auto                     216,00 €  │
-│      Compte courant, automatique  ϟ          │  meta icon 18dp after the secondary text
-```
-
-- **Primary**: the operation's own name if it has one (_Carrefour_, _Pharmacie_), else the line name, else _Hors plan_; with a name, the secondary text starts with the line, or _Hors plan_ (_Courses, Carte titres-restaurant_); _Virement vers Voyage_ for a transfer; _Ajustement de solde_ for an adjustment.
-- **Secondary**: the description if any, else the account. With a description, the account moves to a third line only if it isn't the line's default account (none of the example's rows needs one: a Courses expense with a description paid from the Compte courant, not the meal-voucher card, would). A named expense with no line reads _Hors plan_, then its description after a comma when there is one (_Hors plan, pharmacie de garde_); its account takes the third line only when it isn't the default account. A named expense with a line is that line's row, with its name as the secondary text when there is no description (_Santé_ / _Pharmacie_); the emoji isn't shown.
-- **Meta icons** (18dp, `onSurfaceVariant`), the one rule for every row in Pocket: each icon sits right after the words it stands for (_Compte courant, automatique_ then `bolt`; _À valider_ then `schedule`), except the tag icon `sell`, which comes before the tag name because it marks the token (`sell` _Anniversaire Léa_). The words are always shown and spoken; the only icon left without its words is the mode at the end of a [Schedule summary](#schedule-summary) that dropped the mode segment to fit (Plan rows). Meanings: `bolt` automatic, `savings` paid with a pot, `event_repeat` counts for another month, `history` before Pocket, `sell` + the first tag, `edit_calendar` added after close, `sync` waiting to be sent, `sync_problem` not sent.
-- **Trailing**: the amount, right-aligned, top-aligned with the primary text. On Android the secondary text wraps to a second line before it is cut (audit V4); from 130 % text the amount goes under the primary text, both whole.
+**Anatomy.** On [Activité](../screens/activity.md#content-hierarchy), lead with the purchase name, then an older description if there is no name, then the line or _Hors plan_. Show the line beneath an identified purchase. The tile uses the line’s group colour and icon. A dashed tile can hold an unplanned purchase’s emoji. Add the non-default account and relevant notes, tag and metadata. Amounts align with the edge. On large text, place the amount below the purchase if necessary.
 
 **Types and sign rules** (Activity uses the `spending` sign mode from [Money](#money)).
 
-| Type                     | Avatar                                                      | Primary                                                       | Trailing                                                                                              |
-| ------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Expense on a line        | group                                                       | line name                                                     | `38,00 €`, ink, unsigned                                                                              |
-| Expense hors plan        | unplanned (dashed)                                          | _Hors plan_                                                   | `7,40 €`, ink, unsigned                                                                               |
-| Named expense hors plan  | unplanned (dashed), holding its emoji if it has one         | its name (_Pharmacie_), secondary _Hors plan_                 | `7,40 €`, ink, unsigned                                                                               |
-| Income                   | group (income line)                                         | _Salaire_                                                     | `+2 400,00 €`, ink                                                                                    |
-| Refund                   | group                                                       | line name, secondary starts with _Remboursement_              | `+12,00 €`, ink                                                                                       |
-| Transfer                 | transfer                                                    | _Virement vers Voyage_, secondary _Compte courant → Livret A_ | `200,00 €`, `onSurfaceVariant`, unsigned (not spending)                                               |
-| Adjustment               | adjustment                                                  | _Ajustement de solde_, secondary the account                  | `−12,40 €` or `+5,00 €`, always signed                                                                |
-| Before Pocket            | group (before Pocket for the day-to-day total with no line) | line name, meta _Avant Pocket_ + `history`                    | ink, unsigned; listed under the _Avant Pocket_ header, a day-level header ([Day header](#day-header)) |
-| Paid with a pot          | group                                                       | line name, meta _Payée avec la poche Voyage_ + `savings`      | `180,00 €`, ink, unsigned                                                                             |
-| Counts for another month | group                                                       | line name, meta _Compte pour décembre_ + `event_repeat`       | unchanged                                                                                             |
-| Auto-logged              | group                                                       | line name, meta _automatique_ + `bolt`                        | unchanged                                                                                             |
+| Type                     | Avatar                                                      | Primary                                                     | Trailing                                                                                              |
+| ------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Expense on a line        | group                                                       | line name                                                   | `38,00 €`, ink, unsigned                                                                              |
+| Expense hors plan        | unplanned (dashed)                                          | _Hors plan_                                                 | `7,40 €`, ink, unsigned                                                                               |
+| Named expense hors plan  | unplanned (dashed), holding its emoji if it has one         | its name (_Pharmacie_), secondary _Hors plan_               | `7,40 €`, ink, unsigned                                                                               |
+| Income                   | group (income line)                                         | _Salaire_                                                   | `+2 400,00 €`, ink                                                                                    |
+| Refund                   | group                                                       | line name, secondary starts with _Remboursement_            | `+12,00 €`, ink                                                                                       |
+| Transfer                 | transfer                                                    | _Vers Voyage_ in Activité, with both accounts in the editor | `200,00 €`, `onSurfaceVariant`, unsigned (not spending)                                               |
+| Adjustment               | adjustment                                                  | _Ajustement de solde_, secondary the account                | `−12,40 €` or `+5,00 €`, always signed                                                                |
+| Before Pocket            | group (before Pocket for the day-to-day total with no line) | line name, meta _Avant Pocket_ + `history`                  | ink, unsigned; listed under the _Avant Pocket_ header, a day-level header ([Day header](#day-header)) |
+| Paid with a pot          | group                                                       | line name, meta _Payée avec la poche Voyage_ + `savings`    | `180,00 €`, ink, unsigned                                                                             |
+| Counts for another month | group                                                       | line name, meta _Compte pour décembre_ + `event_repeat`     | unchanged                                                                                             |
+| Auto-logged              | group                                                       | line name, meta _automatique_ + `bolt`                      | unchanged                                                                                             |
 
 In account history (account detail), the same rows use the `ledger` sign mode: everything signed.
 
 **States.**
 
-| State                                 | Change                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Just logged automatically             | `pocket.highlight` background behind the whole row, held 2s, then fades (`spring.effects.slow`). Only the first time the row is seen on that device, in any list that shows it (Activity, the line detail, the weekly check-in), never on Home (its one highlight belongs to the hero). Text stays `pocket.onHighlight` while highlighted |
-| Waiting to be sent (Android, offline) | meta _Pas encore envoyée_ + `sync` in `onSurfaceVariant`; amount unchanged                                                                                                                                                                                                                                                                |
-| Not sent after retries                | meta _Pas envoyée_ + `sync_problem`, icon in `error`; _Réessayer_ in the detail                                                                                                                                                                                                                                                           |
-| Search match                          | matched text gets `pocket.highlight` behind it, `pocket.onHighlight`, weight +100 (several per screen allowed in search)                                                                                                                                                                                                                  |
-| Pressed / hovered / focused           | state layer over the row; web focus ring inset, `corner.small` ([10-accessibility.md](../10-accessibility.md#keyboard-web))                                                                                                                                                                                                               |
-| Selected (web list-detail)            | `secondaryContainer` background                                                                                                                                                                                                                                                                                                           |
-| Deleting                              | the row fades, then its height collapses, 150ms in all ([Delete with undo](../06-motion-haptics.md#other-changes)); undo reverses it                                                                                                                                                                                                      |
+| State                                 | Change                                                                                                                               |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Just logged automatically             | Activité shows _automatique_ without a yellow background.                                                                            |
+| Waiting to be sent (Android, offline) | meta _Pas encore envoyée_ + `sync` in `onSurfaceVariant`; amount unchanged                                                           |
+| Not sent after retries                | meta _Pas envoyée_ + `sync_problem`, icon in `error`; _Réessayer_ in the detail                                                      |
+| Search match                          | matched text gets `pocket.highlight` behind it, `pocket.onHighlight`, weight +100 (several per screen allowed in search)             |
+| Pressed / hovered / focused           | state layer over the row; web focus ring inset, `corner.small` ([10-accessibility.md](../10-accessibility.md#keyboard-web))          |
+| Selected (web list-detail)            | `secondaryContainer` background                                                                                                      |
+| Deleting                              | the row fades, then its height collapses, 150ms in all ([Delete with undo](../06-motion-haptics.md#other-changes)); undo reverses it |
 
-**Swipe to delete (Android).** End-to-start only. The row follows the finger over a `surfaceContainerHighest` background (the full row, no corner) showing `delete` (24dp, `onSurfaceVariant`) at the trailing edge. Threshold: 40% of the row width. Crossing it: the icon scales 1 → 1.2 (`spring.spatial.fast`), `GESTURE_THRESHOLD_ACTIVATE`; going back under: `GESTURE_THRESHOLD_DEACTIVATE`. Releasing past it deletes immediately, no dialog; snackbar _Dépense supprimée_ with _Annuler_. The background is neutral: no red behind a swipe ([02-color.md](../02-color.md#rules-of-thumb)). Built with `react-native-gesture-handler`'s swipeable. No swipe start-to-end, no swipe on web (web deletes from the detail pane).
+**Swipe to delete (Android and compact web).** End-to-start only. The row follows the finger over a `surfaceContainerHighest` background (the full row, no corner) showing `delete` (24dp, `onSurfaceVariant`) at the trailing edge. Threshold: 40% of the row width. Crossing it: the icon scales 1 → 1.2 (`spring.spatial.fast`), `GESTURE_THRESHOLD_ACTIVATE`; going back under: `GESTURE_THRESHOLD_DEACTIVATE`. Releasing past it deletes immediately, no dialog; snackbar _Dépense supprimée_ with _Annuler_. The background is neutral: no red behind a swipe ([02-color.md](../02-color.md#rules-of-thumb)). Built with `react-native-gesture-handler`'s swipeable. No swipe start-to-end, no swipe on web (web deletes from the detail pane).
 
 **Tokens.** Same metrics as [Line row](#line-row): `space.4` horizontal, `space.3` vertical, avatar 40dp, min 72dp (two lines) or 88dp (three). No dividers within a day.
 
-**Accessibility.** One focus stop: line, amount, description, account, date, then any meta in words. Examples:
+**Accessibility.** One focus stop with purchase, amount, line, account, date and relevant metadata. Examples:
 
-- _Sorties, 38 euros, Ciné avec Léa, compte courant, hier._
+- _Ciné avec Léa, 38 euros, Sorties, compte courant, hier._
 - _Prêt auto, 216 euros, compte courant, aujourd’hui, enregistrée automatiquement._
 - _Salaire, plus 2400 euros, compte courant, samedi 5 décembre._
 - _Virement vers Voyage, 200 euros, du compte courant vers le Livret A, samedi 5 décembre._
@@ -513,23 +497,22 @@ Custom action _Supprimer_ on every row, so delete never depends on the swipe.
 Aujourd’hui                                 228,90 €
 Hier                                         95,40 €
 Mardi 8 décembre                             64,00 €
-Samedi 5 décembre                           780,00 €   ← at 360dp the income goes on a second line
-                                    2 580,00 € entrés       (one line when it fits, e.g. web)
-Avant Pocket                                 [total]      ← first month only: a day-level header
+Samedi 5 décembre                                     ← only one expense
+Avant Pocket                                          ← first month only, no day total
 ```
 
 **Content.**
 
 - Label: _Aujourd’hui_, _Hier_, then weekday + day + month (_Mardi 8 décembre_), with the year when it isn't the current one. There is no _Avant-hier_.
-- Total: the day's spending, expenses − refunds on any line, **bills included** (they really left that day), excluding transfers, adjustments, income and pot-paid expenses. This differs on purpose from _spent_ in the hero, where bills count in _committed_ ([02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool)). A day with income adds it after the total, _2 580,00 € entrés_; when the label, the total and the income don't fit one line, the income moves to a second line, right-aligned, and the header grows to 56dp. On the web a middle dot separates the two figures, _780,00 € · 2 580,00 € entrés_, so they never read as one (Phase 7, G-21); when the income wraps to its own line the dot goes, it never ends a line. A day with only income shows _… entrés_ alone. A day with only transfers or adjustments, or nothing, shows no total.
-- _Avant Pocket_ (first month only): a day-level header, same style, height, heading level and total rule as a day header, with the label _Avant Pocket_ in place of a date, at the bottom of the month; the before-Pocket entries sit under it.
+- Activité shows a total only where several expenses or refunds contribute. Add expenses including bills, subtract refunds and actual pot coverage. Leave out income, adjustments and transfers.
+- Group _Avant Pocket_ entries at the bottom of the first month. Use a day heading without a date or total. Their amounts are already in the opening balances.
 - Month headers when search spans several months (_Décembre_, _Novembre_), one level above day headers: `titleMedium`, `onSurface`, 48dp, sticky like day headers.
 
-**Tokens.** Label `titleSmall`, `onSurface`. Total `amount.small`, ink. Height 40dp (`size.dayHeader`), 56dp when the income wraps; `space.6` above (it separates days), `space.1` below. Background: the page's colour, pinned or not ([the quiet header](system-components.md#the-quiet-header-everywhere)). No highlighter on _Aujourd’hui_: the word is the marker, and Activity is where auto-logged rows and search matches use the highlight.
+**Tokens.** Label `titleSmall`, `onSurface`. Total `amount.small`, ink. Height 40dp (`size.dayHeader`), `space.6` above (it separates days), `space.1` below. Background: the page's colour, pinned or not ([the quiet header](system-components.md#the-quiet-header-everywhere)). No highlighter on _Aujourd’hui_: the word is the marker, and Activity is where search matches use the highlight.
 
 **Behavior.** Sticky at the top of the list while its day scrolls; the next header pushes it up. Not tappable.
 
-**Accessibility.** Heading role (level 3, _Avant Pocket_ included; month headers level 2), read as _Aujourd’hui, 228 euros 90 dépensés._ / _Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés._ Headings let TalkBack users jump day by day.
+**Accessibility.** Heading role (level 3, _Avant Pocket_ included; month headers level 2), read as _Aujourd’hui, 228 euros 90 dépensés._ / _Samedi 5 décembre._ Headings let TalkBack users jump day by day.
 
 **Don't.** Add a date to _Aujourd’hui_. Show a running balance.
 
@@ -1462,19 +1445,19 @@ Tes poches                                            headlineMedium (step title
                      │   ◎     │                      (size.pocketOutline) in the context's color,
                       ╲_______╱                       one 40dp symbol inside (size.emptyStateIcon)
                                                       space.4
-        Rien ce mois-ci pour l’instant                headlineSmall, onSurface, centered
+               Créer une poche                       headlineSmall, onSurface, centered
                                                       space.2
    Une poche met de l’argent de côté pour un projet.  bodyMedium, onSurfaceVariant (optional)
                                                       space.6
-               [ Ajouter une dépense ]                one button (tonal, or text button)
+               [ Créer une poche ]                    one button (tonal, or text button)
 ```
 
 **The pocket composition.** The brand pocket proportion of the pocket shape (`pocketPath`, [../05-shape-elevation.md](../05-shape-elevation.md#drawing-it)), 96dp, filled with the context's color, with one Material Symbol (40dp, `FILL 1`) centered in its upper part, above the arc:
 
-| Context                                                                    | Pocket fill      | Symbol           |
-| -------------------------------------------------------------------------- | ---------------- | ---------------- |
-| A group’s or pot’s list                                                    | the group `fill` | group `onFill`   |
-| Anything else (Activity, Abonnements, Rapports, Home before setup, search) | `pocket.brand`   | `pocket.onBrand` |
+| Context                                                             | Pocket fill      | Symbol           |
+| ------------------------------------------------------------------- | ---------------- | ---------------- |
+| A group’s or pot’s list                                             | the group `fill` | group `onFill`   |
+| Other illustrated states (Abonnements, Rapports, Home before setup) | `pocket.brand`   | `pocket.onBrand` |
 
 The composition is not a brand surface (it's an illustration-sized mark, not a surface with content) and it never has a base or a shadow. In high contrast it takes the high-contrast mappings of its tokens.
 
@@ -1491,8 +1474,8 @@ The composition is not a brand surface (it's an illustration-sized mark, not a s
 
 | Where                                                             | Pocket and symbol                                 | Headline                                                   | Body / action                                                                                                                                                                             |
 | ----------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Activity, nothing this month                                      | `pocket.brand`, `receipt_long`                    | _Rien ce mois-ci pour l’instant_                           | _Ajouter une dépense_                                                                                                                                                                     |
-| Activity, search                                                  | `pocket.brand`, `search`                          | _Aucune opération pour « vétérinaire »_                    | text button _Effacer la recherche_                                                                                                                                                        |
+| Activity, nothing this month                                      | No illustration                                   | _Rien ce mois-ci pour l’instant_                           | _Ajouter une dépense_ or, for a future month, _Voir le plan de janvier_                                                                                                                   |
+| Activity, search                                                  | No illustration                                   | _Aucune opération pour « vétérinaire »_                    | text button _Effacer la recherche_                                                                                                                                                        |
 | Comptes, no pots                                                  | Dashed pocket                                     | _Créer une poche_                                          | _Mets de côté, projet par projet._                                                                                                                                                        |
 | Abonnements                                                       | `pocket.brand`, `autorenew`                       | _Aucun abonnement_                                         | _Coche « Abonnement » sur une dépense à date fixe pour la voir ici._                                                                                                                      |
 | Rapports, first month                                             | `pocket.brand`, `bar_chart`                       | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                                                                                                                                      |

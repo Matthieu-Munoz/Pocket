@@ -11,11 +11,11 @@ import {
   inReadScope,
   type LocalState,
   MINUS,
-  newId,
   type PendingShown,
   pendingGuard,
   pendingReview,
   SCHEMA_MESSAGES,
+  settlementId,
   type TransferDraft,
   transferPlaces,
   transferPreview,
@@ -237,8 +237,11 @@ export async function savePending(
   action: PendingAction,
   shown?: PendingShown,
 ) {
-  const tx = newId();
   const state = writer.latest();
+  const tx = settlementId(
+    id,
+    state.get("pendingTransfer", id)?.transferTransactionId,
+  );
   const review = pendingReview(
     accountsBundle(state, { today: writer.today }),
     id,

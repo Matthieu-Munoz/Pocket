@@ -182,3 +182,26 @@ test("the changed-month link keeps the existing after-close destination on both 
   assert.ok(owners.web.includes("apps/web/src/ui/bars/month-header.tsx"));
   assert.ok(owners.android.includes("apps/mobile/src/ui/plan/PlanScreen.tsx"));
 });
+
+test("Activité totals, direct editing, saving and undo follow the locked screen", () => {
+  const catalogue = load();
+  const keep = resolve(catalogue, "activity.duplicate.keep");
+  assert.equal(keep.preview, "snack");
+  assert.equal(keep.haptic, "none");
+  assert.match(keep.outcome, /Annuler/);
+  const pocket = resolve(catalogue, "activity.pocket.filter");
+  assert.equal(pocket.preview, "activityTotal");
+  assert.match(pocket.reduced, /immediate/i);
+  assert.match(
+    resolve(catalogue, "activity.detail.inspect-a-transaction").outcome,
+    /form/,
+  );
+  assert.match(
+    resolve(catalogue, "activity.transaction.edit").outcome,
+    /Annuler/,
+  );
+  assert.equal(
+    resolve(catalogue, "activity.detail.open-faire-le-point").status,
+    "retired",
+  );
+});

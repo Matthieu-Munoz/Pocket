@@ -458,3 +458,37 @@ describe("rows the commands write themselves have no name or emoji (owner round)
     });
   });
 });
+
+describe("a stale transfer after a correction", () => {
+  it.each(["expense", "income"] as const)(
+    "does not revive an old repayment after changing the source to %s on another account",
+    (type) => {
+      remove(billets);
+      ledger.ok({
+        type: "transaction.upsert",
+        id: T.billetsDeTrain,
+        body: { type, accountId: A.livretA, amount: 18000, date: today },
+      });
+      expect(
+        ledger.refused({ type: "transfer.restore", id: billets }).error,
+      ).toBe("conflict");
+      expect(ledger.tx(T.billetsDeTrain)?.paidFromPotId).toBeNull();
+    },
+  );
+  it("never leaves a repayment settled by an expense", () => {
+    const { transaction } = done(billets);
+    expect(
+      ledger.refused({
+        type: "transaction.upsert",
+        id: transaction.id,
+        body: {
+          type: "expense",
+          amount: 1234,
+          date: today,
+          accountId: A.compteCourant,
+        },
+      }).error,
+    ).toBe("conflict");
+    expect(ledger.tx(transaction.id)?.type).toBe("transfer");
+  });
+});

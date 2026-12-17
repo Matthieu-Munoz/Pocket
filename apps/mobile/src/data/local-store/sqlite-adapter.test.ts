@@ -548,3 +548,17 @@ describe("the expo-sqlite adapter", () => {
     reopened.close();
   });
 });
+
+it("does not mistake unreadable aside metadata for an empty outbox", async () => {
+  const raw = new DatabaseSync(":memory:");
+  const adapter = createSqliteAdapter(testDb(raw));
+  await adapter.commit({ put: [row(1)], outboxPut: [row(1), row(2)], meta });
+  await adapter.moveAside("key_missing");
+  raw.exec("UPDATE aside_1_state SET meta='broken'");
+  expect((await adapter.asides())[0]).toMatchObject({
+    pocketId: null,
+    outbox: 2,
+  });
+  raw.exec("DROP TABLE aside_1_outbox");
+  expect((await adapter.asides())[0]?.outbox).toBeGreaterThan(0);
+});

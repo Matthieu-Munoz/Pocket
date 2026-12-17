@@ -107,3 +107,17 @@ it("Plan gives each month its margin, including zero and negative amounts", () =
   expect(rows.map((r) => r.margin)).toEqual(["0,00 €", "−12,34 €"]);
   expect(rows[1]?.spoken).toContain("de marge");
 });
+
+it("speaks recorded Activity spending separately from Plan margins", () => {
+  const rows = monthListRows({
+    from: m("2026-11"),
+    to: m("2027-01"),
+    selected: m("2026-12"),
+    current: m("2026-12"),
+    spending: new Map([[m("2026-12"), 29470]]),
+  });
+  expect(rows[1]?.spending).toBe("294,70 €");
+  expect(rows[1]?.spoken).toContain("294 euros 70 dépensés au fil du mois");
+  expect(rows[1]?.margin).toBeUndefined();
+  expect(rows[0]?.spending).toBeUndefined();
+});

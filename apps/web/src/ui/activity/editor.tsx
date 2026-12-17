@@ -1,0 +1,735 @@
+"use client";
+import {
+  activityEditPreview,
+  type CommandInput,
+  DESCRIPTION_MAX,
+  EXPENSE_NAME_MAX,
+  formatMoney,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  newId,
+  type Transaction,
+} from "@pocket/shared";
+import {
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { apiErrorMessage } from "@/lib/api";
+import { useBundle, useRecordRevision, useStoreActions } from "@/local/react";
+import { runOrThrow } from "@/local/run";
+import { accountHref } from "@/ui/accounts/accounts-view";
+import { rawCents, typeAmount } from "@/ui/add/amount";
+import {
+  type AddDraft,
+  countsForChoices,
+  countsForOf,
+  draftChanged,
+  draftFromTransaction,
+  editLimits,
+  lineFits,
+  modeOf,
+  potChoices,
+  potLocked,
+  selectLine,
+  setDate,
+  setFrom,
+  setRefund,
+  setTo,
+  setType,
+  usableAccounts,
+  validateDraft,
+} from "@/ui/add/draft";
+import { EmojiPicker } from "@/ui/add/emoji-picker";
+import { TagsField } from "@/ui/add/tags-field";
+import { AmountEntry, ObjectSheet } from "@/ui/objects";
+import { groupVars, iconOf } from "@/ui/objects/look";
+import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { useConfirmLeave, useLeaveGuard } from "@/ui/pocket/leave-guard";
+import { ownChange } from "@/ui/pocket/own-change";
+import { Button } from "@/ui/system/button";
+import { CrossFade } from "@/ui/system/cross-fade";
+import { Icon } from "@/ui/system/icon";
+import { IconButton } from "@/ui/system/icon-button";
+import { Menu, type MenuItem } from "@/ui/system/menu";
+import { useSnackbar } from "@/ui/system/snackbar";
+import type { ActivityData } from "./activity-local";
+import { monthTitle } from "./days";
+import { addedText, pendingNote } from "./detail";
+import { rowView } from "./rows";
+import { TransactionDetail } from "./transaction-detail";
+
+type Props = {
+  data: ActivityData;
+  tx: Transaction;
+  onReady: () => void;
+  onClose: () => void;
+  onSaved: (repeat: boolean) => void;
+  onDelete: () => void;
+};
+type Action = Extract<CommandInput, { type: "transaction.activity" }>["action"];
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: children is a single nested native input or select
+    <label className="grid min-h-12 grid-cols-[32%_minmax(0,1fr)] items-center gap-x-1 border-t border-divider py-1 text-pencil max-[21rem]:grid-cols-1 [&_input]:min-w-0 [&_input]:text-on-surface [&_select]:min-w-0 [&_select]:text-on-surface [&_select]:min-h-10 [&_option]:bg-surface">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+function LineChoices({
+  data,
+  selected,
+  lines,
+  choose,
+  disabled,
+}: {
+  data: ActivityData;
+  selected?: string | null;
+  lines: ActivityData["lines"];
+  choose: (lineId: Id | null) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="mt-3 grid gap-2 min-[22rem]:grid-cols-2">
+      {lines.map((line) => {
+        const group = data.groups.find((g) => g.id === line.groupId);
+        return (
+          <button
+            key={line.id}
+            type="button"
+            disabled={disabled}
+            aria-pressed={
+              selected === undefined ? undefined : selected === line.id
+            }
+            className="flex min-h-touch-target items-center gap-x-2 rounded-small bg-(--track) px-3 text-start font-medium wrap-anywhere aria-pressed:outline-3 aria-pressed:outline-primary disabled:opacity-50"
+            style={group ? groupVars(group.color) : undefined}
+            onClick={() => choose(selected === line.id ? null : line.id)}
+          >
+            {group ? <Icon name={iconOf(group.icon)} size={20} /> : null}
+            {line.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Editor({
+  data,
+  tx: live,
+  onReady,
+  onClose,
+  onSaved,
+  onDelete,
+}: Props) {
+  useLayoutEffect(onReady, [onReady]);
+  const store = useStoreActions();
+  const revision = useRecordRevision();
+  const snackbar = useSnackbar();
+  const leave = useConfirmLeave();
+  const id = useId();
+  const [tx, setOriginal] = useState(live);
+  const [pendingTransferId] = useState<Id>(newId);
+  const ctx = { ...data, storedCountsFor: tx.countsFor };
+  const legacy =
+    !tx.name &&
+    tx.description &&
+    tx.description.length <= EXPENSE_NAME_MAX &&
+    tx.type !== "transfer" &&
+    tx.type !== "adjustment";
+  const initial = () =>
+    draftFromTransaction(
+      legacy ? { ...tx, name: tx.description, description: null } : tx,
+      ctx,
+    );
+  const [start, setStart] = useState(initial);
+  const [draft, setDraft] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const writing = useRef(false);
+  const [split, setSplit] = useState(false);
+  const { raw: part, onRaw: setPart, onKey } = useSheetAmount("");
+  const changed = draftChanged(start, draft);
+  useLeaveGuard(changed && !busy);
+  const update = (patch: Partial<AddDraft>) => setDraft({ ...draft, ...patch });
+  const valid = validateDraft(draft, ctx, { original: tx, pendingTransferId });
+  if (valid.ok && legacy && draft.name === start.name && !draft.description) {
+    valid.body.name = null;
+    valid.body.description = tx.description;
+  }
+  const preview = useBundle(
+    (state) =>
+      valid.ok && tx.type !== "adjustment"
+        ? activityEditPreview(state, data.today, tx, valid.body)
+        : null,
+    [draft, tx, data.today],
+  );
+  const stale = live.updatedAt !== tx.updatedAt;
+  function reset() {
+    const next = draftFromTransaction(
+      !live.name &&
+        live.description &&
+        live.description.length <= EXPENSE_NAME_MAX &&
+        live.type !== "transfer"
+        ? { ...live, name: live.description, description: null }
+        : live,
+      data,
+    );
+    setOriginal(live);
+    setStart(next);
+    setDraft(next);
+  }
+  const line = data.lines.find((l) => l.id === draft.lineId);
+  const originalLine = data.lines.find((l) => l.id === tx.lineId);
+  const limits = editLimits(tx, data);
+  const limited = limits?.fields === "amountAndLine";
+  const transfer = tx.type === "transfer";
+  const locked = potLocked(data, tx);
+  const daily =
+    tx.type === "expense" && (!tx.lineId || originalLine?.kind === "spending");
+  const options = data.lines.filter(
+    (l) =>
+      (!l.archivedAt || l.id === draft.lineId) && lineFits(l, modeOf(draft)),
+  );
+  const spending = options.filter((l) => l.kind === "spending");
+  const suggest =
+    tx.type === "expense" &&
+    !tx.lineId &&
+    draft.type === "expense" &&
+    !draft.refund &&
+    !data.closedMonths.includes(countsForOf(start, ctx)) &&
+    !limited &&
+    spending.length > 0;
+  const splitLines = data.lines.filter(
+    (l) => !l.archivedAt && l.kind === "spending" && l.id !== tx.lineId,
+  );
+  const month = countsForOf(draft, ctx);
+  const pending = pendingNote(tx, data.pendingTransfers, data);
+  const accounts = usableAccounts(data);
+  const accountOptions = data.accounts
+    .filter(
+      (a) =>
+        accounts.includes(a) ||
+        tx.accountId === a.id ||
+        tx.toAccountId === a.id,
+    )
+    .map((a) => (
+      <option key={a.id} value={a.id}>
+        {a.name}
+      </option>
+    ));
+  const potOptions = data.pots
+    .filter((p) => !p.archivedAt || p.id === tx.potId || p.id === tx.toPotId)
+    .map((p) => (
+      <option key={p.id} value={`pot:${p.id}`}>
+        Poche {p.name}
+      </option>
+    ));
+  const side = (value: string) =>
+    value.startsWith("pot:")
+      ? { pot: value.slice(4) as Id }
+      : { account: value as Id };
+  const cents = rawCents(part);
+  const ready = cents !== null && cents > 0 && cents < tx.amount;
+
+  const run = (transaction: Transaction, action: Action) =>
+    ownChange(
+      () =>
+        runOrThrow<"transaction.activity">(store, {
+          type: "transaction.activity",
+          transaction,
+          action,
+        }),
+      revision,
+    );
+  const submit = async (action: Action, message: string) => {
+    if (writing.current) return;
+    writing.current = true;
+    setBusy(true);
+    try {
+      const result = await run(tx, action);
+      setSplit(false);
+      onSaved(action.kind === "repeat");
+      snackbar.show(message, {
+        label: "Annuler",
+        onAction: async () => {
+          try {
+            await run(result.transaction, result.undo);
+          } catch (error) {
+            snackbar.show(apiErrorMessage(error));
+          }
+        },
+      });
+    } catch (error) {
+      snackbar.show(apiErrorMessage(error));
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
+  };
+  const splitTo = (lineId: Id | null) => {
+    if (!ready) return;
+    void submit(
+      { kind: "split", amount: cents, lineId },
+      `${formatMoney(cents)} ${lineId ? `dans ${data.lines.find((l) => l.id === lineId)?.name}` : "hors plan"}`,
+    );
+  };
+  const menu: MenuItem[] = [];
+  if (daily && !tx.beforePocket) {
+    if (
+      !originalLine?.archivedAt &&
+      accounts.some((a) => a.id === tx.accountId)
+    )
+      menu.push({
+        label: "Refaire aujourd’hui",
+        icon: "add",
+        onSelect: () =>
+          leave(
+            () =>
+              void submit(
+                { kind: "repeat" },
+                `${rowView(tx, data).primary}, ${formatMoney(tx.amount)} aujourd’hui`,
+              ),
+          ),
+      });
+    if (!locked && (tx.lineId || splitLines.length) && tx.amount > 1)
+      menu.push({
+        label: "Séparer une partie",
+        icon: "edit",
+        onSelect: () =>
+          leave(() => {
+            reset();
+            setPart("");
+            setSplit(true);
+          }),
+      });
+  }
+  menu.push({
+    label: "Supprimer",
+    icon: "delete",
+    onSelect: () => leave(onDelete),
+  });
+  const bar = (
+    <div className="sticky top-0 z-10 flex min-h-14 items-center bg-surface large:static large:min-h-12">
+      <span className="-ms-3 large:hidden">
+        <IconButton
+          icon="arrow_back"
+          label="Retour à l’activité"
+          onClick={onClose}
+        />
+      </span>
+      <h2
+        hidden={!limits}
+        id={limits ? id : undefined}
+        className="min-w-0 flex-1 text-title-large wrap-anywhere"
+      >
+        {rowView(tx, data).primary}
+      </h2>
+      {!busy ? <Menu items={menu} /> : null}
+      <span className="hidden large:block">
+        <IconButton icon="close" label="Fermer" onClick={onClose} />
+      </span>
+    </div>
+  );
+  if (!limits)
+    return (
+      <TransactionDetail
+        tx={tx}
+        world={data}
+        headingId={id}
+        bar={
+          <>
+            {bar}
+            <Button variant="text" href={accountHref(tx.accountId)}>
+              Corriger le solde
+            </Button>
+          </>
+        }
+        onEscape={onClose}
+      />
+    );
+  return (
+    <article
+      tabIndex={-1}
+      aria-labelledby={id}
+      className="outline-none transition-opacity duration-(--duration-effects-default) starting:opacity-0"
+      onKeyDown={(e) => {
+        if (
+          e.key === "Escape" &&
+          !e.defaultPrevented &&
+          !split &&
+          !document.querySelector("dialog[open],[role=menu]:popover-open")
+        ) {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+    >
+      {bar}
+      <form
+        className="flex min-h-[calc(100dvh-3.5rem)] flex-col large:min-h-[calc(100dvh-12rem)]"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!valid.ok || !changed || busy || stale) return;
+          const msg =
+            tx.lineId !== draft.lineId &&
+            draft.type === "expense" &&
+            !draft.refund
+              ? line
+                ? `Dépense rangée dans ${line.name}`
+                : "Dépense hors plan"
+              : "Modification enregistrée";
+          void submit({ kind: "edit", body: valid.body }, msg);
+        }}
+      >
+        <fieldset disabled={busy} className="min-w-0 pb-8">
+          <label className="num-ink flex items-baseline gap-1 font-semibold">
+            <span className="sr-only">Montant en euros</span>
+            <input
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0"
+              value={draft.amountText}
+              size={Math.max(1, draft.amountText.length)}
+              className="min-w-0 max-w-[85%] [field-sizing:content] text-[clamp(1.75rem,12vw,3.25rem)] leading-[1.25] tracking-tight"
+              onChange={(e) => {
+                const step = typeAmount(e.target.value);
+                if ("raw" in step) update({ amountText: step.raw });
+              }}
+            />
+            <span aria-hidden className="text-[1.75rem]">
+              €
+            </span>
+          </label>
+          {stale && !busy ? (
+            <div role="alert">
+              Cette opération a changé.{" "}
+              <Button variant="text" onClick={reset}>
+                Actualiser
+              </Button>
+            </div>
+          ) : null}
+          {data.closedMonths.includes(month) ? (
+            <p className="mt-3 text-pencil">
+              {monthTitle(month, data.today)} est clôturé. La différence sera
+              reportée sur {monthTitle(data.current, data.today).toLowerCase()}.
+            </p>
+          ) : null}
+          {limited ? <p className="mt-3 text-pencil">Avant Pocket</p> : null}
+          {transfer ? (
+            <p className="mt-3 text-pencil">
+              {draft.fromPotId || draft.toPotId
+                ? "Un virement avec une poche, ce n’est pas une dépense."
+                : "D’un compte à l’autre, ce n’est pas une dépense."}
+            </p>
+          ) : null}
+          {line &&
+          preview?.line &&
+          !draft.paidFromPotId &&
+          !data.closedMonths.includes(month) ? (
+            <p className="mt-3 text-pencil">
+              {line.name} : {preview.line.remaining < 0 ? "" : "il reste "}
+              <b className="num-ink text-on-surface">
+                <CrossFade
+                  text={formatMoney(Math.abs(preview.line.remaining))}
+                  quiet
+                />
+              </b>
+              {preview.line.remaining < 0 ? " de trop" : ""} sur{" "}
+              {formatMoney(preview.line.planned)}
+            </p>
+          ) : !line &&
+            suggest &&
+            !draft.paidFromPotId &&
+            !data.closedMonths.includes(month) ? (
+            <p className="mt-3 text-pencil">
+              Hors plan. Dans quelle ligne la ranger ?
+            </p>
+          ) : null}
+          {suggest ? (
+            <LineChoices
+              lines={spending}
+              selected={draft.lineId}
+              choose={(key) => setDraft(selectLine(draft, key, data))}
+              data={data}
+              disabled={busy}
+            />
+          ) : null}
+          <div className="mt-4">
+            {!limited && !transfer ? (
+              <Field label="Nom">
+                <input
+                  type="text"
+                  autoComplete="off"
+                  maxLength={EXPENSE_NAME_MAX}
+                  placeholder="Facultatif"
+                  value={draft.name}
+                  onChange={(e) => update({ name: e.target.value })}
+                />
+              </Field>
+            ) : null}
+            {!suggest && !transfer ? (
+              <Field label="Ligne">
+                <select
+                  value={draft.lineId ?? ""}
+                  onChange={(e) =>
+                    setDraft(
+                      selectLine(
+                        draft,
+                        (e.target.value || null) as Id | null,
+                        data,
+                      ),
+                    )
+                  }
+                >
+                  <option value="">Hors plan</option>
+                  {options.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : null}
+            {!limited ? (
+              <>
+                <Field label="Date">
+                  <input
+                    type="date"
+                    max={data.today}
+                    value={draft.date}
+                    onChange={(e) => {
+                      if (e.target.value)
+                        setDraft(
+                          setDate(draft, e.target.value as IsoDate, ctx),
+                        );
+                    }}
+                  />
+                </Field>
+                <Field label={transfer ? "Depuis" : "Compte"}>
+                  <select
+                    value={
+                      draft.fromPotId
+                        ? `pot:${draft.fromPotId}`
+                        : (draft.accountId ?? "")
+                    }
+                    onChange={(e) =>
+                      setDraft(setFrom(draft, side(e.target.value), data))
+                    }
+                  >
+                    {accountOptions}
+                    {transfer ? potOptions : null}
+                  </select>
+                </Field>
+                {transfer ? (
+                  <Field label="Vers">
+                    <select
+                      value={
+                        draft.toPotId
+                          ? `pot:${draft.toPotId}`
+                          : (draft.toAccountId ?? "")
+                      }
+                      onChange={(e) =>
+                        setDraft(setTo(draft, side(e.target.value), data))
+                      }
+                    >
+                      {accountOptions}
+                      {potOptions}
+                    </select>
+                  </Field>
+                ) : null}
+                <details className="border-t border-divider">
+                  <summary className="grid min-h-12 cursor-pointer grid-cols-[32%_minmax(0,1fr)_auto] items-center gap-x-1 max-[21rem]:grid-cols-[minmax(0,1fr)_auto] max-[21rem]:[&>span:first-child]:col-span-2">
+                    <span className="text-pencil">Étiquettes</span>
+                    <span className="wrap-anywhere">
+                      {draft.tags.join(", ") || "Aucune"}
+                    </span>
+                    <Icon name="expand_more" size={20} />
+                  </summary>
+                  <TagsField
+                    id={`${id}tags`}
+                    recent={data.tags}
+                    tags={draft.tags}
+                    onChange={(tags) => update({ tags })}
+                  />
+                </details>
+                <details className="border-t border-divider">
+                  <summary className="flex min-h-12 cursor-pointer items-center justify-between font-semibold text-primary">
+                    Plus d’options
+                    <Icon name="expand_more" size={20} />
+                  </summary>
+                  {!transfer && !locked ? (
+                    <Field label="Type">
+                      <select
+                        value={modeOf(draft)}
+                        onChange={(e) => {
+                          const type = e.target.value;
+                          setDraft(
+                            setRefund(
+                              setType(
+                                draft,
+                                type === "income" ? "income" : "expense",
+                                data,
+                              ),
+                              type === "refund",
+                              data,
+                            ),
+                          );
+                        }}
+                      >
+                        <option value="expense">Dépense</option>
+                        <option value="refund">Remboursement</option>
+                        <option value="income">Revenu</option>
+                      </select>
+                    </Field>
+                  ) : null}
+                  <Field label="Compte pour">
+                    <select
+                      value={month}
+                      onChange={(e) =>
+                        update({ countsFor: e.target.value as MonthKey })
+                      }
+                    >
+                      {countsForChoices(draft, ctx).map((m) => (
+                        <option value={m} key={m}>
+                          {monthTitle(m, data.today)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  {draft.type === "expense" && !draft.refund ? (
+                    <Field label="Payée avec">
+                      <select
+                        disabled={locked}
+                        value={draft.paidFromPotId ?? ""}
+                        onChange={(e) =>
+                          update({
+                            paidFromPotId: (e.target.value ||
+                              null) as Id | null,
+                          })
+                        }
+                      >
+                        <option value="">Le compte</option>
+                        {potChoices(data, tx).map((p) => (
+                          <option
+                            key={p.pot.id}
+                            value={p.pot.id}
+                            disabled={p.empty && p.pot.id !== tx.paidFromPotId}
+                          >
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  ) : null}
+                  <Field label="Description">
+                    <input
+                      type="text"
+                      maxLength={DESCRIPTION_MAX}
+                      value={draft.description}
+                      onChange={(e) => update({ description: e.target.value })}
+                    />
+                  </Field>
+                  {!transfer ? (
+                    <div className="flex min-h-12 items-center justify-between text-pencil">
+                      Émoji
+                      <EmojiPicker
+                        value={draft.emoji}
+                        onChange={(emoji) => update({ emoji })}
+                      />
+                    </div>
+                  ) : null}
+                </details>
+              </>
+            ) : null}
+          </div>
+          {pending ? (
+            <div className="mt-2 text-pencil">
+              {pending.text}
+              <Button variant="text" href={pending.href}>
+                {pending.action}
+              </Button>
+            </div>
+          ) : null}
+          <p className="mt-5 text-sm text-pencil">{addedText(tx)}</p>
+        </fieldset>
+        {changed ? (
+          <div className="sticky bottom-0 z-10 -mx-4 mt-auto rounded-t-large bg-surface-container-lowest p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg large:mx-0">
+            {!valid.ok ? (
+              <p role="alert">{Object.values(valid.errors)[0]}</p>
+            ) : null}
+            {preview && preview.forecast !== preview.previous ? (
+              <p
+                role="status"
+                className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2"
+              >
+                {preview.forecast < 0 ? "Il manquerait" : "Reste à dépenser"}
+                <b className="num-ink text-xl">
+                  <CrossFade
+                    text={formatMoney(Math.abs(preview.forecast), {
+                      centsMode: "always",
+                    })}
+                    quiet
+                  />
+                </b>
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                className="flex-1 large:flex-none"
+                disabled={!valid.ok || busy || stale}
+              >
+                Enregistrer
+              </Button>
+              <Button
+                type="button"
+                variant="text"
+                disabled={busy}
+                onClick={(event) => {
+                  reset();
+                  event.currentTarget
+                    .closest("article")
+                    ?.focus({ preventScroll: true });
+                }}
+              >
+                Annuler
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </form>
+      <ObjectSheet
+        open={split}
+        onClose={() => setSplit(false)}
+        title="Séparer une partie"
+      >
+        <AmountEntry raw={part} onRaw={setPart} ink />
+        <p className="my-3">
+          {ready
+            ? `${formatMoney(tx.amount - cents)} restent ${originalLine ? `dans ${originalLine.name}` : "hors plan"}.`
+            : `Moins de ${formatMoney(tx.amount)} à placer sur une autre ligne.`}
+        </p>
+        <LineChoices
+          data={data}
+          lines={splitLines}
+          choose={splitTo}
+          disabled={!ready || busy}
+        />
+        {tx.lineId ? (
+          <Button
+            variant="text"
+            disabled={!ready || busy}
+            onClick={() => splitTo(null)}
+          >
+            Hors plan
+          </Button>
+        ) : null}
+        <SheetKeypad onKey={onKey} />
+      </ObjectSheet>
+    </article>
+  );
+}

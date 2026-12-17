@@ -6,7 +6,7 @@
 // Decorative: the row's label says what it is.
 import { corner, size } from "@pocket/tokens";
 import { View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import { Emoji } from "../emoji/Emoji";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -25,9 +25,59 @@ const NEUTRAL: Record<
 /** 1.5dp dashed ring: the pencil line, the planned state's border. */
 const RING = size.fieldBorder;
 
-export function ActivityAvatar({ avatar }: { avatar: RowAvatar }) {
+export function ActivityAvatar({
+  avatar,
+  tile,
+}: {
+  avatar: RowAvatar;
+  tile?: boolean;
+}) {
   const theme = useTheme();
   const { colors, pocket } = theme;
+  if (tile) {
+    const group = avatar.kind === "group" ? avatar.group : null;
+    const tint = group ? theme.group(group.color) : null;
+    const dashed = avatar.kind === "unplanned";
+    const icon =
+      avatar.kind === "group"
+        ? avatar.group.icon
+        : avatar.kind === "unplanned"
+          ? "more_horiz"
+          : NEUTRAL[avatar.kind];
+    return (
+      <View
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          width: 42,
+          height: 40,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 7,
+          overflow: "hidden",
+          backgroundColor:
+            dashed || tint ? "transparent" : colors.surfaceContainerHigh,
+          borderColor: pocket.pencilLine,
+          borderStyle: "dashed",
+          borderWidth: dashed ? 1 : 0,
+        }}
+      >
+        {tint ? (
+          <Svg width={42} height={40} style={{ position: "absolute" }}>
+            <Path d="M0 0H42L38 40H0Z" fill={tint.fill} />
+          </Svg>
+        ) : null}
+        {dashed && avatar.emoji ? (
+          <Emoji emoji={avatar.emoji} size={20} />
+        ) : (
+          <Icon
+            name={icon as SymbolName}
+            size={20}
+            color={tint?.onFill ?? colors.onSurfaceVariant}
+          />
+        )}
+      </View>
+    );
+  }
   if (avatar.kind === "group")
     return <GroupAvatar group={avatar.group} size="row" emoji={avatar.emoji} />;
   const box = {

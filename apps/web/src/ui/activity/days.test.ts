@@ -234,3 +234,16 @@ describe("groupMonths", () => {
     expect(monthOf({ ...exampleWorld, accounts })).toEqual(["2027-01"]);
   });
 });
+
+it("paginates by counted month and keeps a complete last-day total", () => {
+  const rows = byDate(december);
+  const first = rows[0];
+  if (!first) throw new Error("Missing example");
+  const later = { ...first, countsFor: "2027-01" as MonthKey };
+  const page = groupMonths([...rows, later], TODAY, exampleWorld, [], 2);
+  expect(page.map((s) => s.month)).toEqual(["2027-01", "2026-12"]);
+  const last = page[1]?.days[0];
+  expect(last?.transactions).toHaveLength(1);
+  expect(last?.countedEntries).toBe(2);
+  expect(last?.spent).toBe(22890);
+});

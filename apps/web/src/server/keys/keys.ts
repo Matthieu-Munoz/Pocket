@@ -177,6 +177,9 @@ export async function rotateKey(
       next.keyEpoch = input.epoch;
       next.pendingKeyEpoch = null;
       await tx
+        .delete(schema.syncParts)
+        .where(sql`${schema.syncParts.pocketId} = ${pocket.id}`);
+      await tx
         .delete(syncRecords)
         .where(
           sql`${syncRecords.pocketId} = ${pocket.id} and ${syncRecords.epoch} < ${input.epoch}`,

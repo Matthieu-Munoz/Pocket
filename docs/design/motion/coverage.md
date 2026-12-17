@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-320 approved interactions across 18 areas. 71 registered components.
+329 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 56 partial, 0 missing, 224 unverified.
-- android — 0 verified, 50 partial, 0 missing, 241 unverified.
+- web — 0 verified, 56 partial, 0 missing, 233 unverified.
+- android — 0 verified, 50 partial, 0 missing, 249 unverified.
 
 ## Outside the backlog
 
@@ -24,6 +24,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 - home.menu.hold-an-upcoming-bill-or-use-its-overflow · retired · Retired on 16 December 2026 with the Home redesign: the ticket’s sheet holds the three actions.
 - home.accounts.reorder · retired · Retired on 16 December 2026 with the Home redesign: starring an account no longer adds or removes a page.
 - home.accounts.recap · retired · Retired on 16 December 2026 with the Home redesign: the second page lists the accounts.
+- activity.filter.choose-period-line-tag-account-or-type · retired · Removed by the locked Activité design on 17 December 2026. Weekly review remains on Home. Search and pocket selection replace chips.
+- activity.detail.open-faire-le-point · retired · Removed by the locked Activité design on 17 December 2026. Weekly review remains on Home. Search and pocket selection replace chips.
 - accounts.star.toggle · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
 - accounts.tooltip.inspect-the-main-account-star · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
 - accounts.snack.press-the-main-account-star · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
@@ -59,7 +61,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Activité
 
-[activity.insert.add-an-operation-from-activite](#interaction-activity.insert.add-an-operation-from-activite) · [activity.search.open-search-and-enter-a-query](#interaction-activity.search.open-search-and-enter-a-query) · [activity.filter.choose-period-line-tag-account-or-type](#interaction-activity.filter.choose-period-line-tag-account-or-type) · [activity.filter.clear-filters-or-a-search](#interaction-activity.filter.clear-filters-or-a-search) · [activity.empty.return-from-no-results](#interaction-activity.empty.return-from-no-results) · [activity.detail.inspect-a-transaction](#interaction-activity.detail.inspect-a-transaction) · [activity.select.choose-a-different-line-during-editing](#interaction-activity.select.choose-a-different-line-during-editing) · [activity.transaction.edit](#interaction-activity.transaction.edit) · [activity.menu.open-the-transaction-overflow](#interaction-activity.menu.open-the-transaction-overflow) · [activity.remove.delete-from-details](#interaction-activity.remove.delete-from-details) · [activity.swipe.swipe-left-and-release-below-threshold](#interaction-activity.swipe.swipe-left-and-release-below-threshold) · [activity.activityflow.swipe-past-the-threshold-and-release](#interaction-activity.activityflow.swipe-past-the-threshold-and-release) · [activity.activityflow.choose-supprimer-and-undo](#interaction-activity.activityflow.choose-supprimer-and-undo) · [activity.highlight.return-from-transaction-detail](#interaction-activity.highlight.return-from-transaction-detail) · [activity.detail.follow-ajouter-in-filtered-activity](#interaction-activity.detail.follow-ajouter-in-filtered-activity) · [activity.detail.open-faire-le-point](#interaction-activity.detail.open-faire-le-point) · [activity.refresh.pull-to-refresh-the-activity-list](#interaction-activity.refresh.pull-to-refresh-the-activity-list)
+[activity.insert.add-an-operation-from-activite](#interaction-activity.insert.add-an-operation-from-activite) · [activity.search.open-search-and-enter-a-query](#interaction-activity.search.open-search-and-enter-a-query) · [activity.filter.clear-filters-or-a-search](#interaction-activity.filter.clear-filters-or-a-search) · [activity.empty.return-from-no-results](#interaction-activity.empty.return-from-no-results) · [activity.detail.inspect-a-transaction](#interaction-activity.detail.inspect-a-transaction) · [activity.select.choose-a-different-line-during-editing](#interaction-activity.select.choose-a-different-line-during-editing) · [activity.transaction.edit](#interaction-activity.transaction.edit) · [activity.menu.open-the-transaction-overflow](#interaction-activity.menu.open-the-transaction-overflow) · [activity.remove.delete-from-details](#interaction-activity.remove.delete-from-details) · [activity.swipe.swipe-left-and-release-below-threshold](#interaction-activity.swipe.swipe-left-and-release-below-threshold) · [activity.activityflow.swipe-past-the-threshold-and-release](#interaction-activity.activityflow.swipe-past-the-threshold-and-release) · [activity.activityflow.choose-supprimer-and-undo](#interaction-activity.activityflow.choose-supprimer-and-undo) · [activity.highlight.return-from-transaction-detail](#interaction-activity.highlight.return-from-transaction-detail) · [activity.detail.follow-ajouter-in-filtered-activity](#interaction-activity.detail.follow-ajouter-in-filtered-activity) · [activity.refresh.pull-to-refresh-the-activity-list](#interaction-activity.refresh.pull-to-refresh-the-activity-list) · [activity.pocket.filter](#interaction-activity.pocket.filter) · [activity.pocket.page](#interaction-activity.pocket.page) · [activity.search.suggest](#interaction-activity.search.suggest) · [activity.duplicate.compare](#interaction-activity.duplicate.compare) · [activity.duplicate.keep](#interaction-activity.duplicate.keep) · [activity.transaction.repeat](#interaction-activity.transaction.repeat) · [activity.transaction.split](#interaction-activity.transaction.split) · [activity.transaction.undo](#interaction-activity.transaction.undo) · [activity.transaction.preview](#interaction-activity.transaction.preview) · [activity.swipe.touch](#interaction-activity.swipe.touch) · [activity.pocket.month](#interaction-activity.pocket.month)
 
 ### Plan · Lignes
 
@@ -308,24 +310,6 @@ Retain the origin-specific success branch. No new toast.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
 - Gap — Verify real-device editing, first and repeated offline saves, interrupted dismissal, hardware back, announced errors and Undo.
-
-<a id="interaction-activity.transaction.edit"></a>
-
-### activity.transaction.edit
-
-[Enregistrer les modifications](../motion-library.html#interaction-activity.transaction.edit) · [Activité](../screens/activity.md) · own · Buttons, AddScreen
-
-Details reflect the edit without a creation notice
-
-Close to detail on success. No creation snackbar or Undo.
-
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
-- Reduced — Swap in the confirmed check. Omit stroke drawing and ring.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — CONFIRM
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
 
 <a id="interaction-plan.tray.reveal"></a>
 
@@ -1840,6 +1824,24 @@ Fade unmatched entries and bring matching names together while the input stays s
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
+<a id="interaction-activity.search.suggest"></a>
+
+### activity.search.suggest
+
+[Choose a suggested tag, line or account](../motion-library.html#interaction-activity.search.suggest) · [Activité](../screens/activity.md) · own · ActivityPocket
+
+The suggestion fills the field and the list follows
+
+Preserve focus and allow additional search words.
+
+- web — inherited · unverified · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Keep the target, field value and error association stable. Announce validation through existing channels.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
 <a id="sample-select"></a>
 
 ## Line picker
@@ -2369,6 +2371,24 @@ Slide the month 30 px along the direction of time. Only the current month carrie
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
 
+<a id="interaction-activity.pocket.month"></a>
+
+### activity.pocket.month
+
+[Open the month chooser in Activité](../motion-library.html#interaction-activity.pocket.month) · [Activité](../screens/activity.md) · own · ActivityPocket
+
+Choose a month alongside its everyday spending
+
+Still amounts. Keep the existing month selection, dismissal, bounds and focus behaviour.
+
+- web — inherited · unverified · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
 <a id="interaction-plan.months.choose"></a>
 
 ### plan.months.choose
@@ -2819,14 +2839,14 @@ Preserve the transaction ID. Select a suggestion without saving. Explicit save r
 
 [Inspect a transaction](../motion-library.html#interaction-activity.detail.inspect-a-transaction) · [Activité](../screens/activity.md) · navigation · TransactionRow
 
-The operation details open
+Open the editable expense form immediately. The phone dock leaves with the list.
 
-Keep transaction identity and selection. Cross-fade the wide detail pane.
+Native stack on Android. Preserve scroll on return. Wide web fades the pane. Keep read-only context for restricted operations.
 
 - web — custom · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
 - android — native · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
-- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Access — Focus the title, retain a labelled Back action and guard unsaved changes.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
@@ -2843,24 +2863,6 @@ Preserve Activity filters behind Add and restore them on dismissal.
 
 - web — custom · unverified · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
 - android — native · unverified · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
-- Reduced — Cross-fade the destination. Restore the source on return without stagger.
-- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
-
-<a id="interaction-activity.detail.open-faire-le-point"></a>
-
-### activity.detail.open-faire-le-point
-
-[Open Faire le point](../motion-library.html#interaction-activity.detail.open-faire-le-point) · [Activité](../screens/activity.md) · navigation · Screen host
-
-The weekly review opens
-
-Open the weekly review with one forward arrival.
-
-- web — custom · unverified · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
-- android — native · unverified · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3303,6 +3305,24 @@ Two pages: the month, then the accounts. A vertical scroll that starts on the po
 - Interruption — A new drag takes the page where it is.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 - Gap — Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.
+
+<a id="interaction-activity.pocket.page"></a>
+
+### activity.pocket.page
+
+[Swipe or select a page](../motion-library.html#interaction-activity.pocket.page) · [Activité](../screens/activity.md) · own · ActivityPocket
+
+Show spending or income, bills and transfers
+
+Keep the pocket height and list fixed. Dots provide a non-gesture alternative.
+
+- web — inherited · unverified · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="sample-headerQuiet"></a>
 
@@ -3827,6 +3847,42 @@ The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 
+<a id="interaction-activity.duplicate.compare"></a>
+
+### activity.duplicate.compare
+
+[Inspect a possible duplicate](../motion-library.html#interaction-activity.duplicate.compare) · [Activité](../screens/activity.md) · own · TransactionRow
+
+Both entries remain until an explicit decision
+
+Use the shared comparison surface. Cancelling leaves both untouched.
+
+- web — inherited · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="interaction-activity.transaction.split"></a>
+
+### activity.transaction.split
+
+[Separate part of an expense](../motion-library.html#interaction-activity.transaction.split) · [Activité](../screens/activity.md) · own · TransactionRow
+
+An explicit save divides the original amount between lines
+
+Keep the total constant. Use the shared picker and Undo on success.
+
+- web — inherited · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
 <a id="interaction-plan.sheet.ajouter-une-ligne"></a>
 
 ### plan.sheet.ajouter-une-ligne
@@ -3967,7 +4023,7 @@ Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
 [Open the transaction overflow](../motion-library.html#interaction-activity.menu.open-the-transaction-overflow) · [Activité](../screens/activity.md) · own · Menus
 
-Edit and delete actions are shown
+Show applicable actions including repeat today, split and delete
 
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
@@ -4172,6 +4228,42 @@ Raise the message 16 px. Leave the action available immediately and fade on dism
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+
+<a id="interaction-activity.duplicate.keep"></a>
+
+### activity.duplicate.keep
+
+[Keep both expenses](../motion-library.html#interaction-activity.duplicate.keep) · [Activité](../screens/activity.md) · own · TransactionRow
+
+Keep both records and offer Annuler to restore the suggestion
+
+The locked prototype dismisses the comparison and shows Les deux sont gardés. Reuse the standard Undo notice. No money animation, row tint or haptic.
+
+- web — inherited · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Announce the notice once. Keep the standard accessibility extensions.
+- Android feedback — none
+- Interruption — Undo affects only this pair in this session. A changed or removed pair must not reappear.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="interaction-activity.transaction.undo"></a>
+
+### activity.transaction.undo
+
+[Undo a correction, repeat or split](../motion-library.html#interaction-activity.transaction.undo) · [Activité](../screens/activity.md) · own · TransactionRow
+
+Restore the earlier records if still current
+
+Use the existing notice lifetime and respect accessibility extensions.
+
+- web — inherited · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="sample-banner"></a>
 
@@ -4786,6 +4878,32 @@ After a successful line save, count the changed margin and resize bars in 450 ms
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
+<a id="sample-activityTotal"></a>
+
+## Spending in Activité
+
+[Play activityTotal](../motion-library.html#sample-activityTotal) · approved · standard-spatial-slow · Month → Search → Month
+
+The owner approved all three Activité interactions for web and Android on 17 December 2026.
+
+<a id="interaction-activity.pocket.filter"></a>
+
+### activity.pocket.filter
+
+[Select a line, a flow or enter search words](../motion-library.html#interaction-activity.pocket.filter) · [Activité](../screens/activity.md) · own · ActivityPocket
+
+The figure and bar reflect the matching operations
+
+Count and resize from the current frame over 450 ms. Dim the other lines on selection. A remote change stays quiet.
+
+- web — custom · unverified · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — custom · unverified · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Immediate final figure and widths. Keep selection contrast without travel.
+- Access — Keep focus on the initiating control. Announce only the final result after typing pauses.
+- Android feedback — none
+- Interruption — Retarget from the current amount and widths. Stop on unmount or a reduced-motion change.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
 <a id="sample-insert"></a>
 
 ## New row
@@ -4895,6 +5013,24 @@ Open space for the row first and fade in its content as it settles.
 - web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
 - android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Fade the row into its final space.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="interaction-activity.transaction.repeat"></a>
+
+### activity.transaction.repeat
+
+[Repeat an expense today](../motion-library.html#interaction-activity.transaction.repeat) · [Activité](../screens/activity.md) · own · TransactionRow
+
+A new expense is added once with Undo
+
+Use local insertion and the existing notice. Preserve the original.
+
+- web — inherited · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
@@ -5106,24 +5242,6 @@ Move the selected group over its neighbor as both exchange slots.
 
 [Play filter](../motion-library.html#sample-filter) · approved · standard-spatial-default · All → Filtered → All
 
-<a id="interaction-activity.filter.choose-period-line-tag-account-or-type"></a>
-
-### activity.filter.choose-period-line-tag-account-or-type
-
-[Choose period, line, tag, account or type](../motion-library.html#interaction-activity.filter.choose-period-line-tag-account-or-type) · [Activité](../screens/activity.md) · own · Lists, Search
-
-The list and totals reflect the filters
-
-Keep the filter in view while the new results settle. Fade the old set out first.
-
-- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [search-field.tsx](<../../../apps/web/src/ui/system/search-field.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
-- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [SearchView.tsx](<../../../apps/mobile/src/ui/activity/SearchView.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
-- Reduced — Cross-fade the result set as a unit.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
-
 <a id="interaction-activity.filter.clear-filters-or-a-search"></a>
 
 ### activity.filter.clear-filters-or-a-search
@@ -5171,6 +5289,24 @@ Bring the new row into view without travel. Hold its tint for two seconds and le
 ## Return to a row
 
 [Play highlight](../motion-library.html#sample-highlight) · approved · effects-slow · Returned → Marked → Settled
+
+<a id="interaction-activity.transaction.edit"></a>
+
+### activity.transaction.edit
+
+[Enregistrer les modifications](../motion-library.html#interaction-activity.transaction.edit) · [Activité](../screens/activity.md) · own · TransactionRow
+
+Return to the list on successful local save with a brief tint on the surviving row and Annuler.
+
+Owner approved the Activité prototype interactions on 17 December 2026. Use the existing accessible Undo duration. Leave a failed draft open.
+
+- web — custom · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — custom · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Keep the return tint and fade it in place.
+- Access — Restore focus to the row or list and announce the notice once.
+- Android feedback — none
+- Interruption — Write once. Never resurrect filtered rows or undo over a newer edit. Cancel tint on replacement.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-activity.highlight.return-from-transaction-detail"></a>
 
@@ -5467,6 +5603,24 @@ Cross-fade the figure in place. Announce once after typing pauses. Keep the labe
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
 - Gap — Only the current figure fades. Verify live region cadence during rapid entry with both screen readers.
+
+<a id="interaction-activity.transaction.preview"></a>
+
+### activity.transaction.preview
+
+[Change the expense draft](../motion-library.html#interaction-activity.transaction.preview) · [Activité](../screens/activity.md) · own · TransactionRow
+
+Show the new forecast and save actions
+
+Keep the tray still. Reuse computed feedback on a changed value only.
+
+- web — inherited · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — inherited · unverified · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Keep focus and speak a changed result once after a pause.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-plan.history.read"></a>
 
@@ -6350,6 +6504,24 @@ The operation leaves and can be restored
 A partial swipe springs back. A committed deletion closes the gap and offers the exact inverse action.
 
 - web — custom · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [snackbar.tsx](<../../../apps/web/src/ui/system/snackbar.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
+- android — not applicable
+- Reduced — Track the finger, snap or fade at release, fade back on Undo.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+
+<a id="interaction-activity.swipe.touch"></a>
+
+### activity.swipe.touch
+
+[Swipe left on a compact web row](../motion-library.html#interaction-activity.swipe.touch) · [Activité](../screens/activity.md) · own · TransactionRow
+
+Cancel or delete once with Undo
+
+Reuse direct tracking and cancellation on touch. Keep menu access. Web is silent.
+
+- web — custom · unverified · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
 - android — not applicable
 - Reduced — Track the finger, snap or fade at release, fade back on Undo.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.

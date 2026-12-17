@@ -1,0 +1,129 @@
+import type { Group, Id, Line } from "@pocket/shared";
+import { corner, motion } from "@pocket/tokens";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { textStyle } from "../fonts";
+import { Icon, type SymbolName } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import type { RowContext } from "./days";
+
+type Choice = { id: string; name: string; group?: Group; icon?: SymbolName };
+export function Choices({
+  items,
+  onPick,
+  selected,
+  disabled,
+  single,
+}: {
+  items: Choice[];
+  onPick: (item: Choice) => void;
+  selected?: string | null;
+  disabled?: boolean;
+  single?: boolean;
+}) {
+  const theme = useTheme();
+  const { pocket } = theme;
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={styles.grid}>
+      {items.map((item) => {
+        const { id, name, group, icon } = item;
+        const on = selected === id;
+        const color = group ? theme.group(group.color) : null;
+        return (
+          <RingPressable
+            key={id}
+            ring={{ radius: corner.small, inside: true }}
+            accessibilityRole="button"
+            accessibilityLabel={name}
+            accessibilityState={{ selected: on, disabled }}
+            disabled={disabled}
+            onPress={() => onPick(item)}
+            style={[
+              styles.choice,
+              {
+                width: single || fontScale >= 1.3 ? "100%" : "48.5%",
+                borderWidth: on ? 3 : 1,
+                paddingHorizontal: on ? 9 : 11,
+                borderColor: on
+                  ? pocket.action
+                  : color
+                    ? "transparent"
+                    : pocket.divider,
+                backgroundColor: color
+                  ? withOpacity(color.fill, 0.5)
+                  : "transparent",
+                opacity: disabled ? motion.stateLayer.disabledContent : 1,
+              },
+            ]}
+          >
+            <Icon
+              name={(group?.icon as SymbolName) ?? icon ?? "more_horiz"}
+              size={20}
+              color={pocket.ink}
+            />
+            <Text
+              style={[textStyle("titleMedium"), { flex: 1, color: pocket.ink }]}
+            >
+              {name}
+            </Text>
+          </RingPressable>
+        );
+      })}
+    </View>
+  );
+}
+export function lineItems(lines: Line[], ctx: RowContext) {
+  return lines
+    .filter((l) => !l.archivedAt && l.kind === "spending")
+    .map((line) => ({
+      id: line.id,
+      name: line.name,
+      group: ctx.groups.get(line.groupId),
+    }));
+}
+export function LineChoices({
+  lines,
+  ctx,
+  selected,
+  disabled,
+  except,
+  onPick,
+}: {
+  lines: Line[];
+  ctx: RowContext;
+  selected?: Id | null;
+  disabled?: boolean;
+  except?: Id | null;
+  onPick: (id: Id | null) => void;
+}) {
+  const items: Choice[] = lineItems(lines, ctx).filter((l) => l.id !== except);
+  if (except) items.push({ id: "unplanned", name: "Hors plan" });
+  return (
+    <Choices
+      items={items}
+      selected={selected}
+      disabled={disabled}
+      onPick={({ id }) =>
+        onPick(id === "unplanned" || id === selected ? null : (id as Id))
+      }
+    />
+  );
+}
+const styles = StyleSheet.create({
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 8,
+  },
+  choice: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 48,
+    gap: 10,
+    borderRadius: corner.small,
+    paddingVertical: 6,
+  },
+});

@@ -3,7 +3,7 @@
 // session and reset on a cold start). Module stores, so a cold start (a new
 // JS context) clears them. The month shared with Plan is in
 // `../shared-month`.
-import { sessionStore, useSessionStore } from "../session-store";
+import { sessionSet, sessionStore, useSessionStore } from "../session-store";
 import { type ActivityFilters, NO_FILTERS } from "./filters";
 
 const filters = sessionStore<ActivityFilters>(NO_FILTERS);
@@ -18,3 +18,14 @@ export function useSessionFilters() {
 export function useSessionSearchOpen() {
   return useSessionStore(searchOpen);
 }
+
+export function closeActivitySearch() {
+  searchOpen.set(false);
+  filters.set(NO_FILTERS);
+}
+
+export const activityReturn = sessionStore<{
+  id: string;
+  repeat: boolean;
+} | null>(null);
+export const keptDuplicates = sessionSet<string>();

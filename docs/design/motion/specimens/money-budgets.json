@@ -191,6 +191,21 @@
       "reduced": "Immediate final values and position, without travel, counting or outline animation.",
       "timing": "450 ms",
       "note": "Plan prototype approved by the owner on 17 December 2026."
+    },
+    {
+      "id": "activityTotal",
+      "title": "Spending in Activité",
+      "trigger": "Filter the list or search across months",
+      "scope": "",
+      "status": "approved",
+      "curve": "sheet",
+      "proposal": "Count the amount and resize matching segments together. Selecting one line keeps the bar in place and dims the others.",
+      "states": ["Month", "Search", "Month"],
+      "components": ["ActivityPocket"],
+      "haptic": "none",
+      "reduced": "Immediate final figure and widths. Keep selection contrast without travel.",
+      "timing": "450 ms",
+      "note": "The owner approved all three Activité interactions for web and Android on 17 December 2026."
     }
   ]
 }

@@ -39,8 +39,9 @@ const BY_SEQ = "seq";
 const ROWS = [JOURNAL, OUTBOX, QUARANTINE, STATE];
 const ALL = [...ROWS, SNAPSHOT];
 
-/** The IndexedDB database of a Pocket's store. */
-export const storeDatabaseName = (pocketId: Id) => `pocket-store-${pocketId}`;
+import { storeDatabaseName } from "./store-info";
+
+export { storeDatabaseName } from "./store-info";
 
 type JournalEntry = { seq: number; row: SealedRow };
 type OutboxEntry = { n: number; row: SealedRow };

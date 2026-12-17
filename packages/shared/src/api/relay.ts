@@ -85,9 +85,13 @@ export type SealedRecordWire = z.infer<typeof sealedRecordWireSchema>;
 /** The relay's cursor: the Pocket's `last_seq` when a page was read. */
 export const seqSchema = z.int().min(0);
 
+const receiptSchema = z.union([z.literal("initial"), z.uuid()]).optional();
+
 /** `GET sync/changes?after=<seq>`: the rows changed after that cursor. */
 export const syncPullQuerySchema = z.object({
   after: queryIntSchema.pipe(seqSchema),
+  // Opt in. A client upgrading with a non-zero cursor needs one full replay.
+  receipt: receiptSchema,
 });
 export type SyncPullQuery = z.input<typeof syncPullQuerySchema>;
 
@@ -102,13 +106,33 @@ export const syncPullResponseSchema = z.object({
   seq: seqSchema,
   more: z.boolean(),
   head: seqSchema.optional(),
+  receipt: z.uuid().optional(),
+  replay: z.literal(true).optional(),
 });
 export type SyncPullResponse = z.infer<typeof syncPullResponseSchema>;
 
-/** `POST sync/changes`: at least one record (the count limit is a 413, checked by the route). */
-export const syncPushRequestSchema = z.object({
-  records: z.array(sealedRecordWireSchema).min(1),
+/** Recovery only. Old relays reject the empty records array and cannot
+ * accidentally publish a fragment as a complete sealed row. */
+export const PART_BYTES = 512 * 1024;
+export const MAX_PARTS = 128;
+const uploadPartSchema = sealedRecordWireSchema.extend({
+  digest: base64urlSchema({ bytes: 32 }),
+  index: z
+    .int()
+    .min(0)
+    .max(MAX_PARTS - 1),
+  count: z.int().min(1).max(MAX_PARTS),
 });
+export type UploadPart = z.infer<typeof uploadPartSchema>;
+export const syncPushRequestSchema = z
+  .object({
+    records: z.array(sealedRecordWireSchema),
+    part: uploadPartSchema.optional(),
+    receipt: receiptSchema,
+  })
+  .refine(({ records, part }) =>
+    part ? !records.length && part.index < part.count : records.length > 0,
+  );
 export type SyncPushRequest = z.infer<typeof syncPushRequestSchema>;
 
 /**
@@ -117,6 +141,10 @@ export type SyncPushRequest = z.infer<typeof syncPushRequestSchema>;
  */
 export const syncPushResponseSchema = z.object({
   seq: seqSchema,
+  /** Only a final, verified upload returns its digest. */
+  receipt: z.uuid().optional(),
+  staged: z.int().min(0).optional(),
+  verified: z.string().optional(),
   superseded: z.array(z.object({ slot: slotSchema, hlc: hlcWireSchema })),
 });
 export type SyncPushResponse = z.infer<typeof syncPushResponseSchema>;

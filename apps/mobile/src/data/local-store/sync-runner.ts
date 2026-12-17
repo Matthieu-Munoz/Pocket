@@ -37,7 +37,8 @@ import {
   type IsoDate,
   type IsoDateTime,
   MAX_CLOCK_AHEAD_MS,
-  PUSH_MAX_BYTES,
+  PullSession,
+  pushBatch,
   type SealedRow,
   SYNC_BATCH_MAX,
   type SyncMode,
@@ -48,14 +49,26 @@ export type { SyncMode } from "@pocket/shared";
 
 /** The relay's two routes, rows as the store keeps them (relay.ts converts the wire). */
 export type RelayApi = {
-  pull(after: number): Promise<{
+  pull(
+    after: number,
+    receipt?: string,
+  ): Promise<{
+    receipt?: string;
+    replay?: true;
     records: SealedRow[];
     seq: number;
     more: boolean;
     /** The Pocket's newest seq as the page was read (an older relay leaves it out). */
     head?: number;
   }>;
-  push(rows: SealedRow[]): Promise<{
+  /** Confirm the final cursor only after its local commit. */
+  confirmPull?(after: number, receipt?: string): Promise<void>;
+  push(
+    rows: SealedRow[],
+    active?: () => boolean,
+    receipt?: string,
+  ): Promise<{
+    receipt?: string;
     seq: number;
     superseded: { slot: Uint8Array; hlc: string }[];
   }>;
@@ -191,12 +204,6 @@ export type SyncRunner = {
 const RETRY_DELAYS = [5_000, 30_000, 120_000];
 /** Push rounds in one sync, so a writer that never stops can't hold it forever. */
 const MAX_PUSH_ROUNDS = 50;
-/** A push's body stays under the relay's 1 MB with room for the JSON. */
-const PUSH_BUDGET = Math.floor(PUSH_MAX_BYTES * 0.9);
-
-/** About how many bytes a row takes in the push's JSON (base64url, field names). */
-const wireBytes = (r: SealedRow) =>
-  Math.ceil(((r.blob.length + r.slot.length) * 4) / 3) + r.hlc.length + 64;
 
 function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e;
@@ -309,7 +316,8 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     }, delay);
   }
 
-  const canSend = () => online && mode === "cloud" && !off && !expired;
+  const canSend = () =>
+    !stopped && online && mode === "cloud" && !off && !expired;
 
   /** The server's time from a `clock_skew`, in ms, or null. */
   function serverMsOf(err: ApiError): number | null {
@@ -346,21 +354,20 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
 
   async function pushAll(): Promise<void> {
     for (let round = 0; round < MAX_PUSH_ROUNDS; round++) {
-      const pending = store.pending(batchMax);
-      const rows: SealedRow[] = [];
-      let bytes = 0;
-      for (const r of pending) {
-        const size = wireBytes(r);
-        if (rows.length > 0 && bytes + size > PUSH_BUDGET) break;
-        rows.push(r);
-        bytes += size;
-      }
+      if (!canSend() || deps.holdPush?.()) return;
+      const rows = pushBatch(store.pending(batchMax));
       if (rows.length === 0) return;
-      const answer = await relay.push(rows);
+      const answer = await relay.push(
+        rows,
+        canSend,
+        store.meta.pullReceipt ?? (store.cursor === 0 ? "initial" : undefined),
+      );
+      if (!canSend()) return;
       await store.acknowledge(
         rows.map((r) => r.slot),
         answer.superseded,
         answer.seq,
+        answer.receipt,
       );
     }
     again = true;
@@ -375,26 +382,33 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
 
   async function pullAll(): Promise<void> {
     const start = store.cursor;
-    let after = start;
+    const session = new PullSession(store);
     try {
       for (;;) {
-        const page = await relay.pull(after);
+        if (!canSend()) return;
+        const after = session.after;
+        const page = await relay.pull(after, session.receipt);
+        if (!canSend()) return;
         // The page's own `Date` corrects the clock before its rows land: the
         // complete page tells the screens a pull is done (automatic entries
         // run then, on the store's corrected today), and a correction after
         // it would forget that pull (R4).
         await checkClock();
-        // A page that says more without moving the cursor would loop forever.
-        const stuck = page.more && page.seq <= after;
-        // A page below the cursor (a lying or restored relay) never moves the
-        // saved cursor back: its records are merged, the cursor stays.
-        const seq = Math.max(page.seq, after);
-        await store.applyPulled(page.records, seq, {
-          complete: !page.more,
-        });
-        after = seq;
-        if (!page.more || stuck) return;
-        pulledTo(start, seq, page.head);
+        if (!canSend()) return;
+        const seq = page.seq;
+        await session.apply(page);
+        if (!page.more) {
+          if (
+            session.repairing &&
+            !deps.holdPush?.() &&
+            (await deps.outboxCount())
+          )
+            again = true;
+          if ((seq > after || session.repairing) && canSend())
+            await relay.confirmPull?.(seq, page.receipt);
+          return;
+        }
+        pulledTo(session.repairing ? 0 : start, seq, page.head);
       }
     } finally {
       progress = null;
@@ -434,10 +448,11 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     try {
       for (;;) {
         try {
-          if (!deps.holdPush?.()) await pushAll();
+          await pushAll();
           await pullAll();
           break;
         } catch (e) {
+          if (!canSend()) return null;
           const err = toApiError(e);
           const server =
             err.code === "clock_skew" && !skewRetried ? serverMsOf(err) : null;
@@ -448,21 +463,24 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
           }
         }
       }
+      if (!canSend()) return null;
       unreachable = false;
       failure = null;
       attempt = 0;
       await wipeTombstones(false);
       return null;
     } catch (e) {
+      if (!canSend()) return null;
       const err = toApiError(e);
+      unreachable = err.status === 0;
       if (err.code === "sync_off") {
         off = true;
-        deps.onSyncOff?.(await recount());
+        const n = await recount();
+        if (!stopped && off) deps.onSyncOff?.(n);
       } else if (err.code === "unauthorized" || err.code === "device_revoked") {
         expired = true;
         deps.onUnauthorized?.(err.code);
       } else if (err.status === 0) {
-        unreachable = true;
         scheduleRetry();
       } else {
         failure = err;

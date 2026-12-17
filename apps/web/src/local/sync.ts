@@ -22,6 +22,9 @@ import {
   type IsoDate,
   type LocalStore,
   MAX_CLOCK_AHEAD_MS,
+  PullSession,
+  pushBatch,
+  pushSealed,
   type SealedRecordWire,
   type SealedRow,
   SYNC_BATCH_MAX,
@@ -31,8 +34,6 @@ import {
 export const BACKOFF_MS = [5_000, 30_000, 120_000] as const;
 /** Pushes in one sync at most, so a tab writing non-stop can't hold the pull back. */
 const MAX_PUSHES = 50;
-/** Pages in one sync at most (a relay that never says `more: false`). */
-const MAX_PAGES = 10_000;
 
 /**
  * - `idle`: the last sync went through (or none has run yet).
@@ -89,18 +90,7 @@ export type RelayClient = Pick<ApiClient, "syncPull" | "syncPush">;
 /** The relay's `Date` header and when it came, on a monotonic clock. */
 export type ServerDate = { date: string; receivedAtMs: number };
 
-/**
- * Whether this copy can be read as the Pocket: it has pulled to the end
- * once (kept by the store, so a reload offline still counts), or Cloud
- * Sync is off (local only: the copy is the Pocket). Until then what it
- * lacks may only not have arrived yet: no screen reads it as an empty or
- * new budget, and nothing writes the settings record from defaults
- * (design §7.4).
- */
-export function firstPullDone(sync: SyncStatus | null | undefined): boolean {
-  if (!sync) return false;
-  return sync.state === "off" || sync.pulled || sync.lastPulledAt !== null;
-}
+export { firstPullDone } from "./store-info";
 
 /** What the runner uses of the store. */
 export type SyncTarget = Pick<
@@ -273,8 +263,10 @@ export class SyncRunner {
     this.publish({ ...this.current, state: "syncing", error: null });
     try {
       const held = this.options.holdPush?.() === true;
-      const drained = held ? false : await this.push();
-      await this.pull();
+      let drained = held ? false : await this.push();
+      if (this.stopped) return;
+      if ((await this.pull()) && this.store.outboxCount) drained = false;
+      if (this.stopped) return;
       await this.checkClock();
       await this.store.wipeTombstoneData(
         this.options.today(
@@ -324,13 +316,18 @@ export class SyncRunner {
   private async push(): Promise<boolean> {
     let skewRetried = false;
     for (let i = 0; i < MAX_PUSHES; i++) {
-      const rows = this.store.pending(SYNC_BATCH_MAX);
+      if (this.stopped) return false;
+      const rows = pushBatch(this.store.pending(SYNC_BATCH_MAX));
       if (rows.length === 0) return true;
       let answer: Awaited<ReturnType<RelayClient["syncPush"]>>;
       try {
-        answer = await this.options.client.syncPush({
-          body: { records: rows.map(toWire) },
-        });
+        answer = await pushSealed(
+          this.options.client,
+          rows.map(toWire),
+          () => !this.stopped,
+          this.store.meta.pullReceipt ??
+            (this.store.cursor === 0 ? "initial" : undefined),
+        );
       } catch (error) {
         const server =
           error instanceof ApiError &&
@@ -347,6 +344,7 @@ export class SyncRunner {
         }
         throw stopFor(error);
       }
+      if (this.stopped) return false;
       await this.store.acknowledge(
         rows.map((r) => r.slot),
         answer.superseded.map((s) => ({
@@ -354,6 +352,7 @@ export class SyncRunner {
           hlc: s.hlc,
         })),
         answer.seq,
+        answer.receipt,
       );
     }
     return this.store.pending(1).length === 0;
@@ -392,30 +391,27 @@ export class SyncRunner {
     await this.store.setClockOffset(server - wall);
   }
 
-  private async pull(): Promise<void> {
+  private async pull(): Promise<boolean> {
     const start = this.store.cursor;
-    for (let i = 0; i < MAX_PAGES; i++) {
-      const after = this.store.cursor;
-      let page: Awaited<ReturnType<RelayClient["syncPull"]>>;
-      try {
-        page = await this.options.client.syncPull({ query: { after } });
-      } catch (error) {
-        throw stopFor(error);
-      }
-      // The page's `Date` corrects the clock before its rows land: the
-      // complete page is the store's "caught up", read on that clock.
-      await this.checkClock();
-      // A page that doesn't move the cursor ends the pull here (complete
-      // only when the relay says so), so a lying relay can't spin us.
-      const stuck = page.more && page.seq <= after;
-      await this.store.applyPulled(page.records.map(fromWire), page.seq, {
-        complete: !page.more,
+    const session = new PullSession(this.store);
+    while (!this.stopped) {
+      const { after, receipt } = session;
+      const page = await this.options.client.syncPull({
+        query: { after, receipt },
       });
-      if (!page.more) return;
-      if (stuck) throw new Stop("failed", "bad_response", true);
-      this.pulled(start, after, page.seq, page.head);
+      if (this.stopped) return false;
+      await this.checkClock();
+      if (this.stopped) return false;
+      await session.apply({ ...page, records: page.records.map(fromWire) });
+      if (!page.more) return session.repairing;
+      this.pulled(
+        session.repairing ? 0 : start,
+        page.replay ? 0 : after,
+        page.seq,
+        page.head,
+      );
     }
-    throw new Stop("failed", "bad_response", true);
+    return false;
   }
 
   /**

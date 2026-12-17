@@ -1,34 +1,25 @@
 "use client";
-
-import type {
-  CSSProperties,
-  KeyboardEvent,
-  MouseEvent,
-  ReactNode,
-  Ref,
+import { activityAmountMatches, activityHighlights } from "@pocket/shared";
+import {
+  type KeyboardEvent,
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
 } from "react";
+import { Emoji } from "@/ui/emoji/emoji";
+import { groupVars, iconOf } from "@/ui/objects/look";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { amountMatches, splitMatches } from "./highlight";
-import { RowAvatarView } from "./row-avatar";
-import type { RowView } from "./rows";
+import type { RowAvatar, RowView } from "./rows";
 
-/** The highlighter on a search match (patterns § Results): weight +100. */
 const MARK = "rounded-[0.125rem] bg-highlight font-medium text-on-highlight";
-
-/** `text` with the matches of `query` marked. */
-export function Highlighted({
-  text,
-  query,
-}: {
-  text: string;
-  query: string;
-}): ReactNode {
+export function Highlighted({ text, query }: { text: string; query: string }) {
   if (!query) return text;
-  return splitMatches(text, query).map((part, i) =>
+  return activityHighlights(text, query).map((part, i) =>
     part.match ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: parts keep their order
+      // biome-ignore lint/suspicious/noArrayIndexKey: ordered pieces of one string
       <mark key={i} className={MARK}>
         {part.text}
       </mark>
@@ -38,158 +29,206 @@ export function Highlighted({
   );
 }
 
+function Tile({ avatar }: { avatar: RowAvatar }) {
+  const group = avatar.kind === "group";
+  const unplanned = avatar.kind === "unplanned";
+  const icon = group
+    ? iconOf(avatar.icon)
+    : unplanned
+      ? "more_horiz"
+      : avatar.kind === "transfer"
+        ? "swap_horiz"
+        : avatar.kind === "adjustment"
+          ? "tune"
+          : "history";
+  return (
+    <span
+      style={group ? groupVars(avatar.color) : undefined}
+      className={cx(
+        "grid h-10 w-11 shrink-0 place-items-center rounded-s-small rounded-tr-sm",
+        group
+          ? "bg-(--fill) text-(--on-fill) [clip-path:polygon(0_0,100%_0,92%_100%,0_100%)]"
+          : unplanned
+            ? "rounded-small border border-dashed border-pencil-line text-pencil"
+            : "bg-surface-container-high text-pencil",
+      )}
+    >
+      {unplanned && avatar.emoji ? (
+        <Emoji emoji={avatar.emoji} size={22} />
+      ) : (
+        <Icon name={icon} size={20} />
+      )}
+    </span>
+  );
+}
 export type TransactionRowProps = {
   view: RowView;
-  /** The search, for the highlighter (none in the month view). */
   query?: string;
   id?: string;
   selected?: boolean;
-  /** The row you come back to, or one restored by _Annuler_. */
   marked?: boolean;
-  /** Logged by itself and seen for the first time: the highlighter for 2 s. */
-  highlighted?: boolean;
-  /** Roving focus: 0 on the active row, −1 on the others. */
   tabIndex?: number;
   ref?: Ref<HTMLDivElement>;
-  onClick?: (event: MouseEvent<HTMLDivElement>) => void;
+  onClick?: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onFocus?: () => void;
-  onBlur?: () => void;
-  /** Its anchor name, for the `more_vert` placed beside the listbox. */
-  style?: CSSProperties;
+  onDelete?: () => void;
 };
 
-/**
- * One operation in Activity's listbox, the dense web row (activity.md § Web
- * layout): 48px, one line: the avatar, the line name, the description or
- * account with its meta words and icons, the amount (spending sign mode;
- * transfers neutral). What doesn't fit beside the name goes under it, whole,
- * on two lines if it must (more under 390px), and the row grows: _Compte courant_ is never
- * _Compte cou…_ (audit V4), _Virement vers Livret A_ and _Virement vers
- * Voyage_ never both read _Virement vers…_ (G-14). One focus stop that says
- * one sentence; selected or marked: `secondaryContainer`, every part
- * `onSecondaryContainer`. A phone at 200 % (under 300px): the amount under
- * the words, on their edge.
- */
 export function TransactionRow({
   view,
   query = "",
   id,
   selected = false,
   marked = false,
-  highlighted = false,
   tabIndex = -1,
   ref,
   onClick,
   onKeyDown,
   onFocus,
-  onBlur,
-  style,
+  onDelete,
 }: TransactionRowProps) {
+  const start = useRef<{ x: number; y: number; pointer: number } | null>(null);
+  const dragged = useRef(false);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  const cancel = () => {
+    controller.current?.abort();
+    start.current = null;
+    setDrag(0);
+  };
+  const [drag, setDrag] = useState(0);
   const filled = selected || marked;
-  const lit = highlighted && !filled;
-  const quiet = filled
-    ? "text-on-secondary-container"
-    : lit
-      ? "text-on-highlight"
-      : "text-on-surface-variant";
-  const amountHit = query !== "" && amountMatches(view.amount.cents, query);
+  const amountHit =
+    query !== "" && activityAmountMatches(view.amount.cents, query);
   return (
-    <div
-      ref={ref}
-      id={id}
-      role="option"
-      aria-selected={selected}
-      aria-keyshortcuts="Delete"
-      tabIndex={tabIndex}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      style={style}
-      className={cx(
-        "state-layer flex w-full cursor-pointer items-center gap-3 rounded-small ps-4 pe-12 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-x-2 max-[18.75rem]:gap-y-0 max-[18.75rem]:ps-0 max-[18.75rem]:pe-9 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
-        "min-h-touch-target py-1",
-        "transition-[background-color] duration-(--duration-effects-slow) ease-effects-slow",
-        filled
-          ? "bg-secondary-container focus-visible:outline-on-secondary-container"
-          : lit
-            ? "bg-highlight focus-visible:outline-primary"
-            : "focus-visible:outline-primary",
-      )}
-    >
-      {/* Seen once, said once: the visible parts are hidden from the tree
-          and the row's sentence is read instead. */}
-      <span aria-hidden="true" className="contents">
-        <RowAvatarView avatar={view.avatar} />
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 max-[18.75rem]:basis-[calc(100%-2.5rem)]">
-          <span
-            className={cx(
-              "line-clamp-2 max-[24.375rem]:line-clamp-none min-w-0 wrap-break-word text-body-large",
-              filled
-                ? "text-on-secondary-container"
-                : lit
-                  ? "text-on-highlight"
-                  : "text-on-surface",
-            )}
-          >
-            <Highlighted text={view.primary} query={query} />
-          </span>
-          {view.secondary.length > 0 ? (
-            <span
-              className={cx(
-                "line-clamp-2 max-[24.375rem]:line-clamp-none min-w-0 wrap-break-word text-body-medium",
-                quiet,
-              )}
-              data-meta=""
-            >
-              {view.secondary.map((segment, i) => {
-                const icon = segment.icon ? (
-                  <Icon
-                    name={segment.icon}
-                    size={18}
-                    className="inline-block align-text-bottom"
-                  />
-                ) : null;
-                return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: segments keep their order
-                  <span key={i}>
-                    {segment.iconBefore && icon ? (
-                      <>
-                        {icon}
-                        {"\u00a0"}
-                      </>
-                    ) : null}
-                    <Highlighted text={segment.text} query={query} />
-                    {!segment.iconBefore && icon ? (
-                      <>
-                        {"\u00a0"}
-                        {icon}
-                      </>
-                    ) : null}
-                    {i < view.secondary.length - 1 ? ", " : null}
-                  </span>
-                );
-              })}
-            </span>
-          ) : null}
-        </span>
-        <MoneyText
-          cents={view.amount.cents}
-          sign={view.amount.sign}
-          inRow
+    <div role="none" className="-mx-2 relative overflow-clip rounded-small">
+      {drag < 0 ? (
+        <span
+          aria-hidden
           className={cx(
-            "shrink-0 max-[18.75rem]:ms-10",
-            amountHit && MARK,
-            filled
-              ? "text-on-secondary-container!"
-              : amountHit || lit
-                ? "text-on-highlight!"
-                : view.amount.neutral && "text-on-surface-variant!",
+            "absolute inset-0 flex items-center justify-end pe-4 text-primary",
+            drag <= -96 ? "bg-primary-container" : "bg-surface-container-high",
           )}
-        />
-      </span>
-      <span className="sr-only">{view.label}</span>
+        >
+          <Icon name="delete" />
+        </span>
+      ) : null}
+      <div
+        ref={ref}
+        id={id}
+        role="option"
+        aria-selected={selected}
+        aria-keyshortcuts="Delete"
+        tabIndex={tabIndex}
+        onClick={(event) => {
+          if (!dragged.current || !event.detail) onClick?.();
+        }}
+        onFocus={onFocus}
+        onKeyDown={onKeyDown}
+        onPointerDown={(e) => {
+          if (!e.isPrimary) {
+            cancel();
+            return;
+          }
+          dragged.current = false;
+          if (
+            e.button !== 0 ||
+            !onDelete ||
+            matchMedia("(min-width: 75rem)").matches
+          )
+            return;
+          start.current = { x: e.clientX, y: e.clientY, pointer: e.pointerId };
+          const guard = new AbortController();
+          controller.current?.abort();
+          controller.current = guard;
+          // Cancel if a second finger lands anywhere, including over a
+          // different row. Pointer capture alone cannot see that touch.
+          window.addEventListener("pointerdown", cancel, {
+            capture: true,
+            once: true,
+            signal: guard.signal,
+          });
+          window.addEventListener("pointerup", cancel, {
+            once: true,
+            signal: guard.signal,
+          });
+          window.addEventListener("blur", cancel, {
+            once: true,
+            signal: guard.signal,
+          });
+        }}
+        onPointerMove={(e) => {
+          const p = start.current;
+          if (!p || p.pointer !== e.pointerId) return;
+          const x = e.clientX - p.x,
+            y = e.clientY - p.y;
+          if (!dragged.current) {
+            if (Math.max(Math.abs(x), Math.abs(y)) < 8) return;
+            if (x >= 0 || Math.abs(y) >= -x) {
+              cancel();
+              return;
+            }
+            dragged.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+          setDrag(Math.min(0, x));
+        }}
+        onPointerUp={(e) => {
+          const p = start.current;
+          if (!p || p.pointer !== e.pointerId) return;
+          cancel();
+          if (dragged.current && e.clientX - p.x < -96) onDelete?.();
+        }}
+        onPointerCancel={cancel}
+        onLostPointerCapture={cancel}
+        style={drag ? { transform: `translateX(${drag}px)` } : undefined}
+        className={cx(
+          "state-layer relative flex min-h-touch-target touch-pan-y touch-pinch-zoom cursor-pointer items-center gap-x-3 rounded-small px-2 py-1.75 text-start outline-none select-none max-[21rem]:flex-wrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+          !drag &&
+            "motion-safe:transition-[background-color,transform] motion-safe:duration-(--duration-effects-slow) motion-safe:ease-effects-slow",
+          filled
+            ? "bg-primary-container text-on-primary-container"
+            : "bg-surface text-on-surface",
+        )}
+      >
+        <span aria-hidden className="contents">
+          <Tile avatar={view.avatar} />
+          <span className="min-w-0 flex-1 wrap-anywhere max-[21rem]:basis-[calc(100%-3.5rem)]">
+            <span className="block text-[1rem]/[1.3125rem] font-medium">
+              <Highlighted text={view.primary} query={query} />
+            </span>
+            {view.secondary.length ? (
+              <span
+                className={cx(
+                  "block text-[0.875rem]/[1.125rem]",
+                  !filled && "text-pencil",
+                )}
+                data-meta=""
+              >
+                <Highlighted
+                  text={view.secondary.map((s) => s.text).join(", ")}
+                  query={query}
+                />
+              </span>
+            ) : null}
+          </span>
+          <MoneyText
+            cents={view.amount.cents}
+            sign={view.amount.sign}
+            inRow
+            className={cx(
+              "ms-auto max-w-full wrap-anywhere font-semibold!",
+              amountHit
+                ? MARK
+                : filled
+                  ? "text-on-primary-container!"
+                  : view.amount.neutral && "text-pencil!",
+            )}
+          />
+        </span>
+        <span className="sr-only">{view.label}</span>
+      </div>
     </div>
   );
 }

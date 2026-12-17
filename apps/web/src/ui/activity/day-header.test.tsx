@@ -20,17 +20,18 @@ const text = (d: DayGroup) =>
     .replace(/[  ]/g, " ")
     .replace(/\|+/g, "|");
 
-describe("DayHeader (G-21)", () => {
-  it("separates what went out from what came in", () => {
-    expect(text(day({}))).toContain("|780,00 €|·|2 580,00 € entrés|");
+describe("DayHeader", () => {
+  it("speaks the date and the displayed total as one sentence", () => {
+    const markup = renderToStaticMarkup(
+      <DayHeader day={day({ countedEntries: 2 })} />,
+    );
+    expect(markup).toContain("Samedi 5 décembre, 780 euros dépensés.");
+    expect(markup).not.toContain("entrés");
   });
-  it("draws the dot in the gap after the first figure, past the line's end, so a wrapped line clips it", () => {
-    const html = renderToStaticMarkup(<DayHeader day={day({})} />);
-    expect(html).toMatch(/class="[^"]*overflow-x-clip[^"]*justify-end/);
-    expect(html).toMatch(/class="absolute start-full[^"]*"[^>]*>·</);
-  });
-  it("one figure alone has no separator", () => {
-    expect(text(day({ income: null }))).not.toContain("·");
-    expect(text(day({ spent: null }))).not.toContain("·");
+  it("shows a total only when more than one expense contributes", () => {
+    expect(text(day({ countedEntries: 2 }))).toContain("780,00 €");
+    expect(text(day({ countedEntries: 1 }))).not.toContain("780,00 €");
+    expect(text(day({ countedEntries: 0 }))).not.toContain("780,00 €");
+    expect(text(day({ countedEntries: 2 }))).not.toContain("entrés");
   });
 });

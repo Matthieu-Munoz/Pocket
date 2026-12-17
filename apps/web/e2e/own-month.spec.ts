@@ -85,6 +85,7 @@ test("3 January: Courses and Titres-restaurant are janvier's, Home is décembre'
   await expect(page).toHaveURL(
     `/activity?month=2027-01&period=counted&line=${X.lines.courses}`,
   );
+  await page.getByText(/^Détail de la ligne/).click();
   await expect(
     main(page).getByRole("heading", { name: "Courses", exact: true }),
   ).toBeAttached();
@@ -173,11 +174,11 @@ test.describe("Hors plan, counted by the account's month or by hand", () => {
     await expect(rows.getByRole("listitem")).toHaveCount(4);
     await expect(rows).toContainText("23,45 €");
     await page.goto("/activity?month=2026-12&period=counted&unplanned=1");
+    const list = main(page).getByRole("region", { name: "Liste" });
+    await expect(list.getByRole("option")).toHaveCount(4);
+    await expect(list.getByRole("status")).toContainText("65,95");
     await expect(
-      main(page).getByText(/^4 opérations, 65,95\s€ au total$/),
-    ).toBeVisible();
-    await expect(
-      main(page).getByRole("button", { name: /^Période\s: décembre 2026$/ }),
+      list.getByRole("heading", { name: "Décembre 2026", exact: true }),
     ).toBeVisible();
     await expectAccessible(page, "Activity, décembre's hors plan");
     await shoot(page, "hors-plan");

@@ -37,45 +37,23 @@
 // them as checked.
 import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
-import type { SealedRecordWire } from "../api/relay";
-import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
+import { BLOB_MAX_BYTES, type SealedRecordWire } from "../api/relay";
+import { bytesToBase64url } from "../crypto/bytes";
 import { deriveKeys, sealRecord, slotOf } from "../crypto/envelope";
 import { newPhrase } from "../crypto/phrase";
-import {
-  type CryptoProvider,
-  PhraseError,
-  type PocketKeys,
-} from "../crypto/types";
+import type { CryptoProvider, PocketKeys } from "../crypto/types";
 import type { Id } from "../domain/primitives";
 import type { Hlc, LocalRecord } from "../local/types";
+import { pushSealed } from "../local/upload";
+import { envelopeForWords } from "./first-key";
 import {
-  dataKeyFromWords,
-  envelopeForWords,
-  newDataKey,
-  WrongWordsError,
-} from "./first-key";
+  forgetWordsThatDontOpen,
+  type RotationState,
+  type RotationStep,
+  wordsOpenEnvelope,
+} from "./rotation-state";
 
-export const ROTATION_STEPS = [
-  "begin",
-  "upload",
-  "envelope",
-  "commit",
-  "switch",
-] as const;
-export type RotationStep = (typeof ROTATION_STEPS)[number];
-
-export type RotationState = {
-  /** The new epoch (the current one + 1). */
-  epoch: number;
-  /** The new data key (32 bytes): kept by the platform like the data key. */
-  dataKey: Uint8Array;
-  step: RotationStep;
-  /** Records pushed under the new key by this run (the progress). */
-  uploaded: number;
-  /** New words made at the envelope step (already kept by the platform). */
-  newWords: string[] | null;
-};
-
+export * from "./rotation-state";
 export type RotationApi = Pick<
   ApiClient,
   "keysRotate" | "syncPush" | "keysEnvelopePut" | "keysEnvelopeGet"
@@ -123,68 +101,8 @@ const MAX_PASSES = 10;
 
 const recordKey = (r: LocalRecord) => `${r.kind}:${r.id}`;
 
-/** A new rotation from the current epoch. */
-export function startRotation(
-  p: CryptoProvider,
-  current: { epoch: number },
-): RotationState {
-  return {
-    epoch: current.epoch + 1,
-    dataKey: newDataKey(p),
-    step: "begin",
-    uploaded: 0,
-    newWords: null,
-  };
-}
-
 const stale = (error: unknown) =>
   error instanceof ApiError && error.code === "epoch_stale";
-
-/**
- * Whether `words` open the Pocket's current recovery envelope (`GET
- * keys/envelope`). True when there is none: nothing says they don't (the
- * first run keeps its words before their envelope goes up).
- */
-export async function wordsOpenEnvelope(
-  p: CryptoProvider,
-  api: Pick<ApiClient, "keysEnvelopeGet">,
-  words: readonly string[],
-): Promise<boolean> {
-  const { envelope } = await api.keysEnvelopeGet();
-  if (envelope === null) return true;
-  try {
-    await dataKeyFromWords(
-      p,
-      words,
-      base64urlToBytes(envelope.blob),
-      envelope.epoch,
-    );
-    return true;
-  } catch (error) {
-    // Words that aren't even a phrase (a damaged item) open nothing either.
-    if (error instanceof WrongWordsError || error instanceof PhraseError) {
-      return false;
-    }
-    throw error;
-  }
-}
-
-/**
- * The words this device holds forgotten when they don't open the Pocket's
- * current envelope (another device's rotation made new ones).
- */
-export async function forgetWordsThatDontOpen(deps: {
-  provider: CryptoProvider;
-  api: Pick<ApiClient, "keysEnvelopeGet">;
-  words(): Promise<readonly string[] | null>;
-  forgetWords(): Promise<void>;
-}): Promise<void> {
-  const held = await deps.words();
-  if (held === null) return;
-  if (!(await wordsOpenEnvelope(deps.provider, deps.api, held))) {
-    await deps.forgetWords();
-  }
-}
 
 export type OfferDeps = {
   provider: CryptoProvider;
@@ -221,6 +139,7 @@ export async function offerRecords(
         { pocketId: deps.pocketId, slot, hlc: record.hlc },
         record,
       );
+      if (batch.length && blob.length > BLOB_MAX_BYTES) break;
       const wire = {
         slot: bytesToBase64url(slot),
         epoch: keys.epoch,
@@ -232,8 +151,9 @@ export async function offerRecords(
       batch.push(wire);
       sent.push(record);
       bytes += length;
+      if (blob.length > BLOB_MAX_BYTES) break;
     }
-    await deps.api.syncPush({ body: { records: batch } });
+    await pushSealed(deps.api, batch);
     at += batch.length;
     await onBatch?.(sent);
   }
@@ -260,9 +180,34 @@ export async function moveToNewKey(
   key: { dataKey: Uint8Array; epoch: number },
 ): Promise<void> {
   const keys = await deriveKeys(deps.provider, key.dataKey, key.epoch);
-  await offerRecords(deps, keys, deps.records() ?? []);
+  const sent = new Map<string, Hlc>();
+  const offer = (rows: readonly LocalRecord[]) =>
+    offerRecords(deps, keys, rows, async (batch) => {
+      for (const r of batch) sent.set(recordKey(r), r.hlc);
+    });
+  await offer(deps.records() ?? []);
   await forgetWordsThatDontOpen(deps);
-  await deps.switchKey(key);
+  await finishUploads(deps.records, sent, offer, () => deps.switchKey(key));
+}
+
+/** Re-read after each asynchronous upload. Only start the platform's
+ * guarded switch in the same turn as a stable read. A busy store keeps
+ * the saved switch step for retry instead of losing the last edit. */
+async function finishUploads(
+  read: RotationDeps["records"],
+  sent: Map<string, Hlc>,
+  offer: (rows: readonly LocalRecord[]) => Promise<void>,
+  switchKey: () => Promise<void>,
+) {
+  for (let pass = 0; pass <= MAX_PASSES; pass++) {
+    const all = read();
+    if (all === null && sent.size)
+      throw new Error("rotation: the store isn't open");
+    const todo = (all ?? []).filter((r) => sent.get(recordKey(r)) !== r.hlc);
+    if (!todo.length) return switchKey();
+    if (pass === MAX_PASSES) throw new Error("rotation: store still changing");
+    await offer(todo);
+  }
 }
 
 /** Runs the rotation from `state.step` to the end; resolves with the new words when it made some. */
@@ -374,21 +319,12 @@ export async function rotateKey(
   // What changed since the last pass (or everything, resumed) goes up under
   // the new key before the store starts again under it.
   const keys = await deriveKeys(deps.provider, state.dataKey, state.epoch);
-  await push(keys, changed(deps.records() ?? []));
-  await deps.switchKey({ dataKey: state.dataKey, epoch: state.epoch });
+  await finishUploads(
+    deps.records,
+    sent,
+    (rows) => push(keys, rows),
+    () => deps.switchKey({ dataKey: state.dataKey, epoch: state.epoch }),
+  );
   await deps.save(null);
   return { newWords: state.newWords };
-}
-
-/**
- * Whether a saved rotation can go on at launch. Up to the upload it needs
- * the store open (a commit would delete what it didn't seal again); from
- * the commit on, only the new key, which the rotation keeps. A device runs
- * it before its stale-key check, which it would trip.
- */
-export function canResumeRotation(
-  step: RotationStep,
-  storeOpen: boolean,
-): boolean {
-  return storeOpen || step === "commit" || step === "switch";
 }

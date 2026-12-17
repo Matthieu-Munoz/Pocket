@@ -17,7 +17,8 @@ import type { RecordKind } from "./types";
  * [month]; `firstMonth` [], and what a start writes besides it, a
  * `transaction` ["firstMonth", "balance" | "early", accountId | lineId]; a
  * close's `carriedEntry` [month, lineId | "leftover"]; `checkIn`
- * [week].
+ * [week]. A pending settlement uses the pending id and its previous
+ * settlement so an undo opens a fresh generation.
  */
 export function idFor(kind: RecordKind, key: readonly string[]): Id {
   const parts =
@@ -29,4 +30,10 @@ export function idFor(kind: RecordKind, key: readonly string[]): Id {
   b[8] = ((b[8] as number) & 0x3f) | 0x80; // the RFC 9562 variant
   const h = bytesToHex(b);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}` as Id;
+}
+
+/** Two offline confirmations of the same slip share a transaction. After
+ * undo, never reuse the previous transaction or its purged tombstone. */
+export function settlementId(pending: Id, previous?: Id | null): Id {
+  return idFor("transaction", ["pendingTransfer", pending, previous ?? ""]);
 }

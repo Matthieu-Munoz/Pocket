@@ -20,26 +20,27 @@ import {
   type IsoDate,
   type LocalRecord,
   type LocalState,
-  LocalStore,
+  type LocalStore,
   type Note,
   POCKET_TIME_ZONE,
   type PocketKeys,
   RECORD_KINDS,
   type ResultOf,
+  storeRevision,
   todayIn,
   webCryptoProvider,
 } from "@pocket/shared";
-import { IndexedDbAdapter, storeDatabaseName } from "./adapter";
+import type { IndexedDbAdapter } from "./adapter";
 import { defaultIndexedDb, deleteDatabase } from "./idb";
 import { type DataKey, KeyStore, parseDevKey } from "./key";
 import { MirrorState } from "./mirror";
-import {
-  firstPullDone,
-  type RelayClient,
+import { firstPullDone, storeDatabaseName } from "./store-info";
+import type {
+  RelayClient,
   SyncRunner,
-  type SyncRunnerOptions,
-  type SyncStatus,
-  type Timers,
+  SyncRunnerOptions,
+  SyncStatus,
+  Timers,
 } from "./sync";
 import { uuidV7 } from "./uuid";
 
@@ -201,7 +202,14 @@ type Msg =
     }
   | { t: "sync"; from: string; status: SyncStatus; clockOffsetMs: number }
   | { t: "syncNow" }
-  | { t: "switch"; from: string; to: string; id: number; keys: PocketKeys }
+  | {
+      t: "switch";
+      from: string;
+      to: string;
+      id: number;
+      keys: PocketKeys;
+      expected: string;
+    }
   | { t: "switched"; to: string; id: number; failed?: string }
   | { t: "keep"; from: string; to: string; id: number; pulledSeq: number }
   | { t: "push"; from: string; to: string; id: number }
@@ -316,6 +324,9 @@ export class TabStore {
 
   /** This tab's store: it follows the leader, or leads once the lock is its own. */
   static start(options: TabStoreOptions): TabStore {
+    // Signed-out routes never start a tab. Load the command engine as soon
+    // as a device joins, including followers that may take over offline.
+    void import("./leader-store").catch(() => {});
     const tab = new TabStore(options);
     tab.channel.onmessage = (e: MessageEvent<Msg>) => tab.receive(e.data);
     tab.post({ t: "hello", from: tab.tabId });
@@ -414,11 +425,12 @@ export class TabStore {
     key: DataKey,
     { remember }: { remember: boolean },
   ): Promise<void> {
-    await this.keyStore.keep(this.o.pocketId, key, { remember });
+    const expected = storeRevision(this.current.state);
     const keys = await deriveKeys(this.provider, key.dataKey, key.epoch);
-    this.keys = keys;
     if (this.releaseLock) {
-      await this.switchHere(keys);
+      await this.switchHere(keys, expected, () =>
+        this.keyStore.keep(this.o.pocketId, key, { remember }),
+      );
       return;
     }
     const leader = this.leaderId;
@@ -426,13 +438,37 @@ export class TabStore {
     const id = ++this.nextRun;
     await new Promise<void>((resolve, reject) => {
       this.switches.set(id, { resolve, reject });
-      this.post({ t: "switch", from: this.tabId, to: leader, id, keys });
+      this.post({
+        t: "switch",
+        from: this.tabId,
+        to: leader,
+        id,
+        keys,
+        expected,
+      });
     });
+    await this.keyStore.keep(this.o.pocketId, key, { remember });
+    this.keys = keys;
   }
 
   /** The leader's side of `switchKey`. */
-  private async switchHere(keys: PocketKeys): Promise<void> {
-    await this.opening?.catch(() => undefined);
+  private async switchHere(
+    keys: PocketKeys,
+    expected: string,
+    keep?: () => Promise<void>,
+  ): Promise<void> {
+    await this.opening;
+    const store = this.store;
+    if (!store) throw new NoLeaderError();
+    await store.withWritesPaused(async () => {
+      if (store !== this.store || storeRevision(store.state) !== expected)
+        throw new Error("rotation: store changed before switch");
+      await keep?.();
+      await this.replaceStore(keys);
+    });
+  }
+
+  private async replaceStore(keys: PocketKeys): Promise<void> {
     this.stopTriggers?.();
     this.stopTriggers = null;
     this.runner?.stop();
@@ -625,6 +661,10 @@ export class TabStore {
       this.o.pinnedToday ??
       todayIn(POCKET_TIME_ZONE, new Date(correctedWallMs));
     try {
+      const { LocalStore, IndexedDbAdapter, SyncRunner } = await import(
+        "./leader-store"
+      );
+      if (this.closed) return;
       this.adapter = new IndexedDbAdapter(this.o.pocketId, {
         indexedDB: this.o.indexedDB,
         keyRange: this.o.keyRange,
@@ -804,7 +844,7 @@ export class TabStore {
         return;
       case "switch":
         if (msg.to !== this.tabId || !leading) return;
-        this.switchHere(msg.keys).then(
+        this.switchHere(msg.keys, msg.expected).then(
           () => this.post({ t: "switched", to: msg.from, id: msg.id }),
           (error: unknown) =>
             this.post({

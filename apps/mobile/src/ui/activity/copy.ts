@@ -2,7 +2,7 @@
 // docs/design/screens/activity.md § Copy (never invent a string: add it
 // there first). French typography: U+00A0 before `:`, U+202F before `?` and
 // inside « ». Bracketed parts of the doc are the functions' arguments.
-import { type Cents, formatMoney, NARROW_NBSP, NBSP } from "@pocket/shared";
+import { type Cents, formatMoney, NARROW_NBSP } from "@pocket/shared";
 
 export const ACTIVITY_COPY = {
   // § Component copy, Rows and progress: day headers
@@ -40,17 +40,7 @@ export const ACTIVITY_COPY = {
   searchPlaceholder: "Rechercher une opération",
   search: "Rechercher",
   back: "Retour",
-  periodChip: "Période",
-  lineChip: "Ligne",
-  tagChip: "Étiquette",
   accountChip: "Compte",
-  typeChip: "Type",
-  /** 09-content § Forms and dialogs: Multi-select apply. */
-  apply: "Appliquer",
-  thisMonth: "Ce mois-ci",
-  lastMonth: "Mois dernier",
-  thisYear: "Cette année",
-  allTime: "Tout",
   // Type filter values (glossary)
   types: {
     expense: "Dépense",
@@ -104,10 +94,6 @@ export const seePlanOf = (month: string) =>
   /^[aeiouyéèêàâîôû]/i.test(month)
     ? `Voir le plan d’${month}`
     : `Voir le plan de ${month}`;
-
-/** _[Filtre] : [valeur]_ (09-content § Field labels and options). */
-export const chipValue = (filter: string, value: string) =>
-  `${filter}${NBSP}: ${value}`;
 
 /** _12 opérations_, _1 opération_ (09-content § Controls: search result count). */
 export const operationsCount = (n: number) =>

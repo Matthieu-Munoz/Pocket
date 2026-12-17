@@ -1,13 +1,12 @@
 // Activity's query string (activity.md § Search and filters; patterns §
 // Filters): the month, the search, the filter chips (tags by id) and the
 // selection, so a filtered view can be reloaded, linked and undone with Back.
-// Also the words around results: the summary row and the no-results state.
+// Also the no-results state.
 // Pure.
 import {
-  type ActivitySummary,
+  type ActivityFilter,
   addMonths,
   budgetMonthRange,
-  formatMoney,
   type Id,
   type IsoDate,
   idSchema,
@@ -16,7 +15,6 @@ import {
   type MonthStartRule,
   monthKeySchema,
   NARROW_NBSP,
-  NBSP,
   parseIsoDate,
   TRANSACTION_TYPE_FILTERS,
   type TransactionsListQuery,
@@ -30,24 +28,9 @@ import {
 export const PERIODS = ["month", "lastMonth", "year", "all"] as const;
 export type PeriodChoice = (typeof PERIODS)[number] | "counted" | "custom";
 
-export const PERIOD_LABELS: Record<(typeof PERIODS)[number], string> = {
-  month: "Ce mois-ci",
-  lastMonth: "Mois dernier",
-  year: "Cette année",
-  all: "Tout",
-};
-
-/** _Type_'s choices, in the chip's order (activity.md § Search and filters). */
-export const TYPE_LABELS: Record<TransactionTypeFilter, string> = {
-  expense: "Dépense",
-  income: "Revenu",
-  refund: "Remboursement",
-  transfer: "Virement",
-  adjustment: "Ajustement",
-  beforePocket: "Avant Pocket",
-};
-
 export type ActivityQuery = {
+  /** One pocket segment or flow, applied to all matching records. */
+  focus?: ActivityFilter;
   /** The month shown by the switcher; null: the current budget month. */
   month: MonthKey | null;
   /** The search, trimmed; "" when none. */
@@ -127,6 +110,11 @@ function isoDate(value: string | undefined): IsoDate | null {
 
 /** The page's `searchParams` (or the URL's) as Activity's query; what can't be read is dropped. */
 export function parseActivityQuery(params: Params): ActivityQuery {
+  const focus =
+    oneOf(
+      ["income", "bills", "unplanned", "transfers"] as const,
+      first(params.focus),
+    ) ?? ids(params.focus)[0];
   const month = monthKeySchema.safeParse(first(params.month));
   const tx = idSchema.safeParse(first(params.tx));
   const from = isoDate(first(params.from));
@@ -137,6 +125,7 @@ export function parseActivityQuery(params: Params): ActivityQuery {
       ? "counted"
       : (oneOf(PERIODS, asked) ?? (from || to ? "custom" : null));
   return {
+    ...(focus ? { focus } : {}),
     month: month.success ? month.data : null,
     q: (first(params.q) ?? "").trim(),
     period,
@@ -168,6 +157,7 @@ export function activityHref(
   const q = { ...query, ...patch };
   const search = new URLSearchParams();
   if (q.month) search.set("month", q.month);
+  if (q.focus) search.set("focus", q.focus);
   if (q.afterClose) search.set("afterClose", "1");
   if (q.q) search.set("q", q.q);
   if (q.period && q.period !== "custom") search.set("period", q.period);
@@ -288,33 +278,6 @@ export function listQuery(
   if (range?.from) out.from = range.from;
   if (range?.to) out.to = range.to;
   return out;
-}
-
-/** _Ligne_, or once set _Ligne : Courses_ (09-content § Screen copy: _[Filtre] : [valeur]_). */
-export function chipLabel(name: string, values: readonly string[]): string {
-  return values.length === 0 ? name : `${name}${NBSP}: ${values.join(", ")}`;
-}
-
-const operations = (n: number) => `${n} opération${n > 1 ? "s" : ""}`;
-
-/**
- * The filter summary row (activity.md § Data): _12 opérations, 486,30 € au
- * total_; _de dépenses_ when income or transfers are mixed in; the sum of
- * income (with +) or of transfers when the set holds only those.
- */
-export function summaryText(s: ActivitySummary): string {
-  const money = (cents: number, sign: "spending" | "none") =>
-    formatMoney(cents, { sign, centsMode: "always" });
-  switch (s.form) {
-    case "income":
-      return `${operations(s.count)}, ${money(s.amount, "spending")} au total`;
-    case "transfers":
-      return `${operations(s.count)}, ${money(s.amount, "none")} au total`;
-    case "spending":
-      return `${operations(s.count)}, ${money(-s.amount, "spending")} de dépenses`;
-    default:
-      return `${operations(s.count)}, ${money(-s.amount, "spending")} au total`;
-  }
 }
 
 /** The no-results state (patterns § No results): its headline and the one action. */

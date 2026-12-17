@@ -53,6 +53,7 @@ import {
   accountMonthStartSchema,
   accountPatchSchema,
 } from "../domain/accounts";
+import { positiveCentsSchema } from "../domain/common";
 import {
   type Group,
   groupCreateSchema,
@@ -75,10 +76,15 @@ import {
   monthKeySchema,
 } from "../domain/primitives";
 import { settingsPatchSchema } from "../domain/settings";
-import { transactionUpsertSchema } from "../domain/transactions";
+import {
+  type Transaction,
+  transactionSchema,
+  transactionUpsertSchema,
+} from "../domain/transactions";
 import {
   pendingTransferDoneSchema,
   pendingTransferPatchSchema,
+  pendingTransferSchema,
 } from "../domain/transfers";
 import type { DataOf } from "../local/records";
 import type { IsoDateTime, LocalState, RecordKind } from "../local/types";
@@ -111,6 +117,18 @@ const conditionalId = {
     .max(2)
     .optional(),
 };
+
+// A correction can write two rows, plus their pot repayments. Keep the
+// preconditions for reversing that one operation in memory on its receipt.
+const activityUndoSchema = z.object({
+  kind: z.literal("undo"),
+  original: transactionSchema.nullable(),
+  remainder: transactionSchema.nullable(),
+  repays: z.array(pendingTransferSchema),
+  originalRepayId: idSchema.nullable(),
+  covered: z.int().nonnegative(),
+});
+export type ActivityUndo = z.infer<typeof activityUndoSchema>;
 
 /** Every command, parsed by the store before it runs (a failure is `invalid`). */
 export const commandSchema = z.discriminatedUnion("type", [
@@ -202,6 +220,21 @@ export const commandSchema = z.discriminatedUnion("type", [
   /** _Annuler_ after a restart. */
   command("month.undoRestart", {}),
 
+  // One local write and one undo for the whole purchase, including a split.
+  command("transaction.activity", {
+    transaction: transactionSchema,
+    action: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("edit"), body: transactionUpsertSchema }),
+      z.object({
+        kind: z.literal("split"),
+        amount: positiveCentsSchema,
+        lineId: idSchema.nullable(),
+      }),
+      z.object({ kind: z.literal("repeat") }),
+      activityUndoSchema,
+    ]),
+  }),
+
   // run by the store, not a screen (automatic.ts, import.ts)
   /** `ensureAutomaticLogged`'s successor: at launch, on foreground, after each pull. */
   command("automatic.materialize", {}),
@@ -253,6 +286,7 @@ export type CommandResults = {
   "instalment.create": InstalmentResponse;
   "setAside.create": SetAsideResponse;
   "transaction.upsert": TransactionResponse;
+  "transaction.activity": { transaction: Transaction; undo: ActivityUndo };
   "transaction.delete": TransactionResponse;
   "transaction.restore": TransactionResponse;
   "due.validate": DueValidateResponse;

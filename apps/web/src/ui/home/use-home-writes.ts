@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  accountUndoCheck,
   type DueItem,
   dueSkippedMessage,
   dueValidatedMessage,
@@ -10,13 +11,13 @@ import {
   type IsoDate,
   mayHaveLanded,
   movedMessage,
-  newId,
   type PendingTransfer,
+  pendingGuard,
   transferDoneMessage,
 } from "@pocket/shared";
 import { useRef } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useRun } from "@/ui/plan/local-data";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { validateCorrection } from "@/ui/pocket/budget-rows";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { restoreOverrides } from "@/ui/pocket/undo";
@@ -46,7 +47,7 @@ export function useHomeWrites(
 ) {
   // Into the browser's store; the data above is read again from it.
   const api = useOwnApi();
-  const run = useRun();
+  const { run, state } = useStoreWriter();
   const snackbar = useSnackbar();
   const running = useRef(new Map<string, Promise<void>>());
 
@@ -124,12 +125,25 @@ export function useHomeWrites(
 
     transferDone: (transfer: PendingTransfer) =>
       write(`transfer:${transfer.id}`, async () => {
-        const transactionId = newId();
-        await run({
+        const latest = state();
+        const pending = latest.get("pendingTransfer", transfer.id);
+        if (
+          !pending ||
+          pending.doneAt ||
+          pending.updatedAt !== transfer.updatedAt
+        )
+          return;
+        const { transaction } = await run<"transfer.done">({
           type: "transfer.done",
           id: transfer.id,
-          body: { date: data.today, transactionId },
+          body: { date: data.today },
+          ...pendingGuard(latest, transfer.id),
         });
+        const undo = {
+          type: "transaction.delete" as const,
+          id: transaction.id,
+        };
+        const check = accountUndoCheck(state(), undo, transfer.id);
         const account = data.allAccounts.find(
           (a) => a.id === transfer.toAccountId,
         );
@@ -142,7 +156,7 @@ export function useHomeWrites(
               : { account },
           ),
           // Undoing it deletes the transfer it made: the slip is back.
-          () => run({ type: "transaction.delete", id: transactionId }),
+          () => run({ ...undo, ...check.guard }),
         );
       }),
 

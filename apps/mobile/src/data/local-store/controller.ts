@@ -20,11 +20,11 @@ import {
   openRecord,
   type PocketKeys,
   parseRecord,
-  RECORD_KINDS,
   type SealedRow,
   type SyncMode,
   sealRecord,
   slotOf,
+  storeRevision,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
 import { type LocalOpen, openLocal, openWithKey } from "./open-local";
@@ -261,14 +261,16 @@ export function createLocalController(deps: ControllerDeps): LocalController {
           .catch(() => {});
       }
     }
-    const saved = await a
-      .readPref(syncModePref(store.meta.pocketId))
-      .catch(() => null);
-    mode = saved === "local" ? "local" : "cloud";
     const pocketId = store.meta.pocketId;
-    const held = await a
-      .readPref(firstEnvelopePref(pocketId))
-      .catch(() => null);
+    // A read error is not permission to upload this device's budget.
+    const [saved, held] = await Promise.all([
+      a.readPref(syncModePref(pocketId)),
+      a.readPref(firstEnvelopePref(pocketId)),
+    ]).catch((error) => {
+      store.close();
+      throw error;
+    });
+    mode = saved === "local" ? "local" : "cloud";
     if (held === "pending" || held === "refused") {
       firstEnvelopes.set(pocketId, held);
     } else {
@@ -320,11 +322,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       startedAt,
       adapter: a,
       stopped: async (pocketId: Id) =>
-        Boolean(
-          await a
-            .readPref(markKey(SYNC_STOPPED_PREF, pocketId))
-            .catch(() => null),
-        ),
+        Boolean(await a.readPref(markKey(SYNC_STOPPED_PREF, pocketId))),
       keys: deps.keys,
       provider: deps.provider,
       wallMs: deps.wallMs,
@@ -344,20 +342,6 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   const launched = async () => {
     if (phase.phase === "opening") await controller.open();
   };
-
-  /** The store's records whose newest version waits in its outbox. */
-  async function ownUnsent(
-    store: LocalStore,
-    a: SqliteAdapter,
-  ): Promise<LocalRecord[]> {
-    const clocks = new Set(await a.outboxClocks());
-    if (clocks.size === 0) return [];
-    return RECORD_KINDS.flatMap((kind) =>
-      (store.state.records(kind) as LocalRecord[]).filter((r) =>
-        clocks.has(r.hlc),
-      ),
-    );
-  }
 
   async function sealFor(
     keys: PocketKeys,
@@ -405,8 +389,8 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       opening ??= serial(async () => {
         // Asked while a key was saved or the budget removed: that work's
         // phase, read once it is done.
-        if (phase.phase === "ready") return phase;
         try {
+          if (phase.phase === "ready") return phase;
           // The cold start counts from here: the database's open included.
           const startedAt = (deps.perfNow ?? Date.now)();
           // The key's read overlaps the database's open.
@@ -444,7 +428,10 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         if (phase.phase === "ready") {
           runner?.stop();
           runner = null;
-          phase.store.close();
+          const store = phase.store;
+          store.close();
+          phase = { phase: "opening" };
+          await store.settled();
         }
         try {
           const opened = await openWithKey(openDeps(adapter), entry);
@@ -465,7 +452,27 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     },
 
     switchKey(entry) {
-      return serial(() => switchKeyNow(entry));
+      // Capture the last uploaded revision before yielding to the queue.
+      const source = phase.phase === "ready" ? phase.store : null;
+      const expected = storeRevision(source?.state ?? null);
+      return serial(async () => {
+        const a = await getAdapter();
+        if (!source) {
+          if (phase.phase === "ready" || (await a.hasData()))
+            throw new Error("rotation: unavailable store");
+          return switchKeyNow(entry);
+        }
+        return source.withWritesPaused(async () => {
+          if (
+            phase.phase !== "ready" ||
+            phase.store !== source ||
+            storeRevision(source.state) !== expected
+          ) {
+            throw new Error("rotation: store changed before switch");
+          }
+          return switchKeyNow(entry);
+        });
+      });
     },
 
     getPhase: () => phase,
@@ -522,7 +529,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         const held = newest.get(k);
         if (!held || compareHlc(held.hlc, r.hlc) < 0) newest.set(k, r);
       };
-      for (const r of await ownUnsent(store, a)) keep(r);
+      for (const r of await store.unsentRecords()) keep(r);
       const waiting = (await a.asides()).filter(
         (x) => x.restoredAt === null && x.outbox > 0,
       );
@@ -596,7 +603,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     },
 
     wipe() {
-      return serial(() => wipeNow());
+      return serial(() => failedOnError(wipeNow));
     },
   };
 
@@ -675,12 +682,14 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     if (phase.phase === "ready") {
       const store = phase.store;
       // The writes already queued land first, then nothing more.
-      await store.settled().catch(() => {});
-      // Its unsent changes, read while its key opens them: sealed
-      // again under the new key once aside, so they stay exportable.
-      unsent = await ownUnsent(store, a).catch(() => []);
+      // Queue the export behind accepted writes and close admission before
+      // yielding. A failed export must leave the original copy recoverable.
+      const exportRows = store.unsentRecords();
       store.close();
       phase = { phase: "opening" };
+      unsent = await exportRows;
+      if (unsent.length !== store.outboxCount)
+        throw new Error("Unreadable outbox");
     }
     // Aside before the new key: killed between the two, the old key
     // opens an empty store (still stale: the phone pairs again).
@@ -728,9 +737,9 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     if (phase.phase === "ready") {
       const store = phase.store;
       // The writes already queued land first, then nothing more.
-      await store.settled().catch(() => {});
       store.close();
       phase = { phase: "opening" };
+      await store.settled();
     }
     try {
       await resealAsides(a, entry);
@@ -764,9 +773,9 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     if (phase.phase === "ready") {
       const store = phase.store;
       // The writes already queued land first, then nothing more.
-      await store.settled().catch(() => {});
       store.close();
       phase = { phase: "opening" };
+      await store.settled();
     }
     try {
       await a.removeEverything();

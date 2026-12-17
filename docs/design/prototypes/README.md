@@ -104,13 +104,11 @@ Two decisions change the current [Plan](../screens/plan.md) doc, which is older 
 
 The owner locked the page knowing three changes to earlier rules:
 
-- **A figure.** [12-composition.md](../12-composition.md) says Activité has no big number. It now has one, always money spent, never a second _Reste à dépenser_.
+- **A figure.** [Composition](../12-composition.md) now reflects the spending figure on Activité. Home retains the forecast.
 - **Filters.** The chips _Ligne_, _Étiquette_, _Compte_, _Type_ and _Période_ go, and with them choosing several lines at once or a range of dates.
 - **_Faire le point_** leaves the screen. Home's slip still offers it at the end of the week.
 
-These, and editing on the expense's own page, change the [Activité](../screens/activity.md) doc, which is older than the lock. The build updates both docs.
-
-Locking the design did not explicitly approve the three motions listed at the bottom of its page (one new, two changed). Get that decision before building them.
+The [Activité guide](../screens/activity.md) covers these changes and direct editing. On 17 December 2026 the owner separately approved all three motions on web and Android, including reduced motion. See [the catalogue](../motion/coverage.md#interaction-activity.pocket.filter). The prototype retains its original decision table.
 
 ## À venir: what was locked
 

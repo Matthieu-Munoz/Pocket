@@ -2,6 +2,7 @@ export * from "./api";
 export * from "./brand";
 // local-first: local, crypto, commands, views
 export * from "./commands";
+export * from "./commands/activity-edits";
 export * from "./crypto";
 export * from "./domain";
 export * from "./engine";
@@ -72,3 +73,4 @@ export * from "./ui/subscriptions";
 // Lane apk-update (phase 6): the in-app update's wording (Android).
 export * from "./ui/update";
 export * from "./views";
+export * from "./views/edit-preview";

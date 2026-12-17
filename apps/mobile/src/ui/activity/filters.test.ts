@@ -11,9 +11,7 @@ import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import { summaryText } from "./copy";
 import {
   type ActivityFilters,
-  AFTER_CLOSE_CHIP,
   afterCloseFilters,
-  chipLabels,
   filterTransactions,
   highlightRanges,
   isSearching,
@@ -278,29 +276,6 @@ describe("_Ajoutée après clôture_ (wave 5d, decision 1)", () => {
     expect(isSearching(f)).toBe(true);
     expect(setFilterCount(f)).toBe(1);
     expect(setFilterCount({ ...f, types: ["expense"] })).toBe(2);
-    expect(AFTER_CLOSE_CHIP).toBe("Ajoutée après clôture");
-  });
-});
-
-describe("chip labels", () => {
-  it("names an unset chip, and a set one with its value", () => {
-    const labels = chipLabels(
-      { ...NO_FILTERS, lines: [L.courses, UNPLANNED], types: ["income"] },
-      ctx,
-    );
-    expect(labels).toEqual({
-      period: "Période",
-      lines: "Ligne : Courses, Hors plan",
-      tags: "Étiquette",
-      accounts: "Compte",
-      types: "Type : Revenu",
-    });
-    expect(
-      chipLabels({ ...NO_FILTERS, period: "lastMonth", pots: [P.voyage] }, ctx),
-    ).toMatchObject({
-      period: "Période : Mois dernier",
-      accounts: "Compte : Voyage",
-    });
   });
 });
 
@@ -368,4 +343,12 @@ describe("highlightRanges", () => {
       for (const r of found) expect(insidePair(text, r)).toBe(false);
     }
   });
+});
+
+it("highlights full graphemes and does not split a grouped amount into fragments", () => {
+  expect(highlightRanges("Léa 👩‍👧", "lea 👩")).toEqual([
+    [0, 4],
+    [5, 10],
+  ]);
+  expect(highlightRanges("1 achat", "1 234,50 €")).toEqual([]);
 });

@@ -14,6 +14,7 @@
 //   it. It has no picker: the closed summary's _Modifié après clôture_ sets
 //   it, and its chip's `close` clears it.
 import {
+  activityHighlights,
   addMonths,
   amountQuery,
   budgetMonthOf,
@@ -25,7 +26,6 @@ import {
   type Tag,
   type Transaction,
 } from "@pocket/shared";
-import { ACTIVITY_COPY as C, chipValue } from "./copy";
 import { type RowContext, rowContext } from "./days";
 
 export type Period = "thisMonth" | "lastMonth" | "thisYear" | "all";
@@ -66,9 +66,6 @@ export const NO_FILTERS: ActivityFilters = {
   afterClose: null,
 };
 
-/** The chip's label (09-content § Operation details and meta). */
-export const AFTER_CLOSE_CHIP = C.addedAfterClose;
-
 /** Activity on a closed month's operations added or edited after its close. */
 export function afterCloseFilters(
   close: Pick<MonthClose, "month" | "closedAt">,
@@ -91,29 +88,7 @@ export function afterCloseFiltersFor(
   return close ? afterCloseFilters(close) : null;
 }
 
-export const PERIODS: readonly Period[] = [
-  "thisMonth",
-  "lastMonth",
-  "thisYear",
-  "all",
-];
-export const TYPE_FILTERS: readonly TypeFilter[] = [
-  "expense",
-  "income",
-  "refund",
-  "transfer",
-  "adjustment",
-  "beforePocket",
-];
-
-export const PERIOD_LABELS: Record<Period, string> = {
-  thisMonth: C.thisMonth,
-  lastMonth: C.lastMonth,
-  thisYear: C.thisYear,
-  all: C.allTime,
-};
-
-/** How many chips are set (_Effacer les filtres_ shows from two). */
+/** Number of fixed constraints supplied by a history route. */
 export function setFilterCount(f: ActivityFilters): number {
   return [
     f.period !== null,
@@ -282,73 +257,11 @@ export function highlightRanges(
   text: string,
   query: string,
 ): [number, number][] {
-  const terms = words(query);
-  if (terms.length === 0) return [];
-  // The folded text and, for each folded unit, where its original character
-  // starts and ends: by code point, so an emoji (two units) is never cut.
-  let folded = "";
-  const starts: number[] = [];
-  const ends: number[] = [];
-  let i = 0;
-  for (const char of text) {
-    const f = searchKey(char);
-    folded += f;
-    for (let k = 0; k < f.length; k++) {
-      starts.push(i);
-      ends.push(i + char.length);
-    }
-    i += char.length;
-  }
+  let at = 0;
   const ranges: [number, number][] = [];
-  for (const term of terms) {
-    let from = 0;
-    for (;;) {
-      const at = folded.indexOf(term, from);
-      if (at < 0) break;
-      const start = starts[at] ?? 0;
-      const end = ends[at + term.length - 1] ?? start + 1;
-      ranges.push([start, end]);
-      from = at + term.length;
-    }
+  for (const part of activityHighlights(text, query)) {
+    if (part.match) ranges.push([at, at + part.text.length]);
+    at += part.text.length;
   }
-  ranges.sort((a, b) => a[0] - b[0]);
-  const merged: [number, number][] = [];
-  for (const r of ranges) {
-    const last = merged[merged.length - 1];
-    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
-    else merged.push([r[0], r[1]]);
-  }
-  return merged;
-}
-
-export type ChipLabels = Record<
-  "period" | "lines" | "tags" | "accounts" | "types",
-  string
->;
-
-/** Each chip's label: its name, or _Ligne : Courses_ once set. */
-export function chipLabels(f: ActivityFilters, ctx: SearchContext): ChipLabels {
-  const label = (name: string, values: string[]) =>
-    values.length === 0 ? name : chipValue(name, values.join(", "));
-  return {
-    period: label(C.periodChip, f.period ? [PERIOD_LABELS[f.period]] : []),
-    lines: label(
-      C.lineChip,
-      f.lines.map((id) =>
-        id === UNPLANNED ? C.unplanned : (ctx.lines.get(id)?.name ?? ""),
-      ),
-    ),
-    tags: label(
-      C.tagChip,
-      f.tags.map((id) => ctx.tags.get(id)?.name ?? ""),
-    ),
-    accounts: label(C.accountChip, [
-      ...f.accounts.map((id) => ctx.accounts.get(id)?.name ?? ""),
-      ...f.pots.map((id) => ctx.pots.get(id)?.name ?? ""),
-    ]),
-    types: label(
-      C.typeChip,
-      f.types.map((t) => C.types[t]),
-    ),
-  };
+  return ranges;
 }

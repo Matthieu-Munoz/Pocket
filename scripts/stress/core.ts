@@ -490,6 +490,24 @@ export function rowFigures(
       if (row.kind === "pot") {
         const head = `Poche ${row.name}, `;
         if (text.startsWith(head)) rest = text.slice(head.length);
+      } else if (
+        row.kind === "account" &&
+        (text.startsWith(`${row.name}, `) ||
+          text.startsWith(`Épargne, ${row.name}, `)) &&
+        text.includes(". Ouvrir le compte")
+      ) {
+        const start = text.indexOf(`${row.name}, `) + row.name.length + 2;
+        rest = text.slice(start, text.indexOf(". Ouvrir le compte"));
+      } else if (
+        row.kind === "loan" &&
+        text.startsWith(`${row.name}, reste `) &&
+        !text.startsWith(`${row.name}, reste à payer `) &&
+        text.includes(" à payer")
+      ) {
+        rest = text.slice(
+          row.name.length + ", reste ".length,
+          text.indexOf(" à payer"),
+        );
       } else if (text.startsWith(`${row.name}, `)) {
         const marker = row.kind === "loan" ? ", reste à payer " : ", solde ";
         const at = text.indexOf(marker);

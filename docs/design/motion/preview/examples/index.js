@@ -812,30 +812,46 @@ function example(c) {
     case "now":
     case "back":
       return navigation(c);
+    case "activityTotal":
     case "planPreview":
     case "planSave": {
-      const draft = id === "planPreview";
-      const action = draft ? "Modifier" : "Enregistrer";
+      const activity = id === "activityTotal";
+      const draft = id === "planPreview" || activity;
+      const action = activity
+        ? "Chercher Léa"
+        : draft
+          ? "Modifier"
+          : "Enregistrer";
       show(
         box(
-          '<div class="row spread">Marge prévue<b class="pencil num">552,35 €</b></div>' +
+          (activity
+            ? '<div class="row spread">Dépensé<b class="num">294,70 €</b></div>'
+            : '<div class="row spread">Marge prévue<b class="pencil num">552,35 €</b></div>') +
             '<div style="background:var(--yellow);border-radius:8px;overflow:hidden"><div class="share" style="height:28px;width:78%;background:var(--ink)"></div></div>' +
-            '<div class="row spread line">Loyer<span>780 €</span></div>' +
+            (activity
+              ? '<div class="row spread line">Recherche<span>Tous</span></div>'
+              : '<div class="row spread line">Loyer<span>780 €</span></div>') +
             btn(action, "chip"),
           "stack",
         ),
       );
-      let value = 55235;
+      let value = activity ? 29470 : 55235;
       act(() => {
         state = !state;
         const turn = ++version,
           from = value,
-          to = state ? 43235 : 55235;
+          to = activity ? (state ? 17000 : 29470) : state ? 43235 : 55235;
         const bar = q(".share"),
           start = getComputedStyle(bar).width;
         bar.getAnimations().forEach((a) => a.cancel());
-        bar.style.width = state ? "83%" : "78%";
-        q(".line span").textContent = state ? "900 €" : "780 €";
+        bar.style.width = state ? (activity ? "53%" : "83%") : "78%";
+        q(".line span").textContent = activity
+          ? state
+            ? "Léa"
+            : "Tous"
+          : state
+            ? "900 €"
+            : "780 €";
         q("button").textContent = state ? "Annuler" : action;
         const paint = (n) => {
           value = n;

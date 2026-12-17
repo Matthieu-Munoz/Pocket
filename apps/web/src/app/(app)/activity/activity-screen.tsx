@@ -1,261 +1,158 @@
 "use client";
-
 import {
-  CHECKIN_COPY,
+  type ActivityFilter,
   type Id,
   monthName,
-  ownMonthAccounts,
   parseMonthKey,
   type Transaction,
 } from "@pocket/shared";
-import { useRouter } from "next/navigation";
 import {
-  type CSSProperties,
   type KeyboardEvent,
-  type ReactNode,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
-  useId,
-  useMemo,
+  useLayoutEffect,
   useOptimistic,
   useRef,
   useState,
   useTransition,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useStoreSelect } from "@/local/react";
-import { type ActivityData, listPage } from "@/ui/activity/activity-local";
+import type { ActivityData } from "@/ui/activity/activity-local";
+import {
+  Breakdown,
+  SearchIdeas,
+  SpendingPocket,
+} from "@/ui/activity/activity-pocket";
 import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
-import { type DayGroup, groupDays, groupMonths } from "@/ui/activity/days";
-import { FilterBar } from "@/ui/activity/filter-bar";
-import { LineHeader, type LineHeaderData } from "@/ui/activity/line-header";
+import { groupDays, groupMonths, newestFirst } from "@/ui/activity/days";
+import type { LineHeaderData } from "@/ui/activity/line-header";
 import {
   type ActivityQuery,
   activityHref,
   EMPTY_QUERY,
+  filterCount,
   noResults,
-  summaryText,
   withoutFilters,
 } from "@/ui/activity/query";
-import { RowAvatarView } from "@/ui/activity/row-avatar";
-import { type ActivityWorld, rowView } from "@/ui/activity/rows";
-import { countedRows, spentByGroup } from "@/ui/activity/spent";
-import { TransactionDetail } from "@/ui/activity/transaction-detail";
+import { rowView } from "@/ui/activity/rows";
 import { TransactionRow } from "@/ui/activity/transaction-row";
-import { PageMonthHeader } from "@/ui/bars/month-header";
-import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { HomeHeader } from "@/ui/bars/month-header";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
-import { EmptyState } from "@/ui/pocket/empty-state";
-import { MoneyText } from "@/ui/pocket/money-text";
+import { useConfirmLeave } from "@/ui/pocket/leave-guard";
 import { useOwnApi } from "@/ui/pocket/own-change";
-import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { IconButton } from "@/ui/system/icon-button";
-import { Menu, type MenuItem } from "@/ui/system/menu";
 import { SearchField } from "@/ui/system/search-field";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { TOOLTIPS_END } from "@/ui/system/tooltip";
+
+// Render and prefetch through the same import. A separate next/dynamic
+// wrapper has its own chunk, which a direct import does not fetch offline.
+const loadEditor = () =>
+  import("@/ui/activity/editor").then(({ Editor }) => ({ default: Editor }));
+const loadLineHeader = () =>
+  import("@/ui/activity/line-header").then(({ LineHeader }) => ({
+    default: LineHeader,
+  }));
+const Editor = lazy(loadEditor);
+const LineHeader = lazy(loadLineHeader);
 
 export type ActivityScreenProps = {
   query: ActivityQuery;
   data: ActivityData;
-  /** Filtered by one spending line: its progress header (activity.md § Filtered by a line). */
   lineHeader?: LineHeaderData | null;
 };
-
-/** List-detail from large (R9). */
-const LARGE = "(min-width: 75rem)";
-const isLarge = () =>
-  typeof window !== "undefined" && window.matchMedia(LARGE).matches;
-/** Results update 250 ms after the last keystroke (patterns § What a query matches). */
+const isLarge = () => matchMedia("(min-width: 75rem)").matches;
 const SEARCH_DELAY = 250;
-/** Automatic entries already seen on this device (pocket-components § Transaction row, States). */
-const SEEN_KEY = "pocket.activity.seen";
-const rowDomId = (id: string) => `operation-${id}`;
-/** `refocus` when the list is left empty: the search field takes the focus. */
-const SEARCH_FOCUS = "search";
-/** The CSS anchor a row's `more_vert` is placed against. */
-const rowAnchor = (id: string) => `--operation-${id}`;
-
-/**
- * What the pages after the first continue: the request, the first page
- * (ids and versions), where it ends and the summary over every result. An
- * add, an edit or a delete changes it; selecting a row doesn't.
- */
-function pagesSignature(data: ActivityData): string {
-  return JSON.stringify([
-    data.request,
-    data.counted,
-    data.nextCursor,
-    data.transactions.map((tx) => [tx.id, tx.updatedAt]),
-    data.summary,
-  ]);
-}
-
-/** Whether the live URL is `href` (Activity's list), whichever row it selects. */
-function showsList(href: string): boolean {
-  const key = (url: URL) => {
-    url.searchParams.delete("tx");
-    url.searchParams.sort();
-    return `${url.pathname}?${url.searchParams}`;
-  };
-  const origin = window.location.origin;
-  return key(new URL(window.location.href)) === key(new URL(href, origin));
-}
-
-type Section = { key: string; title: string | null; days: DayGroup[] };
-/** No second page loaded: one array, so the memos that read it hold. */
-const NO_ROWS: readonly Transaction[] = [];
+const PAGE = 50;
 
 export function ActivityScreen({
   query,
   data,
   lineHeader,
 }: ActivityScreenProps) {
-  const router = useRouter();
-  // The records only: a sync status change renders nothing again (Y3).
-  const storeState = useStoreSelect((s) => s.state);
-  const api = useOwnApi();
+  // These are also available after connection loss. Keep their bundle out
+  // of the render path while the list paints.
+  useEffect(() => {
+    void loadEditor().catch(() => {});
+    void loadLineHeader().catch(() => {});
+  }, []);
   const snackbar = useSnackbar();
-  const online = useOnline();
+  const api = useOwnApi();
+  const confirmLeave = useConfirmLeave();
   const [, startTransition] = useTransition();
-  /**
-   * The query as last asked for: the URL's until a navigation lands, so a
-   * second filter change (or the search) builds on the first one instead of
-   * the stale prop (patterns § Pickers: multi-select applies live on web).
-   */
   const [latest, setLatest] = useOptimistic(query);
-  const headingId = useId();
-  const searching = data.searching;
-  const world: ActivityWorld = useMemo(
-    () => ({
-      today: data.today,
-      rules: data.rules,
-      lines: data.lines,
-      groups: data.groups,
-      accounts: data.accounts,
-      pots: data.pots,
-      defaultAccountId: data.defaultAccountId,
-    }),
-    [data],
-  );
-  const pending = data.pendingTransfers;
-
-  // ---- pages after the first (search results, 50 at a time) ----
-  const requestKey = JSON.stringify([data.request, data.counted]);
-  const [more, setMore] = useState<{
-    key: string;
-    rows: Transaction[];
-    cursor: string | null;
-    /** `pagesSignature` of the server data these pages continue. */
-    after: string;
-  } | null>(null);
-  const signature = pagesSignature(data);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const extra = more?.key === requestKey ? more.rows : NO_ROWS;
-  const cursor = more?.key === requestKey ? more.cursor : data.nextCursor;
-
-  // ---- deletes in flight and undone ----
-  /** Deleted here: the row fades and collapses until the list no longer has it. */
-  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
-  const [marked, setMarked] = useState<string | null>(null);
+  const selected = data.selected;
+  const selectedId = selected?.id;
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [typed, setTyped] = useState(query.q);
   const [active, setActive] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [focusedRow, setFocusedRow] = useState<string | null>(null);
-  /** Enter on a row: focus goes to the detail once it shows that row. */
-  const [focusDetail, setFocusDetail] = useState<string | null>(null);
-  const [lit, setLit] = useState<ReadonlySet<string>>(new Set());
-  /** Lit once on this page: never again, even when storage can't keep it. */
-  const litOnce = useRef(new Set<string>());
-  /** A row (or the search) to focus once it shows: a deleted row's neighbour. */
-  const [refocus, setRefocus] = useState<string | null>(null);
+  const [marked, setMarked] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const rowRefs = useRef(new Map<string, HTMLElement>());
-  const listRef = useRef<HTMLElement>(null);
-  const detailRef = useRef<HTMLElement>(null);
+  const detail = useRef<HTMLElement>(null);
+  const header = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef<string | null>(null);
+  const neighbour = useRef<string | null>(null);
+  const mobileScroll = useRef<number | null>(null);
+  const focusEditor = useRef(false);
+  const searching = searchOpen || !!query.q;
+  const ideas = searching && !typed.trim() && !data.searching;
+  const go = useCallback(
+    (q: ActivityQuery, replace = false) => {
+      const href = activityHref(q);
+      startTransition(() => {
+        setLatest(q);
+        // Next keeps useSearchParams in sync with native history. A query
+        // change within this list needs no server round trip, even offline.
+        if (replace) window.history.replaceState(null, "", href);
+        else window.history.pushState(null, "", href);
+      });
+    },
+    [setLatest],
+  );
 
-  const rows = useMemo(() => {
-    const seen = new Set<string>();
-    return [...data.transactions, ...extra].filter((tx) => {
-      if (seen.has(tx.id)) return false;
-      seen.add(tx.id);
-      return true;
+  // The full result supplies the total. Only mount another block of rows
+  // when the end comes into view. Preserve that depth on edit, delete and Back.
+  const scope = JSON.stringify({ ...query, tx: null });
+  const [limit, setLimit] = useState({ scope, count: PAGE });
+  const count = scope === limit.scope ? limit.count : PAGE;
+  const all = data.pocket.rows;
+  const more = data.searching && all.length > count;
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting))
+        setLimit({ scope, count: count + PAGE });
     });
-  }, [data.transactions, extra]);
-  const live = useMemo(
-    () => rows.filter((tx) => !removed.has(tx.id)),
-    [rows, removed],
-  );
-
-  const sections: Section[] = useMemo(
-    () =>
-      searching
-        ? groupMonths(rows, data.today, data, pending).map((m) => ({
-            key: m.month,
-            title: m.title,
-            days: m.days,
-          }))
-        : [
-            {
-              key: "month",
-              title: null,
-              days: groupDays(rows, data.today, pending),
-            },
-          ],
-    [searching, rows, data, pending],
-  );
-  /** Headers count what is still there. */
-  const liveDay = (day: DayGroup): DayGroup =>
-    groupDays(
-      day.transactions.filter((tx) => !removed.has(tx.id)),
-      data.today,
-      pending,
-    )[0] ?? { ...day, spent: null, income: null, spoken: `${day.label}.` };
-
-  const rowIds = sections.flatMap((s) =>
-    s.days.flatMap((d) =>
-      d.transactions.filter((tx) => !removed.has(tx.id)).map((tx) => tx.id),
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [more, count, scope]);
+  const rows = [...all].sort(newestFirst);
+  const sections = data.searching
+    ? groupMonths(rows, data.today, data, data.pendingTransfers, count)
+    : [
+        {
+          month: data.month,
+          title: null,
+          days: groupDays(rows, data.today, data.pendingTransfers),
+        },
+      ];
+  const rowIds = sections.flatMap((m) =>
+    m.days.flatMap((d) =>
+      d.transactions.filter((t) => !removed.has(t.id)).map((t) => t.id),
     ),
   );
-  const selectedId = data.selected?.id ?? null;
   const activeId =
-    (active && rowIds.includes(active as Id) ? (active as Id) : null) ??
-    (selectedId && rowIds.includes(selectedId) ? selectedId : null) ??
-    rowIds[0] ??
-    null;
-
-  // The highlighter on automatic entries the first time they're seen here:
-  // held 2 s, then fades (pocket-components § Transaction row, States).
-  const automaticIds = rows
-    .filter((tx) => tx.source === "automatic")
-    .map((tx) => tx.id)
-    .join(" ");
-  useEffect(() => {
-    if (automaticIds === "") return;
-    let seen: string[] = [];
-    try {
-      const stored = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]");
-      if (Array.isArray(stored)) seen = stored.map(String);
-    } catch {}
-    const fresh = automaticIds
-      .split(" ")
-      .filter((id) => !seen.includes(id) && !litOnce.current.has(id));
-    if (fresh.length === 0) return;
-    for (const id of fresh) litOnce.current.add(id);
-    try {
-      localStorage.setItem(
-        SEEN_KEY,
-        JSON.stringify([...seen, ...fresh].slice(-500)),
-      );
-    } catch {}
-    setLit((prev) => new Set([...prev, ...fresh]));
-  }, [automaticIds]);
-  // The fade has its own effect, so nothing that re-renders the list drops it.
-  useEffect(() => {
-    if (lit.size === 0) return;
-    const timer = setTimeout(() => setLit(new Set()), 2000);
-    return () => clearTimeout(timer);
-  }, [lit]);
+    active && rowIds.includes(active as Id)
+      ? active
+      : selectedId && rowIds.includes(selectedId)
+        ? selectedId
+        : rowIds[0];
 
   useEffect(() => {
     if (!marked) return;
@@ -263,615 +160,439 @@ export function ActivityScreen({
     return () => clearTimeout(timer);
   }, [marked]);
 
-  // ---- navigation ----
-  const go = useCallback(
-    (next: ActivityQuery, opts: { replace?: boolean } = {}) => {
-      const href = activityHref(next);
-      startTransition(() => {
-        setLatest(next);
-        if (opts.replace) router.replace(href, { scroll: false });
-        else router.push(href, { scroll: false });
-      });
-    },
-    [router, setLatest],
+  const focusSearch = useCallback(
+    () =>
+      header.current
+        ?.querySelectorAll<HTMLElement>(
+          'input[type=search],button[aria-label="Rechercher une opération"]',
+        )
+        .forEach((el) => {
+          if (el.checkVisibility()) el.focus({ preventScroll: true });
+        }),
+    [],
   );
-
-  // The search field: typed now, applied 250 ms after the last keystroke.
-  const [typed, setTyped] = useState(query.q);
   const applied = useRef(query.q);
   useEffect(() => {
-    // The URL changed elsewhere (Back, a chip, _Effacer_): follow it.
     if (latest.q !== applied.current) {
       applied.current = latest.q;
       setTyped(latest.q);
     }
   }, [latest.q]);
+  const clear = (exit = false) => {
+    applied.current = "";
+    setTyped("");
+    setSearchOpen(!exit && !isLarge());
+    go({ ...EMPTY_QUERY, month: latest.month }, true);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(focusSearch);
+  };
   useEffect(() => {
-    const next = typed.trim();
-    if (next === applied.current) return;
+    const q = typed.trim();
+    if (q === applied.current || latest.tx) return;
     const timer = setTimeout(() => {
-      applied.current = next;
-      go({ ...latest, q: next, tx: null }, { replace: true });
+      applied.current = q;
+      go({ ...EMPTY_QUERY, month: latest.month, q }, true);
+      window.scrollTo(0, 0);
     }, SEARCH_DELAY);
     return () => clearTimeout(timer);
-  }, [typed, latest, go]);
+  }, [typed, latest.month, latest.tx, go]);
 
-  const focusRow = (id: string | null) => {
-    if (id) rowRefs.current.get(id)?.focus();
+  const filter = (key?: ActivityFilter) =>
+    confirmLeave(() => {
+      if (!key && !query.focus) {
+        clear(true);
+        return;
+      }
+      const focus = !key || key === latest.focus ? undefined : key;
+      go({ ...latest, focus, tx: null });
+      window.scrollTo(0, 0);
+    });
+  // The editor can finish loading after the selection has changed.
+  const focusArticle = useCallback(() => {
+    if (!focusEditor.current) return;
+    const article = detail.current?.querySelector("article");
+    if (article) {
+      article.focus({ preventScroll: true });
+      focusEditor.current = false;
+    }
+  }, []);
+  const openRow = (id: Id, focus: boolean, replace = false) =>
+    confirmLeave(() => {
+      // A click before the search delay expires selects a visible result.
+      // Keep that result set until the editor is explicitly closed.
+      if (typed.trim() !== latest.q) setTyped(latest.q);
+      if (!isLarge() && !selectedId) mobileScroll.current = window.scrollY;
+      setActive(id);
+      focusEditor.current = focus || !isLarge();
+      if (id !== selectedId) go({ ...latest, tx: id }, replace);
+      else focusArticle();
+    });
+  const back = (repeat = false) => {
+    if (selectedId && !repeat) {
+      setMarked(selectedId);
+      setActive(selectedId);
+      restoreFocus.current = selectedId;
+    }
+    if (repeat) {
+      setSearchOpen(false);
+      mobileScroll.current = 0;
+      window.scrollTo(0, 0);
+    }
+    go(repeat ? EMPTY_QUERY : { ...latest, tx: null }, true);
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: remember the prior neighbours on selection only, before edits change the result set
+  useLayoutEffect(() => {
+    if (!selectedId) {
+      focusEditor.current = false;
+      if (mobileScroll.current !== null) {
+        window.scrollTo(0, mobileScroll.current);
+        mobileScroll.current = null;
+      }
+      if (restoreFocus.current) {
+        // An edit can move this operation out of the selected month or search.
+        const row =
+          rowRefs.current.get(restoreFocus.current) ??
+          (neighbour.current && rowRefs.current.get(neighbour.current));
+        if (row) row.focus({ preventScroll: true });
+        else focusSearch();
+        restoreFocus.current = null;
+      }
+    } else {
+      neighbour.current = neighbourAfterRemoval(rowIds, selectedId);
+      if (!isLarge()) window.scrollTo(0, 0);
+      if (detail.current) detail.current.scrollTop = 0;
+    }
+  }, [selectedId, focusSearch]);
 
-  /** Click or Enter: the detail (the right pane from large, a page below). */
-  const openRow = (id: string, focusDetail: boolean) => {
-    setActive(id);
-    if (focusDetail) setFocusDetail(id);
-    if (id !== selectedId) go({ ...latest, tx: id as Id });
-  };
-  useEffect(() => {
-    if (focusDetail === null || focusDetail !== selectedId) return;
-    setFocusDetail(null);
-    document.getElementById(headingId)?.closest("article")?.focus();
-  }, [focusDetail, selectedId, headingId]);
-
-  // ---- delete and undo (patterns § Deleting, § Undo) ----
-  /** `asked`: the query when the row was deleted. */
-  const restore = async (tx: Transaction, asked: ActivityQuery) => {
+  const deleting = useRef(new Set<string>());
+  const remove = async (tx: Transaction) => {
+    if (deleting.current.has(tx.id)) return;
+    deleting.current.add(tx.id);
+    const next = neighbourAfterRemoval(rowIds, tx.id);
+    setRemoved((prev) => new Set(prev).add(tx.id));
     try {
-      await api.transactionsRestore({ params: { id: tx.id } });
+      await api.transactionsDelete({ params: { id: tx.id } });
+      setActive(next);
+      if (selectedId === tx.id) {
+        restoreFocus.current = next ?? "search";
+        go({ ...latest, tx: null }, true);
+      }
+      if (next) rowRefs.current.get(next)?.focus({ preventScroll: true });
+      else focusSearch();
+      snackbar.show(
+        tx.type === "expense" ? "Dépense supprimée" : "Opération supprimée",
+        {
+          label: "Annuler",
+          onAction: async () => {
+            try {
+              await api.transactionsRestore({ params: { id: tx.id } });
+              setMarked(tx.id);
+              setActive(tx.id);
+            } catch (error) {
+              snackbar.show(apiErrorMessage(error));
+            }
+          },
+        },
+      );
+    } catch (error) {
+      snackbar.show(apiErrorMessage(error));
+    } finally {
+      deleting.current.delete(tx.id);
       setRemoved((prev) => {
         const next = new Set(prev);
         next.delete(tx.id);
         return next;
       });
-      setMarked(tx.id);
-      // From large the restored operation is selected again, but only while
-      // the live URL still shows the list it was deleted from: after a
-      // filter change, or once on another screen, the URL stays as it is.
-      if (isLarge() && showsList(activityHref({ ...asked, tx: null }))) {
-        go({ ...asked, tx: tx.id as Id });
-      }
-    } catch (error) {
-      snackbar.show(apiErrorMessage(error));
     }
   };
-
-  const remove = async (tx: Transaction) => {
-    const next = neighbourAfterRemoval(rowIds, tx.id);
-    // The deleted row goes inert and its `more_vert` away: focus held by
-    // either (or by its detail) moves to the next row, so the list keeps it
-    // (R32; patterns § List-detail).
-    const focused = document.activeElement;
-    const keepFocus =
-      !focused ||
-      focused === document.body ||
-      Boolean(listRef.current?.contains(focused)) ||
-      (selectedId === tx.id && Boolean(detailRef.current?.contains(focused)));
-    if (next && (keepFocus || activeId === tx.id)) setActive(next);
-    if (keepFocus) setRefocus(next ?? SEARCH_FOCUS);
-    setRemoved((prev) => new Set(prev).add(tx.id));
-    try {
-      await api.transactionsDelete({ params: { id: tx.id } });
-    } catch (error) {
-      setRemoved((prev) => {
-        const back = new Set(prev);
-        back.delete(tx.id);
-        return back;
-      });
-      snackbar.show(apiErrorMessage(error));
+  const onKey = (tx: Transaction) => (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (selectedId) confirmLeave(() => back());
+      else if (query.focus || data.searching) filter();
       return;
     }
-    // Deleting the selected one selects the next row from large, the list below.
-    if (selectedId === tx.id) {
-      go({ ...latest, tx: isLarge() ? ((next as Id | null) ?? null) : null });
-    }
-    snackbar.show(
-      tx.type === "expense" ? "Dépense supprimée" : "Opération supprimée",
-      { label: "Annuler", onAction: () => void restore(tx, latest) },
-    );
-  };
-
-  const rowMenu = (tx: Transaction): MenuItem[] => [
-    {
-      label: "Supprimer",
-      icon: "delete",
-      destructive: true,
-      onSelect: () => void remove(tx),
-    },
-  ];
-
-  // Focus waits for its row to show (below large, the list comes back first).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-checked as the list and the selection change
-  useEffect(() => {
-    if (refocus === null) return;
-    const target =
-      refocus === SEARCH_FOCUS
-        ? // The searchbox role is implicit, and selectors don't see implicit roles.
-          listRef.current?.querySelector<HTMLElement>('input[type="search"]')
-        : rowRefs.current.get(refocus);
-    if (!target?.checkVisibility()) return;
-    setRefocus(null);
-    target.focus();
-  }, [refocus, removed, selectedId]);
-
-  // R32: a listbox with roving focus; ↑/↓ preview from large; Delete deletes.
-  const onRowKeyDown =
-    (tx: Transaction) => (event: KeyboardEvent<HTMLElement>) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openRow(tx.id, true);
-        return;
-      }
-      if (event.key === "Delete") {
-        event.preventDefault();
-        void remove(tx);
-        return;
-      }
-      const next = nextRowId(rowIds, tx.id, event.key);
-      if (next === null) return;
+    if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      setActive(next);
-      focusRow(next);
-      if (isLarge() && next !== selectedId) {
-        go({ ...latest, tx: next as Id }, { replace: true });
-      }
-    };
-
-  // ---- more results as the list scrolls ----
-  const sentinel = useRef<HTMLDivElement>(null);
-  const loadMore = useCallback(async () => {
-    if (!cursor || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const state = storeState;
-      if (!state) return;
-      const page = listPage(state, { ...data.request, cursor }, data.counted);
-      setMore((prev) =>
-        // A refresh landed meanwhile: its own reload replaces these pages.
-        prev && prev.key === requestKey && prev.after !== signature
-          ? prev
-          : {
-              key: requestKey,
-              rows: [
-                ...(prev?.key === requestKey ? prev.rows : []),
-                ...page.transactions,
-              ],
-              cursor: page.nextCursor,
-              after: signature,
-            },
-      );
-    } catch (error) {
-      snackbar.show(apiErrorMessage(error));
-    } finally {
-      setLoadingMore(false);
+      openRow(tx.id, true);
+      return;
     }
-  }, [
-    cursor,
-    loadingMore,
-    data.request,
-    data.counted,
-    signature,
-    requestKey,
-    snackbar,
-    storeState,
-  ]);
-  // The store changed under the loaded pages (an add, an edit, a
-  // delete): load as many rows again after the new first page, so the list
-  // and the summary count the same rows. The old pages stay shown until
-  // then. Selecting a row (`?tx=`) changes none of it: no reload.
-  const selectedStale =
-    data.selected !== null &&
-    (more?.rows.some(
-      (tx) =>
-        tx.id === data.selected?.id && tx.updatedAt !== data.selected.updatedAt,
-    ) ??
-      false);
-  useEffect(() => {
-    if (!more || more.key !== requestKey) return;
-    if (more.after === signature && !selectedStale) return;
-    const wanted = more.rows.length;
-    let cancelled = false;
-    void (async () => {
-      const rows: Transaction[] = [];
-      let next = data.nextCursor;
-      while (next && rows.length < wanted) {
-        const state = storeState;
-        if (!state) return;
-        const page = listPage(
-          state,
-          { ...data.request, cursor: next },
-          data.counted,
-        );
-        if (cancelled) return;
-        rows.push(...page.transactions);
-        next = page.nextCursor;
-      }
-      if (!cancelled) {
-        setMore({ key: requestKey, rows, cursor: next, after: signature });
-      }
-    })().catch(() => {
-      // The next page loads again as the list scrolls.
-      if (!cancelled) setMore(null);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [more, data, signature, selectedStale, requestKey, storeState]);
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !cursor) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) void loadMore();
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [cursor, loadMore]);
-
-  // ---- the list ----
-  const selected = data.selected;
-  const hasDetail = selected !== null;
-  const empty = live.length === 0;
-  const future = data.month > data.current;
-
-  const renderDay = (day: DayGroup, sectionKey: string) => {
-    const dayId = `jour-${sectionKey}-${day.key}`;
-    return (
-      <section key={day.key} aria-labelledby={dayId}>
-        <DayHeader day={liveDay(day)} id={dayId} />
-        {/* A listbox owns only options, and an option holds no control: each
-            row's `more_vert` sits beside the listbox, anchored to its row.
-            Hover is read from either, so the pointer can move onto it. */}
-        <div
-          className="relative"
-          onPointerOver={(event) =>
-            setHovered(
-              (event.target as HTMLElement).closest<HTMLElement>("[data-row]")
-                ?.dataset.row ?? null,
-            )
-          }
-          onPointerLeave={() => setHovered(null)}
-        >
-          <div role="listbox" aria-labelledby={dayId} className="flex flex-col">
-            {day.transactions.map((tx) => {
-              const gone = removed.has(tx.id);
-              return (
-                <div
-                  key={tx.id}
-                  role="none"
-                  data-row={tx.id}
-                  inert={gone}
-                  className={cx(
-                    "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-(--duration-exit) motion-safe:ease-exit",
-                    gone ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
-                    // Undo: the row expands back in place.
-                    !gone &&
-                      tx.id === marked &&
-                      "starting:grid-rows-[0fr] starting:opacity-0",
-                  )}
-                >
-                  <div className="min-h-0 overflow-hidden">
-                    <TransactionRow
-                      id={rowDomId(tx.id)}
-                      ref={(el) => {
-                        if (el) rowRefs.current.set(tx.id, el);
-                        else rowRefs.current.delete(tx.id);
-                      }}
-                      view={rowView(tx, world)}
-                      query={query.q}
-                      selected={tx.id === selectedId}
-                      marked={tx.id === marked}
-                      highlighted={lit.has(tx.id)}
-                      tabIndex={tx.id === activeId ? 0 : -1}
-                      style={{ anchorName: rowAnchor(tx.id) } as CSSProperties}
-                      onClick={() => openRow(tx.id, false)}
-                      onKeyDown={onRowKeyDown(tx)}
-                      onFocus={() => {
-                        setActive(tx.id);
-                        setFocusedRow(tx.id);
-                      }}
-                      onBlur={() =>
-                        setFocusedRow((f) => (f === tx.id ? null : f))
-                      }
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {/* `more_vert` on hover and focus (patterns § Deleting): only the
-              active row's (and the hovered one's) is rendered, so the list
-              adds one tab stop, right after the active row. */}
-          {day.transactions.map((tx) =>
-            removed.has(tx.id) ||
-            (tx.id !== activeId && tx.id !== hovered) ? null : (
-              <div
-                key={tx.id}
-                data-row={tx.id}
-                className={cx(
-                  "absolute me-1 mt-1 pointer-coarse:opacity-100",
-                  // At the row's end: the tooltip opens end-aligned.
-                  TOOLTIPS_END,
-                  tx.id === hovered || tx.id === focusedRow
-                    ? "opacity-100"
-                    : "opacity-0 focus-within:opacity-100",
-                )}
-                style={
-                  {
-                    positionAnchor: rowAnchor(tx.id),
-                    top: "anchor(top)",
-                    right: "anchor(right)",
-                  } as CSSProperties
-                }
-              >
-                <Menu
-                  items={rowMenu(tx)}
-                  label={`Plus d’actions pour ${rowView(tx, world).primary}`}
-                />
-              </div>
-            ),
-          )}
-        </div>
-      </section>
-    );
+    if (event.key === "Delete") {
+      event.preventDefault();
+      confirmLeave(() => void remove(tx));
+      return;
+    }
+    const next = nextRowId(rowIds, tx.id, event.key);
+    if (next === null) return;
+    event.preventDefault();
+    rowRefs.current.get(next)?.focus();
+    if (isLarge() && next !== selectedId) openRow(next as Id, false, true);
   };
-
-  let listBody: ReactNode;
-  if (empty && !searching) {
-    listBody = future ? (
-      <EmptyState
-        icon="receipt_long"
-        title="Rien ce mois-ci pour l’instant"
-        action={
-          <Button variant="text" href={`/plan?month=${data.month}`}>
-            {`Voir le plan de ${monthName(parseMonthKey(data.month)[1], "long")}`}
-          </Button>
+  const searchField = (compact = false) => (
+    <SearchField
+      label="Rechercher une opération"
+      placeholder={compact ? "Léa, 42, novembre…" : undefined}
+      className="min-w-0 [&>div>div:last-child]:hidden max-[18.75rem]:[&_label]:wrap-anywhere"
+      value={typed}
+      onChange={(v) => {
+        if (selectedId)
+          confirmLeave(() => {
+            go({ ...latest, tx: null }, true);
+            setTyped(v);
+          });
+        else setTyped(v);
+      }}
+      onClear={() => confirmLeave(() => clear())}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          confirmLeave(() => (selectedId ? back() : clear(true)));
         }
-      />
-    ) : (
-      <EmptyState
-        icon="receipt_long"
-        title="Rien ce mois-ci pour l’instant"
-        action={
-          // Only in the current month (patterns § Empty states).
-          data.month === data.current ? (
-            <Button variant="tonal" icon="add" href="/add" disabled={!online}>
-              Ajouter une dépense
-            </Button>
-          ) : undefined
-        }
-      />
-    );
-  } else if (empty && searching) {
-    const none = noResults(query);
-    listBody = (
-      <EmptyState
-        icon="search"
-        title={none.title}
-        action={
-          <Button
-            variant="text"
-            onClick={() =>
-              go(
-                none.action === "Effacer les filtres"
-                  ? withoutFilters(latest)
-                  : { ...latest, q: "", tx: null },
-              )
-            }
-          >
-            {none.action}
-          </Button>
-        }
-      />
-    );
-  } else {
-    listBody = (
-      <>
-        {sections.map((section) =>
-          section.title ? (
-            <section key={section.key} aria-labelledby={`mois-${section.key}`}>
-              <MonthHeader title={section.title} id={`mois-${section.key}`} />
-              {section.days.map((day) => renderDay(day, section.key))}
-            </section>
-          ) : (
-            section.days.map((day) => renderDay(day, section.key))
-          ),
-        )}
-        {cursor ? (
-          <div ref={sentinel} aria-busy={loadingMore || undefined}>
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                aria-hidden
-                className="flex h-touch-target items-center gap-3 px-4"
-              >
-                <div className="size-avatar-dense shrink-0 rounded-full bg-surface-container-high" />
-                <div className="h-4 w-3/5 rounded-small bg-surface-container-high" />
-                <div className="ms-auto h-4 w-16 rounded-small bg-surface-container-high" />
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </>
-    );
-  }
-
-  // ---- the detail ----
-  const backToList = () => {
-    if (selected) {
-      setMarked(selected.id);
-      setActive(selected.id);
-    }
-    go({ ...latest, tx: null });
-  };
-  // Below large the list comes back with the row you left focused.
-  useEffect(() => {
-    if (selectedId === null && marked && !isLarge()) {
-      rowRefs.current.get(marked)?.focus({ preventScroll: true });
-    }
-  }, [selectedId, marked]);
-
-  const detailBar = selected ? (
-    // A phone at 200 % has room for _Modifier_ without its icon.
-    <div className="flex items-center gap-1 max-[18.75rem]:-mx-3 max-[18.75rem]:gap-0">
-      <span className="large:hidden">
-        <IconButton icon="arrow_back" label="Retour" onClick={backToList} />
-      </span>
-      <span className="flex-1" />
-      <Button
-        variant="text"
-        icon="edit"
-        href={`/add?edit=${selected.id}`}
-        disabled={!online}
-        className="max-[18.75rem]:[&_.icon]:hidden"
-      >
-        Modifier
-      </Button>
-      <Menu items={rowMenu(selected)} />
+      }}
+    />
+  );
+  const desktopSearch = (
+    <div className="hidden large:block large:w-[min(27vw,22rem)] large:me-2">
+      {searchField()}
     </div>
-  ) : null;
-
-  const spent = spentByGroup(countedRows(live, pending), world);
-
+  );
+  // Back from a compact detail should land where the user left, even
+  // when the browser performed the traversal instead of the Retour button.
+  const priorSelection = useRef(selectedId);
+  useEffect(() => {
+    const before = priorSelection.current;
+    priorSelection.current = selectedId;
+    if (before && !selectedId && document.activeElement === document.body)
+      rowRefs.current.get(before)?.focus({ preventScroll: true });
+  }, [selectedId]);
+  const empty = !all.length;
+  const future = data.month > data.current;
+  const none = noResults(query);
+  const mobileFull = !!selected || searching;
   return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-360">
-      {hasDetail ? (
-        // Below large the detail is the page: its title is an h2 under this one.
-        <h1 className="sr-only large:hidden">Activité</h1>
-      ) : null}
-      {/* `contents`: the header's rows are children of the page's column,
-          so the month strip stays stuck the whole way down. */}
-      <div className={cx("contents", hasDetail && "max-large:hidden")}>
-        <PageMonthHeader
-          title="Activité"
-          // _Faire le point_, any day (weekly-check-in.md § Entry points).
-          actions={
-            <Button variant="text" href="/check-in">
-              {CHECKIN_COPY.open}
-            </Button>
-          }
-          nav={
-            searching
-              ? undefined
-              : {
-                  month: data.month,
-                  current: data.current,
-                  today: data.today,
-                  rules: data.rules,
-                  min: data.min,
-                  max: data.max,
-                  closed: data.closedMonths.includes(data.month),
-                  closedMonths: data.closedMonths,
-                  lateChange: data.lateChange,
-                  started:
-                    data.transactions.length > 0 &&
-                    ownMonthAccounts(data.accounts) !== null,
-                  hrefFor: (m) =>
-                    activityHref({
-                      ...EMPTY_QUERY,
-                      month: m === data.current ? null : m,
-                    }),
-                }
-          }
-        />
-      </div>
-
-      <div className="large:flex large:gap-8">
-        <section
-          ref={listRef}
-          aria-label="Liste"
-          className={cx(
-            "large:w-120 large:shrink-0",
-            hasDetail && "max-large:hidden",
-          )}
-        >
-          <SearchField
-            label="Rechercher une opération"
-            value={typed}
-            onChange={setTyped}
-            onClear={() => {
-              setTyped("");
-              applied.current = "";
-              go({ ...latest, q: "", tx: null }, { replace: true });
+    <div
+      data-activity-full={mobileFull ? "" : undefined}
+      className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-[74rem]"
+    >
+      <div
+        ref={header}
+        className={cx("contents", selected && "max-large:hidden")}
+      >
+        <div className={cx("contents", searching && "max-large:hidden")}>
+          <HomeHeader
+            search={desktopSearch}
+            searching={!!query.q}
+            showMonthNote={!future}
+            actions={
+              <span className="large:hidden">
+                <IconButton
+                  icon="search"
+                  label="Rechercher une opération"
+                  onClick={() => {
+                    if (data.searching || query.focus)
+                      go({ ...EMPTY_QUERY, month: latest.month }, true);
+                    setSearchOpen(true);
+                    window.scrollTo(0, 0);
+                    requestAnimationFrame(focusSearch);
+                  }}
+                />
+              </span>
+            }
+            nav={{
+              month: data.month,
+              current: data.current,
+              today: data.today,
+              rules: data.rules,
+              min: data.min,
+              max: data.max,
+              closed: data.closedMonths.includes(data.month),
+              closedMonths: data.closedMonths,
+              spending: data.spending,
+              lateChange: data.lateChange,
+              hrefFor: (m) =>
+                activityHref({
+                  ...EMPTY_QUERY,
+                  month: m === data.current ? null : m,
+                }),
             }}
           />
-          <FilterBar
-            query={latest}
-            lines={data.lines}
-            groups={data.groups}
-            accounts={data.accounts}
-            pots={data.pots}
-            tags={data.tags}
-            onChange={(next) => go(next)}
-          />
-          {lineHeader ? <LineHeader data={lineHeader} /> : null}
-          {searching && data.summary ? (
-            // Announced as filters change (activity.md § Accessibility).
-            <p
-              role="status"
-              aria-live="polite"
-              className="px-4 pt-2 text-body-medium text-on-surface-variant"
-            >
-              {data.summary.count > 0 ? summaryText(data.summary) : null}
-            </p>
-          ) : null}
-          <div className="pb-16">{listBody}</div>
-        </section>
-
+        </div>
+        {searching ? (
+          <div className="sticky top-0 z-30 -mx-4 flex min-h-month-header-compact items-center gap-1 bg-surface pe-4 large:hidden max-[18.75rem]:pe-1">
+            <IconButton
+              icon="arrow_back"
+              label="Fermer la recherche"
+              onClick={() => clear(true)}
+            />
+            {searchField(true)}
+          </div>
+        ) : null}
+      </div>
+      <div className="large:grid large:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] large:items-start large:gap-x-16">
         <section
-          ref={detailRef}
-          aria-label="Détail"
+          aria-label="Liste"
           className={cx(
-            "min-w-0 flex-1 large:min-w-100 large:border-s large:border-divider large:ps-8",
-            !hasDetail && "max-large:hidden",
+            "min-w-0 pb-12",
+            selected && "max-large:hidden",
+            searching &&
+              "max-large:[--activity-sticky:var(--spacing-month-header-compact)]",
+          )}
+        >
+          {ideas ? (
+            <SearchIdeas
+              data={data}
+              choose={(word) => {
+                setTyped(word);
+                focusSearch();
+              }}
+            />
+          ) : null}
+          {!ideas && !empty ? (
+            <SpendingPocket
+              data={data}
+              query={query}
+              filter={filter}
+              remove={(tx) => confirmLeave(() => void remove(tx))}
+            />
+          ) : null}
+          {lineHeader && !ideas ? (
+            <details className="mt-4">
+              <summary className="cursor-pointer py-2 font-semibold">
+                Détail de la ligne
+              </summary>
+              <Suspense>
+                <LineHeader data={lineHeader} />
+              </Suspense>
+            </details>
+          ) : null}
+          {!ideas && empty ? (
+            <div className="flex flex-col items-center gap-3 pt-12 text-center">
+              <p role="status">
+                {data.searching || query.focus
+                  ? none.title
+                  : "Rien ce mois-ci pour l’instant"}
+              </p>
+              {data.searching || query.focus ? (
+                <Button
+                  variant="tonal"
+                  onClick={() => {
+                    if (query.focus) filter();
+                    else
+                      confirmLeave(() => {
+                        if (query.q && filterCount(query) > 0) {
+                          go(withoutFilters(latest), true);
+                          focusSearch();
+                        } else clear(true);
+                      });
+                  }}
+                >
+                  {query.focus ? "Tout afficher" : none.action}
+                </Button>
+              ) : future ? (
+                <Button variant="tonal" href={`/plan?month=${data.month}`}>
+                  Voir le plan de{" "}
+                  {monthName(parseMonthKey(data.month)[1], "long")}
+                </Button>
+              ) : (
+                <Button variant="tonal" href="/add">
+                  Ajouter une dépense
+                </Button>
+              )}
+            </div>
+          ) : null}
+          {!ideas && !empty ? (
+            <div
+              key={scope}
+              className="transition-opacity duration-(--duration-effects-default) starting:opacity-0"
+            >
+              {sections.map((m) => (
+                <div key={m.month}>
+                  {m.days.map((day, index) => {
+                    const id = `jour-${m.month}-${day.key}`;
+                    return (
+                      <section key={id} aria-labelledby={id}>
+                        <div className="sticky top-month-header-compact z-10 mt-3 bg-surface medium:top-[var(--activity-sticky,0px)]">
+                          {index === 0 && m.title ? (
+                            <MonthHeader title={m.title} query={query.q} />
+                          ) : null}
+                          <DayHeader id={id} day={day} />
+                        </div>
+                        <div role="listbox" aria-labelledby={id}>
+                          {day.transactions.map((tx) => (
+                            <div
+                              key={tx.id}
+                              role="none"
+                              data-row={tx.id}
+                              inert={removed.has(tx.id)}
+                              className={cx(
+                                "grid transition-[grid-template-rows,opacity] duration-(--duration-exit) ease-exit",
+                                removed.has(tx.id)
+                                  ? "grid-rows-[0fr] opacity-0"
+                                  : "grid-rows-[1fr]",
+                              )}
+                            >
+                              <div className="min-h-0">
+                                <TransactionRow
+                                  id={`operation-${tx.id}`}
+                                  ref={(el) => {
+                                    if (el) rowRefs.current.set(tx.id, el);
+                                    else rowRefs.current.delete(tx.id);
+                                  }}
+                                  view={rowView(tx, data, data.pocket.closedAt)}
+                                  query={query.q}
+                                  selected={selectedId === tx.id}
+                                  marked={tx.id === marked}
+                                  tabIndex={activeId === tx.id ? 0 : -1}
+                                  onClick={() => openRow(tx.id, false)}
+                                  onFocus={() => setActive(tx.id)}
+                                  onKeyDown={onKey(tx)}
+                                  onDelete={() => void remove(tx)}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              ))}
+              {more ? (
+                <div
+                  ref={sentinel}
+                  aria-busy
+                  className="h-touch-target rounded-small bg-surface-container-high"
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+        <section
+          aria-label="Détail"
+          ref={detail}
+          className={cx(
+            "min-w-0 large:sticky large:top-4 large:max-h-[calc(100dvh-1rem)] large:overflow-y-auto large:px-2",
+            !selected && "max-large:hidden",
+            !selected && empty && "hidden",
           )}
         >
           {selected ? (
-            <TransactionDetail
-              key={selected.id}
-              tx={selected}
-              world={world}
-              pending={pending}
-              headingId={headingId}
-              bar={detailBar}
-              onEscape={() => {
-                if (isLarge()) focusRow(selected.id);
-                else backToList();
-              }}
-              className="outline-none large:pt-6"
-            />
-          ) : empty ? null : (
-            <SpentByGroup spent={spent} />
-          )}
+            <Suspense fallback={<p role="status">Ouverture…</p>}>
+              <Editor
+                key={selected.id}
+                data={data}
+                tx={selected}
+                onReady={focusArticle}
+                onClose={() => confirmLeave(() => back())}
+                onSaved={back}
+                onDelete={() => void remove(selected)}
+              />
+            </Suspense>
+          ) : !empty ? (
+            <Breakdown data={data} query={query} filter={filter} />
+          ) : null}
         </section>
       </div>
-    </div>
-  );
-}
-
-/** Nothing selected: what the list spent, by group (patterns § List-detail on web). */
-function SpentByGroup({ spent }: { spent: ReturnType<typeof spentByGroup> }) {
-  return (
-    <div className="flex flex-col gap-1 pt-6">
-      <h2 className="flex items-baseline justify-between gap-4 px-1 pb-2 text-title-medium text-on-surface">
-        Déjà dépensé
-        <MoneyText cents={-spent.total} sign="spending" size="title" />
-      </h2>
-      <ul className="flex flex-col gap-1">
-        {spent.groups.map(({ group, amount }) => (
-          <li
-            key={group?.id ?? "hors-plan"}
-            className="flex min-h-10 items-center gap-3 px-1 text-body-large text-on-surface"
-          >
-            {group ? (
-              <GroupAvatar color={group.color} icon={group.icon} size="chip" />
-            ) : (
-              <RowAvatarView avatar={{ kind: "unplanned" }} size="chip" />
-            )}
-            <span className="flex-1 truncate">
-              {group?.name ?? "Hors plan"}
-            </span>
-            <MoneyText cents={-amount} sign="spending" />
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

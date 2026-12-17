@@ -22,10 +22,10 @@ const tx = (id: string) =>
 const view = (t: Transaction) => rowView(t, world);
 
 describe("rowView (activity.md § Row anatomy)", () => {
-  it("an expense: the line, its description, the amount unsigned in ink", () => {
+  it("an expense: the purchase, its line, the amount unsigned in ink", () => {
     const row = view(tx(T.sortiesCine));
-    expect(row.primary).toBe("Sorties");
-    expect(segmentsText(row.secondary)).toBe("Ciné avec Léa");
+    expect(row.primary).toBe("Ciné avec Léa");
+    expect(segmentsText(row.secondary)).toBe("Sorties");
     expect(row.amount).toEqual({
       cents: -3800,
       sign: "spending",
@@ -37,20 +37,20 @@ describe("rowView (activity.md § Row anatomy)", () => {
       icon: "local_bar",
     });
     expect(row.label).toBe(
-      "Sorties, 38 euros, Ciné avec Léa, Compte courant, hier.",
+      "Ciné avec Léa, 38 euros, Sorties, Compte courant, hier.",
     );
   });
 
-  it("no description: the account", () => {
+  it("no description: omit the default account", () => {
     const row = view(tx(T.carburant));
-    expect(segmentsText(row.secondary)).toBe("Compte courant");
+    expect(segmentsText(row.secondary)).toBe("");
   });
 
   it("hors plan: the dashed avatar", () => {
     const row = view(tx(T.pharmacie));
-    expect(row.primary).toBe("Hors plan");
+    expect(row.primary).toBe("Pharmacie");
     expect(row.avatar).toEqual({ kind: "unplanned" });
-    expect(segmentsText(row.secondary)).toBe("Pharmacie");
+    expect(segmentsText(row.secondary)).toBe("Hors plan");
   });
 
   describe("a named expense (owner round, item 4)", () => {
@@ -92,7 +92,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
       const emojiOnly = named({ name: null });
       expect(emojiOnly.primary).toBe("Hors plan");
       expect(emojiOnly.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
-      expect(segmentsText(emojiOnly.secondary)).toBe("Compte courant");
+      expect(segmentsText(emojiOnly.secondary)).toBe("");
     });
 
     it("a refund: Remboursement leads, then Hors plan", () => {
@@ -109,7 +109,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
       expect(before.avatar).toEqual({ kind: "unplanned" });
     });
 
-    it("given a line later: titled by its name, the line leading the second line, its emoji on the group's fill", () => {
+    it("given a line later: titled by its name, the line leading the second line, its group icon on the tile", () => {
       const L = exampleIds.lines;
       const row = named({
         lineId: L.sorties as Id,
@@ -120,7 +120,6 @@ describe("rowView (activity.md § Row anatomy)", () => {
         kind: "group",
         color: "abricot",
         icon: "local_bar",
-        emoji: "💊",
       });
       expect(segmentsText(row.secondary)).toBe("Sorties");
       // Its name, the amount, then its line; the emoji isn't spoken.
@@ -159,7 +158,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
       const row = carrefour(exampleIds.accounts.carteTitresRestaurant);
       expect(row.primary).toBe("Carrefour");
       expect(row.secondary).toEqual([{ text: "Courses" }]);
-      expect(row.avatar).toMatchObject({ kind: "group", emoji: "🛒" });
+      expect(row.avatar).toMatchObject({ kind: "group" });
       expect(row.label).toBe(
         "Carrefour, 4 euros 20, Courses, Carte titres-restaurant, hier.",
       );
@@ -169,10 +168,10 @@ describe("rowView (activity.md § Row anatomy)", () => {
       ).toBe("Courses, Compte courant");
     });
 
-    it("an old row on a line (a description, no name) is unchanged", () => {
+    it("an old row on a line (a description, no name) leads with the description", () => {
       const row = view(tx(T.sortiesCine));
-      expect(row.primary).toBe("Sorties");
-      expect(segmentsText(row.secondary)).toBe("Ciné avec Léa");
+      expect(row.primary).toBe("Ciné avec Léa");
+      expect(segmentsText(row.secondary)).toBe("Sorties");
       expect(row.avatar).toEqual({
         kind: "group",
         color: "abricot",
@@ -205,10 +204,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
   it("automatic: the words, then bolt", () => {
     const row = view(tx(T.pretAuto));
     expect(row.primary).toBe("Prêt auto");
-    expect(row.secondary).toEqual([
-      { text: "Compte courant" },
-      { text: "automatique", icon: "bolt" },
-    ]);
+    expect(row.secondary).toEqual([{ text: "automatique", icon: "bolt" }]);
     expect(row.label).toBe(
       "Prêt auto, 216 euros, Compte courant, aujourd’hui, enregistrée automatiquement.",
     );
@@ -217,11 +213,11 @@ describe("rowView (activity.md § Row anatomy)", () => {
   it("the first tag after the description, sell before its name", () => {
     const row = view(tx(T.sortiesResto));
     expect(row.secondary).toEqual([
-      { text: "Resto" },
+      { text: "Sorties" },
       { text: "Anniversaire Léa", icon: "sell", iconBefore: true },
     ]);
     expect(row.label).toBe(
-      "Sorties, 42 euros, Resto, Anniversaire Léa, Compte courant, mardi 8 décembre.",
+      "Resto, 42 euros, Sorties, Anniversaire Léa, Compte courant, mardi 8 décembre.",
     );
   });
 
@@ -232,10 +228,10 @@ describe("rowView (activity.md § Row anatomy)", () => {
       description: "Marché",
       accountId: exampleIds.accounts.compteCourant as Id,
     });
-    expect(segmentsText(row.secondary)).toBe("Marché, Compte courant");
+    expect(segmentsText(row.secondary)).toBe("Courses, Compte courant");
     expect(
       segmentsText(view({ ...courses, description: "Marché" }).secondary),
-    ).toBe("Marché");
+    ).toBe("Courses");
   });
 
   it("income with a plus sign", () => {
@@ -253,17 +249,17 @@ describe("rowView (activity.md § Row anatomy)", () => {
   it("a refund: plus sign, secondary starts with Remboursement", () => {
     const row = view({ ...tx(T.pharmacie), type: "refund" });
     expect(row.amount.cents).toBe(740);
-    expect(segmentsText(row.secondary)).toBe("Remboursement, Pharmacie");
+    expect(segmentsText(row.secondary)).toBe("Remboursement, Hors plan");
   });
 
   it("a transfer: Virement vers the pot, the accounts, unsigned and neutral", () => {
     const row = view(tx(T.virementVoyage));
-    expect(row.primary).toBe("Virement vers Voyage");
+    expect(row.primary).toBe("Vers Voyage");
     expect(row.avatar).toEqual({ kind: "transfer" });
-    expect(segmentsText(row.secondary)).toBe("Compte courant → Livret A");
+    expect(segmentsText(row.secondary)).toBe("");
     expect(row.amount).toEqual({ cents: 20000, sign: "none", neutral: true });
     expect(row.label).toBe(
-      "Virement vers Voyage, 200 euros, Compte courant vers Livret A, samedi 5 décembre.",
+      "Vers Voyage, 200 euros, Compte courant vers Livret A, samedi 5 décembre.",
     );
   });
 
@@ -287,11 +283,11 @@ describe("rowView (activity.md § Row anatomy)", () => {
   it("paid with a pot, counts for another month", () => {
     const train = view(tx(T.billetsDeTrain));
     expect(train.secondary).toEqual([
-      { text: "Billets de train" },
+      { text: "Hors plan" },
       { text: "Payée avec la poche Voyage", icon: "savings" },
     ]);
     expect(train.label).toBe(
-      "Hors plan, 180 euros, Billets de train, Compte courant, mardi 1er décembre, payée avec la poche Voyage.",
+      "Billets de train, 180 euros, hors plan, Compte courant, mardi 1er décembre, payée avec la poche Voyage.",
     );
     const salaire = view({
       ...tx(T.salaire),
@@ -299,13 +295,12 @@ describe("rowView (activity.md § Row anatomy)", () => {
       countsFor: "2026-12" as MonthKey,
     });
     expect(salaire.secondary).toEqual([
-      { text: "Compte courant" },
       { text: "Compte pour décembre", icon: "event_repeat" },
     ]);
     // Its own month: nothing to say.
     expect(
       view({ ...tx(T.salaire), countsFor: "2026-12" as MonthKey }).secondary,
-    ).toEqual([{ text: "Compte courant" }]);
+    ).toEqual([]);
   });
 
   it("before Pocket: no account, Avant Pocket then history", () => {
@@ -328,4 +323,23 @@ describe("rowView (activity.md § Row anatomy)", () => {
     expect(spent.avatar).toEqual({ kind: "beforePocket" });
     expect(spent.primary).toBe("Hors plan");
   });
+});
+
+describe("Activity purchases", () => {
+  it("keeps the actual name and falls back to the old description before the line", () => {
+    const old = tx(T.sortiesCine);
+    const row = view(old);
+    expect(row.primary).toBe("Ciné avec Léa");
+    expect(row.secondary[0]?.text).toBe("Sorties");
+    expect(view({ ...old, name: "Cinéma" }).primary).toBe("Cinéma");
+  });
+  it("keeps the amount of an expense paid with a pot in lighter ink", () => {
+    expect(view(tx(T.billetsDeTrain)).amount.neutral).toBe(true);
+  });
+});
+
+it("keeps a second matching tag visible and available to a screen reader", () => {
+  const row = view({ ...tx(T.sortiesResto), tags: ["Léa", "Vacances"] });
+  expect(segmentsText(row.secondary)).toContain("Léa, Vacances");
+  expect(row.label).toContain("Léa, Vacances");
 });

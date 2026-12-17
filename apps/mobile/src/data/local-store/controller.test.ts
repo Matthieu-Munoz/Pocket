@@ -957,3 +957,52 @@ describe("the local controller", () => {
     });
   });
 });
+
+describe("controller recovery", () => {
+  it("does not reuse a resolved open across a wipe", async () => {
+    const c = controller(new DatabaseSync(":memory:"), secure());
+    const start = c.startWithKey(entry);
+    const queued = c.open();
+    await start;
+    expect((await queued).phase).toBe("ready");
+    await c.wipe();
+    expect((await c.open()).phase).toBe("noKey");
+  });
+
+  it("reports key removal failure after deleting local rows", async () => {
+    const s = secure();
+    const c = controller(new DatabaseSync(":memory:"), s);
+    await c.startWithKey(entry);
+    s.deleteItemAsync = async () => {
+      throw new Error("vault");
+    };
+    await expect(c.wipe()).rejects.toThrow();
+    expect(c.getPhase().phase).toBe("failed");
+  });
+
+  it("does not start cloud sync if local preferences cannot be read", async () => {
+    const s = secure();
+    await createKeyStore(s).save(entry);
+    const relay = new FakeRelay();
+    const pull = vi.spyOn(relay, "pull");
+    const c = controller(new DatabaseSync(":memory:"), s, relay, [], (a) => ({
+      ...a,
+      readPref: async () => {
+        throw new Error("disk");
+      },
+    }));
+    expect((await c.open()).phase).toBe("failed");
+    expect(pull).not.toHaveBeenCalled();
+  });
+});
+
+it("retains a command already queued when the key switch snapshot was taken", async () => {
+  const c = controller(new DatabaseSync(":memory:"), secure());
+  const store = await c.startWithKey(entry);
+  await c.setSyncMode("local");
+  const pending = store.run(account);
+  await expect(c.switchKey({ ...entry, epoch: 2 })).rejects.toThrow("changed");
+  await pending;
+  expect(store.state.all("account")).toHaveLength(1);
+  expect(c.getPhase().phase).toBe("ready");
+});

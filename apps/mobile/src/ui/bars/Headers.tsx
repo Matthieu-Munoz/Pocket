@@ -67,6 +67,7 @@ export type MonthHeaderModel = {
   sync?: LocalData | null;
   /** Only Plan shows the saved margin in the list. */
   marginFor?: (month: MonthKey) => number;
+  activityTotals?: ReadonlyMap<MonthKey, number>;
 };
 
 /** The heading's words, mark, steps and list sheet for a month header. */
@@ -97,6 +98,7 @@ function useMonthHeader(m: MonthHeaderModel) {
           bounds={m.bounds}
           selected={m.month}
           marginFor={m.marginFor}
+          activityTotals={m.activityTotals}
           today={m.today}
           rules={m.rules}
           closed={m.closed}

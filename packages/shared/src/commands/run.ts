@@ -6,6 +6,7 @@ import { CONFLICT_MESSAGES, ERROR_MESSAGES } from "../api/errors";
 import type { LocalState } from "../local/types";
 import { accountMonthCommands } from "./account-month";
 import { accountCommands } from "./accounts";
+import { activityCommands } from "./activity-edits";
 import { automaticCommands } from "./automatic";
 import { beforePocketCommands } from "./before-pocket";
 import { checkInCommands } from "./checkin";
@@ -55,6 +56,7 @@ export const COMMAND_HANDLERS: CommandHandlers<CommandType> = {
   ...instalmentCommands,
   ...setAsideCommands,
   ...transactionCommands,
+  ...activityCommands,
   ...dueCommands,
   ...moveCommands,
   ...transferCommands,

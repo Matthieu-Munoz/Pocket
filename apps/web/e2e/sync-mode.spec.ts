@@ -92,8 +92,8 @@ async function phone(baseURL: string, token: string) {
       let after = 0;
       for (;;) {
         const page = await api.syncPull({ query: { after } });
+        if (!page.more && page.seq === after) return;
         after = page.seq;
-        if (!page.more) return;
       }
     },
     /** Pushes one change (its blob unread by the server): the relay moves on. */

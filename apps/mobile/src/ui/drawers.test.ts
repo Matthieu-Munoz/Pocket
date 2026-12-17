@@ -38,7 +38,7 @@ describe("no drawer cuts its text", () => {
     expect(found.drawers).toEqual(
       expect.arrayContaining([
         "notifications/RemindersSection.tsx WeeklySheet",
-        "ui/activity/FilterChips.tsx FilterSheet",
+        "ui/activity/TransactionEditor.tsx Split",
         "ui/close/CloseScreen.tsx ReopenDialog",
         "ui/setup/steps/AccountsStep.tsx AccountSheet",
         "ui/setup/steps/LinesStep.tsx QuickLineSheet",

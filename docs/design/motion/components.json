@@ -590,5 +590,13 @@
       "android": "apps/mobile/src/ui/plan/PlanScreen.tsx"
     },
     "rules": "[Progress bars](#other-changes), plan margin and saved line"
+  },
+  "ActivityPocket": {
+    "guide": "screens/activity.md",
+    "owners": {
+      "web": "apps/web/src/app/(app)/activity/activity-screen.tsx",
+      "android": "apps/mobile/src/ui/activity/ActivityScreen.tsx"
+    },
+    "rules": "[Progress bars](#other-changes), selected spending and search totals"
   }
 }

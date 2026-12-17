@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import {
   activityHref,
   addedAfterClose,
-  chipLabel,
   countedIn,
   EMPTY_QUERY,
   filterCount,
@@ -15,7 +14,6 @@ import {
   listQuery,
   noResults,
   parseActivityQuery,
-  summaryText,
   withoutFilters,
 } from "./query";
 
@@ -241,48 +239,6 @@ describe("the period a figure's link asks for: the month the rows count for", ()
   });
 });
 
-describe("chipLabel", () => {
-  it("names the filter and its value", () => {
-    expect(chipLabel("Ligne", [])).toBe("Ligne");
-    expect(chipLabel("Ligne", ["Courses"])).toBe("Ligne : Courses");
-    expect(chipLabel("Ligne", ["Courses", "Hors plan"])).toBe(
-      "Ligne : Courses, Hors plan",
-    );
-  });
-});
-
-describe("summaryText (activity.md § Data)", () => {
-  it("spending only: au total", () => {
-    expect(summaryText({ count: 12, amount: 48630, form: "total" })).toBe(
-      "12 opérations, 486,30 € au total",
-    );
-    expect(summaryText({ count: 1, amount: 1290, form: "total" })).toBe(
-      "1 opération, 12,90 € au total",
-    );
-  });
-
-  it("income or transfers mixed in: de dépenses", () => {
-    expect(summaryText({ count: 12, amount: 48630, form: "spending" })).toBe(
-      "12 opérations, 486,30 € de dépenses",
-    );
-  });
-
-  it("only income: plus sign; only transfers: unsigned", () => {
-    expect(summaryText({ count: 2, amount: 258000, form: "income" })).toBe(
-      "2 opérations, +2 580,00 € au total",
-    );
-    expect(summaryText({ count: 3, amount: 42640, form: "transfers" })).toBe(
-      "3 opérations, 426,40 € au total",
-    );
-  });
-
-  it("refunds that outweigh: plus sign", () => {
-    expect(summaryText({ count: 1, amount: -1200, form: "total" })).toBe(
-      "1 opération, +12,00 € au total",
-    );
-  });
-});
-
 describe("noResults (patterns § No results)", () => {
   it("a query: its words, then clear the search", () => {
     expect(noResults({ ...EMPTY_QUERY, q: "vétérinaire" })).toEqual({
@@ -351,5 +307,35 @@ describe("Ajoutée après clôture", () => {
       "added",
       "edited",
     ]);
+  });
+});
+
+describe("Activity pocket focus", () => {
+  it("persists one pocket filter while opening an operation or reloading a search", () => {
+    for (const focus of [
+      "income",
+      "bills",
+      "transfers",
+      "unplanned",
+      L.courses,
+    ]) {
+      const q = parseActivityQuery({
+        focus,
+        q: "léa novembre",
+        tx: TX.croquettes,
+      });
+      expect(q.focus).toBe(focus);
+      expect(activityHref(q)).toContain(`focus=${focus}`);
+      expect(
+        listQuery(q, {
+          today: "2026-12-10" as IsoDate,
+          current: "2026-12" as MonthKey,
+          rules: [],
+        }),
+      ).toEqual({ q: "léa novembre" });
+    }
+  });
+  it("ignores an unknown pocket filter", () => {
+    expect(parseActivityQuery({ focus: "abc" })).toEqual(EMPTY_QUERY);
   });
 });

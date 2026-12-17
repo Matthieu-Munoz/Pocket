@@ -1,73 +1,39 @@
+import { spokenMoney } from "@pocket/shared";
 import { CrossFade } from "@/ui/system/cross-fade";
-import { cx } from "@/ui/system/cx";
 import { type DayGroup, dayTotalText } from "./days";
+import { Highlighted } from "./transaction-row";
 
-/**
- * A day header (pocket-components § Day header): the label in `titleSmall`,
- * the money that left that day in `amount.small` ink, then the income
- * (_780,00 € · 2 580,00 € entrés_), which moves to a second line, end-aligned, only
- * when it doesn't fit, without the dot. Sticky under the top app bar; an h3 that reads
- * _Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés._
- */
-export function DayHeader({
-  day,
-  id,
-  className,
-}: {
-  day: DayGroup;
-  id?: string;
-  className?: string;
-}) {
-  const { spent, income } = dayTotalText(day);
+export function DayHeader({ day, id }: { day: DayGroup; id?: string }) {
+  const spent = day.countedEntries > 1 ? dayTotalText(day).spent : null;
   return (
     <h3
       id={id}
-      className={cx(
-        "sticky top-top-app-bar-small z-10 mt-6 mb-1 flex min-h-day-header flex-wrap items-center justify-end gap-x-3 bg-surface ps-4 pe-12 max-[18.75rem]:ps-0 max-[18.75rem]:pe-0 medium:top-0",
-        className,
-      )}
+      className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 font-semibold"
     >
-      <span aria-hidden className="me-auto text-title-small text-on-surface">
-        {day.label}
-      </span>
-      {spent || income ? (
-        <span
-          aria-hidden
-          className="flex flex-wrap items-center overflow-x-clip justify-end gap-x-3 text-amount-small text-ink num-ink"
-        >
-          {spent ? (
-            // The dot sits in the gap after the figure: on one line between
-            // the two; wrapped, past the line's end, where it is clipped.
-            <span className="relative">
-              <CrossFade text={spent} />
-              {income ? (
-                <span className="absolute start-full w-3 text-center">·</span>
-              ) : null}
-            </span>
-          ) : null}
-          {income ? (
-            <span>
-              <CrossFade text={income} />
-            </span>
-          ) : null}
-        </span>
+      <span aria-hidden={spent !== null}>{day.label}</span>
+      {spent && day.spent !== null ? (
+        <>
+          <span aria-hidden className="num-ink ms-auto font-normal text-pencil">
+            <CrossFade text={spent} />
+          </span>
+          <span className="sr-only">{`${day.label}, ${spokenMoney(day.spent)} dépensés.`}</span>
+        </>
       ) : null}
-      <span className="sr-only">{day.spoken}</span>
     </h3>
   );
 }
-
-/**
- * A month header in search results (pocket-components § Day header):
- * `titleMedium`, 48px, one level above the days (h2).
- */
-export function MonthHeader({ title, id }: { title: string; id?: string }) {
+export function MonthHeader({
+  title,
+  id,
+  query,
+}: {
+  title: string;
+  id?: string;
+  query: string;
+}) {
   return (
-    <h2
-      id={id}
-      className="sticky top-top-app-bar-small z-10 mt-4 flex h-touch-target items-center bg-surface px-4 text-title-medium text-on-surface medium:top-0"
-    >
-      {title}
+    <h2 id={id} className="flex min-h-12 items-center text-title-large">
+      <Highlighted text={title} query={query} />
     </h2>
   );
 }

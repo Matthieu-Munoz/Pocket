@@ -81,7 +81,7 @@ const nameOf = (
 export function transferTitle(tx: Transaction, world: ActivityWorld): string {
   const to =
     nameOf(world.pots, tx.toPotId) ?? nameOf(world.accounts, tx.toAccountId);
-  return to ? `Virement vers ${to}` : "Virement";
+  return to ? `Vers ${to}` : "Virement";
 }
 
 /**
@@ -102,6 +102,7 @@ export function rowNameOf(
 export function primaryText(tx: Transaction, world: ActivityWorld): string {
   if (tx.type === "transfer") return transferTitle(tx, world);
   if (tx.type === "adjustment") return "Ajustement de solde";
+  if (!tx.name && tx.description) return tx.description;
   return rowNameOf(tx, world)?.primary ?? "Hors plan";
 }
 
@@ -141,7 +142,6 @@ export function rowAvatar(tx: Transaction, world: ActivityWorld): RowAvatar {
       kind: "group",
       color: group.color,
       icon: group.icon,
-      ...(emoji ? { emoji } : {}),
     };
   }
   if (tx.beforePocket) return { kind: "beforePocket" };
@@ -152,7 +152,11 @@ export function rowAvatar(tx: Transaction, world: ActivityWorld): RowAvatar {
 export function rowAmount(tx: Transaction): RowView["amount"] {
   switch (tx.type) {
     case "expense":
-      return { cents: -tx.amount, sign: "spending", neutral: false };
+      return {
+        cents: -tx.amount,
+        sign: "spending",
+        neutral: !!tx.paidFromPotId,
+      };
     case "income":
     case "refund":
       return { cents: tx.amount, sign: "spending", neutral: false };
@@ -163,7 +167,19 @@ export function rowAmount(tx: Transaction): RowView["amount"] {
   }
 }
 
-export function rowView(tx: Transaction, world: ActivityWorld): RowView {
+export function rowView(
+  tx: Transaction,
+  world: ActivityWorld,
+  closedAt?: string | null,
+): RowView {
+  // Older expenses only had a description. Show it as the purchase without changing the saved record.
+  if (
+    !tx.name &&
+    tx.description &&
+    tx.type !== "transfer" &&
+    tx.type !== "adjustment"
+  )
+    tx = { ...tx, name: tx.description, description: null };
   const primary = primaryText(tx, world);
   const named = rowNameOf(tx, world);
   const account = nameOf(world.accounts, tx.accountId);
@@ -177,8 +193,10 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
   if (tx.type === "transfer") {
     const to = nameOf(world.accounts, tx.toAccountId);
     if (tx.description) base.push({ text: tx.description });
-    else if (account && to) base.push({ text: `${account} → ${to}` });
-    if (account && to) spokenBase.push(`${account} vers ${to}`);
+
+    const from = nameOf(world.pots, tx.potId);
+    if (from) base.push({ text: `Depuis la poche ${from}` });
+    if (account && to) spokenBase.push(`${from ?? account} vers ${to}`);
   } else if (tx.beforePocket) {
     // No account for the person: _Avant Pocket_ says where it comes from.
     if (tx.description) base.push({ text: tx.description });
@@ -195,7 +213,10 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
     } else if (tx.description) {
       base.push({ text: tx.description });
       if (where && tx.accountId !== defaultAccount) base.push({ text: where });
-    } else if (where) {
+    } else if (
+      where &&
+      (tx.accountId !== defaultAccount || tx.type === "adjustment")
+    ) {
       base.push({ text: where });
     }
     if (where) spokenBase.push(where);
@@ -223,8 +244,12 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
     meta.push({ text: "Avant Pocket", icon: "history" });
     spokenMeta.push("avant Pocket");
   }
-  const tag = tx.tags[0];
-  if (tag) meta.push({ text: tag, icon: "sell", iconBefore: true });
+  if (closedAt && Date.parse(tx.createdAt) > Date.parse(closedAt)) {
+    meta.push({ text: "ajoutée après la clôture" });
+    spokenMeta.push("ajoutée après la clôture");
+  }
+  for (const tag of tx.tags)
+    meta.push({ text: tag, icon: "sell", iconBefore: true });
 
   // Visible: the description or the account first; the account only when it
   // isn't the default (keeps rows short). Spoken: line, amount, description,
@@ -244,7 +269,7 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
     ...(tx.type === "refund" ? ["Remboursement"] : []),
     ...(lead ? [lead] : []),
     ...(tx.description ? [tx.description] : []),
-    ...(tag ? [tag] : []),
+    ...tx.tags,
     ...spokenBase,
     relativeDay(tx.date, world.today),
     ...spokenMeta,

@@ -18,18 +18,16 @@ import {
   type Id,
   type LocalRecord,
   type LocalState,
-  moveToNewKey,
   RECORD_KINDS,
   ROTATION_STEPS,
   type RotationState,
   type RotationStep,
-  rotateKey,
   startRotation,
   webCryptoProvider,
 } from "@pocket/shared";
 import { api } from "@/lib/api";
 import { KeyStore, type LocalStoreHandle, storeDatabaseName } from "@/local";
-import { defaultIndexedDb, deleteDatabase } from "@/local/idb";
+import { defaultIndexedDb } from "@/local/idb";
 import { remembersKey } from "./remember";
 import { rotationKeyId, rotationStateItem } from "./rotation-key";
 import { phraseChanged } from "./use-phrase";
@@ -121,15 +119,14 @@ export async function savedRotation(
  * held is on the relay under it. With this tab's store (`store`): switched
  * in place (`switchKey`: the leader deletes and reopens it, every tab
  * follows), no reload, so a key this browser doesn't remember stays in
- * the tabs' memory. Without one: this browser's store deleted, the new key
- * kept, then a reload (killed between the two, the next open finds the
- * store empty and the step to do again). Resolves true when switched in
- * place.
+ * the tabs' memory. Without one, resume only if the previous store is
+ * already gone. An unopened copy may still hold edits. Resolves true
+ * when switched in place.
  */
 export async function switchWebKey(
   pocketId: Id,
   key: { dataKey: Uint8Array; epoch: number },
-  options: { remember: boolean },
+  options: { remember: boolean; doneNote?: string | null },
   store: LocalStoreHandle | null = null,
   keys: KeyStore = new KeyStore(),
 ): Promise<boolean> {
@@ -137,7 +134,10 @@ export async function switchWebKey(
     await store.switchKey(key, options);
     return true;
   }
-  await deleteDatabase(defaultIndexedDb(), storeDatabaseName(pocketId));
+  const databases = await defaultIndexedDb().databases();
+  if (databases.some((db) => db.name === storeDatabaseName(pocketId)))
+    throw new Error("rotation: open the existing store before switching");
+  if (options.doneNote) sessionStorage.setItem(ROTATION_DONE, options.doneNote);
   await keys.keep(pocketId, key, options);
   window.location.reload();
   return false;
@@ -235,6 +235,7 @@ export function runWebRotation(input: {
     // Left halfway by a tab that closed: up to the upload it needs the store.
     if (input.resume && !canResumeRotation(from.step, read() !== null)) return;
     setProgress(0);
+    const { rotateKey } = await import("./rotation-operations");
     await rotateKey(
       {
         provider,
@@ -265,13 +266,13 @@ export function runWebRotation(input: {
         },
         switchKey: async (key) => {
           const store = input.store?.() ?? null;
-          if (!store && input.doneNote) {
-            sessionStorage.setItem(ROTATION_DONE, input.doneNote);
-          }
           switched = await switchWebKey(
             pocketId,
             key,
-            { remember: remembersKey(pocketId) },
+            {
+              remember: remembersKey(pocketId),
+              ...(!store && input.doneNote ? { doneNote: input.doneNote } : {}),
+            },
             store,
           );
         },
@@ -330,13 +331,14 @@ export async function unlockWebStore(input: {
  * keeps that don't open the new key's envelope are forgotten (another
  * device's rotation made new ones), then the store starts again under it.
  */
-export function moveWebStore(input: {
+export async function moveWebStore(input: {
   pocketId: Id;
   key: { dataKey: Uint8Array; epoch: number };
   remember: boolean;
   read: () => LocalStoreHandle | null;
 }): Promise<void> {
   // The store's records go up, then it switches in place (`read`'s store).
+  const { moveToNewKey } = await import("./rotation-operations");
   return moveToNewKey(
     {
       provider,

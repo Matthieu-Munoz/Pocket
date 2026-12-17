@@ -7,6 +7,8 @@ import {
   type ActivitySummary,
   ApiError,
   activityBundle,
+  activityMonthTotals,
+  activityPocket,
   activitySummary,
   budgetMonthOf,
   ERROR_STATUS,
@@ -110,6 +112,18 @@ export function activityOnStore(
   }
 
   return {
+    // A single traversal of history when the chooser opens.
+    spending: () => activityMonthTotals(state),
+    pocket: activityPocket(state, {
+      today,
+      month: bundle.month,
+      rows:
+        searching && !query.afterClose
+          ? bundle.allResults.filter(isListed)
+          : transactions,
+      search: searching,
+      filter: query.focus,
+    }),
     today: bundle.today,
     rules: bundle.rules,
     current: bundle.current,

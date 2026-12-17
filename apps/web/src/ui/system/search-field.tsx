@@ -15,6 +15,7 @@ import { IconButton } from "./icon-button";
 export type SearchFieldProps = {
   /** _Rechercher une opération_: the placeholder, and the field's name. */
   label: string;
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
   onClear: () => void;
@@ -38,6 +39,7 @@ export type SearchFieldProps = {
  */
 export function SearchField({
   label,
+  placeholder,
   value,
   onChange,
   onClear,
@@ -77,7 +79,7 @@ export function SearchField({
           id={id}
           type="search"
           aria-label={label}
-          placeholder={label}
+          placeholder={placeholder ?? label}
           value={value}
           readOnly={readOnly}
           {...(combobox

@@ -81,11 +81,15 @@ export function HomeHeader({
   nav,
   actions,
   showMonthNote = false,
+  search,
+  searching,
 }: {
   nav: MonthNav;
   actions?: ReactNode;
   /** Plan keeps its month note here. Home has its own closed-month summary. */
   showMonthNote?: boolean;
+  search?: ReactNode;
+  searching?: boolean;
 }) {
   return (
     <>
@@ -98,11 +102,18 @@ export function HomeHeader({
         <ScrollFlags />
         <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1.5 @max-[22rem]:grid-cols-[minmax(0,1fr)_auto] @max-[22rem]:gap-y-2 @max-[22rem]:py-1">
           <h1 className="col-start-1 row-start-1 flex min-w-0 @max-[22rem]:col-span-2">
-            <MonthHeading nav={nav} variant="home" />
+            {searching ? (
+              <span className="text-headline-large">Tous les mois</span>
+            ) : (
+              <MonthHeading nav={nav} variant="home" />
+            )}
           </h1>
           <div className="col-start-2 row-start-1 flex items-center gap-2 @max-[22rem]:col-start-1 @max-[22rem]:row-start-2 @max-[22rem]:justify-self-end">
-            <Capsule nav={nav} />
-            <BackToNowButton nav={nav} />
+            {search}
+            <Capsule
+              nav={searching ? { ...nav, min: nav.month, max: nav.month } : nav}
+            />
+            {!searching && <BackToNowButton nav={nav} />}
           </div>
           {actions ? (
             <div
@@ -116,8 +127,8 @@ export function HomeHeader({
           ) : null}
         </div>
       </header>
-      {showMonthNote ? <MonthNote nav={nav} /> : null}
-      <BackToNowAccessory nav={nav} />
+      {showMonthNote && !searching ? <MonthNote nav={nav} /> : null}
+      {!searching && <BackToNowAccessory nav={nav} />}
     </>
   );
 }

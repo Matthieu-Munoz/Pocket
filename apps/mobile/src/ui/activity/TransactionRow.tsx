@@ -28,12 +28,15 @@ import { withOpacity } from "../theme-map";
 import { ActivityAvatar } from "./ActivityAvatar";
 import { ACTIVITY_COPY as C } from "./copy";
 import type { MetaPart, RowText } from "./days";
+import { ReturnTint } from "./ReturnTint";
 
 /** Highlight ranges for a text (search), or none. */
 export type Highlighter = (text: string) => [number, number][];
 
 export type TransactionRowProps = {
   text: RowText;
+  board?: boolean;
+  returned?: object | null;
   /** Opens the transaction; none for a row that only informs (a deletion in the sync sheet). */
   onPress?: () => void;
   /** The TalkBack action _Supprimer_ (and the swipe, around this row). */
@@ -53,6 +56,8 @@ export function TransactionRow({
   highlight,
   amountMatch = false,
   wrap = false,
+  board = false,
+  returned,
   testID,
 }: TransactionRowProps) {
   const theme = useTheme();
@@ -60,10 +65,34 @@ export function TransactionRow({
   const tall = text.lines.length > 1;
   const { fontScale } = useWindowDimensions();
   const stacked = stacksAt(fontScale);
-  const whole = wrap || stacked;
+  const whole = board || wrap || stacked;
+  const amount = (
+    <View
+      style={
+        amountMatch
+          ? [styles.amountMark, { backgroundColor: pocket.highlight }]
+          : null
+      }
+    >
+      <MoneyText
+        cents={text.amount.cents}
+        kind="real"
+        amountStyle="body"
+        sign={text.amount.sign}
+        style={
+          amountMatch
+            ? { color: pocket.onHighlight }
+            : text.amount.neutral
+              ? { color: colors.onSurfaceVariant }
+              : null
+        }
+      />
+    </View>
+  );
   const content = (
     <>
-      <ActivityAvatar avatar={text.avatar} />
+      {returned ? <ReturnTint event={returned} /> : null}
+      <ActivityAvatar avatar={text.avatar} tile={board} />
       <View style={styles.body}>
         <View style={stacked ? styles.topStacked : styles.top}>
           <Marked
@@ -76,27 +105,7 @@ export function TransactionRow({
               { color: colors.onSurface },
             ]}
           />
-          <View
-            style={
-              amountMatch
-                ? [styles.amountMark, { backgroundColor: pocket.highlight }]
-                : null
-            }
-          >
-            <MoneyText
-              cents={text.amount.cents}
-              kind="real"
-              amountStyle="body"
-              sign={text.amount.sign}
-              style={
-                amountMatch
-                  ? { color: pocket.onHighlight }
-                  : text.amount.neutral
-                    ? { color: colors.onSurfaceVariant }
-                    : null
-              }
-            />
-          </View>
+          {!board || stacked ? amount : null}
         </View>
         {text.lines.map((parts, i) => (
           <MetaLine
@@ -108,12 +117,21 @@ export function TransactionRow({
           />
         ))}
       </View>
+      {board && !stacked ? amount : null}
     </>
   );
   const style = [
     styles.row,
     { minHeight: tall ? size.listThreeLine : size.listTwoLine },
     { backgroundColor: colors.surface },
+    board
+      ? {
+          minHeight: 56,
+          paddingVertical: 6,
+          gap: 12,
+          alignItems: "center" as const,
+        }
+      : null,
   ];
   const deleteAction = {
     accessibilityActions: onDelete

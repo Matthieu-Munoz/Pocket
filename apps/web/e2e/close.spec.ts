@@ -248,16 +248,15 @@ test("novembre's summary, as the seed closed it", async ({ page }) => {
 });
 
 /**
- * Activity on _Ajoutée après clôture_ (wave 5d, decision 1): the set chip,
+ * Activity on _Ajoutée après clôture_ (wave 5d, decision 1): the visible scope,
  * the summary row and the seed's one late operation, the 12 € hors plan.
  */
 async function expectAfterClose(page: Page) {
   await expect(page).toHaveURL(/\/activity\?month=2026-11&afterClose=1$/);
-  await expect(
-    page.getByRole("button", { name: "Ajoutée après clôture" }).first(),
-  ).toBeVisible();
-  await expect(page.getByText(/^1 opération, 12,00\s€/)).toBeVisible();
-  await expect(page.getByText("12,00 €").first()).toBeVisible();
+  const list = page.getByRole("region", { name: "Liste" });
+  await expect(list.getByRole("option")).toHaveCount(1);
+  await expect(list.getByRole("status")).toContainText("12,00");
+  await expect(list.getByRole("option")).toContainText("12,00 €");
 }
 
 test("Modifié après clôture opens Activity on the operations added after the close", async ({
@@ -273,7 +272,7 @@ test("Modifié après clôture opens Activity on the operations added after the 
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     await expectAccessible(page, `Activity, Ajoutée après clôture at ${width}`);
   }
-  // The chips scroll in their own row; the page itself never sideways.
+  // The closed-month results fit the viewport.
   await page.setViewportSize({ width: 375, height: 812 });
   expect(
     await page.evaluate(
@@ -285,11 +284,8 @@ test("Modifié après clôture opens Activity on the operations added after the 
   await page.setViewportSize({ width: 1280, height: 900 });
   await shoot(page, "activity-after-close");
 
-  // Removing the chip leaves novembre's month view.
-  await page
-    .getByRole("button", { name: /Retirer|Effacer|Supprimer/ })
-    .first()
-    .click();
+  // Clearing the selection leaves novembre's month view.
+  await page.getByRole("button", { name: "Tout afficher" }).click();
   await expect(page).toHaveURL(/\/activity\?month=2026-11$/);
 
   // From the month strip's line, on Activity and on Plan.

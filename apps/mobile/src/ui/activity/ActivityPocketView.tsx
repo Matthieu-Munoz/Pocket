@@ -1,0 +1,373 @@
+import {
+  type ActivityDuplicate,
+  type ActivityFilter,
+  type ActivityPocket,
+  type ActivitySegment,
+  formatMoney,
+  spokenMoney,
+} from "@pocket/shared";
+import { corner, groups, motion } from "@pocket/tokens";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { textStyle } from "../fonts";
+import { Pocket } from "../objects/Pocket";
+import { type PocketMonth, usePocketInk } from "../objects/tone";
+import { Button } from "../system/Button";
+import { Icon, type SymbolName } from "../system/Icon";
+import { IconButton } from "../system/IconButton";
+import { RingPressable } from "../system/RingPressable";
+import { useReducedMotion } from "../system/useReducedMotion";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import { activityRow, type RowContext, spokenDay } from "./days";
+
+type Props = {
+  board: ActivityPocket;
+  month: PocketMonth;
+  filter: ActivityFilter | null;
+  onFilter: (filter: ActivityFilter | null) => void;
+  search?: string;
+  duplicate?: ActivityDuplicate;
+  ctx: RowContext;
+  compare?: (pair: ActivityDuplicate) => void;
+};
+const ring = { radius: corner.small, inside: true };
+const flowIcons = {
+  income: "payments",
+  bills: "event_repeat",
+  transfers: "swap_horiz",
+} as const;
+const full = { centsMode: "always" } as const;
+
+function Segment({
+  part,
+  minimum,
+  barWidth,
+  last,
+  animate,
+  filter,
+  onFilter,
+}: {
+  part: ActivitySegment;
+  minimum: number;
+  barWidth: number;
+  last: boolean;
+  animate: string | null;
+} & Pick<Props, "filter" | "onFilter">) {
+  const theme = useTheme();
+  const ink = usePocketInk();
+  // Pastels stay legible on the pocket's blue in both system schemes.
+  const colors = part.group
+    ? groups[part.group.color][
+        theme.highContrast ? "highContrastLight" : "light"
+      ]
+    : null;
+  const share = useSharedValue(part.share);
+  const previous = useRef(animate);
+  useEffect(() => {
+    const changed = previous.current !== animate;
+    previous.current = animate;
+    share.value =
+      animate && changed
+        ? withTiming(part.share, {
+            duration: motion.budget.plan,
+            easing: Easing.bezier(0.2, 0, 0, 1),
+          })
+        : part.share;
+  }, [share, part.share, animate]);
+  // Yoga distributes only the remaining space after applying minWidth.
+  // Reserve it once, so an already wide segment keeps its true proportion.
+  const style = useAnimatedStyle(() => ({
+    flexGrow: barWidth
+      ? Math.max(0, share.value * barWidth - minimum)
+      : share.value,
+  }));
+  const selected = filter === part.key;
+  return (
+    <Animated.View
+      style={[
+        styles.segment,
+        style,
+        { minWidth: minimum, opacity: !filter || selected ? 1 : 0.32 },
+      ]}
+    >
+      <RingPressable
+        ring={{ ...ring, color: ink.content }}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        accessibilityLabel={`${part.name}, ${spokenMoney(part.amount)}, ${part.share < 0.005 ? "moins de 1" : Math.round(part.share * 100)} %`}
+        onPress={() => onFilter(selected ? null : part.key)}
+        style={[
+          styles.center,
+          !colors ? { borderWidth: 1, borderColor: ink.pencil } : null,
+        ]}
+      >
+        {/* Paint the cut edge on first render, even when the pager remounts. */}
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: colors?.fill ?? withOpacity(ink.content, 0.22),
+              left: -3,
+              right: last ? -3 : 2,
+              transform: [{ skewX: "-5deg" }],
+              borderRightColor: ink.content,
+              borderRightWidth: theme.highContrast ? 2 : 0,
+            },
+          ]}
+        />
+        {part.share > 0.09 ? (
+          <Icon
+            name={(part.group?.icon ?? "more_horiz") as SymbolName}
+            color={colors?.onFill ?? ink.content}
+            size={20}
+          />
+        ) : null}
+      </RingPressable>
+    </Animated.View>
+  );
+}
+
+// Keep the painted value across the one-page / two-page change. Only
+// a local filter or query counts. A background change lands quietly.
+function useFigure(total: number, query: string) {
+  const reduced = useReducedMotion();
+  const [value, setValue] = useState(total);
+  const from = useRef(total);
+  const last = useRef(query);
+  const animate = reduced ? null : query;
+  useEffect(() => {
+    const change = last.current !== query;
+    last.current = query;
+    if (!change || reduced || from.current === total) {
+      from.current = total;
+      setValue(total);
+      return;
+    }
+    const start = performance.now(),
+      initial = from.current;
+    let id: number;
+    const step = () => {
+      const t = Math.min(1, (performance.now() - start) / motion.budget.plan);
+      from.current = Math.round(
+        initial + (total - initial) * (1 - (1 - t) ** 3),
+      );
+      setValue(from.current);
+      if (t < 1) id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [total, query, reduced]);
+  return { value: reduced ? total : value, animate };
+}
+function Spending({
+  board,
+  filter,
+  onFilter,
+  value,
+  animate,
+}: Pick<Props, "board" | "filter" | "onFilter"> & {
+  value: number;
+  animate: string | null;
+}) {
+  const ink = usePocketInk();
+  const flow =
+    filter === "income" || filter === "bills" || filter === "transfers";
+  const [barWidth, measure] = useState(0);
+  const segments = board.segments.filter((segment) => segment.share > 0);
+  const [whole, cents] = formatMoney(value, full).split(",");
+  return (
+    <View style={styles.page}>
+      <View style={styles.row}>
+        <View
+          style={styles.flex}
+          accessible
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={[
+            board.label,
+            spokenMoney(board.total),
+            board.hint,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        >
+          <Text style={[textStyle("titleMedium"), { color: ink.content }]}>
+            {board.label}
+            {!flow && board.hint ? (
+              <Text style={[textStyle("bodyLarge"), { color: ink.pencil }]}>
+                {" "}
+                {board.hint}
+              </Text>
+            ) : null}
+          </Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[styles.figure, { color: ink.content }]}
+          >
+            {whole}
+            <Text style={{ fontSize: 29 }}>,{cents}</Text>
+          </Text>
+        </View>
+        {filter ? (
+          <IconButton
+            icon="close"
+            label="Tout afficher"
+            color={ink.content}
+            onPress={() => onFilter(null)}
+          />
+        ) : null}
+      </View>
+      {flow ? (
+        <Text style={[textStyle("bodyLarge"), { color: ink.pencil }]}>
+          {board.hint}
+        </Text>
+      ) : segments.length ? (
+        <View
+          style={styles.bar}
+          onLayout={(e) => measure(e.nativeEvent.layout.width)}
+        >
+          {segments.map((part, i) => (
+            <Segment
+              key={part.key}
+              part={part}
+              barWidth={barWidth}
+              minimum={barWidth ? Math.min(24, barWidth / segments.length) : 0}
+              animate={animate}
+              last={i === segments.length - 1}
+              filter={filter}
+              onFilter={onFilter}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+function Flows({ board, onFilter }: Pick<Props, "board" | "onFilter">) {
+  const ink = usePocketInk();
+  const text = [textStyle("titleMedium"), { color: ink.content }];
+  return (
+    <View style={styles.page}>
+      <Text style={text}>Entrées et sorties</Text>
+      {board.flows.map((flow) => (
+        <RingPressable
+          key={flow.key}
+          ring={{ ...ring, color: ink.content }}
+          accessibilityRole="button"
+          accessibilityLabel={`${flow.name}, ${spokenMoney(flow.amount)}`}
+          onPress={() => onFilter(flow.key)}
+          style={styles.flow}
+        >
+          <Icon name={flowIcons[flow.key]} size={20} color={ink.content} />
+          <Text style={[text, styles.flex]}>{flow.name}</Text>
+          <Text
+            style={[text, { fontFamily: "PocketNum-SemiBold", flexShrink: 1 }]}
+          >
+            {flow.key === "income" ? "+" : ""}
+            {formatMoney(flow.amount)}
+          </Text>
+          <Icon name="chevron_right" size={18} color={ink.pencil} />
+        </RingPressable>
+      ))}
+    </View>
+  );
+}
+export function ActivityPocketView({
+  board,
+  month,
+  filter,
+  onFilter,
+  search,
+  duplicate,
+  ctx,
+  compare,
+}: Props) {
+  const { pocket } = useTheme();
+  const { value, animate } = useFigure(
+    board.total,
+    JSON.stringify([search, filter]),
+  );
+  const pages = [
+    {
+      key: "spent",
+      name: "Dépensé au fil du mois",
+      content: <Spending {...{ board, filter, onFilter, value, animate }} />,
+    },
+  ];
+  if (!filter && search === undefined && board.flows.length)
+    pages.push({
+      key: "flows",
+      name: "Entrées et sorties",
+      content: <Flows {...{ board, onFilter }} />,
+    });
+  const slip =
+    duplicate && compare && !filter ? (
+      <View style={[styles.slip, { backgroundColor: pocket.slip }]}>
+        <View style={styles.flex}>
+          <Text style={[textStyle("titleMedium"), { color: pocket.ink }]}>
+            Noté deux fois ?
+          </Text>
+          <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+            {activityRow(duplicate.first, ctx).primary},{" "}
+            {formatMoney(duplicate.first.amount)}{" "}
+            {spokenDay(duplicate.first.date, ctx.today)}
+          </Text>
+        </View>
+        <Button
+          variant="tonal"
+          label="Voir"
+          onPress={() => compare(duplicate)}
+        />
+      </View>
+    ) : null;
+  return (
+    <View style={styles.wrap}>
+      <Pocket pages={pages} month={month} slips={slip} />
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  wrap: { marginHorizontal: 16 },
+  page: { paddingTop: 12, paddingHorizontal: 20, minHeight: 170, flex: 1 },
+  row: { flexDirection: "row", alignItems: "flex-start" },
+  flex: { flex: 1, minWidth: 0 },
+  figure: {
+    fontFamily: "PocketHero-SemiBold",
+    fontSize: 52,
+    includeFontPadding: false,
+  },
+  bar: {
+    marginTop: 18,
+    flexDirection: "row",
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+  },
+  segment: { flexBasis: 0, overflow: "hidden" },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  flow: { flexDirection: "row", alignItems: "center", minHeight: 48, gap: 8 },
+  slip: {
+    marginHorizontal: 8,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 12,
+    paddingBottom: 24,
+    marginBottom: -14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+});

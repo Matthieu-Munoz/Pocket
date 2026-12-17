@@ -684,7 +684,7 @@ describe("the sync runner", () => {
       hlc: `0001765000000000-0000-${TEST_DEVICE_ID}`,
       blob: new Uint8Array(bytes).fill(n),
     });
-    let queue = [1, 2, 3, 4, 5].map((n) => rowOf(n, 300_000));
+    let queue = Array.from({ length: 25 }, (_, i) => rowOf(i, 60_000));
     const store = {
       pending: (max: number) => queue.slice(0, max),
       acknowledge: async (slots: Uint8Array[]) => {
@@ -722,8 +722,8 @@ describe("the sync runner", () => {
       }),
     );
     await r.syncNow();
-    // 300 000 bytes are about 400 kB in base64url: two per push, then one.
-    expect(sizes).toEqual([2, 2, 1]);
+    // 60,000 bytes stay within the ordinary per-row cap.
+    expect(sizes).toEqual([11, 11, 3]);
     for (const length of bodies) expect(length).toBeLessThan(PUSH_MAX_BYTES);
     expect(queue).toEqual([]);
   });
@@ -832,4 +832,135 @@ describe("the sync runner", () => {
     expect(r.getStatus().progress).toBeNull();
     expect(r.getStatus().pulled).toBe(true);
   });
+});
+
+describe("interrupted sync cycles", () => {
+  it("reports a stale key after a network outage", async () => {
+    const { api, hooks } = relayApi(new FakeRelay());
+    const r = started(runner(await device(), api));
+    hooks.beforePull = () => {
+      throw offline();
+    };
+    await r.syncNow();
+    hooks.beforePull = () => {
+      throw new ApiError(409, "epoch_stale", "epoch");
+    };
+    await r.syncNow();
+    expect(r.getStatus()).toMatchObject({
+      state: "failed",
+      error: "epoch_stale",
+    });
+  });
+
+  it("does not expire a replacement session on a stopped runner's response", async () => {
+    const { api, hooks } = relayApi(new FakeRelay());
+    const onUnauthorized = vi.fn();
+    const r = started(runner(await device(), api, { onUnauthorized }));
+    hooks.beforePull = () => {
+      r.stop();
+      throw new ApiError(401, "unauthorized", "expired");
+    };
+    await r.syncNow();
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it("stops uploading at the in-flight batch when switched to local", async () => {
+    const { api, calls, hooks } = relayApi(new FakeRelay());
+    const d = await device();
+    await d.store.run(account("A"));
+    await d.store.run(account("B"));
+    const r = started(runner(d, api, { batchMax: 1 }));
+    hooks.afterPush = () => r.setSyncMode("local");
+    await r.syncNow();
+    expect(calls).toEqual({ push: 1, pull: [] });
+    expect(d.store.outboxCount).toBeGreaterThan(0);
+  });
+
+  it("does not mark a stopped pull as landed", async () => {
+    const { api, hooks } = relayApi(new FakeRelay());
+    const d = await device();
+    const r = started(runner(d, api));
+    hooks.beforePull = () => r.stop();
+    await r.syncNow();
+    expect(d.store.firstPullDone).toBe(false);
+  });
+
+  it("reports a non-advancing page and retries it", async () => {
+    const { api } = relayApi(new FakeRelay());
+    const pull = vi.fn(async () => ({ records: [], more: true, seq: 0 }));
+    const r = started(runner(await device(), { ...api, pull }));
+    await expect(r.refresh()).rejects.toBeInstanceOf(ApiError);
+    expect(r.getStatus().pulled).toBe(false);
+    expect(pull).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+  });
+});
+
+it("resumes a cut replay after SQLite reopen and restores the missing versions exactly once", async () => {
+  const local = await device();
+  const other = await device(OTHER_DEVICE_ID);
+  const relay = new FakeRelay();
+  for (const name of ["A", "B", "C", "D"]) await local.store.run(account(name));
+  const old = relayApi(relay).api;
+  const issued = "0193a5b2-7c00-7000-8000-0000000000e1";
+  await started(
+    runner(local, {
+      ...old,
+      pull: async (after) => ({ ...relay.pull(after), receipt: issued }),
+    }),
+  ).syncNow();
+  const cursor = local.store.cursor;
+  const lost = relay.pull(0).records;
+  const restored = new FakeRelay();
+  for (const name of ["E", "F"]) await other.store.run(account(name));
+  await started(runner(other, relayApi(restored).api)).syncNow();
+  const expected = new Map<string, string>();
+  for (const row of [...lost, ...restored.pull(0).records]) {
+    const key = String(row.slot);
+    if ((expected.get(key) ?? "") < row.hlc) expected.set(key, row.hlc);
+  }
+  restored.pageSize = 1;
+  let cut = true;
+  const api: RelayApi = {
+    ...relayApi(restored).api,
+    pull: async (after, receipt) => {
+      if (receipt === issued)
+        return { ...restored.pull(0), replay: true, receipt: "new" };
+      if (cut) throw offline();
+      return { ...restored.pull(after), receipt: "new" };
+    },
+  };
+  const first = started(runner(local, api));
+  await first.syncNow();
+  expect(first.getStatus().state).toBe("offline");
+  first.stop();
+  local.store.close();
+  const again = await device(TEST_DEVICE_ID, local.raw, local.clock);
+  expect(again.store.cursor).toBe(cursor);
+  expect(again.store.meta.pullReceipt).toBe(issued);
+  cut = false;
+  const retry = started(runner(again, api));
+  await retry.syncNow();
+  expect(retry.getStatus().state).toBe("idle");
+  expect(
+    again.store.state
+      .all("account")
+      .map((a) => a.name)
+      .sort(),
+  ).toEqual(["A", "B", "C", "D", "E", "F"]);
+  expect(again.store.outboxCount).toBe(0);
+  expect(again.store.quarantineCount).toBe(0);
+  expect(
+    new Map(
+      [...restored.slots.values()].map(({ row }) => [
+        String(row.slot),
+        row.hlc,
+      ]),
+    ),
+  ).toEqual(expected);
+  const fresh = await device(OTHER_DEVICE_ID);
+  await started(runner(fresh, relayApi(restored).api)).syncNow();
+  expect(fresh.store.state.records("account")).toEqual(
+    again.store.state.records("account"),
+  );
 });

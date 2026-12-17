@@ -270,11 +270,9 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 ### Opening a transaction
 
-- **Android**: tap a [Transaction row](components/pocket-components.md#transaction-row) anywhere (Activity, line detail, account history, search results) to push the transaction screen, a full screen of read-only rows. Top app bar: `arrow_back`, the `edit` icon button _Modifier_ and `more_vert` holding _Supprimer_. It is not a form, so it has no _Enregistrer_.
-- **Web**: the transaction opens in the detail pane from large width (1200px), or as its own page below that, with the same read-only rows and _Modifier_. See [List-detail on web](#list-detail-on-web).
-- The transaction screen shows the operation as read-only rows ([activity.md § Transaction detail](screens/activity.md#transaction-detail)); _Modifier_ (or tapping a field) opens Add in [edit mode](screens/add.md#edit-mode), which is the form, on both apps and at every width. Inline editing in the web's detail pane is not in v1.
+Open the [operation form](screens/activity.md#transaction-detail) directly. Android pushes the transaction screen. Web uses a detail pane from 1200 px and a full page below. The phone dock leaves. The amount comes first, followed by relevant fields. Offer lines directly under an unplanned expense. The first change reveals the save tray and the new forecast if it changes.
 
-Fields of the edit form, in order: _Montant_, type (segmented button _Dépense_ / _Revenu_, plus the _Remboursement_ switch on an expense; a _Virement_ or _Ajustement_ shows its type as the title only), _Ligne_, _Date_, _Compte_ (or _De_ / _Vers_), _Description (facultatif)_, _Étiquettes_, _Compte pour_, _Payé avec la poche…_. Fields that don't apply to the type are absent, not disabled.
+The menu holds _Refaire aujourd’hui_ and _Séparer une partie_ for eligible everyday expenses, plus _Supprimer_. Save locally, restore the list position, briefly tint the surviving row and offer _Annuler_. An edit, split or repeat can only undo its own changes.
 
 Rules:
 
@@ -290,7 +288,7 @@ Three ways in, one result:
 | ------------------------------ | --------------------------------------------------------------------------------------------- |
 | Transaction screen (both apps) | _Supprimer_ in the top app bar's `more_vert` menu (Android) or the detail's `more_vert` (web) |
 | Activity row, Android          | Swipe from the end edge towards the start (right to left)                                     |
-| Activity row, web              | `more_vert` on the row (visible on hover and focus) → _Supprimer_                             |
+| Activity row, web              | Delete on the focused row, a compact swipe or _Supprimer_ inside the operation                |
 
 No confirmation dialog. The row fades, then collapses ([Delete with undo](06-motion-haptics.md#other-changes)), and the snackbar shows _Dépense supprimée_ with _Annuler_. For other types: _Opération supprimée_.
 
@@ -386,15 +384,15 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 
 Use the [Empty state](components/pocket-components.md#empty-state) component: the pocket composition (a 96dp pocket in the context's color with one 40dp Material Symbol), a `headlineSmall` sentence, and at most one action. Copy from [09-content.md](09-content.md#empty-states). Placement: `space.12` from the top of the region, centered, inside the region that is empty (a section of Home, not the whole screen).
 
-| Kind                   | Example                                                                                                              | Rule                                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Nothing exists yet     | Home before setup, Accounts with no pots                                                                             | Invite the one action that fills it (_Commencer_, _Créer une poche_)                                 |
-| Nothing in this period | Activity for a month with no operations                                                                              | Action to add (_Ajouter une dépense_); only in the current month. Past months say the headline only. |
-| Filtered to nothing    | Search with no results                                                                                               | Offer to clear (_Effacer la recherche_)                                                              |
-| Done, nothing left     | _Tout est passé ce mois-ci_                                                                                          | No action; it's a good state, said plainly                                                           |
-| Not available yet      | _Les rapports apparaissent après ton premier mois clôturé_; a destination not built yet: _Cet écran arrive bientôt._ | No action                                                                                            |
+| Kind                   | Example                                                                                                              | Rule                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Nothing exists yet     | Home before setup, Accounts with no pots                                                                             | Invite the one action that fills it (_Commencer_, _Créer une poche_)                     |
+| Nothing in this period | Activity for a month with no operations                                                                              | No pocket. Offer _Ajouter une dépense_ or, in a future month, _Voir le plan de janvier_. |
+| Filtered to nothing    | Search with no results                                                                                               | Offer to clear (_Effacer la recherche_)                                                  |
+| Done, nothing left     | _Tout est passé ce mois-ci_                                                                                          | No action; it's a good state, said plainly                                               |
+| Not available yet      | _Les rapports apparaissent après ton premier mois clôturé_; a destination not built yet: _Cet écran arrive bientôt._ | No action                                                                                |
 
-Every screen-level empty state shows the pocket composition: a 96dp pocket in the context's color with one symbol inside ([Empty state](components/pocket-components.md#empty-state)).
+Activité keeps its empty months and searches to a sentence and one action. Other screens use the [pocket composition](components/pocket-components.md#empty-state).
 
 ### Errors
 
@@ -532,22 +530,20 @@ Sync status changes are announced politely on three transitions, as in [Sync sta
 
 ## Search and filter
 
-Applies to Activity. Uses [Search](components/pocket-controls.md#text-field-family), [Chips](components/pocket-controls.md#chips), [Day header](components/pocket-components.md#day-header) and [Transaction row](components/pocket-components.md#transaction-row).
+[Activité](screens/activity.md#search-and-filters) combines the selected month, a spending pocket and search.
 
 ### Entry
 
-- **Android**: the `search` icon button in Activité's title row (_Rechercher_) opens the full-screen search view (a Pocket screen on the page), with the Pocket search field at the top, placeholder _Rechercher une opération_ ([Text field family](components/pocket-controls.md#text-field-family)). The filter chips row sits beneath the field. Back closes it and restores the month view.
-- **Web** (every width): a search field always visible at the top of the list (the list pane from large). The filter chips row sits under it.
-- In the month view the filter chips are always visible as the first row of the content under the header's month strip, in one row that scrolls sideways. There is no filter toggle ([Decisions](#decisions), 13).
+On a phone, search replaces the month header. Desktop keeps the field in the header. Before typing on a phone, choose an existing tag, everyday line or account. Back returns to the month.
 
 ### What a query matches
 
-The query is matched against several things at once; a transaction is a result if **any** of these match.
+Each word must match somewhere in the same operation. Ignore case and accents. A month name matches the counted budget month, including account-specific dates and _Compte pour_.
 
 | Matches               | How                                                                                                                                                                                                               |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Description           | Contains the words, case and accents ignored (_vetérinaire_ finds _Vétérinaire_)                                                                                                                                  |
-| An expense's own name | Same, on the server and offline (_pharm_ finds _Pharmacie_)                                                                                                                                                       |
+| An expense's own name | Same, in the local ledger (_pharm_ finds _Pharmacie_)                                                                                                                                                             |
 | Line name, group name | Same                                                                                                                                                                                                              |
 | Tag name              | Same                                                                                                                                                                                                              |
 | Account and pot name  | Same                                                                                                                                                                                                              |
@@ -557,26 +553,12 @@ Search runs as you type, 250 ms after the last keystroke, from the first charact
 
 ### Filters
 
-The chips row, in this order: _Ligne_, _Étiquette_, _Compte_, _Type_. In the month view there is no _Période_ chip: the header's month already sets the period ([bars spec](../superpowers/specs/2026-12-09-bars-design.md), B9; D38). While a search or another filter is active, results cover all months and _Période_ comes first in the row, so a search can be narrowed to a date range. Unset, each is a filter chip ending with `expand_more`. Once set, it is filled, shows its name and value (_Ligne : Courses_, _Étiquette : Anniversaire Léa_, _Compte : Compte courant_) and ends with `close`, which clears it; tapping the chip body reopens its picker.
-
-| Filter      | Picker                                                                         | Values |
-| ----------- | ------------------------------------------------------------------------------ | ------ |
-| _Ligne_     | Line picker, multi-select, with _Hors plan_ as a choice at the top             |        |
-| _Étiquette_ | List of tags, multi-select                                                     |        |
-| _Compte_    | List of accounts and pots                                                      |        |
-| _Type_      | _Dépense_, _Revenu_, _Remboursement_, _Virement_, _Ajustement_, _Avant Pocket_ |        |
-
-- Filters combine with AND across chips and OR within a chip.
-- With no query and no filter, Activity is the budget month the header shows. Setting a query or any filter switches to search mode: the month strip hides and results cover all months ("When did I last pay the vet?" needs all time).
-- _Effacer les filtres_ appears at the end of the row only once two or more filters are set; with one, its `close` is enough.
-- Opening a line's history from Plan or Home is Activity with the _Ligne_ filter set.
-- **Web**: query and filters live in the URL so a search can be reloaded and the back button undoes a filter change. **Android**: they survive leaving and returning to Activity within the session, and reset on cold start.
-- Offline, search covers the whole history on both apps: it reads the device's store. (Android's note _Pas de connexion : recherche sur les 13 derniers mois._ went with the cache.)
+Choose a single line or flow in the pocket. The amount follows that selection. Press again or choose _Tout afficher_ to return. Queries cover the entire local history, including offline. Keep structured links from other screens. No chips or date range selector.
 
 ### Results
 
 - Grouped by day, newest first, under [Day headers](components/pocket-components.md#day-header). Day headers include the year when it isn't the current year (_Lundi 7 décembre 2025_).
-- Above the results, one summary line in `bodyMedium`: _12 opérations, 486,30 € au total_. The total is expenses minus refunds, the same rule as _spent_. When the results are only income, the total is income; when they mix income or transfers with expenses, those aren't added and the line says _12 opérations, 486,30 € de dépenses_. This is the "total a tag" feature from the spec.
+- The pocket totals all matches, including later pages. With spending present, give net spending and identify the contributing subset. With only transfers or only income, give that total.
 - **Highlighter on matches**: the matched characters in description, line, tag or account names get a `pocket.highlight` background with `pocket.onHighlight` text; an amount match highlights the whole amount. This is the one place where several highlights per screen are allowed ([02-color.md](02-color.md#the-highlighter-where-its-allowed)). Filters alone highlight nothing.
 - Results are the same rows as anywhere else: tap to edit, swipe to delete on Android, with undo.
 - Results load in pages of 50 as you scroll, with skeleton rows at the end while loading.
@@ -589,7 +571,7 @@ The chips row, in this order: _Ligne_, _Étiquette_, _Compte_, _Type_. In the mo
 
 ### Accessibility
 
-The result count is announced politely after each search settles (_12 opérations_). Highlighted matches aren't announced differently. Each filter chip announces its state (_Ligne : Courses, filtre actif_).
+The result count is announced politely after each search settles. Each segment announces its amount and selection state.
 
 ---
 
@@ -628,15 +610,15 @@ Uses the [Month switcher](components/pocket-components.md#month-switcher): the m
 
 ### Where it appears
 
-| Screen                      | Month switcher                                                     | Range                                                                                                                      |
-| --------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Home                        | Yes, the month heading is the page heading (Android and web)       | First budget month to 12 months ahead                                                                                      |
-| Activity                    | Yes, the sticky month strip under the title row                    | First budget month to 12 months ahead. A future month has no transactions yet ([activity.md](screens/activity.md#states)). |
-| Plan                        | Yes, the sticky month strip under the title row                    | First budget month to 12 months ahead                                                                                      |
-| Rapports (web)              | Yes, for _spending by group_                                       | First to current                                                                                                           |
-| Les mois à venir, Vue année | No: they show many months at once                                  |                                                                                                                            |
-| Month close                 | No: it's about one month, named in the title                       |                                                                                                                            |
-| Comptes                     | No: balances aren't monthly; the subtitle says _Soldes au 10 déc._ |                                                                                                                            |
+| Screen                      | Month switcher                                                     | Range                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Home                        | Yes, the month heading is the page heading (Android and web)       | First budget month to 12 months ahead                                                                                                   |
+| Activity                    | Yes, the sticky month heading                                      | First budget month to 12 months ahead. A future month can already hold recorded operations ([activity.md](screens/activity.md#states)). |
+| Plan                        | Yes, the sticky month strip under the title row                    | First budget month to 12 months ahead                                                                                                   |
+| Rapports (web)              | Yes, for _spending by group_                                       | First to current                                                                                                                        |
+| Les mois à venir, Vue année | No: they show many months at once                                  |                                                                                                                                         |
+| Month close                 | No: it's about one month, named in the title                       |                                                                                                                                         |
+| Comptes                     | No: balances aren't monthly; the subtitle says _Soldes au 10 déc._ |                                                                                                                                         |
 
 The selected month is **shared** between Activity, Plan and Rapports during a session, so looking at July in Activity then switching to Plan shows July's plan. It resets to the current month on a cold start (Android), on page load (web), and on Android after the app has been in the background for 30 minutes.
 
@@ -777,7 +759,7 @@ Every unsettled dated line of the month is a [Ticket](components/pocket-objects.
 ### Automatic: logs itself
 
 1. On the due day, the device records the transaction at the planned amount, on the line's default account (or, for a provision bill, as paid from its pot; see [Pots and pending transfers](#pots-and-pending-transfers)). It's settled; the Upcoming row leaves _À venir_ and the transaction is in Activity.
-2. **The first time the transaction is seen** on any screen of that device (Activity, the line detail, the weekly check-in), its row shows the `pocket.highlight` background for 2 s then fades (`spring.effects.slow`). "Seen" is tracked per device; the web and the phone each highlight it once.
+2. Activité labels automatic entries in words only. Elsewhere, **the first time the transaction is seen** on any screen of that device (the line detail, the weekly check-in), its row shows the `pocket.highlight` background for 2 s then fades (`spring.effects.slow`). "Seen" is tracked per device; the web and the phone each highlight it once.
 3. Home doesn't highlight anything for it: the hero's number didn't change (planned and actual are equal), so there's nothing to look at.
 4. Every device records the same entry on its own, offline too, under the same id and at the zero clock, so two devices never make two of it, and a delete or an edit made anywhere beats it ([design § 5.3](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#53-commands)). The line was already counted at its planned amount, so nothing moves on screen.
 
@@ -966,7 +948,7 @@ _Point de la semaine_: a short weekly review that replaces envelope rituals ([..
 
 - The weekly notification (default Sunday 19:00, set in _Réglages_): _Le point de la semaine_ / _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._
 - Home's slip _Point de la semaine_ / _3 dépenses à ranger_ (or _189 € dépensés_) with _Commencer_, from the reminder time until the end of Monday if not done.
-- _Faire le point_ in Activité's `more_vert` menu (Android) and its page header (web), any day.
+- The weekly entry point is Home’s slip. Activité has no check-in action.
 - Nothing nags if it's skipped. No streaks, no "you missed last week".
 
 ### The page
@@ -1037,7 +1019,7 @@ Activity, Plan and Comptes from large width (1200px) up ([04-layout.md](04-layou
 ### Rules
 
 - **Selection** opens the item in the detail pane and marks the row with `secondaryContainer`. The URL holds the selected id in the query string (`/activity?tx=<id>`, `/plan?line=<id>`; a new line is `/plan?line=new&group=<id>`) so reload and browser back work. Paths are English, like every web route.
-- **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows the month's summary (total spent, by group); Plan shows the month's _Marge prévue_ and group totals. Comptes opens on the account that leads its pocket, so its detail is always there and nothing moves when you choose another ([accounts.md](screens/accounts.md#wide-layout-web)). Never a "select an item" placeholder alone.
+- **No selection**: the detail pane shows the page's context instead of an empty frame: Activity shows everyday and fixed spending by line; Plan shows the month's _Marge prévue_ and group totals. Comptes opens on the account that leads its pocket, so its detail is always there and nothing moves when you choose another ([accounts.md](screens/accounts.md#wide-layout-web)). Never a "select an item" placeholder alone.
 - **Creating** (_Ajouter une ligne_, _Ajouter un compte_) opens an empty editor in the detail pane; saving selects the new row. Add (transactions) stays a dialog, as everywhere.
 - **Editing** happens in the pane. Selecting another row with unsaved changes triggers [Leaving unsaved changes](#leaving-unsaved-changes).
 - **Deleting** the selected item selects the next row (or the previous at the end) and shows the undo snackbar. _Annuler_ restores and reselects it.
@@ -1201,7 +1183,7 @@ The owner settled these in December 2026; the sections above already follow them
 10. ~~**Plan is read-only offline on Android.**~~ Superseded by local-first: every write works offline on both apps; only the close and the reopen with Cloud Sync on need a connection ([Offline and sync](#offline-and-sync)).
 11. **One month list.** Every month choice (the month heading, _À partir de_, _Jusqu’à_, _Compte pour_, overrides, pot targets) opens the same list: a bottom sheet on Android and web compact, a popover listbox on web medium+. No 3 × 4 grid and no menu: each budget month needs its dates and status, and a list crosses years without a second control.
 12. **Account picker.** From Add's account chip and transaction edit, a bottom sheet (popover listbox on web medium+) of account rows; in forms (_Compte par défaut_, _De_ / _Vers_), the Pocket select trigger opening a menu with the same avatar, name and balance.
-13. **Activity search and filters.** Android opens search from a `search` icon button; the web keeps a search field visible. Filter chips are always visible, so there is no filter toggle; _Effacer les filtres_ appears from two filters set.
+13. **Activity search and filters.** The locked 17 December design replaces chips with combined search and a single pocket selection.
 14. ~~**Web sync status is offline only.**~~ Superseded by local-first: the web has an outbox too, so its sidebar item and rail icon take the same states as the range line ([Sync status](#sync-status)): `cloud_off` offline (the queue in the spoken name), `sync` turning while a sync has run over 300 ms, `sync_problem` in `error` when it failed. Built in wave LD's fixes; the label stays _Synchronisation_, with no count. The web's compact range line still says only _hors ligne_.
 15. **_Enregistrer_ stays enabled on an unchanged edit form.** Tapping it closes the form. Since local-first, offline disables no write to the budget on either app, the web's Add button included. With Cloud Sync on, _Clôturer [mois]_ and the reopen are the exceptions: offline they are disabled with _Disponible en ligne_, because the close needs the device caught up ([Month close](#month-close)). The account, key, device and sync-mode actions need the server, so offline they say _Disponible en ligne_ too.
 16. ~~**_Ce mois-ci_ sits in the month switcher's row**, except on Android Home, where it is the `today` icon button.~~ Superseded by D38: the way back is the back-to-now accessory _Revenir à [mois]_ above the dock (Android, web compact) and a text button _Revenir à [mois]_ ending the month row on web medium+. That keeps every header at two actions; the month list's _Revenir à ce mois-ci_ is the other way back.

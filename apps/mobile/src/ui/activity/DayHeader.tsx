@@ -1,3 +1,4 @@
+import { activityHighlights } from "@pocket/shared";
 // A day in Activity (pocket-components § Day header): _Aujourd’hui_, _Hier_,
 // _Mardi 8 décembre_ (or _Avant Pocket_) in titleSmall, the money that left
 // that day in amount.small ink, and the day's income _2 580,00 € entrés_
@@ -50,8 +51,14 @@ export function DayHeader({
   );
 }
 
-export function MonthHeader({ title }: { title: string }) {
-  const { colors } = useTheme();
+export function MonthHeader({
+  title,
+  query,
+}: {
+  title: string;
+  query?: string;
+}) {
+  const { colors, pocket } = useTheme();
   return (
     <View
       accessible
@@ -59,7 +66,24 @@ export function MonthHeader({ title }: { title: string }) {
       style={[styles.month, { backgroundColor: colors.surface }]}
     >
       <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
-        {title}
+        {query
+          ? activityHighlights(title, query).map((chunk, i) => (
+              <Text
+                // biome-ignore lint/suspicious/noArrayIndexKey: adjacent text runs have no identity
+                key={`${chunk.text}-${i}`}
+                style={
+                  chunk.match
+                    ? {
+                        backgroundColor: pocket.highlight,
+                        color: pocket.onHighlight,
+                      }
+                    : null
+                }
+              >
+                {chunk.text}
+              </Text>
+            ))
+          : title}
       </Text>
     </View>
   );

@@ -7,10 +7,10 @@ import {
   correctionSaved,
   type Id,
   type LocalStore,
-  newId,
   type PendingShown,
   pendingGuard,
   pendingReview,
+  settlementId,
 } from "@pocket/shared";
 import { useEffect, useRef, useState } from "react";
 import { useLocalStore } from "@/data/local-store";
@@ -224,7 +224,15 @@ export function usePendingTransfer(onSaved?: PendingSaved) {
         ? { ...save.error.action, message: save.error.message }
         : null,
     submit: (id: Id, action: PendingAction, seen?: PendingShown) =>
-      save.submit({ id, action, shown: seen, transactionId: newId() }),
+      save.submit({
+        id,
+        action,
+        shown: seen,
+        transactionId: settlementId(
+          id,
+          store?.state.get("pendingTransfer", id)?.transferTransactionId,
+        ),
+      }),
     retry: changed || !failed || stale ? undefined : () => save.submit(failed),
     isBusy: save.isBusy,
   };

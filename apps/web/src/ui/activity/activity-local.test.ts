@@ -350,3 +350,43 @@ describe("lineHeaderOnStore", () => {
     ).toBeNull();
   });
 });
+
+describe("Activity pocket integration", () => {
+  it("uses the chosen budget month for the bar even while one receipt is open", () => {
+    const state = worldAfter();
+    const id = exampleIds.transactions.sortiesResto;
+    const focus = exampleIds.lines.sorties;
+    const data = activityOnStore(
+      state,
+      { ...EMPTY_QUERY, focus, tx: id },
+      today,
+    );
+    expect(data.selected?.id).toBe(id);
+    expect(data.pocket.rows.map((row) => row.lineId)).toEqual([focus, focus]);
+    expect(data.pocket).toMatchObject({
+      label: "Sorties",
+      total: 8000,
+      hint: "20 € de trop",
+    });
+    expect(data.pocket.segments.length).toBeGreaterThan(1);
+    expect(data.spending().get(data.month)).toBe(
+      activityOnStore(state, EMPTY_QUERY, today).pocket.total,
+    );
+  });
+
+  it("keeps all-month words when a result is narrowed by line and closed", () => {
+    const state = worldAfter();
+    const query = parseActivityQuery({
+      month: NOV,
+      q: "léa décembre",
+      focus: exampleIds.lines.sorties,
+    });
+    const data = activityOnStore(state, query, today);
+    expect(data.month).toBe(NOV);
+    expect(data.pocket.total).toBe(8000);
+    expect(data.pocket.rows).toHaveLength(2);
+    expect(data.pocket.rows).toEqual(
+      activityOnStore(state, { ...query, focus: undefined }, today).pocket.rows,
+    );
+  });
+});

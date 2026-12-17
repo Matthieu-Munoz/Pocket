@@ -568,3 +568,39 @@ describe("moveToNewKey and the words this device holds", () => {
     expect(await move(null, words)).toEqual(["switch"]);
   });
 });
+
+describe("writes during the final upload", () => {
+  it.each(["handover", "switch"])(
+    "offers a late edit before %s",
+    async (path) => {
+      const server = fakeServer();
+      let all = records(1);
+      const api: RotationApi = {
+        ...server.api,
+        syncPush: async (input) => {
+          const answer = await server.api.syncPush(input);
+          if (all.length === 1) all = records(2);
+          return answer;
+        },
+      };
+      let atSwitch = 0;
+      const deps = {
+        provider: node,
+        api,
+        pocketId: POCKET,
+        records: () => all,
+        words: async () => null,
+        forgetWords: async () => {},
+        keepWords: async () => {},
+        save: async () => {},
+        switchKey: async () => {
+          atSwitch = server.pushed.length;
+        },
+      };
+      const state = startRotation(node, { epoch: 1 });
+      if (path === "handover") await moveToNewKey(deps, state);
+      else await rotateKey(deps, { ...state, step: "switch" });
+      expect(atSwitch).toBe(2);
+    },
+  );
+});

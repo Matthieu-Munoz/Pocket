@@ -200,6 +200,11 @@ const EXAMPLES: CommandInput[] = [
     },
   },
   { type: "month.undoRestart" },
+  {
+    type: "transaction.activity",
+    transaction: W.transactions.find((t) => t.id === id),
+    action: { kind: "split", amount: 125, lineId: X.lines.courses },
+  },
   { type: "automatic.materialize" },
   {
     type: "legacy.import",
@@ -232,6 +237,7 @@ describe("Command", () => {
       "account.star",
       "month.begin",
       "month.undoRestart",
+      "transaction.activity",
       "automatic.materialize",
       "legacy.import",
     ]);

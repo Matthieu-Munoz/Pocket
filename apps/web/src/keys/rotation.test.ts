@@ -11,7 +11,7 @@ import {
 } from "@pocket/shared";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KeyStore, type LocalStoreHandle } from "@/local";
+import { KeyStore, type LocalStoreHandle, storeDatabaseName } from "@/local";
 
 const POCKET = "0193a5b2-7c00-7000-8000-000000000001" as Id;
 const provider = webCryptoProvider(globalThis.crypto);
@@ -70,6 +70,7 @@ const {
   saveRotation,
   savedRotation,
   unlockWebStore,
+  switchWebKey,
 } = await import("./rotation");
 const { PhraseVault, phraseVault } = await import("./vault");
 const { noteRemember } = await import("./remember");
@@ -235,6 +236,30 @@ const storeStub = () => {
 };
 
 describe("the switch in place (review nit: a browser not remembered keeps its new key)", () => {
+  it("does not erase an unopened store during a resumed switch", async () => {
+    const id = "0193a5b2-7c00-7000-8000-000000000022" as Id;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = (fake.idb as IDBFactory).open(storeDatabaseName(id));
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    db.close();
+    reload.mockClear();
+    await expect(
+      switchWebKey(
+        id,
+        { epoch: 2, dataKey: new Uint8Array(32) },
+        { remember: true, doneNote: "done" },
+      ),
+    ).rejects.toThrow("open the existing store");
+    expect(reload).not.toHaveBeenCalled();
+    expect(
+      (await (fake.idb as IDBFactory).databases()).some(
+        (d) => d.name === storeDatabaseName(id),
+      ),
+    ).toBe(true);
+  });
+
   it("the rotation switches this tab's store under the new key, as this browser keeps its keys, with no reload", async () => {
     noteRemember(POCKET, false);
     reload.mockClear();

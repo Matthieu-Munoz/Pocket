@@ -36,7 +36,9 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Removed by the locked Activité design on 17 December 2026. Weekly review remains on Home. Search and pocket selection replace chips."
   },
   {
     "id": "activity.filter.clear-filters-or-a-search",
@@ -68,16 +70,17 @@
     "id": "activity.detail.inspect-a-transaction",
     "preview": "detail",
     "action": "Inspect a transaction",
-    "outcome": "The operation details open",
+    "outcome": "Open the editable expense form immediately. The phone dock leaves with the list.",
     "web": "custom",
     "android": "native",
     "origin": "navigation",
-    "context": "Keep transaction identity and selection. Cross-fade the wide detail pane.",
+    "context": "Native stack on Android. Preserve scroll on return. Wide web fades the pane. Keep read-only context for restricted operations.",
     "implementation": {
       "web": "unverified",
       "android": "unverified"
     },
-    "components": ["TransactionRow"]
+    "components": ["TransactionRow"],
+    "access": "Focus the title, retain a labelled Back action and guard unsaved changes."
   },
   {
     "id": "activity.select.choose-a-different-line-during-editing",
@@ -94,23 +97,25 @@
   },
   {
     "id": "activity.transaction.edit",
-    "preview": "save",
+    "preview": "highlight",
     "action": "Enregistrer les modifications",
-    "outcome": "Details reflect the edit without a creation notice",
+    "outcome": "Return to the list on successful local save with a brief tint on the surviving row and Annuler.",
     "web": "custom",
     "android": "custom",
     "origin": "own",
-    "context": "Close to detail on success. No creation snackbar or Undo.",
+    "context": "Owner approved the Activité prototype interactions on 17 December 2026. Use the existing accessible Undo duration. Leave a failed draft open.",
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "interrupt": "Write once. Never resurrect filtered rows or undo over a newer edit. Cancel tint on replacement.",
+    "access": "Restore focus to the row or list and announce the notice once."
   },
   {
     "id": "activity.menu.open-the-transaction-overflow",
     "preview": "menu",
     "action": "Open the transaction overflow",
-    "outcome": "Edit and delete actions are shown",
+    "outcome": "Show applicable actions including repeat today, split and delete",
     "web": "custom",
     "android": "native",
     "origin": "own",
@@ -213,7 +218,9 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Removed by the locked Activité design on 17 December 2026. Weekly review remains on Home. Search and pocket selection replace chips."
   },
   {
     "id": "activity.refresh.pull-to-refresh-the-activity-list",
@@ -224,6 +231,187 @@
     "android": "native",
     "origin": "own",
     "implementation": {
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.pocket.filter",
+    "preview": "activityTotal",
+    "action": "Select a line, a flow or enter search words",
+    "outcome": "The figure and bar reflect the matching operations",
+    "context": "Count and resize from the current frame over 450 ms. Dim the other lines on selection. A remote change stays quiet.",
+    "components": ["ActivityPocket"],
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "access": "Keep focus on the initiating control. Announce only the final result after typing pauses.",
+    "interrupt": "Retarget from the current amount and widths. Stop on unmount or a reduced-motion change."
+  },
+  {
+    "id": "activity.pocket.page",
+    "preview": "pocketPages",
+    "action": "Swipe or select a page",
+    "outcome": "Show spending or income, bills and transfers",
+    "context": "Keep the pocket height and list fixed. Dots provide a non-gesture alternative.",
+    "components": ["ActivityPocket"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.search.suggest",
+    "preview": "search",
+    "action": "Choose a suggested tag, line or account",
+    "outcome": "The suggestion fills the field and the list follows",
+    "context": "Preserve focus and allow additional search words.",
+    "components": ["ActivityPocket"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.duplicate.compare",
+    "preview": "sheet",
+    "action": "Inspect a possible duplicate",
+    "outcome": "Both entries remain until an explicit decision",
+    "context": "Use the shared comparison surface. Cancelling leaves both untouched.",
+    "components": ["TransactionRow"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.duplicate.keep",
+    "preview": "snack",
+    "action": "Keep both expenses",
+    "outcome": "Keep both records and offer Annuler to restore the suggestion",
+    "context": "The locked prototype dismisses the comparison and shows Les deux sont gardés. Reuse the standard Undo notice. No money animation, row tint or haptic.",
+    "access": "Announce the notice once. Keep the standard accessibility extensions.",
+    "interrupt": "Undo affects only this pair in this session. A changed or removed pair must not reappear.",
+    "components": ["TransactionRow"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "haptic": "none"
+  },
+  {
+    "id": "activity.transaction.repeat",
+    "preview": "insert",
+    "action": "Repeat an expense today",
+    "outcome": "A new expense is added once with Undo",
+    "context": "Use local insertion and the existing notice. Preserve the original.",
+    "components": ["TransactionRow"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.transaction.split",
+    "preview": "sheet",
+    "action": "Separate part of an expense",
+    "outcome": "An explicit save divides the original amount between lines",
+    "context": "Keep the total constant. Use the shared picker and Undo on success.",
+    "components": ["TransactionRow"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.transaction.undo",
+    "preview": "snack",
+    "action": "Undo a correction, repeat or split",
+    "outcome": "Restore the earlier records if still current",
+    "context": "Use the existing notice lifetime and respect accessibility extensions.",
+    "components": ["TransactionRow"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "activity.transaction.preview",
+    "preview": "quiet",
+    "action": "Change the expense draft",
+    "outcome": "Show the new forecast and save actions",
+    "context": "Keep the tray still. Reuse computed feedback on a changed value only.",
+    "components": ["TransactionRow"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "access": "Keep focus and speak a changed result once after a pause."
+  },
+  {
+    "id": "activity.swipe.touch",
+    "preview": "activityFlow",
+    "action": "Swipe left on a compact web row",
+    "outcome": "Cancel or delete once with Undo",
+    "context": "Reuse direct tracking and cancellation on touch. Keep menu access. Web is silent.",
+    "components": ["TransactionRow"],
+    "origin": "own",
+    "web": "custom",
+    "android": "n/a",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified"
+    }
+  },
+  {
+    "id": "activity.pocket.month",
+    "preview": "month",
+    "action": "Open the month chooser in Activité",
+    "outcome": "Choose a month alongside its everyday spending",
+    "context": "Still amounts. Keep the existing month selection, dismissal, bounds and focus behaviour.",
+    "components": ["ActivityPocket"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
       "android": "unverified"
     }
   }

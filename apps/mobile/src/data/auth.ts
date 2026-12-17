@@ -26,6 +26,7 @@ import {
   clearGoogleCredential,
   signInWithGoogle as credentialManagerSignIn,
 } from "../../modules/google-sign-in";
+import { CleanupAfterWipeError } from "./local-store/cleanup-error";
 import { timedFetch } from "./local-store/relay-fetch";
 
 const TOKEN_KEY = "pocket.session-token";
@@ -78,6 +79,7 @@ export type LocalDataPort = {
   }>;
   /** Removes this phone's budget: the store, its key, the outbox. */
   wipe(): Promise<void>;
+  withWritesPaused?(work: () => Promise<void>): Promise<void>;
   /** The encrypted backup file (device-safety); true once saved. */
   saveBackup?: () => Promise<boolean>;
   /**
@@ -161,6 +163,8 @@ export function createAuth(deps: AuthDeps) {
   let state: SessionState = { status: "loading" };
   let token: string | null = null;
   let restoring: Promise<void> | null = null;
+  let ownerUnreadable = false;
+  let saving = Promise.resolve();
   const listeners = new Set<(state: SessionState) => void>();
 
   function set(next: SessionState) {
@@ -176,10 +180,19 @@ export function createAuth(deps: AuthDeps) {
 
   async function forgetSession() {
     token = null;
-    await Promise.all([
-      deps.vault.delete(TOKEN_KEY).catch(() => {}),
-      deps.vault.delete(USER_KEY).catch(() => {}),
+    await saving;
+    const erase = (key: string) =>
+      deps.vault.delete(key).catch(() => deps.vault.set(key, ""));
+    const results = await Promise.allSettled([
+      erase(TOKEN_KEY),
+      erase(USER_KEY),
     ]);
+    const failure = results.find((r) => r.status === "rejected");
+    if (failure) {
+      expire();
+      throw failure.reason;
+    }
+    ownerUnreadable = false;
   }
 
   function expire(): void {
@@ -207,10 +220,10 @@ export function createAuth(deps: AuthDeps) {
       let stored: string | null = null;
       let user: User | null = null;
       try {
-        stored = await deps.vault.get(TOKEN_KEY);
+        stored = await deps.vault.get(TOKEN_KEY).catch(() => null);
         user = parseUser(await deps.vault.get(USER_KEY));
       } catch {
-        // An unreadable keystore reads as nobody signed in.
+        ownerUnreadable = true;
       }
       if (state.status !== "loading") return;
       token = user ? stored : null;
@@ -228,6 +241,19 @@ export function createAuth(deps: AuthDeps) {
         reason: "server",
         error: new ApiError(200, "bad_response", ERROR_MESSAGES.bad_response),
       };
+    if (ownerUnreadable) {
+      try {
+        const previous = parseUser(await deps.vault.get(USER_KEY));
+        if (previous) set({ status: "expired", user: previous });
+        ownerUnreadable = false;
+      } catch {
+        await deps
+          .client(response.token)
+          .authLogout()
+          .catch(() => {});
+        return { ok: false, reason: "otherAccount" };
+      }
+    }
     const current = owner();
     if (current && current.id !== response.user.id) {
       // This phone holds another account's budget: drop the new session.
@@ -320,9 +346,14 @@ export function createAuth(deps: AuthDeps) {
         const session = await deps.client(current).authSession();
         if (token !== current || state.status !== "signedIn") return;
         if (session.user.id !== state.user.id) return;
-        await deps.vault
-          .set(USER_KEY, JSON.stringify(session.user))
+        saving = saving
+          .then(async () => {
+            if (token === current)
+              await deps.vault.set(USER_KEY, JSON.stringify(session.user));
+          })
           .catch(() => {});
+        await saving;
+        if (token !== current || state.status !== "signedIn") return;
         set({ status: "signedIn", user: session.user });
       } catch (error) {
         if (
@@ -376,11 +407,28 @@ export function createAuth(deps: AuthDeps) {
           throw error;
         }
       }
-      try {
+      const remove = async () => {
+        if (!isConfirmWord(options.confirm ?? "")) {
+          const latest = await planSignOut(local, { canPush: false });
+          if (needsTypedConfirmation(latest))
+            throw new SignOutNeedsConfirmation(latest);
+        }
         await local.wipe();
+      };
+      try {
+        if (local.withWritesPaused) await local.withWritesPaused(remove);
+        else await remove();
       } catch (error) {
         // Signed out everywhere already: this session is gone on the server too.
-        if (options.everywhere) expire();
+        if (error instanceof CleanupAfterWipeError) {
+          // The old cache may still belong to this user. Retain the owner,
+          // invalidate the session, and surface the error for a retry.
+          expire();
+          await saving;
+          await deps.vault
+            .delete(TOKEN_KEY)
+            .catch(() => deps.vault.set(TOKEN_KEY, ""));
+        } else if (options.everywhere) expire();
         throw error;
       }
       await forgetSession();

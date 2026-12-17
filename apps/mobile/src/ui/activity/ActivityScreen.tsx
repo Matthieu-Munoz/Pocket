@@ -1,82 +1,76 @@
-// The Activity tab (activity.md § Android layout): the month's operations
-// from the phone's cache with the queue applied (`useLocalData`), newest
-// first, grouped by day under sticky headers. The month switcher under the
-// title (R26) covers the first budget month to 12 months ahead; a future
-// month lists what already counts for it, a past month outside the cache is
-// fetched (`monthRows`). Pull to refresh sends the queue and refetches; a
-// failed refetch is the snackbar _Le serveur ne répond pas. Réessaie dans un
-// moment._ (the cache stays).
-// The header (bars spec § Header, Activité and Plan) is the title row with
-// `search` and `more_vert` (_Faire le point_, weekly-check-in.md § Entry
-// points), collapsing on scroll, over the sticky month strip, the sync
-// status at the end of its range line. The chips under it have no _Période_
-// (the header sets the month); it comes back in search. Add is the dock's;
-// search hides the dock.
+// Local-first budget month. Search and an open transaction keep their own
+// state while the dock remains attached to this tab.
 
 import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
+  type ActivityDuplicate,
+  type ActivityFilter,
+  activityMonthTotals,
+  activityPocket,
   backToNowLabel,
-  CHECKIN_COPY,
   ERROR_MESSAGES,
+  formatMoney,
   type Id,
   type IsoDate,
+  type LocalState,
   type MonthKey,
   type MonthStartRule,
   monthSwitcherText,
   monthWords,
+  POCKET_TIME_ZONE,
 } from "@pocket/shared";
-import { size } from "@pocket/tokens";
-import { router } from "expo-router";
 import {
   type ReactElement,
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import { StyleSheet, View } from "react-native";
+import { type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { refreshLocal } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { useBackToNow, useHideBottomChrome } from "../bars/chrome";
-import { MonthStripHeader } from "../bars/Headers";
+import { HomeHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
-import { useStoreData } from "../home/store-data";
-import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
+import { textStyle } from "../fonts";
+import { useStoreData, useTodayBundle } from "../home/store-data";
 import {
   type MonthBounds,
   monthBounds,
   rulesOrDefault,
 } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
+import { InfoSheet } from "../system/InfoSheet";
 import { PocketHost } from "../system/PocketHost";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
+import { ActivityPocketView } from "./ActivityPocketView";
 import { ActivitySkeleton } from "./ActivitySkeleton";
 import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
-import { groupByDay } from "./days";
-import { FilterChips } from "./FilterChips";
-import {
-  type ActivityFilters,
-  isSearching,
-  NO_FILTERS,
-  searchContext,
-} from "./filters";
+import { activityRow, groupByDay } from "./days";
+import { isSearching, NO_FILTERS, searchContext } from "./filters";
 import { pushDays } from "./list-items";
 import { activityNote, monthRows } from "./month-rows";
+import { useActivityReturn } from "./ReturnTint";
 import { openAdd, openPlan } from "./routes";
 import { SearchView } from "./SearchView";
-import { useSessionFilters, useSessionSearchOpen } from "./session";
+import {
+  keptDuplicates,
+  useSessionFilters,
+  useSessionSearchOpen,
+} from "./session";
 import { useDelete } from "./useDelete";
 import { NO_OLDER } from "./useOlderMonth";
 
@@ -107,6 +101,7 @@ export function ActivityScreen() {
     [data, today],
   );
   const first = bounds?.first ?? null;
+  const totals = useTodayBundle(activityMonthTotals);
   const [picked, setPicked] = useSharedMonth();
   const month: MonthKey | null = bounds
     ? picked && picked >= bounds.first && picked <= bounds.last
@@ -125,8 +120,7 @@ export function ActivityScreen() {
   );
   // Search is a full-screen view: no dock, Add or accessory over it.
   useHideBottomChrome("activity", searching);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const insets = useSafeAreaInsets();
+
   return (
     <GestureHandlerRootView style={styles.root}>
       {searching && data && first ? (
@@ -143,21 +137,13 @@ export function ActivityScreen() {
           title={data ? undefined : COPY.tabs.activity}
           header={
             data && rules && bounds && month ? (
-              <MonthStripHeader
-                title={COPY.tabs.activity}
+              <HomeHeader
                 actions={
-                  <>
-                    <IconButton
-                      icon="search"
-                      label={C.search}
-                      onPress={() => setSearchOpen(true)}
-                    />
-                    <IconButton
-                      icon="more_vert"
-                      label={C.moreActions}
-                      onPress={() => setMenuOpen(true)}
-                    />
-                  </>
+                  <IconButton
+                    icon="search"
+                    label={C.search}
+                    onPress={() => setSearchOpen(true)}
+                  />
                 }
                 model={{
                   month,
@@ -167,6 +153,7 @@ export function ActivityScreen() {
                   closed,
                   onChange: setPicked,
                   sync: data,
+                  activityTotals: totals ?? undefined,
                 }}
               />
             ) : undefined
@@ -179,8 +166,7 @@ export function ActivityScreen() {
               rules={rules}
               bounds={bounds}
               month={month}
-              filters={filters}
-              onFilters={setFilters}
+              key={month}
             />
           ) : loading ? (
             <Loading />
@@ -192,24 +178,6 @@ export function ActivityScreen() {
             />
           )}
         </Screen>
-      )}
-      {searching ? null : (
-        <OverflowMenu
-          open={menuOpen}
-          onClose={() => setMenuOpen(false)}
-          anchor={[
-            BAR_MENU_ANCHOR,
-            { top: insets.top + size.topAppBarCompact },
-          ]}
-          groups={[
-            [
-              {
-                label: CHECKIN_COPY.open,
-                onPress: () => router.push("/check-in"),
-              },
-            ],
-          ]}
-        />
       )}
     </GestureHandlerRootView>
   );
@@ -279,16 +247,12 @@ function MonthView({
   rules,
   bounds,
   month,
-  filters,
-  onFilters,
 }: {
   data: LocalData;
   today: IsoDate;
   rules: MonthStartRule[];
   bounds: MonthBounds;
   month: MonthKey;
-  filters: ActivityFilters;
-  onFilters: (f: ActivityFilters) => void;
 }) {
   const ctx = useMemo(
     () => searchContext({ ...data, rules }, today),
@@ -310,24 +274,54 @@ function MonthView({
       }),
     [month, bounds, ctx, data],
   );
-  const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
-  const text = monthSwitcherText(month, today, rules, { menu: false });
-
-  const items: ReactElement[] = [];
-  const note = activityNote(text.note, future, rows?.length ?? 0);
-  if (note) items.push(<MonthNote key="note" note={note} />);
-  items.push(
-    // No padding: the first day header brings its own 24dp, the chips' 48dp
-    // targets 8 more.
-    <View key="chips">
-      <FilterChips
-        filters={filters}
-        ctx={ctx}
-        onChange={onFilters}
-        withPeriod={false}
-      />
-    </View>,
+  const [filter, setFilter] = useState<ActivityFilter | null>(null);
+  const [comparing, compare] = useState<ActivityDuplicate | null>(null);
+  const { colors } = useTheme();
+  const kept = useSessionSet(keptDuplicates);
+  const returned = useActivityReturn();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const snackbar = useSnackbar();
+  const model = useTodayBundle(
+    useCallback(
+      (state: LocalState) =>
+        activityPocket(state, { today, month, rows: rows ?? [], filter }),
+      [rows, filter, today, month],
+    ),
   );
+  const selected = model?.duplicates.find(
+    (pair) => pair.key === comparing?.key,
+  );
+  const duplicate = model?.duplicates.find((pair) => !kept.has(pair.key));
+  const days = useMemo(
+    () => groupByDay(model?.rows ?? [], today),
+    [model, today],
+  );
+  const items: ReactElement[] = [];
+  const text = monthSwitcherText(month, today, rules, { menu: false });
+  const note = activityNote(text.note, future, rows?.length ?? 0);
+  if (note && rows?.length) items.push(<MonthNote key="note" note={note} />);
+  if (model && rows?.length)
+    items.push(
+      <ActivityPocketView
+        key="board"
+        board={model}
+        ctx={ctx}
+        filter={filter}
+        onFilter={setFilter}
+        month={future ? "future" : month < bounds.current ? "past" : "current"}
+        duplicate={duplicate}
+        compare={compare}
+      />,
+    );
+  useEffect(() => {
+    if (returned?.repeat) {
+      setFilter(null);
+      scroll.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [returned]);
+  useEffect(() => {
+    if (model && filter && !model.rows.length) setFilter(null);
+  }, [filter, model]);
   const sticky: number[] = [];
   if (rows === null) {
     items.push(<ActivitySkeleton key="older" />);
@@ -337,7 +331,6 @@ function MonthView({
         key="empty"
         month={month}
         future={future}
-        current={month === bounds.current}
         planLabel={seePlanOf(monthWords(month, bounds.current))}
       />,
     );
@@ -346,38 +339,116 @@ function MonthView({
       ctx,
       delivery: data.delivery,
       onDelete: remove,
+      board: true,
+      closedAt: model?.closedAt,
+      returned,
     });
   }
 
   return (
-    <Refreshable>
-      <ScreenScrollView nestedScrollEnabled stickyHeaderIndices={sticky}>
-        {items}
-      </ScreenScrollView>
-    </Refreshable>
+    <>
+      <Refreshable>
+        <ScreenScrollView
+          ref={scroll}
+          nestedScrollEnabled
+          stickyHeaderIndices={sticky}
+        >
+          {items}
+        </ScreenScrollView>
+      </Refreshable>
+      {selected ? (
+        <InfoSheet title="Noté deux fois ?" cross onClose={() => compare(null)}>
+          {(close) => (
+            <View style={{ gap: 12, paddingHorizontal: 16 }}>
+              {[selected.first, selected.second].map((t, index) => (
+                <View key={t.id} style={{ gap: 4 }}>
+                  <Text
+                    style={[
+                      textStyle("titleMedium"),
+                      { color: colors.onSurface },
+                    ]}
+                  >
+                    {activityRow(t, ctx).primary} ·{" "}
+                    {formatMoney(t.amount, { centsMode: "always" })}
+                  </Text>
+                  <Text
+                    style={[
+                      textStyle("bodyMedium"),
+                      { color: colors.onSurfaceVariant },
+                    ]}
+                  >
+                    {index ? selected.secondDevice : selected.firstDevice} ·{" "}
+                    {new Date(t.createdAt).toLocaleTimeString("fr-FR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: POCKET_TIME_ZONE,
+                    })}
+                  </Text>
+                </View>
+              ))}
+              <Button
+                variant="primary"
+                label="Supprimer le deuxième"
+                onPress={() => {
+                  close();
+                  remove(selected.second);
+                }}
+              />
+              <Button
+                variant="text"
+                label="Supprimer le premier"
+                onPress={() => {
+                  close();
+                  remove(selected.first);
+                }}
+              />
+              <Button
+                variant="text"
+                label="Garder les deux"
+                onPress={() => {
+                  close();
+                  keptDuplicates.add(selected.key);
+                  snackbar.show({
+                    message: "Les deux sont gardés",
+                    action: {
+                      label: C.undo,
+                      onPress: () => keptDuplicates.remove(selected.key),
+                    },
+                  });
+                }}
+              />
+            </View>
+          )}
+        </InfoSheet>
+      ) : null}
+    </>
   );
 }
 
 function EmptyMonth({
   month,
   future,
-  current,
+
   planLabel,
 }: {
   month: MonthKey;
   future: boolean;
-  current: boolean;
+
   planLabel: string;
 }) {
-  // Current month: the one action to add; a past month says the headline
-  // only; a future month offers its plan (activity.md § States).
   const action = future ? (
-    <Button variant="text" label={planLabel} onPress={() => openPlan(month)} />
-  ) : current ? (
+    <Button variant="tonal" label={planLabel} onPress={() => openPlan(month)} />
+  ) : (
     <Button variant="tonal" label={C.addExpense} onPress={openAdd} />
-  ) : undefined;
+  );
+  const { pocket } = useTheme();
   return (
-    <EmptyState icon="receipt_long" title={C.emptyMonth} action={action} />
+    <View style={{ padding: 32, gap: 16, alignItems: "center" }}>
+      <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+        {C.emptyMonth}
+      </Text>
+      {action}
+    </View>
   );
 }
 

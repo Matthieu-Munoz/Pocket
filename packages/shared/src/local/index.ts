@@ -2,7 +2,14 @@
 export * from "./hlc";
 export * from "./ids";
 export * from "./merge";
+export { PullSession } from "./pull";
 export * from "./records";
+export {
+  MAX_CLOCK_AHEAD_MS,
+  pushBatch,
+  storeRevision,
+} from "./replication";
 export * from "./snapshot";
 export * from "./store";
 export * from "./types";
+export { pushSealed } from "./upload";

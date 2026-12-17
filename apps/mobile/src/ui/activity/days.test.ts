@@ -7,6 +7,8 @@ import {
 import { describe, expect, it } from "vitest";
 import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import {
+  activityDay,
+  activityRow,
   dayHeader,
   dayLabel,
   daySpent,
@@ -16,6 +18,7 @@ import {
   monthTransactions,
   rowContext,
   rowText,
+  searchPage,
   summaryWithPots,
 } from "./days";
 
@@ -589,4 +592,72 @@ describe("a sync keeps Activity's rows (Y11)", () => {
         ?.transactions.some((t) => t.id === pulled.id),
     ).toBe(true);
   });
+});
+
+describe("the Activity board", () => {
+  it("uses the purchase as title even on older description-only records", () => {
+    const row = activityRow(
+      like("51", { name: null, description: "Croquettes" }),
+      ctx,
+    );
+    expect(row.primary).toBe("Croquettes");
+    expect(row.lines.map(joinParts)).toEqual(["Animaux"]);
+    expect(row.spoken).toContain("Animaux");
+  });
+  it("keeps a pot-funded expense visible in lighter ink and flags a late edit", () => {
+    const row = activityRow(
+      byId(T.billetsDeTrain),
+      ctx,
+      undefined,
+      "2020-01-01T00:00:00Z",
+    );
+    expect(row.amount.neutral).toBe(true);
+    expect(row.spoken).toContain("après la clôture");
+  });
+  it("keeps the opening group out of day totals and announcements", () => {
+    const rows = [
+      like("1", { beforePocket: true }),
+      like("2", { beforePocket: true }),
+    ];
+    const day = groupByDay(rows, b.today)[0];
+    if (!day) throw new Error("Missing opening group");
+    expect(activityDay(day, ctx.pending)).toEqual({
+      income: null,
+      total: null,
+      spoken: "Avant Pocket.",
+    });
+  });
+  it("shows a total only when multiple purchases contribute", () => {
+    const day = (rows: Transaction[]) =>
+      activityDay(
+        { kind: "day", transactions: rows, label: "Hier", key: "test" },
+        ctx.pending,
+      );
+    expect(day([byId(T.salaire), byId(T.croquettes)])).toEqual({
+      income: null,
+      total: null,
+      spoken: "Hier.",
+    });
+    expect(day([byId(T.croquettes), byId(T.pretAuto)]).total).toBe(
+      money(22890),
+    );
+  });
+});
+
+it("search pagination preserves the entire boundary day and groups before slicing", () => {
+  const crowded = Array.from({ length: 53 }, (_, i) =>
+    like(String(i + 1), { amount: 100 }),
+  );
+  const months = groupByMonth(
+    [byId(T.horsPlanApresCloture), ...crowded],
+    b.today,
+    b,
+  );
+  const { page, count } = searchPage(months, 50);
+  expect(count).toBe(53);
+  expect(page.map((m) => m.title)).toEqual(["Décembre"]);
+  const day = page[0]?.days[0];
+  if (!day) throw new Error("Missing day");
+  expect(activityDay(day, ctx.pending).total).toBe(money(5300));
+  expect(searchPage(months, 100).count).toBe(54);
 });

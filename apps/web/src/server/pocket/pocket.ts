@@ -82,6 +82,9 @@ export async function me(db: Db, viewer: Viewer): Promise<MeResponse> {
 /** The server copy goes with Cloud Sync (§8.3 step 3): records, envelopes, open pairings. */
 async function deleteServerCopy(tx: Tx, pocketId: Id): Promise<void> {
   await tx
+    .delete(schema.syncParts)
+    .where(sql`${schema.syncParts.pocketId} = ${pocketId}`);
+  await tx
     .delete(syncRecords)
     .where(sql`${syncRecords.pocketId} = ${pocketId}`);
   await tx

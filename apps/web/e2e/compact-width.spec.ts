@@ -348,13 +348,10 @@ test.describe("at 200 % zoom", () => {
         page.getByRole("button", { name: "Valider Électricité" }).click(),
     },
     {
-      name: "activity-filter",
+      name: "activity-search",
       url: "/activity",
       open: (page) =>
-        page
-          .getByRole("button", { name: /^Ligne/ })
-          .first()
-          .click(),
+        page.getByRole("button", { name: "Rechercher une opération" }).click(),
     },
     {
       name: "account-correct",

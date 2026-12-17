@@ -72,6 +72,7 @@ export function dayLabel(date: IsoDate, today: IsoDate): string {
 }
 
 export type DayGroup = {
+  countedEntries: number;
   /** The date, or `before-pocket`. */
   key: string;
   date: IsoDate | null;
@@ -108,6 +109,7 @@ function makeDay(
   if (income !== null) parts.push(`${spokenMoney(income)} entrés`);
   return {
     key,
+    countedEntries: date ? counted.filter(countsInTotal).length : 0,
     date,
     label,
     spent,
@@ -198,6 +200,7 @@ export function groupMonths(
   today: IsoDate,
   ctx: RowContext,
   pending: readonly PendingTransfer[] = [],
+  limit = Number.POSITIVE_INFINITY,
 ): MonthSection[] {
   const months = new Map<MonthKey, Transaction[]>();
   for (const tx of txs) {
@@ -207,11 +210,28 @@ export function groupMonths(
     if (rows) rows.push(tx);
     else months.set(month, [tx]);
   }
-  return [...months.entries()]
-    .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
-    .map(([month, rows]) => ({
-      month,
-      title: monthTitle(month, today),
-      days: groupDays(rows, today, pending),
-    }));
+  // Group before paging. A manual month can move a row across the page
+  // boundary, and a day total always includes every match for that day.
+  const sections: MonthSection[] = [];
+  let remaining = limit;
+  for (const [month, rows] of [...months.entries()].sort(([a], [b]) =>
+    b.localeCompare(a),
+  )) {
+    if (remaining <= 0) break;
+    const days: DayGroup[] = [];
+    for (const day of groupDays(rows, today, pending)) {
+      if (remaining <= 0) break;
+      days.push(
+        day.transactions.length <= remaining
+          ? day
+          : {
+              ...day,
+              transactions: day.transactions.slice(0, remaining),
+            },
+      );
+      remaining -= day.transactions.length;
+    }
+    sections.push({ month, title: monthTitle(month, today), days });
+  }
+  return sections;
 }

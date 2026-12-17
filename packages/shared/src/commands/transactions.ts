@@ -711,6 +711,9 @@ export function upsertTransactionIn(
   body: TransactionUpsert,
   ctx: CommandContext,
   today: IsoDate = ctx.today,
+  // Activity can preserve a manually reduced repayment through a correction,
+  // split or Undo. The pot's availability and the purchase remain hard caps.
+  repaymentLimit: Cents = body.amount,
 ): TransactionWrite {
   const rules = ledgerRequireRules(state);
   checkPots(state, body);
@@ -725,6 +728,18 @@ export function upsertTransactionIn(
   }
 
   const stored = storedTransaction(state, id);
+  if (
+    stored?.type === "transfer" &&
+    body.type !== "transfer" &&
+    ledgerPendingTransfers(state).some(
+      (p) =>
+        p.transferTransactionId === id &&
+        p.doneAt !== null &&
+        p.deletedAt === null,
+    )
+  ) {
+    throw refuse.conflict(ERROR_MESSAGES.invalid);
+  }
   // No future dates, except the one a row already has (a correction dated on
   // an account's later starting date stays editable).
   if (body.date > today && stored?.date !== body.date) {
@@ -762,7 +777,7 @@ export function upsertTransactionIn(
   const payment = planPotPayment(
     state,
     id,
-    body,
+    { ...body, amount: Math.min(body.amount, repaymentLimit) },
     stored,
     into,
     ctx,

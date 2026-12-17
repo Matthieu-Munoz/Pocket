@@ -17,6 +17,9 @@ const DAYS = [
 export function ActivitySkeleton() {
   return (
     <View accessible accessibilityLabel={COPY.loading}>
+      <View style={{ marginHorizontal: space[4] }}>
+        <Bar width="100%" height={space[20] * 2} />
+      </View>
       {DAYS.map((day) => (
         <View key={day.id}>
           <View style={styles.header}>
@@ -59,7 +62,7 @@ function Circle() {
       style={{
         width: size.avatar,
         height: size.avatar,
-        borderRadius: corner.full,
+        borderRadius: corner.small,
         backgroundColor: colors.surfaceContainerHigh,
       }}
     />

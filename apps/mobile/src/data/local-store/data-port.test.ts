@@ -145,3 +145,20 @@ describe("the data home and the plain export (local-only, LO1–LO2)", () => {
     );
   });
 });
+
+it("forgets the phrase even when opening the old cache fails", async () => {
+  const forget = vi.fn(async () => {});
+  const port = localDataPortOf(
+    () => fakeController(0),
+    {
+      unsent: async () => 0,
+      clear: async () => {
+        throw new Error("cache");
+      },
+    },
+    {},
+    { forget },
+  );
+  await expect(port.wipe()).rejects.toThrow("cache");
+  expect(forget).toHaveBeenCalledOnce();
+});

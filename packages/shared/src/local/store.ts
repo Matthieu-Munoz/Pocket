@@ -9,7 +9,9 @@
 // failed commit leaves both as they were. The adapter only ever sees sealed
 // rows.
 import { CONFLICT_MESSAGES, ERROR_MESSAGES } from "../api/errors";
+import { BLOB_MAX_BYTES } from "../api/relay";
 import { runCommand } from "../commands/run";
+import { lineGoneNotes } from "../commands/transactions";
 import type {
   CommandContext,
   CommandInput,
@@ -25,6 +27,10 @@ import { addDays, type Id, type IsoDate } from "../domain/primitives";
 import { compareHlc, hlcNow, hlcReceive, hlcZero } from "./hlc";
 import { compareVersions, mergeRecord } from "./merge";
 import { type DataOf, parseRecord, RECORD_VERSION } from "./records";
+import { MAX_CLOCK_AHEAD_MS } from "./replication";
+
+export { MAX_CLOCK_AHEAD_MS } from "./replication";
+
 import { openSnapshot, sealSnapshot } from "./snapshot";
 import {
   type ClockAnchor,
@@ -89,8 +95,6 @@ export const TOMBSTONE_DATA_DAYS = 30;
  * pulled before the purge could beat it.
  */
 export const CAUGHT_UP_MS = 30_000;
-/** The relay refuses a clock more than this far ahead of its own (design §7.1). */
-export const MAX_CLOCK_AHEAD_MS = 5 * 60_000;
 /**
  * What the relay's `Date` is worth: whole seconds, and the time its answer
  * took. A corrected clock this close to it is right.
@@ -170,6 +174,20 @@ export class LocalStore {
   private snapshotSeq = -1;
   private idleTimer: unknown = null;
   private closed = false;
+  private paused = false;
+
+  /** Drain accepted commands, then guard a destructive transition against
+   * new edits until it either completes or gives the store back. */
+  async withWritesPaused<T>(work: () => Promise<T>): Promise<T> {
+    if (this.closed || this.paused) throw new Error("store: unavailable");
+    this.paused = true;
+    try {
+      await this.settled();
+      return await work();
+    } finally {
+      this.paused = false;
+    }
+  }
   private readonly view: LocalState;
 
   // Plain fields, no parameter properties: Node's type stripping (the E2E
@@ -289,6 +307,11 @@ export class LocalStore {
     command: Extract<CommandInput, { type: T }>,
     options: { beforeEmit?: () => void } = {},
   ): Promise<CommandOutcome<ResultOf<T>>> {
+    if (this.paused)
+      return Promise.resolve({
+        error: "conflict",
+        message: CONFLICT_MESSAGES.changedRecord,
+      });
     return this.enqueue(async () => {
       const moveId = moveIdOf(command);
       const repeated = moveId && this.moveDone(moveId);
@@ -330,6 +353,10 @@ export class LocalStore {
       }
 
       const rows = await Promise.all(records.map((r) => this.seal(r)));
+      // Refuse the whole command before persisting a permanently unpushable row.
+      if (rows.some((row) => row.blob.length > BLOB_MAX_BYTES)) {
+        return { error: "invalid", message: ERROR_MESSAGES.invalid };
+      }
       if (rows.length > 0) {
         const meta: Partial<StoreMeta> = {
           lastHlc: hlc,
@@ -378,7 +405,15 @@ export class LocalStore {
 
   /** Up to `limit` outbox rows to push, one per record (its newest version). */
   pending(limit: number): SealedRow[] {
-    const rows = [...this.outbox.values()].slice(0, Math.max(0, limit));
+    // Drain ordinary changes even if the relay predates multipart recovery.
+    const rows: SealedRow[] = [];
+    let recovery: SealedRow | undefined;
+    for (const row of this.outbox.values()) {
+      if (rows.length >= limit) break;
+      if (row.blob.length > BLOB_MAX_BYTES) recovery ??= row;
+      else rows.push(row);
+    }
+    if (!rows.length && recovery) rows.push(recovery);
     for (const row of rows) this.inFlight.set(hex(row.slot), row.hlc);
     return rows;
   }
@@ -394,6 +429,7 @@ export class LocalStore {
     slots: Uint8Array[],
     superseded: { slot: Uint8Array; hlc: Hlc }[],
     seq: number,
+    receipt?: string,
   ): Promise<void> {
     return this.enqueue(async () => {
       const done = new Map<string, Uint8Array>();
@@ -416,12 +452,13 @@ export class LocalStore {
       for (const h of done.keys()) {
         if (!lost.has(h)) pushed[h] = [seq, now];
       }
+      const meta = { pushed, ...(receipt ? { pullReceipt: receipt } : {}) };
       await this.adapter.commit({
         outboxDelete: [...done.values()],
-        meta: { pushed },
+        meta,
       });
       for (const h of done.keys()) this.outbox.delete(h);
-      this.storeMeta = { ...this.storeMeta, pushed };
+      this.storeMeta = { ...this.storeMeta, ...meta };
     });
   }
 
@@ -435,10 +472,34 @@ export class LocalStore {
   applyPulled(
     rows: SealedRow[],
     cursor: number,
-    opts: { complete?: boolean } = {},
+    opts: {
+      complete?: boolean;
+      receipt?: string;
+      reconcile?: ReadonlyMap<string, Hlc>;
+    } = {},
   ): Promise<void> {
     return this.enqueue(async () => {
       const plan = await this.absorb(rows);
+      // The relay was restored. Fill holes from *all* readable versions,
+      // including other devices' acknowledged rows and deletion markers.
+      // Keep original clocks. A racing newer remote write still wins.
+      if (opts.reconcile) {
+        for (const kind of RECORD_KINDS) {
+          for (const local of this.records.get(kind)?.values() ?? []) {
+            const h = hex(await this.slotFor(kind, local.id));
+            if (
+              plan.put.has(h) ||
+              this.outbox.has(h) ||
+              this.quarantine.has(h) ||
+              plan.quarantinePut.has(h)
+            )
+              continue;
+            const remote = opts.reconcile.get(h);
+            if (remote === undefined || compareHlc(local.hlc, remote) > 0)
+              plan.outboxPut.set(h, await this.seal(local));
+          }
+        }
+      }
       const pulledAt = opts.complete
         ? (new Date(this.wallNow()).toISOString() as IsoDateTime)
         : undefined;
@@ -446,6 +507,7 @@ export class LocalStore {
         cursor,
         meta: {
           lastHlc: plan.lastHlc,
+          ...(opts.receipt ? { pullReceipt: opts.receipt } : {}),
           ...(pulledAt ? { lastPulledAt: pulledAt, pulledOnce: true } : {}),
         },
       });
@@ -457,7 +519,14 @@ export class LocalStore {
           pulledOnce: true,
         };
       }
-      if (plan.put.size > 0 || plan.notes.length > 0) {
+      if (
+        plan.put.size > 0 ||
+        plan.outboxPut.size > 0 ||
+        plan.notes.length > 0
+      ) {
+        plan.notes.push(
+          ...lineGoneNotes(this.view, [...plan.records.values()]),
+        );
         this.emit(plan.notes, !opts.complete);
       }
       if (opts.complete) await this.snapshotNow();
@@ -860,11 +929,17 @@ export class LocalStore {
     }
 
     // Quarantined rows, read again: those that read now merge as pulled.
+    const replacements = new Map<string, QuarantinedRow>();
+    for (const q of quarantinePut) {
+      const slot = hex(q.slot);
+      const held = replacements.get(slot) ?? this.quarantine.get(slot);
+      if (!held || compareHlc(q.hlc, held.hlc) > 0) replacements.set(slot, q);
+    }
     const retry = [...this.quarantine.values()].filter(
-      (q) => !quarantinePut.some((p) => hex(p.slot) === hex(q.slot)),
+      (q) => !replacements.has(hex(q.slot)),
     );
     const plan = await this.absorb(retry, true);
-    for (const q of quarantinePut) plan.quarantinePut.set(hex(q.slot), q);
+    for (const [slot, q] of replacements) plan.quarantinePut.set(slot, q);
 
     const changed =
       !stored.meta ||
@@ -1150,6 +1225,7 @@ export class LocalStore {
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    if (this.closed) return Promise.reject(new Error("store: closed"));
     const next = this.queue.then(task);
     this.queue = next.catch(() => undefined);
     return next;

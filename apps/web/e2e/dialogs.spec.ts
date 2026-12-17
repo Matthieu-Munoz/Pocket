@@ -506,26 +506,29 @@ const PLAN: Opening[] = [
   },
 ];
 
-const ACTIVITY: Opening[] = (
-  [
-    ["period", /^(Période|Tout)/],
-    ["line", /^Ligne/],
-    ["tag", /^Étiquette/],
-    ["account", /^Compte/],
-    ["type", /^Type/],
-  ] as const
-).map(([name, chip]) => ({
-  name: `filter-${name}`,
-  // A search: _Période_'s chip is there only then.
-  url: "/activity?q=a",
-  open: async (page: Page) => {
-    await page
-      .locator('button[aria-haspopup="dialog"]')
-      .filter({ hasText: chip })
-      .click();
-    return dialogOf(page);
+const ACTIVITY: Opening[] = [
+  {
+    name: "receipt-split",
+    url: `/activity?tx=${exampleIds.transactions.sortiesResto}`,
+    open: (page) => fromMenu(page, MORE, "Séparer une partie"),
   },
-}));
+  {
+    name: "receipt-discard",
+    url: `/activity?tx=${exampleIds.transactions.sortiesResto}`,
+    open: async (page) => {
+      await page
+        .getByRole("textbox", { name: /^Montant/ })
+        .first()
+        .fill("45");
+      await page
+        .getByRole("article")
+        .getByRole("button", { name: /^(Fermer|Retour à l’activité)$/ })
+        .first()
+        .click();
+      return page.getByRole("alertdialog");
+    },
+  },
+];
 
 const ACCOUNTS: Opening[] = [
   {
@@ -767,17 +770,6 @@ const ADD: Opening[] = [
       await search(page).fill("Boulangerie");
       await button(dialog, "Ligne…").click();
       return page.getByRole("dialog", { name: "Toutes les lignes" });
-    },
-  },
-  {
-    name: "add-edit",
-    // Its tag and its line have long names.
-    url: `/activity?tx=${exampleIds.transactions.sortiesResto}`,
-    open: async (page) => {
-      await page.getByRole("link", { name: "Modifier" }).click();
-      const dialog = page.getByRole("dialog", { name: /^Modifier/ });
-      await expect(dialog).toBeVisible();
-      return dialog;
     },
   },
 ];

@@ -39,6 +39,7 @@ export function Pocket({
   pages,
   line,
   className,
+  dynamic = false,
 }: {
   look?: PocketLook;
   /** The `SlipStack`, behind the mouth. */
@@ -47,13 +48,15 @@ export function Pocket({
   /** One page only: text where the dots would be (Comptes' total). */
   line?: ReactNode;
   className?: string;
+  /** Keep the first page mounted while a filter removes the second. */
+  dynamic?: boolean;
 }) {
   const [first] = pages;
   return (
     <div className={cx("obj-pocket", className)}>
       {slips}
       <div className="obj-front" data-look={look}>
-        {pages.length > 1 ? (
+        {dynamic || pages.length > 1 ? (
           <Pages pages={pages} />
         ) : (
           <>
@@ -118,6 +121,12 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
   // The pocket got wider or narrower: its page stays the one shown. Nothing
   // else may scroll the row while a finger holds it: not a page that became
   // the one shown, nor a pocket that only grew taller.
+  useLayoutEffect(() => {
+    if (pages.length !== 1) return;
+    going.current = null;
+    setShown(0);
+    setSaid("");
+  }, [pages.length]);
   const current = useRef(page);
   useEffect(() => {
     current.current = page;
@@ -204,10 +213,11 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
       </div>
       {/* biome-ignore lint/a11y/useSemanticElements: a group of dots, not of fields */}
       <div
+        hidden={pages.length === 1}
         ref={dots}
         role="group"
         aria-label={OBJECTS_COPY.pages}
-        className="relative -mb-9.5 flex h-11 items-center justify-center"
+        className="relative -mb-9.5 flex hidden:hidden h-11 items-center justify-center"
         onKeyDown={onKeyDown}
       >
         {pages.map(({ id, name }, i) => (

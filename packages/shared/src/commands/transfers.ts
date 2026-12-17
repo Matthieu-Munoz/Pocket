@@ -20,6 +20,7 @@ import { ERROR_MESSAGES, VALIDATION_MESSAGES } from "../api/errors";
 import type { Cents, Id } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
 import { countedMonthOf } from "../engine/account-months";
+import { settlementId } from "../local/ids";
 import type { LocalState } from "../local/types";
 import { potOverdrawnError } from "../ui/accounts";
 import { closedMonthEditWrites } from "./closed-edits";
@@ -132,7 +133,8 @@ export const transferCommands: CommandHandlers<
       }
       // A client id naming another transaction (not this row's undone
       // transfer) would overwrite it.
-      const transactionId = body.transactionId ?? ctx.newId();
+      const transactionId =
+        body.transactionId ?? settlementId(id, row.transferTransactionId);
       const existing = transactionRowOf(
         state.record("transaction", transactionId),
       );
@@ -231,6 +233,13 @@ export const transferCommands: CommandHandlers<
       const expense = expenseOf(state, row);
       if (row.kind === "potRepay") {
         if (!expense || expense.deletedAt !== null) throw refuse.notFound();
+        if (
+          expense.type !== "expense" ||
+          expense.accountId !== row.toAccountId ||
+          expense.beforePocket
+        ) {
+          throw refuse.conflict(ERROR_MESSAGES.invalid);
+        }
         const other = state
           .all("pendingTransfer")
           .some(

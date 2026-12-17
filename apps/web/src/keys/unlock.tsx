@@ -31,7 +31,6 @@ import { Icon } from "@/ui/system/icon";
 import { TextField } from "@/ui/system/text-field";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { provider, STALE_KEY, useKeysDevice } from "./gate";
-import { QrCode } from "./qr-code";
 import { forgetfulKey, noteRemember } from "./remember";
 
 const POLL_MS = 2_000;
@@ -175,7 +174,11 @@ function DataHomeNote() {
 
 type CodeState =
   | { kind: "loading" }
-  | { kind: "valid"; pairing: OpenPairing }
+  | {
+      kind: "valid";
+      pairing: OpenPairing;
+      QrCode: typeof import("./qr-code").QrCode;
+    }
   | { kind: "expired" }
   | { kind: "offline" };
 
@@ -200,13 +203,18 @@ function CodePanel({
 
   const fresh = useCallback(() => {
     setState({ kind: "loading" });
-    openPairing(
-      provider,
-      api,
-      window.location.origin,
-      device?.keyPair ?? undefined,
-    ).then(
-      (pairing) => setState({ kind: "valid", pairing }),
+    // Only online pairing needs the encoder. Keep the existing loading
+    // state until the tile and its code can be shown together.
+    Promise.all([
+      import("./qr-code"),
+      openPairing(
+        provider,
+        api,
+        window.location.origin,
+        device?.keyPair ?? undefined,
+      ),
+    ]).then(
+      ([{ QrCode }, pairing]) => setState({ kind: "valid", pairing, QrCode }),
       () => setState({ kind: "offline" }),
     );
   }, [device?.keyPair]);
@@ -302,7 +310,7 @@ function CodePanel({
       >
         {state.kind === "valid" ? (
           <>
-            <QrCode
+            <state.QrCode
               text={state.pairing.qr}
               testDoor={device?.testDoor ?? false}
             />

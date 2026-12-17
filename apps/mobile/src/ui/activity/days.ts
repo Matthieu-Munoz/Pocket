@@ -165,6 +165,24 @@ export function groupByMonth(
     }));
 }
 
+/** Apply the search window after sorting by counted month and day.
+ * Keep a whole final day so pagination cannot change its heading total. */
+export function searchPage(months: MonthSection[], limit: number) {
+  let count = 0;
+  const page: MonthSection[] = [];
+  for (const month of months) {
+    if (count >= limit) break;
+    const days: DaySection[] = [];
+    for (const day of month.days) {
+      days.push(day);
+      count += day.transactions.length;
+      if (count >= limit) break;
+    }
+    page.push({ ...month, days });
+  }
+  return { page, count };
+}
+
 export type DayHeaderText = {
   /** The money that left, or null when nothing was spent or refunded that day. */
   total: string | null;
@@ -542,5 +560,87 @@ export function rowText(
     amount,
     avatar: avatarOf(tx, line, named, ctx),
     spoken: `${spokenParts.join(", ")}.`,
+  };
+}
+
+/** In the monthly board each amount is already printed on its operation.
+ * Keep a second number only if the day combines multiple contributions. */
+export function activityDay(
+  day: DaySection,
+  pending: PendingTransfer[],
+): DayHeaderText {
+  const live = day.transactions.filter(
+    (t) => !t.deletedAt && spendsOf(t, pending),
+  );
+  if (day.kind === "beforePocket" || live.length < 2)
+    return { total: null, income: null, spoken: `${day.label}.` };
+  return dayHeader({ ...day, transactions: live }, pending);
+}
+
+/** Purchase-first compact copy. Keep the account history's fuller captions
+ * and read-only details independent of this screen. */
+export function activityRow(
+  tx: Transaction,
+  ctx: RowContext,
+  delivery?: Delivery,
+  closedAt?: string | null,
+): RowText {
+  const row = rowText(tx, ctx, delivery);
+  const line = tx.lineId && ctx.lines.get(tx.lineId);
+  const transfer = tx.type === "transfer";
+  const purchase =
+    tx.type === "expense" || tx.type === "refund" || tx.type === "income";
+  const own = tx.name?.trim() || tx.description?.trim();
+  const primary = transfer
+    ? `Vers ${potName(ctx, tx.toPotId) ?? accountName(ctx, tx.toAccountId) ?? "…"}`
+    : purchase && own
+      ? own
+      : row.primary;
+  const labels: string[] = [];
+  if (purchase && line && primary !== line.name) labels.push(line.name);
+  if (purchase && !line && primary !== C.unplanned) labels.push("hors plan");
+  if (tx.type === "refund") labels.push(lowerFirst(C.refund));
+  if (tx.description && tx.description !== primary) labels.push(tx.description);
+  const account = accountName(ctx, tx.accountId);
+  if (
+    !tx.beforePocket &&
+    !transfer &&
+    account &&
+    tx.accountId !==
+      (line
+        ? (line.defaultAccountId ?? ctx.defaultAccountId)
+        : ctx.defaultAccountId)
+  )
+    labels.push(account);
+  if (tx.tags.length) labels.push(...tx.tags);
+  const meta = metaOf(tx, ctx, delivery);
+  for (const m of meta) labels.push(lowerFirst(m.text));
+  if (closedAt && Date.parse(tx.updatedAt) > Date.parse(closedAt))
+    labels.push(
+      Date.parse(tx.createdAt) > Date.parse(closedAt)
+        ? "ajoutée après la clôture"
+        : "modifiée après la clôture",
+    );
+  const subtitle = labels.join(", ");
+  const amount = {
+    ...row.amount,
+    neutral:
+      transfer || (!!tx.paidFromPotId && uncovered(tx, ctx.pending) === 0),
+  };
+  const spoken = `${[
+    primary,
+    spokenMoney(amount.cents, { sign: amount.sign }),
+    subtitle,
+    transfer ? (potName(ctx, tx.potId) ?? account) : null,
+    spokenDay(tx.date, ctx.today),
+  ]
+    .filter(Boolean)
+    .join(", ")}.`;
+  return {
+    primary,
+    amount,
+    spoken,
+    avatar: row.avatar,
+    lines: subtitle ? [[part(subtitle)]] : [],
   };
 }

@@ -128,9 +128,9 @@ test("Activité: a sync's rows and amounts cross-fade where they stand", async (
 });
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`Activité: an amount the person changed is highlighted${
-    reducedMotion === "reduce" ? ", and moves nothing" : " and moves"
-  } (${reducedMotion})`, async ({ page }) => {
+  test(`Activité removes a purchase without a yellow flash (${reducedMotion})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion });
     await page.goto("/activity");
     const row = page.getByRole("option").first();
@@ -139,13 +139,11 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const seen = await watch(page);
     await row.focus();
     await page.keyboard.press("Delete");
-    // The day's total and the spending by group, without the deleted row.
-    await expect
-      .poll(async () => on(await seen(), "pocket-amount-lit").length)
-      .toBeGreaterThan(0);
-    expect(names(await seen()).has("pocket-amount-move")).toBe(
-      reducedMotion === "no-preference",
-    );
+    await expect(
+      page.getByRole("region", { name: "Liste" }).getByRole("status"),
+    ).toContainText("281,80");
+    expect(names(await seen()).has("pocket-amount-lit")).toBe(false);
+    expect(names(await seen()).has("pocket-amount-move")).toBe(false);
     // Its own collapse, not a sync's fade.
     expect(on(await seen(), "row-out")).toEqual([]);
     // At rest the amounts are plain text again.
@@ -267,6 +265,7 @@ test("other figures are not a change: a header's other line, and a dialog's tota
   page,
 }) => {
   await page.goto(`/activity?line=${exampleIds.lines.sorties}&month=2026-12`);
+  await page.getByText(/^Détail de la ligne/).click();
   const header = page.getByRole("region", { name: "Sorties" });
   await expect(header).toBeVisible();
   await page.waitForTimeout(800);

@@ -45,11 +45,11 @@ Launch ─► Setup (first run, resumable) ──► Home
  ┌──────────────┬───────────────────────────┼──────────────────────────┬───────────────────────┐
  Accueil         Activité                    Plan                       Comptes
  │               │                           [Lignes | À venir]         │
- ├ ✻ Réglages    ├ row ► Transaction detail  ├ Lignes                   ├ Slips
- ├ slip ►        │   └ Modifier ► Add (edit) │  ├ line ► Line editor    │  └ C’est fait
+ ├ ✻ Réglages    ├ row ► Transaction form    ├ Lignes                   ├ Slips
+ ├ slip ►        │   └ menu ► split, repeat  │  ├ line ► Line editor    │  └ C’est fait
  │  Clôture      ├ swipe ► delete + undo     │  │   └ Changer pour un   ├ account ► Account detail
- │  Point de la  ├ search, filters           │  │     mois (sheet)      │  ├ Corriger le solde
- │  semaine      └ ⋮ Faire le point          │  ├ group ► Group editor  │  └ Virement ► Virement (sheet)
+ │  Point de la  ├ search across all months  │  │     mois (sheet)      │  ├ Corriger le solde
+ │  semaine      └ pocket ► line or flow     │  ├ group ► Group editor  │  └ Virement ► Virement (sheet)
  │  Comptes                                  │  ├ ⋮ Ajouter ► menu:     ├ pot ► Pot detail
  ├ hero ► breakdown sheet                    │  │   Nouvelle ligne,     │  └ Payer avec cette poche ► Add
  ├ line row ► Activité (filtered by line)    │  │   Paiement en         └ loan ► opens in place
@@ -120,7 +120,7 @@ Before the day: Électricité is a ticket in « À venir », à valider
 Home ──Valider──► sheet: 68 filled in, type 71,20 ──Valider──► the slip goes into the pocket,
                                                                 the figure settles (−3,20 €),
                                                                 snackbar « Électricité validée : 71,20 € »
-Rent, loans, subscriptions (automatique on) log themselves; highlighted once in Activité.
+Rent, loans, subscriptions (automatique on) log themselves; labelled _automatique_ in Activité.
 ```
 
 ### Spend from a pot
@@ -237,7 +237,7 @@ Settled by the owner in December 2026; the screen files follow them.
 7. **Password recovery:** not needed: the password and login were removed on 8 December 2026; Google sign-in replaces them ([sign-in.md](sign-in.md)), and the budget itself is recovered with the 12 words ([recovery-phrase.md](recovery-phrase.md)).
 8. **Plan offline on Android:** editable, as everything else: each write is saved in the phone's own store and sent later (local-first; the older read-only rule is gone).
 9. **Before-Pocket day-to-day total** (_replaced by owner round 4: the month starts from today’s balances, [setup.md § Step 6](setup.md#step-6-what-is-still-to-come)_)**:** one amount is enough (it counts as hors plan in the first month); _Détailler par ligne_ stays optional.
-10. **Activity day totals:** spending only, bills included (expenses − refunds that day), income added as _… entrés_, transfers excluded.
+10. **Activity day totals** appear for several contributing expenses or refunds, bills included. Exclude income, transfers and the amount covered by pots.
 11. **Plan's adds.** The Add button beside the dock always adds an expense, on Plan too (D38). Every expanded group in Plan ends with a visible text button _Ajouter une ligne_ for that group (also in the group header's overflow), in a quiet style: icon and label in `onSurfaceVariant`, not `primary`. Each group sits in its own container, and the containers, not the add buttons, separate the groups (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P6; setup's step 5 uses the same style); the adds that belong to no one group (_Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_) open from its `more_vert` menu ([plan.md](plan.md#android-layout-lines)).
 12. **Home on another month:** the way back is the back-to-now accessory _Revenir à décembre_ above the dock (Android, web compact); on web medium+ the month row ends with the text button _Revenir à décembre_ (D38, [home.md](home.md#interactions)).
 13. **Home's second column on web:** from 840 of content, 1.3 : 1 ([home.md](home.md#wide-layout-web), D42 to D46; it replaced the 400px side pane).

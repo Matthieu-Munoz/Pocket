@@ -142,6 +142,8 @@ export type ClockAnchor = {
 
 /** What the store keeps besides rows, written in the same transaction as them. */
 export type StoreMeta = {
+  /** Paired with the cursor, never exported or shared between devices. */
+  pullReceipt?: string;
   pocketId: Id;
   deviceId: Id;
   /** The key epoch this device seals under. */

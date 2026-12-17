@@ -517,3 +517,69 @@ describe("SyncRunner", () => {
     ).toBe(true);
   });
 });
+
+it("splits large valid records by encoded request size and acknowledges only the sent prefix", async () => {
+  const { a, runner, relay } = await setup();
+  const r = runner(a);
+  await r.syncNow();
+  const queue = Array.from({ length: 100 }, (_, i) => ({
+    slot: new Uint8Array(16).fill(i),
+    epoch: 1,
+    hlc: `1797160000000-0000-${nextId()}`,
+    blob: new Uint8Array(9 * 1024),
+  }));
+  vi.spyOn(a, "pending").mockImplementation((n) => queue.slice(0, n));
+  const sent: number[] = [];
+  vi.spyOn(relay, "syncPush").mockImplementation(async ({ body }) => {
+    expect(JSON.stringify(body).length).toBeLessThanOrEqual(1048576);
+    sent.push(body.records.length);
+    return { seq: 0, superseded: [] };
+  });
+  vi.spyOn(a, "acknowledge").mockImplementation(async (slots) => {
+    expect(slots.length).toBe(sent.at(-1));
+    queue.splice(0, slots.length);
+  });
+  expect((await r.syncNow()).state).toBe("idle");
+  expect(sent.length).toBeGreaterThan(1);
+  expect(queue).toHaveLength(0);
+});
+
+it("repairs a restored relay even when a pending push masks the rewind, including a deletion", async () => {
+  const { a, b, relay, runner } = await setup();
+  const r = runner(a);
+  await r.syncNow();
+  const id = nextId();
+  await a.run(expense(id, 4321));
+  await r.syncNow();
+  const backup = new Map(relay.rows);
+  const seq = relay.seq;
+  await a.run({ type: "transaction.delete", id });
+  await r.syncNow();
+  const old = a.cursor;
+  relay.rows = backup;
+  relay.seq = seq;
+  const fresh = nextId();
+  await a.run(expense(fresh, 1234));
+  const read = relay.syncPull.bind(relay);
+  let first = true;
+  vi.spyOn(relay, "syncPull").mockImplementation(async (args) => {
+    if (first) {
+      first = false;
+      expect(relay.seq).toBeGreaterThanOrEqual(old);
+      return {
+        ...(await read({ query: { after: 0 } })),
+        receipt: "repaired",
+        replay: true,
+      };
+    }
+    return { ...(await read(args)), receipt: "repaired" };
+  });
+  expect((await r.syncNow()).state).toBe("idle");
+  expect(a.outboxCount).toBe(0);
+  expect((await runner(b).syncNow()).state).toBe("idle");
+  expect(b.state.record("transaction", id)?.deletedAt).toBeTruthy();
+  expect(b.state.get("transaction", fresh)?.amount).toBe(1234);
+  expect(b.state.records("transaction")).toEqual(
+    a.state.records("transaction"),
+  );
+});

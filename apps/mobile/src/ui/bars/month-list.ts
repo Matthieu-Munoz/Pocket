@@ -30,6 +30,7 @@ export type MonthListRow = {
   range: string | null;
   word: string | null;
   margin?: string;
+  spent?: string;
   mark: MonthMark;
   selected: boolean;
   /** _Octobre, du 5 octobre au 4 novembre, clôturé_ */
@@ -43,6 +44,7 @@ export function monthListRows(i: {
   rules: MonthStartRule[];
   closed: ReadonlySet<MonthKey>;
   marginFor?: (month: MonthKey) => number;
+  activityTotals?: ReadonlyMap<MonthKey, number>;
 }): { rows: MonthListRow[]; selectedIndex: number; backToNow: boolean } {
   const rows: MonthListRow[] = [];
   for (let m = i.bounds.last; m >= i.bounds.first; m = addMonths(m, -1)) {
@@ -57,7 +59,12 @@ export function monthListRows(i: {
       closed,
     });
     const margin = i.marginFor?.(m);
-    const spoken = text.spoken.replace(/\.$/, "");
+    const spent = i.activityTotals?.get(m);
+    const spoken =
+      text.spoken.replace(/\.$/, "") +
+      (spent === undefined
+        ? ""
+        : `, ${spokenMoney(spent)} dépensés au fil du mois`);
     rows.push({
       month: m,
       title: text.title,
@@ -69,7 +76,10 @@ export function monthListRows(i: {
           : text.isFuture
             ? MONTH_LIST_COPY.upcoming
             : null,
-      mark,
+      mark: i.activityTotals && mark === "highlight" ? "none" : mark,
+      ...(spent === undefined
+        ? {}
+        : { spent: formatMoney(spent, { centsMode: "always" }) }),
       selected: m === i.selected,
       spoken:
         margin === undefined

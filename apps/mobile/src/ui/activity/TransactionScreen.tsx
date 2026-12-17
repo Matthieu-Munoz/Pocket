@@ -1,17 +1,6 @@
-// The transaction screen (activity.md § Transaction detail): a pushed screen
-// with `arrow_back`, _Modifier_ (`edit`) and `more_vert` holding _Supprimer_.
-// The avatar and line (titleLarge), the amount (amount.display, ink), the
-// kind and date, then read-only rows; tapping any row opens Add in edit mode
-// too, except for what Add doesn't edit (an adjustment, a row fetched from
-// a month older than the cache: `canEditDetail`). The footer says when it
-// was added (bodySmall, pencil). A failed operation opens with a note at the
-// top: _Pas envoyée_, the server's reason, and _Réessayer_ / _Supprimer_
-// (patterns § Offline: failed operations).
-// Deleting goes back to the list, where the snackbar offers _Annuler_.
-//
-// A pot payment's pending transfer shows under the rows, with _C’est fait_.
-// Not here yet (reported): an adjustment's before and after balances, the
-// closed-month note.
+// Expenses open as the form. Keep the read-only view for adjustments
+// and records which can no longer be edited.
+
 import {
   Box,
   Text as ComposeText,
@@ -60,16 +49,19 @@ import {
   transactionDetail,
 } from "./detail";
 import { ReadRow } from "./ReadRow";
-import { openEdit, openPendingTransfers } from "./routes";
+import { openPendingTransfers } from "./routes";
+import { TransactionEditor } from "./TransactionEditor";
 import { useDelete } from "./useDelete";
 import { fetchedTransaction } from "./useOlderMonth";
 
 function goBack() {
   if (router.canGoBack()) router.back();
+  else router.replace("/activity");
 }
 
 export function TransactionScreen({ id }: { id: Id }) {
   const { data } = useStoreData();
+  const { pocket } = useTheme();
   const remove = useDelete();
   const [menuOpen, setMenuOpen] = useState(false);
   // Deleted from here: keep showing it while the screen goes back.
@@ -91,28 +83,47 @@ export function TransactionScreen({ id }: { id: Id }) {
     goBack();
     remove(tx);
   };
+  if (editable) {
+    const detail = transactionDetail(
+      tx,
+      rowContext(
+        { ...data, rules: rulesOrDefault(data.rules, deviceToday()) },
+        deviceToday(),
+      ),
+    );
+    const failure =
+      data.delivery[tx.id] === "failed" ? data.failures[tx.id] : undefined;
+    return (
+      <TransactionEditor
+        key={tx.id}
+        transaction={tx}
+        data={data}
+        leave={goBack}
+        onDelete={del}
+      >
+        {failure ? <FailedNote reason={failure.reason} onDelete={del} /> : null}
+        {detail.pending ? <PendingNote pending={detail.pending} /> : null}
+        {detail.note ? (
+          <Text style={[styles.note, { color: pocket.pencil }]}>
+            {detail.note}
+          </Text>
+        ) : null}
+      </TransactionEditor>
+    );
+  }
   return (
     <View style={styles.screen}>
       <Screen
         onBack={goBack}
         actions={
-          <>
-            {editable ? (
-              <IconButton
-                icon="edit"
-                label={C.edit}
-                onPress={() => openEdit(tx.id)}
-              />
-            ) : null}
-            <IconButton
-              icon="more_vert"
-              label={C.moreActions}
-              onPress={() => setMenuOpen(true)}
-            />
-          </>
+          <IconButton
+            icon="more_vert"
+            label={C.moreActions}
+            onPress={() => setMenuOpen(true)}
+          />
         }
       >
-        <Detail data={data} tx={tx} editable={editable} onDelete={del} />
+        <Detail data={data} tx={tx} onDelete={del} />
       </Screen>
       <MoreMenu
         open={menuOpen}
@@ -126,13 +137,10 @@ export function TransactionScreen({ id }: { id: Id }) {
 function Detail({
   data,
   tx,
-  editable,
   onDelete,
 }: {
   data: LocalData;
   tx: Transaction;
-  /** _Modifier_ and the tap-to-edit rows (`canEditDetail`). */
-  editable: boolean;
   onDelete: () => void;
 }) {
   const { colors, pocket } = useTheme();
@@ -143,7 +151,7 @@ function Detail({
   }, [data, tx, today]);
   const failure =
     data.delivery[tx.id] === "failed" ? data.failures[tx.id] : undefined;
-  const edit = editable ? () => openEdit(tx.id) : undefined;
+
   return (
     <ScreenScrollView contentContainerStyle={styles.content}>
       {failure ? (
@@ -179,7 +187,7 @@ function Detail({
         </Text>
       </View>
       {detail.rows.map((row) => (
-        <ReadRow key={row.key} row={row} onPress={edit} />
+        <ReadRow key={row.key} row={row} />
       ))}
       {detail.pending ? <PendingNote pending={detail.pending} /> : null}
       {detail.note ? (

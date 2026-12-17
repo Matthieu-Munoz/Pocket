@@ -38,9 +38,18 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   const list = page.getByRole("region", { name: "Liste" });
   const rows = list.getByRole("option");
   const summary = list.getByRole("status");
-  await expect(summary).toHaveText(/^60 opérations,/);
+  await expect(summary).toHaveText(/^60 opérations, 77,70/);
   await expect(rows).toHaveCount(50);
+  // A page boundary must never change the day's total.
+  const day = list.getByRole("heading", { name: /^Aujourd’hui/ });
+  await expect(day).toHaveAccessibleName(/77 euros 70 dépensés/);
   await loadAll(page, 60);
+  // A long first day must not scroll its budget month out of view.
+  await expect(
+    list.getByRole("heading", { name: "Décembre", exact: true }),
+  ).toBeInViewport();
+  await expect(day).toBeInViewport();
+  await expect(day).toHaveAccessibleName(/77 euros 70 dépensés/);
 
   // Selecting rows (a click, arrow keys from large) changes only `?tx=`:
   // the loaded pages stay, nothing is listed again (nor asked of the server).
@@ -84,13 +93,10 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   await row.scrollIntoViewIfNeeded();
   await row.click();
   await expect(page).toHaveURL(new RegExp(`[?&]tx=${id}`));
-  await page.getByRole("link", { name: "Modifier" }).click();
-  const edit = page.getByRole("dialog", { name: "Modifier la dépense" });
+  const edit = page.locator("article");
   await expect(edit).toBeVisible();
   await edit.getByRole("textbox", { name: /^Montant/ }).fill("77,77");
-  await edit
-    .getByRole("button", { name: "Enregistrer les modifications" })
-    .click();
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
   await expect(edit).toBeHidden();
   // 100…159 cents, 5 € more, and 1 € become 77,77 €.
   await expect(summary).toHaveText(/159,47/);
