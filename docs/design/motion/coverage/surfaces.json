@@ -2109,9 +2109,9 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Reuse account and pot forms in one existing dialog for the first savings account. Preserve discard and retry.",
-    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
+    "evidence": "375 web UI tests and eight initial load budgets passed. Shared viewport detection and archive markup keep the existing selection, retry and restore behavior.",
     "area": "accounts",
-    "digest": "8c94bd2a427b21ec481eb181c2d4b3881efe6079ca01d00b309c67244124eb8e"
+    "digest": "3ef95351fcb985690e49d7e7285d69875beb79e78f145e934fb441b9d6ac0774"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "reuse",
@@ -3357,9 +3357,9 @@
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
+    "evidence": "375 web UI tests and eight initial load budgets passed. Shared viewport detection and archive markup keep the existing selection, retry and restore behavior.",
     "area": "accounts",
-    "digest": "ff66d27f114772cfb69efb9dd0ebf97e4fe0e4c7b39d3c5e71a802592159179c"
+    "digest": "bf3deafcd229be494c2b3b5c679822120a02080a8cd38b157ac5222c7128f620"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",

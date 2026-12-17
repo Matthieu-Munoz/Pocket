@@ -58,28 +58,21 @@ export function dayDrawing(line: DayLine) {
 }
 type Drawing = ReturnType<typeof dayDrawing>;
 
+const steps = new Map<string, Parameters<typeof stepReading>[2]>([
+  ["ArrowUp", "next"],
+  ["ArrowRight", "next"],
+  ["ArrowDown", "previous"],
+  ["ArrowLeft", "previous"],
+  ["PageUp", "weekForward"],
+  ["PageDown", "weekBack"],
+  ["Home", "home"],
+  ["End", "end"],
+]);
+
 export function dayKey(line: DayLine, index: number | null, key: string) {
-  const from = index ?? line.todayIndex;
-  switch (key) {
-    case "ArrowUp":
-    case "ArrowRight":
-      return stepReading(line.points, from, "next");
-    case "ArrowDown":
-    case "ArrowLeft":
-      return stepReading(line.points, from, "previous");
-    case "PageUp":
-      return stepReading(line.points, from, "weekForward");
-    case "PageDown":
-      return stepReading(line.points, from, "weekBack");
-    case "Home":
-      return stepReading(line.points, from, "home");
-    case "End":
-      return stepReading(line.points, from, "end");
-    case "Escape":
-      return null;
-    default:
-      return undefined;
-  }
+  if (key === "Escape") return null;
+  const step = steps.get(key);
+  return step && stepReading(line.points, index ?? line.todayIndex, step);
 }
 
 export type DayInput = { index: number | null; gesture: ReadingGesture | null };

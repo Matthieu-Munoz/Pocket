@@ -11,14 +11,7 @@ import {
   type PotWithBalance,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import {
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { ComptesRequest } from "@/app/(app)/accounts/comptes-request";
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
@@ -30,6 +23,7 @@ import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { useMedia } from "@/ui/system/use-compact";
 import {
   type AccountSheetRequest,
   AccountSheets,
@@ -65,22 +59,11 @@ type Props = {
 
 type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
 
-const wide = () => window.matchMedia("(min-width:1200px)");
-function subscribeWidth(notify: () => void) {
-  const width = wide();
-  width.addEventListener("change", notify);
-  return () => width.removeEventListener("change", notify);
-}
-
 export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
   const { page, loan, detail, missing } = request;
   const { view, bundle } = page;
   // The list marks a selection only when the matching pane is visible.
-  const paired = useSyncExternalStore(
-    subscribeWidth,
-    () => wide().matches,
-    () => false,
-  );
+  const paired = useMedia("(min-width:1200px)");
   const list = detail || paired ? view : { ...view, detail: null };
   const router = useRouter();
   const bar = useSnackbar();

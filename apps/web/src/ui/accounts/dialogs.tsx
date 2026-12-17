@@ -738,17 +738,38 @@ export function ArchivedDialog({
       setBusy(null);
     }
   };
-  const unarchiveButton = (kind: "account" | "pot", id: Id, name: string) => (
-    <Button
-      variant="text"
-      loading={busy === id}
-      disabled={busy !== null && busy !== id}
-      aria-label={`${ACCOUNTS_COPY.unarchive} ${name}`}
-      onClick={() => void restore("restore", () => unarchive(kind, id))}
-    >
-      {ACCOUNTS_COPY.unarchive}
-    </Button>
-  );
+  function archivedDetails(
+    kind: "account" | "pot",
+    { id, name, balance }: Pick<AccountWithBalance, "id" | "name" | "balance">,
+    canRestore = true,
+  ) {
+    return (
+      <>
+        <span className={ARCHIVED_NAME}>
+          <span className="text-body-large">{name}</span>
+          <span className="text-body-medium">
+            {kind === "pot" ? POT_ARCHIVED : ACCOUNTS_COPY.archived}
+          </span>
+        </span>
+        <span className={ARCHIVED_END}>
+          <MoneyText cents={balance} className="text-on-surface-variant!" />
+          {canRestore ? (
+            <Button
+              variant="text"
+              loading={busy === id}
+              disabled={busy !== null && busy !== id}
+              aria-label={`${ACCOUNTS_COPY.unarchive} ${name}`}
+              onClick={() =>
+                void restore("restore", () => unarchive(kind, id as Id))
+              }
+            >
+              {ACCOUNTS_COPY.unarchive}
+            </Button>
+          ) : null}
+        </span>
+      </>
+    );
+  }
   return (
     <Dialog
       open={open}
@@ -766,19 +787,7 @@ export function ArchivedDialog({
             {archived ? (
               <div className={ARCHIVED_ROW}>
                 <AccountAvatar kind={account.kind} />
-                <span className={ARCHIVED_NAME}>
-                  <span className="text-body-large">{account.name}</span>
-                  <span className="text-body-medium">
-                    {ACCOUNTS_COPY.archived}
-                  </span>
-                </span>
-                <span className={ARCHIVED_END}>
-                  <MoneyText
-                    cents={account.balance}
-                    className="text-on-surface-variant!"
-                  />
-                  {unarchiveButton("account", account.id as Id, account.name)}
-                </span>
+                {archivedDetails("account", account)}
               </div>
             ) : (
               <p className="px-2 pt-3 pb-1 text-title-small text-on-surface-variant">
@@ -794,19 +803,7 @@ export function ArchivedDialog({
                       color={potColor(pot, data)}
                       size="dense"
                     />
-                    <span className={ARCHIVED_NAME}>
-                      <span className="text-body-large">{pot.name}</span>
-                      <span className="text-body-medium">{POT_ARCHIVED}</span>
-                    </span>
-                    <span className={ARCHIVED_END}>
-                      <MoneyText
-                        cents={pot.balance}
-                        className="text-on-surface-variant!"
-                      />
-                      {archived
-                        ? null
-                        : unarchiveButton("pot", pot.id as Id, pot.name)}
-                    </span>
+                    {archivedDetails("pot", pot, !archived)}
                   </li>
                 ))}
               </ul>
