@@ -11,6 +11,7 @@ Nothing here ships: no app may import from this folder, and Biome doesn't check 
 | Plan | Plan | [plan/index.html](plan/index.html) | [phone 1](plan/shots/phone-1.jpg), [phone 2](plan/shots/phone-2.jpg), [desktop](plan/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 | Activité | Activité | [activite/index.html](activite/index.html) | [phone 1](activite/shots/phone-1.jpg), [phone 2](activite/shots/phone-2.jpg), [desktop](activite/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 | À venir | À venir | [avenir/index.html](avenir/index.html) | [phone 1](avenir/shots/phone-1.jpg), [phone 2](avenir/shots/phone-2.jpg), [desktop](avenir/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
+| Rapports | Rapports | [rapports/index.html](rapports/index.html) | [phone 1](rapports/shots/phone-1.jpg), [phone 2](rapports/shots/phone-2.jpg), [desktop](rapports/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 
 **Locked** means: build it as it is, and don't redesign it unless the owner asks. When a screen's doc in [screens/](../screens/) or its spec says something else, the doc wins if it is newer than the lock, because it also covers what the prototype never showed. Report any other disagreement instead of choosing.
 
@@ -136,6 +137,42 @@ The lock also settles two directions in [12-composition.md](../12-composition.md
 
 Locking the design did not explicitly approve the three motions marked _to approve_ at the bottom of its page (two new, one changed). Get that decision before building them.
 
+## Rapports: what was locked
+
+Its question: what did I manage to save, and what decided it? Activité shows what was bought in a month and À venir looks ahead. This screen looks across the closed months.
+
+| Part | Decision |
+| --- | --- |
+| Header | The title, with a back arrow to Plan on a phone, where the dock keeps Plan selected. No button |
+| Pocket | _Épargné de juillet à novembre_ in ink, then one sentence: how much a month, and what share of the income. Only closed months count |
+| Columns | One per month, up to twelve, across the full width. White is the saving that was planned, yellow is what was left at the end of the month and went to a pot. The month in progress is drawn, with what is still to come in a fainter white |
+| One control | Tap, drag or arrow keys read a month, and the whole page follows. The same month again, × or Escape comes back to all of them. It replaces _6 mois / 12 mois_ and the month switcher |
+| Où sont passés tes 2 580 € | Four of Home's bars: _À date fixe_, _Hors plan_, _Au fil du mois_, _Épargné_. Largest average first, and the order never moves while months are read. Averages a month in whole euros, or one month to the cent |
+| Under the bars | What was spent, and what was kept for the next month or came from the one before, so the figures add up to the income |
+| A month against the usual | _d'habitude 484 €_ beside a bar when the closed month is more than 10 % away from the average |
+| A bar | Opens in place: each line with its months as small columns, its amount, and the plan when it differs. On a computer _Au fil du mois_ starts open |
+| Ce qui n'était pas prévu | The share of the planned margin it took. Then what comes back: the same name in at least three months and 60 % of them, with its cost a month. The rest is _Achats ponctuels_ |
+| Prévoir | Adds one of them to the plan from the next month. The amount is rounded up, with − and +, and the margin it leaves is said before saving. It can be undone |
+| While reading a month | That section becomes _Pas prévu en octobre_: the four largest purchases, then the others together |
+| A month to close | A slip above the pocket with _Clôturer_. The month isn't counted until then |
+| A month that went over | _60 € de plus que tes revenus_, under the bars. No colour, no warning |
+| First month | No pocket: one sentence and one button |
+| Desktop | Pocket and unplanned purchases on the left, bars on the right |
+
+The owner locked the page knowing what goes:
+
+- **The exact table.** Income, spending and savings of every month are no longer side by side. They are read one month at a time, and the columns' spoken text gives the saved amount.
+- **Group totals.** _Logement_ or _Abonnements_ have no total here. Lines show under the four bars.
+
+These change the [Rapports](../screens/reports.md) doc and its two charts in [08-data-viz.md](../08-data-viz.md), including _Voir en tableau_ for this screen. Both are older than the lock. The build updates them.
+
+Two questions were listed on the page and are still open. Ask before building them:
+
+- **Android.** Rapports is web only in the [v1 scope](../../spec/04-v1-scope.md). The design fits a phone, and the proposal is to add it to the app, opened from Plan.
+- **A line for surprises.** _Prévoir_ on _Achats ponctuels_ would create a line of about 440 € a month, and purchases outside the plan would count in it. _Reste à dépenser_ would then start lower every month.
+
+Locking the design did not explicitly approve the three changed motions listed at the bottom of its page either.
+
 ## Change or check one
 
 `index.html` is generated. Edit the parts beside it (`app.js` holds the example data, the wording and the behaviour), then run:
@@ -160,6 +197,10 @@ sh docs/design/prototypes/activite/build.sh
 sh docs/design/prototypes/avenir/build.sh
 ```
 
+```bash
+sh docs/design/prototypes/rapports/build.sh
+```
+
 The checks drive Chrome through the repo's Playwright (`pnpm install` first). Run them with `node` from a scratch folder, because they write their screenshots where they run.
 
 | Check | What it plays |
@@ -174,10 +215,12 @@ The checks drive Chrome through the repo's Playwright (`pnpm install` first). Ru
 | `activite/checks/widths.mjs` | Every situation from 320 to 1440 px |
 | `avenir/checks/behaviour.mjs` | Margins and balances against the À venir doc, every month adding up, reading a month by mouse, finger and keys, projects, spreading a bill, undo |
 | `avenir/checks/widths.mjs` | Every situation from 320 to 1440 px, with overlapping or cut text |
+| `rapports/checks/behaviour.mjs` | Every month against the app's own table, bars and lines adding up, reading a month by mouse and keys, what comes back, adding it to the plan, undo |
+| `rapports/checks/widths.mjs` | Every situation from 320 to 1440 px, phone and computer |
 | `*/checks/shots.mjs` | Screenshots of every state (`d` for dark) |
 
 ## Known limits
 
-Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry, À venir's daily spending from July to October, its sofa and its property tax). On À venir, the first month of use and a bill larger than its pot aren't drawn. In the Plan and Activité prototypes an amount can split over two lines, because their space before € is an ordinary one. Use a non-breaking space. On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
+Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry, À venir's daily spending from July to October, its sofa and its property tax, the names of Rapports' unplanned purchases and its full-year example). Rapports' monthly totals are the app's own. More than twelve months and a partial first month aren't drawn there. On À venir, the first month of use and a bill larger than its pot aren't drawn. In the Plan and Activité prototypes an amount can split over two lines, because their space before € is an ordinary one. Use a non-breaking space. On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
 
-The same five pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV), [À venir](https://claude.ai/artifact/51sVTJ54ZJiUjnjwuZQ9Gg). The files here are identical to them, so no agent needs those links.
+The same six pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV), [À venir](https://claude.ai/artifact/51sVTJ54ZJiUjnjwuZQ9Gg), [Rapports](https://claude.ai/artifact/9xtxHyHbPa2mZ45ewZM6ua). The files here are identical to them, so no agent needs those links.
