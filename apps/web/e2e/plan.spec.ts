@@ -886,6 +886,7 @@ test.describe
       await shoot(page, "override-loyer", [390, 1280]);
       await editor.getByRole("button", { name: "Enregistrer" }).click();
       await expect(rowOf(page, "Loyer")).toHaveAccessibleName(/^Loyer, 0 euro/);
+      await expect(rowOf(page, "Loyer")).toBeFocused();
       await page.goto("/plan?month=2027-02");
       await expect(rowOf(page, "Loyer")).toHaveAccessibleName(
         /^Loyer, 780 euros/,

@@ -41,10 +41,10 @@
   "apps/mobile/src/app/_layout.tsx": {
     "decision": "reuse",
     "ids": ["plan.detail.select-a-line-or-single-line-group"],
-    "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Keep the native Plan transition and apply live Reduce Motion changes to the root stack without letting an older initial query overwrite them.",
+    "evidence": "API 37 emulator switched to reduced motion while Pocket was running. Loyer opened immediately. Mobile focused Vitest run passed 346 tests including initial value, events and cleanup. Physical review open.",
     "area": "controls",
-    "digest": "0a2a75e9224241332490349358308f982ab8f08f71cda1f6b0266c9df28cb832"
+    "digest": "e92db4bb19e6e2410dc3c09539ea42554b8a028111416c5a4d4c31a2d63b0319"
   },
   "apps/mobile/src/app/accounts/[id]/edit.tsx": {
     "area": "accounts",
@@ -1589,9 +1589,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/useReducedMotion.ts": {
+    "decision": "reuse",
+    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "reason": "Keep the native Plan transition and apply live Reduce Motion changes to the root stack without letting an older initial query overwrite them.",
+    "evidence": "API 37 emulator switched to reduced motion while Pocket was running. Loyer opened immediately. Mobile focused Vitest run passed 346 tests including initial value, events and cleanup. Physical review open.",
     "area": "controls",
-    "digest": "e9328e22ad666c1cec056ced845617062b93c2d5f47d588e39b4ee14f244cb03",
-    "baseline": true
+    "digest": "7e269a6294484bc42118f03a45fbc022afde114908bfe5118e09cc0b19ab2273"
   },
   "apps/mobile/src/ui/theme.tsx": {
     "area": "controls",
@@ -1806,10 +1809,10 @@
       "plan.months.choose",
       "plan.expand.open-or-collapse-a-group"
     ],
-    "reason": "Keep the existing Plan transitions while showing the month note in the shared header.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
+    "reason": "Restore focus to the saved line while keeping the desktop editor open. Reuse the save mark and suppress it in reduced motion. Group, jump, month and shortfall interactions are unchanged.",
+    "evidence": "Safari 27.3 passed six runs across desktop keyboard, desktop pointer and compact keyboard, light normal and dark reduced. Confirmed row focus, December save and unchanged January. Both Chromium Plan suites passed 12 tests. VoiceOver remains open.",
     "area": "plan",
-    "digest": "2e1675c5909973f749c01889e02d6580c4efb312e757a5d380b2c5a7c8781066"
+    "digest": "25c035b5983f5eb11446e049a954984734b220d04a58925ac39b6709099aed67"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4284,10 +4287,10 @@
       "plan.months.choose",
       "plan.expand.open-or-collapse-a-group"
     ],
-    "reason": "Native scrolling and existing disclosure. Apply approved detail entry and save feedback with immediate reduced motion.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Return accessibility focus to the saved line after native navigation independently of the visual save mark. Preserve the existing group, jump, month and shortfall interactions.",
+    "evidence": "API 37 TalkBack double-tap saves focused Loyer. Speech captions showed 495 euros with normal motion and 490 euros with reduced motion. Physical device and audible timing remain open.",
     "area": "plan",
-    "digest": "5cddad386563e7a27ebde40140a823256340bf06be6a03804c647944e91c4f32"
+    "digest": "727dd60da25533493ffd602ba4575f48ba30adb40d93cfb572fe9056a871ef7f"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "reuse",
@@ -4315,16 +4318,17 @@
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "reuse",
     "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
       "plan.history.apply",
       "plan.tray.reveal",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Keep native select on focus, then allow replacement digits to accumulate across layout changes. Retain the still tray, scope and history interactions.",
+    "evidence": "API 37 emulator replaced selected 780 with 4, 49 and 490 without clearing. The projected margin reached 842.35 euros. Repeated in dark reduced motion. PlanEditorParts Vitest passed. Physical keyboard and haptic review open.",
     "area": "plan",
-    "digest": "cba38d58f7b3633009a75d5a90932436faca601fd707bb6bb26d38fccb3a31e4"
+    "digest": "8ad078ff5e1695475aad7af10c2dffa9db81d487e5d9caa5db2c32b7b080f9ff"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "reuse",

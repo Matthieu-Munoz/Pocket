@@ -18,7 +18,7 @@ import { setBackgroundColorAsync } from "expo-system-ui";
 import { type ComponentProps, useEffect, useState } from "react";
 import { AppState, Platform, StyleSheet, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { useReducedMotion } from "react-native-reanimated";
+import { useReducedMotion as useInitialReducedMotion } from "react-native-reanimated";
 import { hasSession, routeFor, useSession } from "@/data/auth";
 import { localController } from "@/data/local-store/device";
 import { useKeysRedirect } from "@/keys";
@@ -44,6 +44,7 @@ import { splashMode } from "@/ui/splash/mode";
 import { SplashTargetProvider } from "@/ui/splash/target";
 import { SnackbarHost } from "@/ui/system/snackbar";
 import { transitionListeners } from "@/ui/system/snackbar/transition";
+import { useReducedMotion } from "@/ui/system/useReducedMotion";
 import { PocketThemeProvider, useTheme } from "@/ui/theme";
 import { useUpdateCheck } from "@/update";
 
@@ -93,7 +94,9 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const theme = useTheme();
-  const reducedMotion = useReducedMotion();
+  // Reanimated supplies the first frame. Android preference changes must
+  // also reach the stack while the app stays open.
+  const reducedMotion = useReducedMotion(useInitialReducedMotion());
   // Decided once, on the first render: the animated splash, the still mark
   // (reduced motion), or none when the Add shortcut opened the app.
   const [mode] = useState(() =>

@@ -688,6 +688,12 @@ export function PlanScreen(props: PlanScreenProps) {
     setActive(line.id);
     const stay =
       isLarge() && selection?.kind === "line" && panel !== "provision";
+    if (stay) {
+      // The pane stays open. Its refreshed editor must not reclaim focus
+      // from the saved option, even when Enter opened the original editor.
+      setFocusDetail(null);
+      rowRefs.current.get(line.id)?.focus({ preventScroll: true });
+    }
     go(
       stay
         ? href({ line: line.id, source: props.source })
