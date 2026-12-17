@@ -9,6 +9,7 @@ Nothing here ships: no app may import from this folder, and Biome doesn't check 
 | Home | Accueil | [home/index.html](home/index.html) | [phone 1](home/shots/phone-1.jpg), [phone 2](home/shots/phone-2.jpg), [desktop](home/shots/desktop.jpg) | Locked by the owner on 16 December 2026 |
 | Comptes | Comptes | [comptes/index.html](comptes/index.html) | [phone 1](comptes/shots/phone-1.jpg), [phone 2](comptes/shots/phone-2.jpg), [desktop](comptes/shots/desktop.jpg) | Locked by the owner on 16 December 2026 |
 | Plan | Plan | [plan/index.html](plan/index.html) | [phone 1](plan/shots/phone-1.jpg), [phone 2](plan/shots/phone-2.jpg), [desktop](plan/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
+| Activité | Activité | [activite/index.html](activite/index.html) | [phone 1](activite/shots/phone-1.jpg), [phone 2](activite/shots/phone-2.jpg), [desktop](activite/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 
 **Locked** means: build it as it is, and don't redesign it unless the owner asks. When a screen's doc in [screens/](../screens/) or its spec says something else, the doc wins if it is newer than the lock, because it also covers what the prototype never showed. Report any other disagreement instead of choosing.
 
@@ -77,6 +78,35 @@ Locking the design did not explicitly approve the four motions listed at the bot
 
 Two decisions change the current [Plan](../screens/plan.md) doc, which is older than the lock: Plan now shows real spending inside a line, and group totals leave the list. The build updates that doc.
 
+## Activité: what was locked
+
+| Part | Decision |
+| --- | --- |
+| Header | The deployed month header. One search button takes the place of the settings button. On a computer the search field sits in the header |
+| Pocket, page 1 | _Dépensé au fil du mois_: everyday spending, without bills, transfers or what a pot paid for. One bar splits it by line, in the lines' colours, largest first |
+| Pocket, page 2 | _Entrées et sorties_: income, bills and loans, transfers. Each row lists its operations |
+| One line | Press a part of the bar. The pocket gives that line's total and what it has left or _20 € de trop_, the other parts dim, the list follows. Press it again, or ×, to come back |
+| Rows | What was bought comes first, then its line in small text. The tile has the line's colour and icon, dashed when unplanned. Transfers and what a pot paid are in lighter ink |
+| Days | Newest first, sticky. A day shows its total only when it has several expenses. That total includes bills |
+| Search | Covers every month. Words combine, and match a name, line, tag, account, month or amount (_courses novembre_). The pocket totals the results. Before typing: tags, lines and accounts to press |
+| Yellow | Only marks the words found |
+| An expense | Its page is the form. _Enregistrer_ appears with the first change, with the new _Reste à dépenser_. On a phone the dock leaves |
+| Unplanned expense | The lines are offered under its amount, and nowhere else on the page. Choosing one says what it would have left |
+| Menu of an expense | _Refaire aujourd'hui_, _Séparer une partie_, _Supprimer_ |
+| Noté deux fois ? | A slip when two devices recorded the same amount, line and day. It compares them and never deletes on its own |
+| Empty month | No pocket: one sentence and one button |
+| Desktop | The list on the left, the expense on the right. With none selected, the right side shows each line as a bar, with its amount |
+
+The owner locked the page knowing three changes to earlier rules:
+
+- **A figure.** [12-composition.md](../12-composition.md) says Activité has no big number. It now has one, always money spent, never a second _Reste à dépenser_.
+- **Filters.** The chips _Ligne_, _Étiquette_, _Compte_, _Type_ and _Période_ go, and with them choosing several lines at once or a range of dates.
+- **_Faire le point_** leaves the screen. Home's slip still offers it at the end of the week.
+
+These, and editing on the expense's own page, change the [Activité](../screens/activity.md) doc, which is older than the lock. The build updates both docs.
+
+Locking the design did not explicitly approve the three motions listed at the bottom of its page (one new, two changed). Get that decision before building them.
+
 ## Change or check one
 
 `index.html` is generated. Edit the parts beside it (`app.js` holds the example data, the wording and the behaviour), then run:
@@ -93,6 +123,10 @@ sh docs/design/prototypes/comptes/build.sh
 sh docs/design/prototypes/plan/build.sh
 ```
 
+```bash
+sh docs/design/prototypes/activite/build.sh
+```
+
 The checks drive Chrome through the repo's Playwright (`pnpm install` first). Run them with `node` from a scratch folder, because they write their screenshots where they run.
 
 | Check | What it plays |
@@ -103,10 +137,12 @@ The checks drive Chrome through the repo's Playwright (`pnpm install` first). Ru
 | `comptes/checks/behaviour.mjs` | Sums, reading a day, transfers, pots, loans, the warning, menus, widths from 320 to 1440 px |
 | `plan/checks/behaviour.mjs` | Sums and months to the cent, editing for one month or for good, several payments, provisions, a plan over income, folding, the live margin on a computer |
 | `plan/checks/widths.mjs` | Every situation from 320 to 1440 px |
+| `activite/checks/behaviour.mjs` | Every total against the rows below it, search, giving a line, correcting, splitting, deleting by swipe, doubles, months, returning to the same place |
+| `activite/checks/widths.mjs` | Every situation from 320 to 1440 px |
 | `*/checks/shots.mjs` | Screenshots of every state (`d` for dark) |
 
 ## Known limits
 
-Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines). On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
+Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry). On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
 
-The same three pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx). The files here are identical to them, so no agent needs those links.
+The same four pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV). The files here are identical to them, so no agent needs those links.
