@@ -31,6 +31,13 @@ async function settled(page: Page, url: string) {
   await page.goto(url);
   await expect(page.getByText("Chargement…")).toHaveCount(0);
   await expect(page.locator("main").first()).toBeVisible();
+  // The close has its own “Calcul du mois…” loader inside main. Wait for
+  // the statement before measuring its colours in either theme.
+  if (url.startsWith("/close/")) {
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Novembre" }),
+    ).toBeVisible();
+  }
   await page.evaluate(() => document.fonts.ready);
 }
 
