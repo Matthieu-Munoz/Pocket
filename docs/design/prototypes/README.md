@@ -14,6 +14,7 @@ Nothing here ships: no app may import from this folder, and Biome doesn't check 
 | Rapports | Rapports | [rapports/index.html](rapports/index.html) | [phone 1](rapports/shots/phone-1.jpg), [phone 2](rapports/shots/phone-2.jpg), [desktop](rapports/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 | Clôture | Clôture de novembre, and the closed month | [cloture-point/index.html](cloture-point/index.html) | [phone](cloture-point/shots/phone-1.jpg), [desktop](cloture-point/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 | Point de la semaine | Point de la semaine | [cloture-point/index.html](cloture-point/index.html) | [phone](cloture-point/shots/phone-2.jpg), [desktop](cloture-point/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
+| Abonnements | Abonnements | [abonnements/index.html](abonnements/index.html) | [phone 1](abonnements/shots/phone-1.jpg), [phone 2](abonnements/shots/phone-2.jpg), [desktop](abonnements/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 
 **Locked** means: build it as it is, and don't redesign it unless the owner asks. When a screen's doc in [screens/](../screens/) or its spec says something else, the doc wins if it is newer than the lock, because it also covers what the prototype never showed. Report any other disagreement instead of choosing.
 
@@ -75,7 +76,7 @@ See the [Comptes redesign spec](../../superpowers/specs/2026-12-16-comptes-redes
 | This month or every month | _Dès décembre_ or _Décembre seulement_, beside the new amount. It replaces _Montants différents_ |
 | Real spending | Only inside a spending line: five months, then _Prévoir 75 €_ when the plan is off by more than 5 %. No suggestion for irregular or carried-over lines |
 | Mois après mois | Thirteen months of margin, the tightest one named, then only the lines that change. A month opens its plan |
-| Abonnements | A page inside Plan, by next payment |
+| Abonnements | A page inside Plan, by next payment. Its [own prototype](#abonnements), locked later, replaces the short version drawn here |
 | Desktop | The plan on the left, the editor always in view on the right. The pocket follows while typing. With no line selected, the right side shows the months |
 
 Locking the design did not explicitly approve the four motions listed at the bottom of its page (one new, three changed). Get that decision before building them.
@@ -232,6 +233,41 @@ Not drawn: an earlier month still open, a week across two months, no pots yet, a
 
 Locking the design did not explicitly approve the four changed motions listed at the bottom of its page. Get that decision before building them.
 
+<a id="abonnements"></a>
+
+## Abonnements: what was locked
+
+Its question: is this one still worth it? It shows what comes out next, what each one costs in a year, and the months without it.
+
+| Part | Decision |
+| --- | --- |
+| Header | The title, with a back arrow to Plan on a phone, where the dock keeps Plan selected. One _Nouveau_ button. On a computer it keeps its entry in the sidebar |
+| Pocket | _Par mois en moyenne_ in pencil, then the cost per year and its share of the income |
+| Columns | One per budget month, for twelve months, with what is really taken. A month with a yearly bill stands out. Tap, drag or arrow keys read a month. The same month again, × or Escape comes back |
+| List | By next payment, in two parts: _D'ici au 4 janvier_ (the end of the budget month) with what is left to pay, then _Plus tard_ |
+| A row | Home's bar, as long as what it costs in a year, with the next date and the price really taken. A yearly price ends with _/an_ |
+| An open row | Opens in place: cost per year, or the monthly average of a yearly one, what was paid since the first payment in Pocket, and the previous price. Then _Tester sans_, _Autre prix_ and _Modifier_, which opens the line's editor |
+| Tester sans | Sets one or several aside. The figure drops, and the money kept turns yellow in each month. The row gets an outline. A payment already made this month is never counted as kept. Nothing is saved |
+| Arrêter | In Plan's tray: _Dès maintenant_ or after the next payment, and the months follow the choice. It says to cancel with the company too. On a phone the dock leaves |
+| Arrêtés | At the bottom, with _Reprendre_. One that stops later shows _dernier paiement_ and can be kept |
+| A price that went up | A slip above the pocket when the last payment was corrected to another amount. _Mettre à jour_ uses it from now on |
+| Nouveau | Amount, name, every month or every year, and the day. Typing the name of a bill already in the plan offers to count that one here instead of creating a second one |
+| Yearly ones | _Me prévenir_, a week or a month before |
+| None yet | No pocket: one sentence and one button |
+| Desktop | Pocket, tray and stopped ones on the left, the list on the right |
+
+The owner locked the page knowing these changes:
+
+- **Stopping.** _Arrêter_ archives the line now, or sets its last month. Its past payments stay.
+- **The reminder is new** and has to be saved with the line. The proposal is a slip on Accueil that day, without a phone notification.
+- **Plan's short list goes.** This page takes its place.
+
+The figures keep the rules of the [Abonnements](../screens/subscriptions.md) doc. Its layout, its interactions and its permanent note are older than the lock. The build updates that doc.
+
+Not drawn: one that repeats every few months, one that starts later. The doc's rules for them stand.
+
+Locking the design did not explicitly approve the two changed motions listed at the bottom of its page. Get that decision before building them.
+
 ## Change or check one
 
 `index.html` is generated. Edit the parts beside it (`app.js` holds the example data, the wording and the behaviour), then run:
@@ -264,6 +300,10 @@ sh docs/design/prototypes/rapports/build.sh
 sh docs/design/prototypes/cloture-point/build.sh
 ```
 
+```bash
+sh docs/design/prototypes/abonnements/build.sh
+```
+
 The checks drive Chrome through the repo's Playwright (`pnpm install` first). Run them with `node` from a scratch folder, because they write their screenshots where they run.
 
 | Check | What it plays |
@@ -282,10 +322,12 @@ The checks drive Chrome through the repo's Playwright (`pnpm install` first). Ru
 | `rapports/checks/widths.mjs` | Every situation from 320 to 1440 px, phone and computer |
 | `cloture-point/checks/behaviour.mjs` | The month and the week adding up, confirming one or five bills, sharing the leftover, a month that went over, closing and reopening, sorting purchases, the balance, undo, reading a day by mouse and keys |
 | `cloture-point/checks/widths.mjs` | Every situation from 320 to 1440 px, phone and computer |
+| `abonnements/checks/behaviour.mjs` | Totals against the Abonnements doc, months adding up, reading a month by mouse and keys, trying without, stopping now or later, prices, adding one, undo |
+| `abonnements/checks/widths.mjs` | Every situation from 320 to 1440 px, phone and computer |
 | `*/checks/shots.mjs` | Screenshots of every state (`d` for dark) |
 
 ## Known limits
 
-Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry, À venir's daily spending from July to October, its sofa and its property tax, the names of Rapports' unplanned purchases and its full-year example, Clôture's unplanned purchases). Rapports' monthly totals are the app's own. More than twelve months and a partial first month aren't drawn there. On À venir, the first month of use and a bill larger than its pot aren't drawn. In the Plan and Activité prototypes an amount can split over two lines, because their space before € is an ordinary one. Use a non-breaking space. On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
+Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry, À venir's daily spending from July to October, its sofa and its property tax, the names of Rapports' unplanned purchases and its full-year example, Clôture's unplanned purchases, five of Abonnements' eight lines and its price change). Rapports' monthly totals are the app's own. More than twelve months and a partial first month aren't drawn there. On À venir, the first month of use and a bill larger than its pot aren't drawn. In the Plan and Activité prototypes an amount can split over two lines, because their space before € is an ordinary one. Use a non-breaking space. On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
 
-The same seven pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV), [À venir](https://claude.ai/artifact/51sVTJ54ZJiUjnjwuZQ9Gg), [Rapports](https://claude.ai/artifact/9xtxHyHbPa2mZ45ewZM6ua), [Clôture and Point de la semaine](https://claude.ai/artifact/DuCXCPuM3JQLGHbnArTDqE). The files here are identical to them, so no agent needs those links.
+The same eight pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV), [À venir](https://claude.ai/artifact/51sVTJ54ZJiUjnjwuZQ9Gg), [Rapports](https://claude.ai/artifact/9xtxHyHbPa2mZ45ewZM6ua), [Clôture and Point de la semaine](https://claude.ai/artifact/DuCXCPuM3JQLGHbnArTDqE), [Abonnements](https://claude.ai/artifact/S1AckDJRqFRQGu5YXqsV1j). The files here are identical to them, so no agent needs those links.

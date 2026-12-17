@@ -4,7 +4,7 @@ Read [CLAUDE.md](CLAUDE.md) for shared conventions, local verification and phase
 
 ## Locked screen designs
 
-Before planning, building or reviewing a screen, read [docs/design/prototypes](docs/design/prototypes/README.md). It holds the owner's rules for every screen and the clickable prototypes they locked: Home, Comptes, Plan, Activité, À venir, Rapports, Clôture and Point de la semaine. Open `index.html` in a browser, or view the images in `shots/`. Build a locked screen as it is.
+Before planning, building or reviewing a screen, read [docs/design/prototypes](docs/design/prototypes/README.md). It holds the owner's rules for every screen and the clickable prototypes they locked: Home, Comptes, Plan, Activité, À venir, Rapports, Clôture, Point de la semaine and Abonnements. Open `index.html` in a browser, or view the images in `shots/`. Build a locked screen as it is.
 
 ## Mandatory motion workflow
 

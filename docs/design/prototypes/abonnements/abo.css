@@ -1,0 +1,15 @@
+
+/* ---------- Abonnements: only what the locked screens don't already have ---------- */
+.pk .front.pl{padding-bottom:34px}.front .clr{position:absolute;right:8px;top:4px;color:inherit}.front .clr:hover{background:#ffffff1f}.front .clr[hidden]{display:none}
+.pk .cols13{height:118px}.plus .less{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--hi);margin-right:8px;vertical-align:-1px}
+.top.av .newl{margin-right:12px}.wide .top.av .newl{margin-right:0}
+/* set aside to see the month without it: outlined, like what leaves the plan */
+.bar.tried{background:none;box-shadow:inset 0 0 0 1.5px var(--div);color:var(--pen)}.bar.tried .mk{opacity:.22}.bar.tried .end{text-decoration:line-through;text-decoration-thickness:1px}.bar .end small{font-size:14px;font-weight:400;font-style:normal;color:var(--pen)}
+.more .left+.cap{margin-top:2px}.more .pick{grid-template-columns:104px minmax(0,1fr) 24px;margin-top:10px;border-bottom:1px solid var(--rule)}
+.more .acts{margin-top:14px;gap:8px 4px}.more .acts .ton{margin-right:4px}
+.gone small{display:block;font-size:14px;line-height:18px;color:var(--pen)}.gone li{min-height:54px}.gone .btn{margin-right:-10px}.mv.gone button{width:auto;display:inline-flex}
+.tray .cap{margin:0 0 12px}.in-tray .dock,.in-tray .fade{display:none}.in-tray .page{padding-bottom:0;min-height:100%;display:flex;flex-direction:column}.in-tray .page>*{flex:none}.in-tray .tray{margin-top:auto}.in-tray .sec:last-of-type{margin-bottom:22px}.in-tray .snack{bottom:16px}
+.wide .tray{position:static}
+/* a new one */
+.amtin.pc input{color:var(--ink)}.two2d{display:grid;gap:0 16px}.two2d:has(.pick+.pick){grid-template-columns:1.35fr 1fr}.two2d .pick{border-top:0;grid-template-columns:104px minmax(0,1fr) 24px}.two2d .pick+.pick{grid-template-columns:0 minmax(0,1fr) 24px}.pk2 .seg{grid-template-columns:1fr 1fr}.picks .pick input{font:inherit}.pk2 .seg+.two2d{border-top:1px solid var(--rule)}
+.more .cap+.cap{margin-top:0}.outp .hint{padding-top:8px}

@@ -1,0 +1,35 @@
+</style></head><body><header class="band hero"><div class="in"><div><h1>Pocket’s Abonnements, redesigned to help you decide</h1><p class="lead">What comes out next, what each one costs in a year, and what your month looks like without it.</p>
+<div class="ctl"><h3>Try it</h3><div class="pills"><button class="go" data-try="without">Do without Netflix</button><button class="go" data-try="two">Do without two of them</button><button class="go" data-try="month">Read March</button><button class="go" data-try="price">Change a price</button><button class="go" data-try="new">Add one</button></div></div>
+<div class="ctl"><h3>See it when</h3><div class="pills"><button data-scen="today" aria-pressed="true">You have three</button><button data-scen="many" aria-pressed="false">You have eight</button><button data-scen="rise" aria-pressed="false">A price went up</button><button data-scen="stop" aria-pressed="false">Two were stopped</button><button data-scen="none" aria-pressed="false">You have none</button></div></div>
+<p class="note">The first three are Pocket’s example budget on 10 December. The five others and the price change are invented.</p></div>
+<div id="phone" class="app" lang="fr" role="group" aria-label="Pocket on a phone"></div></div></header>
+<section class="band"><div class="in"><h2>On a computer</h2><div class="deskwrap"><div id="desk" class="app" lang="fr" role="group" aria-label="Pocket on a computer"></div></div></div></section>
+
+<section class="band tint"><div class="in"><h2>What was wrong with Abonnements</h2><p>A whole menu entry for three rows. It lists what you already know and stops before the question you came with: is this one still worth it?</p>
+<div class="cmp"><div class="old"><img src="before-subscriptions.jpg" alt="Current Abonnements on a phone: two totals, a count, three rows and a note" width="390" height="844"></div>
+<table class="t"><thead><tr><th>Finding</th><th>Severity</th><th>What the redesign does</th></tr></thead><tbody>
+<tr><td>Nothing can be done from the page</td><td class=sev>Critical</td><td>Try a month without one, stop it, change its price or add one, all here.</td></tr>
+<tr><td>You get the day of the month, not what comes out next or when</td><td class=sev>Moderate</td><td>The list starts with what comes out next, and what the month still holds.</td></tr>
+<tr><td>A yearly bill hides its real price: 2,50 € leads, but 29,99 € will be taken</td><td class=sev>Moderate</td><td>The price taken is on the row. Its monthly share is inside.</td></tr>
+<tr><td>Every row looks the same, whatever it costs</td><td class=sev>Moderate</td><td>The bar is as long as what it costs in a year.</td></tr>
+<tr><td>A permanent note explains a setting found on another page</td><td class=sev>Minor</td><td>Gone. <span lang="fr">Nouveau</span> adds one, or picks a bill already in your plan.</td></tr></tbody></table></div></div></section>
+
+<section class="band"><div class="in"><h2>What’s new</h2><table class="t"><thead><tr><th>Feature</th><th>How it works</th></tr></thead><tbody>
+<tr><td><span lang="fr">Tester sans</span></td><td>Set one or several aside. The figure drops and the money you would keep turns yellow in every month. Nothing changes until you press <span lang="fr">Arrêter</span>.</td></tr>
+<tr><td>Stop now, or after the next payment</td><td>The months follow your choice. A subscription you stopped stays at the bottom, and one press brings it back.</td></tr>
+<tr><td>The next twelve months</td><td>One column each, so the months with a yearly bill stand out. Press or drag to read one.</td></tr>
+<tr><td>A price that went up</td><td>When the last payment was corrected to another amount, a slip offers to use it from now on.</td></tr>
+<tr><td>What you have paid so far</td><td>Open a row for its cost over a year and the total since the first payment in Pocket.</td></tr>
+<tr><td>A reminder for yearly ones</td><td>A week or a month before the payment, while you can still cancel.</td></tr></tbody></table></div></section>
+
+<section class="band tint"><div class="in"><h2>To decide before building</h2><table class="t"><thead><tr><th>Subject</th><th>What this changes</th></tr></thead><tbody>
+<tr><td>Stopping one</td><td><span lang="fr">Arrêter</span> archives the line now, or sets its last month. Its past payments stay. Pocket can’t cancel with the company, so it reminds you to.</td></tr>
+<tr><td>The reminder</td><td>It is new and has to be saved with the line. I propose a slip on Accueil on that day, without a phone notification.</td></tr>
+<tr><td>Its place in the menu</td><td>On a computer it keeps its entry, as today. On a phone it opens from Plan.</td></tr>
+<tr><td>The list inside Plan</td><td>The locked Plan shows a short version of this list on the right. This page would take its place.</td></tr>
+<tr><td>Not drawn</td><td>One that repeats every three months, one that starts later, loading, offline and very large text.</td></tr></tbody></table>
+<h3 style="margin-top:32px">Movements</h3><table class="t"><thead><tr><th>Movement</th><th>Status</th></tr></thead><tbody>
+<tr><td>The figure counts down and the yellow takes its place in each month<br><code>ahead.amount.change-a-subscription</code></td><td>Changed, to approve</td></tr>
+<tr><td>A row opens in place instead of leaving for the line’s editor<br><code>ahead.detail.open-a-subscription</code></td><td>Changed, to approve</td></tr>
+<tr><td>Reading a month</td><td>Same as À venir, still to approve there</td></tr></tbody></table></div></section>
+<script>
