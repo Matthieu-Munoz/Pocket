@@ -1,0 +1,10 @@
+import {open} from './open.mjs';
+const dark=process.argv[2]=='d',n=dark?'d':'l',D='';
+const {b,p,errs}=await open({dark,h:1000});
+const S=async(i,w,k,f)=>{await p.evaluate(([w,k,f])=>{window[w].load(k);(0,eval)(f||'0')},[w,k,f]);await p.waitForTimeout(130);await p.locator('#'+w).screenshot({path:`${D}${n}_${i}.png`})};
+await S('1','phone','close');await S('2','phone','close',"phone.act('real','elec')");await S('3','phone','ready');await S('4','phone','ready',"phone.act('to','v');phone.act('less')");
+await S('5','phone','ready',"phone.act('to','v');phone.act('shut')");await S('6','phone','many',"phone.act('tick','net')");await S('7','phone','over',"phone.act('to','a')");await S('8','phone','late',"phone.sc.scrollTop=400");
+await S('a','week','week');await S('b','week','week',"week.act('file','courses')");await S('c','week','clean');await S('d','week','clean',"week.act('fix')");
+await S('e','week','done');await S('f','week','week',"week.pick(2)");await S('g','week','wover');await S('h','week','none');
+await S('k1','desk','close');await S('k2','desk','week');
+console.log(errs);await b.close();

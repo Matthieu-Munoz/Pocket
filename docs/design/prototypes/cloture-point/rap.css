@@ -1,0 +1,26 @@
+
+/* ---------- Rapports: only what the locked screens don't already have ---------- */
+.top.av{padding-left:4px}.top.av h4{flex:1;margin:0;font-size:24px;line-height:32px;font-weight:550;--r:100;transition:font-size .2s cubic-bezier(.2,0,0,1)}.top.av.cp h4{font-size:21px}.wide .top.av{padding-left:0}.wide .top.av h4{font-size:32px;line-height:40px}
+/* what happened is upright: ink, not pencil */
+.rap .mar{--s:0}.front.rap{padding-bottom:34px}.rap .clr{position:absolute;right:8px;top:4px;color:inherit}.rap .clr:hover{background:#ffffff1f}.rap .clr .i{font-size:22px}
+.plus{padding:2px 20px 0;font-size:15px;line-height:21px;min-height:23px;color:var(--brandpen)}
+/* À venir's columns, one per month */
+.cols13{display:flex;height:128px;margin:14px 17px 0;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:6px}.cols13 span{flex:1;display:flex;flex-direction:column;padding:0 2.5px;transition:opacity .12s}.cols13 em{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}.cols13 i{display:block;background:#ffffffd9;border-radius:3px}.cols13 .mg{background:var(--hi);border-radius:6px 6px 3px 3px;margin-bottom:2px}.cols13 i:last-child:first-child{border-radius:6px 6px 3px 3px}.cols13 .gh{background:#ffffff3d;border-radius:6px 6px 3px 3px;margin-bottom:2px}.cols13 small{font-size:13px;line-height:18px;padding-top:4px;text-align:center;color:var(--brandpen);white-space:nowrap}.rd .cols13 span:not(.on){opacity:.5}.rd .on small{color:#fff;font-weight:600}.cols13 span:hover i{filter:brightness(1.08)}
+.key{display:flex;align-items:center;gap:7px;padding:6px 20px 0;min-height:26px;font-size:14px;line-height:20px;color:var(--brandpen)}.key i{width:12px;height:12px;border-radius:3px;background:var(--hi)}
+/* a line's months, À venir's strip */
+.yb{--a:112px;--b:84px}.yl{display:grid;grid-template-columns:var(--a) minmax(0,1fr) var(--b);align-items:center;height:46px;border-top:1px solid var(--rule)}.yl:first-child{border:0}.yn{font-size:15px;line-height:18px;padding-right:8px}.st{display:flex;align-items:flex-end;height:30px}.st i{flex:1;margin:0 1.5px;border-radius:3px 3px 1px 1px;background:linear-gradient(to top,var(--c) var(--d),color-mix(in srgb,var(--c) 40%,var(--obj)) var(--d))}.st .dm{opacity:.4}
+.ya{text-align:right;white-space:nowrap;font-feature-settings:"lnum","pnum"}.ya b{display:block;font-size:15px;line-height:19px;font-weight:600}.ya small{display:block;font-size:13px;line-height:16px;color:var(--pen)}
+.wide .yb{--a:150px;--b:92px}
+.lead2{font-size:16px;line-height:23px;color:var(--pen)}.lead2 b{color:var(--ink);font-weight:600}.un>.lead2{margin:-8px 0 10px}.un .mv small{color:var(--pen);font-size:14px;margin-left:4px}.un>.mv{margin-top:-4px}
+.outp .step{margin:8px 0 8px;gap:8px}.outp .step b{display:block;text-align:left;font-size:26px;line-height:32px}.outp .step small{display:block;font-size:14px;line-height:18px;font-weight:400;color:var(--pen)}.pair .pri{flex:1}
+.bar{height:auto;min-height:46px;padding-block:5px}.bar .nm{flex-wrap:wrap;gap:0 8px}.bar .end{white-space:nowrap}
+.nil{display:grid;justify-items:center;gap:14px;padding:56px 16px;color:var(--pen);text-align:center}
+@media(max-width:350px){.yb{--a:92px;--b:78px}}
+@media(prefers-reduced-motion:reduce){.cols13 span,.top.av h4{transition:none}}
+.rap .clr[hidden]{display:none}.shd h4+span{margin-left:auto}
+.wh .bar .nm{gap:0 6px}.wh .bar .nm small{font-size:13px;letter-spacing:-.005em}.wh .bar .end{letter-spacing:0;font-feature-settings:"lnum","pnum"}
+@media(max-width:350px){.shd h4+span{font-size:14px}}
+.wide{grid-template-rows:minmax(0,1fr)}
+.mv b{flex:none}.mv li>span{min-width:0}
+.shd h4,.shd h4+span,.key{white-space:nowrap}.key i{flex:none}
+@media(max-width:350px){.app .shd h4{font-size:17px;letter-spacing:-.01em}.shd h4+span,.key{font-size:13px}.shd{gap:4px}}

@@ -12,6 +12,8 @@ Nothing here ships: no app may import from this folder, and Biome doesn't check 
 | Activité | Activité | [activite/index.html](activite/index.html) | [phone 1](activite/shots/phone-1.jpg), [phone 2](activite/shots/phone-2.jpg), [desktop](activite/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 | À venir | À venir | [avenir/index.html](avenir/index.html) | [phone 1](avenir/shots/phone-1.jpg), [phone 2](avenir/shots/phone-2.jpg), [desktop](avenir/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 | Rapports | Rapports | [rapports/index.html](rapports/index.html) | [phone 1](rapports/shots/phone-1.jpg), [phone 2](rapports/shots/phone-2.jpg), [desktop](rapports/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
+| Clôture | Clôture de novembre, and the closed month | [cloture-point/index.html](cloture-point/index.html) | [phone](cloture-point/shots/phone-1.jpg), [desktop](cloture-point/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
+| Point de la semaine | Point de la semaine | [cloture-point/index.html](cloture-point/index.html) | [phone](cloture-point/shots/phone-2.jpg), [desktop](cloture-point/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
 
 **Locked** means: build it as it is, and don't redesign it unless the owner asks. When a screen's doc in [screens/](../screens/) or its spec says something else, the doc wins if it is newer than the lock, because it also covers what the prototype never showed. Report any other disagreement instead of choosing.
 
@@ -173,6 +175,63 @@ Two questions were listed on the page and are still open. Ask before building th
 
 Locking the design did not explicitly approve the three changed motions listed at the bottom of its page either.
 
+<a id="cloture-point"></a>
+
+## Clôture and Point de la semaine: what was locked
+
+One prototype for both, because they work the same way. Clôture asks where the month's leftover goes. The check-in asks if anything from the week still needs you.
+
+**Both**
+
+| Part | Decision |
+| --- | --- |
+| Slips | Home's, but the front one is tall: one question and its answers. The others show their name. There is no step count, the stack says what is left |
+| An answer | The slip drops into the pocket, which moves up to take its place. The next slip is in front. Every answer can be undone |
+| The end | After the last slip the pocket closes with the yellow stroke across its top, the same one as on + |
+| Header | × to leave, what is done is kept. Once finished, a back arrow. No dock on a phone |
+| Desktop | Slips and pocket on the left, the detail on the right |
+
+**Clôture**
+
+| Part | Decision |
+| --- | --- |
+| Pocket | _Il devrait rester_ in pencil while a bill isn't confirmed, then _Reste de novembre_ in ink, with the planned margin under it |
+| Bar | Plan's bar with what really happened: fixed, everyday, unplanned (dashed outline), savings, and the leftover in yellow. Money carried to the next month counts in everyday spending |
+| One bill to confirm | _Valider 68 €_, _Autre montant_, _Pas payée en novembre_ |
+| Several bills | One slip, all ticked. Untick what wasn't paid, press an amount to change it, one button for all of them |
+| Où vont les 126,40 € ? | Comptes' filled pots. Choosing one shows its later level and balance. Or _En décembre_, with what it adds per day. Nothing is chosen in advance, and _Clôturer_ without a choice says so |
+| Sharing | − and + send part of it to the pot, by 10 €. The rest goes to December, with its amount |
+| A month that went over | _Il a manqué 150 €_. The pots go down instead. A pot that holds less gives what it has, and the rest comes off December |
+| Nothing left | One sentence and _Clôturer novembre_ |
+| Novembre en détail | One sum, from income to the leftover. A row opens on its lines, with the plan in pencil beside the amount only when they differ. It replaces the table and its second list of totals |
+| Closed month | The same page: where the money went, the pot, the transfer to make with _C'est fait_, then the detail. _Rouvrir_ is in the menu. A late purchase is one line under the sum |
+
+**Point de la semaine**
+
+| Part | Decision |
+| --- | --- |
+| Slips | One per unplanned purchase, then the bank balance |
+| Pocket | _Dépensé cette semaine_ with one column per day, and under it _Reste à dépenser_ and the amount per day. Yellow is what has no line yet |
+| Columns | Tap, drag or arrow keys read a day, and its purchases are listed under the pocket |
+| A purchase | The everyday lines, each with what it has left this month. Choosing one raises _Reste à dépenser_ by what that line still had planned. _Laisser hors plan_ is an answer too |
+| Balance | _Ta banque affiche ce solde ?_ with _Oui_, _Non, corriger_ and _Plus tard_ |
+| Finishing | The check-in is done after the last slip. No _Terminer_ button |
+| Budget de la semaine | One of Home's bars per weekly line |
+| La semaine prochaine | Home's tickets, then what the current account will hold after them |
+
+The owner locked the page knowing these changes:
+
+- **Sharing the leftover.** Today all of it goes to one place. A closed month has to store two amounts.
+- **No _Terminer_.** _Plus tard_ on the balance also finishes the check-in.
+- **_Laisser hors plan_ is remembered**, so the purchase isn't asked about again.
+- **No links to Activité** from the month's lines.
+
+These change the [Clôture](../screens/month-close.md) and [Point de la semaine](../screens/weekly-check-in.md) docs, which are older than the lock: the steps and their count, differences in words, and the table. The build updates both docs.
+
+Not drawn: an earlier month still open, a week across two months, no pots yet, a partial first month. The docs' rules for them stand.
+
+Locking the design did not explicitly approve the four changed motions listed at the bottom of its page. Get that decision before building them.
+
 ## Change or check one
 
 `index.html` is generated. Edit the parts beside it (`app.js` holds the example data, the wording and the behaviour), then run:
@@ -201,6 +260,10 @@ sh docs/design/prototypes/avenir/build.sh
 sh docs/design/prototypes/rapports/build.sh
 ```
 
+```bash
+sh docs/design/prototypes/cloture-point/build.sh
+```
+
 The checks drive Chrome through the repo's Playwright (`pnpm install` first). Run them with `node` from a scratch folder, because they write their screenshots where they run.
 
 | Check | What it plays |
@@ -217,10 +280,12 @@ The checks drive Chrome through the repo's Playwright (`pnpm install` first). Ru
 | `avenir/checks/widths.mjs` | Every situation from 320 to 1440 px, with overlapping or cut text |
 | `rapports/checks/behaviour.mjs` | Every month against the app's own table, bars and lines adding up, reading a month by mouse and keys, what comes back, adding it to the plan, undo |
 | `rapports/checks/widths.mjs` | Every situation from 320 to 1440 px, phone and computer |
+| `cloture-point/checks/behaviour.mjs` | The month and the week adding up, confirming one or five bills, sharing the leftover, a month that went over, closing and reopening, sorting purchases, the balance, undo, reading a day by mouse and keys |
+| `cloture-point/checks/widths.mjs` | Every situation from 320 to 1440 px, phone and computer |
 | `*/checks/shots.mjs` | Screenshots of every state (`d` for dark) |
 
 ## Known limits
 
-Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry, À venir's daily spending from July to October, its sofa and its property tax, the names of Rapports' unplanned purchases and its full-year example). Rapports' monthly totals are the app's own. More than twelve months and a partial first month aren't drawn there. On À venir, the first month of use and a bill larger than its pot aren't drawn. In the Plan and Activité prototypes an amount can split over two lines, because their space before € is an ordinary one. Use a non-breaking space. On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
+Checked in Chrome only: no Safari, real phone or screen reader. Figures are the example budget on 10 December, and some of the past is invented (Home's line history from July to October, Comptes' operations in November, Plan's crèche and its long list of lines, Activité's November and its double entry, À venir's daily spending from July to October, its sofa and its property tax, the names of Rapports' unplanned purchases and its full-year example, Clôture's unplanned purchases). Rapports' monthly totals are the app's own. More than twelve months and a partial first month aren't drawn there. On À venir, the first month of use and a bill larger than its pot aren't drawn. In the Plan and Activité prototypes an amount can split over two lines, because their space before € is an ordinary one. Use a non-breaking space. On Activité, refunds, balance corrections and entries from before Pocket aren't drawn. On Plan, the group manager, _À venir_ and the archived lines are buttons only. Comptes has no archived accounts in the prototype. Loading, offline and large-text states aren't drawn. Trying a bigger loan payment ignores interest, which Pocket doesn't track.
 
-The same six pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV), [À venir](https://claude.ai/artifact/51sVTJ54ZJiUjnjwuZQ9Gg), [Rapports](https://claude.ai/artifact/9xtxHyHbPa2mZ45ewZM6ua). The files here are identical to them, so no agent needs those links.
+The same seven pages are published privately in the owner's Claude account: [Home](https://claude.ai/artifact/LPQXA5viFJGfCnYLpxGAKu), [Comptes](https://claude.ai/artifact/6KiWVg8J9dgeUeMEB4uMMS), [Plan](https://claude.ai/artifact/MsujpF7bKwuS5aUbB2vQfx), [Activité](https://claude.ai/artifact/6BSQvxSYiGpHebNz383wQV), [À venir](https://claude.ai/artifact/51sVTJ54ZJiUjnjwuZQ9Gg), [Rapports](https://claude.ai/artifact/9xtxHyHbPa2mZ45ewZM6ua), [Clôture and Point de la semaine](https://claude.ai/artifact/DuCXCPuM3JQLGHbnArTDqE). The files here are identical to them, so no agent needs those links.

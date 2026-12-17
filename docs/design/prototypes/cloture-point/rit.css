@@ -1,0 +1,45 @@
+
+/* ---------- Clôture and Point: only what the locked screens don't already have ---------- */
+.top.rit{padding-left:4px}.wide .top.rit{padding-left:0}
+/* the front slip is tall: it holds one question and its answers */
+.slips{clip-path:inset(-60px -20px -34px)}
+.slip.tall{display:block;height:auto;padding:16px 16px 60px;margin-bottom:-38px;border-radius:18px 18px 0 0}
+.slip.tall>div{padding-left:0}.slips .slip.back{padding-left:10px}.slips .slip.back:has(+.slip.back){padding-left:4px}.slip.tall .sub{font-size:15px;line-height:21px;margin-top:2px}
+.st1{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.app .st1 h5{margin:0;font-size:21px;line-height:27px;font-weight:600;--r:100;outline:0;text-wrap:balance}.slip .st1 b{font-size:21px;line-height:27px;--r:60;white-space:nowrap}
+.slip.tall .dbig{margin:10px 0 2px}
+.go2{display:flex;gap:8px;margin-top:16px}.go2 .btn{height:46px;flex:1;padding:0 12px}.later{display:flex;margin:8px auto -4px;height:44px}
+.slip .chips button{height:54px;line-height:19px}.slip .chips span:not(.i){min-width:0}.slip .chips small{display:block;font-size:13px;line-height:16px;font-weight:400;color:light-dark(#3c3e4b,#d5d5e4)}
+/* where the leftover goes */
+.slip .pots{margin-top:16px;gap:0 10px}.slip .pot{margin-bottom:4px}.slip .pot b{font-size:17px;line-height:22px;white-space:nowrap}.slip .pb{background:var(--mimosabox)}
+.pot[aria-checked=true] .pb{outline:2.5px solid var(--act);outline-offset:2px}
+.keepb{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:48px;padding:0 14px;margin-top:12px;border-radius:8px;font-weight:550;box-shadow:inset 0 0 0 1.5px var(--div)}.keepb small{font-size:14px;font-weight:400;color:var(--pen);white-space:nowrap}.keepb:hover{background:var(--track)}.keepb[aria-checked=true]{box-shadow:inset 0 0 0 2.5px var(--act)}
+.slip .step{margin-top:12px}.slip .step span:not(.i){line-height:20px}.slip .step small{display:block;font-size:14px;line-height:18px;font-weight:400;color:var(--pen)}.slip .step b{font-size:18px;min-width:76px;white-space:nowrap}
+.err{margin-top:12px;font-size:15px;line-height:21px;font-weight:600}
+/* several bills at once */
+.ck{margin-top:10px}.ck li{min-height:46px;gap:0}.ck button:first-child{display:flex;justify-content:flex-start;align-items:center;gap:10px;flex:1;min-height:46px}.ck .i{font-size:23px;color:var(--act);--fill:1}.ck .offd .i{color:var(--penline);--fill:0}.ck .offd button>span:last-child,.ck .offd b{color:var(--pen);text-decoration:line-through;text-decoration-thickness:1px}.ck .am{width:auto;min-width:72px;flex:none;justify-content:flex-end}.slip .ck b{font-size:16px;font-weight:550}
+/* the pocket */
+.ssav{--f:#ffffff52}.sg.soff i{background:none;border:1.5px dashed #ffffffb3;clip-path:none;border-radius:3px}.split .sg>span{overflow:visible}.front.pl .split{margin-top:14px}.front.pl{padding-bottom:30px}.front.rap:has(.pace){padding-bottom:26px}
+.cols13.wk{height:112px;margin-top:8px}.cols13 .nul{height:2px!important;background:#ffffff59;border-radius:2px!important}.pk .key:empty{display:none}.front .pace{margin-top:6px}
+.pk.shut::before{content:"";position:absolute;z-index:3;left:3%;right:3%;top:-13px;height:10px;background:var(--hi);border-radius:9px;rotate:-1deg;transform-origin:0 50%}.pk.alone{margin-top:20px}
+/* the month as one sum */
+.calc li>span:last-child{white-space:nowrap}.calc li{color:var(--ink);padding-left:26px}.calc li span small{display:block;font-size:13px;line-height:17px;color:var(--pen)}.calc li .n small{display:inline;margin-right:8px;font-size:14px}.calc summary{border-radius:8px}.calc summary b{white-space:nowrap}
+.ph+.say{margin-top:10px}.mv .dy{margin-left:auto;color:var(--pen);font-size:14px}.mv small{color:var(--pen);font-size:14px;margin-left:4px}
+.front+.x{display:none}.und{padding-bottom:40px}.wide .pk.alone{margin-top:6px}.wide .slip.tall{padding-inline:20px}
+.bar.off .nm small,.bar .nm small{white-space:nowrap}
+#week{width:390px;height:844px;border-radius:44px;box-shadow:0 0 0 8px light-dark(#1A1B24,#04061c),0 24px 60px -20px #1a27d066;margin:8px auto;isolation:isolate}
+.two2{display:grid;grid-template-columns:406px minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:center}
+@media(max-width:940px){.two2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){#week{width:100%;max-width:390px;border-radius:28px;box-shadow:0 0 0 1px var(--div)}}
+
+.split .ssav>span{text-align:right;margin-right:-18px}.ov .ssav>span{margin:7px 0 0 -14px}.front.pl .split.ov{margin-top:34px}
+.loose .btn{flex:none}.ph+.loose{margin-top:10px}.old img+img{border-top:1px solid var(--div)}
+.slip .step button{background:light-dark(#EFEDFC,#1A1D3B)}
+
+.slip .chips button{padding:0 8px 0 10px;gap:8px}.slip .chips small span{display:inline}
+@media(max-width:374px){.split .soff>span{text-align:right}.slip .chips small span{display:none}.slip .pots{gap:0 8px}.slip .pot b{font-size:16px;letter-spacing:-.01em}.go2 .btn{padding:0 8px}}
+@media(max-width:350px){.slip.tall{padding-inline:14px}.slip .chips button{gap:6px;font-size:15px;padding:0 4px 0 8px}.slip .chips .i{font-size:20px}.slip .pot b{font-size:15px}.slip .pot{font-size:13px}.keepb{padding:0 10px}.keepb small{font-size:13px}.front .pace b{font-size:20px}.cols13.wk small{font-size:12px}.bar{gap:8px;padding-inline:10px}.app .bar .nm small{font-size:12.5px;letter-spacing:-.01em}.bar .end{font-size:16px}.app .st1 h5{font-size:19px}.go2 .btn{font-size:14.5px}}
+.ph div>span{white-space:normal}.ov .sg>span{font-size:12px}.ov .soff>span{text-align:center!important}
+@media(max-width:374px){.ov .ssav>span{margin-left:-8px;font-size:11.5px;letter-spacing:-.02em}.ov .soff>span{margin-left:-6px}}
+@media(max-width:350px){.slip .chips button{gap:5px;letter-spacing:-.015em}.slip .chips .i{font-size:19px}}
+.two2 .pills button:not([aria-pressed=true]){background:var(--field)}
+@media(max-width:350px){.slip .step{flex-wrap:wrap;row-gap:4px}.slip .step>span:first-child{flex:1 0 100%}.slip .step b{flex:1}.slip .chips button{font-size:14.5px;gap:4px;padding-left:7px}.front .pace{padding-inline:12px 4px}.front .pace small{font-size:13px;letter-spacing:-.01em}.front .pace>span:not(.i)+span:not(.i){flex:1}}
