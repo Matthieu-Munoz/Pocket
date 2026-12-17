@@ -727,7 +727,7 @@ export type WhatPick =
   /** _Créer « … »_: a new name, its guessed (or picked) emoji, a line from _Ligne…_ or none. */
   | { kind: "create"; name: string; emoji: string | null; lineId: Id | null }
   /** _Sans nom, hors plan_. */
-  | { kind: "none" };
+  | { kind: "none"; emoji?: string | null };
 
 /**
  * The draft with a row's answer: its name, emoji and line, and the account
@@ -752,7 +752,7 @@ export function applyWhat(
       return {
         ...selectLine(draft, null, ctx, NO_PICK),
         name: "",
-        emoji: null,
+        emoji: pick.emoji ?? null,
       };
     case "create":
       return {

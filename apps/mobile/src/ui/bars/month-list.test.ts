@@ -1,6 +1,11 @@
 import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { closedMonths, MONTH_LIST_COPY, monthListRows } from "./month-list";
+import {
+  closedMonths,
+  formMonthRows,
+  MONTH_LIST_COPY,
+  monthListRows,
+} from "./month-list";
 
 // The fifth of each month, as the example world: December runs 5 déc. → 4 janv.
 const mk = (m: string) => m as MonthKey;
@@ -100,5 +105,33 @@ describe("closedMonths", () => {
       { month: mk("2026-09"), reopenedAt: "2026-11-02T10:00:00Z" },
     ]);
     expect([...set]).toEqual(["2026-10"]);
+  });
+});
+
+describe("month fields", () => {
+  it("keeps the selected year across December, gaps and the no-end option", () => {
+    const rows = formMonthRows(
+      [
+        { value: "none", label: "Sans fin" },
+        { value: "2026-01", label: "Janvier 2026" },
+        { value: "2026-12", label: "Décembre 2026" },
+        { value: "2027-01", label: "Janvier 2027" },
+      ],
+      "2027-01",
+      mk("2026-12"),
+    );
+    expect(rows.map((r) => r.month)).toEqual([
+      "none",
+      "2027-01",
+      "2026-12",
+      "2026-01",
+    ]);
+    expect(rows[0]?.word).toBeNull();
+    expect(rows[1]).toMatchObject({
+      selected: true,
+      spoken: "Janvier 2027, à venir",
+    });
+    expect(rows[2]).toMatchObject({ selected: false, mark: "highlight" });
+    expect(rows[3]).toMatchObject({ selected: false, word: null });
   });
 });

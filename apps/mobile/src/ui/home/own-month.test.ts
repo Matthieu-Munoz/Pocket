@@ -118,7 +118,7 @@ describe("3 January, the vouchers on the 2nd", () => {
     const draft = keyPress(keyPress(picked, "1").draft, "2").draft;
     expect(showCountsForChip(draft, ctx)).toBe(true);
     expect(ADD_COPY.countsFor(effectiveCountsFor(draft, ctx))).toBe(
-      "Compte pour janvier",
+      "Compte pour janvier 2027",
     );
     // Before the save: _reste_ of the line's own month and week.
     const now = progressNow(data, THIRD).get(COURSES);

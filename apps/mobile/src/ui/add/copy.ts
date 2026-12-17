@@ -1,13 +1,7 @@
 // Add's words, from docs/design/09-content.md (§ Copy library, § Flow copy:
 // Add and transactions, § Screen copy: Add), written with French
 // typography (R1): U+00A0 before `:` and `€`, U+202F inside « » and before ?.
-import {
-  type MonthKey,
-  monthName,
-  NARROW_NBSP,
-  NBSP,
-  parseMonthKey,
-} from "@pocket/shared";
+import { formatMonth, type MonthKey, NARROW_NBSP, NBSP } from "@pocket/shared";
 
 export const ADD_COPY = {
   // § Navigation and titles / § Flow copy: content descriptions
@@ -96,8 +90,7 @@ export const ADD_COPY = {
   countsForLabel: "Compte pour",
   // § Flow copy, Forms: _Terminé_ (finish a page) ends the options sheet (D31)
   done: "Terminé",
-  countsFor: (month: MonthKey) =>
-    `Compte pour ${monthName(parseMonthKey(month)[1], "long")}`,
+  countsFor: (month: MonthKey) => `Compte pour ${formatMonth(month, "long")}`,
   today: "Aujourd’hui",
   yesterday: "Hier",
   otherDate: "Autre date…",

@@ -242,6 +242,7 @@ describe("Plus d’options", () => {
         onRefund={() => {}}
         pot={null}
         countsFor={"2026-12" as MonthKey}
+        currentMonth={"2026-12" as MonthKey}
         countsForChoices={["2026-11" as MonthKey, "2026-12" as MonthKey]}
         onCountsFor={() => {}}
         focus={null}
@@ -301,6 +302,7 @@ describe.each([
         onRefund={() => {}}
         pot={null}
         countsFor={"2026-12" as MonthKey}
+        currentMonth={"2026-12" as MonthKey}
         countsForChoices={["2026-12" as MonthKey]}
         onCountsFor={() => {}}
         focus={null}
@@ -370,6 +372,7 @@ function renderOptions(over: { pot?: boolean } = {}) {
           : null
       }
       countsFor={"2026-12" as MonthKey}
+      currentMonth={"2026-12" as MonthKey}
       countsForChoices={["2026-11" as MonthKey, "2026-12" as MonthKey]}
       onCountsFor={() => {}}
       focus={null}

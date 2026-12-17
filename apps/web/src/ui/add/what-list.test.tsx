@@ -141,7 +141,14 @@ describe("WhatList", () => {
   it("named rows and Créer carry the emoji button; Créer its Ligne…; bare rows none", () => {
     const out = html();
     // Carrefour and Créer: an emoji chosen, so _Changer l’émoji_.
-    expect([...out.matchAll(/aria-label="Changer l’émoji"/g)]).toHaveLength(2);
+    expect([
+      ...out.matchAll(/aria-label="Émoji, [^"]+ · Changer l’émoji"/g),
+    ]).toHaveLength(2);
+    expect([
+      ...out.matchAll(
+        /aria-label="Émoji, Sans nom, hors plan · Choisir un émoji"/g,
+      ),
+    ]).toHaveLength(1);
     expect(out).toContain(">Ligne…<");
     // The buttons sit outside the listbox (a listbox holds options only).
     const list = out.slice(

@@ -169,6 +169,19 @@ describe("the days it can start on", () => {
 });
 
 describe("everyday lines", () => {
+  it("keeps a one-time train budget whole even on the last day of setup", () => {
+    const lines = withLine(ID.courses, {
+      frequency: "once",
+      anchorMonth: DEC,
+      amount: 6001,
+    });
+    for (const day of ["2026-12-15", "2027-01-04"]) {
+      const input = exampleInput(DEC, startOn(day), { lines });
+      expect(plannedOf(input, ID.courses)).toBe(6001);
+      expect(plannedOf(inputOfMonth(input, JAN), ID.courses)).toBeNull();
+    }
+  });
+
   it("the share of the month left, to the euro", () => {
     expect(plannedOf(exampleInput(DEC), ID.courses)).toBe(20300);
     expect(countedRange(LINES[4] as Line, DEC, exampleInput(DEC))).toEqual({

@@ -246,6 +246,12 @@ describe("whatRows (add.md § Screen 2)", () => {
 });
 
 describe("withEmoji (long-press, Changer l’émoji)", () => {
+  it("an unnamed expense keeps the manual choice and can clear it", () => {
+    const picked = withEmoji(noneRow(opts), "🧺");
+    expect(picked.avatar).toEqual({ kind: "unplanned", emoji: "🧺" });
+    expect(picked.pick).toEqual({ kind: "none", emoji: "🧺" });
+    expect(withEmoji(picked, null).pick).toEqual({ kind: "none", emoji: null });
+  });
   it("a named row shows and saves the emoji picked; a bare line row is left alone", () => {
     const [named, bare] = whatRows(
       [carrefour(null), courses],

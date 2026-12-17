@@ -658,6 +658,7 @@ export function OptionsSheet({
   refund,
   onRefund,
   countsFor,
+  currentMonth,
   countsForChoices,
   onCountsFor,
   pot,
@@ -684,6 +685,7 @@ export function OptionsSheet({
     onPick: (id: Id | null) => void;
   } | null;
   countsFor: MonthKey;
+  currentMonth: MonthKey;
   countsForChoices: MonthKey[];
   onCountsFor: (month: MonthKey) => void;
   focus: "description" | "tags" | null;
@@ -826,6 +828,7 @@ export function OptionsSheet({
             ) : null}
             <SelectField
               label={ADD_COPY.countsForLabel}
+              monthAnchor={currentMonth}
               value={countsFor}
               options={countsForChoices.map((m) => ({
                 value: m,

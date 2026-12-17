@@ -309,8 +309,7 @@ describe("EmojiPicker (the button and its picker)", () => {
     // before the dialog.
     const preview = html.indexOf("/emoji/1f48a.webp");
     expect(preview).toBeGreaterThan(-1);
-    expect(preview).toBeLessThan(html.indexOf("<dialog"));
-    expect(html).toContain(">Récents<");
+    expect(html).not.toContain("<dialog");
   });
 
   it("with none chosen the button shows more_horiz; recent is optional", () => {

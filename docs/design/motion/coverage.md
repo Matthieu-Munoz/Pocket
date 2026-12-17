@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-315 approved interactions across 18 areas. 69 registered components.
+316 approved interactions across 18 areas. 69 registered components.
 
-- web — 0 verified, 54 partial, 0 missing, 219 unverified.
-- android — 0 verified, 49 partial, 0 missing, 236 unverified.
+- web — 0 verified, 54 partial, 0 missing, 220 unverified.
+- android — 0 verified, 49 partial, 0 missing, 238 unverified.
 
 ## Outside the backlog
 
@@ -29,7 +29,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Shared controls
 
-[controls.button.press](#interaction-controls.button.press) · [controls.button.cancel](#interaction-controls.button.cancel) · [controls.next.continue-or-move-forward](#interaction-controls.next.continue-or-move-forward) · [controls.pending.submit-a-slow-request](#interaction-controls.pending.submit-a-slow-request) · [controls.disabled.try-an-unavailable-action](#interaction-controls.disabled.try-an-unavailable-action) · [controls.focus.tab-or-shift-tab-through-actions](#interaction-controls.focus.tab-or-shift-tab-through-actions) · [controls.tooltip.hover-or-focus-an-icon-button](#interaction-controls.tooltip.hover-or-focus-an-icon-button) · [controls.tooltip.hold-an-icon-button](#interaction-controls.tooltip.hold-an-icon-button) · [controls.field.focus-type-in-or-clear-a-text-field](#interaction-controls.field.focus-type-in-or-clear-a-text-field) · [controls.validate.submit-missing-or-invalid-values](#interaction-controls.validate.submit-missing-or-invalid-values) · [controls.select.choose-an-item-from-a-picker](#interaction-controls.select.choose-an-item-from-a-picker) · [controls.date.open](#interaction-controls.date.open) · [controls.dialog.close-an-edited-form](#interaction-controls.dialog.close-an-edited-form) · [controls.dialog.cancel-or-confirm-a-destructive-change](#interaction-controls.dialog.cancel-or-confirm-a-destructive-change) · [controls.menu.open-more-actions](#interaction-controls.menu.open-more-actions) · [controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag](#interaction-controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag) · [controls.snack.undo-a-recent-change](#interaction-controls.snack.undo-a-recent-change) · [controls.retry.retry-a-failed-request](#interaction-controls.retry.retry-a-failed-request) · [controls.skeleton.wait-for-a-list](#interaction-controls.skeleton.wait-for-a-list) · [controls.loader.wait-for-an-indeterminate-operation](#interaction-controls.loader.wait-for-an-indeterminate-operation) · [controls.arrival.open-a-new-destination](#interaction-controls.arrival.open-a-new-destination) · [controls.empty.use-the-first-action-in-an-empty-state](#interaction-controls.empty.use-the-first-action-in-an-empty-state) · [controls.result.update](#interaction-controls.result.update) · [controls.total.static](#interaction-controls.total.static) · [controls.total.disclose](#interaction-controls.total.disclose) · [controls.divider.arrive](#interaction-controls.divider.arrive) · [controls.state.layer](#interaction-controls.state.layer)
+[controls.button.press](#interaction-controls.button.press) · [controls.button.cancel](#interaction-controls.button.cancel) · [controls.next.continue-or-move-forward](#interaction-controls.next.continue-or-move-forward) · [controls.pending.submit-a-slow-request](#interaction-controls.pending.submit-a-slow-request) · [controls.disabled.try-an-unavailable-action](#interaction-controls.disabled.try-an-unavailable-action) · [controls.focus.tab-or-shift-tab-through-actions](#interaction-controls.focus.tab-or-shift-tab-through-actions) · [controls.tooltip.hover-or-focus-an-icon-button](#interaction-controls.tooltip.hover-or-focus-an-icon-button) · [controls.tooltip.hold-an-icon-button](#interaction-controls.tooltip.hold-an-icon-button) · [controls.field.focus-type-in-or-clear-a-text-field](#interaction-controls.field.focus-type-in-or-clear-a-text-field) · [controls.validate.submit-missing-or-invalid-values](#interaction-controls.validate.submit-missing-or-invalid-values) · [controls.select.choose-an-item-from-a-picker](#interaction-controls.select.choose-an-item-from-a-picker) · [controls.date.open](#interaction-controls.date.open) · [controls.dialog.close-an-edited-form](#interaction-controls.dialog.close-an-edited-form) · [controls.dialog.cancel-or-confirm-a-destructive-change](#interaction-controls.dialog.cancel-or-confirm-a-destructive-change) · [controls.menu.open-more-actions](#interaction-controls.menu.open-more-actions) · [controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag](#interaction-controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag) · [controls.snack.undo-a-recent-change](#interaction-controls.snack.undo-a-recent-change) · [controls.retry.retry-a-failed-request](#interaction-controls.retry.retry-a-failed-request) · [controls.skeleton.wait-for-a-list](#interaction-controls.skeleton.wait-for-a-list) · [controls.loader.wait-for-an-indeterminate-operation](#interaction-controls.loader.wait-for-an-indeterminate-operation) · [controls.arrival.open-a-new-destination](#interaction-controls.arrival.open-a-new-destination) · [controls.empty.use-the-first-action-in-an-empty-state](#interaction-controls.empty.use-the-first-action-in-an-empty-state) · [controls.result.update](#interaction-controls.result.update) · [controls.total.static](#interaction-controls.total.static) · [controls.total.disclose](#interaction-controls.total.disclose) · [controls.divider.arrive](#interaction-controls.divider.arrive) · [controls.state.layer](#interaction-controls.state.layer) · [controls.months.choose-a-form-month](#interaction-controls.months.choose-a-form-month)
 
 ### Navigation
 
@@ -1401,14 +1401,14 @@ The new symbol takes the selected color. A ring settles around the choice.
 
 ### add.picker.click-the-emoji-on-a-suggestion
 
-[Click the emoji on a suggestion](../motion-library.html#interaction-add.picker.click-the-emoji-on-a-suggestion) · [Nouvelle dépense · Quick Add](../screens/add.md) · own · Avatars
+[Tap the emoji button on a suggestion or unnamed expense](../motion-library.html#interaction-add.picker.click-the-emoji-on-a-suggestion) · [Nouvelle dépense · Quick Add](../screens/add.md) · own · Avatars
 
-The emoji picker opens
+Open the emoji picker without choosing the row or saving
 
-The new symbol takes the selected color. A ring settles around the choice.
+Use the existing picker. Return to the row on cancel. Only an emoji choice changes its avatar.
 
-- web — custom · unverified · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — not applicable
+- web — custom · unverified · [what-list.tsx](<../../../apps/web/src/ui/add/what-list.tsx>) · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · unverified · [WhatStep.tsx](<../../../apps/mobile/src/ui/add/WhatStep.tsx>) · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/plan/GroupAvatar.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Update the selected ring at full size and fade the tint.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -2388,6 +2388,24 @@ Slide the month 30 px along the direction of time. Only the current month carrie
 ## Month picker
 
 [Play months](../motion-library.html#sample-months) · approved · spatial-default · Closed → Open → Selected
+
+<a id="interaction-controls.months.choose-a-form-month"></a>
+
+### controls.months.choose-a-form-month
+
+[Choose a budget month in a form](../motion-library.html#interaction-controls.months.choose-a-form-month) · [Shared controls](../patterns.md) · own · MonthSwitcher
+
+Open at the selected month and return one choice to the field
+
+The web select keeps native scrolling. Android uses the existing month sheet. Scroll without choosing, cancel with Back and retain the prior field value.
+
+- web — native · unverified · [select.tsx](<../../../apps/web/src/ui/system/select.tsx>) · [month-heading.tsx](<../../../apps/web/src/ui/bars/month-heading.tsx>)
+- android — custom · unverified · [SelectField.tsx](<../../../apps/mobile/src/ui/system/SelectField.tsx>) · [MonthHeading.tsx](<../../../apps/mobile/src/ui/bars/MonthHeading.tsx>)
+- Reduced — Show selected month immediately and fade the container.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — SEGMENT_TICK
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
 <a id="interaction-navigation.months.tap-the-month-heading"></a>
 

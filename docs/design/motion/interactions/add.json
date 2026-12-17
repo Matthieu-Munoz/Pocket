@@ -233,14 +233,21 @@
   {
     "id": "add.picker.click-the-emoji-on-a-suggestion",
     "preview": "picker",
-    "action": "Click the emoji on a suggestion",
-    "outcome": "The emoji picker opens",
+    "action": "Tap the emoji button on a suggestion or unnamed expense",
+    "outcome": "Open the emoji picker without choosing the row or saving",
     "web": "custom",
-    "android": "n/a",
+    "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "owners": {
+      "android": "apps/mobile/src/ui/add/WhatStep.tsx",
+      "web": "apps/web/src/ui/add/what-list.tsx"
+    },
+    "haptic": "none",
+    "context": "Use the existing picker. Return to the row on cancel. Only an emoji choice changes its avatar."
   },
   {
     "id": "add.picker.search-set-or-remove-an-emoji",

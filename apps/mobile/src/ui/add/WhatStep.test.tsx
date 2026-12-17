@@ -171,7 +171,7 @@ function screen(over: Partial<Props> = {}) {
     onSubmitQuery: calls.submit,
     rows: [carrefour, row({}), sorties, none],
     onRow: calls.row,
-    onLongRow: calls.long,
+    onEmoji: calls.long,
     onCreateLine: calls.line,
     onAllLines: calls.all,
     options: [
@@ -282,6 +282,23 @@ describe("WhatStep (add.md § Screen 2)", () => {
       selected: false,
       busy: true,
     });
+  });
+
+  it("opens the emoji picker without saving on a new, remembered or unnamed expense", () => {
+    const { tree, calls } = screen({
+      rows: [carrefour, create, none, sorties],
+    });
+    for (const r of [carrefour, create, none]) {
+      call(
+        tree.nodes.find((n) => n.props.testID === `what-emoji-${r.key}`),
+        "onPress",
+      );
+      expect(calls.long).toHaveBeenLastCalledWith(r);
+    }
+    expect(calls.row).not.toHaveBeenCalled();
+    expect(
+      tree.nodes.some((n) => n.props.testID === "what-emoji-line:sorties"),
+    ).toBe(false);
   });
 
   it("long-press on a named row opens the emoji sheet; a bare line row has none", () => {

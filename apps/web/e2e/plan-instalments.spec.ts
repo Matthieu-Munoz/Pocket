@@ -90,6 +90,28 @@ function planRow(page: Page, name: string): Locator {
   return page.getByRole("option", { name: new RegExp(`^${name},`) });
 }
 
+test("the open month list scrolls across years and reopens at the choice", async ({
+  page,
+}) => {
+  const dialog = await openFromMenu(page, "Paiement en plusieurs fois");
+  const field = dialog.getByRole("combobox", { name: "Premier paiement" });
+  await expect(field).toHaveValue("2026-12");
+  await field.click();
+  const current = field.locator('option[value="2026-12"]');
+  const later = field.locator('option[value="2027-12"]');
+  await expect(current).toHaveText(/décembre 2026/i);
+  await expect(current).toBeInViewport();
+  await current.hover();
+  await page.mouse.wheel(0, 480);
+  await expect(later).toBeInViewport();
+  await later.click();
+  await expect(field).toHaveValue("2027-12");
+  await field.click();
+  await expect(later).toBeInViewport();
+  await expect(field.locator("option:checked")).toHaveText(/décembre 2027/i);
+  await page.keyboard.press("Escape");
+});
+
 test("Ordinateur, 899,99 € in 4 from janvier: avril plans 224,99 €", async ({
   page,
 }) => {

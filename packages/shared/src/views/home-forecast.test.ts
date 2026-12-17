@@ -39,6 +39,64 @@ describe("Home's figure", () => {
     expect(read().figures).toEqual({ available: 78565, forecast: 50785 });
   });
 
+  it("counts a one-time train budget once across Home, its breakdown and the account", () => {
+    const s = store();
+    const month = "2026-12" as MonthKey;
+    const train = "0193a5b2-7c00-7000-8000-0000000e0002" as Id;
+    const accountForecast = (b: ReturnType<typeof read>) =>
+      accountsLeft(
+        monthInputWithRules(s.state, b.rules, month),
+        b.accounts,
+        b.defaultAccountId,
+        b.summary,
+      ).get(main)?.left;
+    const before = read(s);
+    const balance = accountForecast(before);
+    if (balance == null) throw Error("missing main account");
+    s.put("line", {
+      ...s.get("line", X.lines.carburant),
+      id: train,
+      name: "Train",
+      defaultAccountId: main,
+      frequency: "once",
+      startMonth: month,
+      anchorMonth: month,
+      amount: 6000,
+    });
+    const planned = read(s);
+    const forecast = before.figures.forecast - 6000;
+    expect(planned.pace).toMatchObject({ day: "17,22 €", week: "68,90 €" });
+    for (const [paid, payment] of [
+      [0, 0],
+      [4000, 4000],
+      [6000, 2000],
+    ] as const) {
+      if (payment) {
+        s.put(
+          "transaction",
+          txRow({
+            id: `0193a5b2-7c00-7000-8000-0000000e${paid}` as Id,
+            accountId: main,
+            amount: payment,
+            date: day,
+            lineId: train,
+          }),
+        );
+      }
+      const b = read(s);
+      expect(b.figures).toEqual({
+        available: before.figures.available - paid,
+        forecast,
+      });
+      expect(b.pace).toEqual(planned.pace);
+      expect(b.breakdown?.total.amount).toBe(forecast);
+      expect(b.breakdown?.rows.reduce((sum, row) => sum + row.amount, 0)).toBe(
+        forecast,
+      );
+      expect(accountForecast(b)).toBe(balance - 6000);
+    }
+  });
+
   it("only spending beyond the remaining plan lowers it", () => {
     expect(spend(X.lines.carburant).figures).toEqual({
       available: 77565,

@@ -20,6 +20,7 @@ import {
   selectable,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
+import type { MonthKey } from "@pocket/shared";
 import { motion, size } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
@@ -29,6 +30,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { FormMonthSheet } from "../bars/MonthListSheet";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
@@ -57,6 +59,8 @@ export type SelectFieldProps<V extends string> = {
   optional?: boolean;
   value: V | null;
   options: readonly SelectOption<V>[];
+  /** A budget month list opens at its value, or here when the field is empty. */
+  monthAnchor?: MonthKey;
   onChange: (value: V) => void;
   errorText?: string | null;
   supportingText?: string | null;
@@ -69,6 +73,7 @@ export function SelectField<V extends string>({
   optional,
   value,
   options,
+  monthAnchor,
   onChange,
   errorText,
   supportingText,
@@ -89,110 +94,131 @@ export function SelectField<V extends string>({
   const menuWidth = selectMenuWidth(fieldWidth);
 
   return (
-    <Pressable
-      {...focusProps}
-      ref={focusTarget}
-      onPress={() => {
-        // A text field above keeps its focus through the tap (the screens'
-        // keyboardShouldPersistTaps), and Android raises its keyboard again
-        // when the menu closes: put it away first.
-        Keyboard.dismiss();
-        setOpen(true);
-      }}
-      disabled={disabled}
-      accessibilityRole="combobox"
-      accessibilityLabel={label}
-      accessibilityValue={chosen ? { text: chosen.label } : undefined}
-      accessibilityHint={errorText ?? supportingText ?? undefined}
-      accessibilityState={{ disabled, expanded: open }}
-      testID={testID}
-      onLayout={(e) => setFieldWidth(e.nativeEvent.layout.width)}
-    >
-      <FieldFrame
-        label={label}
-        optional={optional}
-        errorText={errorText}
-        supportingText={supportingText}
-        focused={open || focused}
-        error={Boolean(errorText)}
+    <>
+      <Pressable
+        {...focusProps}
+        ref={focusTarget}
+        onPress={() => {
+          // A text field above keeps its focus through the tap (the screens'
+          // keyboardShouldPersistTaps), and Android raises its keyboard again
+          // when the menu closes: put it away first.
+          Keyboard.dismiss();
+          setOpen(true);
+        }}
         disabled={disabled}
-        trailing={
-          <Chevron
-            open={open}
-            color={
-              disabled
-                ? withOpacity(
-                    theme.colors.onSurface,
-                    motion.stateLayer.disabledContent,
-                  )
-                : theme.colors.onSurfaceVariant
-            }
-          />
-        }
+        accessibilityRole="combobox"
+        accessibilityLabel={label}
+        accessibilityValue={chosen ? { text: chosen.label } : undefined}
+        accessibilityHint={errorText ?? supportingText ?? undefined}
+        accessibilityState={{ disabled, expanded: open }}
+        testID={testID}
+        onLayout={(e) => setFieldWidth(e.nativeEvent.layout.width)}
       >
-        {(c) => (
-          <Text style={[body, { color: c.text }]}>{chosen?.label ?? ""}</Text>
-        )}
-      </FieldFrame>
-      {/* The menu anchors to the field and opens under it. */}
-      <PocketHost style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Box modifiers={[fillMaxSize()]}>
-          <DropdownMenuPopup
-            expanded={open}
-            onDismissRequest={() => setOpen(false)}
-          >
-            <DropdownMenuGroup
-              containerColor={theme.colors.surfaceContainer}
-              modifiers={menuWidth === null ? undefined : [width(menuWidth)]}
-            >
-              {options.map((option, index) => {
-                const selected = option.value === value;
-                const choose = () => {
-                  setOpen(false);
-                  haptic("segmentTick");
-                  if (option.value !== value) onChange(option.value);
-                };
-                return (
-                  <SelectableDropdownMenuItem
-                    key={option.value}
-                    selected={selected}
-                    shapes={{ index, count: options.length }}
-                    onClick={choose}
-                    colors={menu}
-                    // TalkBack says which option is chosen (MP-P3): the
-                    // item's fill and check alone are silent.
-                    modifiers={[
-                      ...(menuWidth === null ? [] : [fillMaxWidth()]),
-                      selectable(selected, choose),
-                    ]}
+        <FieldFrame
+          label={label}
+          optional={optional}
+          errorText={errorText}
+          supportingText={supportingText}
+          focused={open || focused}
+          error={Boolean(errorText)}
+          disabled={disabled}
+          trailing={
+            <Chevron
+              open={open}
+              color={
+                disabled
+                  ? withOpacity(
+                      theme.colors.onSurface,
+                      motion.stateLayer.disabledContent,
+                    )
+                  : theme.colors.onSurfaceVariant
+              }
+            />
+          }
+        >
+          {(c) => (
+            <Text style={[body, { color: c.text }]}>{chosen?.label ?? ""}</Text>
+          )}
+        </FieldFrame>
+        {!monthAnchor && (
+          <>
+            {/* The menu anchors to the field and opens under it. */}
+            <PocketHost style={StyleSheet.absoluteFill} pointerEvents="none">
+              <Box modifiers={[fillMaxSize()]}>
+                <DropdownMenuPopup
+                  expanded={open}
+                  onDismissRequest={() => setOpen(false)}
+                >
+                  <DropdownMenuGroup
+                    containerColor={theme.colors.surfaceContainer}
+                    modifiers={
+                      menuWidth === null ? undefined : [width(menuWidth)]
+                    }
                   >
-                    <SelectableDropdownMenuItem.Text>
-                      <ComposeText
-                        style={{
-                          fontFamily: item.fontFamily,
-                          fontSize: item.fontSize,
-                        }}
-                      >
-                        {option.label}
-                      </ComposeText>
-                    </SelectableDropdownMenuItem.Text>
-                    {selected && check ? (
-                      <SelectableDropdownMenuItem.TrailingContent>
-                        <ComposeIcon
-                          source={check}
-                          size={size.iconDense}
-                          tint={menu.selectedTrailingContentColor}
-                        />
-                      </SelectableDropdownMenuItem.TrailingContent>
-                    ) : null}
-                  </SelectableDropdownMenuItem>
-                );
-              })}
-            </DropdownMenuGroup>
-          </DropdownMenuPopup>
-        </Box>
-      </PocketHost>
-    </Pressable>
+                    {options.map((option, index) => {
+                      const selected = option.value === value;
+                      const choose = () => {
+                        setOpen(false);
+                        haptic("segmentTick");
+                        if (option.value !== value) onChange(option.value);
+                      };
+                      return (
+                        <SelectableDropdownMenuItem
+                          key={option.value}
+                          selected={selected}
+                          shapes={{ index, count: options.length }}
+                          onClick={choose}
+                          colors={menu}
+                          // TalkBack says which option is chosen (MP-P3): the
+                          // item's fill and check alone are silent.
+                          modifiers={[
+                            ...(menuWidth === null ? [] : [fillMaxWidth()]),
+                            selectable(selected, choose),
+                          ]}
+                        >
+                          <SelectableDropdownMenuItem.Text>
+                            <ComposeText
+                              style={{
+                                fontFamily: item.fontFamily,
+                                fontSize: item.fontSize,
+                              }}
+                            >
+                              {option.label}
+                            </ComposeText>
+                          </SelectableDropdownMenuItem.Text>
+                          {selected && check ? (
+                            <SelectableDropdownMenuItem.TrailingContent>
+                              <ComposeIcon
+                                source={check}
+                                size={size.iconDense}
+                                tint={menu.selectedTrailingContentColor}
+                              />
+                            </SelectableDropdownMenuItem.TrailingContent>
+                          ) : null}
+                        </SelectableDropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuGroup>
+                </DropdownMenuPopup>
+              </Box>
+            </PocketHost>
+          </>
+        )}
+      </Pressable>
+      {monthAnchor && open ? (
+        <FormMonthSheet
+          title={label}
+          anchor={monthAnchor}
+          value={value}
+          options={options}
+          onClose={() => setOpen(false)}
+          onChoose={(next) => {
+            haptic("segmentTick");
+            onChange(next);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

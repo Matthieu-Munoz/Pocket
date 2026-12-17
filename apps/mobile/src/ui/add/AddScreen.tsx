@@ -478,7 +478,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   const [query, setQuery] = useState("");
   const [submits, setSubmits] = useState(0);
   const [lineQuery, setLineQuery] = useState("");
-  /** Emojis picked by a long-press, by row: they show and save with the row. */
+  /** Emojis picked from the sheet, by row: they show and save with the row. */
   const [emojis, setEmojis] = useState<Record<string, string | null>>({});
   const [saving, setSaving] = useState(false);
   // The same, known at once: while a save runs, nothing changes its draft.
@@ -1119,7 +1119,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         onSubmitQuery={() => setSubmits((n) => n + 1)}
         rows={rows}
         onRow={(row) => answer(row.pick)}
-        onLongRow={(row) => setSheet({ kind: "emoji", row })}
+        onEmoji={(row) => setSheet({ kind: "emoji", row })}
         onCreateLine={() => {
           const create = rows.find((r) => r.key === "create") ?? null;
           setLineQuery("");
@@ -1265,6 +1265,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           refund={draft.type === "expense" ? draft.refund : null}
           onRefund={toggleRefund}
           countsFor={countsFor}
+          currentMonth={month}
           countsForChoices={countsForChoices(draft, ctx)}
           onCountsFor={(m) => setDraft((d) => setCountsFor(d, m))}
           pot={

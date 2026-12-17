@@ -290,6 +290,7 @@ function PotSheet({
       />
       {target !== null ? (
         <SelectField<MonthKey>
+          monthAnchor={current}
           label={C.month}
           optional
           value={targetMonth}

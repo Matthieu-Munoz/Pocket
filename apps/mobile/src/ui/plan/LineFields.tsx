@@ -277,6 +277,7 @@ export function LineFields({
       form.frequency === "every6" ? (
         <FieldAnchor name="anchorMonth">
           <SelectField<MonthKey>
+            monthAnchor={current}
             label={C.firstMonth}
             value={form.firstMonth}
             options={months}
@@ -289,6 +290,7 @@ export function LineFields({
       {form.frequency === "once" ? (
         <FieldAnchor name="anchorMonth">
           <SelectField<MonthKey>
+            monthAnchor={current}
             label={C.month}
             value={form.onceMonth}
             options={months}
@@ -401,6 +403,7 @@ export function LineFields({
           {form.frequency !== "once" ? (
             <>
               <SelectField<MonthKey>
+                monthAnchor={current}
                 label={C.from}
                 value={form.startMonth}
                 options={months}
@@ -410,6 +413,7 @@ export function LineFields({
               <FieldAnchor name="endMonth">
                 <SelectField<string>
                   label={C.until}
+                  monthAnchor={current}
                   value={form.endMonth ?? NO_END}
                   options={[{ value: NO_END, label: C.noEnd }, ...months]}
                   errorText={errors.endMonth ?? null}

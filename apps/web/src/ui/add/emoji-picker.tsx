@@ -22,7 +22,6 @@ import { closedBy } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { SearchField } from "@/ui/system/search-field";
-import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
 
 /** 09-content § Add: the button's spoken name, none chosen or one chosen. */
 export function emojiButtonLabel(emoji: string | null): string {
@@ -498,16 +497,17 @@ export function EmojiPickerDialog({
 
 /**
  * The emoji button and its picker (owner round, Settled point 2; add.md §
- * Web layout): the dashed unplanned avatar itself (40px, a 48px target), so
- * it previews the row, opening `EmojiPickerDialog` under it. Spoken
- * _Choisir un émoji_ or _Changer l’émoji_; focus comes back to it.
+ * Web layout). A text label at all widths, with the preview on wider
+ * screens. Mount the grid on first use and keep it through its exit.
  */
 export function EmojiPicker({
+  rowTitle,
   value,
   onChange,
   recent = [],
   disabled = false,
 }: {
+  rowTitle?: string;
   value: string | null;
   onChange: (emoji: string | null) => void;
   /** The last emojis used, newest first, for _Récents_. */
@@ -517,38 +517,39 @@ export function EmojiPicker({
 }) {
   const id = useId();
   const anchor = `--emoji${id.replace(/[^a-zA-Z0-9]/g, "")}`;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean | null>(null);
   const label = emojiButtonLabel(value);
   return (
     <>
       <button
         type="button"
-        aria-label={label}
+        aria-label={rowTitle ? `Émoji, ${rowTitle} · ${label}` : label}
         aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-expanded={open === true}
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className={cx(
-          TOOLTIP_TRIGGER,
-          "touch-target relative inline-flex size-avatar shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-        )}
+        className="touch-target relative inline-flex min-h-touch-target shrink-0 cursor-pointer items-center justify-center rounded-full px-2 text-label-large text-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         style={{ anchorName: anchor } as CSSProperties}
       >
-        <RowAvatarView
-          avatar={{ kind: "unplanned", emoji: value }}
-          size="row"
-        />
-        <PlainTooltip label={label} />
+        <span aria-hidden className="hidden medium:inline-flex me-1">
+          <RowAvatarView
+            avatar={{ kind: "unplanned", emoji: value }}
+            size="row"
+          />
+        </span>
+        Émoji
       </button>
-      <EmojiPickerDialog
-        open={open}
-        onClose={() => setOpen(false)}
-        value={value}
-        onChange={onChange}
-        recent={recent}
-        anchor={anchor}
-        disabled={disabled}
-      />
+      {open !== null ? (
+        <EmojiPickerDialog
+          open={open}
+          onClose={() => setOpen(false)}
+          value={value}
+          onChange={onChange}
+          recent={recent}
+          anchor={anchor}
+          disabled={disabled}
+        />
+      ) : null}
     </>
   );
 }

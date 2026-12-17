@@ -529,6 +529,46 @@ test.describe("Add", () => {
     ).toBe(expense.lineId);
   });
 
+  test("an unnamed hors plan expense keeps its own emoji", async ({
+    app: page,
+    account,
+  }) => {
+    const dialog = await openAdd(page);
+    await page.keyboard.type("6,11");
+    await dialog.getByRole("button", { name: /Émoji, Sans nom/ }).click();
+    const picker = page.getByRole("dialog", { name: "Émoji" });
+    await picker.getByRole("radio", { name: "🥐" }).click();
+    await expect(picker).toBeHidden();
+    await row(dialog, NONE).click();
+    const saved = await synced(account.pocketId, (txs) =>
+      txs.some((t) => t.amount === 611),
+    );
+    expect(saved.filter((t) => t.amount === 611)).toMatchObject([
+      { name: null, emoji: "🥐", lineId: null },
+    ]);
+  });
+
+  test("a manual emoji replaces the guess before saving hors plan", async ({
+    app: page,
+    account,
+  }) => {
+    const dialog = await openAdd(page);
+    await page.keyboard.type("6,10");
+    await search(dialog).fill("Pharmacie");
+    await dialog.getByRole("button", { name: "Changer l’émoji" }).click();
+    const picker = page.getByRole("dialog", { name: "Émoji" });
+    await picker.getByRole("radio", { name: "🥐" }).click();
+    await expect(picker).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await row(dialog, /^Créer .*Pharmacie/).click();
+    const saved = await synced(account.pocketId, (txs) =>
+      txs.some((t) => t.amount === 610),
+    );
+    expect(saved.filter((t) => t.amount === 610)).toMatchObject([
+      { name: "Pharmacie", emoji: "🥐", lineId: null },
+    ]);
+  });
+
   test("a new name: Créer « Pharmacie » with 💊, then remembered, in Activity and search", async ({
     app: page,
     account,
@@ -746,7 +786,9 @@ test.describe("Add", () => {
     await field.fill("Boulangerie");
     const create = row(dialog, /^Créer «\s?Boulangerie\s?»/);
     await expect(create).toBeVisible();
-    await dialog.getByRole("button", { name: /émoji$/ }).click();
+    await dialog
+      .getByRole("button", { name: /Émoji, Créer .*Boulangerie/ })
+      .click();
     await expect(page.getByRole("dialog", { name: "Émoji" })).toBeVisible();
     await expectAccessible(page, "Add, compact, the emoji picker");
     await shoot(page, "add-emoji-compact");

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 
 const items = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }));
+vi.mock("../bars/MonthListSheet", () => ({ FormMonthSheet: () => null }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,

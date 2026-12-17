@@ -209,6 +209,7 @@ function SetAsideEditor({
           />
           <FieldAnchor name="billMonth">
             <SelectField<MonthKey>
+              monthAnchor={current}
               label={C.month}
               value={form.billMonth}
               options={billMonthOptions(
@@ -276,6 +277,7 @@ function SetAsideEditor({
             />
           </FieldAnchor>
           <SelectField<MonthKey>
+            monthAnchor={current}
             label={C.since}
             value={form.fromMonth}
             options={fromMonthOptions(current, form.billMonth)}

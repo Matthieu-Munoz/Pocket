@@ -5,13 +5,12 @@ import {
   type Cents,
   capitalize,
   formatMoney,
+  formatMonth,
   type Id,
   type IsoDate,
   type LikelyLine,
   type MonthKey,
-  monthName,
   newId,
-  parseMonthKey,
   recentEmojis,
   spendFromPot,
   type Transaction,
@@ -275,7 +274,7 @@ function AddForm({
   const [stepDir, setStepDir] = useState<"forward" | "back">("forward");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  // An emoji changed on a named row before saving, by row key.
+  // Emojis chosen before saving, by row key.
   const [emojis, setEmojis] = useState<ReadonlyMap<string, string | null>>(
     () => new Map(),
   );
@@ -1296,7 +1295,7 @@ function canGoBack(): boolean {
 }
 
 function monthLabel(m: MonthKey): string {
-  return capitalize(monthName(parseMonthKey(m)[1], "long"));
+  return capitalize(formatMonth(m, "long"));
 }
 
 /** An archived account the operation is on stays selectable in an edit. */

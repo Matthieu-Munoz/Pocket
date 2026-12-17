@@ -373,5 +373,23 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "controls.months.choose-a-form-month",
+    "preview": "months",
+    "action": "Choose a budget month in a form",
+    "outcome": "Open at the selected month and return one choice to the field",
+    "web": "native",
+    "android": "custom",
+    "origin": "own",
+    "owners": {
+      "android": "apps/mobile/src/ui/system/SelectField.tsx",
+      "web": "apps/web/src/ui/system/select.tsx"
+    },
+    "context": "The web select keeps native scrolling. Android uses the existing month sheet. Scroll without choosing, cancel with Back and retain the prior field value.",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
   }
 ]

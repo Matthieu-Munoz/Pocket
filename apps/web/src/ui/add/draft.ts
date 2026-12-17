@@ -421,13 +421,13 @@ export type WhatPick =
   | { kind: "name"; name: string; memory: WhatMemory }
   | { kind: "line"; lineId: Id; due: boolean; planned: Cents }
   | { kind: "create"; name: string; emoji: string | null; lineId: Id | null }
-  | { kind: "none" };
+  | { kind: "none"; emoji?: string | null };
 
 /**
  * A row's pick on the draft (the same contract as the phone's `applyWhat`).
  * A name brings its memory: its line, its emoji and its account (an account
  * gone or that can't pay gives the line's default, else the global one). A
- * bare line or _Sans nom_ clears the name and the emoji. An account picked
+ * bare line clears both. _Sans nom_ keeps only its own emoji. An account picked
  * by hand stays, and the date is never touched. A due line with no amount
  * typed takes its planned amount. Transfers carry no name: unchanged.
  */
@@ -477,7 +477,7 @@ export function applyWhat(
       return {
         ...draft,
         name: "",
-        emoji: null,
+        emoji: pick.emoji ?? null,
         lineId: null,
         accountId: account(null),
       };

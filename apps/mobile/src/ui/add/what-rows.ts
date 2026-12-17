@@ -189,12 +189,12 @@ function partsOf(s: WhatSuggestion): Parts {
 }
 
 /**
- * A row with the emoji picked by a long-press (_Changer l’émoji_): it
- * shows, and the save carries it, so it becomes the name's memory. Only a
- * row with a name takes one.
+ * A row with the emoji picked from the sheet (_Changer l’émoji_): it
+ * shows, and the save carries it, so it becomes the name's memory. An unnamed
+ * expense can carry its own emoji without creating a memory.
  */
 export function withEmoji(row: WhatRow, emoji: string | null): WhatRow {
-  if (!row.named) return row;
+  if (row.pick.kind === "line") return row;
   const avatar: RowAvatar =
     row.avatar.kind === "group"
       ? emoji === null
@@ -204,9 +204,7 @@ export function withEmoji(row: WhatRow, emoji: string | null): WhatRow {
   const pick: WhatPick =
     row.pick.kind === "name"
       ? { ...row.pick, memory: { ...row.pick.memory, emoji } }
-      : row.pick.kind === "create"
-        ? { ...row.pick, emoji }
-        : row.pick;
+      : { ...row.pick, emoji };
   return { ...row, avatar, pick };
 }
 
@@ -325,7 +323,9 @@ function currentParts(c: CurrentChoice, lines: Line[]): Parts {
       pick: { kind: "line", lineId: line.id, due: false, planned: 0 },
       named: false,
     };
-  return NONE_PARTS;
+  return c.emoji
+    ? { ...NONE_PARTS, emoji: c.emoji, pick: { kind: "none", emoji: c.emoji } }
+    : NONE_PARTS;
 }
 
 /**

@@ -332,6 +332,7 @@ describe("whatRows (add.md § Screen 2)", () => {
     });
     expect(editRowFor({ ...draft, name: "  ", lineId: null })).toEqual({
       kind: "none",
+      emoji: "💐",
     });
   });
 

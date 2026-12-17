@@ -3,7 +3,7 @@
 // field (not focused on arrival), the rows, _Toutes les lignes_, the
 // options row at the bottom. A row tap is the answer: it saves a new
 // operation, it selects in an edit (the screen decides). Rows are two-line
-// list items, one TalkBack node each; a row that carries a name has the
+// list items with separate emoji and save actions. Named rows also have the
 // long-press _Changer l’émoji_, and _Créer « … »_ a trailing _Ligne…_.
 // A transfer shows its ends instead of the search, and a full-width
 // _Enregistrer_; an edit ends with _Enregistrer les modifications_.
@@ -48,8 +48,8 @@ export type WhatStepProps = {
   onSubmitQuery: () => void;
   rows: WhatRow[];
   onRow: (row: WhatRow) => void;
-  /** A row with a name, held: the emoji sheet. */
-  onLongRow: (row: WhatRow) => void;
+  /** The emoji button or a hold on a named row opens the sheet. */
+  onEmoji: (row: WhatRow) => void;
   /** _Ligne…_ on _Créer « … »_: _Toutes les lignes_, the pick saves with the name. */
   onCreateLine: () => void;
   /** _Toutes les lignes_; null when there is no line to pick. */
@@ -133,7 +133,11 @@ export function WhatStep(p: WhatStepProps) {
                   row={row}
                   disabled={p.saving}
                   onPress={() => p.onRow(row)}
-                  onLongPress={row.named ? () => p.onLongRow(row) : undefined}
+                  onEmoji={
+                    row.named || row.key === "none"
+                      ? () => p.onEmoji(row)
+                      : undefined
+                  }
                   onLine={row.key === "create" ? p.onCreateLine : undefined}
                 />
               ))}
@@ -182,21 +186,23 @@ function Row({
   row,
   disabled,
   onPress,
-  onLongPress,
+  onEmoji,
   onLine,
 }: {
   row: WhatRow;
   disabled: boolean;
   onPress: () => void;
-  onLongPress?: () => void;
+  onEmoji?: () => void;
   onLine?: () => void;
 }) {
   const theme = useTheme();
   const { colors, pocket } = theme;
+  const onLongPress = row.named ? onEmoji : undefined;
   const pencil = row.trailing?.planned === true;
   // From 130 % font, what's left goes under the texts and nothing is cut
   // (font-scale.ts, as Plan's rows do).
-  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const { fontScale, width } = useWindowDimensions();
+  const stacked = stacksAt(fontScale) || (onLine !== undefined && width < 380);
   const trailing = row.trailing?.over ? (
     // Over its plan: the overspend tag, the swatch then _20 € de plus_
     // (round 2, item 7). Not spoken on its own: the row's label says it.
@@ -284,15 +290,25 @@ function Row({
           />
         ) : null}
       </Pressable>
-      {onLine ? (
-        <View style={styles.line}>
+      {onEmoji ? (
+        <View style={[styles.line, !stacked && styles.actions]}>
           <Button
             variant="text"
-            label={ADD_COPY.lineButton}
-            onPress={onLine}
+            label={ADD_COPY.emojiTitle}
+            accessibilityLabel={`${ADD_COPY.emojiTitle}, ${row.title}`}
+            onPress={onEmoji}
             disabled={disabled}
-            testID="what-create-line"
+            testID={`what-emoji-${row.key}`}
           />
+          {onLine ? (
+            <Button
+              variant="text"
+              label={ADD_COPY.lineButton}
+              onPress={onLine}
+              disabled={disabled}
+              testID="what-create-line"
+            />
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -334,6 +350,7 @@ const styles = StyleSheet.create({
   trailing: { flexShrink: 0, textAlign: "right" },
   // Under the texts at 130 % font and up: the tag keeps its own width.
   tagStacked: { alignItems: "flex-start", marginTop: space.half },
+  actions: { flexDirection: "row" },
   line: { paddingEnd: space[2] },
   allLines: { paddingHorizontal: space[2], paddingVertical: space[1] },
   bottom: { paddingTop: space[2] },

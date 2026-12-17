@@ -10,6 +10,7 @@ import { device, type HostNode, render, type Tree } from "@/test/native-host";
 
 /** The keyboard the field puts away before its menu opens. */
 const keyboard = vi.hoisted(() => ({ dismiss: vi.fn() }));
+vi.mock("../bars/MonthListSheet", () => ({ FormMonthSheet: () => null }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,

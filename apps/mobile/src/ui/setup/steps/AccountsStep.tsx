@@ -360,6 +360,7 @@ function AccountSheet({
           />
           <SelectField<string>
             label={C.until}
+            monthAnchor={current}
             value={endMonth ?? NO_END}
             options={[
               { value: NO_END, label: C.noEnd },

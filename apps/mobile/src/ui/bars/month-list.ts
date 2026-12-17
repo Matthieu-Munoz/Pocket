@@ -86,3 +86,31 @@ export function closedMonths(
     closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
   );
 }
+
+/** Field labels include the year. Keep a no-end option separate from dates. */
+export function formMonthRows<V extends string>(
+  options: readonly { value: V; label: string }[],
+  selected: V | null,
+  current: string,
+) {
+  return [...options]
+    .sort((a, b) => b.value.localeCompare(a.value))
+    .map(({ value, label }) => {
+      const isCurrent = value === current;
+      const isFuture = value !== "none" && value > current;
+      const word = isCurrent
+        ? MONTH_LIST_COPY.current
+        : isFuture
+          ? MONTH_LIST_COPY.upcoming
+          : null;
+      return {
+        month: value,
+        title: label,
+        range: null,
+        selected: value === selected,
+        word,
+        mark: monthMark({ isCurrent, isFuture, closed: false }),
+        spoken: word ? `${label}, ${word.toLowerCase()}` : label,
+      };
+    });
+}

@@ -117,3 +117,14 @@ test("month calculation uses the large loader and keeps Compose ownership", () =
   assert.equal(row.android, "native");
   assert(row.owners.web.includes("apps/web/src/ui/close/close-loading.tsx"));
 });
+
+test("Add has a direct emoji action on both platforms and Android month fields open the month list", () => {
+  const c = load();
+  const emoji = resolve(c, "add.picker.click-the-emoji-on-a-suggestion");
+  assert.equal(emoji.android, "custom");
+  assert.equal(emoji.web, "custom");
+  assert.equal(
+    resolve(c, "controls.months.choose-a-form-month").preview,
+    "months",
+  );
+});

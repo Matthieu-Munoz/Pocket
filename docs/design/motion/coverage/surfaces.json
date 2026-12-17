@@ -411,9 +411,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "accounts",
-    "digest": "eff11fb6d0b13f0a92ef5ad6f9242283b8ae473b1e6145895bcbbc46231f9bbf",
-    "baseline": true
+    "digest": "01f164f03bcec63918d29037c4684ca5d9d4bbd2691f711603493bfd0d601c9c"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
     "area": "accounts",
@@ -555,17 +558,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/AddScreen.tsx": {
-    "decision": "reuse",
+    "decision": "extend",
     "ids": [
-      "add.keypad.enter-digits-comma-or-double-zero",
-      "add.keypad.press-backspace",
-      "add.keypad.hold-backspace",
-      "add.paste.accept"
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
-    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
+    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
+    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
     "area": "add",
-    "digest": "61f3ee6cd037f3fc6d3e0f59353a81b5c0e45b4d2dc263bb470c41d314081529"
+    "digest": "e16d999c14d297ceb4f20fa2b940f5f01ba6634f9e6111dace7c17ae4b91fcf8"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -611,17 +612,26 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/WhatStep.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "decision": "extend",
+    "ids": [
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji"
+    ],
+    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
+    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
     "area": "add",
-    "digest": "4c2dbae6d2fd1cf65805cea56dcee42cc32e76136566aae4afc980cd88c7c2bc"
+    "digest": "25e4d11963da4f4c6a8151f8b72ee4bbc6fb5ac11b74fd05c13311efee13ee58"
   },
   "apps/mobile/src/ui/add/sheets.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.months.choose-a-form-month",
+      "add.select.choose-compte-pour"
+    ],
+    "reason": "Keep the month key and year together in the existing form control.",
+    "evidence": "Add suite and month-list tests. Screen reader and reduced app review pending.",
     "area": "add",
-    "digest": "e8f1e41d9445a1f02073f826ec97e4832d55442cf42bcbbcda36c95ee6f79534",
-    "baseline": true
+    "digest": "e109b318e960631ca1794c547a2ce32b94fe5b72074174bf2fe95c3f2d446b49"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
     "area": "ahead",
@@ -709,9 +719,12 @@
     "digest": "f8721259f87061a325644fece76c1354fecd184efc780c0c7f4aee211d0c8f1e"
   },
   "apps/mobile/src/ui/bars/MonthListSheet.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "navigation",
-    "digest": "6076cb1ea978bb4b18bed869993d48431654587830e144203307e47d48b17882",
-    "baseline": true
+    "digest": "b22861214aab59fab4aed271076b9210ba65e0edcf53c64914c0c9e14e968c50"
   },
   "apps/mobile/src/ui/bars/MonthNote.tsx": {
     "area": "navigation",
@@ -959,12 +972,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/InstalmentScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "Words and entry points only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "plan",
-    "digest": "243ba0b18762904db01bfeffba5a75d1340cf88241c5b65c01dcd9569b7669c6"
+    "digest": "f7adb4e3b69c51ca886dd70d2728b4423d5cc87e9c70607543ae1abf6827b8d1"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
     "decision": "unchanged",
@@ -975,9 +988,12 @@
     "digest": "8f6895877d45c803a88b0e76a48510e69dad9fd21c10b130421831e361afa73d"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "plan",
-    "digest": "8a6722ef13701593ad01972a16012e9ab635df5bab848b5694546eb479979d65",
-    "baseline": true
+    "digest": "648992d718fea6072f9300d29bf727d6798d957dbe4448b7b07d3cdd25cc179f"
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
     "area": "plan",
@@ -985,9 +1001,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/OverrideSheet.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "plan",
-    "digest": "f8a4ca9271a241a7dc5f841f97f68a7ffc995451f5d4b7453a08c9713b9062d0",
-    "baseline": true
+    "digest": "1337d8cbfa679161ae39ad3bc709d0f518a5c646fd0511ceaea9f5bd6ea182fa"
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
     "area": "plan",
@@ -1020,9 +1039,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/SetAsideScreen.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "plan",
-    "digest": "bd5bd4cfc3167991b70661d6d3f3b36b61fd854770e3abf154ef9c2612238609",
-    "baseline": true
+    "digest": "51a807126238d4591461d35d20696714887a3b20f441b39e448836fbb3d0f009"
   },
   "apps/mobile/src/ui/pocket/EmptyState.tsx": {
     "area": "controls",
@@ -1123,9 +1145,12 @@
     "digest": "9c577825685a0c087f904e44c112ae37feea2f41beccdb315f5d1c65bfb22da6"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "accounts",
-    "digest": "3bf827f00f22621a1621b72c09fa29810f31e92bc14e2104d7c2390687ce1b93",
-    "baseline": true
+    "digest": "47b3957db32a00e24de997d6e6484059ca94bacfb701c3b3a4e857e8aa302b84"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "reuse",
@@ -1146,9 +1171,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "accounts",
-    "digest": "6c69b30e43195096bd91e27572693309859aa0892dcf2abfdf57c608036432c5",
-    "baseline": true
+    "digest": "329301b21cfd35bbf7fbadcd26969ea6eccedd36f29c30e646fdce5892299cc1"
   },
   "apps/mobile/src/ui/setup/steps/StartDayStep.tsx": {
     "area": "setup",
@@ -1361,9 +1389,12 @@
     "digest": "7264279f8d189465fbd52aeb89a3d6fe94d266bb38e5e06e8521c1a3c4e57aef"
   },
   "apps/mobile/src/ui/system/SelectField.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
+    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
     "area": "controls",
-    "digest": "cdd87a6ebd2b6cc9164e307fc709898e534ebb0070dad79b7603de0ce95d280c",
-    "baseline": true
+    "digest": "dc0b9e10a7aa5760c601006d7d9d2b76180583c81ae20da38c19ff6894fa239f"
   },
   "apps/mobile/src/ui/system/Switch.tsx": {
     "decision": "extend",
@@ -1703,20 +1734,12 @@
     "baseline": true
   },
   "apps/web/src/app/globals.css": {
-    "decision": "extend",
-    "ids": [
-      "navigation.header.keep-the-page-colour",
-      "recovery.skeleton.open-tes-12-mots",
-      "controls.arrival.open-a-new-destination",
-      "controls.button.cancel",
-      "controls.button.press",
-      "controls.pending.submit-a-slow-request",
-      "controls.disabled.try-an-unavailable-action"
-    ],
-    "reason": "The header keeps the page’s colour; the content fades under it",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "native",
+    "ids": ["controls.months.choose-a-form-month"],
+    "reason": "Keep the native select and constrain the scrolling area of its browser picker.",
+    "evidence": "Playwright Chromium wheel scroll Dec 2026 to Dec 2027, select and reopen. Offline full and reduced previews. Other browser popups pending.",
     "area": "controls",
-    "digest": "9e524e532e9835a849a7ab5651bf5b7f7d556d93fe21a0cb5e619fdfde98164a",
+    "digest": "067dbcb5b1c0b9eedad82842d70d8b52e0909509df0c145f926786f89dccfc3d",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -2065,20 +2088,24 @@
   "apps/web/src/ui/add/add-screen.tsx": {
     "decision": "reuse",
     "ids": [
-      "add.keypad.enter-digits-comma-or-double-zero",
-      "add.keypad.press-backspace",
-      "add.keypad.hold-backspace",
-      "add.paste.accept"
+      "controls.months.choose-a-form-month",
+      "add.select.choose-compte-pour"
     ],
-    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
-    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
+    "reason": "Keep the month key and year together in the existing form control.",
+    "evidence": "Add suite and month-list tests. Screen reader and reduced app review pending.",
     "area": "add",
-    "digest": "462b956c142d57000a362fa58ef6621ff6b80c351964b3a073d119d17ed04da0"
+    "digest": "590b52f67fd556bdc9468dd5ffb03bb163fcc255b10ffd814d2166ea5a69c632"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
+    "decision": "extend",
+    "ids": [
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji"
+    ],
+    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
+    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
     "area": "add",
-    "digest": "820cc121a44f596c8615982c92b5eb776f2201dd8106302c59051f25da356717",
-    "baseline": true
+    "digest": "72812c60a07d1812574d4eff6d1dcf817e8e5de5d409175478c23ba453ee3cef"
   },
   "apps/web/src/ui/add/keypad.tsx": {
     "decision": "unchanged",
@@ -2116,12 +2143,15 @@
     "baseline": true
   },
   "apps/web/src/ui/add/what-list.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "extend",
+    "ids": [
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji"
+    ],
+    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
+    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
     "area": "add",
-    "digest": "0a819682c9bc87aa1ce0e5063573cf1309a59c814265708eba03b1267383a21d"
+    "digest": "ff5c427931a4a601f7587575fcd30ab49d2e91b416dffb4698eb6726e4539bd6"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "area": "ahead",

@@ -116,6 +116,65 @@ const withData = (
   overrides: [...base.overrides, ...(extra.overrides ?? [])],
 });
 
+describe("a one-time spending budget", () => {
+  const outings = input.lines.find((l) => l.id === L.sorties);
+  if (!outings) throw new Error("Missing Sorties");
+  const train = {
+    ...outings,
+    name: "Train",
+    frequency: "once" as const,
+    anchorMonth: DEC,
+    startMonth: DEC,
+    amount: 6000,
+  };
+  const base = {
+    ...input,
+    lines: input.lines.filter((l) => l.id !== train.id),
+    transactions: input.transactions.filter((t) => t.lineId !== train.id),
+    overrides: [],
+    carried: [],
+  };
+  const before = leftToSpend(base, today);
+  const journey = { ...base, lines: [...base.lines, train] };
+  it.each(
+    [[], [4000], [4000, 2000], [6000], [4000, 2000, -2000], [6500]].map(
+      (amounts) => ({ amounts }),
+    ),
+  )(
+    "reserves only the unpaid amount across payments and refunds %#",
+    ({ amounts }) => {
+      const transactions = amounts.map((n) =>
+        tx({
+          lineId: train.id,
+          amount: Math.abs(n),
+          type: n < 0 ? "refund" : "expense",
+        }),
+      );
+      const data = withData({ transactions }, journey);
+      const spent = amounts.reduce((sum, n) => sum + n, 0);
+      const figures = leftToSpend(data, today);
+      const pool = before.forecast - Math.max(6000, spent);
+      expect(figures.forecast).toBe(pool);
+      expect(figures.leftToSpend).toBe(before.leftToSpend - spent);
+      expect(figures.perDay).toBe(Math.floor(pool / figures.daysLeft));
+      expect(figures.leftThisWeek).toBe(
+        Math.floor((pool * figures.daysLeftInWeek) / figures.daysLeft),
+      );
+      expect(
+        lineProgress(data, today).find((p) => p.lineId === train.id),
+      ).toMatchObject({ planned: 6000, spent, week: null });
+    },
+  );
+  it("uses the month override", () => {
+    const data = withData({ overrides: [override(train.id, 8000)] }, journey);
+    const figures = leftToSpend(data, today);
+    expect(figures.forecast).toBe(before.forecast - 8000);
+    expect(figures.perDay).toBe(
+      Math.floor((before.forecast - 8000) / before.daysLeft),
+    );
+  });
+});
+
 const GOLDEN = {
   expectedIncome: 258000,
   carriedIn: 1800,

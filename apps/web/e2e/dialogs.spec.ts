@@ -750,7 +750,7 @@ const ADD: Opening[] = [
     open: async (page) => {
       const dialog = await addList(page);
       await search(page).fill("Boulangerie");
-      await button(dialog, /émoji$/).click();
+      await button(dialog, /Émoji, Créer .*Boulangerie/).click();
       return page.getByRole("dialog", { name: "Émoji" });
     },
   },

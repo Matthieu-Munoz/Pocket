@@ -128,6 +128,7 @@ export function OverrideSheet({
         onRetry={() => void save(lastClose.current)}
       />
       <SelectField<MonthKey>
+        monthAnchor={current}
         label={C.month}
         value={m}
         options={months}

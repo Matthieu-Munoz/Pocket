@@ -224,6 +224,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
           ) : null}
           <FieldAnchor name="firstMonth">
             <SelectField<MonthKey>
+              monthAnchor={current}
               label={C.firstPayment}
               value={form.firstMonth}
               options={months}

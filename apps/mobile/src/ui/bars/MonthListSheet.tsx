@@ -16,6 +16,7 @@ import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {
+  formMonthRows,
   MONTH_LIST_COPY,
   type MonthListRow,
   monthListRows,
@@ -38,41 +39,110 @@ export function MonthListSheet({
   onChoose: (month: MonthKey) => void;
   onClose: () => void;
 }) {
-  const scroll = useRef<ScrollViewInstance>(null);
   const list = monthListRows({ bounds, selected, today, rules, closed });
-  const choose = (month: MonthKey, close: CloseSheet) =>
+  return (
+    <MonthChoices
+      title={MONTH_LIST_COPY.title}
+      rows={list.rows}
+      anchor={selected}
+      back={list.backToNow ? bounds.current : undefined}
+      onClose={onClose}
+      onChoose={onChoose}
+    />
+  );
+}
+
+type Choice<V extends string> = Omit<MonthListRow, "month"> & { month: V };
+
+/** Form options may skip unavailable months and include a no-end choice. */
+export function FormMonthSheet<V extends string>({
+  title,
+  anchor,
+  value,
+  options,
+  onClose,
+  onChoose,
+}: {
+  title: string;
+  anchor: MonthKey;
+  value: V | null;
+  options: readonly { value: V; label: string }[];
+  onClose: () => void;
+  onChoose: (month: V) => void;
+}) {
+  const rows = formMonthRows(options, value, anchor);
+  const noEnd = rows.find((row) => row.month === "none");
+  return (
+    <MonthChoices
+      title={title}
+      rows={rows.filter((row) => row !== noEnd)}
+      noEnd={noEnd}
+      anchor={value && value !== "none" ? value : anchor}
+      onClose={onClose}
+      onChoose={onChoose}
+    />
+  );
+}
+
+function MonthChoices<V extends string>({
+  title,
+  rows,
+  anchor,
+  back,
+  noEnd,
+  onClose,
+  onChoose,
+}: {
+  title: string;
+  rows: Choice<V>[];
+  anchor: string;
+  back?: V;
+  noEnd?: Choice<V>;
+  onClose: () => void;
+  onChoose: (month: V) => void;
+}) {
+  const scroll = useRef<ScrollViewInstance>(null);
+  const choose = (month: V, close: CloseSheet) =>
     close(() => {
       onClose();
-      if (month !== selected) onChoose(month);
+      if (
+        !(noEnd?.selected && noEnd.month === month) &&
+        !rows.some((r) => r.month === month && r.selected)
+      )
+        onChoose(month);
     });
   return (
     <InfoSheet
-      title={MONTH_LIST_COPY.title}
+      title={title}
       header={
-        list.backToNow
+        back
           ? (close) => (
               <View style={styles.back}>
                 <Button
                   variant="text"
                   icon="undo"
                   label={MONTH_LIST_COPY.backToNow}
-                  onPress={() => choose(bounds.current, close)}
+                  onPress={() => choose(back, close)}
                 />
               </View>
             )
-          : undefined
+          : noEnd
+            ? (close) => (
+                <Row row={noEnd} onPress={() => choose(noEnd.month, close)} />
+              )
+            : undefined
       }
       scrollRef={scroll}
       onClose={onClose}
     >
       {(close) =>
-        list.rows.map((row) => (
+        rows.map((row) => (
           <Row
             key={row.month}
             row={row}
             onPress={() => choose(row.month, close)}
             onSelectedLayout={
-              row.selected
+              row.month === anchor
                 ? (y) =>
                     scroll.current?.scrollTo({
                       y: Math.max(0, y - size.listTwoLine),
@@ -92,7 +162,7 @@ function Row({
   onPress,
   onSelectedLayout,
 }: {
-  row: MonthListRow;
+  row: Choice<string>;
   onPress: () => void;
   onSelectedLayout?: (y: number) => void;
 }) {

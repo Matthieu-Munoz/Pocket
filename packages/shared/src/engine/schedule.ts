@@ -76,8 +76,9 @@ export function weeklyBase(
  * override as an extra, over the line's own month. Rollover carry not
  * included. An instalment line's last payment, with no override, is the
  * remainder (`instalmentRemainder`). In the month the first month's start is
- * in, an everyday line plans the days left only (`countedRange`): its share
- * to the euro, a weekly one its days from then on.
+ * in, recurring everyday lines plan the days left only (`countedRange`): their
+ * share to the euro, weekly lines their remaining occurrences. One-time
+ * expenses keep their entire amount, even in a short first month.
  */
 export function plannedAmount(
   line: Line,
@@ -111,7 +112,11 @@ function amountIn(
   if (line.frequency === "weekly") {
     return Math.max(0, weeklyBase(line, range) + (override ?? 0));
   }
-  if (override === null && line.kind === "spending") {
+  if (
+    override === null &&
+    line.kind === "spending" &&
+    line.frequency !== "once"
+  ) {
     const { days } = ownRange(line, month, ctx);
     if (range.days < days) {
       return Math.round((line.amount * range.days) / days / 100) * 100;

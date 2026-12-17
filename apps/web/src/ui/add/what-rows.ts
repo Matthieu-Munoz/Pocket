@@ -62,7 +62,7 @@ export type WhatRow = {
   avatar: RowAvatar;
   /** The row's accessible name: _Carrefour, Courses, reste 13 euros, enregistrer_. */
   spoken: string;
-  /** A row with a name (remembered or _Créer_): it carries the emoji button. */
+  /** A row with a name (remembered or _Créer_). */
   named: boolean;
   /** The emoji this row would save. */
   emoji: string | null;
@@ -164,7 +164,7 @@ export function editRowFor(
   if (draft.lineId !== null) {
     return { kind: "line", lineId: draft.lineId, due: false, planned: 0 };
   }
-  return { kind: "none" };
+  return draft.emoji ? { kind: "none", emoji: draft.emoji } : { kind: "none" };
 }
 
 /** A row's spoken end: a tap saves (new operations) or selects (edits). */
@@ -211,8 +211,7 @@ export function createRow(
  * The rows, in order: `first` (edit mode's own choice, and a line picked
  * in _Toutes les lignes_ while selecting) when given; the suggestions (at most eight, already ranked); _Créer « … »_
  * while a query is typed that no remembered name already is; _Sans nom,
- * hors plan_ last. `emojis` holds an emoji changed on a named row before
- * saving (the web's stand-in for the long-press), by row key.
+ * hors plan_ last. `emojis` holds manual choices by row key until save.
  */
 export function whatRows(input: {
   data: AddData;
@@ -243,7 +242,8 @@ export function whatRows(input: {
     if (pick.kind === "name") {
       return { ...pick, memory: { ...pick.memory, emoji } };
     }
-    if (pick.kind === "create") return { ...pick, emoji };
+    if (pick.kind === "create" || pick.kind === "none")
+      return { ...pick, emoji };
     return pick;
   };
 
@@ -278,7 +278,7 @@ export function whatRows(input: {
         ? (data.accounts.find((a) => a.id === after.accountId)?.name ?? null)
         : null;
     const named = pick.kind === "name";
-    const emoji = named ? after.emoji : null;
+    const emoji = after.emoji;
     const title =
       pick.kind === "name"
         ? pick.name.trim()

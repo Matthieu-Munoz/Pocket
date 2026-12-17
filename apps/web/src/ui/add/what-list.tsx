@@ -43,7 +43,7 @@ export function oneAtATime<A extends unknown[]>(
  * combobox whose listbox holds the rows; ↑/↓ move the highlight
  * (`aria-activedescendant`), Enter picks it, a click picks a row. A pick
  * saves (new operations) or selects (`selectedKey`, edit mode): the caller
- * decides. Rows with a name carry the emoji button (the web's long-press),
+ * decides. Named rows and _Sans nom, hors plan_ carry the emoji button,
  * _Créer « … »_ also _Ligne…_; these sit in a column beside the listbox,
  * which holds options only. _Toutes les lignes_ follows.
  */
@@ -207,7 +207,7 @@ export function WhatList({
           {rows.map((row) => (
             <div
               key={row.key}
-              className="flex items-center gap-1 ps-1 max-[18rem]:flex-col"
+              className="flex items-center gap-1 ps-1 max-[25rem]:flex-col"
             >
               {row.key === "create" ? (
                 <Button
@@ -219,8 +219,9 @@ export function WhatList({
                   Ligne…
                 </Button>
               ) : null}
-              {row.named ? (
+              {row.named || row.key === "none" ? (
                 <EmojiPicker
+                  rowTitle={row.title}
                   value={row.emoji}
                   recent={recentEmojis}
                   disabled={disabled}
