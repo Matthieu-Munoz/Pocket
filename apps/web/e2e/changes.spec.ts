@@ -170,10 +170,10 @@ test("Plan: a sync's lines and amounts cross-fade, an own change moves; coming b
     body: { amount: 9900 },
   } as never);
   await expect(row).toContainText("99 €");
-  // The line, its band, _Dépenses prévues_ and _Marge prévue_.
+  // The line, its section and _Marge prévue_.
   await expect
     .poll(async () => on(await seen(), "pocket-fade-out").length)
-    .toBeGreaterThanOrEqual(4);
+    .toBeGreaterThanOrEqual(3);
   expectQuiet(await seen());
   await expectAccessible(page, "Plan, after another device's change");
 
@@ -245,7 +245,7 @@ test("Plan: a sync's lines and amounts cross-fade, an own change moves; coming b
   await expect(row).toContainText("88 €");
   expect(on(await seen(), "pocket-fade-out")).toEqual([]);
 
-  // The person's own: up, since it grows, on the highlighter.
+  // A successful local save marks only its bar.
   await page.waitForTimeout(800);
   await row.click();
   const amount = page.getByLabel("Montant", { exact: true });
@@ -254,10 +254,10 @@ test("Plan: a sync's lines and amounts cross-fade, an own change moves; coming b
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(row).toContainText("95 €");
   await expect
-    .poll(async () => on(await seen(), "pocket-amount-move").join())
-    .toContain("95 €");
+    .poll(async () => on(await seen(), "plan-mark").join())
+    .toContain("Sorties");
   await expect
-    .poll(async () => on(await seen(), "pocket-amount-lit").join())
+    .poll(async () => on(await seen(), "plan-mark").join())
     .toContain("95 €");
   expect(on(await seen(), "row-in")).toEqual([]);
   await expect(page.locator("[data-crossfade]")).toHaveCount(0);
@@ -282,26 +282,21 @@ test("other figures are not a change: a header's other line, and a dialog's tota
   await page.waitForTimeout(500);
   expect(on(await seen(), "pocket-fade-out")).toEqual([]);
 
-  await page.goto("/plan");
-  await page
-    .getByRole("button", { name: "Plus d’actions", exact: true })
-    .click();
-  await page
-    .getByRole("menuitem", { name: "Paiement en plusieurs fois" })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox", { name: /^Montant total/ }).fill("900");
-  await dialog.getByRole("textbox", { name: "Nombre de mois" }).fill("3");
+  await page.goto("/plan?panel=split");
+  const dialog = page.locator("[data-plan-detail]");
+  const total = dialog.getByRole("textbox", { name: /^Montant total/ });
+  await total.fill("900");
+  await dialog.getByRole("combobox", { name: "Payé en" }).selectOption("3");
+  await dialog.getByRole("button", { name: "Plus d’options" }).click();
   await dialog.getByRole("radio", { name: "Chaque paiement" }).click();
-  const total = dialog.getByText(/^Montant total/);
-  await expect(total).toContainText("900 €");
+  await expect(total).toHaveValue(/^900(,00)?$/);
   seen = await watch(page);
   await dialog
     .getByRole("textbox", { name: /2026|2027/ })
     .first()
     .fill("350");
-  await expect(total).toContainText("950 €");
-  // Under an open dialog a fade starts only after its exit.
+  await expect(total).toHaveValue(/^950(,00)?$/);
+  // Computed draft changes must not replay remote settlement.
   await page.waitForTimeout(600);
   expect(on(await seen(), "pocket-fade-out")).toEqual([]);
 });

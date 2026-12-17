@@ -86,6 +86,25 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
       await page.waitForURL("/close/2026-11");
       led.push("/close/2026-11");
     }
+    // On a phone Abonnements opens inside Plan. Its saved URL still
+    // needs to show the same upcoming payments in the same order.
+    if (url === "/plan") {
+      await page
+        .getByRole("button", { name: "Abonnements", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/plan\?panel=subscriptions$/);
+      const payments = page
+        .getByRole("main")
+        .getByRole("listitem")
+        .filter({
+          hasText: /Téléphone|Netflix|Stockage en ligne/,
+        });
+      await expect(payments).toHaveCount(3);
+      const fromPlan = await payments.allTextContents();
+      await page.goto("/subscriptions");
+      await expect(payments).toHaveText(fromPlan);
+      led.push("/subscriptions");
+    }
     // A loan now opens under its bar. A saved loan URL must still open
     // the same panel, with the same payment selected.
     if (url === "/accounts") {

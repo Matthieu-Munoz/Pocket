@@ -1,6 +1,6 @@
 import { COMPTES_COPY as copy } from "@pocket/shared";
 import styles from "@/ui/accounts/comptes-screen.module.css";
-import { TitleHeader } from "@/ui/bars/month-header";
+import { TitleHeader } from "@/ui/bars/title-header";
 import { Pocket } from "@/ui/objects/pocket-pager";
 
 /** One quiet loading announcement. Keep all the placeholders still. */

@@ -10,14 +10,15 @@ import { PlanSkeleton } from "./plan-skeleton";
 /** Plan from the local store: the skeleton until it can be read. */
 export function PlanRoute({ params }: { params: PlanParams }) {
   const today = useLocalToday();
-  const { month, all, archived, line, group, kind, pot } = params;
+  const { month, all, archived, line, group, kind, pot, panel, source } =
+    params;
   const data = useLoadedBundle(
     (state) =>
       planScreenData(state, {
         today,
-        params: { month, all, archived, line, group, kind, pot },
+        params: { month, all, archived, line, group, kind, pot, panel, source },
       }),
-    [today, month, all, archived, line, group, kind, pot],
+    [today, month, all, archived, line, group, kind, pot, panel, source],
   );
   if (!data) return <PlanSkeleton />;
   return (
@@ -32,6 +33,8 @@ export function PlanRoute({ params }: { params: PlanParams }) {
           group,
           kind,
           pot,
+          panel,
+          source,
         ])}
         rows='[role="option"], [data-total]'
       >

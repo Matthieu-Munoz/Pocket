@@ -179,14 +179,22 @@ test.describe("setup's last step", () => {
 
     // Plan: the opening row, the ignored lines in no total.
     await page.goto("/plan");
-    const figures = page.getByRole("region", { name: /^Plan de décembre/ });
+    const figures = page.locator(".plan-pocket");
     await expect(figures).toContainText("Sur tes comptes au 15 décembre");
-    await expect(figures).toContainText("1 204,00 €");
+    await expect(figures).toContainText("1 204 €");
     // Téléphone 20, Épargne 100, Courses 203 (21 of 31 days).
-    await expect(figures).toContainText("Dépenses prévues− 323 €");
-    await expect(figures).toContainText("Marge prévue881 €");
+    for (const [section, total] of [
+      ["Dépenses à date fixe", "20 €"],
+      ["Épargne", "100 €"],
+      ["Dépenses au fil du mois", "203 €"],
+    ] as const) {
+      await expect(
+        page.getByRole("region", { name: section, exact: true }),
+      ).toContainText(total);
+    }
+    await expect(figures).toContainText("Marge prévue881,00 €");
     await expect(
-      page.getByRole("option", { name: /Loyer, 780 euros.*avant Pocket\.$/ }),
+      page.getByRole("option", { name: /Loyer, 780 euros.*avant Pocket$/ }),
     ).toBeVisible();
     await expectAccessible(page, "Plan, the first month");
     await expectNoSidewaysScroll(page, "Plan, the first month", 390);

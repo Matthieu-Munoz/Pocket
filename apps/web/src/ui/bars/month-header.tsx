@@ -13,7 +13,6 @@ import {
   type MonthNav,
   monthSteps,
   useMonthWords,
-  useRangeSync,
 } from "./month-heading";
 import { ScrollFlags } from "./scroll-flags";
 
@@ -81,9 +80,12 @@ function Capsule({ nav, className }: { nav: MonthNav; className?: string }) {
 export function HomeHeader({
   nav,
   actions,
+  showMonthNote = false,
 }: {
   nav: MonthNav;
   actions?: ReactNode;
+  /** Plan keeps its month note here. Home has its own closed-month summary. */
+  showMonthNote?: boolean;
 }) {
   return (
     <>
@@ -114,13 +116,14 @@ export function HomeHeader({
           ) : null}
         </div>
       </header>
+      {showMonthNote ? <MonthNote nav={nav} /> : null}
       <BackToNowAccessory nav={nav} />
     </>
   );
 }
 
 /**
- * Activité's and Plan's header (bars spec § Header, Activité and Plan):
+ * Activité's header (bars spec § Header, Activité):
  * the 56px title row (headlineSmall, no swipe; headlineLarge from 600px),
  * which scrolls away and fades past 24px, then the sticky month strip (54px
  * minimum): the heading (titleMedium; titleLarge from 600px), which grows,
@@ -179,45 +182,5 @@ export function PageMonthHeader({
         </>
       ) : null}
     </>
-  );
-}
-
-/**
- * A title with a line under it and no month (bars spec § Header, Comptes):
- * one 66px row, the title in headlineSmall (headlineLarge from 600px) with
- * _Soldes au 10 déc._ under it, then the range line's sync segment
- * (_· hors ligne_, _· envoi…_; `useRangeSync`).
- */
-export function TitleHeader({
-  title,
-  subtitle,
-  actions,
-}: {
-  title: string;
-  subtitle: string;
-  actions?: ReactNode;
-}) {
-  const status = useRangeSync();
-  return (
-    <header
-      className={cx(
-        "flex min-h-month-header items-center gap-1.5 ps-4 pe-1 max-[18.75rem]:flex-wrap medium:px-0 medium:pt-10 medium:pb-6",
-        BLEED,
-      )}
-    >
-      <div className="flex min-w-0 flex-1 flex-col max-[18.75rem]:flex-auto">
-        <h1 className="truncate max-[24.375rem]:whitespace-normal text-headline-small text-on-surface medium:text-headline-large">
-          {title}
-        </h1>
-        <p className="truncate max-[24.375rem]:whitespace-normal text-body-small text-on-surface-variant medium:text-body-medium">
-          {status ? `${subtitle} · ${status}` : subtitle}
-        </p>
-      </div>
-      {actions ? (
-        <div className={cx("flex shrink-0 items-center", TOOLTIPS_END)}>
-          {actions}
-        </div>
-      ) : null}
-    </header>
   );
 }

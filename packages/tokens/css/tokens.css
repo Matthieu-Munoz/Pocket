@@ -658,6 +658,7 @@
   --duration-loader-spin: 1000ms;
   --animate-spin: spin 1000ms linear infinite;
   --duration-pot-projection: 250ms;
+  --budget-plan: 450ms;
   --budget-pending: 300ms;
   --budget-arrival: 400ms;
   --budget-balance: 700ms;

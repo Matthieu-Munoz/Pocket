@@ -182,13 +182,19 @@ export function MonthList({
               className={cx(
                 "state-layer flex min-h-list-two-line cursor-default items-center gap-3 px-4 py-2 medium:mx-0 medium:min-h-menu-item-dense medium:rounded-small medium:px-3 pointer-coarse:min-h-touch-target",
                 "group-focus-visible/listbox:data-active:before:opacity-(--state-layer-focus)",
+                row.margin && "flex-wrap gap-y-1",
                 row.selected
                   ? "bg-secondary-container text-on-secondary-container"
                   : "text-on-surface",
                 row.disabled && "text-on-surface/38",
               )}
             >
-              <span className="flex min-w-0 flex-1 flex-col">
+              <span
+                className={cx(
+                  "flex min-w-0 flex-1 flex-col",
+                  row.margin && "basis-24 wrap-anywhere",
+                )}
+              >
                 <span className="text-body-large">
                   {/* The current month keeps the highlighter fill; a future
                       one is in pencil (bars spec § Month states). */}
@@ -221,7 +227,14 @@ export function MonthList({
                 ) : null}
               </span>
               {/* The state in words, the dot gone (bars spec § Web, month list). */}
-              {stateWord(row) ? (
+              {row.margin ? (
+                <span className="flex min-w-0 flex-col items-end">
+                  <span className="num-pencil">{row.margin}</span>
+                  {stateWord(row) ? (
+                    <span className="text-label-medium">{stateWord(row)}</span>
+                  ) : null}
+                </span>
+              ) : stateWord(row) ? (
                 <span
                   className={cx(
                     "text-label-medium",

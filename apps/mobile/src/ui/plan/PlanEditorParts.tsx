@@ -1,0 +1,470 @@
+import {
+  addMonths,
+  type Cents,
+  formatMoney,
+  type IsoDate,
+  type Line,
+  MAX_CENTS,
+  type MonthInput,
+  type MonthKey,
+  planGoal,
+  planHistory,
+} from "@pocket/shared";
+import { corner } from "@pocket/tokens";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { amountTextStyle, textStyle } from "../fonts";
+import { BottomBar } from "../system/BottomBar";
+import { Button } from "../system/Button";
+import { useFieldFocus } from "../system/field-focus";
+import { Icon } from "../system/Icon";
+import { PressBase } from "../system/PressBase";
+import { RingPressable } from "../system/RingPressable";
+import { SelectField } from "../system/SelectField";
+import { useAmountText } from "../system/useAmountText";
+import { useTheme } from "../theme";
+import { euros, monthLabel, stepAmount } from "./board-data";
+import { Chevron } from "./Chevron";
+import { FieldAnchor } from "./FieldAnchor";
+
+export function DayPicker({
+  value,
+  disabled,
+  error,
+  onChange,
+  label = "Prélevé le",
+}: {
+  value: string;
+  disabled: boolean;
+  error?: string;
+  onChange: (day: string) => void;
+  label?: string;
+}) {
+  return (
+    <SelectField
+      label={label}
+      value={value || null}
+      disabled={disabled}
+      errorText={error}
+      options={Array.from({ length: 31 }, (_, i) => ({
+        label: `le ${i === 0 ? "1er" : i + 1}`,
+        value: String(i + 1),
+      }))}
+      onChange={onChange}
+    />
+  );
+}
+
+export function EditorAmount({
+  value,
+  onChange,
+  error,
+  disabled,
+  steps = false,
+  field = "amount",
+  label = "Montant en euros",
+  allowZero = false,
+}: {
+  value: Cents | null;
+  onChange: (amount: Cents | null, error: string | null) => void;
+  error?: string;
+  disabled: boolean;
+  steps?: boolean;
+  field?: string;
+  label?: string;
+  allowZero?: boolean;
+}) {
+  return (
+    <FieldAnchor name={field}>
+      <Entry
+        {...{ value, onChange, error, disabled, steps, label, allowZero }}
+      />
+    </FieldAnchor>
+  );
+}
+
+function Entry({
+  value,
+  onChange,
+  error,
+  disabled,
+  steps,
+  label,
+  allowZero,
+}: Parameters<typeof EditorAmount>[0]) {
+  const { pocket } = useTheme();
+  const [typed, type] = useAmountText(value, onChange, { allowZero });
+  const [focus, setFocus] = useState(false);
+  const control = useFieldFocus();
+  const { fontScale, width } = useWindowDimensions();
+  const stack = fontScale >= 1.3;
+  const size =
+    typed.length > 7 ? 30 : width < 360 || typed.length > 5 ? 42 : 52;
+  return (
+    <View style={{ marginBottom: 10 }}>
+      <View style={[styles.row, { minHeight: 64, flexWrap: "wrap" }]}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "baseline",
+            flexShrink: 1,
+            maxWidth: steps && !stack ? "66%" : "100%",
+            borderBottomWidth: 3,
+            borderColor: focus ? pocket.action : "transparent",
+          }}
+        >
+          <TextInput
+            ref={control}
+            accessibilityLabel={label}
+            accessibilityHint={error}
+            value={typed}
+            keyboardType="decimal-pad"
+            editable={!disabled}
+            onFocus={() => setFocus(true)}
+            onBlur={() => setFocus(false)}
+            placeholder="0"
+            placeholderTextColor={pocket.pencilLine}
+            onChangeText={type}
+            selectTextOnFocus
+            style={{
+              fontFamily: "PocketNum-PencilSemiBold",
+              fontSize: size,
+              padding: 0,
+              flexShrink: 1,
+              minWidth: 34,
+              color: pocket.ink,
+            }}
+          />
+          <Text
+            accessible={false}
+            style={{
+              fontFamily: "PocketNum-PencilSemiBold",
+              fontSize: 30,
+              color: pocket.ink,
+            }}
+          >
+            {" "}
+            €
+          </Text>
+        </View>
+        {steps ? (
+          <View style={{ flexDirection: "row", gap: 4 }}>
+            {([-1, 1] as const).map((dir) => {
+              const next = stepAmount(value ?? 0, dir);
+              return (
+                <PressBase
+                  key={dir}
+                  variant="key"
+                  radius={corner.medium}
+                  stateLayer={pocket.ink}
+                  accessibilityLabel={dir === 1 ? "Augmenter" : "Diminuer"}
+                  disabled={
+                    disabled ||
+                    next > MAX_CENTS ||
+                    next === (value ?? 0) ||
+                    (!allowZero && next === 0)
+                  }
+                  onPress={() => onChange(next, null)}
+                  minTarget={48}
+                  objectStyle={{
+                    backgroundColor: pocket.field,
+                    width: 46,
+                    height: 40,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Icon
+                    color={pocket.ink}
+                    name={dir === 1 ? "add" : "remove"}
+                  />
+                </PressBase>
+              );
+            })}
+          </View>
+        ) : null}
+      </View>
+      {error ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[textStyle("bodyMedium"), { color: pocket.ink }]}
+        >
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function MoreOptions({
+  open,
+  onOpen,
+}: {
+  open: boolean;
+  onOpen: (open: boolean) => void;
+}) {
+  const { pocket } = useTheme();
+  return (
+    <RingPressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      onPress={() => onOpen(!open)}
+      ring={{ radius: 6 }}
+      style={[
+        styles.row,
+        {
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderColor: pocket.divider,
+        },
+      ]}
+    >
+      <Text style={[textStyle("titleMedium"), { color: pocket.action }]}>
+        Plus d’options
+      </Text>
+      <Chevron expanded={open} />
+    </RingPressable>
+  );
+}
+
+export function Meaning({ children }: { children: ReactNode }) {
+  const { pocket } = useTheme();
+  return (
+    <Text
+      style={[
+        textStyle("bodyLarge"),
+        { color: pocket.pencil, marginBottom: 16 },
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+export function LineMeaning({
+  loanBalance,
+  input,
+  line,
+  today,
+  amount,
+  planned,
+  carried,
+  only,
+  onSet,
+  disabled,
+}: {
+  loanBalance?: number;
+  input: MonthInput;
+  line: Line;
+  today: IsoDate;
+  amount: number;
+  planned: number;
+  carried: number;
+  only: boolean;
+  onSet: (value: Cents) => void;
+  disabled: boolean;
+}) {
+  const { pocket, group } = useTheme();
+  const { month } = input;
+  const period = {
+    monthly: "par mois",
+    weekly: "par semaine",
+    yearly: "par an",
+    once: `en ${monthLabel(line.startMonth)}`,
+    every2: "tous les 2 mois",
+    every3: "tous les 3 mois",
+    every6: "tous les 6 mois",
+  }[line.frequency];
+  const history =
+    line.kind === "spending" ? planHistory(input, line, today, amount) : null;
+  const goal =
+    line.kind === "savings" ? planGoal(input, line, today, amount, only) : null;
+  const loan = line.loanAccountId
+    ? input.accounts.find((a) => a.id === line.loanAccountId)
+    : null;
+  const loanSentence =
+    loan && line.endMonth
+      ? `${loanBalance ? `Encore ${euros(Math.abs(loanBalance))} à rembourser, jusqu’en` : "Jusqu’en"} ${monthLabel(line.endMonth)} ${line.endMonth.slice(0, 4)}`
+      : null;
+  const columns = history
+    ? [
+        ...history.months.map((m) => ({
+          label: monthLabel(m.month, true),
+          value: m.spent,
+        })),
+        { label: "prévu", value: planned },
+      ]
+    : [];
+  const max = Math.max(1, ...columns.map((c) => c.value));
+  const color = group(
+    input.groups.find((g) => g.id === line.groupId)?.color ?? "bleuet",
+  ).fill;
+  const suggestion = goal?.suggestion ?? history?.suggestion;
+  return (
+    <>
+      <Meaning>
+        {period}
+        {line.frequency === "weekly" && amount
+          ? `, soit ${euros(planned)} en ${monthLabel(month)}`
+          : carried
+            ? ", et " +
+              euros(carried) +
+              " reportés de " +
+              monthLabel(addMonths(month, -1))
+            : ""}
+      </Meaning>
+      {loanSentence ? <Meaning>{loanSentence}</Meaning> : null}
+      {history ? (
+        <View
+          accessible
+          accessibilityLabel={columns
+            .map((c) => `${c.label} ${euros(c.value)}`)
+            .join(", ")}
+          style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}
+        >
+          {columns.map(({ label, value }) => (
+            <View key={label} style={{ flex: 1, alignItems: "center", gap: 4 }}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[
+                  amountTextStyle(
+                    "small",
+                    label === "prévu" ? "planned" : "real",
+                  ),
+                  { color: pocket.pencil },
+                ]}
+              >
+                {formatMoney(value as Cents, { centsMode: "euro" })}
+              </Text>
+              <View
+                style={{
+                  height: Math.max(1, (54 * value) / max),
+                  width: "100%",
+                  borderTopLeftRadius: 4,
+                  borderTopRightRadius: 4,
+                  ...(label === "prévu"
+                    ? {
+                        borderWidth: 1,
+                        borderStyle: "dashed",
+                        borderColor: pocket.pencilLine,
+                      }
+                    : { backgroundColor: color }),
+                }}
+              />
+              <Text style={[textStyle("bodySmall"), { color: pocket.pencil }]}>
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {goal || history ? (
+        <View style={[styles.row, { marginBottom: 10, flexWrap: "wrap" }]}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              { flexShrink: 1, color: pocket.pencil },
+            ]}
+          >
+            {goal?.sentence ?? history?.sentence}
+          </Text>
+          {suggestion != null ? (
+            <Button
+              disabled={disabled}
+              variant="text"
+              label={goal?.label ?? `Prévoir ${euros(suggestion)}`}
+              onPress={() => onSet(suggestion as Cents)}
+            />
+          ) : null}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+export function EditorTray({
+  month,
+  margin,
+  scope,
+  saving,
+  add,
+  onSave,
+  onCancel,
+}: {
+  month: MonthKey;
+  margin: number | null;
+  scope?: ReactNode;
+  saving: boolean;
+  add: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const { pocket } = useTheme();
+  const name = monthLabel(month);
+  const title = `Marge ${/^[ao]/.test(name) ? "d’" : "de "}${name}`;
+  const [spoken, setSpoken] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setSpoken(margin == null ? "" : `${title} ${euros(margin, true)}`),
+      500,
+    );
+    return () => clearTimeout(timer);
+  }, [title, margin]);
+  return (
+    <BottomBar tray>
+      {scope}
+      {margin !== null ? (
+        <View
+          accessible
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={spoken}
+          style={[styles.row, { minHeight: 30, flexWrap: "wrap" }]}
+        >
+          <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+            {title}
+          </Text>
+          <Text
+            style={[
+              amountTextStyle("title", "planned"),
+              { color: pocket.ink, fontSize: 22 },
+            ]}
+          >
+            {euros(margin, true)}
+          </Text>
+        </View>
+      ) : null}
+      <View style={styles.row}>
+        <View style={{ flex: 1 }}>
+          <Button
+            variant="primary"
+            label={add ? "Ajouter au plan" : "Enregistrer"}
+            fullWidth
+            loading={saving}
+            onPress={onSave}
+          />
+        </View>
+        <Button
+          variant="text"
+          disabled={saving}
+          label="Annuler"
+          onPress={onCancel}
+        />
+      </View>
+    </BottomBar>
+  );
+}
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+    minHeight: 50,
+  },
+});

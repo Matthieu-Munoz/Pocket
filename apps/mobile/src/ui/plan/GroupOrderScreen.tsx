@@ -1,3 +1,9 @@
+import { createContext, useContext } from "react";
+import { Button } from "../system/Button";
+import { openGroup, useGroupActions } from "./GroupActions";
+
+const Actions = createContext<((group: Group) => MenuItem[][]) | null>(null);
+
 // `/plan/groups`, _Réorganiser les groupes_ (plan.md § Groups): from Plan's
 // `more_vert`, and from a group's menu (_Déplacer_). The groups under their
 // band, which they don't leave. A row's handle lifts it (elevation 2) and it
@@ -181,6 +187,7 @@ function GroupRow({
   /** This touch lifted the row: `from` stays set while a drop is saved. */
   const lifted = useSharedValue(false);
   const alone = count < 2;
+  const menu = useContext(Actions);
   const up: MenuItem[] =
     index > 0
       ? [{ label: C.moveUp, onPress: () => onMove(index, index - 1) }]
@@ -274,7 +281,7 @@ function GroupRow({
         place,
       ]}
     >
-      {alone ? (
+      {alone && !menu ? (
         <View accessible accessibilityLabel={group.name} style={styles.main}>
           {face}
         </View>
@@ -300,20 +307,22 @@ function GroupRow({
           >
             {face}
           </Pressable>
-          <GestureDetector gesture={pan}>
-            <View
-              accessible={false}
-              importantForAccessibility="no-hide-descendants"
-              style={styles.handle}
-            >
-              <Icon name="drag_handle" color={colors.onSurfaceVariant} />
-            </View>
-          </GestureDetector>
+          {!alone ? (
+            <GestureDetector gesture={pan}>
+              <View
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+                style={styles.handle}
+              >
+                <Icon name="drag_handle" color={colors.onSurfaceVariant} />
+              </View>
+            </GestureDetector>
+          ) : null}
           <OverflowMenu
             open={open}
             onClose={() => setOpen(false)}
             anchor={styles.menu}
-            groups={[[...up, ...down]]}
+            groups={[...(menu?.(group) ?? []), [...up, ...down]]}
           />
         </>
       )}
@@ -331,6 +340,7 @@ export function GroupOrderScreen() {
   const snackbar = useSnackbar();
   const ready = state.status === "ready" ? state : null;
   const source = ready?.source;
+  const { groupMenu, dialog } = useGroupActions(source?.lines ?? []);
   const bands = useMemo(() => (source ? groupBands(source) : []), [source]);
   const order: OnOrder = (ids, back) => {
     settle(
@@ -351,10 +361,19 @@ export function GroupOrderScreen() {
   };
   return (
     <GestureHandlerRootView style={styles.root}>
-      <Screen title={C.reorderGroups} onBack={goBack}>
-        <ScreenScrollView contentContainerStyle={styles.content}>
-          <GroupOrderList bands={bands} onOrder={order} />
-        </ScreenScrollView>
+      <Screen title="Groupes" onBack={goBack}>
+        <Actions value={groupMenu}>
+          {dialog}
+          <ScreenScrollView contentContainerStyle={styles.content}>
+            <Button
+              variant="text"
+              icon="add"
+              label={C.newGroup}
+              onPress={() => openGroup("new")}
+            />
+            <GroupOrderList bands={bands} onOrder={order} />
+          </ScreenScrollView>
+        </Actions>
       </Screen>
     </GestureHandlerRootView>
   );

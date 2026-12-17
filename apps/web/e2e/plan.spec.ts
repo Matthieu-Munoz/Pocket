@@ -340,7 +340,7 @@ test.describe
       // Plan, empty, offers it too.
       await page.goto("/plan");
       await expect(
-        page.getByRole("heading", { name: "Ton plan est vide" }),
+        page.getByText("Commence par ce que tu gagnes."),
       ).toBeVisible();
       // The shell (desktop: the sidebar): Plan is the current page; Add opens /add.
       await expect(page.getByRole("link", { name: "Plan" })).toHaveAttribute(
@@ -612,74 +612,59 @@ test.describe
         await rowOf(page, name).click();
         const editor = page.getByRole("region", { name: "Détail" });
         await editor.getByRole("button", { name: "Plus d’options" }).click();
-        await editor.getByLabel("À partir de").selectOption(MONTH);
-        await editor.getByLabel("Jusqu’à").selectOption(until);
-        await editor.getByRole("button", { name: "Enregistrer" }).click();
+        const start = editor.getByLabel("Début"),
+          end = editor.getByLabel("Fin", { exact: true });
+        if (
+          (await start.inputValue()) !== MONTH ||
+          (await end.inputValue()) !== until
+        ) {
+          await start.selectOption(MONTH);
+          await end.selectOption(until);
+          await editor.getByRole("button", { name: "Enregistrer" }).click();
+          await expect(
+            editor.getByRole("button", { name: "Enregistrer" }),
+          ).toBeHidden();
+        }
         await page.goto("/plan");
       }
 
       await page.goto(`/plan?month=${MONTH}`);
-      const figures = page.getByRole("region", { name: /^Plan de décembre/ });
-      // The first month starts from the balances entered at step 2.
-      await expect(figures).toContainText(
-        "Sur tes comptes au 5 décembre1 625,85 €",
-      );
-      await expect(figures).toContainText("Revenus prévus2 580 €");
-      await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
+      const figures = page.locator(".plan-pocket");
       await expect(figures).toContainText("Marge prévue2 208,20 €");
-
-      // Banded by kind (P2): the subtotals add up to the receipt (a first
-      // month: Cadeaux plans 120 €, no carry).
-      await expect(
-        page
-          .getByRole("heading", { level: 2 })
-          .filter({ hasText: /prévus\.$/ }),
-      ).toHaveText([
-        // Revenus and Épargne hold one group of their name: the band shows
-        // alone, with the group's chevron (audit question 8); the heading is
-        // then the row's button, its subtotal beside it.
-        "Revenus, 2580 euros prévus.",
-        "Dépenses à date fixe1 188,48 €Dépenses à date fixe, 1188 euros 48 prévus.",
-        "Épargne, 329 euros 17 prévus.",
-        "Dépenses au fil du mois480 €Dépenses au fil du mois, 480 euros prévus.",
+      await expect(page.locator(".plan-heading")).toContainText([
+        "Revenus",
+        "Dépenses à date fixe",
+        "Dépenses au fil du mois",
+        "Épargne",
+        "Mois après mois",
+        "Mois après mois",
       ]);
-      await expect(
-        page.getByText("329,17 €", { exact: true }).first(),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("heading", { level: 3, name: /^Revenus,/ }),
-      ).toHaveCount(0);
-      const revenus = page.getByRole("button", {
-        name: "Revenus, 2580 euros prévus.",
-      });
-      await expect(revenus).toHaveAttribute("aria-expanded", "true");
-      await expect(
-        page.getByRole("button", { name: "Plus d’actions pour Revenus" }),
-      ).toBeVisible();
-      // A one-line group is one row, no header (P4); two rows, a header.
-      await expect(
-        page.getByRole("heading", { level: 3, name: /^Sorties,/ }),
-      ).toHaveCount(0);
-      await expect(
-        page.getByRole("heading", { level: 3, name: /^Transport, 2 lignes/ }),
-      ).toBeVisible();
-      // A yearly line not due in décembre stays listed, counted nowhere (S3).
-      await expect(rowOf(page, "Stockage en ligne")).toContainText(
-        "29,99 € · en mars",
-      );
-      await expect(rowOf(page, "Stockage en ligne")).toHaveAccessibleName(
-        "Stockage en ligne, 29 euros 99 prévus en mars, pas ce mois-ci.",
-      );
-      // Nothing selected from large: a quiet pane, no figures (P8).
+      for (const [section, total] of [
+        ["Revenus", "2 580 €"],
+        ["Dépenses à date fixe", "1 188,48 €"],
+        ["Dépenses au fil du mois", "480 €"],
+        ["Épargne", "329,17 €"],
+      ] as const) {
+        await expect(
+          page.getByRole("region", { name: section, exact: true }),
+        ).toContainText(total);
+      }
+      await expect(rowOf(page, "Stockage en ligne")).toHaveCount(0);
       await page.setViewportSize({ width: 1440, height: 900 });
       const pane = page.getByRole("region", { name: "Détail" });
-      await expect(pane).toContainText("Choisis une ligne pour la modifier");
-      await expect(pane).not.toContainText("€");
-
+      await expect(pane).toContainText("Ce qui change");
+      await expect(
+        pane.getByRole("button", { name: /Stockage en ligne/ }),
+      ).toContainText("29,99 €");
+      await expect(
+        pane
+          .getByRole("group", { name: "Marge prévue, mois par mois" })
+          .getByRole("button"),
+      ).toHaveCount(13);
       // Courses: 35 € a week, 155 € in a 31-day budget month.
       await rowOf(page, "Courses").click();
       await expect(page.getByRole("region", { name: "Détail" })).toContainText(
-        "35 € chaque semaine, soit 155 € en décembre",
+        "par semaine, soit 155 € en décembre",
       );
       await page.goto(`/plan?month=${MONTH}`);
       await expect(figures).toBeVisible();
@@ -711,6 +696,7 @@ test.describe
 
       // A line open in the detail pane (list-detail from large).
       await rowOf(page, "Loyer").click();
+      await page.getByRole("button", { name: "Plus d’options" }).click();
       await expect(
         page.getByRole("region", { name: "Détail" }).getByLabel("Nom", {
           exact: true,
@@ -725,7 +711,7 @@ test.describe
     test("Courses on Wednesdays: 140 € in décembre, then no fixed day again", async ({
       app: page,
     }) => {
-      const figures = page.getByRole("region", { name: /^Plan de décembre/ });
+      const figures = page.locator(".plan-pocket");
       const editor = page.getByRole("region", { name: "Détail" });
       const courses = rowOf(page, "Courses");
       const setDay = async (label: string, sentence: string) => {
@@ -741,24 +727,21 @@ test.describe
       };
 
       await page.goto(`/plan?month=${MONTH}`);
-      await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
+
       await expect(figures).toContainText("Marge prévue2 208,20 €");
 
       // _Jour_ shows under _Fréquence_, on _Pas de jour fixe_.
       await courses.click();
       await expect(editor.getByLabel("Jour", { exact: true })).toHaveValue("");
 
-      await setDay(
-        "Mercredi",
-        "35 € chaque mercredi, soit 140 € en décembre (4 mercredis)",
-      );
+      await setDay("Mercredi", "par semaine, soit 140 € en décembre");
       await expectAccessible(page, "the line editor, Courses on Wednesdays");
       await shoot(page, "line-editor-wednesdays", [390, 1280]);
       // While the save is on its way, _Fréquence_ and _Jour_ are read-only
       // (patterns § Saving states): the store's write is held until checked.
       const release = await holdStoreWrites(page);
       await editor.getByRole("button", { name: "Enregistrer" }).click();
-      for (const label of ["Fréquence", "Jour"]) {
+      for (const label of ["Quand", "Jour"]) {
         await expect(editor.getByLabel(label, { exact: true })).toHaveAttribute(
           "aria-readonly",
           "true",
@@ -766,14 +749,14 @@ test.describe
       }
       await release();
       await expect(courses).toHaveAccessibleName(
-        "Courses, 140 euros prévus, 35 euros chaque mercredi.",
+        "Courses, 140 euros prévus, 35 € chaque mercredi",
       );
 
       await page.goto(`/plan?month=${MONTH}`);
       await expect(courses).toContainText("140 €");
       await expect(courses).toContainText("35 € chaque mercredi");
       // 15,00 € less planned, 15,00 € more margin.
-      await expect(figures).toContainText("Dépenses prévues− 1 982,65 €");
+
       await expect(figures).toContainText("Marge prévue2 223,20 €");
       await expectAccessible(page, "Plan, Courses on Wednesdays");
       await shoot(page, "plan-wednesdays", [390, 1280]);
@@ -781,114 +764,76 @@ test.describe
       // The editor shows the stored day; back to no fixed day: 155 € again.
       await courses.click();
       await expect(editor.getByLabel("Jour", { exact: true })).toHaveValue("3");
-      await setDay(
-        "Pas de jour fixe",
-        "35 € chaque semaine, soit 155 € en décembre",
-      );
-      await save("Courses, 155 euros prévus, 35 euros par semaine.");
+      await setDay("Pas de jour fixe", "par semaine, soit 155 € en décembre");
+      await save("Courses, 155 euros prévus, 35 € par semaine");
       await page.goto(`/plan?month=${MONTH}`);
       await expect(courses).toContainText("155 €");
       await expect(courses).toContainText("35 € par semaine");
-      await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
+
       await expect(figures).toContainText("Marge prévue2 208,20 €");
     });
 
-    test("one Dépense: à date fixe or au fil du mois, there and back", async ({
+    test("changing expense timing preserves the weekly fields", async ({
       app: page,
     }) => {
-      await page.goto(`/plan?month=${MONTH}`);
+      await page.goto("/plan");
       await page
-        .getByRole("button", { name: "Ajouter une ligne dans Sorties" })
+        .getByRole("button", { name: "Ajouter une ligne au plan" })
+        .click();
+      await page
+        .getByRole("menuitem", { name: "Dépense au fil du mois" })
         .click();
       const editor = page.getByRole("region", { name: "Détail" });
-      const fixed = editor.getByRole("radio", { name: /^À date fixe/ });
-      const flowing = editor.getByRole("radio", { name: /^Au fil du mois/ });
-      const frequency = editor.getByLabel("Fréquence");
-      const weekly = frequency.getByRole("option", { name: "Chaque semaine" });
       await editor.getByLabel("Nom", { exact: true }).fill("Ménage");
       await editor.getByLabel("Montant", { exact: true }).fill("20");
-      await expect(flowing).toBeChecked();
-      await expect(editor.getByLabel("Prélevé le")).toHaveCount(0);
+      const frequency = editor.getByLabel("Quand", { exact: true });
       await frequency.selectOption("weekly");
-      await editor.getByLabel("Jour").selectOption("3");
-
-      // À date fixe has no week: the month takes its place.
-      await fixed.check();
-      await expect(weekly).toHaveCount(0);
+      await editor.getByLabel("Jour", { exact: true }).selectOption("3");
+      await editor.getByRole("button", { name: "Plus d’options" }).click();
+      const kind = editor.getByLabel("Genre", { exact: true });
+      await kind.selectOption("bill");
       await expect(frequency).toHaveValue("monthly");
-      await editor.getByLabel("Prélevé le").fill("5");
       await expect(
-        editor.getByRole("switch", { name: "Abonnement" }),
-      ).toBeVisible();
-
-      // There and back: the week, the day typed, the name and the amount.
-      await flowing.check();
-      await expect(frequency).toHaveValue("weekly");
-      await expect(editor.getByLabel("Jour")).toHaveValue("3");
-      await editor.getByRole("radio", { name: "Revenu", exact: true }).check();
-      await expect(
-        editor.getByRole("radiogroup", { name: /^Quand/ }),
+        frequency.getByRole("option", { name: "Chaque semaine" }),
       ).toHaveCount(0);
-      await editor.getByRole("radio", { name: "Dépense", exact: true }).check();
-      await expect(flowing).toBeChecked();
-      await fixed.check();
+      await editor.getByLabel("Prélevé le").selectOption("5");
+      await kind.selectOption("spending");
+      await expect(frequency).toHaveValue("weekly");
+      await expect(editor.getByLabel("Jour", { exact: true })).toHaveValue("3");
+      await kind.selectOption("income");
+      await kind.selectOption("bill");
       await expect(editor.getByLabel("Prélevé le")).toHaveValue("5");
       await expect(editor.getByLabel("Nom", { exact: true })).toHaveValue(
         "Ménage",
       );
-      await expect(editor.getByLabel("Montant", { exact: true })).toHaveValue(
-        /^20/,
-      );
-      await expectAccessible(page, "a new line, à date fixe");
-      await shoot(page, "line-editor-a-date-fixe", [390, 1280]);
     });
 
-    // A line added from a group starts in that group (owner round, plan-group):
-    // the row under the group, then the group's ⋮. Logement is the first
-    // group, so Sorties proves the group isn't just the default.
-    test("a line added from a group opens on that group", async ({
+    test("a line added from a group starts with its group and timing", async ({
       app: page,
     }) => {
-      const editor = page.getByRole("region", { name: "Détail" });
-      const opensOn = async (group: string, kind: string) => {
-        const select = editor.getByLabel("Groupe");
-        const value = await select
-          .getByRole("option", { name: group, exact: true })
-          .getAttribute("value");
-        await expect(select).toHaveValue(value ?? "");
-        await expect(
-          editor.getByRole("radio", { name: new RegExp(`^${kind}`) }),
-        ).toBeChecked();
-      };
-      for (const [group, timing] of [
-        ["Logement", "À date fixe"],
-        ["Sorties", "Au fil du mois"],
+      for (const [group, kind] of [
+        ["Logement", "bill"],
+        ["Sorties", "spending"],
+        ["Revenus", "income"],
       ] as const) {
-        await page.goto(`/plan?month=${MONTH}`);
+        await page.goto("/plan");
         await page
-          .getByRole("button", { name: `Ajouter une ligne dans ${group}` })
+          .getByRole("button", { name: "Ajouter une ligne au plan" })
           .click();
-        // plan.md § Fields by kind: a new line starts from its group.
-        await opensOn(group, timing);
+        await page.getByRole("menuitem", { name: "Groupes" }).click();
+        await page
+          .getByRole("button", { name: `Plus d’actions pour ${group}` })
+          .click();
+        await page.getByRole("menuitem", { name: "Ajouter une ligne" }).click();
+        const editor = page.getByRole("region", { name: "Détail" });
+        await expect(
+          editor.getByLabel("Groupe").locator("option:checked"),
+        ).toContainText(group);
+        await editor.getByRole("button", { name: "Plus d’options" }).click();
+        await expect(editor.getByLabel("Genre")).toHaveValue(kind);
       }
-      // A group with a header has its own ⋮ with _Ajouter une ligne_.
-      await page.goto(`/plan?month=${MONTH}`);
-      await page
-        .getByRole("button", { name: "Plus d’actions pour Logement" })
-        .click();
-      await page.getByRole("menuitem", { name: "Ajouter une ligne" }).click();
-      await opensOn("Logement", "À date fixe");
-      await page.goto(`/plan?month=${MONTH}`);
-      await page
-        .getByRole("button", { name: "Ajouter une ligne dans Revenus" })
-        .click();
-      await opensOn("Revenus", "Revenu");
-      await expectAccessible(page, "a new line in Revenus");
     });
 
-    // A one-line group has no header, so no ⋮ of its own (P4): its actions
-    // are in the editor's menu, under _Groupe_, which the row's right-click
-    // opens too.
     test("a one-line group's actions through its row and its editor", async ({
       app: page,
     }) => {
@@ -929,38 +874,17 @@ test.describe
       ).toBeVisible();
     });
 
-    test("Changer pour un mois: Loyer at 0 in janvier 2027", async ({
-      app: page,
-    }) => {
-      await page.goto(`/plan?month=${MONTH}`);
-      await rowOf(page, "Loyer").click();
-      await page.getByRole("button", { name: "Changer pour un mois" }).click();
-      const dialog = page.getByRole("dialog");
-      // The result, pinned above the buttons (P15): the usual amount while
-      // the field is empty, the month named with its year (not this one).
-      const strip = dialog.locator("[data-footer]");
-      await dialog.getByLabel("Mois").selectOption("2027-01");
-      await expect(strip).toContainText("Loyer : 780 € en janvier 2027");
-      await dialog.getByLabel("Montant").fill("0");
-      await expect(strip).toContainText(
-        "Loyer : 0 € en janvier 2027 au lieu de 780 €",
-      );
-      await expectAccessible(page, "the override sheet with its result");
-      await shoot(page, "override-loyer", [390, 1280]);
-      // Annuler asks; _Continuer l’édition_ comes back with the values kept.
-      await dialog.getByRole("button", { name: "Annuler" }).click();
-      await page
-        .getByRole("alertdialog", { name: "Abandonner les modifications ?" })
-        .getByRole("button", { name: "Continuer l’édition" })
-        .click();
-      await expect(dialog.getByLabel("Montant")).toHaveValue("0");
-      await expect(dialog.getByLabel("Mois")).toHaveValue("2027-01");
-      await dialog.getByRole("button", { name: "Enregistrer" }).click();
-      await expect(dialog).toBeHidden();
-      await expect(page.getByText("Montants différents")).toBeVisible();
-
+    test("Loyer at 0 in janvier 2027 only", async ({ app: page }) => {
       await page.goto("/plan?month=2027-01");
-      await expect(rowOf(page, "Loyer")).toContainText("780 € d’habitude");
+      await rowOf(page, "Loyer").click();
+      const editor = page.getByRole("region", { name: "Détail" });
+      await editor.getByLabel("Montant", { exact: true }).fill("0");
+      await expect(
+        editor.getByRole("button", { name: "Janvier seulement" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expectAccessible(page, "monthly amount");
+      await shoot(page, "override-loyer", [390, 1280]);
+      await editor.getByRole("button", { name: "Enregistrer" }).click();
       await expect(rowOf(page, "Loyer")).toHaveAccessibleName(/^Loyer, 0 euro/);
       await page.goto("/plan?month=2027-02");
       await expect(rowOf(page, "Loyer")).toHaveAccessibleName(

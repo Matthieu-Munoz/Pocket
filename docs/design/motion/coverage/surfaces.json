@@ -39,9 +39,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/_layout.tsx": {
+    "decision": "reuse",
+    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "d9d08cefcdc6a323225c5ae91be31547b97053b5328793fa6233f940c7d400da",
-    "baseline": true
+    "digest": "0a2a75e9224241332490349358308f982ab8f08f71cda1f6b0266c9df28cb832"
   },
   "apps/mobile/src/app/accounts/[id]/edit.tsx": {
     "area": "accounts",
@@ -174,12 +177,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/plan/line/[id].tsx": {
-    "decision": "native",
-    "ids": ["plan.sheet.ajouter-une-ligne"],
-    "reason": "Android opens the same native line editor from Comptes with prefilled fields.",
-    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
+    "decision": "reuse",
+    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "bef76cdb53dbd94650b7d3a8985c4ca033b7162a9f430045931d8a3ee5a430e7"
+    "digest": "2c85c43173fbff4decdd25c6280d2e561f99f9ea254a0c0f044f4d2f22534004"
   },
   "apps/mobile/src/app/plan/set-aside/new.tsx": {
     "area": "plan",
@@ -728,11 +731,14 @@
   },
   "apps/mobile/src/ui/bars/Headers.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
-    "evidence": "Android 17 emulator, header2-320-large and header2-390. Title, date and action fit at 200% and 320 dp. Regular 390 dp retains the original row. Header tests include both cases. No change to the on-scroll fade. TalkBack and physical hardware pending.",
+    "ids": [
+      "navigation.months.tap-the-month-heading",
+      "navigation.months.choose-a-closed-current-or-future-month"
+    ],
+    "reason": "Show the planned margin in the existing month control. Preserve the month selection behavior.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "navigation",
-    "digest": "a734b3582ec7004801004fcc9b98ebf39de039bedfc4ab91ca6c1dfa4114abdf"
+    "digest": "82b2326e36dd319d4414acb55e4b9e278a937ac351d578538eddd2c13367f4b5"
   },
   "apps/mobile/src/ui/bars/MonthCapsule.tsx": {
     "decision": "reuse",
@@ -759,11 +765,14 @@
   },
   "apps/mobile/src/ui/bars/MonthListSheet.tsx": {
     "decision": "reuse",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "ids": [
+      "navigation.months.tap-the-month-heading",
+      "navigation.months.choose-a-closed-current-or-future-month"
+    ],
+    "reason": "Show the planned margin in the existing month control. Preserve the month selection behavior.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "navigation",
-    "digest": "b22861214aab59fab4aed271076b9210ba65e0edcf53c64914c0c9e14e968c50"
+    "digest": "a65c2f3fe1923037167538c503dd744ede7edfce8fdad126df7fe990bd2a9b0f"
   },
   "apps/mobile/src/ui/bars/MonthNote.tsx": {
     "area": "navigation",
@@ -991,9 +1000,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/GroupOrderScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.reorder.move-a-group-up-or-down",
+      "plan.menu.open-group-or-line-actions"
+    ],
+    "reason": "Reuse the reorder treatment and standard group menu.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "f865006ba8cd3ec5cce22f7a8c5082966fb21188470e47560149a2bc333d4833",
-    "baseline": true
+    "digest": "d7b9e84cca07bbf83ea03fef1cace50b4765fffd643bc6bc5af62d26e3cc1316"
   },
   "apps/mobile/src/ui/plan/GroupSheetRoute.tsx": {
     "area": "plan",
@@ -1012,27 +1027,43 @@
   },
   "apps/mobile/src/ui/plan/InstalmentScreen.tsx": {
     "decision": "reuse",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "ids": [
+      "plan.instalment.check-a-multi-payment-purchase",
+      "plan.segment.split-the-total-or-enter-each-installment",
+      "controls.result.update"
+    ],
+    "reason": "Keep live schedule feedback for even and custom payments.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "f7adb4e3b69c51ca886dd70d2728b4423d5cc87e9c70607543ae1abf6827b8d1"
+    "digest": "907d4dfc3ebe852438592d83263abcc1dbf102db7a4972437fc9b0f296931e40"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "native",
-    "ids": ["plan.sheet.ajouter-une-ligne"],
-    "reason": "Android opens the same native line editor from Comptes with prefilled fields.",
-    "evidence": "Merged Home’s saved-month feedback with Comptes pot prefill. Android line editor tests pass.",
+    "decision": "reuse",
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.history.read",
+      "plan.history.apply",
+      "plan.tray.reveal",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "68c6c9099e3667a11f6c315fd2dffa0c274ad16ac2caeef853370c1a40c55558"
+    "digest": "79f9d159d2ea2e81cb4210f7283910ec928a9255a4cebe98fe18abf7521e230a"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "reuse",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.history.read",
+      "plan.history.apply",
+      "plan.tray.reveal",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "648992d718fea6072f9300d29bf727d6798d957dbe4448b7b07d3cdd25cc179f"
+    "digest": "aa0265037b2a569e6e56ee5f92d7cc998aaa93a5cc60a8ae9562c0d221a22651"
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
     "area": "plan",
@@ -1053,9 +1084,18 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/PlanFormScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.history.read",
+      "plan.history.apply",
+      "plan.tray.reveal",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "a9b744fe60770c49a05ea6672bc272ff8833b3b336ddb13e19de995fdef043e4",
-    "baseline": true
+    "digest": "4f457c24611acea5c3f09720e8ade8dc0b59ee6104776a0587d4faf1c0d674ca"
   },
   "apps/mobile/src/ui/plan/PlanLineRow.tsx": {
     "area": "plan",
@@ -1063,14 +1103,28 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.save.save-a-line-or-group",
+      "plan.pocket.jump",
+      "plan.shortfall.choose",
+      "plan.months.choose",
+      "plan.expand.open-or-collapse-a-group",
+      "close.detail.view-changes-after-closing"
+    ],
+    "reason": "Preserve the frozen amount. Open the existing after-close entries from the month note.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
     "area": "plan",
-    "digest": "37ee80d31eaa310254425a082c050947f5c47300431ea86887973deec7fb3d14",
-    "baseline": true
+    "digest": "f4b58139e7bf2235476d178f80b4c2500127426b66e7a7332e97744946b32d25"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Align placeholders to the new pocket. Keep the existing loading treatment.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "a2b94bf4dc34ef2d961bcbaa6eefe8b07aef03e8007410a800e357aaaa46b05b",
-    "baseline": true
+    "digest": "236f53d9126bfdabb18d555bb5902bbaa46ab3bcaa9a5fb1ae48781b40286e00"
   },
   "apps/mobile/src/ui/plan/PlanSummaryFigures.tsx": {
     "area": "plan",
@@ -1079,11 +1133,14 @@
   },
   "apps/mobile/src/ui/plan/SetAsideScreen.tsx": {
     "decision": "reuse",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "ids": [
+      "plan.amount.change-provision-amount-or-due-month",
+      "controls.result.update"
+    ],
+    "reason": "Keep live computed feedback for the provision.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "51a807126238d4591461d35d20696714887a3b20f441b39e448836fbb3d0f009"
+    "digest": "ead4cff444836422fbd5c8ce876b28ee04c70b43ef23db57c7dc9ae2dd202b27"
   },
   "apps/mobile/src/ui/pocket/EmptyState.tsx": {
     "area": "controls",
@@ -1253,14 +1310,20 @@
     "baseline": true
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionRowItem.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
+    "reason": "Next payment rows keep the standard press treatment and open the line.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "ahead",
-    "digest": "46fe1852bee37a7e5dfd0eef7e1720d78dff8767ac4abfff9d5882deee8a4234",
-    "baseline": true
+    "digest": "7c9e6414c351355b94c76ce896573f399782fcffd68e047f82d542112ffe370e"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
+    "reason": "Next payment rows keep the standard press treatment and open the line.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "ahead",
-    "digest": "5ed49f8d6eb66ba4e71b50d25a7a070d6b997084baaa5f6071e08b0d54b07cea",
-    "baseline": true
+    "digest": "96f40a2553acf4c32391bf9f0e74986ca9665ba9ca7596f20dc62fdb2045b325"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "area": "sync",
@@ -1297,9 +1360,15 @@
     "digest": "636217de8d5f9ffb5f33a7708338943e5292037129d9dfed603e2008f90142a8"
   },
   "apps/mobile/src/ui/system/BottomBar.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.button.press"
+    ],
+    "reason": "Keep existing input and press feedback with the new positioning.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "e05a2cb28970de52e610e91d85da2bae92dafdc4a124d54df08593597e2809de",
-    "baseline": true
+    "digest": "9d6b0d8387d2a7a7e20f4e74f3bab9392cfd7ec3b23358ae96794b9773c1c13a"
   },
   "apps/mobile/src/ui/system/Button.tsx": {
     "decision": "unchanged",
@@ -1331,9 +1400,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/FieldFrame.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.button.press"
+    ],
+    "reason": "Keep existing input and press feedback with the new positioning.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "b0832b43c3a1d9fc1eaf70b4971b353b37377e85adc8e3d5faf45492955ddb71",
-    "baseline": true
+    "digest": "488e520bfe1b25e742ab6f18506a7b5be3682068db677ea2ebd45f0ffa77a76d"
   },
   "apps/mobile/src/ui/system/FocusRing.tsx": {
     "area": "controls",
@@ -1567,10 +1642,10 @@
   "apps/web/src/app/(app)/accounts/accounts-skeleton.tsx": {
     "decision": "reuse",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Reuse the static loading pocket, pots and bars with a single loading status.",
-    "evidence": "Web AccountsSkeleton test renders a single page with three pot and two bar placeholders, no buttons or animation.",
+    "reason": "Keep the title and sync feedback unchanged while separating the Comptes header from the month picker.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
     "area": "accounts",
-    "digest": "71286b3cce40881fe6bb154f7041e161c9ace5e6a9c6812e77ccb9f7e37ea35f"
+    "digest": "a7fd9d027441b01b9dec3898419ebdeca148b2a3078cae4bd527c765d4b440ba"
   },
   "apps/web/src/app/(app)/accounts/accounts-store.tsx": {
     "decision": "reuse",
@@ -1707,42 +1782,42 @@
   },
   "apps/web/src/app/(app)/plan/page.tsx": {
     "decision": "reuse",
-    "ids": [
-      "plan.sheet.ajouter-une-ligne",
-      "plan.select.assign-a-saving-or-payment-pocket"
-    ],
-    "reason": "Resolve the chosen pot before opening the existing Plan editor.",
-    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
+    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "284c81ba8a43f252dc6630ba07e47340f95ec27cd4f0f6088cb9e0a3016dc2a4"
+    "digest": "493969d4e17d72f2e2e77ac314924a08a8c034c38f86fa0f4d38a47ae2afb4ab"
   },
   "apps/web/src/app/(app)/plan/plan-route.tsx": {
     "decision": "reuse",
-    "ids": [
-      "plan.sheet.ajouter-une-ligne",
-      "plan.select.assign-a-saving-or-payment-pocket"
-    ],
-    "reason": "Resolve the chosen pot before opening the existing Plan editor.",
-    "evidence": "7 web route and 26 Android line form tests cover the pot name, savings group, editable amount, active pot and ordinary Plan entry. No new motion, device checks pending.",
+    "ids": ["plan.detail.select-a-line-or-single-line-group"],
+    "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "cb4a45cd3c04f30b6b9cbe186e07078ef74453b14cc0a9e67fd5108a37939050"
+    "digest": "efe3507d0782d744075d9fa3892d82bb80264d13c295d02d715810d1381c0366"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
     "decision": "reuse",
     "ids": [
-      "plan.sheet.ajouter-une-ligne",
-      "plan.select.assign-a-saving-or-payment-pocket",
-      "controls.snack.undo-a-recent-change"
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.save.save-a-line-or-group",
+      "plan.pocket.jump",
+      "plan.shortfall.choose",
+      "plan.months.choose",
+      "plan.expand.open-or-collapse-a-group"
     ],
-    "reason": "Resolve the chosen pot before opening the existing Plan editor. Words and entry points only; no motion changed",
-    "evidence": "Existing Plan form opens with the chosen pot. Retained the merged title and setup rules, with native route transitions. Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Keep the existing Plan transitions while showing the month note in the shared header.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
     "area": "plan",
-    "digest": "e4fb86380323ccdac446dfd3b86786ce069df8487e85cccc4f5d9000e566ca75"
+    "digest": "2e1675c5909973f749c01889e02d6580c4efb312e757a5d380b2c5a7c8781066"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Align placeholders to the new pocket. Keep the existing loading treatment.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "633a804b3867d39c27e940d15a92a9cad74a9dcb4530d9b2670c78c54ecc51ba",
-    "baseline": true
+    "digest": "a87b74293d957163cea621ecc9d9561af3654be06f4645591d84d38a59fdce5d"
   },
   "apps/web/src/app/(app)/reports/layout.tsx": {
     "area": "navigation",
@@ -1765,9 +1840,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/subscriptions/page.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
+    "reason": "Next payment rows keep the standard press treatment and open the line.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "ahead",
-    "digest": "aff49d1fa2f26e73530e78ae34d75af2449e55cef3d37a1ceaef330ea595eb65",
-    "baseline": true
+    "digest": "e0bd5f8d8b4721b1e4beb4cdd14c74d8eb751290c9a6ba9b517f22baa49bb169"
   },
   "apps/web/src/app/appareil/open-in-pocket.tsx": {
     "area": "controls",
@@ -2304,16 +2382,12 @@
     "baseline": true
   },
   "apps/web/src/ui/bars/dock.tsx": {
-    "decision": "extend",
-    "ids": [
-      "add.open",
-      "navigation.add.second-action",
-      "navigation.dock.switch-between-accueil-activite-plan-and-comptes"
-    ],
-    "reason": "Add keeps its press; holding it shows the second action over a faded page",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "reuse",
+    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
+    "reason": "Hide the dock in the compact editor. Retain the usual tab behavior.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "2d25acab5f9c13588091b6ed0eac1c6ca194e0b3fe2e1fa1f2ebb8635cb5ede5"
+    "digest": "46013c0e118ef53dda847629ceeaf56de6f9cea04c463d0a1e7c0df40a0d7a14"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -2327,24 +2401,26 @@
     "digest": "1f81bb6c695b90fdf5a6f80f8f12b9ea4aa309594f5108790a0fe8f02fa88752"
   },
   "apps/web/src/ui/bars/month-header.tsx": {
-    "decision": "extend",
-    "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "The header keeps the page’s colour; the content fades under it",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "reuse",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "close.detail.view-changes-after-closing"
+    ],
+    "reason": "Preserve the frozen amount. Open the existing after-close entries from the month note.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
     "area": "navigation",
-    "digest": "5c2776f0db83911fc764acd2aced119ed6a27f398fe921a1457bda7ccfbb30aa"
+    "digest": "cb4a891c52e40a210da8e44e29fc0099118071e2e923ffeb333cbfc08b4c2e2f"
   },
   "apps/web/src/ui/bars/month-heading.tsx": {
     "decision": "reuse",
     "ids": [
-      "navigation.header.keep-the-page-colour",
-      "navigation.month.press-previous-or-next-month",
-      "navigation.month.swipe-the-month-heading-left-or-right"
+      "navigation.months.tap-the-month-heading",
+      "navigation.months.choose-a-closed-current-or-future-month"
     ],
-    "reason": "The name eases to 21/26 and the sync icon stays beside it; swipe and month change untouched",
-    "evidence": "MonthHeading, HomeHeader and month-header tests pass. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
+    "reason": "Keep the title and sync feedback unchanged while separating the Comptes header from the month picker.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
     "area": "navigation",
-    "digest": "fadca5e09951eda6df767bdd2bd97f01f358e4b09a7d080343fddc9043339b9f"
+    "digest": "0d8bacb0003c208a389a8002f96c7f127a6a8a3382debe0c12d4ae02a44b8f29"
   },
   "apps/web/src/ui/bars/month-name.tsx": {
     "decision": "reuse",
@@ -2620,12 +2696,16 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "Words and entry points only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "reuse",
+    "ids": [
+      "plan.instalment.check-a-multi-payment-purchase",
+      "plan.segment.split-the-total-or-enter-each-installment",
+      "controls.result.update"
+    ],
+    "reason": "Keep live schedule feedback for even and custom payments.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "d2c5b9a6de2dce04229d14d9e861f227a5321c406e7c9aaafa8ce1c8b97e68cd"
+    "digest": "34a885169322605fbcf2df22a96f8694851ce3d93e6f00b21a5f5bbc2495b738"
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "area": "plan",
@@ -2633,9 +2713,18 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/line-editor.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.history.read",
+      "plan.history.apply",
+      "plan.tray.reveal",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "0112df671236813741bdaa34ebd6083370b00a984c0142e5287f6993a71782b5",
-    "baseline": true
+    "digest": "93f19549597f7ccb82271492887dd749565a74731efbc6a8cf4ec866dff45351"
   },
   "apps/web/src/ui/plan/line-row.tsx": {
     "area": "plan",
@@ -2680,9 +2769,15 @@
     "digest": "a181586d5af2709bb9795b7248bc66135e76d887a31f291228762a33ad6c0e72"
   },
   "apps/web/src/ui/plan/set-aside-dialog.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.amount.change-provision-amount-or-due-month",
+      "controls.result.update"
+    ],
+    "reason": "Keep live computed feedback for the provision.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "plan",
-    "digest": "0352a6604e2998d6a315656573b0a6ea6af8957f742d2b0f5ea2a2c3c982f186",
-    "baseline": true
+    "digest": "00b5d08e9e06dd202b1e913c6697fce40eb3bff0ede38e668717967b0960929f"
   },
   "apps/web/src/ui/plan/setup-progress.tsx": {
     "decision": "extend",
@@ -2712,12 +2807,15 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/month-list.tsx": {
-    "decision": "extend",
-    "ids": ["navigation.months.tap-the-month-heading"],
-    "reason": "Ignore synthetic hover until pointer movement without overriding keyboard focus or touch.",
-    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
+    "decision": "reuse",
+    "ids": [
+      "navigation.months.tap-the-month-heading",
+      "navigation.months.choose-a-closed-current-or-future-month"
+    ],
+    "reason": "Show the planned margin in the existing month control. Preserve the month selection behavior.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "77a149485bf0d8cb952ed53c9d8fe6044bbce47b4f412c5f90e117ce4a886805"
+    "digest": "9a9f371c1b267b7b1ffbb5334e90c087928a9081de99d55d92e59c64921c0f1b"
   },
   "apps/web/src/ui/pocket/month-parts.tsx": {
     "area": "controls",
@@ -2818,19 +2916,28 @@
     "baseline": true
   },
   "apps/web/src/ui/subscriptions/subscription-row.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
+    "reason": "Next payment rows keep the standard press treatment and open the line.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "ahead",
-    "digest": "695b2c60f4bc164af4f24a521b42161129a4be5cf412932ac135722f42ba0bf3",
-    "baseline": true
+    "digest": "de95e47c9111af0118bef5780b118b10e89e766affaba34fa3b24092ffddb6db"
   },
   "apps/web/src/ui/subscriptions/subscriptions-route.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
+    "reason": "Next payment rows keep the standard press treatment and open the line.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "ahead",
-    "digest": "9de69779d5d3c9739a93645ae3a5f59eadd1704c78868e62fcc2c46ff3cc34c0",
-    "baseline": true
+    "digest": "ffb0b3029518586e63be3aa8e898189f0b1917fb255c2b71205c2bfdbf6a85de"
   },
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
+    "reason": "Next payment rows keep the standard press treatment and open the line.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "ahead",
-    "digest": "882b4d4cc93d06214c1a850463e0f36e0fdda5b5dbd44912c8ca00c48f4fc735",
-    "baseline": true
+    "digest": "83cab11bb76e94a16e453bc4f020ec7d6c11687da9d937cd9bd10ff0dd69af67"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "area": "ahead",
@@ -2932,10 +3039,10 @@
   "apps/web/src/ui/system/menu.tsx": {
     "decision": "reuse",
     "ids": ["controls.menu.open-more-actions"],
-    "reason": "The same menu and focus management include checkbox items.",
-    "evidence": "Web menu and account tests pass. No new timeline.",
+    "reason": "Keep shared menu presentation and focus return.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "be4d19f8ab4c27948bcc45ede089834acd94ef1e0db3e00230e17005844f2ec2"
+    "digest": "d1180953c8318fcf26adc4ba2f87e40b13672b48f56fd8cb64cbf10b6fb7dc01"
   },
   "apps/web/src/ui/system/money-field.tsx": {
     "area": "controls",
@@ -2943,12 +3050,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
-    "decision": "extend",
-    "ids": ["add.open", "navigation.add.second-action"],
-    "reason": "Add keeps its press; holding it shows the second action over a faded page",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "reuse",
+    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
+    "reason": "Hide the dock in the compact editor. Retain the usual tab behavior.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "25cdc9175f93644fcd3d350eeb9055d41279be32d1c02ad85594bd70c40fe650"
+    "digest": "ab6996fb2649d4c2ecab4e460eec47765e31099e780870ace7c1e64116377988"
   },
   "apps/web/src/ui/system/notes-field.tsx": {
     "area": "controls",
@@ -3068,17 +3175,11 @@
   },
   "docs/design/tokens.json": {
     "decision": "extend",
-    "ids": [
-      "navigation.header.keep-the-page-colour",
-      "controls.pending.submit-a-slow-request",
-      "accounts.pot.change-the-monthly-amount",
-      "accounts.line.read-a-day",
-      "controls.state.layer"
-    ],
-    "reason": "Keep Home’s header and pending budgets intact. Add the approved 250 ms projection and fixed day reader dimensions.",
-    "evidence": "All 62 token tests passed after regenerating the CSS and Android outputs.",
+    "ids": ["plan.margin.preview", "plan.save.save-a-line-or-group"],
+    "reason": "Share the approved 450 ms Plan amount and bar budget across both clients.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "1e8dfcdbd31d21c83b72452a8bf9334081c95b2774bc60fe3b7bf73e63014685"
+    "digest": "e739a9cf20470a8a17d6bd2e9d432675e1fb3a2e19d8f6da9f31c3bf83053f52"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
@@ -3372,10 +3473,10 @@
       "accounts.sheet.review-a-pending-transfer",
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
-    "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "375 web UI tests and eight initial load budgets passed. Shared viewport detection and archive markup keep the existing selection, retry and restore behavior.",
+    "reason": "Keep the title and sync feedback unchanged while separating the Comptes header from the month picker.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
     "area": "accounts",
-    "digest": "bf3deafcd229be494c2b3b5c679822120a02080a8cd38b157ac5222c7128f620"
+    "digest": "5e71eb9194b19f83f342758c295797f5dd58a0b6f7d512b639e49ea6742f8ee4"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",
@@ -3843,12 +3944,12 @@
     "digest": "a283d8ed2ccba62822ef3351543f5f40ba443364aef4ba6c404558736d7bf532"
   },
   "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
-    "decision": "extend",
-    "ids": ["home.objects.press"],
-    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "decision": "reuse",
+    "ids": ["plan.save.save-a-line-or-group"],
+    "reason": "Allow the existing fill to track the saved amount. Leave other consumers unchanged.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
     "area": "controls",
-    "digest": "f7d59a8ae2f1d4d948de8a0b4d65afa13ad0d0e3e66f4672789398360954d8d0"
+    "digest": "d1cf0949f3873b99bf90704004c15a93c815567525f89fefd4d72a7bc9736491"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
     "decision": "extend",
@@ -4140,5 +4241,139 @@
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
     "digest": "e211403f1aae9f22f41415a00a8056c82f0fd9210d5f7a459183ae1bf9a5a98a"
+  },
+  "apps/web/src/ui/plan/plan-months.tsx": {
+    "decision": "reuse",
+    "ids": ["plan.months.choose", "plan.detail.open-abonnements"],
+    "reason": "Month selection and subscription drill-in use existing navigation.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "8727a674e1e35de73b1af941952700c80a497d541d97090974c7f6842a65e612"
+  },
+  "apps/web/src/ui/plan/plan-bars.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.expand.open-or-collapse-a-group",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Keep disclosure and grow the edited bar within the approved budget.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "ba8e123c74262b3203688583ddb2b83cf400a3632e0f4a8e75ed9b4e795f287b"
+  },
+  "apps/web/src/ui/plan/plan-pocket.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.pocket.jump",
+      "plan.shortfall.choose",
+      "plan.margin.preview",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Use the approved live preview and save budget. Navigation and cover choices inherit existing controls.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "85eb0940eb059b33302dbfbc6f9e099c4624cea787c248c8d8139c43a8956bf9"
+  },
+  "apps/mobile/src/ui/plan/PlanBoard.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.save.save-a-line-or-group",
+      "plan.pocket.jump",
+      "plan.shortfall.choose",
+      "plan.months.choose",
+      "plan.expand.open-or-collapse-a-group"
+    ],
+    "reason": "Native scrolling and existing disclosure. Apply approved detail entry and save feedback with immediate reduced motion.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "5cddad386563e7a27ebde40140a823256340bf06be6a03804c647944e91c4f32"
+  },
+  "apps/web/src/ui/plan/plan.css": {
+    "decision": "reuse",
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.save.save-a-line-or-group",
+      "plan.pocket.jump",
+      "plan.shortfall.choose",
+      "plan.months.choose",
+      "plan.expand.open-or-collapse-a-group"
+    ],
+    "reason": "Native scrolling and existing disclosure. Apply approved detail entry and save feedback with immediate reduced motion.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "5b24f2b18a9177524187a37201d654bfc67297e9002101a96a6b06f6406a6dbe"
+  },
+  "apps/web/src/ui/plan/line-preview.tsx": {
+    "decision": "reuse",
+    "ids": ["plan.margin.preview"],
+    "reason": "Apply live draft figures only on desktop. Cancel restores the original values.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "a067a3b31fe1b95dbfeb9e6499dbf827281d691f2bf2b3b88b1fc21416b3cc43"
+  },
+  "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.history.read",
+      "plan.history.apply",
+      "plan.tray.reveal",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "cba38d58f7b3633009a75d5a90932436faca601fd707bb6bb26d38fccb3a31e4"
+  },
+  "apps/web/src/ui/plan/editor-parts.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.history.read",
+      "plan.history.apply",
+      "plan.tray.reveal",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "a030a939fa0810d919e9178e4486c39a8267a2a7430418f6728f6305f46af46f"
+  },
+  "apps/web/src/ui/plan/editor.module.css": {
+    "decision": "reuse",
+    "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.history.read",
+      "plan.history.apply",
+      "plan.tray.reveal",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "f1cba947e3aa5543580b38884a8896cb7e4023c1f49d5f56c546b1ec0c6a3036"
+  },
+  "apps/mobile/src/ui/plan/GroupActions.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.reorder.move-a-group-up-or-down",
+      "plan.menu.open-group-or-line-actions"
+    ],
+    "reason": "Reuse the reorder treatment and standard group menu.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "area": "plan",
+    "digest": "5196866781e98a0747fef780f13b08727a29f66672a39cb369086525efeac331"
+  },
+  "apps/web/src/ui/bars/title-header.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "navigation.header.keep-the-page-colour",
+      "sync.sync.inspect-the-sync-label"
+    ],
+    "reason": "Keep the title and sync feedback unchanged while separating the Comptes header from the month picker.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
+    "area": "navigation",
+    "digest": "aa597584ee4acbbbbe562ee574f3fc1fb764302d471efff4c3591313341d3b2e"
   }
 }

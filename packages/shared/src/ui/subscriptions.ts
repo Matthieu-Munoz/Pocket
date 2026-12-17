@@ -12,11 +12,11 @@
 //   list and in the words: a change of its account's day can move the last
 //   payment past its stored end month.
 import type { Frequency, Line, LineOverride } from "../domain/lines";
-import type { Cents, Id, MonthKey } from "../domain/primitives";
-import type { CalendarContext } from "../engine/account-months";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
+import { type CalendarContext, lineMonthOf } from "../engine/account-months";
 import { addMonths } from "../engine/calendar";
 import { subscriptionRuns } from "../engine/month";
-import { lastMonthOf } from "../engine/schedule";
+import { dueDate, lastMonthOf, plannedIn } from "../engine/schedule";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import {
   joinSegments,
@@ -37,12 +37,15 @@ export const SUBSCRIPTIONS_COPY = {
 export type SubscriptionsContext = CalendarContext & {
   /** Today's budget month: a month in its year is named without the year. */
   current: MonthKey;
+  /** The payment list is chronological when a reference day is supplied. */
+  today?: IsoDate;
   /** The month's overrides (any month's may be passed; only `month`'s count). */
   overrides: Pick<LineOverride, "lineId" | "month" | "amount">[];
 };
 
 export type SubscriptionRow = {
   lineId: Id;
+  next?: { date: IsoDate; amount: Cents } | null;
   name: string;
   /** The usual amount, pencil: _29,99 €_. */
   amount: string;
@@ -129,8 +132,32 @@ function unitText(line: Line, monthly: Cents | null): string {
     : paid;
 }
 
+// Read the actual schedule before display-only adjustments to endMonth.
+// Each skipped override can cost another full cycle. A change of start day
+// may shift an occurrence into a later month.
+function nextPayment(line: Line, today: IsoDate, ctx: SubscriptionsContext) {
+  const now = lineMonthOf(line, today, ctx);
+  const start =
+    [now, line.startMonth, line.anchorMonth ?? line.startMonth].sort().at(-1) ??
+    now;
+  const overrides = ctx.overrides.filter(
+    (o) => o.lineId === line.id && o.month >= start,
+  );
+  const last = lastMonthOf(line, ctx);
+  for (let i = 0; i < 13 + 12 * overrides.length + ctx.rules.length; i++) {
+    const month = addMonths(start, i);
+    if (last && month > last) break;
+    if (!plannedIn(line, month, ctx)) continue;
+    const date = dueDate(line, month, ctx);
+    const amount =
+      overrides.find((o) => o.month === month)?.amount ?? line.amount;
+    if (date && date >= today && amount > 0) return { date, amount };
+  }
+  return null;
+}
+
 /**
- * The page's rows, largest monthly equivalent first (subscriptions.md:
+ * Next debit first when today is known, then monthly cost (subscriptions.md:
  * active bills with _Abonnement_ on; archived and ended lines out; later
  * starts in, with _à partir de février_ in their summary).
  */
@@ -140,6 +167,7 @@ export function subscriptionRows(
   ctx: SubscriptionsContext,
 ): SubscriptionRow[] {
   const schedule = { month, current: ctx.current };
+  const originals = new Map(lines.map((l) => [l.id, l]));
   const rows = activeSubscriptions(lines, month, ctx).map((line) => {
     const monthly = monthlyEquivalent(line);
     const segments = scheduleSegments(line, schedule);
@@ -168,6 +196,11 @@ export function subscriptionRows(
       sortKey: monthly ?? Math.round(line.amount / 12),
       row: {
         lineId: line.id,
+        ...(ctx.today
+          ? {
+              next: nextPayment(originals.get(line.id) ?? line, ctx.today, ctx),
+            }
+          : {}),
         name: line.name,
         amount: formatMoney(line.amount),
         unit: unitText(line, monthly),
@@ -194,7 +227,15 @@ export function subscriptionRows(
     };
   });
   // Array.prototype.sort is stable: ties keep the order they came in.
-  return rows.sort((a, b) => b.sortKey - a.sortKey).map((r) => r.row);
+  return rows
+    .sort((a, b) =>
+      ctx.today
+        ? (a.row.next?.date ?? "9999-12-31").localeCompare(
+            b.row.next?.date ?? "9999-12-31",
+          )
+        : b.sortKey - a.sortKey,
+    )
+    .map((r) => r.row);
 }
 
 /**

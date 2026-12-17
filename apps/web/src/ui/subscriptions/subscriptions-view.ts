@@ -5,6 +5,7 @@
 import {
   type CalendarContext,
   type Group,
+  type IsoDate,
   type LineOverride,
   type MonthKey,
   SUBSCRIPTIONS_COPY,
@@ -42,6 +43,7 @@ export function subscriptionsView(
   args: {
     month: MonthKey;
     current: MonthKey;
+    today?: IsoDate;
     groups: readonly Group[];
     overrides: readonly LineOverride[];
     /** What each line's own month is read from. */
@@ -50,7 +52,12 @@ export function subscriptionsView(
 ): SubscriptionsView {
   if (!response) return { kind: "none" };
   const { month, current } = args;
-  const ctx = { ...args.calendar, current, overrides: [...args.overrides] };
+  const ctx = {
+    ...args.calendar,
+    current,
+    today: args.today,
+    overrides: [...args.overrides],
+  };
   const rows = subscriptionRows(response.lines, month, ctx);
   if (rows.length === 0) return { kind: "none" };
   const groupOf = new Map<string, string>(

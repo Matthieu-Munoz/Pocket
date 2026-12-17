@@ -95,3 +95,15 @@ describe("monthListRows (system-components § Date and time pickers, Month list)
     ]);
   });
 });
+
+it("Plan gives each month its margin, including zero and negative amounts", () => {
+  const rows = monthListRows({
+    from: m("2026-11"),
+    to: m("2026-12"),
+    selected: m("2026-12"),
+    current: m("2026-12"),
+    marginFor: (key) => (key === m("2026-12") ? 0 : -1234),
+  });
+  expect(rows.map((r) => r.margin)).toEqual(["0,00 €", "−12,34 €"]);
+  expect(rows[1]?.spoken).toContain("de marge");
+});

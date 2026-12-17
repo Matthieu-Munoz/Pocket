@@ -19,7 +19,8 @@ export function SubscriptionsRoute() {
 function SubscriptionsOnStore() {
   const today = useToday();
   const view = useBundle(
-    (state) => subscriptionsViewFrom(subscriptionsBundle(state, { today })),
+    (state) =>
+      subscriptionsViewFrom(subscriptionsBundle(state, { today }), today),
     [today],
   );
   if (!view) return <SubscriptionsSkeleton />;

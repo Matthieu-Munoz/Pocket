@@ -18,6 +18,7 @@ function timing({ motion: m, size }) {
     threshold: num(m.scale.swipeThreshold),
     dialog: num(m.scale.dialogEnter),
     spin: num(m.loader.spin),
+    plan: num(m.budget.plan),
     ...Object.fromEntries(
       Object.entries(m.stagger).map(([k, t]) => [k, num(t)]),
     ),

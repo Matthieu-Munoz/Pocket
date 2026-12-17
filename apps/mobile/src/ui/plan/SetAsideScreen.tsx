@@ -1,15 +1,4 @@
-// _Provision_ on Android (plan.md § Set-aside (provision)): a full screen
-// from Plan's _Ajouter_ menu, or from a non-monthly bill's editor (_Mettre de
-// côté chaque mois_, `?bill=<id>`: the form starts from the bill). _Pour
-// quelle dépense ?_, _Montant_, _Fréquence_, _Mois_, _Prélevé le_, _Groupe_,
-// _Poche_ (both unset at first), _À mettre de côté_ (proposed, editable;
-// the catch-up figure when the bill comes sooner), _depuis_, then _Pocket
-// crée :_; _À mettre de côté_ again as a result strip pinned just above
-// _Enregistrer_ (audit P12: the monthly amount the save will use, _29,17 €
-// par mois_). Offline too: the save is a command (Task RMP1). The state,
-// the proposal and
-// the request are `set-aside-form`'s.
-//
+// Prepare a provision and preview the first contribution before saving.
 // From a bill: the API creates the bill paid from the pot with the savings
 // line and archives the bill it started from in the same request (its
 // history stays with it). The ids are chosen once, so _Réessayer_ after a
@@ -20,6 +9,7 @@ import {
   type Id,
   type MonthKey,
   newId,
+  planPocket,
   setAsideCatchUpText,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -34,16 +24,26 @@ import {
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
-import { ResultStrip } from "../pocket/ResultStrip";
+import { useSharedMonth } from "../shared-month";
 import { AmountField } from "../system/AmountField";
+import { InlineFields } from "../system/FieldFrame";
 import { haptic } from "../system/haptics";
 import { Screen } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
+import { euros, monthLabel, noteSaved, usePlanInput } from "./board-data";
 import { PLAN_COPY as C } from "./copy";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { invalidAnnouncement } from "./form-errors";
+import { groupBands } from "./group-order";
+import {
+  DayPicker,
+  EditorAmount,
+  EditorTray,
+  Meaning,
+  MoreOptions,
+} from "./PlanEditorParts";
 import { PlanFormScreen, usePlanFormSave } from "./PlanFormScreen";
 import { rulesOrDefault } from "./plan-data";
 import { localApi as api, usePocketData } from "./pocket-store";
@@ -83,11 +83,27 @@ function SetAsideEditor({
   const { colors } = useTheme();
   const today = deviceToday();
   const rules = rulesOrDefault(data.rules, today);
+  const [picked] = useSharedMonth();
+  const [more, setMore] = useState(false);
   const current = budgetMonthOf(today, rules);
   const [start] = useState<SetAsideForm>(() => {
     const bill = billId ? data.lines.find((l) => l.id === billId) : undefined;
     const fromBill = bill ? setAsideFromBill(bill, current) : null;
-    return fromBill ?? emptySetAsideForm(current);
+    const init = fromBill ?? emptySetAsideForm(current);
+    init.pot =
+      potOptions(data.pots, data.accounts).find((o) =>
+        o.value.startsWith("new:"),
+      )?.value ?? null;
+    if (!fromBill) {
+      init.groupId =
+        groupBands(data).find((b) => b.kind === "bill")?.groups[0]?.id ?? null;
+      init.billDueDay = String(rules.at(-1)?.startDay ?? 1);
+      if (picked && picked > current) {
+        init.fromMonth = picked;
+        init.fromMonthPicked = true;
+      }
+    }
+    return init;
   });
   const [form, setForm] = useState<SetAsideForm>(start);
   const [errors, setErrors] = useState<SetAsideErrors>({});
@@ -130,6 +146,7 @@ function SetAsideEditor({
     if (!result.ok) {
       haptic("reject");
       setErrors(result.errors);
+      if (result.errors.monthly) setMore(true);
       const said = invalidAnnouncement(result.fields.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
       const first = result.fields[0];
@@ -145,6 +162,7 @@ function SetAsideEditor({
       } finally {
         setLocked(saved.current.sent !== null);
       }
+      noteSaved(ids.savingsLineId);
       haptic("confirm");
     });
   };
@@ -158,158 +176,178 @@ function SetAsideEditor({
       ? setAsideCatchUpText(proposal, form.billMonth)
       : null;
   const summary = summaryOf(form, data.pots);
-
+  const monthly = monthlyOf(form);
+  const show = [form.fromMonth, current].sort()[1] ?? current;
+  const input = usePlanInput(data.rules, today, show);
+  const margin =
+    input && monthly !== null
+      ? planPocket({
+          ...input,
+          lines: input.lines.filter((l) => l.id !== form.fromBill),
+        }).margin - monthly
+      : null;
   return (
     <PlanFormScreen
-      title={C.setAside}
+      title="Nouvelle provision"
       form={save}
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}
       onSave={onSave}
-      strip={
-        <ResultStrip
-          label={C.toSetAside}
-          amount={monthlyOf(form) ?? undefined}
-          suffix={C.perMonth}
-          kind="planned"
+      tray={(cancel) => (
+        <EditorTray
+          month={show}
+          margin={margin}
+          add
+          saving={save.saving}
+          onSave={onSave}
+          onCancel={cancel}
         />
-      }
+      )}
     >
       <FieldAnchors registry={anchors.registry}>
-        <View style={styles.fields}>
-          <FieldAnchor name="billName">
-            <TextField
-              label={C.forWhichBill}
-              value={form.billName}
-              disabled={readOnly}
-              errorText={errors.billName ?? null}
-              onChangeText={(billName) => update({ ...form, billName })}
-            />
-          </FieldAnchor>
-          <FieldAnchor name="billAmount">
-            <AmountField
-              label={C.amount}
+        <View>
+          <InlineFields value={true}>
+            <EditorAmount
+              field="billAmount"
               value={form.billAmount}
-              main
               disabled={readOnly}
-              errorText={errors.billAmount ?? null}
+              error={errors.billAmount}
               onChange={(billAmount, billAmountError) =>
                 update({ ...form, billAmount, billAmountError })
               }
             />
-          </FieldAnchor>
-          <SelectField<SetAsideFrequency>
-            label={C.frequency}
-            value={form.frequency}
-            options={SET_ASIDE_FREQUENCIES}
-            disabled={readOnly}
-            onChange={(frequency) =>
-              update(setSetAsideBill(form, { frequency }))
-            }
-          />
-          <FieldAnchor name="billMonth">
-            <SelectField<MonthKey>
-              monthAnchor={current}
-              label={C.month}
-              value={form.billMonth}
-              options={billMonthOptions(
-                form.firstBillMonth,
-                form.frequency,
-                form.billMonth,
-                form.lastBillMonth,
-              )}
-              errorText={errors.billMonth ?? null}
-              disabled={readOnly}
-              onChange={(billMonth) =>
-                update(setSetAsideBill(form, { billMonth }))
-              }
-            />
-          </FieldAnchor>
-          <View style={styles.short}>
-            <FieldAnchor name="billDueDay">
+            <Meaning>
+              {monthly && form.billMonth
+                ? `à payer en ${monthLabel(form.billMonth)}. Mets de côté ${euros(monthly)} par mois.`
+                : "la facture à préparer"}
+            </Meaning>
+            <FieldAnchor name="billName">
               <TextField
-                label={C.debitedOn}
-                value={form.billDueDay}
-                keyboardType="number-pad"
-                maxLength={2}
+                label="Nom"
+                placeholder="Assurance auto"
+                value={form.billName}
                 disabled={readOnly}
-                supportingText={C.dayOfMonth}
-                errorText={errors.billDueDay ?? null}
-                onChangeText={(billDueDay) => update({ ...form, billDueDay })}
+                errorText={errors.billName ?? null}
+                onChangeText={(billName) => update({ ...form, billName })}
               />
             </FieldAnchor>
-          </View>
-          <FieldAnchor name="groupId">
-            <SelectField<Id>
-              label={C.group}
-              value={form.groupId}
-              options={groups.map((g) => ({ value: g.id, label: g.name }))}
-              errorText={errors.groupId ?? null}
-              disabled={readOnly}
-              onChange={(groupId) => update({ ...form, groupId })}
-            />
-          </FieldAnchor>
-          <FieldAnchor name="pot">
-            <SelectField<string>
-              label={C.pot}
-              value={form.pot}
-              options={potOptions(data.pots, data.accounts)}
-              errorText={errors.pot ?? null}
-              disabled={readOnly}
-              onChange={(pot) => update({ ...form, pot })}
-            />
-          </FieldAnchor>
-          <FieldAnchor name="monthly">
-            <AmountField
-              label={C.toSetAside}
-              value={monthlyOf(form)}
-              disabled={readOnly}
-              supportingText={catchUp ?? undefined}
-              errorText={errors.monthly ?? null}
-              onChange={(monthly, monthlyError) =>
-                update({
-                  ...form,
-                  monthly,
-                  monthlyError,
-                  monthlyTouched: true,
-                })
-              }
-            />
-          </FieldAnchor>
-          <SelectField<MonthKey>
-            monthAnchor={current}
-            label={C.since}
-            value={form.fromMonth}
-            options={fromMonthOptions(current, form.billMonth)}
-            disabled={readOnly}
-            onChange={(fromMonth) =>
-              update(setSetAsideBill(form, { fromMonth }))
-            }
-          />
+            <FieldAnchor name="billMonth">
+              <SelectField<MonthKey>
+                monthAnchor={current}
+                label="À payer en"
+                value={form.billMonth}
+                options={billMonthOptions(
+                  form.firstBillMonth,
+                  form.frequency,
+                  form.billMonth,
+                  form.lastBillMonth,
+                )}
+                errorText={errors.billMonth ?? null}
+                disabled={readOnly}
+                onChange={(billMonth) =>
+                  update(setSetAsideBill(form, { billMonth }))
+                }
+              />
+            </FieldAnchor>
+            <FieldAnchor name="billDueDay">
+              <DayPicker
+                value={form.billDueDay}
+                disabled={readOnly}
+                error={errors.billDueDay}
+                onChange={(billDueDay) => update({ ...form, billDueDay })}
+              />
+            </FieldAnchor>
+            <FieldAnchor name="groupId">
+              <SelectField<Id>
+                label={C.group}
+                value={form.groupId}
+                options={groups.map((g) => ({ value: g.id, label: g.name }))}
+                errorText={errors.groupId ?? null}
+                disabled={readOnly}
+                onChange={(groupId) => update({ ...form, groupId })}
+              />
+            </FieldAnchor>
+            <FieldAnchor name="pot">
+              <SelectField<string>
+                label={C.pot}
+                value={form.pot}
+                options={potOptions(data.pots, data.accounts)}
+                errorText={errors.pot ?? null}
+                disabled={readOnly}
+                onChange={(pot) => update({ ...form, pot })}
+              />
+            </FieldAnchor>
+            <MoreOptions open={more} onOpen={setMore} />
+            {more ? (
+              <View>
+                <SelectField<SetAsideFrequency>
+                  label={C.frequency}
+                  value={form.frequency}
+                  options={SET_ASIDE_FREQUENCIES}
+                  disabled={readOnly}
+                  onChange={(frequency) =>
+                    update(setSetAsideBill(form, { frequency }))
+                  }
+                />
+                <FieldAnchor name="monthly">
+                  <AmountField
+                    label={C.toSetAside}
+                    value={monthlyOf(form)}
+                    disabled={readOnly}
+                    supportingText={catchUp ?? undefined}
+                    errorText={errors.monthly ?? null}
+                    onChange={(monthly, monthlyError) =>
+                      update({
+                        ...form,
+                        monthly,
+                        monthlyError,
+                        monthlyTouched: true,
+                      })
+                    }
+                  />
+                </FieldAnchor>
+                <SelectField<MonthKey>
+                  monthAnchor={current}
+                  label={C.since}
+                  value={form.fromMonth}
+                  options={fromMonthOptions(current, form.billMonth)}
+                  disabled={readOnly}
+                  onChange={(fromMonth) =>
+                    update(setSetAsideBill(form, { fromMonth }))
+                  }
+                />
+                {summary ? (
+                  <View
+                    accessible
+                    accessibilityLiveRegion="polite"
+                    style={styles.summary}
+                  >
+                    <Text
+                      style={[
+                        textStyle("bodyMedium"),
+                        { color: colors.onSurface },
+                      ]}
+                    >
+                      {summary.title}
+                    </Text>
+                    {summary.lines.map((line) => (
+                      <Text
+                        key={line}
+                        style={[
+                          textStyle("bodyMedium"),
+                          { color: colors.onSurfaceVariant },
+                        ]}
+                      >
+                        {line}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </InlineFields>
         </View>
       </FieldAnchors>
-      {summary ? (
-        <View
-          accessible
-          accessibilityLiveRegion="polite"
-          style={styles.summary}
-        >
-          <Text style={[textStyle("bodyMedium"), { color: colors.onSurface }]}>
-            {summary.title}
-          </Text>
-          {summary.lines.map((line) => (
-            <Text
-              key={line}
-              style={[
-                textStyle("bodyMedium"),
-                { color: colors.onSurfaceVariant },
-              ]}
-            >
-              {line}
-            </Text>
-          ))}
-        </View>
-      ) : null}
     </PlanFormScreen>
   );
 }

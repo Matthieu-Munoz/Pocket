@@ -7,17 +7,23 @@ import {
   type Group,
   type Id,
   type IsoDate,
+  inputOfMonth,
   type Line,
   type LineKind,
   type LineOverride,
+  type MonthInput,
   type MonthKey,
   type MonthStartRule,
   monthClosedMessage,
   monthWords,
   newId,
+  type PlanBar,
+  type PlanBoard,
+  type PlanPocket,
   type PotWithBalance,
-  type SetAsideResponse,
+  planPocket,
   type SetupStep,
+  type SubscriptionsBundle,
   type savingsLinePrefill,
   startingKind,
   type Transaction,
@@ -28,17 +34,18 @@ import {
   type MouseEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useTransition,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { PageMonthHeader } from "@/ui/bars/month-header";
+import "@/ui/plan/plan.css";
+import { HomeHeader } from "@/ui/bars/month-header";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { GroupEditorDialog } from "@/ui/plan/group-editor";
-import { GroupHeader } from "@/ui/plan/group-header";
 import {
   bandNeighbour as bandNeighbourOf,
   groupMovePatches,
@@ -49,38 +56,30 @@ import { instalmentViews } from "@/ui/plan/instalment-meta";
 import { InstalmentProgress } from "@/ui/plan/instalment-progress";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
-import { LineRow } from "@/ui/plan/line-row";
-import {
-  focusableRowIds,
-  neighbourAfterRemoval,
-  nextRowId,
-} from "@/ui/plan/list-nav";
+import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { OverridesSection } from "@/ui/plan/overrides-section";
-import {
-  BandHeading,
-  NoLineSelected,
-  soleBandGroup,
-} from "@/ui/plan/plan-band";
+import { BudgetBar, BudgetSection, clusterId } from "@/ui/plan/plan-bars";
 import {
   archiveGroupTitle,
   deleteLineBody,
   deleteLineTitle,
-  NEW_LINE,
   notStartedText,
 } from "@/ui/plan/plan-copy";
-import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
-import type { PlanGroupView, PlanRow, PlanView } from "@/ui/plan/plan-view";
+import { PlanMonths, SubscriptionList } from "@/ui/plan/plan-months";
+import { BudgetPocket } from "@/ui/plan/plan-pocket";
+import type { PlanView } from "@/ui/plan/plan-view";
 import { saveGroup as saveGroupLook } from "@/ui/plan/plan-writes";
 import { SetAsideDialog } from "@/ui/plan/set-aside-dialog";
 import {
   emptySetAsideForm,
   offersSetAside,
-  type SetAsideForm,
   setAsideFromBill,
 } from "@/ui/plan/set-aside-form";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
+import { LiveAmounts } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
@@ -92,6 +91,7 @@ import {
   type MenuItem,
   type MenuSection,
 } from "@/ui/system/menu";
+import { clockValue } from "@/ui/system/motion-clock";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 import { useCompact } from "@/ui/system/use-compact";
@@ -118,6 +118,12 @@ export type PlanScreenProps = {
   /** The shown closed month's _Modifié après clôture_, null when none. */
   lateChange?: Cents | null;
   view: PlanView;
+  board: PlanBoard;
+  input: MonthInput;
+  panel?: string;
+  source?: string;
+  newKind?: LineKind;
+  subscriptions: SubscriptionsBundle | null;
   showNotStarted: boolean;
   archivedView: boolean;
   groups: Group[];
@@ -139,11 +145,10 @@ export type PlanScreenProps = {
   countOperations: (lineId: Id) => number;
 };
 
-/** List-detail from large (R9: the 480px list and a 400px+ editor beside the sidebar). */
+/** The two panes share the page from large, below that the editor replaces the list. */
 const LARGE = "(min-width: 75rem)";
 const isLarge = () =>
   typeof window !== "undefined" && window.matchMedia(LARGE).matches;
-const COLLAPSED_KEY = "pocket.plan.collapsed";
 
 /** The line's create body, for undoing a delete (same id, same place). */
 function recreateBody(line: Line) {
@@ -159,6 +164,8 @@ export function PlanScreen(props: PlanScreenProps) {
     month,
     current,
     view,
+    board,
+    panel,
     groups,
     lines,
     selection,
@@ -172,14 +179,31 @@ export function PlanScreen(props: PlanScreenProps) {
   const [, startTransition] = useTransition();
   const dirty = useRef(false);
   const rowRefs = useRef(new Map<string, HTMLElement>());
-  /** One-line groups' row menus, opened on right-click (P4). */
+  /** The same actions as the editor, via right-click or the context-menu key. */
   const contextMenus = useRef(new Map<string, MenuHandle>());
   const detailRef = useRef<HTMLElement>(null);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [marked, setMarked] = useState<Id | null>(null);
   const [active, setActive] = useState<Id | null>(null);
   const [focusDetail, setFocusDetail] = useState<Id | null>(null);
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [preview, setPreview] = useState<PlanPocket | null>(null);
+  const [resetting, reset] = useState(false);
+  const onPreview = useCallback((value: PlanPocket | null) => {
+    if (!value) reset(true);
+    setPreview(value);
+  }, []);
+  useEffect(() => {
+    if (!resetting) return;
+    const finish = setTimeout(
+      () => reset(false),
+      clockValue("--budget-plan") + 50,
+    );
+    return () => clearTimeout(finish);
+  }, [resetting]);
+  const [saved, setSaved] = useState<Id | null>(null);
+  const listRef = useRef<HTMLElement>(null);
+  const scroll = useRef(0);
   const [groupEditor, setGroupEditor] = useState<{
     group: Group | null;
     /** The group's id; a new group's is chosen when the editor opens, so a retry reuses it. */
@@ -190,38 +214,27 @@ export function PlanScreen(props: PlanScreenProps) {
     group: Group;
     lines: number;
   } | null>(null);
-  const [instalmentOpen, setInstalmentOpen] = useState(false);
-  /** The set-aside dialog's starting form (from a bill: _Mettre de côté chaque mois_). */
-  const [setAside, setSetAside] = useState<SetAsideForm | null>(null);
   const [deleteAsk, setDeleteAsk] = useState<{
     line: Line;
     count: number;
   } | null>(null);
 
-  // Collapsed groups are remembered per device; all expanded the first time.
-  useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]");
-      if (Array.isArray(stored)) setCollapsed(new Set(stored.map(String)));
-    } catch {}
-  }, []);
-  const toggle = (id: string) => {
-    setCollapsed((prev) => {
+  const toggle = (key: string) =>
+    setExpanded((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]));
-      } catch {}
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
-  };
 
   useEffect(() => {
-    if (!marked) return;
-    const timer = setTimeout(() => setMarked(null), 1200);
+    if (!saved) return;
+    const timer = setTimeout(
+      () => setSaved(null),
+      clockValue("--budget-plan") * 2,
+    );
     return () => clearTimeout(timer);
-  }, [marked]);
+  }, [saved]);
 
   const href = useCallback(
     (extra: Record<string, string | undefined> = {}) => {
@@ -288,21 +301,16 @@ export function PlanScreen(props: PlanScreenProps) {
     pots: props.pots,
     defaultAccountId: props.defaultAccountId,
   };
-  const onInstalmentSaved = (line: Line) => {
-    setInstalmentOpen(false);
-    go(href({ line: line.id }));
-  };
-  // From a bill, the request archives the bill's own line in the same write
-  // (`replacesLineId`; its history stays), so the bill isn't planned twice.
-  const onSetAsideSaved = (made: SetAsideResponse) => {
-    setSetAside(null);
-    go(href({ line: made.bill.id }));
-  };
-
   // ---- the list's rows, in reading order (expanded and one-row groups) ----
 
   const selectedId = selection?.kind === "line" ? selection.line.id : null;
-  const rowIds = focusableRowIds(view.groups, collapsed) as Id[];
+  const rowIds = board.sections.flatMap((section) =>
+    section.clusters.flatMap((cluster) =>
+      cluster.foldable && !expanded.has(clusterId(section, cluster))
+        ? []
+        : cluster.rows.map((row) => row.line.id),
+    ),
+  );
   const activeId =
     (active && rowIds.includes(active) ? active : null) ??
     (selectedId && rowIds.includes(selectedId) ? selectedId : null) ??
@@ -325,7 +333,16 @@ export function PlanScreen(props: PlanScreenProps) {
       }
       return;
     }
-    if (navigate(href({ line: id })) && focusEditor) setFocusDetail(id);
+    if (
+      navigate(
+        href({
+          line: id,
+          source: panel === "subscriptions" ? panel : undefined,
+        }),
+      ) &&
+      focusEditor
+    )
+      setFocusDetail(id);
   };
 
   // R32: the list is a listbox with roving focus; ↑/↓ preview from large.
@@ -667,72 +684,174 @@ export function PlanScreen(props: PlanScreenProps) {
   const onSaved = (line: Line) => {
     dirty.current = false;
     setMarked(line.id);
+    setSaved(line.id);
     setActive(line.id);
-    go(isLarge() ? href({ line: line.id }) : href());
+    const stay =
+      isLarge() && selection?.kind === "line" && panel !== "provision";
+    go(
+      stay
+        ? href({ line: line.id, source: props.source })
+        : href({
+            panel: props.source === "subscriptions" ? props.source : undefined,
+          }),
+    );
   };
 
   const onDirtyChange = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
 
-  /** _Fermer_ (and Escape below large): back to the list, the row marked. */
   const closeDetail = (id: Id | null) => {
     dirty.current = false;
-    if (id) {
-      setMarked(id);
-      setActive(id);
-    }
-    router.push(href(), { scroll: false });
+    setMarked(id);
+    if (id) setActive(id);
+    router.push(
+      href({
+        panel: props.source === "subscriptions" ? props.source : undefined,
+      }),
+      { scroll: false },
+    );
   };
 
-  // Below large the list comes back with the row you left focused.
-  useEffect(() => {
-    if (selection === null && marked && !isLarge()) {
-      rowRefs.current.get(marked)?.focus({ preventScroll: true });
-    }
-  }, [selection, marked]);
-
-  // ---- render ----
-
-  const empty = groups.length === 0 && lines.length === 0;
+  const empty = lines.length === 0;
   const setupHref = setupStep ? `/setup/${setupStep}` : null;
-  const hasDetail = selection !== null;
+  const hasDetail =
+    selection !== null ||
+    panel === "split" ||
+    panel === "provision" ||
+    panel === "groups" ||
+    panel === "subscriptions";
+  const detailKey = [
+    month,
+    panel,
+    selectedId,
+    selection?.kind,
+    props.newKind,
+    selection?.kind === "new" ? selection.groupId : "",
+    selection?.kind === "new" ? selection.savings?.potId : "",
+  ].join("-");
+  const previous = useRef({ key: detailKey, month, hasDetail, selectedId });
+  const play = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = { key: detailKey, month, hasDetail, selectedId };
+    if (before.key === detailKey) return;
+    const wide = isLarge(),
+      switched = before.month !== month;
+    if (switched) {
+      scroll.current = 0;
+      window.scrollTo(0, 0);
+    }
+    if (!wide) {
+      window.scrollTo(0, hasDetail ? 0 : scroll.current);
+      const returning = before.selectedId ?? marked;
+      if (!hasDetail && !switched && returning)
+        rowRefs.current.get(returning)?.focus({ preventScroll: true });
+      if (
+        hasDetail &&
+        selection?.kind === "line" &&
+        focusDetail !== selectedId
+      ) {
+        detailRef.current
+          ?.querySelector<HTMLElement>("h2[tabindex]")
+          ?.focus({ preventScroll: true });
+      }
+    }
+    const target =
+      switched || (!wide && !hasDetail) ? listRef.current : detailRef.current;
+    if (!target) return;
+    target.scrollTop = 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches) return;
+    const shift = switched
+      ? before.month < month
+        ? 30
+        : -30
+      : wide
+        ? 0
+        : hasDetail
+          ? 30
+          : -30;
+    play.current = target.animate(
+      [
+        { opacity: 0, translate: `${shift}px` },
+        { opacity: 1, translate: "0px" },
+      ],
+      {
+        duration: clockValue(
+          shift ? "--duration-spatial-fast" : "--duration-exit",
+        ),
+        easing: "cubic-bezier(.2,0,0,1)",
+      },
+    );
+    const stop = () => play.current?.cancel();
+    reduced.addEventListener("change", stop);
+    return () => {
+      stop();
+      reduced.removeEventListener("change", stop);
+    };
+  }, [
+    detailKey,
+    hasDetail,
+    month,
+    marked,
+    selectedId,
+    selection?.kind,
+    focusDetail,
+  ]);
 
-  /** _Nouvelle ligne_: in the selected line's group, else the first one. */
-  const newLine = () => {
-    const groupId =
-      (selection?.kind === "line" ? selection.line.groupId : undefined) ??
-      groups[0]?.id;
-    if (groupId) navigate(href({ line: "new", group: groupId }));
+  useEffect(() => {
+    if (hasDetail || isLarge()) return;
+    const keep = () => {
+      scroll.current = window.scrollY;
+    };
+    window.addEventListener("scroll", keep, { passive: true });
+    return () => window.removeEventListener("scroll", keep);
+  }, [hasDetail]);
+
+  const newLine = (kind: LineKind) => {
+    const group =
+      groups.find((g) => startingKind(g).kind === kind) ?? groups[0];
+    if (group) navigate(href({ line: "new", kind, group: group.id }));
     else newGroup();
   };
-
   const adds: MenuItem[] = [
+    { label: "Revenu", icon: "payments", onSelect: () => newLine("income") },
     {
-      label: NEW_LINE,
-      icon: "add",
-      onSelect: newLine,
+      label: "Dépense à date fixe",
+      icon: "event_repeat",
+      onSelect: () => newLine("bill"),
     },
     {
-      label: "Paiement en plusieurs fois",
-      icon: "add",
-      onSelect: () => setInstalmentOpen(true),
+      label: "Dépense au fil du mois",
+      icon: "shopping_cart",
+      onSelect: () => newLine("spending"),
+    },
+    { label: "Épargne", icon: "savings", onSelect: () => newLine("savings") },
+    {
+      label: "Achat en plusieurs fois",
+      icon: "splitscreen",
+      onSelect: () => navigate(href({ panel: "split" })),
     },
     {
-      label: "Provision",
-      icon: "add",
-      onSelect: () => setSetAside(emptySetAsideForm(setAsideCtx)),
+      label: "Provision pour une facture",
+      icon: "request_quote",
+      onSelect: () => navigate(href({ panel: "provision" })),
     },
-    { label: "Nouveau groupe", icon: "add", onSelect: newGroup },
   ];
   const places: MenuItem[] = [
-    { label: "Lignes archivées", icon: "archive", href: "/plan?archived=1" },
-    // The dock has four places: the rail and the sidebar lead there from
-    // `medium` up (plan.md; G-28).
-    ...(compact
-      ? [{ label: "Rapports", icon: "bar_chart", href: "/reports" } as const]
-      : []),
+    {
+      label: "Groupes",
+      icon: "tune",
+      onSelect: () => navigate(href({ panel: "groups" })),
+    },
   ];
+  const onMonth = (m: MonthKey) => {
+    if (navigate(href({ month: m === current ? undefined : m })))
+      window.scrollTo(0, 0);
+  };
+  const onCover = (row: PlanBar) =>
+    navigate(href({ line: row.line.id, panel: "cover" }));
 
   if (archivedView) {
     return (
@@ -754,219 +873,102 @@ export function PlanScreen(props: PlanScreenProps) {
     );
   }
 
-  const renderRow = (row: PlanRow, group: Group, oneLine: boolean) => {
-    const id = row.line.id;
+  const renderRow = (row: PlanBar, group: Group) => {
+    const { line } = row,
+      id = line.id;
+    const sections = lineMenu(line, null);
     return (
-      <LineRow
+      <BudgetBar
         key={id}
-        as="option"
+        group={group}
+        name={line.name}
+        hint={row.hint}
+        amount={row.amount}
+        ratio={row.ratio}
+        outline={row.outline}
         id={rowDomId(id)}
-        ref={(el) => {
-          if (el) rowRefs.current.set(id, el);
+        role="option"
+        aria-selected={selectedId === id}
+        spoken={row.spoken}
+        data-saved={saved === id || undefined}
+        ref={(node) => {
+          if (node) rowRefs.current.set(id, node);
           else rowRefs.current.delete(id);
         }}
-        row={row}
-        group={group}
-        month={month}
-        current={current}
-        instalment={instalments.get(id)}
-        oneLineGroup={oneLine}
-        selected={id === selectedId}
-        marked={id === marked}
-        tabIndex={id === activeId ? 0 : -1}
+        tabIndex={activeId === id ? 0 : -1}
         onClick={() => openRow(id, false)}
         onKeyDown={onRowKeyDown(id)}
         onContextMenu={
-          oneLine && !row.line.archivedAt
-            ? contextMenuHandler(
-                { sections: lineMenu(row.line, null) },
+          line.archivedAt
+            ? undefined
+            : contextMenuHandler(
+                { sections },
                 (event: MouseEvent<HTMLElement>) =>
                   contextMenus.current.get(id)?.openAt(event),
               )
-            : undefined
         }
       />
     );
   };
-
-  /** The group's quiet _Ajouter une ligne_ (P6), its icon on the text above. */
-  const addButton = (group: Group, hasRows: boolean) =>
-    group.archivedAt ? null : (
-      <Button
-        variant="text"
-        tone="muted"
-        icon="add"
-        aria-label={`Ajouter une ligne dans ${group.name}`}
-        // The icon on the text above: the line names (16 + 32 + 12) or, with
-        // no lines, the group name (16 + 24 + 8 + 24 + 8); the button's 12px
-        // padding comes before its icon.
-        className={cx(
-          "self-start",
-          hasRows ? "ms-12" : "ms-17",
-          "max-[18.75rem]:ms-0",
-        )}
-        onClick={() => navigate(href({ line: "new", group: group.id }))}
-      >
-        Ajouter une ligne
-      </Button>
-    );
-
-  /**
-   * A group in its container (P6). One row (P4): the row stands for the
-   * group, no header, no chevron; right-click opens the editor's menu.
-   * Otherwise the header (h3) and its rows, which collapse.
-   */
-  /**
-   * A group in its container. `bandId`: the band shows alone (its sole
-   * group is named like it, audit question 8): no group header, the band's
-   * heading names the rows and holds the collapse and the menu.
-   */
-  const renderGroup = (
-    { group, rows, total }: PlanGroupView,
-    bandId?: string,
-  ) => {
-    const headingId = bandId ?? `groupe-${group.id}`;
-    const container =
-      "flex flex-col rounded-large bg-surface-container-low pb-1";
-    const only = rows.length === 1 ? rows[0] : undefined;
-    if (only) {
-      return (
-        <section key={group.id} aria-label={group.name} className={container}>
-          <div role="listbox" aria-label={group.name} className="flex flex-col">
-            {renderRow(only, group, true)}
-          </div>
-          {only.line.archivedAt ? null : (
-            <Menu
-              contextOnly
-              label={`Plus d’actions pour ${group.name}`}
-              ref={(handle) => {
-                if (handle) contextMenus.current.set(only.line.id, handle);
-                else contextMenus.current.delete(only.line.id);
-              }}
-              sections={lineMenu(only.line, null)}
-            />
-          )}
-          {addButton(group, true)}
-        </section>
-      );
-    }
-    const expanded = !collapsed.has(group.id);
-    return (
-      <section key={group.id} aria-labelledby={headingId} className={container}>
-        {bandId ? null : (
-          <GroupHeader
-            id={headingId}
-            group={group}
-            lines={rows.length}
-            total={total}
-            expanded={expanded}
-            onToggle={() => toggle(group.id)}
-            menu={group.archivedAt ? undefined : groupMenu(group)}
-          />
-        )}
-        {/* The rows' height animates (spring.standard.spatial.default);
-            collapsed rows leave the focus order. */}
-        <div
-          className={cx(
-            "grid motion-safe:transition-[grid-template-rows] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default",
-            expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-          )}
-        >
-          <div
-            className="min-h-0 overflow-hidden"
-            inert={!expanded}
-            aria-hidden={!expanded || undefined}
-          >
-            {rows.length > 0 ? (
-              <div
-                role="listbox"
-                aria-labelledby={headingId}
-                className="flex flex-col"
-              >
-                {rows.map((row) => renderRow(row, group, false))}
-              </div>
-            ) : (
-              // On the group name's edge (16 + 24 + 8 + 24 + 8).
-              <p className="ps-20 pt-1 text-body-medium text-on-surface-variant">
-                Aucune ligne dans ce groupe
-              </p>
-            )}
-            {addButton(group, rows.length > 0)}
-          </div>
-        </div>
-      </section>
-    );
-  };
-
+  const horizon = (
+    <PlanMonths
+      key={month}
+      month={month}
+      board={board}
+      empty={empty}
+      onMonth={onMonth}
+      onOpen={(id) => openRow(id, false)}
+      onSubscriptions={() => navigate(href({ panel: "subscriptions" }))}
+      onArchives={() => navigate(href({ archived: "1" }))}
+      compact={compact}
+    />
+  );
+  const animate = Boolean(preview || resetting || saved || ownChangeNow());
   const list = (
-    <div className="flex flex-col pb-16">
-      {empty ? (
-        // R7: one action. While setup is unfinished, resuming it is the way
-        // to a plan; otherwise a line, which needs a group first.
-        <EmptyState
-          icon="edit_note"
-          title="Ton plan est vide"
-          action={
-            setupHref ? (
-              <Button variant="tonal" href={setupHref}>
-                Reprendre les premiers pas
-              </Button>
-            ) : (
-              <Button variant="tonal" icon="add" onClick={newGroup}>
-                Ajouter une ligne
-              </Button>
-            )
-          }
+    <div
+      data-future={month > current || undefined}
+      data-plan-animate={animate || undefined}
+    >
+      <BudgetPocket
+        opening={view.summary.opening}
+        rules={props.rules}
+        board={board}
+        preview={hasDetail && !board.closed && isLarge() ? preview : null}
+        current={current}
+        month={month}
+        onMonth={onMonth}
+        onCover={onCover}
+        animate={animate}
+      />
+      {empty && setupHref ? (
+        <Button className="mt-4" variant="tonal" href={setupHref}>
+          Reprendre les premiers pas
+        </Button>
+      ) : null}
+      {board.sections.map((section) => (
+        <BudgetSection
+          key={section.kind}
+          section={section}
+          expanded={expanded}
+          toggle={toggle}
+          renderRow={renderRow}
+          onAdd={() => newLine(section.kind)}
         />
-      ) : (
-        <>
-          {/* The receipt, sized to its content, its figures on the list's
-              amount column (P1). */}
-          <PlanSummaryFigures
-            summary={view.summary}
-            month={month}
-            current={current}
-            rules={props.rules}
-            className="ms-auto"
+      ))}
+      {/* Keep popovers outside the listboxes, whose only children are options. */}
+      {lines.map((line) =>
+        rowIds.includes(line.id) ? (
+          <Menu
+            key={line.id}
+            contextOnly
+            label={`Plus d’actions pour ${line.name}`}
+            ref={(handle) => {
+              if (handle) contextMenus.current.set(line.id, handle);
+              else contextMenus.current.delete(line.id);
+            }}
+            sections={lineMenu(line, null)}
           />
-          {/* Banded by kind (P2): each band's subtotal on the same column,
-              its groups in containers, `space.6` above a band's name. */}
-          {view.bands.map((band) => {
-            const bandId = `bande-${band.kind}`;
-            const sole = soleBandGroup(band);
-            return (
-              <section
-                key={band.kind}
-                aria-labelledby={bandId}
-                className="mt-6 flex flex-col gap-3"
-              >
-                {sole ? (
-                  <>
-                    <BandHeading
-                      id={bandId}
-                      band={band}
-                      toggle={{
-                        expanded: !collapsed.has(sole.group.id),
-                        onToggle: () => toggle(sole.group.id),
-                      }}
-                      menu={
-                        sole.group.archivedAt
-                          ? undefined
-                          : groupMenu(sole.group)
-                      }
-                    />
-                    {renderGroup(sole, bandId)}
-                  </>
-                ) : (
-                  <>
-                    <BandHeading id={bandId} band={band} />
-                    {band.groups.map((g) => renderGroup(g))}
-                  </>
-                )}
-              </section>
-            );
-          })}
-        </>
+        ) : null,
       )}
       {view.notStarted && !props.showNotStarted ? (
         <Button variant="text" href={href({ all: "1" })} className="mt-6">
@@ -976,11 +978,35 @@ export function PlanScreen(props: PlanScreenProps) {
           )}
         </Button>
       ) : null}
+      {props.showNotStarted
+        ? lines
+            .filter((line) => line.startMonth > month)
+            .map((line) => (
+              <button
+                type="button"
+                className="plan-link"
+                key={line.id}
+                onClick={() => openRow(line.id, false)}
+              >
+                {line.name} · {monthWords(line.startMonth, current)}
+              </button>
+            ))
+        : null}
+      {!empty || props.archivedLines.length ? (
+        <div className="large:hidden">{horizon}</div>
+      ) : null}
     </div>
   );
 
   let detail: React.ReactNode = null;
+  const previewProps = {
+    input: props.input,
+    today: props.today,
+    onPreview,
+    onDirtyChange,
+  };
   const editorCommon = {
+    ...previewProps,
     groups,
     accounts: props.accounts,
     pots: props.pots,
@@ -988,9 +1014,96 @@ export function PlanScreen(props: PlanScreenProps) {
     month,
     current,
     onSaved,
-    onDirtyChange,
   };
-  if (selection?.kind === "line") {
+  if (panel === "groups" || panel === "subscriptions") {
+    detail = (
+      <>
+        <div className="flex min-h-14 items-center">
+          <IconButton
+            className="large:hidden"
+            label="Retour au plan"
+            icon="arrow_back"
+            onClick={() => closeDetail(null)}
+          />
+          <h2 className="flex-1 text-headline-small">
+            {panel === "groups" ? "Groupes" : "Abonnements"}
+          </h2>
+          <IconButton
+            className="max-large:hidden"
+            label="Fermer"
+            icon="close"
+            onClick={() => closeDetail(null)}
+          />
+        </div>
+        {panel === "groups" ? (
+          <>
+            <Button
+              className="my-3"
+              icon="add"
+              variant="tonal"
+              onClick={newGroup}
+            >
+              Nouveau groupe
+            </Button>
+            <ul className="divide-y divide-divider">
+              {groups.map((group) => (
+                <li key={group.id} className="flex min-h-14 items-center gap-3">
+                  <GroupAvatar
+                    color={group.color}
+                    icon={group.icon}
+                    size="dense"
+                  />
+                  <span className="min-w-0 flex-1 wrap-anywhere">
+                    {group.name}
+                  </span>
+                  <Menu
+                    label={`Plus d’actions pour ${group.name}`}
+                    items={groupMenu(group)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : props.subscriptions ? (
+          <SubscriptionList
+            bundle={props.subscriptions}
+            overrides={props.overrides}
+            today={props.today}
+            onOpen={(id) => openRow(id, false)}
+          />
+        ) : null}
+      </>
+    );
+  } else if (panel === "split") {
+    detail = (
+      <InstalmentDialog
+        key={month}
+        open
+        {...previewProps}
+        current={current}
+        groups={groups}
+        accounts={props.accounts}
+        defaultAccountId={props.defaultAccountId}
+        onClose={() => closeDetail(null)}
+        onSaved={onSaved}
+      />
+    );
+  } else if (panel === "provision") {
+    detail = (
+      <SetAsideDialog
+        key={detailKey}
+        {...previewProps}
+        initial={
+          selection?.kind === "line"
+            ? setAsideFromBill(selection.line, setAsideCtx)
+            : emptySetAsideForm(setAsideCtx)
+        }
+        ctx={setAsideCtx}
+        onClose={() => closeDetail(null)}
+        onSaved={(made) => onSaved(made.bill)}
+      />
+    );
+  } else if (selection?.kind === "line") {
     const { line, transactionCount } = selection;
     const progress = instalments.get(line.id);
     const lineGroup = groups.find((g) => g.id === line.groupId);
@@ -1003,7 +1116,17 @@ export function PlanScreen(props: PlanScreenProps) {
       .find((r) => r.line.id === line.id && r.occurs && !r.notDue);
     detail = (
       <LineEditor
-        key={`${line.id}-${line.updatedAt}`}
+        key={`${detailKey}-${line.updatedAt}-${shownRow?.override}`}
+        prefillAmount={
+          panel === "cover" &&
+          shownRow &&
+          board.cover.some((r) => r.line.id === line.id)
+            ? Math.max(
+                0,
+                shownRow.amount - shownRow.carried + board.pocket.margin,
+              )
+            : undefined
+        }
         {...editorCommon}
         lineId={line.id}
         initial={lineFormFromLine(line)}
@@ -1046,20 +1169,26 @@ export function PlanScreen(props: PlanScreenProps) {
             variant="text"
             icon="savings"
             className="mt-4 self-start"
-            onClick={() => setSetAside(setAsideFromBill(line, setAsideCtx))}
+            onClick={() =>
+              navigate(href({ panel: "provision", line: line.id }))
+            }
           >
             Mettre de côté chaque mois
           </Button>
         ) : null}
-        <OverridesSection
-          line={line}
-          overrides={props.overrides}
-          month={month}
-          current={current}
-          closedMonths={props.closedMonths}
-          today={props.today}
-          rules={props.rules}
-        />
+        {(line.frequency !== "monthly" && line.frequency !== "weekly") ||
+        line.instalmentCount ||
+        props.overrides.some((o) => o.lineId === line.id) ? (
+          <OverridesSection
+            line={line}
+            overrides={props.overrides}
+            month={month}
+            current={current}
+            closedMonths={props.closedMonths}
+            today={props.today}
+            rules={props.rules}
+          />
+        ) : null}
       </LineEditor>
     );
   } else if (selection?.kind === "new") {
@@ -1067,18 +1196,27 @@ export function PlanScreen(props: PlanScreenProps) {
     if (group) {
       detail = (
         <LineEditor
-          key={`new-${group.id}-${selection.savings?.potId ?? ""}`}
+          key={detailKey}
           {...editorCommon}
           initial={{
             ...emptyLineForm({
               groupId: group.id,
-              ...(selection.savings ?? startingKind(group)),
+              ...(props.newKind
+                ? { kind: props.newKind }
+                : startingKind(group)),
               startMonth: [month, current].sort()[1] ?? current,
               defaultAccountId: props.defaultAccountId,
             }),
             ...selection.savings,
           }}
-          title={NEW_LINE}
+          title={
+            {
+              income: "Nouveau revenu",
+              bill: "Nouvelle dépense à date fixe",
+              spending: "Nouvelle dépense au fil du mois",
+              savings: "Nouvelle épargne",
+            }[props.newKind ?? startingKind(group).kind]
+          }
           autoFocus
           onClose={() => closeDetail(null)}
         />
@@ -1087,26 +1225,21 @@ export function PlanScreen(props: PlanScreenProps) {
   }
 
   return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-360">
-      {hasDetail ? (
-        // Below large the editor is the page: its title is an h2 under this one.
-        <h1 className="sr-only large:hidden">Plan</h1>
-      ) : null}
-      {/* `contents`: the header's rows are children of the page's column,
-          so the month strip stays stuck the whole way down. */}
+    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-260">
+      {hasDetail ? <h1 className="sr-only large:hidden">Plan</h1> : null}
       <div className={cx("contents", hasDetail && "max-large:hidden")}>
-        <PageMonthHeader
-          title="Plan"
+        <HomeHeader
+          showMonthNote
           actions={
-            <>
-              <IconButton
-                icon="autorenew"
-                label="Abonnements"
-                href="/subscriptions"
-                className="medium:hidden"
-              />
-              <Menu items={adds} sections={[{ items: places }]} />
-            </>
+            <Menu
+              text="Ligne"
+              compactLabel
+              label="Ajouter une ligne au plan"
+              icon="add"
+              className="me-2 gap-1! ps-2! pe-3! medium:me-0"
+              items={adds}
+              sections={[{ items: places }]}
+            />
           }
           nav={{
             month,
@@ -1114,6 +1247,11 @@ export function PlanScreen(props: PlanScreenProps) {
             today: props.today,
             rules: props.rules,
             min: props.min,
+            marginFor: empty
+              ? undefined
+              : (key) =>
+                  board.months.find((point) => point.month === key)?.margin ??
+                  planPocket(inputOfMonth(props.input, key)).margin,
             max: props.max,
             closed: props.closedMonths.includes(month),
             closedMonths: props.closedMonths,
@@ -1128,47 +1266,27 @@ export function PlanScreen(props: PlanScreenProps) {
         />
       </div>
 
-      <div className="mt-4 large:flex large:gap-8">
+      <div className="large:grid large:grid-cols-[minmax(0,26.875rem)_minmax(0,1fr)] large:items-start large:gap-16">
         <section
+          ref={listRef}
           aria-label="Liste"
-          className={cx(
-            "large:w-120 large:shrink-0",
-            hasDetail && "max-large:hidden",
-          )}
+          className={cx("min-w-0 pb-8", hasDetail && "max-large:hidden")}
         >
           {list}
         </section>
-        {/* Below large the line editor is the page, a full-screen form: Add
-            beside the dock hides over it (ui/bars/dock). */}
         <section
           ref={detailRef}
           aria-label="Détail"
+          data-plan-detail={hasDetail ? "" : undefined}
           data-full-screen-form={hasDetail ? "" : undefined}
           className={cx(
-            "min-w-0 flex-1 large:min-w-100 large:border-s large:border-divider large:ps-8",
+            "min-w-0 large:sticky large:top-6 large:-mx-2 large:max-h-[max(12rem,100dvh-9rem)] large:overflow-y-auto large:px-2 large:pb-6 large:[scrollbar-width:none]",
             !hasDetail && "max-large:hidden",
           )}
         >
-          {detail ?? (empty ? null : <NoLineSelected onNew={newLine} />)}
+          {detail ? <LiveAmounts>{detail}</LiveAmounts> : horizon}
         </section>
       </div>
-
-      <InstalmentDialog
-        open={instalmentOpen}
-        current={current}
-        groups={groups}
-        accounts={props.accounts}
-        defaultAccountId={props.defaultAccountId}
-        onClose={() => setInstalmentOpen(false)}
-        onSaved={onInstalmentSaved}
-      />
-      <SetAsideDialog
-        initial={setAside}
-        ctx={setAsideCtx}
-        onClose={() => setSetAside(null)}
-        onSaved={onSetAsideSaved}
-      />
-
       <GroupEditorDialog
         open={groupEditor !== null}
         isNew={groupEditor?.group === null}

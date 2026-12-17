@@ -123,3 +123,33 @@ describe("a subscription whose last payment moved past its end month", () => {
     expect(ids(rows)).not.toContain(L.netflix);
   });
 });
+
+it("sorts the next payments by actual date, skipping a zero and using the next override", () => {
+  const s = new TestStore(W, today);
+  for (const [month, amount] of [
+    ["2026-12", 0],
+    ["2027-01", 1900],
+  ] as const)
+    s.ok({
+      type: "lineOverride.put",
+      lineId: L.telephone,
+      month: month as MonthKey,
+      body: { amount },
+    });
+  const b = subscriptionsBundle(s.state, { today });
+  if (b.kind !== "list") throw new Error("none");
+  const rows = subscriptionRows(b.response.lines, b.month, {
+    ...b.calendar,
+    current: b.month,
+    today,
+    overrides: b.paymentOverrides ?? b.overrides,
+  });
+  expect(rows.map((r) => [r.lineId, r.next])).toEqual([
+    [L.netflix, { date: "2026-12-15", amount: 1349 }],
+    [L.telephone, { date: "2027-01-12", amount: 1900 }],
+    [
+      L.stockageEnLigne,
+      { date: expect.stringMatching(/^2027-03/), amount: 2999 },
+    ],
+  ]);
+});

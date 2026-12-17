@@ -71,6 +71,24 @@ describe("planScreenData", () => {
     expect(read({ line: "not-an-id" }).selection).toBeNull();
   });
 
+  it("keeps a closed month's pocket while editing from the current month", () => {
+    const past = read({ month: "2026-11", line: L.cadeaux });
+    expect(past.board.closed).toBe(true);
+    expect(past.board.pocket.margin).toBe(58735);
+    expect(past.input.month).toBe("2026-12");
+    const future = read({ month: "2027-07", line: L.cadeaux });
+    expect(future.input.month).toBe("2027-07");
+    expect(future.board.months).toHaveLength(13);
+    expect(future.board.months[0]?.month).toBe("2026-12");
+  });
+
+  it("keeps the explicit kind selected in Ligne, and reads subscriptions only on request", () => {
+    expect(read({ line: "new", kind: "savings" }).newKind).toBe("savings");
+    expect(read({ line: "new", kind: "other" }).newKind).toBeUndefined();
+    expect(read().subscriptions).toBeNull();
+    expect(read({ panel: "subscriptions" }).subscriptions?.kind).toBe("list");
+  });
+
   it("reads ?all=1 and ?archived=1", () => {
     expect(read({ all: "1", archived: "1" })).toMatchObject({
       showNotStarted: true,

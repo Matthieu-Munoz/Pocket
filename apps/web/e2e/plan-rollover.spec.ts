@@ -4,66 +4,97 @@
 // project): web Plan counts the carry in the row, its group and the summary,
 // as Android Plan and Home do.
 import type { Page } from "@playwright/test";
-import { expect, pressTo, tabTo, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  expectNoSidewaysScroll,
+  pressTo,
+  shotsDir,
+  tabTo,
+  test,
+} from "./fixtures";
 
 test("décembre: Cadeaux plans 150 €, novembre's 30 € included, and the figures count it", async ({
   page,
 }) => {
   await page.goto("/plan?month=2026-12");
+  await expect(rowOf(page, "Cadeaux")).toContainText("dont 30 € reportés");
+  await expect(rowOf(page, "Cadeaux")).toContainText("150 €");
   await expect(
-    page.getByText(
-      "Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre.",
-      { exact: true },
-    ),
-  ).toBeAttached();
-  // Cadeaux is a one-line group (P4): its row stands for the group, and its
-  // band counts the carry (P2): 510 € with the 30 €.
-  await expect(
-    page.getByRole("heading", {
-      level: 2,
-      name: "Dépenses au fil du mois, 510 euros prévus.",
-    }),
-  ).toBeVisible();
-  const figures = page.getByRole("region", { name: /^Plan de décembre/ });
-  await expect(figures).toContainText("Dépenses prévues− 2 027,65 €");
-  await expect(figures).toContainText("Marge prévue552,35 €");
+    page.getByRole("region", { name: "Dépenses au fil du mois" }),
+  ).toContainText("510 €");
+  await expect(page.locator(".plan-pocket")).toContainText(
+    "Marge prévue552,35 €",
+  );
+  await page.addStyleTag({ content: "nextjs-portal {display:none!important}" });
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const dir = shotsDir("web-plan");
+    if (dir) {
+      await page.evaluate(() => document.fonts.ready);
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.screenshot({
+          path: `${dir}/seeded-${width}-${colorScheme}.png`,
+          fullPage: true,
+        });
+      }
+    }
+    await expectNoSidewaysScroll(page, `Plan ${width}`);
+  }
 });
 
-// Keyboard only (WA1), and the override strip with a carry (plan.md § Month
-// overrides; the plan adds the carry on top of an override): typing 200 €
-// for Cadeaux in décembre says what the month becomes, 230 €, against the
-// 150 € it plans, and the band counts the same 230 € once it's saved.
-test("keyboard only: Cadeaux's override in décembre, the strip says what the plan then shows", async ({
+test("the margin follows an interrupted draft and returns on cancel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  await rowOf(page, "Carburant").click();
+  const amount = page.getByLabel("Montant", { exact: true });
+  const figure = page.locator(".plan-pocket .plan-figure > [aria-hidden]");
+  await amount.fill("70");
+  await amount.fill("75");
+  await expect(figure).toHaveText("557,35 €");
+  await expect(amount).toBeFocused();
+  await page
+    .getByRole("region", { name: "Détail" })
+    .getByRole("button", { name: "Annuler" })
+    .click();
+  await expect(figure).toHaveText("552,35 €");
+  await expect(rowOf(page, "Carburant")).toContainText("80 €");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".pocket-dock")).toBeHidden();
+  await page.getByRole("button", { name: "Retour au plan" }).click();
+  await expect(page.locator(".pocket-dock")).toBeVisible();
+  await page.getByRole("button", { name: /^Juillet 2027,/ }).click();
+  await expect(page).toHaveURL(/month=2027-07/);
+  await expect(rowOf(page, "Assurance auto")).toHaveAttribute(
+    "data-outline",
+    "true",
+  );
+  await expectAccessible(page, "Plan in July");
+});
+
+test("keyboard only: override a carried line and keep its existing carry", async ({
   page,
 }) => {
   await page.goto("/plan?month=2026-12");
-  // The band before the override: 510 €, novembre's 30 € included (P2).
-  const band = (name: string) => page.getByRole("heading", { level: 2, name });
-  await expect(
-    band("Dépenses au fil du mois, 510 euros prévus."),
-  ).toBeVisible();
-  // Into the list (roving focus), then ↓ to Cadeaux and Enter: its editor.
   await openLine(page, "Cadeaux");
-  await tabTo(page, page.getByRole("button", { name: "Changer pour un mois" }));
-  await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Changer pour un mois" });
-  await expect(dialog).toBeVisible();
-  const strip = dialog.locator("[data-footer]");
-  await expect(strip).toContainText("Cadeaux : 150 € en décembre");
-  const amount = dialog.getByRole("textbox", { name: /^Montant/ });
-  await tabTo(page, amount, 10);
+  const editor = page.getByRole("region", { name: "Détail" });
+  const amount = editor.getByLabel("Montant", { exact: true });
+  await expect(amount).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("200");
-  await expect(strip).toContainText(
-    "Cadeaux : 230 € en décembre au lieu de 150 €",
-  );
+  await tabTo(page, editor.getByRole("button", { name: "Décembre seulement" }));
   await page.keyboard.press("Enter");
-  await expect(dialog).toBeHidden();
+  await expect(page.locator(".plan-pocket")).toContainText("472,35 €");
+  await tabTo(page, editor.getByRole("button", { name: "Enregistrer" }));
+  await page.keyboard.press("Enter");
+  await expect(rowOf(page, "Cadeaux")).toContainText("230 €");
   await expect(
-    band("Dépenses au fil du mois, 590 euros prévus."),
-  ).toBeVisible();
-  await expect(band("Dépenses au fil du mois, 510 euros prévus.")).toHaveCount(
-    0,
-  );
+    page.getByRole("region", { name: "Dépenses au fil du mois" }),
+  ).toContainText("590 €");
 });
 
 /** A Plan row, by its line's name. */
@@ -115,4 +146,38 @@ test("keyboard only: Netflix's editor saves a new amount, then Monter moves it a
   await page.keyboard.press("Enter");
   await expect.poll(netflixFirst).toBe(true);
   await expect(rowOf(page, "Netflix")).toContainText("18 €");
+});
+
+test("a shortfall can be covered to the cent after reviewing a one-month reduction", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/plan");
+  const detail = page.getByRole("region", { name: "Détail" });
+  const save = detail.getByRole("button", { name: "Enregistrer", exact: true });
+  const figure = page.locator(".plan-pocket .plan-figure > [aria-hidden]");
+  await rowOf(page, "Loyer").click();
+  await detail.getByLabel("Montant", { exact: true }).fill("1340");
+  await detail.getByRole("button", { name: "Décembre seulement" }).click();
+  await expect(save).toBeInViewport();
+  await save.click();
+  await expect(page.locator(".plan-pocket")).toContainText("Il manque");
+  await expect(figure).toHaveText("7,65 €");
+  await page.getByRole("button", { name: "Choisir", exact: true }).click();
+  const chooser = page.getByRole("dialog", { name: /Trouver 7,65/ });
+  await chooser.getByRole("button", { name: /Carburant/ }).click();
+  await expect(detail.getByLabel("Montant", { exact: true })).toHaveValue(
+    "72,35",
+  );
+  await expect(rowOf(page, "Carburant")).toContainText("80 €");
+  await detail.getByRole("button", { name: "Décembre seulement" }).click();
+  await expect(figure).toHaveText("0,00 €");
+  await save.click();
+  await expect(rowOf(page, "Carburant")).toContainText("72,35 €");
+  await page.reload();
+  await expect(figure).toHaveText("0,00 €");
+  await page.getByRole("link", { name: "Mois suivant" }).click();
+  await expect(rowOf(page, "Carburant")).toContainText("80 €");
+  await expect(rowOf(page, "Loyer")).toContainText("780 €");
 });

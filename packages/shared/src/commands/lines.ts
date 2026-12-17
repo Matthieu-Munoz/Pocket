@@ -3,8 +3,16 @@
 // null` becomes a tolerant read, design §7.3), and tombstones its overrides
 // (the cascade). Archiving only sets `archivedAt`.
 import { type Line, type LineCreate, lineSchema } from "../domain/lines";
-import type { Id } from "../domain/primitives";
+import type { Id, MonthKey } from "../domain/primitives";
+import { addMonths } from "../engine/calendar";
+import { liveClose } from "../engine/close";
+import {
+  plannedAmount,
+  plannedIn,
+  planOverrideAmount,
+} from "../engine/schedule";
 import type { LocalState } from "../local/types";
+import { monthInputWithRules } from "../views/month-input";
 import {
   check,
   Draft,
@@ -15,9 +23,11 @@ import {
   nextSortOrder,
   notFound,
   type Refusal,
+  rulesOf,
 } from "../views/support";
 import { placeAgain } from "./account-month";
 import { ledgerCalendar } from "./late-changes";
+import { overrideOf, overrideRow } from "./overrides";
 import type { CommandHandlers, Ok, RecordWrite } from "./types";
 
 export const lineWrite = (row: Line): RecordWrite => ({
@@ -125,6 +135,69 @@ export function archivedLine(line: Line, now: string): Line {
   return { ...line, archivedAt: now, updatedAt: now };
 }
 
+// Preserve earlier open months using ordinary overrides. The store applies
+// them with the patch in one transaction. Explicit later exceptions survive.
+function scopedAmount(
+  state: LocalState,
+  stored: Line,
+  draft: Line,
+  scope: { month: MonthKey; only: boolean },
+  now: string,
+): RecordWrite[] | Refusal {
+  const { month, only } = scope;
+  const rules = rulesOf(state);
+  const first = rules[0]?.fromMonth;
+  if (
+    !first ||
+    month < first ||
+    draft.frequency !== stored.frequency ||
+    !["monthly", "weekly"].includes(draft.frequency) ||
+    stored.instalmentCount ||
+    stored.archivedAt
+  )
+    return invalid();
+  const input = monthInputWithRules(state, rules, month);
+  if (
+    liveClose(input.closes, month) ||
+    (only && !plannedIn(draft, month, input))
+  )
+    return invalid();
+  const writes: RecordWrite[] = [];
+  const set = (key: MonthKey, amount: number | null) => {
+    const prev = overrideOf(state, stored.id, key);
+    if (amount === null) {
+      if (prev) writes.push({ kind: "lineOverride", id: prev.id, data: null });
+    } else if (prev?.amount !== amount) {
+      const data = overrideRow(
+        state,
+        { lineId: stored.id, month: key, amount },
+        now,
+      );
+      writes.push({ kind: "lineOverride", id: data.id, data });
+    }
+  };
+  if (only) {
+    set(month, planOverrideAmount(input, draft));
+    return writes;
+  }
+  set(month, null);
+  if (stored.amount === draft.amount) return writes;
+  for (
+    // biome-ignore lint/complexity/useMathMinMax: ISO month keys compare as strings.
+    let m = first > stored.startMonth ? first : stored.startMonth;
+    m < month;
+    m = addMonths(m, 1)
+  ) {
+    if (liveClose(input.closes, m) || !plannedIn(stored, m, input)) continue;
+    const before = plannedAmount(stored, m, input);
+    const after = plannedAmount(draft, m, { ...input, overrides: [] });
+    if (draft.frequency === "weekly")
+      set(m, before === after ? null : before - after);
+    else if (before !== after) set(m, before);
+  }
+  return writes;
+}
+
 export const lineCommands: CommandHandlers<
   | "line.create"
   | "line.patch"
@@ -151,7 +224,7 @@ export const lineCommands: CommandHandlers<
    * new default account brings its month: the line's open rows are placed
    * again (`placeAgain`).
    */
-  "line.patch": (state, { id, body: patch }, ctx) => {
+  "line.patch": (state, { id, body: patch, scope }, ctx) => {
     const stored = state.get("line", id);
     if (!stored) return notFound();
     if (Object.keys(patch).length === 0) return done([], stored);
@@ -180,6 +253,19 @@ export const lineCommands: CommandHandlers<
       );
     }
     const writes: RecordWrite[] = [];
+    if (scope) {
+      if (patch.amount === undefined) return invalid();
+      const scoped = scopedAmount(state, stored, merged, scope, ctx.now);
+      if (!Array.isArray(scoped)) return scoped;
+      writes.push(...scoped);
+      if (scope.only) {
+        set.amount = stored.amount;
+        if (
+          Object.entries(set).every(([k, v]) => stored[k as keyof Line] === v)
+        )
+          return done(writes, stored);
+      }
+    }
     // An override means an extra on a weekly line and a replacement on any
     // other: switching to or from weekly changes what each one means.
     if (

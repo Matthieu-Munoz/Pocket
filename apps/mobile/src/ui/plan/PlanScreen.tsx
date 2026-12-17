@@ -1,68 +1,42 @@
-// The Plan tab (plan.md § Android layout: lines; bars spec § Header,
-// Activité and Plan). The header: the title row with `autorenew` and
-// `more_vert`, collapsing on scroll, over the sticky month strip, its range
-// line ending with the sync status (_· hors ligne_ offline, P14). Then the
-// month's receipt (P1), then the bands by kind with their subtotals (P2),
-// each group in its own container (P6) with its total and its rows, a yearly
-// line not due this month among them (S3). A band whose only group has its
-// name stands alone: no group header, the band row takes its chevron and menu
-// (audit question 8). A group with one row is that row, no header (P4); its long-press opens the editor's menu (`lineMenu`, with
-// the _Groupe_ section). A line opens its editor; each group ends with the quiet
-// _Ajouter une ligne_ and a group header has its own menu, on a long press (_Modifier le
-// groupe_, _Ajouter une ligne_, _Déplacer_, _Archiver le groupe_, _Supprimer_ when it
-// holds no line); the bar's overflow has _Nouvelle ligne_ and _Nouveau
-// groupe_, then _Lignes archivées_ (`/plan/archived`) and _Réorganiser les groupes_
-// (`/plan/groups`). Every month and every
-// write is on the phone (local-first plan, Task RMP1): Plan reads
-// `planBundle` from the local store, and its writes are commands that work
-// offline and show at once. While setup is unfinished,
-// _Reprendre les premiers pas_ sits above
-// the groups (Home takes it over later). The bar's `autorenew` opens
-// _Abonnements_. The segment _Lignes | À venir_ is the content's first row
-// (`PlanViewSegment`; the route shows `AheadScreen` for `?view=ahead`). Pull
-// to refresh fetches a plan changed elsewhere (system-components § Pull to
-// refresh).
-//
-// Motion (06-motion-haptics): nothing for the first 300 ms of a load, then
-// the skeleton; the content arrives (`Arrival`); a month change slides the
-// content under the header along the shared axis in the direction of time
-// (reduced: a cross-fade); a group's rows fade in and out while the groups
-// below move (reduced: rows fade only).
+// Plan uses Home's deployed month header. Native stack details leave the list mounted.
 import {
   backToNowLabel,
+  budgetMonthRange,
   type Group,
-  type IsoDate,
   type Line,
+  type LineKind,
   type MonthKey,
   monthSwitcherText,
-  monthWords,
+  planBoard,
+  planPocket,
 } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
-import { router } from "expo-router";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { motion, size } from "@pocket/tokens";
+import { router, useIsFocused } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ScrollViewInstance,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   type EntryAnimationsValues,
   type ExitAnimationsValues,
-  FadeIn,
-  FadeOut,
-  LinearTransition,
   ReduceMotion,
   type SharedValue,
-  useReducedMotion,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { lateChangeOf } from "@/data/close";
 import { deviceToday } from "@/data/today";
-import { PlanViewSegment } from "../ahead/PlanViewSegment";
+import { openAfterClose } from "../activity/routes";
 import { takeViewSwitch, viewEntering } from "../ahead/view-switch";
 import { useBackToNow } from "../bars/chrome";
-import { MonthStripHeader } from "../bars/Headers";
+import { HomeHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
-import { springFor, springLayout } from "../motion";
+import { springFor } from "../motion";
 import { EmptyState } from "../pocket/EmptyState";
 import { resumeTarget, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS } from "../setup/steps";
@@ -72,130 +46,47 @@ import { IconButton } from "../system/IconButton";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
-import { useTheme } from "../theme";
-import { ArrivalScope, Arrive } from "./Arrival";
-import { CONTAINER_MARGIN } from "./amount-column";
-import { ARCHIVED_LINES_COPY } from "./archived-lines";
-import { BandHeader } from "./BandHeader";
-import {
-  firstArrival,
-  monthDirection,
-  SKELETON_AFTER_MS,
-} from "./choreography";
-import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
-import { EmptyGroup, GroupHeader } from "./GroupHeader";
+import { useReducedMotion } from "../system/useReducedMotion";
+import { KINDS, takeSaved, usePlanInput } from "./board-data";
+import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
+import { PLAN_COPY } from "./copy";
+import { openGroup, useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
-import { instalmentViewOf } from "./instalments";
-import { groupLabel } from "./labels";
-import { groupInView, headerTop } from "./new-line-group";
-import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
-import { ConfirmDialog, DeleteDialog } from "./PlanDialogs";
-import { PlanLineRow } from "./PlanLineRow";
+import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
+import { Board } from "./PlanBoard";
+import { DeleteDialog } from "./PlanDialogs";
 import { PlanSkeleton } from "./PlanSkeleton";
-import { PlanSummaryFigures } from "./PlanSummaryFigures";
 import {
   countLineOperations,
-  groupArchiveAsk,
-  groupDeletable,
   lineMenu,
   recreateLineBody,
 } from "./plan-actions";
-import { archiveGroupTitle } from "./plan-copy";
 import {
-  bandAlone,
   buildPlanContext,
-  type GroupSection,
   type MonthBounds,
   monthBounds,
   type PlanSource,
-  planContextOf,
-  planView,
   rulesOrDefault,
 } from "./plan-data";
-import { localApi as api, usePlanBundle, usePocketData } from "./pocket-store";
+import { localApi as api, usePocketData } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
 import { type PlanState, usePlan } from "./usePlan";
 
-const newLine = (group?: string) =>
-  router.push(
-    group
-      ? { pathname: "/plan/line/[id]", params: { id: "new", group } }
-      : { pathname: "/plan/line/[id]", params: { id: "new" } },
-  );
+function newLine(group?: string, kind?: LineKind) {
+  router.push({
+    pathname: "/plan/line/[id]",
+    params: { id: "new", group, kind },
+  });
+}
 const openGroupOrder = () => router.push("/plan/groups");
-const openGroup = (id: string) =>
-  router.push({ pathname: "/plan/group/[id]", params: { id } });
-
-/**
- * Where Plan's group sections sit (in the month's view, which starts `top`
- * down the scroll content), how far the list is scrolled and how tall it is,
- * so _Nouvelle ligne_ opens on the group in view (owner round, Settled
- * point 4). A section's y is its top, `GROUP_HEADER_GAP` above its header row
- * (`headerTop`).
- */
-type PlanLayout = {
-  month: MonthKey | null;
-  top: number;
-  headers: Map<string, { month: MonthKey; y: number }>;
-  scrollY: number;
-  viewport: number;
-};
-type PlanLayoutEvents = {
-  scrolled: (y: number, contentHeight: number, viewport: number) => void;
-  viewport: (height: number) => void;
-  top: (month: MonthKey, y: number) => void;
-  header: (month: MonthKey, groupId: string, y: number) => void;
-};
 
 export function PlanScreen() {
   const { state, retry } = usePlan();
-  const insets = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
   const { data } = usePocketData(deviceToday());
   const [menuOpen, setMenuOpen] = useState(false);
   const ready = state.status === "ready" ? state : null;
-  const layout = useRef<PlanLayout>({
-    month: null,
-    top: 0,
-    headers: new Map(),
-    scrollY: 0,
-    viewport: Number.POSITIVE_INFINITY,
-  });
-  const layoutEvents = useMemo<PlanLayoutEvents>(
-    () => ({
-      scrolled: (y, _contentHeight, viewport) => {
-        layout.current.scrollY = y;
-        layout.current.viewport = viewport;
-      },
-      viewport: (height) => {
-        layout.current.viewport = height;
-      },
-      top: (m, y) => {
-        layout.current.month = m;
-        layout.current.top = y;
-      },
-      header: (m, groupId, y) => {
-        layout.current.headers.set(groupId, { month: m, y });
-      },
-    }),
-    [],
-  );
-  // The first active group whose header is on screen; else none, and the
-  // editor takes the first group.
-  const inView = () => {
-    const { month: shown, top, headers, scrollY, viewport } = layout.current;
-    const active = new Set(
-      (data?.groups ?? [])
-        .filter((g) => g.archivedAt === null)
-        .map((g) => g.id as string),
-    );
-    return groupInView(
-      [...headers]
-        .filter(([id, h]) => h.month === shown && active.has(id))
-        .map(([groupId, h]) => ({ groupId, y: headerTop(top, h.y) })),
-      scrollY,
-      viewport,
-    );
-  };
   const rules = useMemo(
     () => (ready ? rulesOrDefault(ready.source.rules, ready.today) : null),
     [ready],
@@ -221,33 +112,28 @@ export function PlanScreen() {
       : null,
     () => setPicked(null),
   );
-  const actions = (
-    <>
-      {/* Readable offline: Abonnements reads the cache. */}
-      <IconButton
-        icon="autorenew"
-        label={PLAN_COPY.subscriptions}
-        onPress={() => router.push("/subscriptions")}
+  const add = () => setMenuOpen(true);
+  const label = "Ajouter une ligne au plan";
+  const actions =
+    width / fontScale < 360 ? (
+      <IconButton icon="add" label={label} onPress={add} />
+    ) : (
+      <Button
+        variant="tonal"
+        label="Ligne"
+        accessibilityLabel={label}
+        icon="add"
+        onPress={add}
       />
-      {ready ? (
-        <IconButton
-          icon="more_vert"
-          label={PLAN_COPY.moreActions}
-          onPress={() => setMenuOpen(true)}
-        />
-      ) : null}
-    </>
-  );
+    );
   return (
-    <View style={styles.root}>
+    <View style={{ flex: 1 }}>
       <Screen
         tab="plan"
         title={ready ? undefined : COPY.tabs.plan}
-        actions={ready ? undefined : actions}
         header={
           ready && rules && bounds && month ? (
-            <MonthStripHeader
-              title={COPY.tabs.plan}
+            <HomeHeader
               actions={actions}
               model={{
                 month,
@@ -255,6 +141,14 @@ export function PlanScreen() {
                 rules,
                 bounds,
                 closed,
+                marginFor: ready.source.lines.length
+                  ? (key) =>
+                      planPocket({
+                        ...buildPlanContext(ready.source, ready.today),
+                        month: key,
+                        range: budgetMonthRange(key, rules),
+                      }).margin
+                  : undefined,
                 onChange: setPicked,
                 sync: data,
               }}
@@ -272,49 +166,34 @@ export function PlanScreen() {
             today={state.today}
             bounds={bounds}
             month={month}
-            layout={layoutEvents}
           />
         ) : null}
       </Screen>
       <OverflowMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarCompact }]}
+        anchor={[BAR_MENU_ANCHOR, { top: top + size.topAppBarCompact }]}
         groups={[
           [
+            ...(Object.keys(KINDS) as LineKind[]).map((kind) => ({
+              label: KINDS[kind].label,
+              onPress: () => newLine(undefined, kind),
+            })),
             {
-              label: PLAN_COPY.newLine,
-              onPress: () => newLine(inView()),
-            },
-            {
-              label: PLAN_COPY.instalment,
+              label: "Achat en plusieurs fois",
               onPress: () => router.push("/plan/instalment/new"),
             },
             {
-              label: PLAN_COPY.setAside,
+              label: "Provision pour une facture",
               onPress: () => router.push("/plan/set-aside/new"),
             },
-            {
-              label: PLAN_COPY.newGroup,
-              onPress: () => openGroup("new"),
-            },
           ],
-          [
-            {
-              label: ARCHIVED_LINES_COPY.title,
-              onPress: () => router.push("/plan/archived"),
-            },
-            {
-              label: PLAN_COPY.reorderGroups,
-              onPress: openGroupOrder,
-            },
-          ],
+          [{ label: "Groupes", onPress: openGroupOrder }],
         ]}
       />
     </View>
   );
 }
-
 /** Blank under 300 ms, then the skeleton (patterns § Loading). */
 function Loading() {
   const [late, setLate] = useState(false);
@@ -347,26 +226,10 @@ function ErrorState({
     />
   );
 }
-
-/** Groups collapsed on this device, kept while the app runs (all expanded at first). */
-const collapsedGroups = new Set<string>();
-
 const SPATIAL = springFor(motion.expressive.spatialDefault);
 const EFFECTS = springFor(motion.expressive.effectsDefault);
 /** Reduced forms are fades, which run whatever the system setting. */
 const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
-const HEIGHT = motion.standard.spatialDefault;
-
-const ROWS_IN = springLayout(
-  FadeIn,
-  motion.expressive.effectsDefault,
-).reduceMotion(ReduceMotion.Never);
-const ROWS_OUT = springLayout(
-  FadeOut,
-  motion.expressive.effectsDefault,
-).reduceMotion(ReduceMotion.Never);
-const GROUPS_MOVE = springLayout(LinearTransition, HEIGHT);
-
 /**
  * Shared axis X (06 § Transitions, Month switching): the new month's content
  * comes in from `offset-shared-axis` on the side time moves to, the old one
@@ -417,59 +280,57 @@ function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
 }
 
 function PlanContent({
-  source,
+  source: ctx,
   today,
   bounds,
   month,
-  layout,
 }: {
   source: PlanSource;
-  today: IsoDate;
+  today: import("@pocket/shared").IsoDate;
   bounds: MonthBounds;
   month: MonthKey;
-  layout: PlanLayoutEvents;
 }) {
   const reduced = useReducedMotion();
-  const theme = useTheme();
-  // Back from À venir: the lines come in from the left (shared axis X), and
-  // that slide plays alone: no first arrival with it.
   const [switched] = useState(takeViewSwitch);
   const [viewEnter] = useState(() => viewEntering(switched, reduced));
   const { data } = usePocketData(today);
+  const input = usePlanInput(ctx.rules, today, month);
+  const focused = useIsFocused();
+  const board = useMemo(
+    () => (input ? planBoard(input, today) : null),
+    [input, today],
+  );
+  // A return commits the fresh board and the local save cue together.
+  const [{ shownBoard, saved, shownMonth }, setDisplay] = useState<{
+    shownBoard: typeof board;
+    shownMonth: MonthKey;
+    saved: { id: string } | null;
+  }>({ shownBoard: board, shownMonth: month, saved: null });
+  useEffect(() => {
+    if (!focused) return;
+    const id = takeSaved();
+    setDisplay({
+      shownBoard: board,
+      shownMonth: month,
+      saved: id ? { id } : null,
+    });
+  }, [board, focused, month]);
+  const display = shownMonth === month ? shownBoard : board;
   const snackbar = useSnackbar();
-  // The month from the store (`planBundle`): its carries, its close.
-  const bundle = usePlanBundle(today, month);
-  const ctx = useMemo(
-    () =>
-      bundle
-        ? planContextOf(bundle, data?.transactions)
-        : buildPlanContext(source, today),
-    [bundle, source, today, data?.transactions],
-  );
-  const [revealed, setRevealed] = useState<MonthKey | null>(null);
-  const view = useMemo(
-    () => planView(month, ctx, { reveal: revealed === month }),
-    [month, ctx, revealed],
-  );
-  // Setup left unfinished: where _Reprendre les premiers pas_ goes.
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [, setMonth] = useSharedMonth();
+  useEffect(() => {
+    if (month) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [month]);
   const resume = useMemo(() => {
     if (!data) return null;
     const state = setupStateOf(data.settings);
     return resumeTarget(state, SETUP_PHASE_STEPS);
   }, [data]);
-  const [collapsed, setCollapsed] = useState(() => new Set(collapsedGroups));
-  const [archiveAsk, setArchiveAsk] = useState<{
-    group: Group;
-    lines: number;
-  } | null>(null);
-  /** The group whose menu is open, from a long press on its row or header. */
-  const [rowMenu, setRowMenu] = useState<string | null>(null);
   const [deleteAsk, setDeleteAsk] = useState<{
     line: Line;
     count: number;
   } | null>(null);
-  /** The group just opened: only its rows fade in (not every group on arrival). */
-  const [opened, setOpened] = useState<string | null>(null);
   const axis = useSharedValue(0);
   const slide = sharedAxis(axis, reduced);
   // The first content mounts with no entering animation at all: an empty
@@ -481,68 +342,7 @@ function PlanContent({
     axis.value = monthDirection(shown.current, month);
     slides.current = true;
     shown.current = month;
-    // A new month: no group was just opened in it (state adjusted while
-    // rendering, React's pattern for a changed prop).
-    if (opened !== null) setOpened(null);
   }
-
-  if (view.empty) {
-    return (
-      <EmptyState
-        icon="edit_note"
-        title={PLAN_COPY.empty}
-        action={
-          resume ? (
-            <Button
-              variant="tonal"
-              label={PLAN_COPY.resumeSetup}
-              onPress={() => router.push(resume as `/setup/${string}`)}
-            />
-          ) : (
-            <Button
-              variant="tonal"
-              label={PLAN_COPY.addLine}
-              onPress={() => newLine()}
-            />
-          )
-        }
-      />
-    );
-  }
-
-  const archiveGroup = async (group: Group) => {
-    try {
-      await api.groupsArchive({ params: { id: group.id } });
-    } catch (error) {
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
-  const deleteGroup = async (group: Group) => {
-    try {
-      await api.groupsDelete({ params: { id: group.id } });
-      snackbar.show({
-        message: PLAN_COPY.groupDeleted,
-        action: {
-          label: PLAN_COPY.undo,
-          onPress: () => {
-            api
-              .groupsCreate({
-                body: {
-                  id: group.id,
-                  name: group.name,
-                  icon: group.icon,
-                  color: group.color,
-                  sortOrder: group.sortOrder,
-                },
-              })
-              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
-          },
-        },
-      });
-    } catch (error) {
-      snackbar.show({ message: writeErrorMessage(error) });
-    }
-  };
   // A one-line group's long-press: the editor's menu, run from the list.
   const archiveLine = async (line: Line) => {
     try {
@@ -602,14 +402,13 @@ function PlanContent({
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
-  const archiveGroupAsking = (group: Group) => {
-    // With active lines, the dialog first; with none, archived directly.
-    const ask = groupArchiveAsk(group, ctx.lines);
-    if (ask) setArchiveAsk(ask);
-    else void archiveGroup(group);
-  };
   const orderable = groupBands(ctx);
   const canMove = (group: Group) => movable(orderable, group.id);
+  const { dialog, groupMenu, archiveGroupAsking } = useGroupActions(
+    ctx.lines,
+    (g) =>
+      canMove(g) ? [{ label: PLAN_COPY.move, onPress: openGroupOrder }] : [],
+  );
   const rowMenuOf = (group: Group, line: Line) =>
     lineMenu({
       archiveLine: () => void archiveLine(line),
@@ -621,250 +420,24 @@ function PlanContent({
       },
     });
 
-  const groupMenu = (group: Group): MenuItem[][] => {
-    return [
-      [
-        {
-          label: PLAN_COPY.editGroup,
-          onPress: () => openGroup(group.id),
-        },
-        {
-          label: PLAN_COPY.addLine,
-          onPress: () => newLine(group.id),
-        },
-        ...(canMove(group)
-          ? [{ label: PLAN_COPY.move, onPress: openGroupOrder }]
-          : []),
-        {
-          label: PLAN_COPY.archiveGroup,
-          onPress: () => archiveGroupAsking(group),
-        },
-      ],
-      groupDeletable(group.id, ctx.lines)
-        ? [
-            {
-              label: PLAN_COPY.remove,
-              danger: true,
-              onPress: () => void deleteGroup(group),
-            },
-          ]
-        : [],
-    ];
-  };
-
-  const toggle = (groupId: string) => {
-    if (collapsedGroups.has(groupId)) {
-      collapsedGroups.delete(groupId);
-      setOpened(groupId);
-    } else collapsedGroups.add(groupId);
-    setCollapsed(new Set(collapsedGroups));
-  };
-  const options = { month, current: bounds.current };
-  const text = monthSwitcherText(month, today, ctx.rules, { menu: false });
-  const footer =
-    text.isFuture && view.notStarted && revealed !== month
-      ? notStartedYet(
-          view.notStarted.count,
-          monthWords(view.notStarted.from, bounds.current),
-        )
-      : null;
-
-  // Arrival order, top to bottom: figures (1), then the bands, the headers
-  // and rows as they show.
-  const order = new Map<string, number>();
-  for (const band of view.bands) {
-    order.set(band.kind, order.size + 2);
-    for (const section of band.sections) {
-      order.set(section.group.id, order.size + 2);
-      if (section.rows.length > 1 && collapsed.has(section.group.id)) continue;
-      for (const r of section.rows)
-        order.set(r.planned.line.id, order.size + 2);
-    }
-  }
-  const openLine = (id: string) =>
-    router.push({ pathname: "/plan/line/[id]", params: { id } });
-  const addButton = (section: GroupSection) =>
-    section.group.archivedAt === null ? (
-      <View style={styles.addLine}>
-        <Button
-          variant="text"
-          tone="muted"
-          icon="add"
-          label={PLAN_COPY.addLine}
-          accessibilityLabel={addLineIn(section.group.name)}
-          onPress={() => newLine(section.group.id)}
-        />
-      </View>
-    ) : null;
-  const rowOf = (
-    section: GroupSection,
-    r: GroupSection["rows"][number],
-    j: number,
-  ) => (
-    <Arrive key={r.planned.line.id} index={order.get(r.planned.line.id) ?? 0}>
-      <PlanLineRow
-        planned={r.planned}
-        group={section.group}
-        options={options}
-        row={r.notDue ? { notDue: r.notDue } : undefined}
-        ignored={r.ignored}
-        instalment={
-          data && !r.notDue
-            ? instalmentViewOf(r.planned.line, data, today, "compact")
-            : null
-        }
-        divider={j < section.rows.length - 1}
-        onPress={() => openLine(r.planned.line.id)}
-      />
-    </Arrive>
-  );
-  /** A header's menu, anchored under the row's end, opened by its long press. */
-  const menuOf = (section: GroupSection, alone = false) =>
-    section.group.archivedAt === null ? (
-      <OverflowMenu
-        open={rowMenu === section.group.id}
-        onClose={() => setRowMenu(null)}
-        anchor={alone ? styles.bandMenu : styles.rowMenu}
-        groups={groupMenu(section.group)}
-      />
-    ) : null;
-  const sectionOf = (section: GroupSection, alone = false) => {
-    const [only] = section.rows;
-    // One row: the group is that row, no header, no chevron (P4).
-    if (only && section.rows.length === 1)
-      return (
-        <Animated.View
-          key={section.group.id}
-          layout={reduced ? undefined : GROUPS_MOVE}
-          onLayout={(e) =>
-            layout.header(month, section.group.id, e.nativeEvent.layout.y)
-          }
-          style={[
-            styles.container,
-            { backgroundColor: theme.colors.surfaceContainerLow },
-          ]}
-        >
-          <Arrive index={order.get(section.group.id) ?? 0}>
-            <PlanLineRow
-              planned={only.planned}
-              group={section.group}
-              options={options}
-              row={{
-                groupName: section.group.name,
-                ...(only.notDue ? { notDue: only.notDue } : {}),
-              }}
-              ignored={only.ignored}
-              instalment={
-                data && !only.notDue
-                  ? instalmentViewOf(only.planned.line, data, today, "compact")
-                  : null
-              }
-              divider={false}
-              onPress={() => openLine(only.planned.line.id)}
-              onLongPress={
-                section.group.archivedAt === null
-                  ? () => setRowMenu(section.group.id)
-                  : undefined
-              }
-            />
-          </Arrive>
-          {addButton(section)}
-          {section.group.archivedAt === null ? (
-            <OverflowMenu
-              open={rowMenu === section.group.id}
-              onClose={() => setRowMenu(null)}
-              anchor={styles.rowMenu}
-              groups={rowMenuOf(section.group, only.planned.line)}
-            />
-          ) : null}
-        </Animated.View>
-      );
-    const expanded = !collapsed.has(section.group.id);
-    // Alone in a band of its name (Q8): the band row is its header.
-    if (alone) {
-      if (!expanded) return null;
-      return (
-        <Animated.View
-          key={section.group.id}
-          layout={reduced ? undefined : GROUPS_MOVE}
-          onLayout={(e) =>
-            layout.header(month, section.group.id, e.nativeEvent.layout.y)
-          }
-          entering={opened === section.group.id ? ROWS_IN : undefined}
-          exiting={ROWS_OUT}
-          style={[
-            styles.container,
-            { backgroundColor: theme.colors.surfaceContainerLow },
-          ]}
-        >
-          {section.rows.length === 0 ? (
-            <EmptyGroup text={PLAN_COPY.emptyGroup} />
-          ) : null}
-          {section.rows.map((r, j) => rowOf(section, r, j))}
-          {addButton(section)}
-        </Animated.View>
-      );
-    }
-    return (
-      <Animated.View
-        key={section.group.id}
-        layout={reduced ? undefined : GROUPS_MOVE}
-        onLayout={(e) =>
-          layout.header(month, section.group.id, e.nativeEvent.layout.y)
-        }
-        style={[
-          styles.container,
-          { backgroundColor: theme.colors.surfaceContainerLow },
-        ]}
-      >
-        <Arrive index={order.get(section.group.id) ?? 0}>
-          <GroupHeader
-            section={section}
-            expanded={expanded}
-            onToggle={() => toggle(section.group.id)}
-            onMenu={
-              section.group.archivedAt === null
-                ? () => setRowMenu(section.group.id)
-                : undefined
-            }
-          />
-        </Arrive>
-        {menuOf(section)}
-        {expanded ? (
-          <Animated.View
-            entering={opened === section.group.id ? ROWS_IN : undefined}
-            exiting={ROWS_OUT}
-          >
-            {section.rows.length === 0 ? (
-              <EmptyGroup text={PLAN_COPY.emptyGroup} />
-            ) : null}
-            {section.rows.map((r, j) => rowOf(section, r, j))}
-            {addButton(section)}
-          </Animated.View>
-        ) : null}
-      </Animated.View>
-    );
-  };
+  const note = monthSwitcherText(
+    month,
+    today,
+    rulesOrDefault(ctx.rules, today),
+    {
+      menu: false,
+      closed: display?.closed,
+      lateChange: display?.closed && input ? lateChangeOf(input, month) : null,
+    },
+  ).note;
   return (
     <Refreshable>
       <ScreenScrollView
+        ref={scroll}
         nestedScrollEnabled
-        onScrollY={layout.scrolled}
-        onLayout={(e) => layout.viewport(e.nativeEvent.layout.height)}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
       >
-        {archiveAsk ? (
-          <ConfirmDialog
-            title={archiveGroupTitle(archiveAsk.group.name, archiveAsk.lines)}
-            confirm={PLAN_COPY.archive}
-            cancel={PLAN_COPY.cancel}
-            onConfirm={() => {
-              const ask = archiveAsk;
-              setArchiveAsk(null);
-              void archiveGroup(ask.group);
-            }}
-            onClose={() => setArchiveAsk(null)}
-          />
-        ) : null}
+        {dialog}
         {deleteAsk ? (
           <DeleteDialog
             line={deleteAsk.line}
@@ -882,114 +455,47 @@ function PlanContent({
             }}
           />
         ) : null}
-        <PlanViewSegment value="lines" />
         <Animated.View entering={viewEnter}>
-          <ArrivalScope first={firstArrival(switched)}>
-            <Animated.View
-              key={month}
-              entering={slides.current ? slide.entering : undefined}
-              exiting={slide.exiting}
-              onLayout={(e) => layout.top(month, e.nativeEvent.layout.y)}
-            >
-              {resume ? (
-                <View style={styles.resume}>
+          <Animated.View
+            key={month}
+            entering={!reduced && slides.current ? slide.entering : undefined}
+            exiting={reduced ? undefined : slide.exiting}
+          >
+            {display ? (
+              <Board
+                board={display}
+                month={month}
+                current={bounds.current}
+                saved={focused && shownMonth === month ? saved : null}
+                groups={ctx.groups}
+                scroll={scroll}
+                choose={setMonth}
+                add={(kind) => newLine(undefined, kind)}
+                menu={(g, line) => (line ? rowMenuOf(g, line) : groupMenu(g))}
+              >
+                {note && display.closed ? (
+                  <Button
+                    variant="text"
+                    icon="edit_calendar"
+                    label={note}
+                    onPress={() => openAfterClose({ month })}
+                  />
+                ) : note ? (
+                  <MonthNote note={note} />
+                ) : null}
+                {resume ? (
                   <Button
                     variant="text"
                     icon="arrow_forward"
                     label={PLAN_COPY.resumeSetup}
                     onPress={() => router.push(resume as `/setup/${string}`)}
                   />
-                </View>
-              ) : null}
-              <Arrive index={1}>
-                {text.note ? <MonthNote note={text.note} /> : null}
-                <PlanSummaryFigures
-                  summary={view.summary}
-                  month={month}
-                  currentMonth={bounds.current}
-                  rules={ctx.rules}
-                />
-              </Arrive>
-              {view.bands.map((band) => {
-                // A band whose only group has its name stands alone (Q8):
-                // it takes the group's chevron and menu.
-                const alone = bandAlone(band);
-                return (
-                  <Fragment key={band.kind}>
-                    <Arrive index={order.get(band.kind) ?? 0}>
-                      {alone ? (
-                        <BandHeader
-                          kind={band.kind}
-                          subtotal={band.subtotal}
-                          expanded={!collapsed.has(alone.group.id)}
-                          onToggle={() => toggle(alone.group.id)}
-                          spoken={groupLabel(alone)}
-                          onMenu={
-                            alone.group.archivedAt === null
-                              ? () => setRowMenu(alone.group.id)
-                              : undefined
-                          }
-                        />
-                      ) : (
-                        <BandHeader kind={band.kind} subtotal={band.subtotal} />
-                      )}
-                      {alone ? menuOf(alone, true) : null}
-                    </Arrive>
-                    {band.sections.map((section) =>
-                      sectionOf(section, alone !== null),
-                    )}
-                  </Fragment>
-                );
-              })}
-              {footer ? (
-                <View style={styles.footer}>
-                  <Button
-                    variant="text"
-                    label={footer}
-                    onPress={() => setRevealed(month)}
-                  />
-                </View>
-              ) : null}
-            </Animated.View>
-          </ArrivalScope>
+                ) : null}
+              </Board>
+            ) : null}
+          </Animated.View>
         </Animated.View>
       </ScreenScrollView>
     </Refreshable>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  resume: {
-    alignItems: "flex-start",
-    paddingHorizontal: space[1],
-    marginTop: space[2],
-  },
-  // A long press's menu: under the row's top end, a header's or a one-line
-  // group's; a band's starts under the space above its name.
-  rowMenu: { top: size.touchTarget, right: 0, width: size.touchTarget },
-  bandMenu: {
-    top: space[6] + size.touchTarget,
-    right: CONTAINER_MARGIN,
-    width: size.touchTarget,
-  },
-  // Each group in its own container (P6): `surfaceContainerLow`,
-  // `corner.large`, `space.3` between containers (and under a band's name).
-  container: {
-    marginHorizontal: CONTAINER_MARGIN,
-    marginTop: space[3],
-    borderRadius: corner.large,
-    overflow: "hidden",
-  },
-  // The icon on the names' edge, lines or none (16 + 40 + 16), less the
-  // button's 16dp padding before it.
-  addLine: {
-    alignItems: "flex-start",
-    paddingStart: space[4] + size.avatar + space[4] - space[4],
-  },
-  footer: {
-    alignItems: "flex-start",
-    paddingHorizontal: space[1],
-    marginTop: space[4],
-  },
-});

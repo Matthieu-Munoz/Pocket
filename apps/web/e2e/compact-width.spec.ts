@@ -156,10 +156,9 @@ test("a hidden tooltip takes no room, and still shows on hover and focus", async
   page,
 }) => {
   await settled(page, "/plan");
-  const tip = page.locator("main [data-tooltip]").first();
-  const trigger = tip.locator(
-    "xpath=ancestor::*[contains(concat(' ', @class, ' '), ' group/tooltip ')][1]",
-  );
+  const trigger = page.getByRole("link", { name: "Mois suivant" });
+  const tip = trigger.locator("[data-tooltip]");
+  await expect(tip).toHaveCount(1);
   await expect(tip).toBeHidden();
   await trigger.hover();
   await expect(tip).toBeVisible();
@@ -386,12 +385,23 @@ test.describe("at 200 % zoom", () => {
     {
       name: "plan-new-line",
       url: "/plan",
-      open: (page) =>
-        page
-          .getByRole("button", { name: /^Ajouter une ligne dans/ })
-          .first()
-          .click(),
+      open: async (page) => {
+        await page
+          .getByRole("button", { name: "Ajouter une ligne au plan" })
+          .click();
+        await page
+          .getByRole("menuitem", { name: "Revenu", exact: true })
+          .click();
+        await expect(page.locator("[data-plan-detail]")).toBeVisible();
+      },
     },
+    ...["split", "provision"].map((panel) => ({
+      name: `plan-${panel}`,
+      url: `/plan?panel=${panel}`,
+      open: async (page: Page) => {
+        await expect(page.locator("[data-plan-detail]")).toBeVisible();
+      },
+    })),
   ];
   for (const { name, url, open } of OPENED) {
     test(`nothing is cut: ${name}`, async ({ page }) => {

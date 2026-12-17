@@ -26,7 +26,12 @@ import {
 } from "./calendar";
 import { countedRange, ignoredIn } from "./first-month";
 import { parisDayOf } from "./paris-day";
-import type { PlanContext, PlannedLine, PlanSummary } from "./types";
+import type {
+  MonthInput,
+  PlanContext,
+  PlannedLine,
+  PlanSummary,
+} from "./types";
 
 /** Months between two occurrences, by frequency (`once` is handled apart). */
 const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
@@ -87,6 +92,18 @@ export function plannedAmount(
 ): Cents {
   if (!plannedIn(line, month, ctx)) return 0;
   return amountIn(line, month, ctx, countedRange(line, month, ctx));
+}
+
+// A weekly override is a signed difference in the month's total. For a
+// monthly line the editor's one-month amount is the exact replacement.
+export function planOverrideAmount(input: MonthInput, draft: Line): number {
+  const saved = input.lines.find((l) => l.id === draft.id);
+  if (!saved || draft.frequency !== "weekly") return draft.amount;
+  const base = { ...input, overrides: [] };
+  return (
+    plannedAmount(draft, input.month, base) -
+    plannedAmount({ ...draft, amount: saved.amount }, input.month, base)
+  );
 }
 
 /**

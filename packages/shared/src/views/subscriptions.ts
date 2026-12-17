@@ -21,6 +21,7 @@ export type SubscriptionsBundle =
       groups: Group[];
       /** Today's month's overrides. */
       overrides: LineOverride[];
+      paymentOverrides?: LineOverride[];
       /** What each line's own month is read from. */
       calendar: CalendarContext;
     };
@@ -41,6 +42,7 @@ function subscriptionsBundleOnce(
   const response = subscriptionsOf(state, today);
   if (rules.length === 0 || !response) return { kind: "none" };
   const month = budgetMonthOf(today, rules);
+  const paymentOverrides = listLinesOf(state).overrides;
   return {
     kind: "list",
     month,
@@ -49,7 +51,8 @@ function subscriptionsBundleOnce(
       ...listGroupsOf(state),
       ...listGroupsOf(state, { archived: true }),
     ],
-    overrides: listLinesOf(state).overrides.filter((o) => o.month === month),
+    paymentOverrides,
+    overrides: paymentOverrides.filter((o) => o.month === month),
     calendar: { rules, accounts: state.all("account") },
   };
 }

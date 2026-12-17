@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-313 approved interactions across 18 areas. 70 registered components.
+320 approved interactions across 18 areas. 71 registered components.
 
-- web — 0 verified, 56 partial, 0 missing, 217 unverified.
-- android — 0 verified, 50 partial, 0 missing, 235 unverified.
+- web — 0 verified, 56 partial, 0 missing, 224 unverified.
+- android — 0 verified, 50 partial, 0 missing, 241 unverified.
 
 ## Outside the backlog
 
@@ -63,7 +63,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Plan · Lignes
 
-[plan.segment.switch-lignes-and-a-venir](#interaction-plan.segment.switch-lignes-and-a-venir) · [plan.expand.open-or-collapse-a-group](#interaction-plan.expand.open-or-collapse-a-group) · [plan.menu.open-group-or-line-actions](#interaction-plan.menu.open-group-or-line-actions) · [plan.detail.select-a-line-or-single-line-group](#interaction-plan.detail.select-a-line-or-single-line-group) · [plan.sheet.ajouter-une-ligne](#interaction-plan.sheet.ajouter-une-ligne) · [plan.select.change-genre-group-or-default-account](#interaction-plan.select.change-genre-group-or-default-account) · [plan.segment.choose-a-date-fixe-or-au-fil-du-mois](#interaction-plan.segment.choose-a-date-fixe-or-au-fil-du-mois) · [plan.calendar.set-frequency-due-day-first-or-last-month](#interaction-plan.calendar.set-frequency-due-day-first-or-last-month) · [plan.toggle.enable-automatic-logging-subscription-or-rollover](#interaction-plan.toggle.enable-automatic-logging-subscription-or-rollover) · [plan.select.assign-a-saving-or-payment-pocket](#interaction-plan.select.assign-a-saving-or-payment-pocket) · [plan.expand.reveal-plus-doptions-or-montants-differents](#interaction-plan.expand.reveal-plus-doptions-or-montants-differents) · [plan.radio.change-this-month-or-all-months](#interaction-plan.radio.change-this-month-or-all-months) · [plan.insert.add-a-month-specific-amount](#interaction-plan.insert.add-a-month-specific-amount) · [plan.remove.remove-an-override](#interaction-plan.remove.remove-an-override) · [plan.save.save-a-line-or-group](#interaction-plan.save.save-a-line-or-group) · [plan.insert.enregistrer-et-ajouter](#interaction-plan.insert.enregistrer-et-ajouter) · [plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois](#interaction-plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois) · [plan.picker.choose-an-icon-or-group-color](#interaction-plan.picker.choose-an-icon-or-group-color) · [plan.reorder.move-a-group-up-or-down](#interaction-plan.reorder.move-a-group-up-or-down) · [plan.select.move-a-line-to-another-group](#interaction-plan.select.move-a-line-to-another-group) · [plan.dialog.confirm-archive-or-delete](#interaction-plan.dialog.confirm-archive-or-delete) · [plan.detail.view-archived-lines](#interaction-plan.detail.view-archived-lines) · [plan.insert.restore-an-archived-line](#interaction-plan.insert.restore-an-archived-line) · [plan.segment.split-the-total-or-enter-each-installment](#interaction-plan.segment.split-the-total-or-enter-each-installment) · [plan.instalment.check-a-multi-payment-purchase](#interaction-plan.instalment.check-a-multi-payment-purchase) · [plan.amount.change-provision-amount-or-due-month](#interaction-plan.amount.change-provision-amount-or-due-month) · [plan.detail.open-abonnements](#interaction-plan.detail.open-abonnements)
+[plan.segment.switch-lignes-and-a-venir](#interaction-plan.segment.switch-lignes-and-a-venir) · [plan.expand.open-or-collapse-a-group](#interaction-plan.expand.open-or-collapse-a-group) · [plan.menu.open-group-or-line-actions](#interaction-plan.menu.open-group-or-line-actions) · [plan.detail.select-a-line-or-single-line-group](#interaction-plan.detail.select-a-line-or-single-line-group) · [plan.sheet.ajouter-une-ligne](#interaction-plan.sheet.ajouter-une-ligne) · [plan.select.change-genre-group-or-default-account](#interaction-plan.select.change-genre-group-or-default-account) · [plan.segment.choose-a-date-fixe-or-au-fil-du-mois](#interaction-plan.segment.choose-a-date-fixe-or-au-fil-du-mois) · [plan.calendar.set-frequency-due-day-first-or-last-month](#interaction-plan.calendar.set-frequency-due-day-first-or-last-month) · [plan.toggle.enable-automatic-logging-subscription-or-rollover](#interaction-plan.toggle.enable-automatic-logging-subscription-or-rollover) · [plan.select.assign-a-saving-or-payment-pocket](#interaction-plan.select.assign-a-saving-or-payment-pocket) · [plan.expand.reveal-plus-doptions-or-montants-differents](#interaction-plan.expand.reveal-plus-doptions-or-montants-differents) · [plan.radio.change-this-month-or-all-months](#interaction-plan.radio.change-this-month-or-all-months) · [plan.insert.add-a-month-specific-amount](#interaction-plan.insert.add-a-month-specific-amount) · [plan.remove.remove-an-override](#interaction-plan.remove.remove-an-override) · [plan.save.save-a-line-or-group](#interaction-plan.save.save-a-line-or-group) · [plan.insert.enregistrer-et-ajouter](#interaction-plan.insert.enregistrer-et-ajouter) · [plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois](#interaction-plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois) · [plan.picker.choose-an-icon-or-group-color](#interaction-plan.picker.choose-an-icon-or-group-color) · [plan.reorder.move-a-group-up-or-down](#interaction-plan.reorder.move-a-group-up-or-down) · [plan.select.move-a-line-to-another-group](#interaction-plan.select.move-a-line-to-another-group) · [plan.dialog.confirm-archive-or-delete](#interaction-plan.dialog.confirm-archive-or-delete) · [plan.detail.view-archived-lines](#interaction-plan.detail.view-archived-lines) · [plan.insert.restore-an-archived-line](#interaction-plan.insert.restore-an-archived-line) · [plan.segment.split-the-total-or-enter-each-installment](#interaction-plan.segment.split-the-total-or-enter-each-installment) · [plan.instalment.check-a-multi-payment-purchase](#interaction-plan.instalment.check-a-multi-payment-purchase) · [plan.amount.change-provision-amount-or-due-month](#interaction-plan.amount.change-provision-amount-or-due-month) · [plan.detail.open-abonnements](#interaction-plan.detail.open-abonnements) · [plan.margin.preview](#interaction-plan.margin.preview) · [plan.pocket.jump](#interaction-plan.pocket.jump) · [plan.months.choose](#interaction-plan.months.choose) · [plan.shortfall.choose](#interaction-plan.shortfall.choose) · [plan.history.apply](#interaction-plan.history.apply) · [plan.history.read](#interaction-plan.history.read) · [plan.tray.reveal](#interaction-plan.tray.reveal)
 
 ### À venir & Abonnements
 
@@ -327,23 +327,23 @@ Close to detail on success. No creation snackbar or Undo.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
 
-<a id="interaction-plan.save.save-a-line-or-group"></a>
+<a id="interaction-plan.tray.reveal"></a>
 
-### plan.save.save-a-line-or-group
+### plan.tray.reveal
 
-[Save a line or group](../motion-library.html#interaction-plan.save.save-a-line-or-group) · [Plan · Lignes](../screens/plan.md) · own · Buttons, AddScreen
+[Edit a line for the first time](../motion-library.html#interaction-plan.tray.reveal) · [Plan · Lignes](../screens/plan.md) · own · PlanPocket
 
-The editor closes and totals refresh
+The save controls are available
 
-The check draws from its short stroke and lands with a single ring. The label stays centered.
+Keep the tray still at the bottom. Preserve the active input.
 
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
-- Reduced — Swap in the confirmed check. Omit stroke drawing and ring.
+- web — none · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — none · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Still in both modes.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — CONFIRM
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Android feedback — none
+- Interruption — Keep the final state. Do not start a timeline.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
 <a id="sample-next"></a>
 
@@ -595,6 +595,24 @@ The response belongs to the object itself. Pace and account rows keep the shared
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 - Gap — Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.
 
+<a id="interaction-plan.pocket.jump"></a>
+
+### plan.pocket.jump
+
+[Choose a section in the pocket](../motion-library.html#interaction-plan.pocket.jump) · [Plan · Lignes](../screens/plan.md) · own · PlanPocket
+
+The corresponding section is brought into view
+
+Native scrolling and focus. No extra entrance.
+
+- web — native · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — native · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Follow the system preference. No additional travel or overlay.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — native
+- Interruption — The platform handles cancellation. Restore the trigger, with no synthetic completion.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
 <a id="sample-tick"></a>
 
 ## Checkmark
@@ -645,7 +663,7 @@ Connection status is shown with an icon and text
 
 The cloud gives way to rotating arrows while sending. A settled cloud confirms the result.
 
-- web — custom · unverified · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- web — custom · unverified · [title-header.tsx](<../../../apps/web/src/ui/bars/title-header.tsx>) · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — custom · unverified · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep the sync symbol still. Cross-fade status text and icon.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
@@ -1109,24 +1127,6 @@ A selection dot pops into the new ring as the old one empties.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
 
-<a id="interaction-plan.radio.change-this-month-or-all-months"></a>
-
-### plan.radio.change-this-month-or-all-months
-
-[Change this month or all months](../motion-library.html#interaction-plan.radio.change-this-month-or-all-months) · [Plan · Lignes](../screens/plan.md) · own · SelectionControls, LeftoverChoice
-
-The scope of the edit is selected
-
-A selection dot pops into the new ring as the old one empties.
-
-- web — custom · unverified · [radio-group.tsx](<../../../apps/web/src/ui/system/radio-group.tsx>) · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [leftover-choice.tsx](<../../../apps/web/src/ui/close/leftover-choice.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — custom · unverified · [RadioGroup.tsx](<../../../apps/mobile/src/ui/system/RadioGroup.tsx>) · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
-- Reduced — Fade the dot in the stationary ring.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — SEGMENT_TICK
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
-
 <a id="interaction-accounts.radio.pick-an-account-type"></a>
 
 ### accounts.radio.pick-an-account-type
@@ -1301,6 +1301,24 @@ The blue pill stretches into place. The label shifts aside as a check draws in b
 - android — custom · unverified · [SegmentedButtons.tsx](<../../../apps/mobile/src/ui/system/SegmentedButtons.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Swap selection without stretching or moving the highlight. Fade the check.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — SEGMENT_TICK
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
+<a id="interaction-plan.radio.change-this-month-or-all-months"></a>
+
+### plan.radio.change-this-month-or-all-months
+
+[Change this month or all months](../motion-library.html#interaction-plan.radio.change-this-month-or-all-months) · [Plan · Lignes](../screens/plan.md) · own · SelectionControls
+
+The scope of the edit is selected
+
+Choose either adjacent month scope. Recalculate the margin immediately without saving.
+
+- web — custom · unverified · [line-editor.tsx](<../../../apps/web/src/ui/plan/line-editor.tsx>) · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — custom · unverified · [LineEditorScreen.tsx](<../../../apps/mobile/src/ui/plan/LineEditorScreen.tsx>) · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Immediate final values and position, without travel, counting or outline animation.
+- Access — Keep focus in the field while editing. Speak only the final changed margin after a pause.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
@@ -2351,6 +2369,24 @@ Slide the month 30 px along the direction of time. Only the current month carrie
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
 
+<a id="interaction-plan.months.choose"></a>
+
+### plan.months.choose
+
+[Choose a margin column or month in the list](../motion-library.html#interaction-plan.months.choose) · [Plan · Lignes](../screens/plan.md) · own · PlanPocket
+
+Plan opens that month
+
+Use the same month change and bounds as the header.
+
+- web — inherited · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — inherited · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
 <a id="interaction-reports.month.change-the-breakdown-month"></a>
 
 ### reports.month.change-the-breakdown-month
@@ -2835,15 +2871,15 @@ Open the weekly review with one forward arrival.
 
 ### plan.detail.select-a-line-or-single-line-group
 
-[Select a line or single-line group](../motion-library.html#interaction-plan.detail.select-a-line-or-single-line-group) · [Plan · Lignes](../screens/plan.md) · navigation · LineRow
+[Select a line or single-line group](../motion-library.html#interaction-plan.detail.select-a-line-or-single-line-group) · [Plan · Lignes](../screens/plan.md) · navigation · PlanPocket
 
 The editor opens with its current values
 
-Retain Plan selection and scroll. Use the existing editor presentation.
+Slide to a page on a phone. Fade only the selected pane on desktop. Keep the plan scroll anchor and restore focus on return.
 
-- web — custom · unverified · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — native · unverified · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
-- Reduced — Cross-fade the destination. Restore the source on return without stagger.
+- web — custom · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — native · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Immediate final values and position, without travel, counting or outline animation.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
@@ -3057,8 +3093,8 @@ Late transactions appear
 
 Keep the closed snapshot stable while viewing later edits.
 
-- web — custom · unverified · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — native · unverified · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- web — custom · unverified · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — native · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3809,6 +3845,24 @@ The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
+<a id="interaction-plan.shortfall.choose"></a>
+
+### plan.shortfall.choose
+
+[Choose a line to reduce](../motion-library.html#interaction-plan.shortfall.choose) · [Plan · Lignes](../screens/plan.md) · own · PlanPocket
+
+A proposed reduction opens for review
+
+Use the shared chooser. Only an explicit save changes the plan.
+
+- web — inherited · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — inherited · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
 <a id="interaction-accounts.sheet.review-a-pending-transfer"></a>
 
 ### accounts.sheet.review-a-pending-transfer
@@ -4295,6 +4349,24 @@ Lift increases 4 px and lower decreases. A brief highlighter stroke marks the up
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
+<a id="interaction-plan.history.apply"></a>
+
+### plan.history.apply
+
+[Choose the historical average or a savings target](../motion-library.html#interaction-plan.history.apply) · [Plan · Lignes](../screens/plan.md) · own · PlanPocket
+
+The draft amount and projection update
+
+Reuse amount entry and computed feedback. No write.
+
+- web — inherited · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — inherited · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Follow the parent reduced behavior with no second effect.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
 <a id="interaction-ahead.amount.change-a-subscription"></a>
 
 ### ahead.amount.change-a-subscription
@@ -4661,6 +4733,58 @@ Only the pale projected level rises or falls over 250 ms, behind the actual fill
 - Interruption — Retarget from the painted height. Cancel restores the original amount. A failed save keeps the draft. Give one Android CONFIRM only on a successful save.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 - Gap — Approved by the owner on 16 December 2026. Check mid-transition reversals on a phone and reduced motion in Safari.
+
+<a id="sample-planPreview"></a>
+
+## Plan margin while editing
+
+[Play planPreview](../motion-library.html#sample-planPreview) · approved · standard-spatial-slow · Saved → Draft → Cancelled
+
+Plan prototype approved by the owner on 17 December 2026.
+
+<a id="interaction-plan.margin.preview"></a>
+
+### plan.margin.preview
+
+[Type in a desktop line editor or cancel](../motion-library.html#interaction-plan.margin.preview) · [Plan · Lignes](../screens/plan.md) · own · PlanPocket
+
+The plan pocket reflects the draft, reverting on cancel
+
+Desktop only. Retarget the current frame over 450 ms. No write, saved outline or success cue.
+
+- web — custom · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — not applicable
+- Reduced — Immediate final values and position, without travel, counting or outline animation.
+- Access — Keep focus in the field while editing. Speak only the final changed margin after a pause.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
+<a id="sample-planSave"></a>
+
+## Plan after saving
+
+[Play planSave](../motion-library.html#sample-planSave) · approved · standard-spatial-slow · Draft → Saved
+
+Plan prototype approved by the owner on 17 December 2026.
+
+<a id="interaction-plan.save.save-a-line-or-group"></a>
+
+### plan.save.save-a-line-or-group
+
+[Save a line or group](../motion-library.html#interaction-plan.save.save-a-line-or-group) · [Plan · Lignes](../screens/plan.md) · own · PlanPocket
+
+The editor closes and totals refresh
+
+After a successful line save, count the changed margin and resize bars in 450 ms. Fade its outline. Group changes retain ordinary save feedback.
+
+- web — custom · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — custom · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Immediate final values and position, without travel, counting or outline animation.
+- Access — Restore focus to the saved bar when present. Announce the result once. No accent for failures or sync.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
 <a id="sample-insert"></a>
 
@@ -5343,6 +5467,24 @@ Cross-fade the figure in place. Announce once after typing pauses. Keep the labe
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [result-strip.test.tsx](<../../../apps/web/src/ui/pocket/result-strip.test.tsx>) · [ResultStrip.test.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.test.tsx>)
 - Gap — Only the current figure fades. Verify live region cadence during rapid entry with both screen readers.
+
+<a id="interaction-plan.history.read"></a>
+
+### plan.history.read
+
+[Read spending history in the editor](../motion-library.html#interaction-plan.history.read) · [Plan · Lignes](../screens/plan.md) · own · PlanPocket
+
+Completed months appear beside the plan
+
+Still columns. Speak months and amounts in order.
+
+- web — none · unverified · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — none · unverified · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Still in both modes.
+- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
+- Android feedback — none
+- Interruption — Keep the final state. Do not start a timeline.
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
 <a id="interaction-sync.remote.edit"></a>
 

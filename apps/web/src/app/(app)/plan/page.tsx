@@ -6,10 +6,11 @@ import { PlanSkeleton } from "./plan-skeleton";
 export const metadata: Metadata = { title: "Plan" };
 
 /**
- * Plan (plan.md): the month's summary figures, groups and lines, and the line
+ * Plan shows the month’s margin, grouped lines and thirteen-month outlook, or a line
  * editor in the detail pane (`?line=<id>` or `?line=new&group=<id>`).
  * `?month=YYYY-MM` picks the month, `?all=1` shows lines that start later,
- * `?archived=1` lists the archived lines. The figures come from the local
+ * `?archived=1` lists the archived lines. `panel` selects groups, subscriptions,
+ * split payments, a provision or a shortfall. Figures come from the local
  * store, in the browser (`PlanRoute`).
  */
 export default function PlanPage({ searchParams }: PageProps<"/plan">) {
@@ -39,6 +40,8 @@ async function PlanContent({
         group: one(params.group),
         kind: one(params.kind),
         pot: one(params.pot),
+        panel: one(params.panel),
+        source: one(params.source),
       }}
     />
   );

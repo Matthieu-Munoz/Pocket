@@ -28,6 +28,7 @@ export function MonthListSheet({
   today,
   rules,
   closed,
+  marginFor,
   onChoose,
   onClose,
 }: {
@@ -36,10 +37,18 @@ export function MonthListSheet({
   today: IsoDate;
   rules: MonthStartRule[];
   closed: ReadonlySet<MonthKey>;
+  marginFor?: (month: MonthKey) => number;
   onChoose: (month: MonthKey) => void;
   onClose: () => void;
 }) {
-  const list = monthListRows({ bounds, selected, today, rules, closed });
+  const list = monthListRows({
+    bounds,
+    selected,
+    today,
+    rules,
+    closed,
+    marginFor,
+  });
   return (
     <MonthChoices
       title={MONTH_LIST_COPY.title}
@@ -189,10 +198,11 @@ function Row({
       android_ripple={{ color: withOpacity(colors.onSurface, 0.1) }}
       style={[
         styles.row,
+        Boolean(row.margin) && styles.wrap,
         row.selected && { backgroundColor: colors.secondaryContainer },
       ]}
     >
-      <View style={styles.texts}>
+      <View style={[styles.texts, Boolean(row.margin) && styles.narrow]}>
         <View style={styles.nameLine}>
           <View
             style={[
@@ -223,11 +233,28 @@ function Row({
           </Text>
         ) : null}
       </View>
-      {row.word ? (
-        <Text style={[textStyle("bodySmall"), { color: muted }]}>
-          {row.word}
-        </Text>
-      ) : null}
+      <View style={styles.end}>
+        {row.margin ? (
+          <Text
+            style={[
+              textStyle("titleMedium"),
+              styles.oblique,
+              {
+                color: row.selected
+                  ? colors.onSecondaryContainer
+                  : pocket.pencil,
+              },
+            ]}
+          >
+            {row.margin}
+          </Text>
+        ) : null}
+        {row.word ? (
+          <Text style={[textStyle("bodySmall"), { color: muted }]}>
+            {row.word}
+          </Text>
+        ) : null}
+      </View>
     </RingPressable>
   );
 }
@@ -242,6 +269,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[6],
     paddingVertical: space[2],
   },
+  wrap: { flexWrap: "wrap", rowGap: space[1] },
+  end: { alignItems: "flex-end", marginStart: "auto", maxWidth: "100%" },
+  narrow: { flexBasis: 120 },
   texts: { flex: 1, gap: space.half },
   nameLine: { flexDirection: "row" },
   // The text-box fill: a little room around the name, no tilt.

@@ -26,7 +26,7 @@ describe("subscriptionsView on the phone (subscriptions.md, from the cache)", ()
     expect(view.totals.count).toBe("3 abonnements");
   });
 
-  it("rows by monthly equivalent, each with its group and its amount a month", () => {
+  it("rows by next payment, each with its group and its amount a month", () => {
     const view = subscriptionsView(data, TODAY);
     if (view.kind !== "list") throw new Error("expected the list");
     expect(
@@ -118,9 +118,10 @@ describe("subscriptionsView on the phone (subscriptions.md, from the cache)", ()
     if (view.kind !== "list") throw new Error("expected the list");
     expect(view.items.map((i) => i.row.name)).toEqual([
       "Téléphone",
-      "Netflix",
       "Stockage en ligne",
+      "Netflix",
     ]);
+    expect(view.items.at(-1)?.row.next).toBeNull();
     expect(view.totals.count).toBe("3 abonnements");
     expect(view.totals.yearly).toBe(`235,36${NB}€ par an`);
   });

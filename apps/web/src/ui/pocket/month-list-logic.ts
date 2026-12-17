@@ -2,10 +2,13 @@
 // Month list): one listbox for every month choice.
 import {
   addMonths,
+  type Cents,
+  formatMoney,
   type IsoDate,
   type MonthKey,
   type MonthStartRule,
   monthSwitcherText,
+  spokenMoney,
 } from "@pocket/shared";
 import { monthTitle } from "./month-switcher-logic";
 
@@ -13,6 +16,7 @@ export type MonthListRow = {
   month: MonthKey;
   /** _Décembre_; _Janvier 2027_ outside the current year. */
   title: string;
+  margin?: string;
   /** _5 déc. → 4 janv._, or null for calendar months. */
   range: string | null;
   /** _Novembre, du 5 novembre au 4 décembre, clôturé_ */
@@ -41,6 +45,7 @@ export type MonthListInput = {
   rules?: MonthStartRule[];
   closedMonths?: readonly MonthKey[];
   /** Months this field accepts (default: all). */
+  marginFor?: (month: MonthKey) => Cents;
   choosable?: (month: MonthKey) => boolean;
 };
 
@@ -68,11 +73,18 @@ export function monthListRows(input: MonthListInput): MonthListRow[] {
       const state = closed ? "clôturé" : isCurrent ? "en cours" : null;
       spoken = state ? `${title}, ${state}` : title;
     }
+    const margin = input.marginFor?.(month);
     rows.push({
       month,
       title,
       range,
-      spoken,
+      spoken:
+        margin === undefined
+          ? spoken
+          : `${spoken}, ${spokenMoney(margin)} de marge`,
+      ...(margin === undefined
+        ? {}
+        : { margin: formatMoney(margin, { centsMode: "always" }) }),
       closed,
       isCurrent,
       isFuture: month > current,

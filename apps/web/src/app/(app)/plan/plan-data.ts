@@ -1,21 +1,23 @@
-// What /plan renders, from the local store (local-first plan, Task WP1):
-// `planBundle` (the shapes `load-plan.ts` read from the services) and
-// `buildPlanView`, unchanged; the month, the line in the detail pane and
-// the list's options from the URL. Pure.
+// Local Plan reading. The board owns margin, sections and the horizon.
+// The older view still supplies the group order for management actions
+// and the occurrence, carry and override used when editing a specific line.
 import {
   budgetMonthOf,
   type Id,
   type IsoDate,
   idSchema,
   type LocalState,
+  lineKindSchema,
   type MonthKey,
   type MonthStartRule,
   monthInputWithRules,
   monthKeySchema,
   monthOf,
+  planBoard,
   planBundle,
   savingsLinePrefill,
   settingsResponseOf,
+  subscriptionsBundle,
 } from "@pocket/shared";
 import { buildPlanView } from "@/ui/plan/plan-view";
 import type { PlanScreenProps, PlanSelection } from "./plan-screen";
@@ -29,6 +31,8 @@ export type PlanParams = {
   group?: string;
   kind?: string;
   pot?: string;
+  panel?: string;
+  source?: string;
 };
 
 /** The budget month today falls in (calendar months before step 1). */
@@ -47,13 +51,15 @@ export function planScreenData(
   const month = parsed.success ? parsed.data : currentMonth(state, today);
   const data = planBundle(state, { today, month });
   const showNotStarted = params.all === "1";
+  const input = monthInputWithRules(state, data.rules, month);
+  const board = planBoard(input, today);
   const view = buildPlanView({
     month,
     current: data.current,
     ctx: data.ctx,
     showNotStarted,
     close: data.close,
-    transactions: monthInputWithRules(state, data.rules, month).transactions,
+    transactions: input.transactions,
   });
 
   let selection: PlanSelection = null;
@@ -89,6 +95,17 @@ export function planScreenData(
     closedMonths: data.closedMonths,
     lateChange: data.lateChanges[month] ?? null,
     view,
+    board,
+    input: board.closed
+      ? monthInputWithRules(state, data.rules, data.current)
+      : input,
+    newKind: lineKindSchema.safeParse(params.kind).data,
+    panel: params.panel,
+    source: params.source,
+    subscriptions:
+      params.panel === "subscriptions"
+        ? subscriptionsBundle(state, { today })
+        : null,
     showNotStarted,
     archivedView: params.archived === "1",
     groups: data.groups,

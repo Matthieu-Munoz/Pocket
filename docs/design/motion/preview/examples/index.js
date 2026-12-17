@@ -812,6 +812,63 @@ function example(c) {
     case "now":
     case "back":
       return navigation(c);
+    case "planPreview":
+    case "planSave": {
+      const draft = id === "planPreview";
+      const action = draft ? "Modifier" : "Enregistrer";
+      show(
+        box(
+          '<div class="row spread">Marge prévue<b class="pencil num">552,35 €</b></div>' +
+            '<div style="background:var(--yellow);border-radius:8px;overflow:hidden"><div class="share" style="height:28px;width:78%;background:var(--ink)"></div></div>' +
+            '<div class="row spread line">Loyer<span>780 €</span></div>' +
+            btn(action, "chip"),
+          "stack",
+        ),
+      );
+      let value = 55235;
+      act(() => {
+        state = !state;
+        const turn = ++version,
+          from = value,
+          to = state ? 43235 : 55235;
+        const bar = q(".share"),
+          start = getComputedStyle(bar).width;
+        bar.getAnimations().forEach((a) => a.cancel());
+        bar.style.width = state ? "83%" : "78%";
+        q(".line span").textContent = state ? "900 €" : "780 €";
+        q("button").textContent = state ? "Annuler" : action;
+        const paint = (n) => {
+          value = n;
+          q("b").textContent = money(n);
+        };
+        if (reduced) return paint(to);
+        const ms = T.plan;
+        motion(
+          bar,
+          [{ width: start }, { width: bar.style.width }],
+          "sheet",
+          0,
+          ms,
+        );
+        if (!draft && state)
+          motion(
+            q(".line"),
+            [
+              { outline: "2px solid currentColor" },
+              { outline: "2px solid transparent" },
+            ],
+            "fade",
+            0,
+            ms,
+          );
+        for (let i = 1; i <= 24; i++)
+          after((ms * i) / 24, () => {
+            if (turn === version)
+              paint(Math.round(from + ((to - from) * i) / 24));
+          });
+      });
+      return twice();
+    }
     case "balance":
     case "ink":
     case "amount":

@@ -55,6 +55,7 @@ export function subscriptionsView(
   const month = budgetMonthOf(today, rules);
   const ctx = {
     current: month,
+    today,
     overrides: data.overrides,
     rules,
     accounts: data.accounts,

@@ -4,7 +4,7 @@
 // and `group.create` are idempotent on a held id and return the row as it is,
 // so the second press goes through `createOrPatch`: it patches the row with
 // the form as it is now, and no edit made between the two presses is dropped.
-import type { Group, Id, LocalState } from "@pocket/shared";
+import type { Group, Id, LocalState, MonthKey } from "@pocket/shared";
 import { createOrPatch } from "./create-or-patch";
 import type { GroupLook } from "./group-style";
 import type { LineBody } from "./line-form";
@@ -15,11 +15,22 @@ export type PlanWriter = { run: Run; state: () => LocalState };
 /** Saves the line editor's form: `lineId` null for a new line made as `id`. */
 export function saveLine(
   writer: PlanWriter,
-  save: { lineId: Id | null; id: Id; body: LineBody },
+  save: {
+    lineId: Id | null;
+    id: Id;
+    body: LineBody;
+    scope?: { month: MonthKey; only: boolean };
+  },
 ) {
   const { run, state } = writer;
   const { id, body } = save;
-  if (save.lineId) return run({ type: "line.patch", id: save.lineId, body });
+  if (save.lineId)
+    return run({
+      type: "line.patch",
+      id: save.lineId,
+      body,
+      ...(save.scope ? { scope: save.scope } : {}),
+    });
   return createOrPatch({
     id,
     list: async () => state().all("line"),

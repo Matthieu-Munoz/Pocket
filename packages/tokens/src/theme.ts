@@ -1542,6 +1542,7 @@ export const motion = {
     potProjection: 250,
   },
   budget: {
+    plan: 450,
     pending: 300,
     arrival: 400,
     balance: 700,

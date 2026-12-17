@@ -46,12 +46,13 @@
     "web": "custom",
     "android": "native",
     "origin": "navigation",
-    "context": "Retain Plan selection and scroll. Use the existing editor presentation.",
+    "context": "Slide to a page on a phone. Fade only the selected pane on desktop. Keep the plan scroll anchor and restore focus on return.",
     "implementation": {
       "web": "unverified",
       "android": "unverified"
     },
-    "components": ["LineRow"]
+    "components": ["PlanPocket"],
+    "reduced": "Immediate final values and position, without travel, counting or outline animation."
   },
   {
     "id": "plan.sheet.ajouter-une-ligne",
@@ -147,20 +148,24 @@
   },
   {
     "id": "plan.radio.change-this-month-or-all-months",
-    "preview": "radio",
+    "preview": "segment",
     "action": "Change this month or all months",
     "outcome": "The scope of the edit is selected",
     "web": "custom",
     "android": "custom",
     "origin": "own",
     "owners": {
-      "web": "apps/web/src/ui/system/radio-group.tsx",
-      "android": "apps/mobile/src/ui/system/RadioGroup.tsx"
+      "web": "apps/web/src/ui/plan/line-editor.tsx",
+      "android": "apps/mobile/src/ui/plan/LineEditorScreen.tsx"
     },
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["SelectionControls"],
+    "context": "Choose either adjacent month scope. Recalculate the margin immediately without saving.",
+    "reduced": "Immediate final values and position, without travel, counting or outline animation.",
+    "access": "Keep focus in the field while editing. Speak only the final changed margin after a pause."
   },
   {
     "id": "plan.insert.add-a-month-specific-amount",
@@ -190,7 +195,7 @@
   },
   {
     "id": "plan.save.save-a-line-or-group",
-    "preview": "save",
+    "preview": "planSave",
     "action": "Save a line or group",
     "outcome": "The editor closes and totals refresh",
     "web": "custom",
@@ -199,7 +204,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "components": ["PlanPocket"],
+    "access": "Restore focus to the saved bar when present. Announce the result once. No accent for failures or sync.",
+    "context": "After a successful line save, count the changed margin and resize bars in 450 ms. Fade its outline. Group changes retain ordinary save feedback."
   },
   {
     "id": "plan.insert.enregistrer-et-ajouter",
@@ -359,5 +367,122 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "plan.margin.preview",
+    "preview": "planPreview",
+    "action": "Type in a desktop line editor or cancel",
+    "outcome": "The plan pocket reflects the draft, reverting on cancel",
+    "context": "Desktop only. Retarget the current frame over 450 ms. No write, saved outline or success cue.",
+    "components": ["PlanPocket"],
+    "origin": "own",
+    "web": "custom",
+    "android": "n/a",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified"
+    },
+    "access": "Keep focus in the field while editing. Speak only the final changed margin after a pause.",
+    "reduced": "Immediate final values and position, without travel, counting or outline animation."
+  },
+  {
+    "id": "plan.pocket.jump",
+    "preview": "objectPress",
+    "action": "Choose a section in the pocket",
+    "outcome": "The corresponding section is brought into view",
+    "context": "Native scrolling and focus. No extra entrance.",
+    "components": ["PlanPocket"],
+    "origin": "own",
+    "web": "native",
+    "android": "native",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.months.choose",
+    "preview": "month",
+    "action": "Choose a margin column or month in the list",
+    "outcome": "Plan opens that month",
+    "context": "Use the same month change and bounds as the header.",
+    "components": ["PlanPocket"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.shortfall.choose",
+    "preview": "sheet",
+    "action": "Choose a line to reduce",
+    "outcome": "A proposed reduction opens for review",
+    "context": "Use the shared chooser. Only an explicit save changes the plan.",
+    "components": ["PlanPocket"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.history.apply",
+    "preview": "amount",
+    "action": "Choose the historical average or a savings target",
+    "outcome": "The draft amount and projection update",
+    "context": "Reuse amount entry and computed feedback. No write.",
+    "components": ["PlanPocket"],
+    "origin": "own",
+    "web": "inherited",
+    "android": "inherited",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    }
+  },
+  {
+    "id": "plan.history.read",
+    "preview": "quiet",
+    "action": "Read spending history in the editor",
+    "outcome": "Completed months appear beside the plan",
+    "context": "Still columns. Speak months and amounts in order.",
+    "components": ["PlanPocket"],
+    "origin": "own",
+    "web": "none",
+    "android": "none",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "haptic": "none",
+    "reduced": "Still in both modes."
+  },
+  {
+    "id": "plan.tray.reveal",
+    "preview": "save",
+    "action": "Edit a line for the first time",
+    "outcome": "The save controls are available",
+    "context": "Keep the tray still at the bottom. Preserve the active input.",
+    "components": ["PlanPocket"],
+    "origin": "own",
+    "web": "none",
+    "android": "none",
+    "status": "approved",
+    "implementation": {
+      "web": "unverified",
+      "android": "unverified"
+    },
+    "haptic": "none",
+    "reduced": "Still in both modes."
   }
 ]

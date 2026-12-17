@@ -160,3 +160,25 @@ test("Add has a direct emoji action on both platforms and Android month fields o
     "months",
   );
 });
+
+test("Plan preview belongs to desktop and never writes or moves in reduced mode", () => {
+  const catalogue = load();
+  const live = resolve(catalogue, "plan.margin.preview");
+  assert.equal(live.android, "n/a");
+  assert.equal(live.status, "approved");
+  assert.match(live.reduced, /immediate/i);
+  assert.equal(
+    resolve(catalogue, "plan.radio.change-this-month-or-all-months").preview,
+    "segment",
+  );
+  assert.equal(
+    resolve(catalogue, "plan.save.save-a-line-or-group").preview,
+    "planSave",
+  );
+});
+
+test("the changed-month link keeps the existing after-close destination on both platforms", () => {
+  const { owners } = resolve(load(), "close.detail.view-changes-after-closing");
+  assert.ok(owners.web.includes("apps/web/src/ui/bars/month-header.tsx"));
+  assert.ok(owners.android.includes("apps/mobile/src/ui/plan/PlanScreen.tsx"));
+});

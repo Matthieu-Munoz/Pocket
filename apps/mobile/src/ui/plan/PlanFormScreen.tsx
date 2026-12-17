@@ -7,7 +7,13 @@
 // does).
 import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
-import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { DiscardDialog } from "../add/sheets";
 import { BottomBar } from "../system/BottomBar";
@@ -49,19 +55,30 @@ export function usePlanFormSave(dirty: boolean) {
     disablePrevention();
     goBack();
   };
+  const pending = useRef(false);
   const run = async (write: () => Promise<unknown>) => {
-    if (saving) return;
+    if (pending.current) return;
+    pending.current = true;
     setFormError(null);
     setSaving(true);
     try {
       await writeThenLeave(write, leave, refreshBehind);
     } catch (error) {
       setFormError(writeErrorMessage(error));
+      pending.current = false;
       setSaving(false);
     }
   };
   const close = () => (dirty ? setDiscard(() => leave) : leave());
-  return { saving, formError, run, close, discard, setDiscard };
+  return {
+    saving,
+    formError,
+    run,
+    close,
+    discard,
+    setDiscard,
+    cancel: () => leave(),
+  };
 }
 
 export function PlanFormScreen({
@@ -71,16 +88,20 @@ export function PlanFormScreen({
   onScrollY,
   onSave,
   strip,
+  tray,
   stripScrolls = false,
   children,
 }: {
   title: string;
-  form: ReturnType<typeof usePlanFormSave>;
+  form: Omit<ReturnType<typeof usePlanFormSave>, "cancel"> & {
+    cancel?: () => void;
+  };
   scrollRef: RefObject<ScrollViewInstance | null>;
   onScrollY: (y: number) => void;
   onSave: () => void;
   /** The form's live result (`ResultStrip`), pinned above _Enregistrer_. */
   strip?: ReactNode;
+  tray?: (cancel: () => void) => ReactNode;
   /**
    * The strip scrolls with the fields, as their last item, instead (the
    * instalment form from 150 %, audit question 10); the button stays pinned.
@@ -90,7 +111,7 @@ export function PlanFormScreen({
 }) {
   return (
     <View style={styles.screen}>
-      <Screen title={title} onBack={form.close} navIcon="close">
+      <Screen title={title} onBack={form.close} navIcon="back">
         <ScreenScrollView
           ref={scrollRef}
           keyboardShouldPersistTaps="handled"
@@ -101,16 +122,20 @@ export function PlanFormScreen({
           {children}
           {stripScrolls ? strip : null}
         </ScreenScrollView>
-        <BottomBar>
-          {stripScrolls ? null : strip}
-          <Button
-            variant="primary"
-            label={C.save}
-            fullWidth
-            loading={form.saving}
-            onPress={onSave}
-          />
-        </BottomBar>
+        {tray ? (
+          tray(form.cancel ?? form.close)
+        ) : (
+          <BottomBar>
+            {stripScrolls ? null : strip}
+            <Button
+              variant="primary"
+              label={C.save}
+              fullWidth
+              loading={form.saving}
+              onPress={onSave}
+            />
+          </BottomBar>
+        )}
       </Screen>
       {form.discard ? (
         <DiscardDialog

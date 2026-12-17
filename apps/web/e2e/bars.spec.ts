@@ -320,7 +320,7 @@ test.describe("compact (375 px)", () => {
     ).toBeVisible();
   });
 
-  test("the dock's reselect on a detail goes back to the tab's list", async ({
+  test("Activité keeps its dock, while a Plan editor returns through its back button", async ({
     page,
   }) => {
     await page.goto("/activity?month=2026-11");
@@ -334,8 +334,10 @@ test.describe("compact (375 px)", () => {
     await settle(page);
     await page.getByRole("option").first().click();
     await expect(page).toHaveURL(/[?&]line=/);
-    await dock(page).getByRole("link", { name: "Plan" }).click();
+    await expect(dock(page)).toBeHidden();
+    await page.getByRole("button", { name: "Retour au plan" }).click();
     await expect(page).toHaveURL(/\/plan$/);
+    await expect(dock(page)).toBeVisible();
   });
 
   test("Activité: the title row, the sticky month strip, no Période on the month view", async ({
@@ -378,9 +380,7 @@ test.describe("compact (375 px)", () => {
   }) => {
     await page.goto("/plan?month=2027-01");
     await settle(page);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Plan" }),
-    ).toBeVisible();
+    await expect(page.locator(".month-header h1")).toBeVisible();
     await expect(
       page.getByRole("button", {
         name: /^Janvier 2027, .*à venir\. Choisir un mois\.$/,
@@ -393,7 +393,10 @@ test.describe("compact (375 px)", () => {
     await page.getByRole("link", { name: "Mois précédent" }).click();
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.locator("[data-back-to-now]")).toHaveCount(0);
-    await expect(page.locator(".month-swipe").first()).toHaveText("Décembre");
+    await expect(page.locator(".month-header h1")).toHaveAccessibleName(
+      /^Décembre, .*en cours\. Choisir un mois\.$/,
+    );
+    await expect(page.locator(".month-header .month-swipe")).toHaveCount(0);
   });
 
   test("Comptes: the title and Soldes au 10 déc.", async ({ page }) => {
@@ -464,9 +467,7 @@ test.describe("medium and up (1280 px)", () => {
   test("Plan: title and month row", async ({ page }) => {
     await page.goto("/plan");
     await settle(page);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Plan" }),
-    ).toBeVisible();
+    await expect(page.locator(".month-header h1")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Mois suivant" }),
     ).toBeVisible();

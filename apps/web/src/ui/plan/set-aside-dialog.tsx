@@ -2,22 +2,36 @@
 
 import type { MonthKey } from "@pocket/shared";
 import {
+  addMonths,
   FREQUENCY_LABELS,
+  formatMoney,
   type Id,
+  monthWords,
   newId,
   type SetAsideResponse,
 } from "@pocket/shared";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useRun } from "@/ui/plan/local-data";
+import { useLoadedState, useRun } from "@/ui/plan/local-data";
+import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
-import { Dialog } from "@/ui/system/dialog";
+
 import { MoneyField } from "@/ui/system/money-field";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
 import { DiscardDialog } from "./discard-dialog";
+import styles from "./editor.module.css";
+import {
+  DAYS,
+  EditorAmount,
+  EditorHeader,
+  EditorMore,
+  type EditorPreviewProps,
+  EditorTray,
+  previewCreation,
+} from "./editor-parts";
 import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import {
   billMonthOptions,
@@ -38,59 +52,33 @@ import {
   setSetAsidePot,
   validateSetAsideForm,
 } from "./set-aside-form";
-import { useOpenKey } from "./use-open-key";
-
-export const SET_ASIDE_TITLE = "Provision";
 
 const FREQUENCY_OPTIONS = SET_ASIDE_FREQUENCIES.map((f) => ({
   value: f,
   label: FREQUENCY_LABELS[f],
 }));
 
-export type SetAsideDialogProps = {
-  /** The form to open with (empty, or a bill's _Mettre de côté chaque mois_); null: closed. */
-  initial: SetAsideForm | null;
+export type SetAsideDialogProps = EditorPreviewProps & {
+  input: NonNullable<EditorPreviewProps["input"]>;
+  today: NonNullable<EditorPreviewProps["today"]>;
+  initial: SetAsideForm;
   ctx: SetAsideContext;
   onClose: () => void;
   /** The bill, the savings line and the pot made (and the bill's own line archived). */
   onSaved: (made: SetAsideResponse) => Promise<void> | void;
 };
 
-/**
- * _Provision_ (plan.md § Set-aside (provision)): the bill, its pot (an
- * existing one or _Nouvelle poche dans …_), _À mettre de côté_ proposed from
- * the cycle (or the catch-up, to pick), _depuis_, and _Pocket crée :_ the
- * objects `POST lines/set-aside` makes (archiving the bill's own line in the
- * same write, from _Mettre de côté chaque mois_).
- */
-export function SetAsideDialog(props: SetAsideDialogProps) {
-  const key = useOpenKey(props.initial !== null);
-  // The last form opened stays while the dialog closes.
-  const [last, setLast] = useState(props.initial);
-  if (props.initial !== null && props.initial !== last) setLast(props.initial);
-  const initial = props.initial ?? last;
-  if (!initial) return <Dialog open={false} onClose={props.onClose} title="" />;
-  return (
-    <SetAsideDialogForm
-      key={key}
-      {...props}
-      open={props.initial !== null}
-      initial={initial}
-    />
-  );
-}
-
-/**
- * The dialog and its form: _À mettre de côté_ is a Result strip pinned above
- * the buttons, the amount the save will use (plan.md § Set-aside, audit P12).
- */
-function SetAsideDialogForm({
-  open,
+/** Plan shares this pane between a new provision and an existing bill. */
+export function SetAsideDialog({
   initial,
   ctx,
   onClose,
   onSaved,
-}: SetAsideDialogProps & { open: boolean; initial: SetAsideForm }) {
+  input,
+  today,
+  onPreview,
+  onDirtyChange,
+}: SetAsideDialogProps) {
   const formId = useId();
   const fieldId = (f: SetAsideField) => `${formId}-${f}`;
   const formRef = useRef<HTMLFormElement>(null);
@@ -101,7 +89,43 @@ function SetAsideDialogForm({
     billId: newId() as Id,
     savingsLineId: newId() as Id,
   }));
-  const [form, setForm] = useState<SetAsideForm>(initial);
+  // The monthly proposal needs to fund the first payment, even if it is
+  // sooner than one cycle from now. A deliberate monthly edit always wins.
+  function withCatchUp(next: SetAsideForm): SetAsideForm {
+    if (next.monthlyTyped) return next;
+    const catchUp = setAsideFormView(next, ctx).catchUp;
+    return catchUp ? { ...next, monthly: catchUp.monthly } : next;
+  }
+  const [start] = useState<SetAsideForm>(() => {
+    const defaults = {
+      ...initial,
+      billDueDay: initial.billDueDay || "5",
+      billGroupId:
+        initial.billGroupId ||
+        input.lines.find((l) => l.kind === "bill" && !l.archivedAt)?.groupId ||
+        ctx.groups[0]?.id ||
+        "",
+      savingsGroupId:
+        initial.savingsGroupId ||
+        input.lines.find((l) => l.kind === "savings" && !l.archivedAt)
+          ?.groupId ||
+        ctx.groups[0]?.id ||
+        "",
+    };
+    const selected = initial.replacesLineId
+      ? defaults
+      : {
+          ...defaults,
+          current: input.month,
+          firstBillMonth: addMonths(input.month, 1),
+          billMonth: addMonths(input.month, 6),
+          fromMonth: input.month,
+        };
+    return withCatchUp(selected);
+  });
+  const [form, setForm] = useState<SetAsideForm>(start);
+  const state = useLoadedState();
+  const [more, setMore] = useState(false);
   const [errors, setErrors] = useState<SetAsideErrors>({});
   const [saving, setSaving] = useState(false);
   const run = useRun();
@@ -114,12 +138,14 @@ function SetAsideDialogForm({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const invalid = useInvalidSubmit();
 
-  const dirty = form !== initial;
+  const dirty = JSON.stringify(form) !== JSON.stringify(start);
+  useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
+  useLeaveGuard(dirty && !saving);
   const close = () => (dirty ? setConfirmLeave(true) : onClose());
   useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
 
   const update = (next: SetAsideForm, cleared: SetAsideField[]) => {
-    setForm(next);
+    setForm(withCatchUp(next));
     if (cleared.some((f) => errors[f])) {
       setErrors((e) => {
         const rest = { ...e };
@@ -146,6 +172,7 @@ function SetAsideDialogForm({
     const result = validateSetAsideForm(form, ctx, ids);
     if (!result.ok) {
       setErrors(result.errors);
+      if (result.errors.monthly) setMore(true);
       invalid.report(
         SET_ASIDE_FIELDS.filter((f) => result.errors[f]).map(fieldId),
       );
@@ -168,123 +195,36 @@ function SetAsideDialogForm({
     }
   };
 
-  const formBody = (
-    <form
-      ref={formRef}
-      id={formId}
-      noValidate
-      className="flex flex-col gap-4 text-on-surface"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <FormError message={formError} onRetry={() => void save()} />
-      {invalid.region}
-      <TextField
-        id={fieldId("billName")}
-        label={"Pour quelle dépense\u202f?"}
-        value={form.billName}
-        autoComplete="off"
-        readOnly={readOnly}
-        errorText={errors.billName}
-        onChange={(event) =>
-          update({ ...form, billName: event.target.value }, ["billName"])
-        }
-      />
-      <MoneyField
-        id={fieldId("billAmount")}
-        label="Montant"
-        value={form.billAmount}
-        readOnly={readOnly}
-        errorText={errors.billAmount}
-        onValueChange={(billAmount, billAmountError) =>
-          update(setSetAsideBill(form, { billAmount, billAmountError }), [
-            "billAmount",
-            "monthly",
-          ])
-        }
-      />
+  const frequency = (
+    <Select
+      label="Fréquence"
+      options={FREQUENCY_OPTIONS}
+      value={form.frequency}
+      readOnly={readOnly}
+      onChange={(event) =>
+        update(
+          setSetAsideBill(form, {
+            frequency: event.target.value as SetAsideFrequency,
+          }),
+          [],
+        )
+      }
+    />
+  );
+  const accountField =
+    payingAccounts.length > 0 ? (
       <Select
-        label="Fréquence"
-        options={FREQUENCY_OPTIONS}
-        value={form.frequency}
+        label="Compte"
+        options={payingAccounts.map((a) => ({ value: a.id, label: a.name }))}
+        value={form.accountId ?? payingAccounts[0]?.id ?? ""}
         readOnly={readOnly}
         onChange={(event) =>
-          update(
-            setSetAsideBill(form, {
-              frequency: event.target.value as SetAsideFrequency,
-            }),
-            [],
-          )
+          update({ ...form, accountId: event.target.value || null }, [])
         }
       />
-      <Select
-        label="Mois"
-        options={months}
-        value={form.billMonth}
-        readOnly={readOnly}
-        onChange={(event) =>
-          update(
-            setSetAsideBill(form, {
-              billMonth: event.target.value as MonthKey,
-            }),
-            [],
-          )
-        }
-      />
-      <TextField
-        id={fieldId("billDueDay")}
-        label="Prélevé le"
-        value={form.billDueDay}
-        inputMode="numeric"
-        autoComplete="off"
-        short
-        readOnly={readOnly}
-        supportingText="du mois"
-        errorText={errors.billDueDay}
-        onChange={(event) =>
-          update({ ...form, billDueDay: event.target.value }, ["billDueDay"])
-        }
-      />
-      <Select
-        id={fieldId("billGroupId")}
-        label="Groupe"
-        options={[
-          ...(form.billGroupId === ""
-            ? [{ value: "", label: "", disabled: true }]
-            : []),
-          ...liveGroups.map((g) => ({ value: g.id, label: g.name })),
-        ]}
-        value={form.billGroupId}
-        readOnly={readOnly}
-        errorText={errors.billGroupId}
-        onChange={(event) =>
-          update({ ...form, billGroupId: event.target.value }, ["billGroupId"])
-        }
-      />
-      {payingAccounts.length > 0 ? (
-        <Select
-          label="Compte"
-          options={payingAccounts.map((a) => ({ value: a.id, label: a.name }))}
-          value={form.accountId ?? payingAccounts[0]?.id ?? ""}
-          readOnly={readOnly}
-          onChange={(event) =>
-            update({ ...form, accountId: event.target.value || null }, [])
-          }
-        />
-      ) : null}
-      <Select
-        id={fieldId("pot")}
-        label="Poche"
-        options={view.potOptions}
-        value={potSelectValue(form)}
-        readOnly={readOnly}
-        errorText={errors.pot}
-        onChange={(event) =>
-          update(setSetAsidePot(form, event.target.value), ["pot"])
-        }
-      />
+    ) : null;
+  const details = (
+    <>
       <MoneyField
         id={fieldId("monthly")}
         label="À mettre de côté"
@@ -298,7 +238,8 @@ function SetAsideDialogForm({
       />
       {view.catchUp && view.proposed ? (
         <RadioGroup
-          legend="À mettre de côté"
+          legend="Montants proposés"
+          className="my-3"
           value={pick}
           options={[
             { value: "cycle", label: view.proposed, disabled: readOnly },
@@ -347,6 +288,162 @@ function SetAsideDialogForm({
           ))}
         </div>
       ) : null}
+    </>
+  );
+
+  const valid = validateSetAsideForm(
+    { ...form, billName: form.billName.trim() || "…" },
+    ctx,
+    ids,
+  );
+  const first = [form.fromMonth, input.month].sort()[1] ?? input.month;
+  const estimate = previewCreation(
+    state,
+    input,
+    today,
+    ids.billId,
+    valid.ok ? { type: "setAside.create", body: valid.body } : null,
+    first,
+  );
+  const groupOptions = liveGroups.map((g) => ({
+    value: g.id,
+    label: g.name,
+  }));
+  return (
+    <div className={styles.editor}>
+      <EditorHeader title="Nouvelle provision" close={close} />
+      <form
+        ref={formRef}
+        id={formId}
+        noValidate
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !e.defaultPrevented) {
+            e.preventDefault();
+            close();
+          }
+        }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <FormError message={formError} onRetry={() => void save()} />
+        {invalid.region}
+        <fieldset disabled={readOnly} className="min-w-0">
+          <EditorAmount
+            id={fieldId("billAmount")}
+            label="Montant"
+            value={form.billAmount}
+            errorText={errors.billAmount}
+            onValueChange={(billAmount, billAmountError) =>
+              update(setSetAsideBill(form, { billAmount, billAmountError }), [
+                "billAmount",
+                "monthly",
+              ])
+            }
+          />
+          <ResultStrip
+            sentence={
+              form.monthly
+                ? `à payer en ${monthWords(form.billMonth, ctx.current)}. Mets de côté ${formatMoney(form.monthly)} par mois.`
+                : "la facture à préparer"
+            }
+            kind="planned"
+            className="pt-1 pb-0 [&_p]:text-base [&_p]:text-on-surface-variant"
+          />
+          <div className={styles.fields}>
+            <TextField
+              id={fieldId("billName")}
+              label="Nom"
+              hint="Assurance auto"
+              hintAtRest
+              value={form.billName}
+              autoComplete="off"
+              errorText={errors.billName}
+              onChange={(e) =>
+                update({ ...form, billName: e.target.value }, ["billName"])
+              }
+            />
+            <Select
+              label="À payer en"
+              options={months}
+              value={form.billMonth}
+              onChange={(e) =>
+                update(
+                  setSetAsideBill(form, {
+                    billMonth: e.target.value as MonthKey,
+                  }),
+                  [],
+                )
+              }
+            />
+            <Select
+              id={fieldId("billDueDay")}
+              label="Prélevé le"
+              value={form.billDueDay}
+              options={DAYS}
+              errorText={errors.billDueDay}
+              onChange={(e) =>
+                update({ ...form, billDueDay: e.target.value }, ["billDueDay"])
+              }
+            />
+            <Select
+              id={fieldId("billGroupId")}
+              label="Groupe"
+              value={form.billGroupId}
+              options={groupOptions}
+              errorText={errors.billGroupId}
+              onChange={(e) =>
+                update({ ...form, billGroupId: e.target.value }, [
+                  "billGroupId",
+                ])
+              }
+            />
+            <Select
+              id={fieldId("pot")}
+              label="Poche"
+              options={view.potOptions}
+              value={potSelectValue(form)}
+              errorText={errors.pot}
+              onChange={(e) =>
+                update(setSetAsidePot(form, e.target.value), ["pot"])
+              }
+            />
+            {!view.potOptions.length ? (
+              <Button variant="text" href="/accounts">
+                Ajouter un compte d’épargne dans Comptes
+              </Button>
+            ) : null}
+          </div>
+          <EditorMore open={more} setOpen={setMore}>
+            <div className={styles.fields}>
+              {frequency}
+              {accountField}
+              <Select
+                label="Groupe d’épargne"
+                value={form.savingsGroupId}
+                options={groupOptions}
+                onChange={(e) =>
+                  update({ ...form, savingsGroupId: e.target.value }, ["pot"])
+                }
+              />
+              {details}
+            </div>
+          </EditorMore>
+        </fieldset>
+      </form>
+      <EditorTray
+        formId={formId}
+        current={ctx.current}
+        month={first}
+        pocket={estimate?.pocket ?? null}
+        displayPocket={estimate?.first}
+        onPreview={onPreview}
+        saving={saving}
+        add
+        disabled={form.billAmount === null}
+        cancel={close}
+      />
       <DiscardDialog
         open={confirmLeave}
         onContinue={() => setConfirmLeave(false)}
@@ -355,35 +452,6 @@ function SetAsideDialogForm({
           onClose();
         }}
       />
-    </form>
-  );
-
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={SET_ASIDE_TITLE}
-      form
-      footer={
-        <ResultStrip
-          label="À mettre de côté"
-          amount={form.monthly ?? undefined}
-          suffix="par mois"
-          kind="planned"
-        />
-      }
-      actions={
-        <>
-          <Button variant="text" onClick={close}>
-            Annuler
-          </Button>
-          <Button type="submit" form={formId} loading={saving}>
-            Enregistrer
-          </Button>
-        </>
-      }
-    >
-      {open ? formBody : null}
-    </Dialog>
+    </div>
   );
 }

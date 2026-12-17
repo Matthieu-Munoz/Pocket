@@ -295,7 +295,7 @@ Each card links to its design section and playable examples. [All interactions, 
 | [ScheduleSummary](components/pocket-components.md#schedule-summary) | [Quiet cross-fade](#other-changes) when the schedule changes | [Amount change](motion-library.html#sample-amount) |
 | [Search](patterns.md#search-and-filter) | [Search](#containers), [text field](#touch-reactions), [filter change](#other-changes) | [Suggestions](motion-library.html#sample-search), [Filter results](motion-library.html#sample-filter) |
 | [SegmentedButtons](components/pocket-controls.md#segmented-buttons) | [Selected segment](#touch-reactions), [state layers](#touch-reactions), [view switch](#transitions-between-screens) | [Segmented choice](motion-library.html#sample-segment) |
-| [SelectionControls](components/pocket-controls.md#selection-controls) | [Switch, checkbox, radio button](#touch-reactions) | [Switch](motion-library.html#sample-toggle), [Checkbox](motion-library.html#sample-check), [Radio choice](motion-library.html#sample-radio) |
+| [SelectionControls](components/pocket-controls.md#selection-controls) | [Switch, checkbox, radio button](#touch-reactions) | [Switch](motion-library.html#sample-toggle), [Checkbox](motion-library.html#sample-check), [Radio choice](motion-library.html#sample-radio), [Segmented choice](motion-library.html#sample-segment) |
 | [SetupProgress](components/pocket-components.md#setup-progress) | [Setup progress](#other-changes) | [Setup progress](motion-library.html#sample-step) |
 | [Snackbars](components/system-components.md#snackbars) | [Snackbar](#containers), [delete with undo](#other-changes) | [Undo snackbar](motion-library.html#sample-snack), [Activity and undo](motion-library.html#sample-activityFlow), [Offline to synced](motion-library.html#sample-offlineFlow) |
 | [SubscriptionTotals](components/pocket-components.md#subscription-totals) | [Other amounts changing](#other-changes) | [Amount change](motion-library.html#sample-amount) |
@@ -319,6 +319,7 @@ Each card links to its design section and playable examples. [All interactions, 
 | [FilledPocket](components/pocket-objects.md#filled-pocket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress), [A pot’s later level](motion-library.html#sample-laterLevel) |
 | [AddSecondAction](components/pocket-objects.md#second-action) | A tap still opens Add | [Second action behind Add](motion-library.html#sample-holdAdd) |
 | [AccountLine](components/pocket-objects.md#account-line) | Read both points today on the shared scale. Only horizontal movement takes the gesture. No interpolation. | [Read a day](motion-library.html#sample-readDay) |
+| [PlanPocket](screens/plan.md) | [Progress bars](#other-changes), plan margin and saved line | [Save confirmation](motion-library.html#sample-save), [Pressing an object](motion-library.html#sample-objectPress), [Month switch](motion-library.html#sample-month), [List to detail](motion-library.html#sample-detail), [Bottom sheet](motion-library.html#sample-sheet), [Amount change](motion-library.html#sample-amount), [Plan margin while editing](motion-library.html#sample-planPreview), [Plan after saving](motion-library.html#sample-planSave), [Background update](motion-library.html#sample-quiet) |
 
 ## Playable references
 
@@ -787,6 +788,22 @@ The marker follows the chosen point without delay. Release a drag to return to t
 Only the pale projected level rises or falls over 250 ms, behind the actual fill. The estimate changes immediately.
 
 **Reduced motion** — Set the projected level immediately. **Android feedback** — none.
+
+### Plan margin while editing
+
+[planPreview](motion-library.html#sample-planPreview) · approved · standard-spatial-slow · [Uses](motion/coverage.md#sample-planPreview)
+
+Count the margin and resize the income split from their current values. Cancel restores the saved plan. Plan prototype approved by the owner on 17 December 2026.
+
+**Reduced motion** — Immediate final values and position, without travel, counting or outline animation. **Android feedback** — none.
+
+### Plan after saving
+
+[planSave](motion-library.html#sample-planSave) · approved · standard-spatial-slow · [Uses](motion/coverage.md#sample-planSave)
+
+Count the changed margin, resize the bars and fade the saved line’s outline on successful local save. Plan prototype approved by the owner on 17 December 2026.
+
+**Reduced motion** — Immediate final values and position, without travel, counting or outline animation. **Android feedback** — none.
 
 ### New row
 

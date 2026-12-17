@@ -65,6 +65,8 @@ export type MonthHeaderModel = {
   onChange: (month: MonthKey) => void;
   /** The range line's sync segment (the relay's status) once the screen has its data; none when omitted. */
   sync?: LocalData | null;
+  /** Only Plan shows the saved margin in the list. */
+  marginFor?: (month: MonthKey) => number;
 };
 
 /** The heading's words, mark, steps and list sheet for a month header. */
@@ -94,6 +96,7 @@ function useMonthHeader(m: MonthHeaderModel) {
         <MonthListSheet
           bounds={m.bounds}
           selected={m.month}
+          marginFor={m.marginFor}
           today={m.today}
           rules={m.rules}
           closed={m.closed}

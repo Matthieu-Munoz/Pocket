@@ -182,7 +182,14 @@ function RootNavigator() {
               <Stack.Screen
                 key={name}
                 name={name}
-                options={SCREEN_OPTIONS[name]}
+                options={
+                  name === "plan/line/[id]" ||
+                  name === "plan/instalment/new" ||
+                  name === "plan/set-aside/new" ||
+                  name === "subscriptions"
+                    ? { animation: reducedMotion ? "none" : "slide_from_right" }
+                    : SCREEN_OPTIONS[name]
+                }
               />
             ))}
           </Stack.Protected>

@@ -13,6 +13,7 @@ export * from "./line-header";
 export * from "./month-input";
 export * from "./months";
 export * from "./plan";
+export * from "./plan-board";
 export { inReadScope } from "./read-scope";
 export * from "./reports";
 export * from "./search";

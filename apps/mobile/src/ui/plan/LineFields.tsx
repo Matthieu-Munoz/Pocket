@@ -98,6 +98,13 @@ export type LineFieldsProps = {
   onMoreOpen: (open: boolean) => void;
   /** Between _Montant_ and _Fréquence_: the scope radio of an edited line. */
   afterAmount?: ReactNode;
+  editor?: {
+    amount: ReactNode;
+    day: ReactNode;
+    more: ReactNode;
+    groupLabel: (group: Group) => string;
+    placeholder: string;
+  };
   /** _Montant différent pour décembre_ while the scope is this month only. */
   amountLabel?: string;
   /** The _Abonnement_ switch's helper, _Voir tous les abonnements_ (the line editor only). */
@@ -119,6 +126,7 @@ export function LineFields({
   afterAmount,
   amountLabel,
   onShowSubscriptions,
+  editor,
 }: LineFieldsProps) {
   const dated = DATED_LINE_KINDS.includes(form.kind);
   const usablePots = pots.filter((p) => p.archivedAt === null);
@@ -162,6 +170,7 @@ export function LineFields({
       <TextField
         label={C.name}
         value={form.name}
+        placeholder={editor?.placeholder}
         readOnly={readOnly}
         disabled={readOnly}
         errorText={errors.name ?? null}
@@ -211,7 +220,7 @@ export function LineFields({
         value={form.groupId === "" ? null : form.groupId}
         options={groups.map((g) => ({
           value: g.id as string,
-          label: g.name,
+          label: editor?.groupLabel(g) ?? g.name,
         }))}
         errorText={errors.groupId ?? null}
         disabled={readOnly}
@@ -221,20 +230,24 @@ export function LineFields({
   );
   const scheduleFields = (
     <>
-      <FieldAnchor name="amount">
-        <AmountField
-          label={amountLabel ?? C.amount}
-          value={form.amount}
-          main
-          disabled={readOnly}
-          errorText={errors.amount ?? null}
-          onChange={(amount, amountError) => set({ amount, amountError })}
-        />
-      </FieldAnchor>
-      {afterAmount}
+      {!editor ? (
+        <>
+          <FieldAnchor name="amount">
+            <AmountField
+              label={amountLabel ?? C.amount}
+              value={form.amount}
+              main
+              disabled={readOnly}
+              errorText={errors.amount ?? null}
+              onChange={(amount, amountError) => set({ amount, amountError })}
+            />
+          </FieldAnchor>
+          {afterAmount}
+        </>
+      ) : null}
       <FieldAnchor name="frequency">
         <SelectField<Frequency>
-          label={C.frequency}
+          label={editor ? "Quand" : C.frequency}
           value={form.frequency}
           options={frequencyOptions(form.kind)}
           errorText={errors.frequency ?? null}
@@ -301,41 +314,29 @@ export function LineFields({
         </FieldAnchor>
       ) : null}
       {dated ? (
-        <View style={styles.day}>
-          <FieldAnchor name="dueDay">
-            <TextField
-              label={DAY_LABELS[form.kind] ?? C.debitedOn}
-              value={form.dueDay}
-              keyboardType="number-pad"
-              maxLength={2}
-              disabled={readOnly}
-              supportingText={C.dayOfMonth}
-              errorText={errors.dueDay ?? null}
-              onChangeText={(dueDay) => set({ dueDay })}
-            />
-          </FieldAnchor>
-        </View>
+        editor ? (
+          editor.day
+        ) : (
+          <View style={styles.day}>
+            <FieldAnchor name="dueDay">
+              <TextField
+                label={DAY_LABELS[form.kind] ?? C.debitedOn}
+                value={form.dueDay}
+                keyboardType="number-pad"
+                maxLength={2}
+                disabled={readOnly}
+                supportingText={C.dayOfMonth}
+                errorText={errors.dueDay ?? null}
+                onChangeText={(dueDay) => set({ dueDay })}
+              />
+            </FieldAnchor>
+          </View>
+        )
       ) : null}
     </>
   );
-
-  return (
-    <View style={styles.fields}>
-      {order === "existing" ? (
-        <>
-          {scheduleFields}
-          {nameField}
-          {kindField}
-          {groupField}
-        </>
-      ) : (
-        <>
-          {nameField}
-          {kindField}
-          {groupField}
-          {scheduleFields}
-        </>
-      )}
+  const potField = (
+    <>
       {form.kind === "savings" ? (
         <FieldAnchor name="potId">
           <SelectField
@@ -351,6 +352,10 @@ export function LineFields({
           />
         </FieldAnchor>
       ) : null}
+    </>
+  );
+  const bills = (
+    <>
       {form.kind === "bill" ? (
         <>
           <Switch
@@ -390,6 +395,111 @@ export function LineFields({
           ) : null}
         </>
       ) : null}
+    </>
+  );
+  if (editor)
+    return (
+      <>
+        {editor.amount}
+        {afterAmount}
+        {order === "new" ? nameField : null}
+        {scheduleFields}
+        {dated ? (
+          <SelectField
+            label="Noté"
+            value={form.automatic ? "auto" : "manual"}
+            options={[
+              { value: "auto", label: "Tout seul, le jour prévu" },
+              { value: "manual", label: "Quand je valide" },
+            ]}
+            disabled={readOnly}
+            onChange={(v) => set({ automatic: v === "auto" })}
+          />
+        ) : null}
+        {form.kind === "savings" ? potField : groupField}
+        {editor.more}
+        {moreOpen ? (
+          <>
+            {order === "existing" ? nameField : null}
+            {form.kind === "savings" ? groupField : null}
+            {form.frequency !== "once" ? (
+              <>
+                <SelectField<MonthKey>
+                  monthAnchor={current}
+                  label={C.from}
+                  value={form.startMonth}
+                  options={months}
+                  disabled={readOnly}
+                  onChange={(startMonth) => set({ startMonth })}
+                />
+                <FieldAnchor name="endMonth">
+                  <SelectField<string>
+                    label={C.until}
+                    monthAnchor={current}
+                    value={form.endMonth ?? NO_END}
+                    options={[{ value: NO_END, label: C.noEnd }, ...months]}
+                    errorText={errors.endMonth ?? null}
+                    disabled={readOnly}
+                    onChange={(m) =>
+                      set({ endMonth: m === NO_END ? null : (m as MonthKey) })
+                    }
+                  />
+                </FieldAnchor>
+              </>
+            ) : null}
+            {bills}
+            {form.kind === "spending" ? (
+              <Switch
+                label={C.rollover}
+                checked={form.rollover}
+                disabled={readOnly}
+                onChange={(rollover) => set({ rollover })}
+              />
+            ) : null}
+            {payingAccounts.length > 0 ? (
+              <SelectField
+                label={C.defaultAccount}
+                value={form.defaultAccountId ?? payingAccounts[0]?.id ?? null}
+                options={payingAccounts.map((a) => ({
+                  value: a.id as string,
+                  label: a.name,
+                }))}
+                disabled={readOnly}
+                onChange={(defaultAccountId) => set({ defaultAccountId })}
+              />
+            ) : null}
+            <SelectField<LineKind>
+              label={C.kind}
+              value={form.kind}
+              options={(Object.keys(LINE_KIND_LABELS) as LineKind[]).map(
+                (value) => ({ value, label: LINE_KIND_LABELS[value] }),
+              )}
+              disabled={readOnly}
+              onChange={setKind}
+            />
+          </>
+        ) : null}
+      </>
+    );
+  return (
+    <View style={styles.fields}>
+      {order === "existing" ? (
+        <>
+          {scheduleFields}
+          {nameField}
+          {kindField}
+          {groupField}
+        </>
+      ) : (
+        <>
+          {nameField}
+          {kindField}
+          {groupField}
+          {scheduleFields}
+        </>
+      )}
+      {potField}
+      {bills}
       <View style={styles.more}>
         <Button
           variant="text"

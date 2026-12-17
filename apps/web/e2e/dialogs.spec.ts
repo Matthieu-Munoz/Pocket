@@ -385,6 +385,11 @@ async function fromMenu(
   return dialogOf(page);
 }
 
+async function newGroup(page: Page) {
+  await button(page, "Nouveau groupe").click();
+  return dialogOf(page);
+}
+
 const MORE = /^Plus d’actions$/;
 const { accounts, pots, lines } = exampleIds;
 /** Décembre's line page in Plan. */
@@ -455,35 +460,32 @@ const HOME: Opening[] = [
 
 const PLAN: Opening[] = [
   {
-    name: "instalments",
+    name: "plan-months",
     url: "/plan",
-    open: (page) => fromMenu(page, MORE, "Paiement en plusieurs fois"),
-  },
-  {
-    name: "set-aside",
-    url: "/plan",
-    open: (page) => fromMenu(page, MORE, "Provision"),
+    open: async (page) => {
+      await page.locator('.month-header [aria-haspopup="listbox"]').click();
+      return dialogOf(page);
+    },
   },
   {
     name: "group-new",
-    url: "/plan",
-    open: (page) => fromMenu(page, MORE, "Nouveau groupe"),
+    url: "/plan?panel=groups",
+    open: (page) => newGroup(page),
   },
   {
     name: "discard",
-    url: "/plan",
-    open: async (page) =>
-      leaving(page, await fromMenu(page, MORE, "Nouveau groupe")),
+    url: "/plan?panel=groups",
+    open: async (page) => leaving(page, await newGroup(page)),
   },
   {
     name: "group-archive",
-    url: "/plan",
+    url: "/plan?panel=groups",
     open: (page) =>
       fromMenu(page, /^Plus d’actions pour Logement/, "Archiver le groupe"),
   },
   {
     name: "line-override",
-    url: linePage(lines.cadeaux),
+    url: linePage(lines.stockageEnLigne),
     open: async (page) => {
       await button(page, "Changer pour un mois").click();
       return dialogOf(page);
@@ -814,8 +816,8 @@ const SETUP: Opening[] = [
 
 test("the detector: a dialog cut on purpose fails", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/plan");
-  const dialog = await fromMenu(page, MORE, "Nouveau groupe");
+  await page.goto("/plan?panel=groups");
+  const dialog = await newGroup(page);
   await expect(dialog).toBeVisible();
   await still(page);
   const title = dialog.getByRole("heading").first();
@@ -855,7 +857,7 @@ test("the detector: a dialog cut on purpose fails", async ({ page }) => {
   expect(await why()).toContain("Enregistrer");
   // A dialog taller than the window.
   await page.reload();
-  const tall = await fromMenu(page, MORE, "Nouveau groupe");
+  const tall = await newGroup(page);
   await expect(tall).toBeVisible();
   await tall.evaluate((el) => {
     el.style.cssText = "max-height:none;height:1400px;top:0;bottom:auto";
@@ -870,12 +872,12 @@ test.describe("no dialog cuts its text", () => {
   test("a focused field isn't under the buttons", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize(PHONE_200);
-    for (const [url, menu, item] of [
-      ["/plan", MORE, "Nouveau groupe"],
-      ["/accounts", /^Ajouter$/, "Un compte"],
+    for (const [url, open] of [
+      ["/plan?panel=groups", newGroup],
+      ["/accounts", (page: Page) => fromMenu(page, /^Ajouter$/, "Un compte")],
     ] as const) {
       await page.goto(url);
-      const dialog = await fromMenu(page, menu, item);
+      const dialog = await open(page);
       await expect(dialog).toBeVisible();
       await still(page);
       const hidden = await dialog.evaluate((root) =>
@@ -895,7 +897,7 @@ test.describe("no dialog cuts its text", () => {
               : [];
           }),
       );
-      expect.soft(hidden, `${item}: focused, under the buttons`).toEqual([]);
+      expect.soft(hidden, `${url}: focused, under the buttons`).toEqual([]);
     }
   });
 
@@ -943,8 +945,12 @@ test.describe("no dialog cuts its text", () => {
         name: "leave",
         url: linePage(lines.cadeaux),
         open: async (page) => {
-          await page.getByLabel("Nom").first().fill("Autre nom");
-          await page.locator('a[href="/accounts"]:visible').first().click();
+          await button(page, "Plus d’options").click();
+          await page
+            .getByLabel("Nom", { exact: true })
+            .first()
+            .fill("Autre nom");
+          await button(page, /Retour au plan|Fermer/).click();
           return page.getByRole("alertdialog");
         },
       },

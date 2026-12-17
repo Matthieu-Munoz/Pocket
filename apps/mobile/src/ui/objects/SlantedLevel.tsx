@@ -7,9 +7,11 @@ import { motion, size } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { springFor } from "../motion";
@@ -38,6 +40,7 @@ export function SlantedLevel({
   slant = size.barSlant,
   faded = false,
   cut = false,
+  plan = false,
 }: {
   /** 0 to 1. */
   level: number;
@@ -47,6 +50,7 @@ export function SlantedLevel({
   faded?: boolean;
   /** Full, its end is still at a slant (a card's thin level). */
   cut?: boolean;
+  plan?: boolean;
 }) {
   const { colors, highContrast } = useTheme();
   const reduced = useReducedMotion();
@@ -57,8 +61,16 @@ export function SlantedLevel({
   useEffect(() => {
     if (width === 0) return;
     // Still on arrival: only a level that changes moves.
-    x.value = reduced || x.get() === null ? to : withSpring(to, SHORTEN);
-  }, [to, width, reduced, x]);
+    x.value =
+      reduced || x.get() === null
+        ? to
+        : plan
+          ? withTiming(to, {
+              duration: motion.budget.plan,
+              easing: Easing.bezier(0.2, 0, 0, 1),
+            })
+          : withSpring(to, SHORTEN);
+  }, [to, width, reduced, x, plan]);
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value ?? 0 }],
     opacity: x.value === null ? 0 : 1,

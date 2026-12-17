@@ -8,7 +8,12 @@
 // the full schedule. From 130 % text (`stacksAt`) the amount and its unit go
 // under the name, the summary under them (beside it, the unit squeezed the
 // summary to one letter a line, the 7c walk). The row opens the line editor.
-import { fitSegments, joinSegments } from "@pocket/shared";
+import {
+  fitSegments,
+  formatMoney,
+  joinSegments,
+  monthName,
+} from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
 import {
@@ -77,6 +82,58 @@ export function SubscriptionRowItem({
     </Text>
   );
 
+  if (row.next) {
+    const when =
+      Number(row.next.date.slice(-2)) +
+      " " +
+      monthName(Number(row.next.date.slice(5, 7)), "short");
+    return (
+      <RingPressable
+        ring={{ radius: corner.small, inside: true }}
+        accessibilityRole="button"
+        accessibilityLabel={`${row.name}, ${when}, ${formatMoney(row.next.amount)}. ${row.spoken}`}
+        onPress={onPress}
+        style={[
+          styles.row,
+          {
+            minHeight: 50,
+            paddingVertical: 6,
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderColor: theme.pocket.divider,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            { width: 62, color: theme.pocket.pencil },
+          ]}
+        >
+          {when}
+        </Text>
+        <View
+          style={[
+            styles.text,
+            stacked
+              ? null
+              : {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                },
+          ]}
+        >
+          {name}
+          <MoneyText
+            cents={row.next.amount}
+            kind="planned"
+            amountStyle="pot"
+            style={{ color: theme.pocket.ink }}
+          />
+        </View>
+      </RingPressable>
+    );
+  }
   return (
     <RingPressable
       ring={{ radius: corner.small, inside: true }}

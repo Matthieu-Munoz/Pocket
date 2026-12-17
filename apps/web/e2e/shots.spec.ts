@@ -37,7 +37,9 @@ async function shoot(page: Page, name: string) {
 
 test("plan and kit", async ({ app: page }) => {
   await page.goto("/plan?month=2026-12");
-  await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
+  await expect(page.locator(".month-header h1")).toHaveAccessibleName(
+    /^Décembre, .*en cours\. Choisir un mois\.$/,
+  );
   await shoot(page, "plan");
   await page.goto("/kit");
   await expect(

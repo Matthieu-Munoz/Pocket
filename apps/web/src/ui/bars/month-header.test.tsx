@@ -1,12 +1,8 @@
 import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  HomeHeader,
-  type MonthNav,
-  PageMonthHeader,
-  TitleHeader,
-} from "./month-header";
+import { HomeHeader, type MonthNav, PageMonthHeader } from "./month-header";
+import { TitleHeader } from "./title-header";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push() {} }),
@@ -45,6 +41,19 @@ beforeEach(() => {
 });
 
 describe("HomeHeader (bars spec § Header, Accueil)", () => {
+  it("keeps the link to late entries on Plan and leaves Home's own summary alone", () => {
+    const changed = nav({
+      month: m("2026-11"),
+      closed: true,
+      lateChange: -1200 as never,
+    });
+    const plan = renderToStaticMarkup(
+      <HomeHeader nav={changed} showMonthNote />,
+    );
+    expect(plan).toContain('href="/activity?month=2026-11&amp;afterClose=1"');
+    expect(home(changed)).not.toContain("afterClose=1");
+  });
+
   it("makes the month heading the page's h1, a button that opens the month list", () => {
     const html = home();
     expect(html).toMatch(

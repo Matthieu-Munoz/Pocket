@@ -19,6 +19,8 @@ const pans = vi.hoisted(() => [] as Pan[]);
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("./PlanDialogs", () => ({ ConfirmDialog: () => null }));
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("react-native-reanimated", async () => {
   const { View } = await import("@/test/native-host");

@@ -5,7 +5,7 @@
 // behind the keyboard, which covers the navigation bar edge to edge. It
 // tells the screen its height, so the scroll view keeps the focused field
 // above it (`ScreenScrollView`), and the snackbar, which sits above it.
-import { space } from "@pocket/tokens";
+import { corner, elevation, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
@@ -16,17 +16,19 @@ import { useSnackbarPanel } from "./snackbar/panel";
 
 export function BottomBar({
   divider = false,
+  tray = false,
   gap = space[2],
   children,
 }: {
   /** A hairline `outlineVariant` above the bar (setup's steps). */
   divider?: boolean;
+  tray?: boolean;
   /** Between the bar's rows (a button and a note under it). */
   gap?: number;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, pocket } = useTheme();
   const report = useBottomBarReport();
   const onPanel = useSnackbarPanel({ behind: insets.bottom });
   // Gone with the bar: the scroll view no longer keeps room for it.
@@ -43,7 +45,14 @@ export function BottomBar({
           {
             gap,
             paddingBottom: space[4] + insets.bottom,
-            backgroundColor: colors.surface,
+            backgroundColor: tray ? pocket.object : colors.surface,
+            ...(tray
+              ? {
+                  borderTopLeftRadius: corner.largeIncreased,
+                  borderTopRightRadius: corner.largeIncreased,
+                  elevation: elevation.level3,
+                }
+              : {}),
           },
           divider
             ? {

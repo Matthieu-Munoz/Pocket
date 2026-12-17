@@ -1,0 +1,256 @@
+"use client";
+
+import {
+  type AccountWithBalance,
+  addMonths,
+  formatMoney,
+  type Id,
+  type IsoDate,
+  inputOfMonth,
+  type Line,
+  type MonthInput,
+  type MonthKey,
+  monthName,
+  monthWords,
+  parseMonthKey,
+  planGoal,
+  planHistory,
+  previewPlan,
+  spokenMoney,
+  withDe,
+} from "@pocket/shared";
+import { useMemo } from "react";
+import { ResultStrip } from "@/ui/pocket/result-strip";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { GROUP_COLOR_CLASSES } from "./group-style";
+import { type LineForm, lineBody } from "./line-form";
+
+export function draftLine(
+  input: MonthInput,
+  form: LineForm,
+  id: Id,
+  today: IsoDate,
+): Line {
+  const existing = input.lines.find((l) => l.id === id);
+  return {
+    ...lineBody(form),
+    id,
+    createdAt: existing?.createdAt ?? `${today}T12:00:00.000Z`,
+    updatedAt: existing?.updatedAt ?? `${today}T12:00:00.000Z`,
+    archivedAt: existing?.archivedAt ?? null,
+    sortOrder: existing?.sortOrder ?? input.lines.length,
+  };
+}
+
+export function previewLine(
+  input: MonthInput,
+  form: LineForm,
+  id: Id,
+  today: IsoDate,
+  only: boolean,
+  preserve: boolean,
+) {
+  if (
+    form.amount === null ||
+    (form.endMonth && form.endMonth < form.startMonth)
+  )
+    return null;
+  const draft = draftLine(input, form, id, today);
+  if (
+    draft.kind !== "spending" &&
+    (!draft.dueDay || draft.dueDay < 1 || draft.dueDay > 31)
+  )
+    return null;
+  const first = draft.anchorMonth ?? draft.startMonth;
+  const selected = previewPlan(input, draft, only, preserve);
+  const savedAmount =
+    preserve && draft.kind === "savings" && draft.frequency === "monthly"
+      ? input.overrides.find((o) => o.lineId === id && o.month === input.month)
+      : undefined;
+  // Keep the board on its selected month. A later one-off, annual charge
+  // or first payment needs a second margin for the month it actually hits.
+  const future =
+    first > input.month && !only
+      ? previewPlan(inputOfMonth(input, first), draft, false, true)
+      : null;
+  return {
+    draft,
+    only,
+    savedAmount: savedAmount?.amount,
+    ...selected,
+    displayMonth: future ? first : input.month,
+    displayPocket: future?.pocket,
+    groupTotal: future?.groupTotal ?? selected.groupTotal,
+  };
+}
+
+type Props = {
+  input: MonthInput;
+  today: IsoDate;
+  current: MonthKey;
+  form: LineForm;
+  accounts: AccountWithBalance[];
+  preview: ReturnType<typeof previewLine>;
+  isNew: boolean;
+  apply: (value: number) => void;
+  disabled: boolean;
+};
+
+const monthLabel = (m: MonthKey) => monthName(parseMonthKey(m)[1], "short");
+
+function meaning({ form, preview, input, current }: Props) {
+  const when = monthWords(input.month, current);
+  switch (form.frequency) {
+    case "once":
+      return `en ${monthWords(form.onceMonth, current)}`;
+    case "weekly":
+      return preview
+        ? `par semaine, soit ${formatMoney(preview.amount)} en ${when}`
+        : "par semaine";
+    case "yearly":
+      return `par an, en ${monthName(form.yearMonth, "long")}`;
+    case "every2":
+      return "tous les 2 mois";
+    case "every3":
+      return "tous les 3 mois";
+    case "every6":
+      return "tous les 6 mois";
+    case "monthly": {
+      const carry = preview?.draft.rollover
+        ? input.carried
+            .filter(
+              (c) =>
+                c.lineId === preview.draft.id &&
+                c.intoMonth === input.month &&
+                c.reason === "rollover",
+            )
+            .reduce((total, c) => total + c.amount, 0)
+        : 0;
+      if (carry)
+        return `par mois, et ${formatMoney(carry)} reportés ${withDe(monthWords(addMonths(input.month, -1), current))}`;
+      return "par mois";
+    }
+  }
+}
+
+export function LinePreview(props: Props) {
+  const {
+    input,
+    preview,
+    form,
+    today,
+    current,
+    isNew,
+    apply,
+    disabled,
+    accounts,
+  } = props;
+  const history = useMemo(
+    () =>
+      !isNew && preview?.draft.kind === "spending"
+        ? planHistory(
+            input,
+            preview.draft,
+            today,
+            form.amount ?? preview.draft.amount,
+          )
+        : null,
+    [input, preview, today, isNew, form.amount],
+  );
+  const goal =
+    preview?.draft.kind === "savings"
+      ? planGoal(
+          input,
+          preview.draft,
+          today,
+          preview.savedAmount ?? form.amount ?? preview.draft.amount,
+          preview.only || preview.savedAmount != null,
+        )
+      : null;
+  const suggestion = history?.suggestion ?? goal?.suggestion;
+  const loan = accounts.find(
+    (a) => a.id === form.loanAccountId && a.kind === "loan",
+  );
+  const group = input.groups.find((g) => g.id === form.groupId);
+  const columns =
+    history && preview
+      ? [
+          ...history.months.map((m) => ({
+            label: monthLabel(m.month),
+            value: m.spent,
+            key: m.month,
+          })),
+          { label: "prévu", value: preview.amount, key: "plan" },
+        ]
+      : [];
+  const height = Math.max(1, ...columns.map((item) => item.value));
+  return (
+    <>
+      <ResultStrip
+        kind="planned"
+        className="pt-1 pb-0 [&_p]:text-base [&_p]:text-on-surface-variant"
+        sentence={meaning(props)}
+      />
+      {loan ? (
+        <p className="mt-1 text-on-surface-variant">
+          Encore {formatMoney(Math.abs(loan.balance))} à rembourser
+          {form.endMonth
+            ? `, jusqu’en ${monthWords(form.endMonth, current)}`
+            : ""}
+        </p>
+      ) : null}
+      {columns.length > 1 ? (
+        <div
+          role="img"
+          aria-label={`Dépensé, ${columns.map((m) => `${m.label} ${spokenMoney(m.value)}`).join(", ")}`}
+          className="mt-4 flex flex-wrap items-end gap-x-1 gap-y-3 text-center text-body-small text-on-surface-variant"
+        >
+          {columns.map((item) => (
+            <div
+              key={item.key}
+              className="min-w-10 flex-1 basis-auto wrap-anywhere"
+              title={formatMoney(item.value)}
+            >
+              <span
+                className={cx(
+                  "block tabular",
+                  item.key === "plan" && "num-pencil",
+                )}
+              >
+                {formatMoney(item.value, { centsMode: "euro" })}
+              </span>
+              <div
+                className={cx(
+                  "mt-1 mb-0.5 rounded-t-xs",
+                  item.key === "plan"
+                    ? "border border-pencil-line border-b-0 border-dashed"
+                    : GROUP_COLOR_CLASSES[group?.color ?? "ardoise"].fill,
+                )}
+                style={{
+                  height: `${Math.max(1, (Math.max(item.value, 0) / height) * 54)}px`,
+                }}
+              />
+              {item.label}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {history || goal ? (
+        <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-x-1 text-[.9375rem] text-on-surface-variant">
+          <p>{history?.sentence ?? goal?.sentence}</p>
+          {suggestion != null ? (
+            <Button
+              variant="text"
+              disabled={disabled}
+              className="-me-2"
+              onClick={() => apply(suggestion)}
+            >
+              {goal?.label ?? `Prévoir ${formatMoney(suggestion)}`}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+}

@@ -135,3 +135,17 @@ describe("month fields", () => {
     expect(rows[3]).toMatchObject({ selected: false, word: null });
   });
 });
+
+it("includes the Plan margin in the visible and spoken picker values", () => {
+  const list = monthListRows({
+    bounds,
+    selected: mk("2026-12"),
+    today,
+    rules,
+    closed: none,
+    marginFor: (key) => (key === mk("2026-12") ? 0 : -1234),
+  });
+  expect(list.rows[list.selectedIndex]?.margin).toBe("0,00 €");
+  expect(list.rows[0]?.margin).toBe("−12,34 €");
+  expect(list.rows[0]?.spoken).toContain("de marge");
+});

@@ -1,6 +1,6 @@
 // Abonnements on Android (subscriptions.md § Android layout): pushed from
 // Plan's `autorenew`, a small top app bar with back. The totals (pencil),
-// the rows by monthly equivalent, each opening its line editor (the line
+// the rows by next payment, each opening its line editor (the line
 // whose editor pushed the page goes back to it: `subscriptionRowTap`), and
 // the footer sentence. Read from the local store, so it reads offline as
 // online; before the store opens, two blocks and three skeleton rows.
@@ -82,15 +82,10 @@ function SubscriptionsList({
             { color: theme.pocket.pencil },
           ]}
         >
-          {totals.monthly}
+          {totals.monthly.replace(/ par mois$/, "")}
         </Text>
-        <Text
-          style={[
-            amountTextStyle("title", "planned"),
-            { color: theme.pocket.pencil },
-          ]}
-        >
-          {totals.yearly}
+        <Text style={[textStyle("bodyLarge"), { color: theme.pocket.pencil }]}>
+          par mois en moyenne, {totals.yearly}
         </Text>
         {note ? (
           // The phone drops the bounds from the rows: the note keeps each end.
@@ -114,6 +109,15 @@ function SubscriptionsList({
         </Text>
       </View>
       <View>
+        <Text
+          accessibilityRole="header"
+          style={[
+            textStyle("titleMedium"),
+            { marginHorizontal: 16, color: theme.pocket.ink },
+          ]}
+        >
+          Prochains paiements
+        </Text>
         {view.items.map((item) => (
           <SubscriptionRowItem
             key={item.row.lineId}

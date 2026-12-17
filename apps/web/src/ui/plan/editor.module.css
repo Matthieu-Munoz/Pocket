@@ -1,0 +1,262 @@
+.editor {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--color-on-surface);
+}
+.header {
+  display: flex;
+  align-items: center;
+  min-height: 3.75rem;
+  gap: 0.5rem;
+  background: var(--color-surface);
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.header h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.options > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.amount {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  min-height: 4rem;
+  margin-top: 0.125rem;
+}
+.amount > div:where(:first-child) {
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+}
+.amount label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+/* Retain the shared field's native control, error region and focus handling. */
+.amount label + div,
+.fields label + div {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  min-width: 0;
+  min-height: 3.0625rem;
+}
+.amount label + div {
+  border-radius: 0.125rem;
+  align-items: baseline;
+  gap: 0.45rem;
+  box-shadow: inset 0 -3px transparent;
+}
+.amount label + div:where(:focus-within),
+.fields label + div:where(:focus-within) {
+  box-shadow: inset 0 -2px var(--color-primary);
+}
+.amount label + div:where(:has([aria-invalid])),
+.fields label + div:where(:has([aria-invalid])) {
+  box-shadow: inset 0 -2px var(--color-error);
+}
+.amount input,
+.amount input + span {
+  color: var(--color-on-surface);
+  font-variation-settings: var(--pencil-amount-body-font-variation-settings);
+  font-feature-settings: "lnum", "pnum";
+  font-weight: 600;
+  padding: 0;
+  font-size: 1.875rem;
+  letter-spacing: 0;
+}
+.amount input {
+  text-align: start;
+  align-self: baseline;
+  flex: 0 1 auto;
+  width: 5ch;
+  field-sizing: content;
+  min-width: 1ch;
+  max-width: none;
+  letter-spacing: -0.02em;
+  font-stretch: 108%;
+  font-size: clamp(2.5rem, 13.33vw, 3.25rem);
+  line-height: 3.75rem;
+}
+.amount[data-long="true"] input {
+  font-size: clamp(1rem, 6.5vw, 2rem);
+}
+@supports (field-sizing: content) {
+  .amount input {
+    width: auto;
+  }
+}
+.steps {
+  display: flex;
+  margin-left: auto;
+  gap: 0.375rem;
+}
+.steps button {
+  width: 2.875rem;
+  min-height: 2.5rem;
+  font-weight: 400;
+  font-size: 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--color-object);
+}
+.fields {
+  margin-top: 0.875rem;
+  border-bottom: 1px solid var(--color-divider);
+}
+.fields div:has(> label + div) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: min(33%, 7.25rem) minmax(0, 1fr);
+  border-top: 1px solid var(--color-divider);
+  max-width: none;
+}
+.fields label:has(+ div) {
+  margin: 0;
+  padding-right: 0.25rem;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 400;
+  color: var(--color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.fields :is(select, input),
+.fields input[inputmode="decimal"] + span {
+  padding-inline-start: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.fields input[inputmode="decimal"],
+.fields input[inputmode="decimal"] + span {
+  line-height: 1.5rem;
+  font-variation-settings: var(--pencil-amount-body-font-variation-settings);
+}
+.fields select {
+  padding-inline-end: 1.625rem;
+}
+.fields select ~ [class~="pocket-select-icon"] {
+  inset-inline-end: 0;
+  font-size: 1.25rem;
+}
+.fields label + div + div,
+.amount label + div + div {
+  grid-column: 1 / -1;
+  min-height: 0;
+  margin-top: 0;
+}
+.fields label + div + div > p:not(:empty),
+.amount label + div + div > p:not(:empty) {
+  padding-block: 0.25rem;
+}
+.options {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: opacity var(--duration-effects-fast) var(--easing-effects-fast);
+}
+.options[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .options {
+    transition:
+      grid-template-rows var(--duration-spatial-fast) var(--easing-spatial-fast),
+      opacity var(--duration-effects-fast) var(--easing-effects-fast);
+  }
+}
+.tray {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: auto -1rem 0;
+  padding: 0.875rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+  background: var(--color-object);
+  border-radius: 1.25rem 1.25rem 0 0;
+  box-shadow: 0 -8px 24px -12px
+    color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+.tray fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 1.375rem;
+  box-shadow: inset 0 0 0 1px var(--color-divider);
+  margin-bottom: 0.75rem;
+}
+.tray [aria-pressed] {
+  border-radius: 1.375rem 0 0 1.375rem;
+  padding: 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+.tray [aria-pressed]:last-child {
+  border-radius: 0 1.375rem 1.375rem 0;
+}
+.tray [aria-pressed="true"] {
+  color: var(--color-on-primary-container);
+  background-color: var(--color-primary-container);
+  font-weight: 650;
+}
+.editor :is(input, select, button) {
+  scroll-margin-block: 4rem 12rem;
+}
+@media (max-width: 18.75rem) {
+  .fields div:has(> label + div) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fields label:has(+ div) {
+    padding-top: 0.5rem;
+  }
+  .tray fieldset {
+    grid-template-columns: 1fr;
+    border-radius: 0.75rem;
+  }
+  .tray fieldset button {
+    border-radius: 0.75rem;
+  }
+}
+@media (max-height: 28rem) {
+  .header,
+  .tray {
+    position: static;
+  }
+}
+@media (min-width: 75rem) {
+  .editor {
+    min-height: auto;
+  }
+  .header {
+    min-height: 3rem;
+  }
+  .header h2 {
+    font-size: 1.5rem;
+  }
+  .amount input {
+    font-size: 2.875rem;
+  }
+  .tray {
+    margin: 1.25rem 0 0;
+    padding: 1rem;
+    border-radius: 1rem;
+  }
+}

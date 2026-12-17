@@ -161,6 +161,36 @@
       "components": ["FilledPocket"],
       "haptic": "none",
       "reduced": "Set the projected level immediately."
+    },
+    {
+      "id": "planPreview",
+      "title": "Plan margin while editing",
+      "trigger": "Edit a line on desktop or cancel",
+      "scope": "w",
+      "status": "approved",
+      "curve": "sheet",
+      "proposal": "Count the margin and resize the income split from their current values. Cancel restores the saved plan.",
+      "states": ["Saved", "Draft", "Cancelled"],
+      "components": ["PlanPocket"],
+      "haptic": "none",
+      "reduced": "Immediate final values and position, without travel, counting or outline animation.",
+      "timing": "450 ms",
+      "note": "Plan prototype approved by the owner on 17 December 2026."
+    },
+    {
+      "id": "planSave",
+      "title": "Plan after saving",
+      "trigger": "Save an edited line",
+      "scope": "",
+      "status": "approved",
+      "curve": "sheet",
+      "proposal": "Count the changed margin, resize the bars and fade the saved line’s outline on successful local save.",
+      "states": ["Draft", "Saved"],
+      "components": ["PlanPocket"],
+      "haptic": "none",
+      "reduced": "Immediate final values and position, without travel, counting or outline animation.",
+      "timing": "450 ms",
+      "note": "Plan prototype approved by the owner on 17 December 2026."
     }
   ]
 }

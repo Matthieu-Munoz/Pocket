@@ -861,18 +861,21 @@ test.describe("Add", () => {
  * focus and a click.
  */
 async function expectPlanUsable(page: Page) {
-  await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
+  await expect(page.locator(".month-header h1")).toHaveAccessibleName(
+    /^Décembre, .*en cours\. Choisir un mois\.$/,
+  );
   expect(
     await page.evaluate(() =>
       [...document.querySelectorAll("dialog")].some((d) => d.open),
     ),
   ).toBe(false);
   const button = page.getByRole("button", {
-    name: "Ajouter une ligne dans Logement",
+    name: "Ajouter une ligne au plan",
   });
   await button.focus();
   await expect(button).toBeFocused();
   await button.click({ timeout: 5_000 });
+  await page.getByRole("menuitem", { name: "Revenu", exact: true }).click();
   await expect(page.getByLabel("Nom", { exact: true })).toBeVisible();
 }
 

@@ -72,6 +72,8 @@ export type MenuProps = {
    * open, as on a select trigger (accounts.md § Web layout, _+ Ajouter ▾_).
    */
   text?: string;
+  /** A compact labelled trigger such as Plan’s + Ligne, without the chevron. */
+  compactLabel?: boolean;
   /**
    * No trigger: the menu opens only from `ref.openAt` (a one-line group's
    * row on right-click, plan.md); `label` names the menu.
@@ -190,6 +192,7 @@ export function Menu({
   label = "Plus d’actions",
   icon = "more_vert",
   text,
+  compactLabel,
   contextOnly = false,
   ref,
   className,
@@ -406,7 +409,7 @@ export function Menu({
           ref={triggerRef}
           id={triggerId}
           type="button"
-          aria-label={text ? undefined : label}
+          aria-label={text && !compactLabel ? undefined : label}
           aria-haspopup="menu"
           aria-expanded={open}
           popoverTarget={menuId}
@@ -421,15 +424,21 @@ export function Menu({
           {text ? (
             <>
               <Icon name={icon} size={20} />
-              {text}
-              <Icon
-                name="expand_more"
-                size={20}
-                className={cx(
-                  "motion-safe:transition-transform motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-spatial-fast",
-                  open && "rotate-180",
-                )}
-              />
+              {compactLabel ? (
+                <span className="max-[22rem]:hidden">{text}</span>
+              ) : (
+                text
+              )}
+              {compactLabel ? null : (
+                <Icon
+                  name="expand_more"
+                  size={20}
+                  className={cx(
+                    "motion-safe:transition-transform motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-spatial-fast",
+                    open && "rotate-180",
+                  )}
+                />
+              )}
             </>
           ) : (
             <>

@@ -41,37 +41,29 @@ async function shoot(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-test("the totals, the rows by monthly equivalent, the footer, axe", async ({
-  app: page,
-}) => {
+test("the totals, the rows by next payment, axe", async ({ app: page }) => {
   await page.goto("/subscriptions");
   await expect(
     page.getByRole("heading", { level: 1, name: "Abonnements" }),
   ).toBeVisible();
 
-  const totals = page.getByRole("heading", { level: 2 });
+  const totals = page.getByRole("heading", { level: 2 }).first();
   await expect(totals).toHaveAccessibleName(
     `Abonnements${NB}: 31 euros 98 prévus par mois, 383 euros 75 par an, 3 abonnements.`,
   );
-  await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
-  await expect(page.getByText(`383,75${NB}€ par an`)).toBeVisible();
-  await expect(page.getByText("3 abonnements", { exact: true })).toBeVisible();
-
-  // Largest monthly equivalent first, every amount a month.
-  const rows = page.getByRole("main").getByRole("listitem").getByRole("link");
-  await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toHaveAccessibleName(/^Téléphone, 15 euros 99/);
-  await expect(rows.nth(1)).toHaveAccessibleName(/^Netflix, 13 euros 49/);
-  await expect(rows.nth(2)).toHaveAccessibleName(
-    "Stockage en ligne, 29 euros 99 prévus, tous les ans, en mars, prélevé le 20, automatique, soit 2 euros 50 par mois.",
-  );
-  await expect(rows.nth(2)).toContainText(`2,50${NB}€ par mois`);
+  await expect(page.getByText(`31,98${NB}€`)).toBeVisible();
   await expect(
-    page.getByText(
-      "Une dépense à date fixe devient un abonnement avec le réglage « Abonnement ».",
-    ),
+    page.getByText(`par mois en moyenne, 383,75${NB}€ par an`),
   ).toBeVisible();
 
+  const rows = page.getByRole("main").getByRole("listitem").getByRole("link");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveAccessibleName(/^Téléphone, 12 déc.*15,99/);
+  await expect(rows.nth(1)).toHaveAccessibleName(/^Netflix, 15 déc.*13,49/);
+  await expect(rows.nth(2)).toHaveAccessibleName(
+    /^Stockage en ligne, 20 mars.*29,99/,
+  );
+  await expect(rows.nth(2)).toContainText(`2,50${NB}€ par mois`);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expectAccessible(page, "Abonnements, expanded");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -79,32 +71,18 @@ test("the totals, the rows by monthly equivalent, the footer, axe", async ({
   await shoot(page, "subscriptions");
 });
 
-test("a row shows its whole schedule when it fits, and drops segments only when it doesn't", async ({
+test("upcoming payments show dates and fit both layouts", async ({
   app: page,
 }) => {
-  // subscriptions.md § Web layout: at 1440 at most the mode drops
-  // from Stockage en ligne's schedule; nothing is ever cut mid-segment.
-  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/subscriptions");
+  await expect(page.locator("main li time")).toHaveCount(3);
   await page.evaluate(() => document.fonts.ready);
-  // What is seen (the spoken sentence keeps the full schedule).
-  const schedule = (name: string) =>
-    page
-      .getByRole("link", { name: new RegExp(`^${name},`) })
-      .locator("[data-schedule]");
-  await expect(schedule("Téléphone")).toHaveText(
-    "Tous les mois, prélevé le 12, automatique",
-  );
-  await expect(schedule("Stockage en ligne")).toHaveText(
-    /^29,99\s€ par an, en mars, prélevé le 20/,
-  );
-
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect
       .poll(() =>
         page.evaluate(() =>
-          [...document.querySelectorAll("main li a > span > span")].every(
+          [...document.querySelectorAll("main li a")].every(
             (el) => el.scrollWidth <= el.clientWidth,
           ),
         ),
@@ -119,12 +97,13 @@ test("a row opens its line in Plan, whose editor links back", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/subscriptions");
   await page.getByRole("link", { name: /^Netflix,/ }).click();
-  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+&source=subscriptions$/);
+  await page.getByRole("button", { name: "Plus d’options" }).click();
   const link = page.getByRole("link", { name: "Voir tous les abonnements" });
   await expect(link).toBeVisible();
   await link.click();
   await expect(page).toHaveURL(/\/subscriptions$/);
-  await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
+  await expect(page.getByText(`31,98${NB}€`)).toBeVisible();
 });
 
 test("the editor's link asks before dropping unsaved changes", async ({
@@ -135,10 +114,11 @@ test("the editor's link asks before dropping unsaved changes", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/subscriptions");
   await page.getByRole("link", { name: /^Netflix,/ }).click();
-  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+&source=subscriptions$/);
   const editor = page.getByRole("region", { name: "Détail" });
   const amount = editor.getByLabel("Montant", { exact: true });
   await amount.fill("14,99");
+  await page.getByRole("button", { name: "Plus d’options" }).click();
   const link = editor.getByRole("link", { name: "Voir tous les abonnements" });
   const discard = page.getByRole("alertdialog", {
     name: "Abandonner les modifications ?",
@@ -155,7 +135,7 @@ test("the editor's link asks before dropping unsaved changes", async ({
   await discard.getByRole("button", { name: "Abandonner" }).click();
   await expect(page).toHaveURL(/\/subscriptions$/);
   // Nothing was saved: the totals are still the seed's.
-  await expect(page.getByText(`31,98${NB}€ par mois`)).toBeVisible();
+  await expect(page.getByText(`31,98${NB}€`)).toBeVisible();
 
   // And nothing was kept: back on the line, the form shows the stored amount
   // (Next keeps the Plan route's state in a hidden Activity).
@@ -173,7 +153,7 @@ test("with changes, a sidebar link and Back ask too, and Abandonner drops them",
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/subscriptions");
   await page.getByRole("link", { name: /^Netflix,/ }).click();
-  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/plan\?line=[0-9a-f-]+&source=subscriptions$/);
   const editor = page.getByRole("region", { name: "Détail" });
   const amount = editor.getByLabel("Montant", { exact: true });
   await amount.fill("14,99");

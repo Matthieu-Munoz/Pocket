@@ -1,13 +1,3 @@
-// _Paiement en plusieurs fois_ on Android (plan.md § Instalment purchase): a
-// full screen from Plan's _Ajouter_ menu. _Nom_, _Montant total_, the
-// segmented _Nombre de mois_ / _Chaque paiement_, the count or one amount
-// per month, _Premier paiement_, _Prélevé le_, _Groupe_ (unset at first),
-// _Compte_; the preview in pencil is a result strip pinned just above
-// _Enregistrer_ (audit P12), so it stays in view as the fields change; from
-// 150 % font it scrolls with the fields as their last item, so the keyboard
-// leaves room for the field typed in (audit question 10).
-// Offline too: the save is a command on the local store (Task RMP1).
-// The state and its checks are `instalment-form`'s.
 import {
   addedToPlanMessage,
   addMonths,
@@ -17,29 +7,33 @@ import {
   type Id,
   type MonthKey,
   newId,
+  planBoard,
+  planPocket,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   type ScrollViewInstance,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { ResultStrip } from "../pocket/ResultStrip";
+import { useSharedMonth } from "../shared-month";
 import { AmountField } from "../system/AmountField";
+import { InlineFields } from "../system/FieldFrame";
 import { haptic } from "../system/haptics";
 import { Screen } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { SelectField } from "../system/SelectField";
 import { useSnackbar } from "../system/snackbar";
 import { TextField } from "../system/TextField";
+import { euros, monthLabel, noteSaved, usePlanInput } from "./board-data";
 import { PLAN_COPY as C } from "./copy";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { invalidAnnouncement } from "./form-errors";
+import { groupBands } from "./group-order";
 import {
   emptyInstalmentForm,
   type InstalmentErrors,
@@ -52,8 +46,14 @@ import {
   setPayment,
   validateInstalment,
 } from "./instalment-form";
-import { from150 } from "./large-font";
 import { monthOptionsKeeping } from "./line-form";
+import {
+  DayPicker,
+  EditorAmount,
+  EditorTray,
+  Meaning,
+  MoreOptions,
+} from "./PlanEditorParts";
 import { PlanFormScreen, usePlanFormSave } from "./PlanFormScreen";
 import { rulesOrDefault } from "./plan-data";
 import { localApi as api, usePocketData } from "./pocket-store";
@@ -74,6 +74,8 @@ export function InstalmentScreen() {
 function InstalmentEditor({ data }: { data: LocalData }) {
   const today = deviceToday();
   const current = budgetMonthOf(today, rulesOrDefault(data.rules, today));
+  const [picked] = useSharedMonth();
+  const [more, setMore] = useState(false);
   const snackbar = useSnackbar();
   // A purchase tested from Home (_En 3 fois_): its price, from this month.
   const [bought] = useState(() => purchasePrefill.get("three"));
@@ -83,6 +85,13 @@ function InstalmentEditor({ data }: { data: LocalData }) {
       current,
       defaultAccountId: data.settings.defaultAccountId,
     });
+    empty.firstMonth = picked ?? current;
+    empty.count = "3";
+    empty.dueDay = String(data.rules.at(-1)?.startDay ?? 1);
+    empty.groupId =
+      data.groups.find((g) => !g.archivedAt && g.name === "Prêts")?.id ??
+      groupBands(data).find((b) => b.kind === "bill")?.groups[0]?.id ??
+      null;
     return bought ? threeForm(empty, bought) : empty;
   });
   const [form, setForm] = useState<InstalmentForm>(start);
@@ -109,6 +118,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
     const result = validateInstalment(form);
     setSubmitted(true);
     if (!result.ok) {
+      if (result.errors.paymentAt || result.errors.payments) setMore(true);
       haptic("reject");
       setErrors(result.errors);
       const said = invalidAnnouncement(result.fields.length);
@@ -120,6 +130,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
     setErrors({});
     void save.run(async () => {
       await api.linesInstalment({ body: { ...result.body, id: lineId } });
+      noteSaved(lineId);
       haptic("confirm");
       if (bought)
         snackbar.show({
@@ -144,127 +155,172 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   );
   const months = monthOptionsKeeping(current, 12, 24, [form.firstMonth]);
   const preview = instalmentFormPreview(form);
-  const { fontScale } = useWindowDimensions();
-
+  const input = usePlanInput(data.rules, today, form.firstMonth);
+  const groupTotals = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const section of input ? planBoard(input, today).sections : [])
+      for (const cluster of section.clusters)
+        if (cluster.rows.length > 1)
+          totals.set(cluster.group.id, cluster.total);
+    return totals;
+  }, [input, today]);
+  const payments = preview ? setMode(form, "payments").payments : [];
+  const first = payments[0];
+  const last = payments.at(-1);
+  const margin =
+    input && first != null ? planPocket(input).margin - first : null;
+  const through = monthLabel(addMonths(form.firstMonth, payments.length - 1));
+  const meaning =
+    first && last && form.mode === "count"
+      ? `au total, soit ${payments.length} fois ${euros(first)}${first === last ? "" : ` (la dernière, ${euros(last)})`}, jusqu’en ${through}`
+      : (preview ?? "au total");
   return (
     <PlanFormScreen
-      title={C.instalment}
+      title="Achat en plusieurs fois"
       form={save}
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}
       onSave={onSave}
-      // No schedule yet: no strip (its sentence has no label to show alone).
-      strip={
-        preview ? <ResultStrip sentence={preview} kind="planned" /> : undefined
-      }
-      stripScrolls={from150(fontScale)}
+      tray={(cancel) => (
+        <EditorTray
+          month={form.firstMonth}
+          margin={margin}
+          add
+          saving={save.saving}
+          onSave={onSave}
+          onCancel={cancel}
+        />
+      )}
     >
       <FieldAnchors registry={anchors.registry}>
-        <View style={styles.fields}>
-          <FieldAnchor name="name">
-            <TextField
-              label={C.name}
-              value={form.name}
-              disabled={readOnly}
-              errorText={errors.name ?? null}
-              onChangeText={(name) => update({ ...form, name })}
-            />
-          </FieldAnchor>
-          <FieldAnchor name="total">
-            <AmountField
+        <View>
+          <InlineFields value={true}>
+            <EditorAmount
+              field="total"
               label={C.totalAmount}
               value={form.total}
-              main
               disabled={readOnly || form.mode === "payments"}
-              errorText={errors.total ?? null}
+              error={errors.total}
               onChange={(total, totalError) =>
                 update({ ...form, total, totalError })
               }
             />
-          </FieldAnchor>
-          <SegmentedButtons<InstalmentMode>
-            label={C.instalment}
-            options={MODES}
-            value={form.mode}
-            disabled={readOnly}
-            onChange={(mode) => update(setMode(form, mode))}
-          />
-          <View style={styles.short}>
+            <Meaning>{meaning}</Meaning>
+            <FieldAnchor name="name">
+              <TextField
+                label={C.name}
+                placeholder="Ordinateur"
+                value={form.name}
+                disabled={readOnly}
+                errorText={errors.name ?? null}
+                onChangeText={(name) => update({ ...form, name })}
+              />
+            </FieldAnchor>
             <FieldAnchor name="count">
-              <TextField
-                label={C.countMode}
-                value={form.count}
-                keyboardType="number-pad"
-                maxLength={3}
+              {more || Number(form.count) > 12 ? (
+                <TextField
+                  label={C.countMode}
+                  value={form.count}
+                  keyboardType="number-pad"
+                  maxLength={3}
+                  disabled={readOnly}
+                  errorText={errors.count}
+                  onChangeText={(count) => update(setCount(form, count))}
+                />
+              ) : (
+                <SelectField
+                  label="Payé en"
+                  value={form.count}
+                  options={Array.from({ length: 11 }, (_, i) => ({
+                    value: String(i + 2),
+                    label: `${i + 2} fois`,
+                  }))}
+                  disabled={readOnly}
+                  errorText={errors.count}
+                  onChange={(count) => update(setCount(form, count))}
+                />
+              )}
+            </FieldAnchor>
+            <FieldAnchor name="firstMonth">
+              <SelectField<MonthKey>
+                monthAnchor={current}
+                label="À partir de"
+                value={form.firstMonth}
+                options={months}
                 disabled={readOnly}
-                errorText={errors.count ?? null}
-                onChangeText={(count) => update(setCount(form, count))}
+                onChange={(firstMonth) => update({ ...form, firstMonth })}
               />
             </FieldAnchor>
-          </View>
-          {form.mode === "payments" ? (
-            <FieldAnchor name="payments">
-              <View style={styles.fields}>
-                {form.payments.map((p, i) => {
-                  const m = addMonths(form.firstMonth, i);
-                  return (
-                    <AmountField
-                      // biome-ignore lint/suspicious/noArrayIndexKey: one field per month, by position
-                      key={i}
-                      label={capitalize(formatMonth(m, "long"))}
-                      value={p}
-                      disabled={readOnly}
-                      errorText={errors.paymentAt?.[i] ?? null}
-                      onChange={(cents) => update(setPayment(form, i, cents))}
-                    />
-                  );
-                })}
-              </View>
-            </FieldAnchor>
-          ) : null}
-          <FieldAnchor name="firstMonth">
-            <SelectField<MonthKey>
-              monthAnchor={current}
-              label={C.firstPayment}
-              value={form.firstMonth}
-              options={months}
-              disabled={readOnly}
-              onChange={(firstMonth) => update({ ...form, firstMonth })}
-            />
-          </FieldAnchor>
-          <View style={styles.short}>
             <FieldAnchor name="dueDay">
-              <TextField
-                label={C.debitedOn}
+              <DayPicker
                 value={form.dueDay}
-                keyboardType="number-pad"
-                maxLength={2}
                 disabled={readOnly}
-                supportingText={C.dayOfMonth}
-                errorText={errors.dueDay ?? null}
-                onChangeText={(dueDay) => update({ ...form, dueDay })}
+                error={errors.dueDay}
+                onChange={(dueDay) => update({ ...form, dueDay })}
               />
             </FieldAnchor>
-          </View>
-          <FieldAnchor name="groupId">
-            <SelectField<Id>
-              label={C.group}
-              value={form.groupId}
-              options={groups.map((g) => ({ value: g.id, label: g.name }))}
-              errorText={errors.groupId ?? null}
-              disabled={readOnly}
-              onChange={(groupId) => update({ ...form, groupId })}
-            />
-          </FieldAnchor>
-          {accounts.length > 0 ? (
-            <SelectField<Id>
-              label={C.account}
-              value={form.accountId ?? accounts[0]?.id ?? null}
-              options={accounts.map((a) => ({ value: a.id, label: a.name }))}
-              disabled={readOnly}
-              onChange={(accountId) => update({ ...form, accountId })}
-            />
-          ) : null}
+            <FieldAnchor name="groupId">
+              <SelectField<Id>
+                label={C.group}
+                value={form.groupId}
+                options={groups.map((g) => ({
+                  value: g.id,
+                  label: groupTotals.has(g.id)
+                    ? `${g.name}, ${euros(groupTotals.get(g.id) ?? 0)}`
+                    : g.name,
+                }))}
+                errorText={errors.groupId ?? null}
+                disabled={readOnly}
+                onChange={(groupId) => update({ ...form, groupId })}
+              />
+            </FieldAnchor>
+            <MoreOptions open={more} onOpen={setMore} />
+            {more ? (
+              <View style={{ gap: 12 }}>
+                {accounts.length > 0 ? (
+                  <SelectField<Id>
+                    label={C.account}
+                    value={form.accountId ?? accounts[0]?.id ?? null}
+                    options={accounts.map((a) => ({
+                      value: a.id,
+                      label: a.name,
+                    }))}
+                    disabled={readOnly}
+                    onChange={(accountId) => update({ ...form, accountId })}
+                  />
+                ) : null}
+                <SegmentedButtons<InstalmentMode>
+                  label={C.instalment}
+                  options={MODES}
+                  value={form.mode}
+                  disabled={readOnly}
+                  onChange={(mode) => update(setMode(form, mode))}
+                />
+                {form.mode === "payments" ? (
+                  <FieldAnchor name="payments">
+                    <View style={styles.fields}>
+                      {form.payments.map((p, i) => {
+                        const m = addMonths(form.firstMonth, i);
+                        return (
+                          <AmountField
+                            // biome-ignore lint/suspicious/noArrayIndexKey: one field per month, by position
+                            key={i}
+                            label={capitalize(formatMonth(m, "long"))}
+                            value={p}
+                            disabled={readOnly}
+                            errorText={errors.paymentAt?.[i] ?? null}
+                            onChange={(cents) =>
+                              update(setPayment(form, i, cents))
+                            }
+                          />
+                        );
+                      })}
+                    </View>
+                  </FieldAnchor>
+                ) : null}
+              </View>
+            ) : null}
+          </InlineFields>
         </View>
       </FieldAnchors>
     </PlanFormScreen>

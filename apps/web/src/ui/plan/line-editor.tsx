@@ -10,6 +10,7 @@ import {
   editorSummary,
   FREQUENCIES,
   FREQUENCY_LABELS,
+  formatMoney,
   formWithKind,
   type Group,
   genreOfKind,
@@ -20,6 +21,7 @@ import {
   LINE_KIND_LABELS,
   type Line,
   type LineKind,
+  liveClose,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -27,6 +29,8 @@ import {
   NBSP,
   newId,
   type PotWithBalance,
+  plannedIn,
+  planOverrideAmount,
   TIMING_LEGEND,
   timingOfKind,
   WEEK_DAY_OPTIONS,
@@ -52,6 +56,15 @@ import { Select, type SelectOption } from "@/ui/system/select";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
 import { DiscardDialog } from "./discard-dialog";
+import styles from "./editor.module.css";
+import {
+  DAYS,
+  EditorAmount,
+  EditorHeader,
+  EditorMore,
+  type EditorPreviewProps,
+  EditorTray,
+} from "./editor-parts";
 import { invalidFields } from "./form-errors";
 import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import {
@@ -64,6 +77,7 @@ import {
   monthOptions,
   validateLineForm,
 } from "./line-form";
+import { LinePreview, previewLine } from "./line-preview";
 import { saveLine } from "./plan-writes";
 
 /** The due-day field's label by kind (plan.md § Fields by kind). */
@@ -94,7 +108,8 @@ const MONTH_OF_YEAR_OPTIONS: SelectOption[] = Array.from(
   }),
 );
 
-export type LineEditorProps = {
+export type LineEditorProps = EditorPreviewProps & {
+  prefillAmount?: number;
   /** Editing a stored line; creating when absent. */
   lineId?: Id;
   initial: LineForm;
@@ -138,7 +153,6 @@ export type LineEditorProps = {
    */
   onEscape?: () => void;
   onSaved: (line: Line, again: boolean) => void;
-  onDirtyChange?: (dirty: boolean) => void;
 };
 
 /** The fields in the order the form shows them, for focus on an invalid submit. */
@@ -218,13 +232,66 @@ export function LineEditor({
   onEscape,
   onSaved,
   onDirtyChange,
+  input,
+  today,
+  onPreview,
+  prefillAmount,
 }: LineEditorProps) {
   const uid = useId();
   const fieldId = (field: LineField) => `${uid}-${field}`;
   const formRef = useRef<HTMLFormElement>(null);
   const formId = `${uid}-form`;
-  const [start, setStart] = useState(initial);
-  const [form, setForm] = useState(initial);
+  const stored = input?.lines.find((l) => l.id === lineId);
+  const override = input?.overrides.find(
+    (o) => o.lineId === lineId && o.month === input.month,
+  );
+  const [start, setStart] = useState<LineForm>(() =>
+    !input
+      ? initial
+      : {
+          ...initial,
+          amount:
+            initial.frequency === "monthly" &&
+            !initial.instalmentCount &&
+            override
+              ? override.amount
+              : initial.amount,
+          ...(!lineId
+            ? {
+                dueDay: initial.dueDay || "5",
+                potId:
+                  initial.kind === "savings"
+                    ? (initial.potId ??
+                      pots.find((p) => p.archivedAt === null)?.id ??
+                      null)
+                    : null,
+              }
+            : {}),
+        },
+  );
+  const [form, setForm] = useState<LineForm>(() =>
+    prefillAmount === undefined ? start : { ...start, amount: prefillAmount },
+  );
+  const [only, setOnly] = useState(false);
+  const amountChanged = start.amount !== form.amount;
+  const recurring = Boolean(
+    input &&
+      stored &&
+      !liveClose(input.closes, input.month) &&
+      plannedIn(stored, input.month, input) &&
+      !stored.instalmentCount &&
+      form.frequency === start.frequency &&
+      (form.frequency === "monthly" || form.frequency === "weekly") &&
+      form.weekDay === start.weekDay,
+  );
+  const scoped = recurring && amountChanged;
+  const skip = scoped && form.amount === 0;
+  // A stored override is the displayed value. Metadata edits must never
+  // promote it to a new base or overwrite an unrelated month's amount.
+  const forSave = (next: LineForm) =>
+    stored && (next.amount === start.amount || (next.amount === 0 && recurring))
+      ? { ...next, amount: stored.amount }
+      : next;
   const [errors, setErrors] = useState<LineErrors>({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -242,6 +309,33 @@ export function LineEditor({
   // A new line's id, chosen once per editor: pressing Enregistrer again after
   // a lost response patches the line the first press stored.
   const [newLineId] = useState(newId);
+  const preview = useMemo(
+    () =>
+      input && today
+        ? previewLine(
+            input,
+            !amountChanged && stored
+              ? { ...form, amount: stored.amount }
+              : form,
+            lineId ?? newLineId,
+            today,
+            scoped && (only || skip),
+            !scoped,
+          )
+        : null,
+    [
+      input,
+      today,
+      form,
+      lineId,
+      newLineId,
+      only,
+      skip,
+      scoped,
+      amountChanged,
+      stored,
+    ],
+  );
   // P11: an existing line's _Genre_ is one row until _Changer_ opens it.
   const [kindOpen, setKindOpen] = useState(!amountFirst);
   const kindRef = useRef<HTMLDivElement>(null);
@@ -265,6 +359,8 @@ export function LineEditor({
 
   const discardChanges = () => {
     setForm(start);
+    setOnly(false);
+    setFormError(null);
     setErrors({});
     setSubmitted(false);
   };
@@ -295,7 +391,7 @@ export function LineEditor({
   useEffect(() => {
     if (autoFocus)
       document
-        .getElementById(fieldId(amountFirst ? "amount" : "name"))
+        .getElementById(fieldId(input || amountFirst ? "amount" : "name"))
         ?.focus();
   }, []);
 
@@ -308,7 +404,7 @@ export function LineEditor({
     const next = { ...form, ...patch };
     setForm(next);
     if (submitted) {
-      const result = validateLineForm(next);
+      const result = validateLineForm(forSave(next));
       setErrors(result.ok ? {} : result.errors);
     }
   };
@@ -364,12 +460,21 @@ export function LineEditor({
     if (saving) return;
     setLastAgain(again);
     setFormError(null);
-    const result = validateLineForm(form);
+    if (input && lineId && !dirty) return;
+    const result = validateLineForm(forSave(form));
     setSubmitted(true);
     if (!result.ok) {
       setErrors(result.errors);
       const fields = invalidFields(order, result.errors);
-      if (fields.some((f) => MORE_FIELDS.includes(f))) setMoreOptions(true);
+      if (
+        fields.some(
+          (f) =>
+            MORE_FIELDS.includes(f) ||
+            Boolean(lineId && f === "name") ||
+            Boolean(input && form.kind === "savings" && f === "groupId"),
+        )
+      )
+        setMoreOptions(true);
       invalid.report(fields.map(fieldId));
       return;
     }
@@ -377,12 +482,31 @@ export function LineEditor({
     setSaving(true);
     try {
       const { body } = result;
+      if (skip && stored && input && preview) {
+        if (formChanged({ ...start, amount: 0 }, form)) {
+          setFormError(
+            "Enregistre les autres changements avant de passer ce mois à zéro.",
+          );
+          return;
+        }
+        await writer.run({
+          type: "lineOverride.put",
+          lineId: stored.id,
+          month: input.month,
+          body: { amount: planOverrideAmount(input, preview.draft) },
+        });
+        setStart(form);
+        onSaved(stored, false);
+        return;
+      }
       const line = await saveLine(writer, {
+        scope: scoped && input ? { month: input.month, only } : undefined,
         lineId: lineId ?? null,
         id: lineId ?? newLineId,
         body,
       });
       setStart(form);
+      setOnly(false);
       onSaved(line, again);
     } catch (error) {
       setFormError(apiErrorMessage(error));
@@ -461,7 +585,23 @@ export function LineEditor({
     <Select
       id={fieldId("groupId")}
       label="Groupe"
-      options={groups.map((g) => ({ value: g.id, label: g.name }))}
+      options={groups.map((g) => {
+        const total =
+          input && g.id === form.groupId ? preview?.groupTotal : null;
+        const show =
+          total != null &&
+          input?.lines.some(
+            (l) =>
+              l.groupId === g.id &&
+              l.id !== lineId &&
+              plannedIn(l, preview?.displayMonth ?? input.month, input) &&
+              !l.paidFromPotId,
+          );
+        return {
+          value: g.id,
+          label: show ? `${g.name}, ${formatMoney(total)}` : g.name,
+        };
+      })}
       value={form.groupId}
       errorText={errors.groupId}
       onChange={(event) => update({ groupId: event.target.value })}
@@ -483,7 +623,7 @@ export function LineEditor({
     <>
       <Select
         id={fieldId("frequency")}
-        label="Fréquence"
+        label={input ? "Quand" : "Fréquence"}
         options={frequencyOptions(form.kind)}
         value={form.frequency}
         readOnly={saving}
@@ -553,7 +693,18 @@ export function LineEditor({
         />
       ) : null}
 
-      {dated ? (
+      {dated && input ? (
+        <Select
+          id={fieldId("dueDay")}
+          label={DAY_LABELS[form.kind] ?? "Prélevé le"}
+          options={
+            form.dueDay ? DAYS : [{ value: "", label: "Choisir" }, ...DAYS]
+          }
+          value={form.dueDay}
+          errorText={errors.dueDay}
+          onChange={(e) => update({ dueDay: e.target.value })}
+        />
+      ) : dated ? (
         <TextField
           id={fieldId("dueDay")}
           label={DAY_LABELS[form.kind] ?? "Prélevé le"}
@@ -579,6 +730,250 @@ export function LineEditor({
     else (onEscape ?? onClose)();
   };
 
+  const period = (
+    <>
+      {" "}
+      {form.frequency !== "once" ? (
+        <div className="flex flex-col">
+          <Select
+            label={input ? "Début" : "À partir de"}
+            options={months}
+            value={form.startMonth}
+            onChange={(event) =>
+              update({ startMonth: event.target.value as MonthKey })
+            }
+          />
+          <Select
+            id={fieldId("endMonth")}
+            label={input ? "Fin" : "Jusqu’à"}
+            options={[{ value: "", label: "Sans fin" }, ...months]}
+            value={form.endMonth ?? ""}
+            errorText={errors.endMonth}
+            onChange={(event) =>
+              update({
+                endMonth: (event.target.value || null) as MonthKey | null,
+              })
+            }
+          />
+        </div>
+      ) : null}
+    </>
+  );
+  if (input && today) {
+    const showTray = !lineId || dirty;
+    const potField =
+      form.kind === "savings" ? (
+        <>
+          <Select
+            id={fieldId("potId")}
+            label="Dans la poche"
+            value={form.potId ?? ""}
+            options={[
+              ...(form.potId ? [] : [{ value: "", label: "Choisir" }]),
+              ...usablePots.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+            errorText={errors.potId}
+            onChange={(event) => update({ potId: event.target.value || null })}
+          />
+          {usablePots.length === 0 ? (
+            <Button variant="text" href="/accounts">
+              Créer une poche dans Comptes
+            </Button>
+          ) : null}
+        </>
+      ) : null;
+    const setAmount = (
+      amount: number | null,
+      amountError: string | null = null,
+    ) => update({ amount, amountError });
+    return (
+      <div className={styles.editor}>
+        <EditorHeader
+          title={title ?? "Nouvelle ligne"}
+          menu={menu}
+          close={close}
+        />
+        <form
+          ref={formRef}
+          id={formId}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.defaultPrevented) {
+              event.preventDefault();
+              leaveByEscape();
+            }
+          }}
+        >
+          <FormError message={formError} onRetry={() => void save(false)} />
+          {invalid.region}
+          <fieldset disabled={saving} className="min-w-0">
+            <EditorAmount
+              id={fieldId("amount")}
+              label="Montant"
+              value={form.amount}
+              step={Boolean(lineId)}
+              allowZero={recurring}
+              errorText={errors.amount}
+              onValueChange={setAmount}
+            />
+            <LinePreview
+              input={input}
+              today={today}
+              current={current}
+              form={form}
+              accounts={accounts}
+              preview={preview}
+              isNew={!lineId}
+              apply={(value) => {
+                setAmount(value);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLButtonElement>(
+                      `[form="${formId}"][type="submit"]`,
+                    )
+                    ?.focus(),
+                );
+              }}
+              disabled={saving}
+            />
+            <div className={styles.fields}>
+              {!lineId ? nameField : null}
+              {scheduleFields}
+              {dated ? (
+                <Select
+                  label="Noté"
+                  value={form.automatic ? "auto" : "manual"}
+                  options={[
+                    { value: "auto", label: "Tout seul, le jour prévu" },
+                    { value: "manual", label: "Quand je valide" },
+                  ]}
+                  onChange={(e) =>
+                    update({ automatic: e.target.value === "auto" })
+                  }
+                />
+              ) : null}
+              {potField ?? groupField}
+            </div>
+            <EditorMore open={moreOptions} setOpen={setMoreOptions}>
+              <div className={styles.fields}>
+                {lineId ? nameField : null}
+                {potField ? groupField : null}
+                {payingAccounts.length > 0 ? (
+                  <Select
+                    label="Compte"
+                    options={[
+                      { value: "", label: "Compte par défaut" },
+                      ...payingAccounts.map((a) => ({
+                        value: a.id,
+                        label: a.name,
+                      })),
+                    ]}
+                    value={form.defaultAccountId ?? ""}
+                    onChange={(e) =>
+                      update({ defaultAccountId: e.target.value || null })
+                    }
+                  />
+                ) : null}
+                {period}
+                {form.kind === "bill" ? (
+                  <>
+                    <Select
+                      label="Abonnement"
+                      value={form.subscription ? "yes" : "no"}
+                      options={[
+                        { value: "no", label: "Non" },
+                        { value: "yes", label: "Oui" },
+                      ]}
+                      onChange={(e) =>
+                        update({ subscription: e.target.value === "yes" })
+                      }
+                    />
+                    <Button
+                      variant="text"
+                      href="/subscriptions"
+                      disabled={saving}
+                      className="-ms-3"
+                    >
+                      Voir tous les abonnements
+                    </Button>
+                    <Select
+                      label="Payée par"
+                      value={form.paidFromPotId ?? ""}
+                      options={[
+                        { value: "", label: "Le compte" },
+                        ...usablePots.map((p) => ({
+                          value: p.id,
+                          label: `La poche ${p.name}`,
+                        })),
+                      ]}
+                      onChange={(e) =>
+                        update({ paidFromPotId: e.target.value || null })
+                      }
+                    />
+                  </>
+                ) : null}
+                {form.kind === "spending" ? (
+                  <Select
+                    label="Reporter le reste"
+                    value={form.rollover ? "yes" : "no"}
+                    options={[
+                      { value: "no", label: "Non" },
+                      { value: "yes", label: "Oui" },
+                    ]}
+                    onChange={(e) =>
+                      update({ rollover: e.target.value === "yes" })
+                    }
+                  />
+                ) : null}
+                <Select
+                  label="Genre"
+                  options={Object.entries(LINE_KIND_LABELS).map(
+                    ([value, label]) => ({ value, label }),
+                  )}
+                  value={form.kind}
+                  onChange={(e) => setKind(e.target.value as LineKind)}
+                />
+              </div>
+            </EditorMore>
+          </fieldset>
+        </form>
+        {children}
+        <div className="h-6 shrink-0" />
+        {showTray ? (
+          <EditorTray
+            formId={formId}
+            current={current}
+            month={preview?.displayMonth ?? input.month}
+            displayPocket={preview?.displayPocket}
+            pocket={preview?.pocket ?? null}
+            onPreview={onPreview}
+            saving={saving}
+            add={!lineId}
+            disabled={form.amount === null}
+            setOnly={scoped ? setOnly : undefined}
+            only={skip || only}
+            zero={skip}
+            cancel={lineId ? discardChanges : close}
+          />
+        ) : null}
+        <DiscardDialog
+          open={confirmLeave !== null}
+          onContinue={() => setConfirmLeave(null)}
+          onDiscard={() => {
+            const leave = confirmLeave;
+            setConfirmLeave(null);
+            discardChanges();
+            if (leave === "escape" && onEscape) onEscape();
+            else onClose();
+          }}
+        />
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-full flex-col">
       {title !== undefined ? (
@@ -712,31 +1107,7 @@ export function LineEditor({
           id={`${uid}-more`}
           className={cx("flex flex-col gap-2", !moreOptions && "hidden")}
         >
-          {form.frequency !== "once" ? (
-            <div className="flex flex-col">
-              <Select
-                label="À partir de"
-                options={months}
-                value={form.startMonth}
-                onChange={(event) =>
-                  update({ startMonth: event.target.value as MonthKey })
-                }
-              />
-              <Select
-                id={fieldId("endMonth")}
-                label="Jusqu’à"
-                options={[{ value: "", label: "Sans fin" }, ...months]}
-                value={form.endMonth ?? ""}
-                errorText={errors.endMonth}
-                onChange={(event) =>
-                  update({
-                    endMonth: (event.target.value || null) as MonthKey | null,
-                  })
-                }
-              />
-            </div>
-          ) : null}
-
+          {period}
           {dated ? (
             <Switch
               label="Automatique"

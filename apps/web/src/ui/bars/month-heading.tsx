@@ -7,25 +7,17 @@ import {
   type MonthKey,
   type MonthStartRule,
   monthSwitcherText,
-  type RangeSyncState,
   rangeSyncText,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
-import { useOptionalStoreSelect } from "@/local/react";
+import { type CSSProperties, useId, useRef, useState } from "react";
 import { useConfirmLeave } from "@/ui/pocket/leave-guard";
 import { MonthList } from "@/ui/pocket/month-list";
 import { monthListRows } from "@/ui/pocket/month-list-logic";
-import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "@/ui/system/cx";
-import {
-  monthMark,
-  rangeSyncIcon,
-  rangeSyncOf,
-  SENDING_AFTER_MS,
-  swipeStep,
-} from "./bars-logic";
+import { monthMark, rangeSyncIcon, swipeStep } from "./bars-logic";
 import { MonthName } from "./month-name";
+import { useRangeSyncState } from "./use-range-sync";
 
 /** Which month a page shows and where the others are (bars spec § Header). */
 export type MonthNav = {
@@ -34,6 +26,8 @@ export type MonthNav = {
    * budget (an account ahead of it): no _Mois à venir : seulement le plan._
    */
   started?: boolean;
+  /** Only Plan shows the saved margin alongside each month. */
+  marginFor?: (month: MonthKey) => Cents;
   month: MonthKey;
   /** The budget month today falls in. */
   current: MonthKey;
@@ -65,38 +59,6 @@ export function monthSteps(nav: MonthNav): {
     prev: nav.month > nav.min ? addMonths(nav.month, -1) : null,
     next: nav.month < nav.max ? addMonths(nav.month, 1) : null,
   };
-}
-
-/**
- * The range line's sync state from the tab's store and the browser's
- * connection (`rangeSyncOf`): one value each, so the heading renders again
- * only when the words change.
- */
-function useRangeSyncState(): RangeSyncState | null {
-  const online = useOnline();
-  const state = useOptionalStoreSelect((s) => s?.sync?.state ?? null);
-  const unsent = useOptionalStoreSelect((s) => s?.sync?.unsent ?? 0);
-  // _envoi…_ only for a sync that lasts: a save's quick push says nothing.
-  const [sendingLong, setSendingLong] = useState(false);
-  useEffect(() => {
-    if (state !== "syncing") {
-      setSendingLong(false);
-      return;
-    }
-    const timer = setTimeout(() => setSendingLong(true), SENDING_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [state]);
-  return rangeSyncOf(
-    online,
-    state === null ? null : { state, unsent },
-    sendingLong,
-  );
-}
-
-/** The sync segment's words (_hors ligne_, _envoi…_), null with nothing to say. */
-export function useRangeSync(): string | null {
-  const sync = useRangeSyncState();
-  return sync ? rangeSyncText(sync) : null;
 }
 
 /** The shown month's words, with the range line's sync segment (`useRangeSync`). */
@@ -162,6 +124,7 @@ export function MonthHeading({
   const closed = nav.closed ?? false;
   const rows = monthListRows({
     from: min,
+    marginFor: open ? nav.marginFor : undefined,
     to: max,
     selected: month,
     current,

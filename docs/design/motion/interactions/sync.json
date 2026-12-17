@@ -1,6 +1,7 @@
 [
   {
     "id": "sync.sync.inspect-the-sync-label",
+    "owners": { "web": "apps/web/src/ui/bars/title-header.tsx" },
     "preview": "sync",
     "action": "Inspect the sync label",
     "outcome": "Connection status is shown with an icon and text",

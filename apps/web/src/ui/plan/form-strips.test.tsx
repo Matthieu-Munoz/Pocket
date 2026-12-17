@@ -1,7 +1,13 @@
-// The instalment and set-aside dialogs pin their result above their buttons
+// Instalments in Home keep their dialog, Plan has an amount-first pane
 // (plan.md § Instalment purchase, § Set-aside; audit P12).
-import type { Line, MonthKey } from "@pocket/shared";
+import {
+  type IsoDate,
+  type Line,
+  type MonthKey,
+  monthInputFor,
+} from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import { TestStore } from "@pocket/shared/views/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
@@ -33,6 +39,8 @@ describe("the set-aside dialog (P12)", () => {
   const html = renderToStaticMarkup(
     <WithLocalStore>
       <SetAsideDialog
+        input={monthInputFor(new TestStore(exampleWorld).state, DEC)}
+        today={"2026-12-10" as IsoDate}
         initial={setAsideFromBill(yearly, ctx)}
         ctx={ctx}
         onClose={() => {}}
@@ -41,13 +49,13 @@ describe("the set-aside dialog (P12)", () => {
     </WithLocalStore>,
   );
 
-  it("pins _À mettre de côté_ with the monthly amount above Enregistrer", () => {
-    const pinned = footer(html);
-    expect(pinned).toMatch(/À mettre de côté[\s\S]*50 €[\s\S]*par mois/);
-    expect(pinned.indexOf("par mois")).toBeLessThan(
-      pinned.indexOf(">Enregistrer<"),
+  it("proposes the catch-up for the first payment, before save", () => {
+    const text = plain(html.replace(/<[^>]+>/g, ""));
+    expect(text).toContain("Mets de côté 150 € par mois");
+    expect(text.indexOf("150 € par mois")).toBeLessThan(
+      text.indexOf("Ajouter au plan"),
     );
-    expect(pinned).toMatch(/type="submit"[^>]*form="/);
+    expect(html).toMatch(/type="submit"[^>]*form="/);
   });
 
   it("keeps the editable field in the form; the summary isn't a second live region", () => {

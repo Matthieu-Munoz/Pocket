@@ -112,6 +112,10 @@
   },
   {
     "id": "close.detail.view-changes-after-closing",
+    "owners": {
+      "web": "apps/web/src/ui/bars/month-header.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanScreen.tsx"
+    },
     "preview": "detail",
     "action": "View changes after closing",
     "outcome": "Late transactions appear",

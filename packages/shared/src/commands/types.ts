@@ -142,7 +142,11 @@ export const commandSchema = z.discriminatedUnion("type", [
 
   // lines and month overrides (lines.ts, overrides.ts, instalment.ts, set-aside.ts)
   command("line.create", { body: lineCreateSchema }),
-  command("line.patch", { ...conditionalId, body: linePatchSchema }),
+  command("line.patch", {
+    ...conditionalId,
+    body: linePatchSchema,
+    scope: z.object({ month: monthKeySchema, only: z.boolean() }).optional(),
+  }),
   command("line.delete", id),
   command("line.archive", id),
   command("line.unarchive", id),

@@ -1,7 +1,13 @@
 // _Ajouter au plan_, from _Tester un achat_: the snackbar names the month the
 // line was saved for, not the one the form opened on.
-import type { IsoDate, MonthKey } from "@pocket/shared";
-import type { ReactNode } from "react";
+import {
+  type Cents,
+  type IsoDate,
+  type MonthKey,
+  monthInputFor,
+  planPocket,
+} from "@pocket/shared";
+import type { ReactElement, ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { type WorldStore, worldStore } from "../home/test-store";
@@ -46,7 +52,20 @@ vi.mock("../system/Button", () => ({
 }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/IconButton", () => ({ IconButton: nothing }));
-vi.mock("../system/RadioGroup", () => ({ RadioGroup: nothing }));
+vi.mock("../system/FieldFrame", () => ({
+  InlineFields: (p: { children: ReactNode }) => p.children,
+}));
+vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
+vi.mock("./PlanEditorParts", () => ({
+  EditorAmount: nothing,
+  DayPicker: nothing,
+  MoreOptions: nothing,
+  LineMeaning: nothing,
+  EditorTray: (p: Props) => {
+    at.save = p;
+    return null;
+  },
+}));
 vi.mock("../system/Screen", () => {
   const Pass = (p: { children?: ReactNode }) => p.children;
   return { Screen: Pass, ScreenScrollView: Pass };
@@ -61,6 +80,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 vi.mock("./FieldAnchor", () => ({
+  FieldAnchor: nothing,
   FieldAnchors: (p: { children: ReactNode }) => p.children,
   useFieldAnchors: () => ({ reveal() {}, onScrollY() {} }),
 }));
@@ -103,8 +123,50 @@ it("names the month chosen in the form", async () => {
       onceMonth: "2027-01" as MonthKey,
     }),
   );
-  await live(() => (at.save.onPress as () => void)());
+  await live(() => (at.save.onSave as () => void)());
   await live(() => new Promise((r) => setTimeout(r, 40)));
   expect(at.said).toEqual(["Ajouté au plan de janvier"]);
+  await root.unmount();
+});
+
+it("previews a monthly change, cancels and then saves the selected month exactly once", async () => {
+  const world = await worldStore("2026-12-10" as IsoDate);
+  at.world = world;
+  const line = world.store.state
+    .all("line")
+    .find((l) => l.name === "Carburant");
+  if (!line) throw new Error("Missing Carburant");
+  const dec = "2026-12" as MonthKey;
+  const margin = () => planPocket(monthInputFor(world.store.state, dec)).margin;
+  const before = margin();
+  const root = await mount(<LineEditorScreen id={line.id} />);
+  const change = () =>
+    live(() =>
+      (at.fields.update as (p: Partial<LineForm>) => void)({
+        amount: (line.amount - 500) as Cents,
+      }),
+    );
+  await change();
+  expect(at.save.margin).toBe(before + 500);
+  await live(() => (at.save.onCancel as () => void)());
+  expect((at.fields.form as LineForm).amount).toBe(line.amount);
+  await change();
+  const scope = at.save.scope as ReactElement<{
+    value: string;
+    onChange: (v: string) => void;
+  }>;
+  expect(scope.props.value).toBe("all");
+  await live(() => scope.props.onChange("month"));
+  expect(margin()).toBe(before);
+  const submit = at.save.onSave as () => void;
+  await live(() => {
+    submit();
+    submit();
+  });
+  await live(() => new Promise((r) => setTimeout(r, 40)));
+  expect(margin()).toBe(before + 500);
+  expect(
+    world.store.state.all("line").find((l) => l.id === line.id)?.amount,
+  ).toBe(line.amount);
   await root.unmount();
 });

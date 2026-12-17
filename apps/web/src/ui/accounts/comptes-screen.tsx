@@ -15,7 +15,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { ComptesRequest } from "@/app/(app)/accounts/comptes-request";
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
-import { TitleHeader } from "@/ui/bars/month-header";
+import { TitleHeader } from "@/ui/bars/title-header";
 import { SpendingBar } from "@/ui/objects/spending-bar";
 import { useDialogGuard } from "@/ui/plan/form-feedback";
 import { useStoreWriter } from "@/ui/plan/local-data";

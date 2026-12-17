@@ -582,5 +582,13 @@
       "apps/mobile/src/ui/accounts/AccountDayReader.test.tsx"
     ],
     "rules": "Read both points today on the shared scale. Only horizontal movement takes the gesture. No interpolation."
+  },
+  "PlanPocket": {
+    "guide": "screens/plan.md",
+    "owners": {
+      "web": "apps/web/src/app/(app)/plan/plan-screen.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanScreen.tsx"
+    },
+    "rules": "[Progress bars](#other-changes), plan margin and saved line"
   }
 }

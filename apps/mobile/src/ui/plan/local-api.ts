@@ -20,6 +20,7 @@ import {
   listLinesOf,
   listPotsOf,
   type MonthBegin,
+  type MonthKey,
   type ResultOf,
 } from "@pocket/shared";
 
@@ -148,8 +149,15 @@ export function createLocalApi(source: () => CommandRunner | null) {
     linesList: async () => listLinesOf(state()),
     linesCreate: (a: Args<"linesCreate">) =>
       run<"line.create">({ type: "line.create", body: a.body }),
-    linesPatch: (a: Args<"linesPatch">) =>
-      run<"line.patch">({ type: "line.patch", id: a.params.id, body: a.body }),
+    linesPatch: (
+      a: Args<"linesPatch"> & { scope?: { month: MonthKey; only: boolean } },
+    ) =>
+      run<"line.patch">({
+        type: "line.patch",
+        id: a.params.id,
+        body: a.body,
+        ...(a.scope ? { scope: a.scope } : {}),
+      }),
     linesDelete: (a: Args<"linesDelete">) =>
       run<"line.delete">({ type: "line.delete", id: a.params.id }),
     linesArchive: (a: Args<"linesArchive">) =>

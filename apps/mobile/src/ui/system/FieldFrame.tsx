@@ -10,7 +10,13 @@
 // scale; the label wraps.
 import { fieldLook } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import {
   type StyleProp,
   StyleSheet,
@@ -65,6 +71,8 @@ export type FieldFrameProps = FieldState & {
   children: (colors: FieldColors) => ReactNode;
 };
 
+/** Inline settings rows still use the same controls, menu, validation and focus targets. */
+export const InlineFields = createContext(false);
 export function FieldFrame({
   label,
   optional = false,
@@ -84,6 +92,7 @@ export function FieldFrame({
   children,
 }: FieldFrameProps) {
   const theme = useTheme();
+  const inline = useContext(InlineFields);
   const look = fieldLook({ focused, error, disabled });
   const c = fieldColors(look, theme);
   const radius = shape === "pill" ? corner.full : corner.medium;
@@ -124,6 +133,53 @@ export function FieldFrame({
   const labelStyle = textStyle("labelLarge");
   const small = textStyle("bodySmall");
 
+  if (inline)
+    return (
+      <View>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            minHeight: size.textField,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderColor: theme.pocket.divider,
+            borderBottomWidth: focused || error ? space.half : 0,
+            borderBottomColor: error ? theme.colors.error : theme.pocket.action,
+          }}
+        >
+          <Text
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+            style={[
+              textStyle("bodyLarge"),
+              {
+                width: "32%",
+                paddingEnd: space["1half"],
+                color: theme.pocket.pencil,
+              },
+            ]}
+          >
+            {label}
+          </Text>
+          {leading}
+          <View style={styles.content}>
+            {children({ ...c, fill: theme.colors.surface })}
+          </View>
+          {trailing}
+        </View>
+        {below ? (
+          <Text
+            accessibilityLiveRegion={errorText ? errorLiveRegion : "none"}
+            style={[
+              small,
+              { color: error ? theme.colors.error : theme.pocket.pencil },
+            ]}
+          >
+            {below}
+          </Text>
+        ) : null}
+      </View>
+    );
   return (
     <View style={styles.root}>
       {hideLabel ? null : (

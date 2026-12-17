@@ -71,7 +71,7 @@ export type LineField =
 
 export type LineErrors = Partial<Record<LineField, string>>;
 
-export type LineBody = z.input<typeof lineCreateSchema>;
+export type LineBody = z.output<typeof lineCreateSchema>;
 
 export function emptyLineForm({
   groupId,

@@ -5,11 +5,13 @@
 // _En cours_ at the end; _Revenir à ce mois-ci_ sits at the top while away.
 import {
   addMonths,
+  formatMoney,
   HOME_COPY,
   type IsoDate,
   type MonthKey,
   type MonthStartRule,
   monthSwitcherText,
+  spokenMoney,
 } from "@pocket/shared";
 import { type MonthMark, monthMark } from "./header";
 
@@ -27,6 +29,7 @@ export type MonthListRow = {
   title: string;
   range: string | null;
   word: string | null;
+  margin?: string;
   mark: MonthMark;
   selected: boolean;
   /** _Octobre, du 5 octobre au 4 novembre, clôturé_ */
@@ -39,6 +42,7 @@ export function monthListRows(i: {
   today: IsoDate;
   rules: MonthStartRule[];
   closed: ReadonlySet<MonthKey>;
+  marginFor?: (month: MonthKey) => number;
 }): { rows: MonthListRow[]; selectedIndex: number; backToNow: boolean } {
   const rows: MonthListRow[] = [];
   for (let m = i.bounds.last; m >= i.bounds.first; m = addMonths(m, -1)) {
@@ -52,6 +56,8 @@ export function monthListRows(i: {
       isFuture: text.isFuture,
       closed,
     });
+    const margin = i.marginFor?.(m);
+    const spoken = text.spoken.replace(/\.$/, "");
     rows.push({
       month: m,
       title: text.title,
@@ -65,7 +71,13 @@ export function monthListRows(i: {
             : null,
       mark,
       selected: m === i.selected,
-      spoken: text.spoken.replace(/\.$/, ""),
+      spoken:
+        margin === undefined
+          ? spoken
+          : `${spoken}, ${spokenMoney(margin)} de marge`,
+      ...(margin === undefined
+        ? {}
+        : { margin: formatMoney(margin, { centsMode: "always" }) }),
     });
   }
   return {
