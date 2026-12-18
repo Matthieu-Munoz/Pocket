@@ -91,7 +91,7 @@ export function CollapsingTotalRow({
             size === "title"
               ? "flex-auto text-title-medium text-on-surface"
               : cx(
-                  "flex-1 truncate max-compact-small:flex-auto max-compact-small:whitespace-normal",
+                  "flex-1 wrap-break-word max-compact-small:flex-auto",
                   TOTAL_LABEL,
                 ),
           )}

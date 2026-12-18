@@ -192,7 +192,8 @@ it.each([
   expect(
     tree.commonParent(a, tree.text(`Voyage ${count}`)).style.flexDirection,
   ).not.toBe("row");
-  expect(a.props.numberOfLines).toBe(2);
+  // The name wraps whole, never cut (FY-01).
+  expect(a.props.numberOfLines).toBeUndefined();
   if (count > 1)
     expect(a.style).toMatchObject({
       minHeight: 40 * scale,

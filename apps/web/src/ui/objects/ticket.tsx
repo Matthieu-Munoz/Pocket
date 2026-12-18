@@ -76,7 +76,7 @@ export function Ticket({
             />
           </span>
           <span className="flex min-h-26 flex-1 flex-col p-3 text-on-surface">
-            <span className="line-clamp-3 flex-1 text-object-label-loose/4.75 wrap-anywhere">
+            <span className="flex-1 text-object-label-loose/4.75 wrap-anywhere">
               {ticket.name}
             </span>
             <span className={cx(PENCIL.ticket, "whitespace-normal")}>

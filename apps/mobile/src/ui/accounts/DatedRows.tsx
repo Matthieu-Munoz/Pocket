@@ -55,7 +55,6 @@ export function DetailRow({
       ) : null}
       {/* The label can be an amount sentence (the savings' loose line). */}
       <MoneyInText
-        numberOfLines={stacked ? undefined : 2}
         style={[
           textStyle("bodyLarge"),
           !stacked && styles.name,

@@ -114,9 +114,8 @@ it.each([1, 1.3, 2])(
     expect(row.props.accessibilityLabel).toBe(label);
     expect(row.style.flexDirection).toBe(fontScale === 1 ? "row" : undefined);
     expect(tree.text("−20 €").props.numberOfLines).toBeUndefined();
-    expect(tree.text(label).props.numberOfLines).toBe(
-      fontScale === 1 ? 2 : undefined,
-    );
+    // The name wraps whole at every size, never cut (FY-01).
+    expect(tree.text(label).props.numberOfLines).toBeUndefined();
   },
 );
 

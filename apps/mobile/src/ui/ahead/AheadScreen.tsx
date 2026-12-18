@@ -512,10 +512,7 @@ function Timeline({
                 size={size.iconInline}
                 color={pocket.ink}
               />
-              <Text
-                numberOfLines={2}
-                style={[objectTextStyle("detail"), ink, { flexShrink: 1 }]}
-              >
+              <Text style={[objectTextStyle("detail"), ink, { flexShrink: 1 }]}>
                 {r.name}
               </Text>
             </>

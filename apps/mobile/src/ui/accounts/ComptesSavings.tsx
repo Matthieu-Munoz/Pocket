@@ -126,8 +126,8 @@ function PotGrid({
             >
               {renderPot(pot)}
             </View>
+            {/* The name wraps by words, whole (FY-01). */}
             <Text
-              numberOfLines={2}
               style={[
                 styles.label,
                 styles.center,
@@ -181,9 +181,8 @@ function SavingsRow({ account }: { account: Accounts[number] }) {
     >
       <Icon name={account.icon as SymbolName} color={pocket.pencil} />
       <View style={[styles.values, stacked && styles.stacked]}>
-        {/* FC-07: the name wraps (not the amount): one layout for every row. */}
+        {/* FC-07: the name wraps, whole (not the amount; FY-01): one layout for every row. */}
         <Text
-          numberOfLines={stacked ? undefined : 2}
           style={[textStyle("bodyLarge"), { color: pocket.ink, flexShrink: 1 }]}
         >
           {account.name}
