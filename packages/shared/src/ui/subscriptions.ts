@@ -72,7 +72,7 @@ export const SUBSCRIPTIONS_COPY = {
 
   // The list
   /** _D’ici au 4 janvier_. */
-  until: (day: string) => `D’ici le ${day}`,
+  until: (day: string) => `D’ici au ${day}`,
   later: "Plus tard",
   /** A bar's spoken name when tried without: _, mis de côté_. */
   setAside: "mis de côté",

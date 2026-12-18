@@ -14,6 +14,9 @@ import {
   trial,
 } from "@pocket/shared";
 import { lazy, Suspense, useEffect, useState } from "react";
+// Its section titles are Plan's (`plan-heading`), loaded here too: the
+// page can open without Plan's CSS (FY-06).
+import "@/ui/plan/plan.css";
 import { useBundle, useToday } from "@/local/react";
 import {
   ForecastHeader,
