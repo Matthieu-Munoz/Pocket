@@ -1,4 +1,4 @@
-import { formatMoney } from "@pocket/shared";
+import { CLOSE_COPY, formatMoney } from "@pocket/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
@@ -276,14 +276,16 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
               <InlineBars index={i} bars={bars.get(r.monthKey) ?? []} />
             </span>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 max-narrow:grid-cols-1">
-              {/* Every row the same four slots (WX7): a month still
-                  running says so where its figure will be. */}
+              {/* Every row the same four slots (WX7): a month without
+                  its figure says why, in its month state (reports.md):
+                  _en cours_ for this month, _à clôturer_ for a past
+                  month waiting for its close. */}
               {figures.map((f) => (
                 <div key={f.key} className="flex flex-col">
                   <dt className={label}>{f.label}</dt>
                   {f.value === null ? (
                     <dd className="text-body-small text-on-surface-variant">
-                      {REPORTS_COPY.current}
+                      {r.current ? REPORTS_COPY.current : CLOSE_COPY.toClose}
                     </dd>
                   ) : (
                     <dd className={cx(amount, f.strong ? STRONG : WEAK)}>

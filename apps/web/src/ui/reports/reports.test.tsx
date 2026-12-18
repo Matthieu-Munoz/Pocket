@@ -141,6 +141,54 @@ describe("Rapports polish (WX5–WX8, WS-10, RW9)", () => {
     expect(items[1]?.match(/<dt/g)).toHaveLength(4);
   });
 
+  it("names a past month not closed yet à clôturer, not en cours (WX7)", () => {
+    const pending = monthlyReport(
+      [
+        {
+          month: "2026-10" as MonthKey,
+          income: 250000,
+          spending: 120000,
+          saved: 30000,
+          current: false,
+          lateChange: null,
+          leftover: 4000,
+        },
+        {
+          month: "2026-11" as MonthKey,
+          income: 250000,
+          spending: 120000,
+          saved: 30000,
+          current: false,
+          lateChange: null,
+          leftover: null,
+        },
+        {
+          month: "2026-12" as MonthKey,
+          income: 250000,
+          spending: 60000,
+          saved: 0,
+          current: true,
+          lateChange: null,
+          leftover: null,
+        },
+      ],
+      { income: 250000, spending: 150000, saved: 30000 },
+    );
+    const markup = renderToStaticMarkup(
+      <MonthlyReport view={pending} range={null} />,
+    );
+    const start = markup.indexOf('<ul class="flex flex-col medium:hidden"');
+    const items = markup
+      .slice(start, markup.indexOf("</ul>", start))
+      .split("</li>");
+    const past = items.find((li) => li.includes("Novembre"));
+    const now = items.find((li) => li.includes("Décembre"));
+    expect(past).toContain("à clôturer");
+    expect(past).not.toContain("en cours");
+    expect(now).toContain("en cours");
+    expect(now).not.toContain("à clôturer");
+  });
+
   it("draws axis amounts with the money helper (RW9)", () => {
     expect(chart).toMatch(/>1\u202F\d{3}</);
   });
