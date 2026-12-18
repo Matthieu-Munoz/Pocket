@@ -253,6 +253,20 @@ describe("the spending bars", () => {
     expect(levelOffset(0, 300, 5)).toBe(-305);
   });
 
+  it("a little left is a rounded nub, never nothing (D16.3, FH-01)", () => {
+    // Twice the bar's corner along its slanted end's foot: 16 + 5 at the top.
+    expect(levelOffset(0.005, 300, 5)).toBe(21 - 305);
+    expect(levelOffset(0.005, 300, 5, 4)).toBe(13 - 305);
+    expect(levelOffset(0.2, 300, 5)).toBe(60 - 305);
+  });
+
+  it("near the end, the level is flush with the track's end, no slant (D16.3, FH-03, FA-17)", () => {
+    expect(levelOffset(0.97, 300, 5)).toBe(0);
+    // Within the slant's width of the end.
+    expect(levelOffset(0.96, 100, 5)).toBe(0);
+    expect(levelOffset(0.96, 300, 5)).toBe(288 - 305);
+  });
+
   it("widen the thin gap in every amount of the panel (AS-01b, RC8)", async () => {
     const thin = "\u202F";
     const over = bar("Sorties", { spoken: "Sorties, ouvert" });
