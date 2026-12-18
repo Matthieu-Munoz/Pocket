@@ -132,8 +132,11 @@ export const SUBSCRIPTIONS_COPY = {
   /** _Netflix est déjà dans la liste_. */
   alreadyListed: (name: string) => `${name} est déjà dans la liste`,
   /** _Déjà dans ton plan, 13,49 € le 15_; the 1st is _le 1er_. */
-  inPlan: (amount: string, day: number) =>
-    `Déjà dans ton plan, ${amount} le ${dayOrdinal(day)}`,
+  /** _Déjà dans ton plan, 13,49 € le 15_; without a due day, no day. */
+  inPlan: (amount: string, day: number | null) =>
+    day === null
+      ? `Déjà dans ton plan, ${amount}`
+      : `Déjà dans ton plan, ${amount} le ${dayOrdinal(day)}`,
   addHere: "L’ajouter ici",
   missingAmount: "Il manque le montant",
   missingName: "Il manque le nom",

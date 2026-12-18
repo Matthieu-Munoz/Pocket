@@ -208,11 +208,11 @@ Selected item: the yellow `pocket.navIndicator` pill, filled icon. Hover: 8% sta
 
 Three widths below the window size classes, for reflow (findings ledger RC5). They are breakpoints on Android and on web, and container sizes on web, all from `tokens.json` (`breakpoint.narrow`, `breakpoint.slim`, `breakpoint.compactSmall`):
 
-| Width          | Value             | What it is                                                              | Web                                                                 |
-| -------------- | ----------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `narrow`       | 300dp (18.75rem)  | A 320 px window or 400 % zoom, after the scrollbar (WCAG 1.4.10 reflow) | `max-narrow:` (below it), `@max-narrow:` in a container             |
-| `slim`         | 350dp (21.875rem) | Where the locks' phone layouts tighten (`max-width: 350px` in Plan's, À venir's and Comptes' CSS) | `max-slim:` (below it), `@max-slim:` in a container |
-| `compactSmall` | 390dp (24.375rem) | A small phone                                                           | `compact-small:` (from it), `max-compact-small:`, `@compact-small:` |
+| Width          | Value             | What it is                                                                                        | Web                                                                 |
+| -------------- | ----------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `narrow`       | 300dp (18.75rem)  | A 320 px window or 400 % zoom, after the scrollbar (WCAG 1.4.10 reflow)                           | `max-narrow:` (below it), `@max-narrow:` in a container             |
+| `slim`         | 350dp (21.875rem) | Where the locks' phone layouts tighten (`max-width: 350px` in Plan's, À venir's and Comptes' CSS) | `max-slim:` (below it), `@max-slim:` in a container                 |
+| `compactSmall` | 390dp (24.375rem) | A small phone                                                                                     | `compact-small:` (from it), `max-compact-small:`, `@compact-small:` |
 
 A part that changes below a small width uses one of these, never a number of its own (`max-[18rem]:`, `min-[24rem]:`, a `max-width` media query in a CSS module): equal parts then switch at the same width. A value a few rem off is remapped to the nearer one after checking the part at 320, 360 and 390 px. CSS modules use `@variant large` (and the others) for the window size classes.
 

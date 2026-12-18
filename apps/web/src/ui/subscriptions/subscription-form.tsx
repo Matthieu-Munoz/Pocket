@@ -58,9 +58,7 @@ export function inPlanNote(bill: {
   dueDay: number | null;
 }): string {
   const amount = formatMoney(bill.amount);
-  if (bill.dueDay !== null) return C.inPlan(amount, bill.dueDay);
-  // SUBSCRIPTIONS_COPY.inPlan always names a day: its sentence without it.
-  return C.inPlan(amount, 1).replace(` le ${dayOrdinal(1)}`, "");
+  return C.inPlan(amount, bill.dueDay);
 }
 
 export function SubscriptionForm({

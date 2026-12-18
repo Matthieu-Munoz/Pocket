@@ -757,10 +757,14 @@
     "digest": "9697949841693e359f347be9efee791e62fcd56fe3f9061a6d03601cedd01394"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["ahead.lines.read"],
-    "reason": "Copy only: the Ligne par ligne cell's sur … reads OUTLOOK_COPY.planned",
-    "evidence": "AheadScreen.test.tsx pass",
+    "decision": "reuse",
+    "ids": [
+      "ahead.project.preview",
+      "ahead.lines.read",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Cumulative against polish-round: OUTLOOK_COPY.linesMonth and .planned, origin-aware Back that forgets a stale origin when the tab is left; the approved project preview and line reading unchanged",
+    "evidence": "AheadScreen tests; emulator /private/tmp/pocket-shots/v-android/22-24 (À venir from Home, Back on the Plan tab)",
     "area": "ahead",
     "digest": "5c57b1dcffe56a9afbd69f4217b690017d12a3959cc790701c22fa6e00acad59"
   },
@@ -1466,10 +1470,17 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.validate.submit-missing-or-invalid-values"],
-    "reason": "Exported SubscriptionForm for its submit-rule test; behaviour unchanged",
-    "evidence": "SubscriptionForm.test.tsx pass",
+    "decision": "reuse",
+    "ids": [
+      "ahead.project.preview",
+      "ahead.lines.read",
+      "ahead.subscription.form",
+      "ahead.amount.change-a-subscription",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.validate.submit-missing-or-invalid-values"
+    ],
+    "reason": "Cumulative against polish-round: lock layout, TextField sheets, Ticket in Ce qui change, Back to Plan's lines (RC26, dismissTo from the editor), AP-02's submit rule tested; approved preview and form motions unchanged",
+    "evidence": "SubscriptionForm and row-tap tests; emulator /private/tmp/pocket-shots/v-android/01-05 (editor → Abonnements → Back on Plan's lines with one dock → editor again)",
     "area": "ahead",
     "digest": "adb9a276a0fe7001137afee48fa53bf44be26331b95e8606739cf31aca3dbba6"
   },
@@ -2582,10 +2593,13 @@
     "digest": "71ee498cbad3b499d492f27f8436b84653d1181a06843cce0f07f00443ee7fdd"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Only the Mois après mois bars' screen-reader name changes (spoken cents); no motion, resting UI or focus change",
-    "evidence": "ahead-content.test.tsx 16/16 and e2e ahead.spec.ts 15/15 pass",
+    "decision": "reuse",
+    "ids": [
+      "ahead.lines.read",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Cumulative against polish-round: À venir on the lock's 1056px page (MONTH_COLUMN) with its 1.3fr/1fr columns, Ligne par ligne's narrow step under 350px (max-slim), shared OUTLOOK_COPY strings, Mois après mois bars named from the cents; the scrubber, bar hover and focus keep their approved motion; no motion added or retimed",
+    "evidence": "ahead-content.test.tsx 16/16; e2e ahead.spec.ts 15/15 on a production build; shots /private/tmp/pocket-shots/v-web-polish",
     "area": "ahead",
     "digest": "a21f09defbd46fc4f6ddc058b8a34ebe7873f05a64462170dd18847f00654437"
   },
@@ -3836,15 +3850,15 @@
     "digest": "e867145eacda30b7d2384ac94285428f9cd2d419a3003c8d1a958f37c1275297"
   },
   "apps/web/src/ui/objects/objects.css": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.objects.press",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "WT7's inside focus ring scoped to the ticket strip (.obj-ticket-strip .obj-object), which it now reaches (the :has(> .obj-lift) form missed tickets and hit other lifted objects); the lift and its transition are untouched",
-    "evidence": "objects-css.test.ts, objects.test.tsx (vitest pass); e2e home.spec 'at 768 only the ticket strip draws its focus inside' (ticket -2px, pot 2px, hovered lift 0 -3px inside the strip; pass); /private/tmp/pocket-shots/v-web-polish/home-768-ticket-lift.png",
+    "reason": "Merge of v-web-plan and v-web-polish: WT7's inset focus ring scoped to À venir's ticket strip; PickRow's narrow column at 350px (max-slim); lift and press unchanged, no motion added or retimed",
+    "evidence": "e2e home.spec WT7, plan.spec, subscriptions.spec; shots /private/tmp/pocket-shots/v-web-polish and v-web-plan",
     "area": "controls",
-    "digest": "04546184155ba11cd1f43e36268d7ac63e1109dcb86137d693a2232b5be93c3f"
+    "digest": "154e540002bdc5fa2d6b8e32615d00f04ce675338bfb00deb0d9f758c2c00d01"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4359,8 +4373,8 @@
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "reuse",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
-    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
+    "reason": "EntryAmountField replaces the raw amount input: grouped at rest, a backspace in the middle of the number works; focus line as the lock's",
+    "evidence": "PlanEditorParts and EntryAmountField tests; emulator /private/tmp/pocket-shots/v-android/06-09 (rest, focused, backspace in the middle, 2.0)",
     "area": "plan",
     "digest": "df88319983eeeb710aa6eb44a02c7b48a03dbedcb4203b1a2d2c116385bdbf4c"
   },
@@ -4417,9 +4431,15 @@
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "reuse",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
-    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
+    "ids": [
+      "activity.transaction.edit",
+      "activity.select.choose-a-different-line-during-editing",
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.state.layer",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Cumulative: FieldRow rows, InlineTextField for Nom and Note and EntryAmountField for the amount (RC9/AS-09); the locked .amtl/.pick focus line shows while focused, no new animation",
+    "evidence": "EntryAmountField, InlineTextField, FieldRow, TransactionEditor tests; emulator /private/tmp/pocket-shots/v-android/10-14 (1.0, 2.0, focused, dark)",
     "area": "activity",
     "digest": "59f7e80b45aa866e501d3464968359166d903b58e84c567f936af079308fb832"
   },

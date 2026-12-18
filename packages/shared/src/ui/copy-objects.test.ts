@@ -33,6 +33,9 @@ describe("SUBSCRIPTIONS_COPY (Abonnements lock, WP-06)", () => {
     expect(SUBSCRIPTIONS_COPY.inPlan("13,49 €", 15)).toBe(
       "Déjà dans ton plan, 13,49 € le 15",
     );
+    expect(SUBSCRIPTIONS_COPY.inPlan("30 €", null)).toBe(
+      "Déjà dans ton plan, 30 €",
+    );
     expect(SUBSCRIPTIONS_COPY.inPlan("30 €", 1)).toBe(
       "Déjà dans ton plan, 30 € le 1er",
     );
