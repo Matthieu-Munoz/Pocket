@@ -93,6 +93,104 @@ export function closedBy(
   };
 }
 
+type DialogCallbacks = {
+  onClose: () => void;
+  onOpen?: (dialog: HTMLDialogElement) => void;
+};
+
+/** The `<dialog>` parts `useModalDialog` touches (a fake stands in for it in tests). */
+type ModalElement = Pick<
+  HTMLDialogElement,
+  | "open"
+  | "showModal"
+  | "close"
+  | "contains"
+  | "isConnected"
+  | "addEventListener"
+  | "removeEventListener"
+> & {
+  readonly ownerDocument: Pick<
+    Document,
+    | "activeElement"
+    | "querySelectorAll"
+    | "addEventListener"
+    | "removeEventListener"
+  >;
+};
+
+/**
+ * Tells `latest.current.onClose` when `dialog` closes, for the dialog's whole
+ * life (the returned cleanup leaves the listener on). Next keeps a left
+ * screen mounted in a hidden Activity, and hiding runs every effect cleanup:
+ * `showWhileOpen`'s closes the dialog and the `close` event arrives a task
+ * later. A listener removed in the same pass would leave the owner's `open`
+ * true, and showing the screen again would open the dialog by itself. Wired
+ * once per element, so showing it again adds no second listener. A dialog
+ * taken out of the page (its owner unmounted) tells no one.
+ */
+export function listenForClose(
+  dialog: ModalElement,
+  latest: { readonly current: DialogCallbacks },
+): () => void {
+  const wired = closeOwners.has(dialog);
+  closeOwners.set(dialog, latest);
+  if (!wired) {
+    const tell = closedBy(() => closeOwners.get(dialog)?.current.onClose());
+    dialog.addEventListener("close", (event: Event) => {
+      if (event.target === dialog && dialog.isConnected)
+        tell({ currentTarget: dialog });
+    });
+  }
+  return () => {};
+}
+
+const closeOwners = new WeakMap<
+  ModalElement,
+  { readonly current: DialogCallbacks }
+>();
+
+/**
+ * Shows `dialog` as a modal while its owner's `open` is true (the hook's
+ * second effect); the returned cleanup closes it.
+ */
+export function showWhileOpen(
+  dialog: ModalElement,
+  {
+    latest,
+    scrimCloses,
+  }: { latest: { readonly current: DialogCallbacks }; scrimCloses: boolean },
+): () => void {
+  const page = dialog.ownerDocument;
+  if (!dialog.open) {
+    dialog.showModal();
+    latest.current.onOpen?.(dialog as HTMLDialogElement);
+  }
+  const scrim = (event: Event) => {
+    if (scrimCloses && event.target === dialog) dialog.close();
+  };
+  const onEscape = (event: Event) => {
+    if (
+      (event as KeyboardEvent).key !== "Escape" ||
+      event.defaultPrevented ||
+      !dialog.open
+    )
+      return;
+    const focused = page.activeElement;
+    if (focused && dialog.contains(focused)) return;
+    const modals = page.querySelectorAll("dialog:modal");
+    if (modals[modals.length - 1] !== dialog) return;
+    event.preventDefault();
+    dialog.close();
+  };
+  dialog.addEventListener("click", scrim);
+  page.addEventListener("keydown", onEscape);
+  return () => {
+    dialog.removeEventListener("click", scrim);
+    page.removeEventListener("keydown", onEscape);
+    if (dialog.open) dialog.close();
+  };
+}
+
 /**
  * The one lifecycle of a modal `<dialog>` (RC18): every Pocket modal (the
  * shared Dialog, the month list, the object sheet, Add, the emoji picker)
@@ -102,9 +200,10 @@ export function closedBy(
  *   and closes it when it turns false or the owner unmounts, as when Next
  *   keeps a screen mounted and hidden, where it would hold the next page
  *   inert.
- * - Every close, by its owner, Escape or the scrim, tells `onClose`, once
- *   the dialog is really closed (a late or bubbled `close` from a dialog
- *   inside it is ignored: `closedBy`).
+ * - Every close, by its owner, Escape, the scrim or hiding the screen, tells
+ *   `onClose`, once the dialog is really closed (a late or bubbled `close`
+ *   from a dialog inside it is ignored: `closedBy`), so a screen shown again
+ *   doesn't open it by itself (`listenForClose`).
  * - `scrimCloses`: a click on the backdrop closes it.
  * - Escape closes it even when focus has left it (Tab past its last
  *   control lands on the page's body, where the dialog's own cancel never
@@ -117,55 +216,21 @@ export function useModalDialog(
     onClose,
     onOpen,
     scrimCloses = false,
-  }: {
-    onClose: () => void;
-    onOpen?: (dialog: HTMLDialogElement) => void;
-    scrimCloses?: boolean;
-  },
+  }: DialogCallbacks & { scrimCloses?: boolean },
 ): void {
-  const latest = useRef({ onClose, onOpen });
+  const latest = useRef<DialogCallbacks>({ onClose, onOpen });
   latest.current = { onClose, onOpen };
 
-  // For the dialog's whole life: a close after the effect below cleans up
-  // still reaches the owner.
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    const tell = closedBy(() => latest.current.onClose());
-    const closed = (event: Event) => {
-      if (event.target === dialog) tell({ currentTarget: dialog });
-    };
-    dialog.addEventListener("close", closed);
-    return () => dialog.removeEventListener("close", closed);
+    return listenForClose(dialog, latest);
   }, [ref]);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || !open) return;
-    if (!dialog.open) {
-      dialog.showModal();
-      latest.current.onOpen?.(dialog);
-    }
-    const scrim = (event: MouseEvent) => {
-      if (scrimCloses && event.target === dialog) dialog.close();
-    };
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || !dialog.open)
-        return;
-      const focused = document.activeElement;
-      if (focused && dialog.contains(focused)) return;
-      const modals = document.querySelectorAll("dialog:modal");
-      if (modals[modals.length - 1] !== dialog) return;
-      event.preventDefault();
-      dialog.close();
-    };
-    dialog.addEventListener("click", scrim);
-    document.addEventListener("keydown", onEscape);
-    return () => {
-      dialog.removeEventListener("click", scrim);
-      document.removeEventListener("keydown", onEscape);
-      if (dialog.open) dialog.close();
-    };
+    return showWhileOpen(dialog, { latest, scrimCloses });
   }, [open, ref, scrimCloses]);
 }
 

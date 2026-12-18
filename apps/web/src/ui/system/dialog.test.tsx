@@ -1,6 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { closedBy, Dialog, keyboardInset } from "./dialog";
+import {
+  closedBy,
+  Dialog,
+  keyboardInset,
+  listenForClose,
+  showWhileOpen,
+} from "./dialog";
 
 const noop = () => {};
 
@@ -116,5 +122,89 @@ describe("keyboardInset", () => {
     // Pinch-zoomed past the bottom: never negative.
     expect(keyboardInset(844, { height: 400, offsetTop: 500 })).toBe(0);
     expect(keyboardInset(844, { height: 507.6, offsetTop: 0 })).toBe(336);
+  });
+});
+
+/** A `<dialog>` as far as `useModalDialog` uses it: `close` fires a task after `close()`. */
+class FakeDialog extends EventTarget {
+  open = false;
+  isConnected = true;
+  ownerDocument = Object.assign(new EventTarget(), {
+    activeElement: null,
+    querySelectorAll: () => [] as unknown as NodeListOf<Element>,
+  });
+  showModal() {
+    this.open = true;
+  }
+  close() {
+    if (!this.open) return;
+    this.open = false;
+    setTimeout(() => this.dispatchEvent(new Event("close")));
+  }
+  contains() {
+    return false;
+  }
+}
+
+const nextTask = () => new Promise((done) => setTimeout(done));
+
+describe("useModalDialog's lifecycle on a screen Next keeps mounted and hidden", () => {
+  /** The hook's two effects, as React runs them, around an owner's `open`. */
+  function owner() {
+    const dialog = new FakeDialog();
+    const state = { open: true, closes: 0 };
+    const latest = {
+      current: {
+        onClose: () => {
+          state.open = false;
+          state.closes += 1;
+        },
+      },
+    };
+    let cleanups: (() => void)[] = [];
+    const mount = () => {
+      cleanups = [listenForClose(dialog, latest)];
+      if (state.open)
+        cleanups.push(showWhileOpen(dialog, { latest, scrimCloses: false }));
+    };
+    const hide = () => {
+      for (const cleanup of cleanups) cleanup();
+      cleanups = [];
+    };
+    return { dialog, state, mount, hide };
+  }
+
+  it("hidden then shown again: the dialog stays closed and the owner was told", async () => {
+    const { dialog, state, mount, hide } = owner();
+    mount();
+    expect(dialog.open).toBe(true);
+    hide();
+    expect(dialog.open).toBe(false);
+    await nextTask();
+    expect(state).toEqual({ open: false, closes: 1 });
+    mount();
+    expect(dialog.open).toBe(false);
+  });
+
+  it("shown again, a later close tells the owner once", async () => {
+    const { dialog, state, mount, hide } = owner();
+    mount();
+    hide();
+    await nextTask();
+    mount();
+    state.open = true;
+    mount();
+    dialog.close();
+    await nextTask();
+    expect(state.closes).toBe(2);
+  });
+
+  it("a dialog taken out of the page tells no one", async () => {
+    const { dialog, state, mount, hide } = owner();
+    mount();
+    dialog.isConnected = false;
+    hide();
+    await nextTask();
+    expect(state.closes).toBe(0);
   });
 });
