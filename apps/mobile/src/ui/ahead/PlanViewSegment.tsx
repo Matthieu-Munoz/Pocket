@@ -7,7 +7,6 @@ import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { SegmentedButtons } from "../system/SegmentedButtons";
-import { AHEAD_COPY } from "./ahead-model";
 import { aheadOrigin } from "./open-month";
 import { noteViewSwitch } from "./view-switch";
 
@@ -24,7 +23,7 @@ export function PlanViewSegment({ value }: { value: PlanViewName }) {
       {/* No group name: the title above says _Plan_ already (MF-1). */}
       <SegmentedButtons<PlanViewName>
         options={[
-          { value: "lines", label: AHEAD_COPY.lines },
+          { value: "lines", label: OUTLOOK_COPY.lines },
           { value: "ahead", label: OUTLOOK_COPY.title },
         ]}
         value={value}

@@ -38,10 +38,6 @@ export const KEYS_COPY = {
     "Les anciens n’ouvriront plus ton budget. Ils ouvrent encore les sauvegardes faites avant aujourd’hui.",
   change: "Changer",
   cancel: "Annuler",
-  // Home banner
-  bannerTitle: "Note tes 12 mots de récupération",
-  bannerBody: "Ils ouvrent ton budget sur un nouvel appareil.",
-  bannerAction: "Les noter",
   // Adding a device: the new one
   addTitle: "Ajoute cet appareil à ton Pocket",
   addSteps: [

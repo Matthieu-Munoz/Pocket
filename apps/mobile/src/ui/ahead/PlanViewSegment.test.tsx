@@ -11,7 +11,6 @@ vi.mock("react-native", () =>
 );
 vi.mock("expo-router", () => ({ router: { setParams: () => {} } }));
 vi.mock("./view-switch", () => ({ noteViewSwitch: () => {} }));
-vi.mock("./ahead-model", () => ({ AHEAD_COPY: { lines: "Lignes" } }));
 vi.mock("../system/SegmentedButtons", () => ({
   SegmentedButtons: (p: Record<string, unknown>) => {
     seen.props = p;

@@ -37,6 +37,8 @@ export const OUTLOOK_COPY = {
   perMonth: (amount: string) => `${amount} par mois`,
   /** The project sheet's pot account (the lock has one account only). */
   savingsAccount: "Compte d’épargne",
+  /** The Plan tab's segment back to its lines (Lignes | À venir). */
+  lines: "Lignes",
   monthByMonth: "Mois par mois",
   backToAll: "Revenir à tous les mois",
   previousMonth: "Mois précédent",

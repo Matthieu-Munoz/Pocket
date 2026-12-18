@@ -779,10 +779,10 @@
   "apps/mobile/src/ui/ahead/PlanViewSegment.tsx": {
     "decision": "unchanged",
     "ids": ["plan.months.choose"],
-    "reason": "Copy only: À venir's segment label from OUTLOOK_COPY.title",
-    "evidence": "PlanViewSegment.test.tsx pass",
+    "reason": "Copy only: both segment labels from OUTLOOK_COPY (lines, title); the local AHEAD_COPY is gone",
+    "evidence": "PlanViewSegment tests, src/ui/ahead 31 passed",
     "area": "plan",
-    "digest": "6921f9e2bede133c47465b4b44148126bbfad2ff5213060d7fcf5971a969db7d"
+    "digest": "acb068943f87281086650ce2b96c5e923b0d8e068bb11e3718e3ca37d33c5747"
   },
   "apps/mobile/src/ui/ahead/view-switch.ts": {
     "area": "ahead",

@@ -19,7 +19,6 @@ import {
  * contract request: `OUTLOOK_COPY` or the plan copy gets _Lignes_); À venir
  * itself is `OUTLOOK_COPY.title`.
  */
-export const AHEAD_COPY = { lines: "Lignes" } as const;
 
 /** The store's reads for the coming months: today's month's input and the 12 after it. */
 export type AheadStore = { ahead: AheadResponse; input: MonthInput } | null;
