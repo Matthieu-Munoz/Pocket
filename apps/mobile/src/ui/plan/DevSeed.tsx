@@ -17,7 +17,9 @@ import { seedExampleWorld } from "./dev-seed";
 export function DevSeed() {
   const { colors } = useTheme();
   const [line, setLine] = useState("POCKET_SEED …");
-  const empty = useLocalSearchParams<{ empty?: string }>().empty === "1";
+  const params = useLocalSearchParams<{ empty?: string; stress?: string }>();
+  const empty = params.empty === "1";
+  const stress = params.stress === "1";
   useEffect(() => {
     seedExampleWorld(
       {
@@ -27,7 +29,7 @@ export function DevSeed() {
         randomBytes: (n) =>
           globalThis.crypto.getRandomValues(new Uint8Array(n)),
       },
-      { empty },
+      { empty, stress },
     ).then(
       (result) => {
         const text = result.ok
@@ -43,7 +45,7 @@ export function DevSeed() {
         setLine(text);
       },
     );
-  }, [empty]);
+  }, [empty, stress]);
   return (
     <Screen title="Seed">
       <ScreenScrollView contentContainerStyle={styles.page}>

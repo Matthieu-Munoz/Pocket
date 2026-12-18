@@ -217,13 +217,12 @@ export async function profileBench(
  * write offline: with novembre's transactions, as the web seed has them
  * (`packages/db/src/seed.ts`), so a reopened novembre reads 126,40 €.
  */
-export function worldImport(): CommandInput {
+export function worldImport(
+  base: typeof exampleWorld = exampleWorld,
+): CommandInput {
   const world = {
-    ...exampleWorld,
-    transactions: [
-      ...exampleWorld.transactions,
-      ...exampleNovembreTransactions,
-    ],
+    ...base,
+    transactions: [...base.transactions, ...exampleNovembreTransactions],
   };
   return {
     type: "legacy.import",

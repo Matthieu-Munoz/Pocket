@@ -11,6 +11,7 @@
     "./fixtures/example-world": "./src/fixtures/example-world.ts",
     "./fixtures/own-month": "./src/fixtures/own-month.ts",
     "./fixtures/state-from-world": "./src/fixtures/state-from-world.ts",
+    "./fixtures/stress-world": "./src/fixtures/stress-world.ts",
     "./fixtures/synthetic-year": "./src/fixtures/synthetic-year.ts",
     "./crypto/selftest": "./src/crypto/selftest.ts",
     "./crypto/vectors": "./src/crypto/vectors.ts",
