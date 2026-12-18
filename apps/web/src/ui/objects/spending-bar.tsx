@@ -21,6 +21,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, PENCIL, percent } from "./look";
+import { dockClearance, revealBy, revealMargin } from "./spending-bar-reveal";
 import { Spoken } from "./spoken";
 
 /** What the closed bar draws; a plan's line, a loan, _Hors plan_. */
@@ -233,25 +234,38 @@ export function BarPanel({
 
 const UNPLANNED = "unplanned";
 
+/** The panel's opening (standard spatial default) and a frame, at most. */
+const REVEAL_FALLBACK_MS = 400;
+
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
  * The budget's lines in plan order, then _Hors plan_. One is open at a
  * time (`home.lines.open`). Pressed under an open one, a bar holds its place
  * in the window: the one above closes at once and the page scrolls by what
  * it took.
+ *
+ * `reveal` (Home only, `home.lines.reveal-above-the-dock`): a line opened
+ * near the bottom scrolls the page just enough for its actions to clear the
+ * floating dock, once its panel has settled; at once under reduced motion.
+ * Never on closing, never back up, and not where there is no dock.
  */
 export function SpendingBars({
   bars,
   unplanned,
   onAction,
+  reveal = false,
 }: {
   bars: readonly BarView[];
   unplanned?: UnplannedBarView | null;
   onAction: (line: Id, action: BarAction) => void;
+  reveal?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [still, setStill] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const hold = useRef<{ id: string; top: number } | null>(null);
+  const opening = useRef<string | null>(null);
   const barOf = (id: string) =>
     list.current?.querySelector<HTMLElement>(`[data-bar="${id}"]`) ?? null;
 
@@ -273,21 +287,71 @@ export function SpendingBars({
         setStill(open);
       }
     }
+    opening.current = reveal && open !== id ? id : null;
     setOpen(open === id ? null : id);
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per opening
   useLayoutEffect(() => {
+    const undo: (() => void)[] = [];
     const held = hold.current;
-    if (!held || open !== held.id) return;
-    // Measured, so a browser that anchors its scroll isn't corrected twice.
-    const keep = () => {
-      const now = barOf(held.id)?.getBoundingClientRect().top ?? held.top;
-      if (Math.abs(now - held.top) > 0.5)
-        window.scrollBy({ top: now - held.top, behavior: "instant" });
+    if (held && open === held.id) {
+      // Measured, so a browser that anchors its scroll isn't corrected twice.
+      const keep = () => {
+        const now = barOf(held.id)?.getBoundingClientRect().top ?? held.top;
+        if (Math.abs(now - held.top) > 0.5)
+          window.scrollBy({ top: now - held.top, behavior: "instant" });
+      };
+      keep();
+      const frame = requestAnimationFrame(keep);
+      undo.push(() => cancelAnimationFrame(frame));
+    }
+    const id = opening.current;
+    opening.current = null;
+    const item = id !== null && open === id ? barOf(id) : null;
+    const panel = item?.querySelector<HTMLElement>(".obj-panel");
+    if (item && panel) {
+      // The settled layout: the panel open, the one above closed.
+      const show = () => {
+        stop();
+        const { top, bottom } = item.getBoundingClientRect();
+        const by = revealBy({
+          top,
+          bottom,
+          viewHeight: document.documentElement.clientHeight,
+          clearance: dockClearance(),
+          margin: revealMargin(),
+        });
+        if (by > 0)
+          window.scrollBy({
+            top: by,
+            behavior: reduced() ? "instant" : "smooth",
+          });
+      };
+      const onEnd = (event: TransitionEvent) => {
+        if (
+          event.target === panel &&
+          event.propertyName === "grid-template-rows"
+        )
+          show();
+      };
+      let frame = 0;
+      let timer = 0;
+      const stop = () => {
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        panel.removeEventListener("transitionend", onEnd);
+      };
+      if (reduced()) frame = requestAnimationFrame(show);
+      else {
+        panel.addEventListener("transitionend", onEnd);
+        // No transition ran (it was open already): measure soon anyway.
+        timer = window.setTimeout(show, REVEAL_FALLBACK_MS);
+      }
+      undo.push(stop);
+    }
+    return () => {
+      for (const u of undo) u();
     };
-    keep();
-    const frame = requestAnimationFrame(keep);
-    return () => cancelAnimationFrame(frame);
   }, [open]);
 
   return (

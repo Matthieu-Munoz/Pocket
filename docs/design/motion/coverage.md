@@ -7,7 +7,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 342 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 52 partial, 7 missing, 243 unverified.
+- web — 0 verified, 52 partial, 6 missing, 244 unverified.
 - android — 0 verified, 52 partial, 6 missing, 261 unverified.
 
 ## Outside the backlog
@@ -4713,14 +4713,14 @@ The page scrolls just enough for the opened line's actions to clear the dock
 
 When the opened line's panel would end under the floating dock, the page scrolls by the overrun plus space.4 so its actions clear the dock. It never scrolls the bar's top above the view, never scrolls back up, does nothing on closing, and does nothing when there is no dock (web medium and up). Home only: Comptes' loans, À venir and the sheets keep their scroll. Approved by the owner on 18 December 2026 (D14.4), superseding D13's note.
 
-- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — The page scrolls at once.
 - Access — Focus stays on the bar; nothing is announced for the scroll.
 - Android feedback — none
 - Interruption — Opening another line while one above is still closing measures the settled layout, not the collapsing one.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Android's first version was removed in 512c7500 because it scrolled too far while the line above was closing; to rebuild in x-android-misc and x-web-misc.
+- Gap — Approved on 18 December 2026 (D14). Web built in x-web-misc (SpendingBars `reveal`, measured once the panel has settled; e2e home.spec.ts at 375 in both motion modes), not yet reviewed by the owner. Android's first version was removed in 512c7500 because it scrolled too far while the line above was closing; to rebuild in x-android-misc.
 
 <a id="interaction-ahead.detail.open-a-coming-month"></a>
 
@@ -5060,7 +5060,7 @@ Approved on web and Android on 17 December 2026. Keep the final selection access
 
 Read actual and planned values for one month
 
-Read actual and planned values for one month. Reuse the host treatment once.
+Read actual and planned values for one month. Reuse the host treatment once. Under 300 px (200 % zoom, D14.5) each name sits above its strip and amount: the marker becomes its own slim track above the rows with the first and last months under it, and every strip outlines the same month, both moving with the same left transition (reduced: they jump).
 
 - web — custom · unverified · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
 - android — custom · unverified · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)

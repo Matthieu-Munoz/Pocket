@@ -234,6 +234,29 @@ describe("EmojiPickerDialog", () => {
     expect(html).toContain('aria-checked="false" aria-label="Aucun émoji"');
   });
 
+  it("Sans nom's picker (D14.7): its own title and what the emoji does", () => {
+    const html = renderToStaticMarkup(
+      <EmojiPickerDialog
+        open={false}
+        onClose={() => {}}
+        value={null}
+        onChange={() => {}}
+        title="Émoji de cette dépense"
+        supporting="Il s’affiche dans Activité. Il n’est pas retenu."
+      />,
+    );
+    expect(html).toMatch(/>Émoji de cette dépense<\/h2>/);
+    expect(html).toMatch(/<dialog[^>]*aria-describedby="([^"]+)"/);
+    const id = /aria-describedby="([^"]+)"/.exec(html)?.[1];
+    expect(html).toContain(
+      `id="${id}" class="px-6 pb-2 text-body-medium text-on-surface-variant medium:px-4">Il s’affiche dans Activité. Il n’est pas retenu.<`,
+    );
+    // Before the search.
+    expect(html.indexOf("Il s’affiche")).toBeLessThan(
+      html.indexOf("Rechercher un émoji"),
+    );
+  });
+
   it("cells draw the Fluent image, decorative", () => {
     const html = renderToStaticMarkup(
       <EmojiPickerDialog

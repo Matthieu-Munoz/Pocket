@@ -781,6 +781,97 @@ test("a bar opens on its sentence; Rattraper takes from one line, once, then Ann
   );
 });
 
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`a line opened by the dock scrolls its actions clear of it, never back (home.lines.reveal-above-the-dock, ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    const region = page.getByRole("region", { name: LINES });
+    const last = region.locator("[data-bar]:not([data-bar=unplanned])").last();
+    const button = last.locator("button").first();
+    const dockTop = async () =>
+      (await page.locator(".pocket-dock").first().boundingBox())?.y ?? 0;
+    // Its bar just above the dock, as a thumb finds it, the page at rest.
+    const settled = async () => {
+      let last = -1;
+      await expect
+        .poll(async () => {
+          const y = await page.evaluate(() => window.scrollY);
+          const still = y === last;
+          last = y;
+          return still;
+        })
+        .toBe(true);
+    };
+    await button.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await settled();
+    const box = await button.boundingBox();
+    if (!box) throw new Error("no bar");
+    await page.evaluate(
+      (by) => window.scrollBy({ top: by, behavior: "instant" }),
+      box.y + box.height - ((await dockTop()) - 24),
+    );
+    await settled();
+    const end = await button.boundingBox();
+    expect(
+      Math.abs((end?.y ?? 0) + (end?.height ?? 0) - ((await dockTop()) - 24)),
+    ).toBeLessThan(12);
+    const before = await page.evaluate(() => window.scrollY);
+    await button.click();
+    const group = last.getByRole("group");
+    const actions = group.getByRole("button").last();
+    await expect(actions).toBeVisible();
+    // The page glides (or jumps, reduced) until the actions clear the dock.
+    await expect
+      .poll(async () => {
+        const end = await actions.boundingBox();
+        return end ? end.y + end.height <= (await dockTop()) : false;
+      })
+      .toBe(true);
+    await settled();
+    const after = await page.evaluate(() => window.scrollY);
+    expect(after).toBeGreaterThan(before);
+    expect((await button.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+    const dir = shotsDir("x-web-misc");
+    for (const scheme of dir ? (["light", "dark"] as const) : []) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({
+        path: `${dir}/home-reveal-375-${reducedMotion}-${scheme}.png`,
+      });
+    }
+    // Closing it reveals nothing more (the page may only shorten under it).
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(
+      after,
+    );
+  });
+}
+
+test("from 600 there is no dock: opening the last line moves nothing", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 768, height: 600 });
+  await page.goto("/");
+  const last = page
+    .getByRole("region", { name: LINES })
+    .locator("[data-bar]:not([data-bar=unplanned])")
+    .last();
+  const button = last.locator("button").first();
+  await button.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await button.click();
+  await expect(last.getByRole("group")).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
 test("a ticket: its sheet, Pas ce mois-ci, Annuler, Modifier", async ({
   page,
 }) => {

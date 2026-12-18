@@ -12,6 +12,7 @@ import {
   type MeResponse,
   NARROW_NBSP as N,
   type PocketInfo,
+  plural,
   NBSP as S,
 } from "@pocket/shared";
 
@@ -292,10 +293,7 @@ export const dataHomeBody = (label: string, seen: string): string =>
  * on (nothing names it then): the count alone.
  */
 export function unsentCard(n: number, label: string | null): string {
-  const what =
-    n === 1
-      ? "1 modification n’a pas pu être envoyée"
-      : `${n} modifications n’ont pas pu être envoyées`;
+  const what = `${n} ${plural(n, "modification")} ${plural(n, "n’a", "n’ont")} pas pu être ${plural(n, "envoyée")}`;
   if (label === null) return `${what}.`;
   return `${what}${S}: la synchronisation a été désactivée sur ${label}.`;
 }
@@ -305,16 +303,12 @@ export function unsentCard(n: number, label: string | null): string {
  * fixes): the phone may already hold them, so it says only that.
  */
 export function unsentMayMiss(n: number, label: string): string {
-  return n === 1
-    ? `1 modification n’a peut-être pas atteint ${label}.`
-    : `${n} modifications n’ont peut-être pas atteint ${label}.`;
+  return `${n} ${plural(n, "modification")} ${plural(n, "n’a", "n’ont")} peut-être pas atteint ${label}.`;
 }
 
 /** _Supprimer ces 3 modifications ?_ */
 export function unsentDeleteTitle(n: number): string {
-  return n === 1
-    ? `Supprimer cette modification${N}?`
-    : `Supprimer ces ${n} modifications${N}?`;
+  return `Supprimer ${plural(n, "cette modification", `ces ${n} modifications`)}${N}?`;
 }
 
 /** The typed word that deletes changes that exist nowhere else. */

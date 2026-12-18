@@ -78,6 +78,25 @@ describe("10 December", () => {
     ]);
   });
 
+  it("a line's own icon on its bar and its ticket, the group's otherwise (D14.6)", () => {
+    const s = new TestStore(W, TODAY);
+    const own = (id: string, icon: string) => {
+      const line = s.all("line").find((l) => l.id === id);
+      if (!line) throw Error(id);
+      s.put("line", { ...line, icon });
+    };
+    const before = read(s);
+    const bar = before.lines.bars[0];
+    const ticket = before.tickets?.days[0]?.tickets[0];
+    if (!bar || !ticket) throw Error("setup");
+    own(bar.id, "movie");
+    own(ticket.lineId, "flight");
+    const after = read(s);
+    expect(after.lines.bars[0]?.icon).toBe("movie");
+    expect(after.lines.bars[1]?.icon).toBe(before.lines.bars[1]?.icon);
+    expect(after.tickets?.days[0]?.tickets[0]?.icon).toBe("flight");
+  });
+
   it("the tickets: what isn't a slip", () => {
     expect(
       home.tickets?.days.flatMap((d) => d.tickets.map((t) => t.name)),

@@ -141,7 +141,7 @@
     "web": "custom",
     "android": "custom",
     "origin": "own",
-    "context": "Read actual and planned values for one month. Reuse the host treatment once.",
+    "context": "Read actual and planned values for one month. Reuse the host treatment once. Under 300 px (200 % zoom, D14.5) each name sits above its strip and amount: the marker becomes its own slim track above the rows with the first and last months under it, and every strip outlines the same month, both moving with the same left transition (reduced: they jump).",
     "implementation": {
       "web": "unverified",
       "android": "unverified"

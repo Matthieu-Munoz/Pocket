@@ -123,6 +123,43 @@ describe("the year ahead", () => {
     expect(s.run({ type: "future.save", action })).toHaveProperty("error");
   });
 });
+describe("a line's own icon (D14.6)", () => {
+  it("Ligne par ligne, the month's tickets and Abonnements show it, the group's otherwise", () => {
+    const s = newStore();
+    const own = (id: string, icon: string) => {
+      const line = s.all("line").find((l) => l.id === id);
+      if (!line) throw Error(id);
+      s.put("line", { ...line, icon });
+    };
+    const before = read(s).timeline.rows.find(
+      (r) => r.id === ids.lines.sorties,
+    );
+    expect(before?.icon).toBe(
+      world.groups.find(
+        (g) =>
+          g.id === world.lines.find((l) => l.id === ids.lines.sorties)?.groupId,
+      )?.icon,
+    );
+    own(ids.lines.sorties, "movie");
+    own(ids.lines.netflix, "music_note");
+    const v = read(s);
+    expect(v.timeline.rows.find((r) => r.id === ids.lines.sorties)?.icon).toBe(
+      "movie",
+    );
+    const tickets = v.months.flatMap((m) => m.tickets);
+    const anyTicket = tickets[0];
+    if (!anyTicket) throw Error("no ticket");
+    own(anyTicket.line.id, "flight");
+    const again = read(s)
+      .months.flatMap((m) => m.tickets)
+      .find((t) => t.line.id === anyTicket.line.id);
+    expect(again?.icon).toBe("flight");
+    expect(
+      subs(s).rows.find((r) => r.line.id === ids.lines.netflix)?.icon,
+    ).toBe("music_note");
+  });
+});
+
 describe("the end-of-month sentence (AP-12, avenir index.html:419)", () => {
   type Month = Parameters<typeof endOfMonthText>[0];
   const month = (aside: number, debt: number, loans = debt > 0 ? 1 : 0) =>

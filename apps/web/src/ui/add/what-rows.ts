@@ -3,6 +3,7 @@
 // list rows, then _Créer « … »_ while searching, then _Sans nom, hors plan_.
 // Pure: the list component only draws them.
 import {
+  ADD_NONAME_COPY,
   budgetMonthOf,
   EXPENSE_NAME_MAX,
   formatMoney,
@@ -19,6 +20,7 @@ import {
   whatSuggestions,
 } from "@pocket/shared";
 import type { RowAvatar } from "@/ui/activity/rows";
+import { lineIcon } from "@/ui/plan/line-icon";
 import { type AddData, addContext, planContextOf } from "./add-view";
 import { type AddDraft, applyWhat, lineFits, type WhatPick } from "./draft";
 
@@ -264,7 +266,7 @@ export function whatRows(input: {
           ? {
               kind: "group",
               color: group.color,
-              icon: group.icon,
+              icon: lineIcon(line, group),
               emoji: pick.emoji,
             }
           : base.avatar,
@@ -285,7 +287,13 @@ export function whatRows(input: {
         : pick.kind === "line"
           ? (line?.name ?? UNPLANNED)
           : NONE_TITLE;
-    const lead = named ? (line?.name ?? UNPLANNED) : null;
+    // Sans nom's emoji is said where it shows (D14.7): _Hors plan · avec 🍕_.
+    const lead =
+      pick.kind === "none" && emoji
+        ? ADD_NONAME_COPY.withEmoji(emoji)
+        : named
+          ? (line?.name ?? UNPLANNED)
+          : null;
     const subtitle = subtitleOf([lead, account], refund);
 
     let trailing: WhatRow["trailing"] = null;
@@ -310,7 +318,12 @@ export function whatRows(input: {
       ? data.groups.find((g) => g.id === line.groupId)
       : undefined;
     const avatar: RowAvatar = group
-      ? { kind: "group", color: group.color, icon: group.icon, emoji }
+      ? {
+          kind: "group",
+          color: group.color,
+          icon: lineIcon(line, group),
+          emoji,
+        }
       : { kind: "unplanned", emoji };
 
     return {

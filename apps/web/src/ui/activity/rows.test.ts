@@ -46,6 +46,20 @@ describe("rowView (activity.md § Row anatomy)", () => {
     expect(segmentsText(row.secondary)).toBe("");
   });
 
+  it("a line with its own icon: the tile shows it, on the group's colour (D14.6)", () => {
+    const own: ActivityWorld = {
+      ...world,
+      lines: world.lines.map((l) =>
+        l.id === exampleIds.lines.sorties ? { ...l, icon: "movie" } : l,
+      ),
+    };
+    expect(rowView(tx(T.sortiesCine), own).avatar).toEqual({
+      kind: "group",
+      color: "abricot",
+      icon: "movie",
+    });
+  });
+
   it("hors plan: the dashed avatar", () => {
     const row = view(tx(T.pharmacie));
     expect(row.primary).toBe("Pharmacie");
@@ -116,10 +130,13 @@ describe("rowView (activity.md § Row anatomy)", () => {
         accountId: exampleIds.accounts.compteCourant as Id,
       });
       expect(row.primary).toBe("Pharmacie");
+      // The detail's round avatar shows the name's emoji on the group's
+      // fill, as on Android (D14.7); the list's tile keeps the icon.
       expect(row.avatar).toEqual({
         kind: "group",
         color: "abricot",
         icon: "local_bar",
+        emoji: "💊",
       });
       expect(segmentsText(row.secondary)).toBe("Sorties");
       // Its name, the amount, then its line; the emoji isn't spoken.

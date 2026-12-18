@@ -257,6 +257,7 @@ const HEADERS: Record<string, string[]> = {
   "lignes.csv": [
     "Groupe",
     "Nom",
+    "Icône",
     "Genre",
     "Montant",
     "Fréquence",

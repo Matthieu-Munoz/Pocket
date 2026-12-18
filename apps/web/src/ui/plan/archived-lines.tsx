@@ -7,6 +7,7 @@ import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 import { GroupAvatar } from "./group-avatar";
+import { lineIcon } from "./line-icon";
 
 /**
  * _Lignes archivées_ (`/plan?archived=1`), each with _Désarchiver_. The
@@ -47,7 +48,7 @@ export function ArchivedLines({
                 {group ? (
                   <GroupAvatar
                     color={group.color}
-                    icon={group.icon}
+                    icon={lineIcon(line, group)}
                     size="dense"
                   />
                 ) : null}

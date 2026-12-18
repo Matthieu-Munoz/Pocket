@@ -46,6 +46,22 @@ const html = (view: LineProgressView) =>
   );
 
 describe("HomeLineRow", () => {
+  it("shows the line's own icon on its group's colour, else the group's (D14.6)", () => {
+    const view = lineProgressView(progress(5000, 6000), sorties, ctx);
+    expect(html(view)).toContain(">cottage<");
+    const own = renderToStaticMarkup(
+      <HomeLineRow
+        line={{ ...sorties, icon: "movie" }}
+        group={group}
+        view={view}
+        href="/activity?line=x"
+        onMove={() => {}}
+      />,
+    );
+    expect(own).toContain(">movie<");
+    expect(own).not.toContain(">cottage<");
+  });
+
   it.each([
     [5000, 6000],
     [8000, 6000],

@@ -59,6 +59,7 @@ export const ICON_NAMES = [
   "more_horiz",
   "close",
   "arrow_back",
+  "add_reaction", // Add: Sans nom, hors plan's avatar button with no emoji yet (D14.7)
   "arrow_forward", // Add: the keypad's Suivant (quick add); a pending transfer's source → destination
   "check",
   "backspace",

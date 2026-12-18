@@ -198,6 +198,71 @@ for (const width of [1440, 1024, 375, 360, 320]) {
   });
 }
 
+for (const width of [280, 195]) {
+  test(`at ${width} (200 % zoom) Ligne par ligne stacks each name above its strip, nothing sideways (D14.5)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/ahead#lines");
+    const slider = page
+      .locator("#lines")
+      .getByRole("slider", { name: "Mois affiché" });
+    await expect(slider).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    // Nothing in the section scrolls sideways either.
+    expect(
+      await page
+        .locator("#lines *")
+        .evaluateAll((els) =>
+          els
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map(
+              (el) =>
+                `${el.outerHTML.slice(0, 200)} ${el.scrollWidth}/${el.clientWidth}`,
+            ),
+        ),
+    ).toEqual([]);
+    // Each name sits above its strip and its amount.
+    for (const row of await page.locator("#lines [data-line]").all()) {
+      const name = await row.locator(".line-clamp-2").boundingBox();
+      const strip = await row.locator("[data-strip-month]").boundingBox();
+      const amount = await row.locator("[data-amount]").boundingBox();
+      if (!name || !strip || !amount) throw new Error("row parts");
+      expect(name.y + name.height).toBeLessThanOrEqual(strip.y + 1);
+      expect(amount.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+    }
+    // The track sits above the rows; the slider still reads the months.
+    const track = await slider.boundingBox();
+    const first = await page
+      .locator("#lines [data-line]")
+      .first()
+      .boundingBox();
+    expect((track?.y ?? 0) + (track?.height ?? 0)).toBeLessThanOrEqual(
+      first?.y ?? 0,
+    );
+    const marker = page.locator("#lines [data-strip-month]").first();
+    await slider.press("Home");
+    await expect(slider).toHaveAttribute("aria-valuenow", "0");
+    await expect(marker).toHaveAttribute("style", /left: 0%/);
+    await slider.press("End");
+    const last = await slider.getAttribute("aria-valuemax");
+    await expect(slider).toHaveAttribute("aria-valuenow", last ?? "");
+    await slider.press("Escape");
+    await expect(slider).not.toHaveAttribute("aria-valuenow", last ?? "");
+    const dir = shotsDir("x-web-misc");
+    if (!dir) return;
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await settle(page);
+      await page.locator("#lines").screenshot({
+        path: `${dir}/ahead-lines-${width}-${scheme}.png`,
+      });
+    }
+  });
+}
+
 test("below 350px Ligne par ligne takes the lock's 96px name and 84px amount, without the row's icon", async ({
   page,
 }) => {

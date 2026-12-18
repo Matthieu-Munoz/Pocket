@@ -535,10 +535,27 @@ test.describe("Add", () => {
   }) => {
     const dialog = await openAdd(page);
     await page.keyboard.type("6,11");
-    await dialog.getByRole("button", { name: /Émoji, Sans nom/ }).click();
-    const picker = page.getByRole("dialog", { name: "Émoji" });
+    // Its avatar is the button, its picker says what the emoji is for (D14.7).
+    await dialog
+      .getByRole("button", {
+        name: "Émoji de cette dépense, Sans nom, hors plan",
+      })
+      .click();
+    const picker = page.getByRole("dialog", { name: "Émoji de cette dépense" });
+    await expect(picker).toHaveAccessibleDescription(
+      "Il s’affiche dans Activité. Il n’est pas retenu.",
+    );
+    const shots = shotsDir("x-web-misc");
+    if (shots)
+      await page.screenshot({ path: `${shots}/add-sans-nom-picker.png` });
     await picker.getByRole("radio", { name: "🥐" }).click();
     await expect(picker).toBeHidden();
+    await expect(row(dialog, NONE)).toContainText("Hors plan · avec 🥐");
+    const dir = shotsDir("x-web-misc");
+    for (const scheme of dir ? (["light", "dark"] as const) : []) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({ path: `${dir}/add-sans-nom-${scheme}.png` });
+    }
     await row(dialog, NONE).click();
     const saved = await synced(account.pocketId, (txs) =>
       txs.some((t) => t.amount === 611),

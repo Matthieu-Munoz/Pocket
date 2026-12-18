@@ -24,6 +24,7 @@ import {
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
+import { lineIcon } from "@/ui/plan/line-icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { relativeDay } from "./days";
 
@@ -141,7 +142,8 @@ export function rowAvatar(tx: Transaction, world: ActivityWorld): RowAvatar {
     return {
       kind: "group",
       color: group.color,
-      icon: group.icon,
+      icon: lineIcon(line, group),
+      ...(emoji ? { emoji } : {}),
     };
   }
   if (tx.beforePocket) return { kind: "beforePocket" };

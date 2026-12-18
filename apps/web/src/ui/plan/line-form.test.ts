@@ -204,6 +204,8 @@ describe("lineFormFromLine", () => {
       const stored: Record<string, unknown> = {
         ...line,
         anchorMonth: anchored ? line.anchorMonth : null,
+        // No icon stored reads as the group's (D14.6).
+        icon: line.icon ?? null,
       };
       expect(body, line.name).toEqual(
         Object.fromEntries(Object.keys(body).map((k) => [k, stored[k]])),
@@ -236,6 +238,23 @@ describe("lineFormFromLine", () => {
       null,
     );
     expect(formChanged(courses, back)).toBe(false);
+  });
+
+  it("a line's own icon (D14.6): null is its group's, and the body carries it", () => {
+    const courses = byName("Courses");
+    const { icon: _, ...old } = courses;
+    expect(lineFormFromLine(old as Line).icon).toBeNull();
+    expect(lineFormFromLine({ ...courses, icon: null }).icon).toBeNull();
+    const own = lineFormFromLine({ ...courses, icon: "bakery_dining" });
+    expect(own.icon).toBe("bakery_dining");
+    expect(lineBody(own).icon).toBe("bakery_dining");
+    expect(lineBody(lineFormFromLine(old as Line)).icon).toBeNull();
+    const start = lineFormFromLine(courses);
+    expect(formChanged(start, { ...start, icon: "bakery_dining" })).toBe(true);
+    expect(
+      emptyLineForm({ groupId: G.logement, kind: "spending", startMonth: DEC })
+        .icon,
+    ).toBeNull();
   });
 
   it("formChanged ignores a value typed back to the original", () => {

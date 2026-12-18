@@ -93,6 +93,18 @@ describe("a named expense's detail (activity.md § Transaction detail)", () => {
       { icon: "notes", label: "Description", value: "pharmacie de garde" },
     ]);
     // The name is the title now: no Nom row.
+    // A line with its own icon: the Ligne row shows it (D14.6).
+    const own = {
+      ...world,
+      lines: world.lines.map((l) =>
+        l.id === exampleIds.lines.sorties ? { ...l, icon: "movie" } : l,
+      ),
+    };
+    expect(detailRows(withLine, own)[0]).toEqual({
+      icon: "movie",
+      label: "Ligne",
+      value: "Sorties",
+    });
   });
 
   it("a line and no name: the line is the title, no Ligne row (as before)", () => {

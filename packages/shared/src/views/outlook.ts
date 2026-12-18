@@ -9,6 +9,7 @@ import type { MonthInput } from "../engine/types";
 import { capitalize, formatMonth, monthName } from "../format/dates";
 import { formatMoney, NBSP } from "../format/money";
 import type { LocalState } from "../local/types";
+import { lineIcon } from "../ui/group-icons";
 import { OUTLOOK_COPY as C } from "../ui/outlook-copy";
 import { PLAN_BAND_TITLES } from "../ui/plan-bands";
 import { monthInputWithRules } from "./month-input";
@@ -80,7 +81,7 @@ function timeline(input: MonthInput, today: IsoDate) {
           id: l.id,
           name: l.name,
           color: g?.color ?? color,
-          icon: g?.icon ?? icon,
+          icon: lineIcon(l, { icon: g?.icon ?? icon }),
           cells: cells(l.id),
         };
       })
@@ -196,7 +197,7 @@ function events(input: MonthInput, month: MonthKey, ends: Id[]) {
           reason,
           description: reason === C.reasons.last ? C.stops(l.name) : l.name,
           color: group?.color ?? ("ardoise" as GroupColor),
-          icon: group?.icon ?? "event",
+          icon: lineIcon(l, { icon: group?.icon ?? "event" }),
         },
       ];
     })
