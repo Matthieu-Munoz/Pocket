@@ -26,6 +26,26 @@ describe("LegendLine", () => {
     });
   });
 
+  it("keeps the swatch on the first line when the words get margins (FV-07)", () => {
+    const tree = render(
+      <LegendLine
+        swatch="#FFE14D"
+        style={{ color: "#fff", minHeight: 24, marginVertical: 8 }}
+      >
+        {key}
+      </LegendLine>,
+    );
+    const room = tree.nodes.find((n) => n.props.testID === "legend-swatch");
+    const row = tree.nodes.find((n) => n.id === room?.parent);
+    const words = tree.nodes.find((n) => n.type === "Text");
+    // The margins and the minimum height hold the row, so the swatch's room
+    // and the first line start on the same y.
+    expect(row?.style).toMatchObject({ minHeight: 24, marginVertical: 8 });
+    expect(words?.style).toMatchObject({ color: "#fff" });
+    expect(words?.style.marginVertical).toBeUndefined();
+    expect(words?.style.minHeight).toBeUndefined();
+  });
+
   it("draws no swatch without a colour", () => {
     const tree = render(<LegendLine swatch={null}>{key}</LegendLine>);
     expect(

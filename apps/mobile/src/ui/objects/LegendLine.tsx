@@ -9,6 +9,7 @@ import {
   type TextStyle,
   useWindowDimensions,
   View,
+  type ViewStyle,
 } from "react-native";
 import { textStyle } from "../fonts";
 
@@ -17,6 +18,34 @@ const xHeight = 0.55;
 
 export function swatchSide(fontSize: number, fontScale = 1) {
   return Math.round(fontSize * xHeight * fontScale);
+}
+
+/** The words' style keys that place the whole line, not the words (FV-07). */
+const placing = [
+  "margin",
+  "marginVertical",
+  "marginHorizontal",
+  "marginTop",
+  "marginBottom",
+  "marginStart",
+  "marginEnd",
+  "marginLeft",
+  "marginRight",
+  "minHeight",
+] as const;
+
+/** Splits a caller's style: its margins and minimum height go to the row, so
+ * the swatch's room and the first line always start on the same y. */
+function splitPlacing(style: StyleProp<TextStyle>) {
+  const words: Record<string, unknown> = { ...StyleSheet.flatten(style) };
+  const row: Record<string, unknown> = {};
+  for (const key of placing) {
+    if (key in words) {
+      row[key] = words[key];
+      delete words[key];
+    }
+  }
+  return { row: row as ViewStyle, words: words as TextStyle };
 }
 
 export function LegendLine({
@@ -34,8 +63,9 @@ export function LegendLine({
   const { fontScale } = useWindowDimensions();
   const t = type[role];
   const side = swatchSide(t.fontSize, fontScale);
+  const split = splitPlacing(style);
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, split.row]}>
       {swatch ? (
         <View
           testID="legend-swatch"
@@ -49,7 +79,7 @@ export function LegendLine({
           />
         </View>
       ) : null}
-      <Text style={[textStyle(role), styles.text, style]}>{children}</Text>
+      <Text style={[textStyle(role), styles.text, split.words]}>{children}</Text>
     </View>
   );
 }
