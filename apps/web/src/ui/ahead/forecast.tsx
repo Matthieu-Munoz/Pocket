@@ -129,7 +129,7 @@ export function ForecastPocket({
                 amount={amount}
                 animate={animate && index === null}
               />
-              <p className="mt-2 min-h-6 text-object-label-loose tabular">
+              <p className="mt-0.5 min-h-6 text-object-label-loose">
                 {(ahead && columns.some((c) => c.value) && index !== 0) ||
                 (!ahead &&
                   (index === null
@@ -164,7 +164,13 @@ export function ForecastPocket({
                           size,
                           "rounded-t-extra-small bg-hero-swipe",
                         )}
-                        style={{ height: `${(100 * c.yellow) / max}%` }}
+                        style={{
+                          // Never a speck: at least 4px tall (D16.3).
+                          height:
+                            c.yellow > 0
+                              ? `max(4px, ${(100 * c.yellow) / max}%)`
+                              : "0%",
+                        }}
                       />
                       <span
                         className={cx(

@@ -167,16 +167,16 @@ describe("SpendingBars", () => {
 
 describe("Tickets", () => {
   const out = html(<Tickets view={tickets} allHref="/ahead" onOpen={none} />);
-  it("each is a button; a day's share one date", () => {
+  it("each is a button; each stub prints its date (FO-07)", () => {
     expect(out.match(/<button/g)).toHaveLength(4);
-    expect(out.match(/>15</g)).toHaveLength(1);
+    expect(out.match(/>15</g)).toHaveLength(2);
     expect(out).toContain('data-joined="first"');
     expect(out).toContain('data-joined="last"');
   });
   it("the last one leads to the months ahead", () => {
     expect(out).toContain('href="/ahead"');
     expect(out).toContain("Voir les mois à venir");
-    // It isn't a day: two rows are measured without it.
+    // It isn't a day, nor a tile: a tonal button under the strip (FO-08).
     expect(out.match(/data-day=/g)).toHaveLength(tickets.days.length);
     expect(out).not.toMatch(/<a [^>]*data-ticket/);
   });

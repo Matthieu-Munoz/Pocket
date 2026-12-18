@@ -138,10 +138,12 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   function section(title: string, rows: Renewal[], total?: number) {
     return rows.length ? (
       <section className="mb-7">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between">
+        <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
           <h2 className="plan-heading">{title}</h2>
           {total !== undefined ? (
-            <strong className="num-pencil">{formatMoney(total)}</strong>
+            <span className="num-pencil text-object-section-title text-pencil">
+              {formatMoney(total)}
+            </span>
           ) : null}
         </div>
         {rows.map((r) => {
@@ -173,7 +175,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                 ) : null}
                 <Icon name={iconOf(r.icon)} size={20} />
                 <span className="flex min-w-0 flex-1 basis-22 flex-wrap items-baseline gap-x-2">
-                  <strong>{l.name}</strong>
+                  <span className="text-object-name font-[550]">{l.name}</span>
                   <time
                     className="text-body-medium text-pencil"
                     dateTime={r.next?.date}
@@ -185,7 +187,9 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   <strong className="num-pencil">
                     {formatMoney(r.next?.amount ?? l.amount)}
                   </strong>
-                  <small>{r.frequency}</small>
+                  <small className="text-body-medium font-normal text-pencil not-italic">
+                    {r.frequency}
+                  </small>
                   {testing ? (
                     <span className="sr-only">{C.setAside}</span>
                   ) : null}

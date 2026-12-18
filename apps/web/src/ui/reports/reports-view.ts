@@ -368,17 +368,20 @@ export function barLineRows(
         null,
       ),
     ];
-  const rows = rapportsBarLines(months, bar, reading).map((l) =>
-    row(
-      l.lineId,
-      data.lines.get(l.lineId)?.name ?? "",
-      data.lines.get(l.lineId)?.color ?? null,
-      (m) => l.months.find((x) => x.month === m.month)?.real ?? 0,
-      (m) => l.months.find((x) => x.month === m.month)?.planned ?? 0,
-      l.amount,
-      l.planned,
-    ),
-  );
+  // Largest first, as the locks list them (FO-04).
+  const rows = [...rapportsBarLines(months, bar, reading)]
+    .sort((a, b) => b.amount - a.amount)
+    .map((l) =>
+      row(
+        l.lineId,
+        data.lines.get(l.lineId)?.name ?? "",
+        data.lines.get(l.lineId)?.color ?? null,
+        (m) => l.months.find((x) => x.month === m.month)?.real ?? 0,
+        (m) => l.months.find((x) => x.month === m.month)?.planned ?? 0,
+        l.amount,
+        l.planned,
+      ),
+    );
   if (bar === "saved")
     rows.push(
       row(

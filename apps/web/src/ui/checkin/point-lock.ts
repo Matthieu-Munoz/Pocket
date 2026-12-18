@@ -234,14 +234,16 @@ export function dayRows(
     (d?.transactionIds ?? []).flatMap((id) => {
       const tx = data.transactions.find((t) => t.id === id);
       if (!tx) return [];
-      const name = nameOf(tx);
       const line = data.lines.find((l) => l.id === tx.lineId)?.name;
+      // No name of its own: the line's, never _Hors plan_ over a line (FO-10).
+      const name =
+        tx.name?.trim() || tx.description?.trim() || line || nameOf(tx);
       const tag = toSort.has(id) ? P.toSortTag : line ? line : P.unplannedTag;
       return [
         {
           id,
           name,
-          tag: tag === name ? null : tag,
+          tag: tag.toLowerCase() === name.toLowerCase() ? null : tag,
           day: read === null ? dayName(tx.date) : null,
           amount: formatMoney(tx.type === "refund" ? -tx.amount : tx.amount),
         },

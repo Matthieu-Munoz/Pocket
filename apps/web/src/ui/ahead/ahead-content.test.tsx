@@ -115,7 +115,7 @@ describe("wave V (v-web-polish)", () => {
     );
     // The first icon of the row, not the expand chevron.
     expect(line.indexOf("max-slim:hidden")).toBeLessThan(
-      line.indexOf("line-clamp-2"),
+      line.indexOf("truncate"),
     );
   });
 
@@ -131,7 +131,7 @@ describe("wave V (v-web-polish)", () => {
     expect(line).toMatch(
       /^[^>]*max-narrow:\[grid-row:var\(--stacked\)\/span_2\]/,
     );
-    expect(line.slice(0, line.indexOf("line-clamp-2"))).toContain(
+    expect(line.slice(0, line.indexOf("truncate"))).toContain(
       "max-narrow:col-span-full",
     );
     // One scrubber still, the lock's name; under 300px its own track above

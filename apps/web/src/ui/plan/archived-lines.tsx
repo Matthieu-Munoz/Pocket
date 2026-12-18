@@ -37,7 +37,7 @@ export function ArchivedLines({
         back={{ label: "Retour", href: "/plan" }}
       />
       {lines.length === 0 ? (
-        <EmptyState variant="section" title="Aucune ligne archivée." />
+        <EmptyState variant="lock" title="Aucune ligne archivée." />
       ) : (
         <ul className="flex flex-col">
           {lines.map((line) => {

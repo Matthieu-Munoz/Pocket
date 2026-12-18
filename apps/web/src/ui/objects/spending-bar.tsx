@@ -40,9 +40,15 @@ export function SpendingBar({
   open,
   onToggle,
   still = false,
+  note,
   children,
 }: {
   bar: BarLook;
+  /**
+   * One line, as Point's lock: the name, this muted note (_34,50 € sur 35 €_)
+   * after it, the end (_reste 0,50 €_) bold at the right.
+   */
+  note?: string;
   open: boolean;
   onToggle: () => void;
   /** Its panel closes at once (one under it was pressed and holds its place). */
@@ -82,10 +88,16 @@ export function SpendingBar({
             />
           ) : null}
           <Icon name={iconOf(bar.icon)} className="[--icon-size:1.375rem]!" />
-          <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-object-md/bars:flex-row @min-object-md/bars:items-center">
+          <span
+            className={cx(
+              "flex min-w-0 flex-1 flex-col gap-x-3 @min-object-md/bars:flex-row @min-object-md/bars:items-center",
+              note && "flex-row! flex-wrap items-baseline",
+            )}
+          >
             <span
               className={cx(
                 "min-w-0 flex-1 text-body-large wrap-anywhere",
+                note && "flex-initial!",
                 planned
                   ? "font-[450] [font-variation-settings:var(--pencil-font-variation-settings)]"
                   : "font-[550]",
@@ -93,8 +105,19 @@ export function SpendingBar({
             >
               {bar.name}
             </span>
+            {note ? (
+              <span className="text-object-label-loose/6 text-pencil">
+                <MoneyInText text={note} />
+              </span>
+            ) : null}
             {bar.end ? (
-              <span className="text-object-label-loose/6 font-[450] text-pencil">
+              <span
+                className={
+                  note
+                    ? "ms-auto text-object-label-loose/6 font-semibold text-on-surface"
+                    : "text-object-label-loose/6 font-[450] text-pencil"
+                }
+              >
                 {bar.end}
               </span>
             ) : null}

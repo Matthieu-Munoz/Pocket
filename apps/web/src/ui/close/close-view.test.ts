@@ -111,11 +111,11 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
       ),
     ).toEqual([
       ["Courses", "141,30 €", "150 €", "8,70 € de moins que prévu"],
+      ["Cadeaux", "90,00 €", "120 €", "30 € reportés sur décembre"],
       ["Carburant", "72,00 €", "80 €", "8 € de moins que prévu"],
       ["Sorties", "48,50 €", "60 €", "11,50 € de moins que prévu"],
-      ["Coiffeur", "0,00 €", "25 €", "Rien dépensé"],
       ["Animaux", "38,90 €", "40 €", "1,10 € de moins que prévu"],
-      ["Cadeaux", "90,00 €", "120 €", "30 € reportés sur décembre"],
+      ["Coiffeur", "0,00 €", "25 €", "Rien dépensé"],
     ]);
     expect(spending?.shown.find((r) => r.name === "Cadeaux")?.icon).toBe(
       "redo",
