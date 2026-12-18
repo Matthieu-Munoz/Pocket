@@ -51,6 +51,7 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { writeErrorMessage } from "../plan/useOnline";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -455,19 +456,17 @@ function Front({
   const travel = useAnimatedStyle(() => ({
     transform: [{ translateY: moving ? y.value : 0 }],
   }));
+  const titleStyle = [
+    textStyle("titleMedium"),
+    styles.title,
+    { color: colors.onSurface },
+  ];
+  const detailStyle = [objectTextStyle("detail"), { color: pocket.pencil }];
   const text = (
     <>
-      <Text
-        style={[
-          textStyle("titleMedium"),
-          styles.title,
-          { color: colors.onSurface },
-        ]}
-      >
-        {slip.title}
-      </Text>
-      <Text style={[objectTextStyle("detail"), { color: pocket.pencil }]}>
-        {slip.detail}
+      <Text style={titleStyle}>{widenSeparators(slip.title, titleStyle)}</Text>
+      <Text style={detailStyle}>
+        {widenSeparators(slip.detail, detailStyle)}
       </Text>
     </>
   );
@@ -575,7 +574,7 @@ function Behind({
       ]}
     >
       <Text style={[textStyle("labelLarge"), { color: pocket.pencil }]}>
-        {title}
+        {widenSeparators(title, textStyle("labelLarge"))}
       </Text>
     </RingPressable>
   );

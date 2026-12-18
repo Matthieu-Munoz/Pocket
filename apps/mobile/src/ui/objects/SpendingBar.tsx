@@ -386,7 +386,7 @@ function Sentence({
         if (part.look === "text")
           return (
             <Text key={key}>
-              {part.text}
+              {widenSeparators(part.text, words)}
               {!second && next?.look === "amount" ? <Gap /> : null}
             </Text>
           );
@@ -484,7 +484,7 @@ function History({ history, color }: { history: BarHistory; color: string }) {
             { color: pocket.pencil },
           ]}
         >
-          {history.usual}
+          {widenSeparators(history.usual, textStyle("bodyMedium"))}
         </Text>
       ) : null}
     </>

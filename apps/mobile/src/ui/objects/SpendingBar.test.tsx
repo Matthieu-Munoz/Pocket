@@ -183,4 +183,31 @@ describe("the spending bars", () => {
     expect(levelOffset(0.5, 300, 5)).toBe(-155);
     expect(levelOffset(0, 300, 5)).toBe(-305);
   });
+
+  it("widen the thin gap in every amount of the panel (AS-01b, RC8)", async () => {
+    const thin = "\u202F";
+    const over = bar("Sorties", { spoken: "Sorties, ouvert" });
+    over.panel.sentence = [
+      { text: "20 €", look: "amount" },
+      { text: `, 1${thin}250 € sur`, look: "text" },
+      { text: `1${thin}230 €`, look: "planned" },
+    ];
+    over.panel.history = {
+      ...over.panel.history,
+      usual: `D’habitude 1${thin}200 € par mois`,
+    };
+    const root = await mount(<SpendingBars bars={[over]} onAction={vi.fn()} />);
+    await live(() => press(named("Sorties, ouvert")));
+    const own = (children: unknown): string =>
+      Array.isArray(children)
+        ? children.map(own).join("")
+        : typeof children === "string"
+          ? children
+          : "";
+    const bare = drawn.filter(
+      (d) => d.type === "Text" && /\d\u202F\d/.test(own(d.props.children)),
+    );
+    expect(bare.map((d) => own(d.props.children))).toEqual([]);
+    await root.unmount();
+  });
 });

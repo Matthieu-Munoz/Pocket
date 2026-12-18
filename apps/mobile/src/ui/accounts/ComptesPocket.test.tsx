@@ -149,11 +149,23 @@ beforeEach(() => {
 it("has a single page without dots, opens each account, concludes only a group and leaves the blue inert", () => {
   const tree = render(pocket());
   expect(tree.nodes.some((n) => n.text === "Comptes")).toBe(false);
-  const total = tree.text(view.everyday.total?.text ?? "");
+  // The foot's total keeps its U+202F in a widened span of its own (AS-01b),
+  // so the figure's own words are the total without it.
+  const figure = view.everyday.total?.text ?? "";
+  const total = tree.text(figure.replaceAll("\u202F", ""));
   expect(total.style.fontFamily).toBe("PocketNum-SemiBold");
   expect(total.style.fontSize).toBe(14);
   expect(total.style.lineHeight).toBe(20);
-  expect(total.text + tree.parentOf(total).text).toBe(view.everyday.conclusion);
+  if (figure.includes("\u202F"))
+    expect(
+      tree.nodes.some(
+        (n) =>
+          n.parent === total.id &&
+          n.text === "\u202F" &&
+          Number(n.style.letterSpacing) > 0,
+      ),
+    ).toBe(true);
+  expect(figure + tree.parentOf(total).text).toBe(view.everyday.conclusion);
   expect(
     tree.nodes.some((n) =>
       String(n.props.accessibilityLabel).includes("page 1 sur"),
