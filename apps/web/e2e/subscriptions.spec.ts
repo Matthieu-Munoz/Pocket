@@ -173,3 +173,19 @@ test("the new sheet's pick rows, days from 1er, and a guarded Escape", async ({
   await ask.getByRole("button", { name: "Abandonner" }).click();
   await expect(sheet).toBeHidden();
 });
+
+// WT1: Plan's header on _Septembre_ (the longest name, closed: its check
+// too) keeps the name whole beside _+ Ligne_ on a 360 phone (seeded here,
+// the plan world has no closed month).
+test("Plan's header at 360 keeps Septembre whole beside + Ligne", async ({
+  app: page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/plan?month=2026-09");
+  const name = page.locator("header.month-header h1 .truncate").first();
+  await expect(name).toContainText("Septembre");
+  expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await expect(
+    page.getByRole("button", { name: "Ajouter une ligne au plan" }),
+  ).toBeVisible();
+});
