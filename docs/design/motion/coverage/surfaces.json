@@ -741,13 +741,13 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/WhatStep.tsx": {
-    "decision": "reuse",
+    "decision": "extend",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
-    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): Sans nom avatar button opens the emoji sheet, pick shows on avatar and subtitle: /private/tmp/pocket-shots/x-android-misc/add-sansnom-light-1x.png, add-sansnom-sheet.png, add-sansnom-picked.png, add-sansnom-dark-2x.png, activity-light-1x.png. TalkBack and a physical phone not checked.",
+    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate. Then: D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): Sans nom avatar button opens the emoji sheet, pick shows on avatar and subtitle: /private/tmp/pocket-shots/x-android-misc/add-sansnom-light-1x.png, add-sansnom-sheet.png, add-sansnom-picked.png, add-sansnom-dark-2x.png, activity-light-1x.png. TalkBack and a physical phone not checked. | Decision restored to extend (fix round): the file still extends the picker; D14.7 adds no motion.",
     "area": "add",
     "digest": "18dd28d1c506ef1de4e5d84dadbd95cedbfbdd5c54df61c4b29a87ad252c23e5"
   },
@@ -765,12 +765,13 @@
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
     "decision": "reuse",
     "ids": [
+      "ahead.project.preview",
       "ahead.lines.read",
       "ahead.pocket.read",
       "ahead.detail.open-a-coming-month"
     ],
     "reason": "D14.5 at 130 %+ font: each line stacks name and amount over a full-width strip; the same adjustable Reader becomes its own track above the lines and each strip carries a still outline driven by the same marker shared value (spring, reduced = at once); 100 % layout untouched",
-    "evidence": "AheadScreen.test.tsx large text cases (100 % keeps columns and overlay; 200 % stacks, reader not absolute, one non-interactive marker per strip); vitest src/ui/ahead 41 passed; device capture pending | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): ahead.pocket.read, ahead.detail.open-a-coming-month (Janvier), ahead.lines.read stacked at 2.0 with the track reader: /private/tmp/pocket-shots/x-android-misc/ahead-pocket-read.mp4, ahead-open-month.mp4, ahead-month-open.png, lines-light-2x.png, lines-dark-2x.png, lines-reader-2x.mp4, plan-subs-ahead-strips.png. TalkBack and a physical phone not checked.",
+    "evidence": "AheadScreen.test.tsx large text cases (100 % keeps columns and overlay; 200 % stacks, reader not absolute, one non-interactive marker per strip); vitest src/ui/ahead 41 passed; device capture pending | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): ahead.pocket.read, ahead.detail.open-a-coming-month (Janvier), ahead.lines.read stacked at 2.0 with the track reader: /private/tmp/pocket-shots/x-android-misc/ahead-pocket-read.mp4, ahead-open-month.mp4, ahead-month-open.png, lines-light-2x.png, lines-dark-2x.png, lines-reader-2x.mp4, plan-subs-ahead-strips.png. TalkBack and a physical phone not checked. | ID restored after a re-record dropped it (fix round): ahead.project.preview, unchanged, not re-captured on device in this lane.",
     "area": "ahead",
     "digest": "0cbe24a5ceb243ea0e5b3cde893d9fad6b49e6e4b046860b31e895d019c616b7"
   },
@@ -1038,11 +1039,12 @@
   "apps/mobile/src/ui/plan/ArchivedLinesScreen.tsx": {
     "decision": "unchanged",
     "ids": [
+      "plan.menu.open-group-or-line-actions",
       "plan.detail.view-archived-lines",
       "plan.insert.restore-an-archived-line"
     ],
     "reason": "Only the avatar's icon source changes (lineIcon, D14.6)",
-    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane | ID restored after a re-record dropped it (fix round): plan.menu.open-group-or-line-actions, unchanged.",
     "area": "plan",
     "digest": "5c72864cef69eaec0083ed9949bc65cbc131a5858122f388f0e07976be2df751"
   },
@@ -1184,11 +1186,16 @@
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "reuse",
     "ids": [
+      "plan.radio.change-this-month-or-all-months",
+      "plan.history.read",
+      "plan.history.apply",
+      "plan.tray.reveal",
+      "plan.save.save-a-line-or-group",
       "plan.expand.reveal-plus-doptions-or-montants-differents",
       "plan.picker.choose-an-icon-or-group-color"
     ],
     "reason": "Adds the static Icône field row under Plus d'options; no motion of its own, the row opens the picker sheet",
-    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane | IDs restored after a re-record dropped them (fix round): plan.radio.change-this-month-or-all-months (device: plan-radio.mp4, plan-radio-sheet.png), plan.save.save-a-line-or-group (plan-save-outline.mp4), both in /private/tmp/pocket-shots/x-android-misc; plan.history.read, plan.history.apply and plan.tray.reveal unchanged here and not re-captured on device in this lane.",
     "area": "plan",
     "digest": "1e66e7de29fac58ac8ccffffc26dccfed4936dda9b15d07d6cca3a3fedd62caa"
   },
@@ -3954,9 +3961,17 @@
   },
   "apps/mobile/src/ui/home/HomeContent.tsx": {
     "decision": "extend",
-    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "ids": [
+      "home.arrival",
+      "home.pocket.turn-the-page",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "home.lines.open",
+      "home.objects.press",
+      "home.lines.reveal-above-the-dock"
+    ],
     "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
-    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): home.lines.open and reveal above the dock, interrupt and reduced motion: /private/tmp/pocket-shots/x-android-misc/home-lines-reveal.mp4, home-lines-reveal-interrupt.mp4, home-lines-reveal-reduced.mp4, reveal-after.png, home-themes.png. TalkBack and a physical phone not checked.",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): home.lines.open and reveal above the dock, interrupt and reduced motion: /private/tmp/pocket-shots/x-android-misc/home-lines-reveal.mp4, home-lines-reveal-interrupt.mp4, home-lines-reveal-reduced.mp4, reveal-after.png, home-themes.png. TalkBack and a physical phone not checked. | IDs restored after a re-record dropped them (fix round): home.arrival, home.pocket.turn-the-page, home.slips.put-away, home.slips.bring-forward and home.objects.press are composed here, unchanged; their device clips are on the owners (Pocket.tsx: home-turn-the-page.mp4; SlipStack.tsx: home-slips.mp4; FigureButton.tsx: home-objects-press.mp4, all in /private/tmp/pocket-shots/x-android-misc). home.arrival not re-captured on device in this lane.",
     "area": "home",
     "digest": "83c12dc8c709d57b78b3aa975565efbef9f687255e8d9881d701564b8c940286"
   },
@@ -4042,10 +4057,10 @@
     "digest": "8e9c69ea7a4804d48f0c50c667ed63d2e5eb73e67fe7a07f82f06cb383e16122"
   },
   "apps/mobile/src/ui/objects/Odometer.tsx": {
-    "decision": "unchanged",
+    "decision": "extend",
     "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
-    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
+    "reason": "Use the same approved roll with the glyph spacing of each resting amount. Only Home pulls in the decimal comma. Then: AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean | Decision restored to extend (fix round): the roll keeps its spacing extension; AS-10b only swaps literals for lock tokens.",
     "area": "controls",
     "digest": "986f782b965f332e2edd30f7e86cebce5818ba1371e14436d2e3ba20ac71942e"
   },
@@ -4091,9 +4106,13 @@
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
-    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "ids": [
+      "home.lines.open",
+      "home.bar.record-spending-against-a-line",
+      "home.lines.reveal-above-the-dock"
+    ],
     "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
-    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit | ID restored after a re-record dropped it (fix round): home.bar.record-spending-against-a-line, unchanged by the reveal, not re-captured on device in this lane.",
     "area": "controls",
     "digest": "9b8de65860273c4edc29693b97c92fea1a5c04e465b483b19426d82486e95129"
   },
@@ -4375,11 +4394,12 @@
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "unchanged",
     "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.detail.select-a-line-or-single-line-group",
       "plan.save.save-a-line-or-group"
     ],
     "reason": "Only the bar's icon source changes (lineIcon, D14.6)",
-    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane | ID restored after a re-record dropped it (fix round): controls.field.focus-type-in-or-clear-a-text-field, unchanged.",
     "area": "plan",
     "digest": "5b2a25ea8eb516bb86c0511b67d1fb52881a47aeabe03df861036d85f0e95028"
   },
