@@ -40,6 +40,7 @@ import { SelectField } from "../system/SelectField";
 import { StoreGate } from "../system/StoreGate";
 import { useTheme } from "../theme";
 import { subscriptionRowTap } from "./row-tap";
+import { SubscriptionsEmpty } from "./SubscriptionsEmpty";
 
 export function SubscriptionsScreen({
   from,
@@ -303,19 +304,10 @@ function List({
               ) : null
             }
           />
+        ) : v.stopped.length ? (
+          <Text style={ink}>Aucun abonnement en cours.</Text>
         ) : (
-          <View style={{ gap: 16 }}>
-            <Text style={ink}>
-              Aucun abonnement{v.stopped.length ? " en cours" : ""}.
-            </Text>
-            {!v.stopped.length ? (
-              <Button
-                variant="primary"
-                label="Ajouter un abonnement"
-                onPress={() => edit("new")}
-              />
-            ) : null}
-          </View>
+          <SubscriptionsEmpty onAdd={() => edit("new")} />
         )}
         {section(`D’ici au ${longDay(v.end)}`, soon, due)}
         {section("Plus tard", later)}

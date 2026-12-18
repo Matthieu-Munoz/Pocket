@@ -56,11 +56,11 @@ import { ActivityPocketView } from "./ActivityPocketView";
 import { ActivitySkeleton } from "./ActivitySkeleton";
 import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
 import { activityRow, groupByDay } from "./days";
+import { EmptyMonth } from "./EmptyMonth";
 import { isSearching, NO_FILTERS, searchContext } from "./filters";
 import { pushDays } from "./list-items";
 import { activityNote, monthRows } from "./month-rows";
 import { useActivityReturn } from "./ReturnTint";
-import { openAdd, openPlan } from "./routes";
 import { SearchView } from "./SearchView";
 import {
   keptDuplicates,
@@ -360,33 +360,6 @@ function MonthView({
         </InfoSheet>
       ) : null}
     </>
-  );
-}
-
-function EmptyMonth({
-  month,
-  future,
-
-  planLabel,
-}: {
-  month: MonthKey;
-  future: boolean;
-
-  planLabel: string;
-}) {
-  const action = future ? (
-    <Button variant="tonal" label={planLabel} onPress={() => openPlan(month)} />
-  ) : (
-    <Button variant="tonal" label={C.addExpense} onPress={openAdd} />
-  );
-  const { pocket } = useTheme();
-  return (
-    <View style={{ padding: 32, gap: 16, alignItems: "center" }}>
-      <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
-        {C.emptyMonth}
-      </Text>
-      {action}
-    </View>
   );
 }
 
