@@ -46,10 +46,7 @@ export function monthlyTotals(
         month,
         income: s.income + late.income,
         spending: s.bills + s.spending + s.unplanned + lateSpent,
-        saved:
-          s.savings +
-          late.saved +
-          sentToPot(ctx, month, close.leftoverChoice, s),
+        saved: s.savings + late.saved + sentToPot(ctx, month, close),
       });
       continue;
     }
@@ -181,13 +178,13 @@ function monthInputOf(ctx: PlanContext, month: MonthKey): MonthInput {
  * `leftoverToPot` (+) and `coverFromPot` (−) transfers, netted, whatever the
  * latest close's choice (a reclose keeps what an earlier close moved, like
  * `alreadySent` in close.ts). A month with none (closed before the app kept
- * them) falls back on its close: the leftover when it went to a pot.
+ * them) falls back on its close: its stored split's pot share (D14), else
+ * the leftover when it went to a pot.
  */
 function sentToPot(
   ctx: PlanContext,
   month: MonthKey,
-  choice: { kind: string } | null,
-  snapshot: { leftover: Cents },
+  close: Pick<MonthClose, "leftoverChoice" | "leftoverSplit" | "snapshot">,
 ): Cents {
   let net = 0;
   let found = false;
@@ -199,7 +196,8 @@ function sentToPot(
     found = true;
   }
   if (found) return net;
-  return choice?.kind === "pot" ? snapshot.leftover : 0;
+  if (close.leftoverSplit) return close.leftoverSplit.pot;
+  return close.leftoverChoice?.kind === "pot" ? close.snapshot.leftover : 0;
 }
 
 type GroupFigures = { groupId: Id; amount: Cents; planned: Cents };

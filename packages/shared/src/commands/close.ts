@@ -22,6 +22,7 @@ import type {
   CarriedEntry,
   CloseEffects,
   LeftoverChoice,
+  LeftoverSplit,
   MonthClose,
 } from "../domain/months";
 import { EMPTY_CLOSE_EFFECTS } from "../domain/months";
@@ -185,6 +186,8 @@ function endedBy(input: MonthInput): { lineIds: Id[]; accountIds: Id[] } {
 /**
  * The leftover still to choose for, written as the choice says: to a pot,
  * covered from one (what it has, the rest kept), or kept for the next month.
+ * A pot's `amount` is its share (D14): the same sign as the leftover, at most
+ * all of it, and the rest is kept. Answers the split it wrote.
  */
 function writeLeftover(
   draft: Draft,
@@ -192,10 +195,11 @@ function writeLeftover(
   remaining: Cents,
   choice: LeftoverChoice | null,
   at: string,
-): Refusal | null {
+): Refusal | LeftoverSplit | null {
   if (remaining === 0 || choice === null) return null;
   const next = addMonths(month, 1);
   const keep = (amount: Cents) => {
+    if (amount === 0) return;
     const id = idFor("carriedEntry", [month, "leftover"]);
     draft.put("carriedEntry", {
       id,
@@ -210,7 +214,15 @@ function writeLeftover(
   };
   if (choice.kind === "carry") {
     keep(remaining);
-    return null;
+    return { pot: 0, nextMonth: remaining };
+  }
+  const share = choice.amount ?? remaining;
+  if (
+    share === 0 ||
+    Math.sign(share) !== Math.sign(remaining) ||
+    Math.abs(share) > Math.abs(remaining)
+  ) {
+    return invalid();
   }
   const pot = draft.get("pot", choice.potId);
   if (!pot || pot.archivedAt !== null) return notFound();
@@ -241,16 +253,21 @@ function writeLeftover(
       fromPotId: null,
       toAccountId: pot.accountId,
       toPotId: pot.id,
-      amount: remaining,
+      amount: share,
     });
-    return null;
+    keep(remaining - share);
+    return { pot: share, nextMonth: remaining - share };
   }
-  // A pot covers what it has; the rest is kept for the next month.
+  // A pot covers what it has; the rest is kept for the next month. A share
+  // asked for beyond what it has is refused.
   const available = potAvailable({
     ...pot,
     ...balanceOfPot(pot, balanceInputs(draft)),
   });
-  const cover = Math.min(-remaining, available);
+  if (choice.amount !== undefined && -share > available) {
+    return invalid(potOverdrawnError(pot.name, available));
+  }
+  const cover = Math.min(-share, available);
   if (cover <= 0) return invalid(potOverdrawnError(pot.name, available));
   draft.put("pendingTransfer", {
     ...transfer,
@@ -261,8 +278,8 @@ function writeLeftover(
     toPotId: null,
     amount: cover,
   });
-  if (cover < -remaining) keep(remaining + cover);
-  return null;
+  keep(remaining + cover);
+  return { pot: -cover, nextMonth: remaining + cover };
 }
 
 /** The late changes carried into `month`, per closed month they came from: what its close takes in. */
@@ -332,8 +349,8 @@ export const closeCommands: CommandHandlers<"month.close" | "month.reopen"> = {
       });
     }
     // 4. The leftover.
-    const refused = writeLeftover(draft, month, remaining, choice, at);
-    if (refused) return refused;
+    const split = writeLeftover(draft, month, remaining, choice, at);
+    if (split !== null && isRefusal(split)) return split;
     // 5. What ended.
     const ended = endedBy(data);
     for (const id of ended.lineIds) {
@@ -359,6 +376,7 @@ export const closeCommands: CommandHandlers<"month.close" | "month.reopen"> = {
       closedAt: at,
       reopenedAt: null,
       leftoverChoice: choice,
+      leftoverSplit: split,
       snapshot,
       effects,
       lateChangesIn: lateChangesInto(data),

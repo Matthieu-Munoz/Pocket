@@ -16,6 +16,7 @@ import type {
   TransactionType,
 } from "../domain/transactions";
 import type { PendingTransferKind } from "../domain/transfers";
+import { leftoverSplitOf } from "../engine/close";
 import { capitalize, weekDayName } from "../format/dates";
 import { ACCOUNT_KIND_LABELS } from "../ui/accounts";
 import {
@@ -155,10 +156,15 @@ export function csvFiles(data: ExportJson): Record<CsvFileName, string> {
   const group = named(data.groups);
   const line = named(data.lines);
 
+  // A shared leftover (D14) gives both amounts: _Poche Voyage 80,00 ; gardé 46,40_.
   const choice = (close: MonthClose): string => {
     const c = close.leftoverChoice;
     if (!c) return "";
-    return c.kind === "carry" ? "Gardé" : `Poche ${pot(c.potId)}`;
+    if (c.kind === "carry") return "Gardé";
+    const split = leftoverSplitOf(close, data.pendingTransfers, data.carried);
+    if (split.pot === 0 || split.nextMonth === 0)
+      return `Poche ${pot(c.potId)}`;
+    return `Poche ${pot(c.potId)} ${csvAmount(Math.abs(split.pot))} ; gardé ${csvAmount(split.nextMonth)}`;
   };
 
   return {

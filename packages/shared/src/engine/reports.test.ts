@@ -181,6 +181,26 @@ describe("monthlyTotals", () => {
     expect(nov?.saved).toBe(32917 + 12640);
   });
 
+  it("a close with no leftover transfer reads its stored split: only the pot's share is saved (D14)", () => {
+    const world = worldWithNovembre({ reopened: false });
+    const ctx = inputOf(
+      {
+        ...world,
+        pendingTransfers: world.pendingTransfers.filter(
+          (p) => p.sourceMonth !== NOV,
+        ),
+        closes: world.closes.map((c) =>
+          c.month === NOV
+            ? { ...c, leftoverSplit: { pot: 8000, nextMonth: 4640 } }
+            : c,
+        ),
+      },
+      DEC,
+    );
+    const [nov] = monthlyTotals(ctx, NOV, NOV);
+    expect(nov?.saved).toBe(32917 + 8000);
+  });
+
   it("from after to: no months", () => {
     expect(monthlyTotals(input, DEC, NOV)).toEqual([]);
   });

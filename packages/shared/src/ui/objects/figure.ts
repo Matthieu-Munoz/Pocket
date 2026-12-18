@@ -119,14 +119,36 @@ function outcomeOf(
 ): { text: string; spoken: string }[] {
   const lines: { text: string; spoken: string }[] = [];
   const choice = input.close?.leftoverChoice ?? null;
-  if (choice && amount !== 0) {
+  const split = input.close?.leftoverSplit ?? null;
+  const next = monthWord(addMonths(input.month, 1));
+  // A shared leftover (D14): the pot's part and the next month's, each with its amount.
+  if (
+    choice?.kind === "pot" &&
+    split &&
+    split.pot !== 0 &&
+    split.nextMonth !== 0
+  ) {
+    const pot = input.pots.find((p) => p.id === choice.potId);
+    if (pot) {
+      const head = `${split.pot < 0 ? "Couverts par" : "Partis dans"} la poche ${pot.name}${NBSP}: `;
+      lines.push({
+        text: head + formatMoney(Math.abs(split.pot)),
+        spoken: head + spokenMoney(Math.abs(split.pot)),
+      });
+    }
+    const carried = `Reporté sur ${next}${NBSP}: `;
+    lines.push({
+      text: carried + formatMoney(split.nextMonth, { sign: "ledger" }),
+      spoken: carried + spokenMoney(split.nextMonth, { sign: "ledger" }),
+    });
+  } else if (choice && amount !== 0) {
     const pot =
       choice.kind === "carry"
         ? null
         : input.pots.find((p) => p.id === choice.potId);
     const text =
       choice.kind === "carry"
-        ? `Gardés pour ${monthWord(addMonths(input.month, 1))}`
+        ? `Gardés pour ${next}`
         : pot
           ? `${amount < 0 ? "Couverts par" : "Partis dans"} la poche ${pot.name}`
           : null;
