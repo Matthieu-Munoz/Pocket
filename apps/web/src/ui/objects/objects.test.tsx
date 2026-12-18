@@ -210,7 +210,9 @@ describe("accounts", () => {
     expect(below).toContain("Sous zéro le 28 décembre");
     // Soft, dotted, labelled; never a black rule (D16.12, FH-08).
     expect(below).not.toContain("stroke-on-surface");
-    expect(below).toMatch(/class="stroke-pencil-line"[^>]*stroke-dasharray="1 4"/);
+    expect(below).toMatch(
+      /class="stroke-pencil-line"[^>]*stroke-dasharray="1 4"/,
+    );
     expect(below).toMatch(/>0\s€<\/span>/);
   });
   it("AccountPath is only ever a button: no slider branch is left (WA8)", () => {
