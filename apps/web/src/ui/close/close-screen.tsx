@@ -25,6 +25,7 @@ import { notFound, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -696,9 +697,13 @@ export function ClosedSummary({
                     {tile.amount}
                   </b>
                   <span className="block text-body-large text-on-surface-variant">
-                    {potNow?.goal
-                      ? C.potGoal(tile.name, formatMoney(potNow.goal))
-                      : tile.name}
+                    {potNow?.goal ? (
+                      <MoneyInText
+                        text={C.potGoal(tile.name, formatMoney(potNow.goal))}
+                      />
+                    ) : (
+                      tile.name
+                    )}
                   </span>
                 </div>
               </div>

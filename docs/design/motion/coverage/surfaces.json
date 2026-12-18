@@ -2801,10 +2801,10 @@
       "close.close.cloturer-the-budget-month",
       "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "XV2: a bill is never paid from an archived account (as on Android). No trigger, timing, easing or outcome changed",
-    "evidence": "unit tests and check.sh; close e2e in the gate",
+    "reason": "The closed month's pot goal sentence draws its amount in tabular figures (MoneyInText), so the thousands separator shows. No motion changed",
+    "evidence": "e2e separator.spec.ts and close.spec.ts pass",
     "area": "close",
-    "digest": "55065f442d102a313689dee0778ee142fd64363d8edcd3220fa60edac5f7ea23"
+    "digest": "099c035212fd3a59448e8b0f57b0452f48b2c7d092e1833818da3d08373a4b83"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
