@@ -170,3 +170,44 @@ describe("The field's supporting line", () => {
     expect(line.props.accessibilityLiveRegion).not.toBe("none");
   });
 });
+
+// An inline row of the line editor (LineFields) stacks as FieldRow does:
+// from 130 % its label sits over the value, the chevron ending the value's
+// line.
+describe("An inline select row", () => {
+  async function inline() {
+    const { InlineFields } = await import("./FieldFrame");
+    return render(
+      <InlineFields value={true}>
+        <SelectField
+          label="Fréquence"
+          value="monthly"
+          options={[{ value: "monthly", label: "Tous les mois" }]}
+          onChange={() => {}}
+        />
+      </InlineFields>,
+    );
+  }
+
+  it("keeps label and value side by side under 130 %", async () => {
+    device.fontScale = 1.2;
+    const tree = await inline();
+    const label = tree.text("Fréquence");
+    expect(label.style.width).toBe("32%");
+    expect(tree.parentOf(label).style.flexDirection).toBe("row");
+  });
+
+  it("stacks the label over the value from 130 %, Android's float included", async () => {
+    device.fontScale = 1.2999999523;
+    const tree = await inline();
+    const label = tree.text("Fréquence");
+    expect(label.style.width).toBe("100%");
+    expect(tree.parentOf(label).style.flexDirection).toBe("column");
+    const chevron = tree.nodes.find(
+      (n) => n.props.testID === "icon-expand_more",
+    );
+    if (!chevron) throw new Error("no chevron");
+    const line = tree.commonParent(tree.text("Tous les mois"), chevron);
+    expect(line.style.flexDirection).toBe("row");
+  });
+});

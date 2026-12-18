@@ -19,6 +19,17 @@ describe("entryFigure", () => {
     expect(entryFigure("2\u00a0492,15", PHONE).fontSize).toBe(path.fontSize);
   });
 
+  it("sits the lock's 52 on its 60 line (`.amtl`), not the pocket figure's 58", () => {
+    expect(entryFigure("155", PHONE)).toMatchObject({
+      fontSize: 52,
+      lineHeight: 60,
+    });
+    // The smaller steps keep their own lines.
+    expect(entryFigure("785,65", PHONE).lineHeight).toBe(
+      balanceNarrow.lineHeight,
+    );
+  });
+
   it("takes the narrow step only below breakpoint.slim (the lock's 350)", () => {
     const at = (screen: number) =>
       entryFigure("155", { fontScale: 1, screen }).fontSize;
