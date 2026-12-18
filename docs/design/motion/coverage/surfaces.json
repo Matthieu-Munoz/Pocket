@@ -1523,12 +1523,12 @@
     "digest": "9d6b0d8387d2a7a7e20f4e74f3bab9392cfd7ec3b23358ae96794b9773c1c13a"
   },
   "apps/mobile/src/ui/system/Button.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.button.press", "controls.button.cancel"],
-    "reason": "Static trailing expand_more and menu role with expanded state; press face travel unchanged",
-    "evidence": "Button.test.tsx menu cases pass (unit only)",
+    "reason": "Label text only: an amount's U+202F in a label is widened as MoneyInText does (RC8, pot's Viser 3 000 €); the press face, base and target are untouched",
+    "evidence": "Button.test 6 passed (native-host U+202F guard); full mobile vitest 3691 passed; emulator shot of the pot page in lane report",
     "area": "controls",
-    "digest": "f3eeb8cdcc9f72e88152e8928e6501fe313450990eb0f768e915cd646237ba91"
+    "digest": "75ad44ac64448736d8540641869d926be86050161d0791e0fd446d57cbfdc646"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "area": "controls",
