@@ -522,6 +522,7 @@ function Timeline({
             : { width: NAME, gap: NAME_GAP };
           const nameCell = r.children ? (
             <RingPressable
+              key="name"
               ring={ring}
               accessibilityRole="button"
               accessibilityState={{ expanded: expanded.includes(r.id) }}
@@ -545,12 +546,17 @@ function Timeline({
               </View>
             </RingPressable>
           ) : (
-            <View testID="ahead-line-name" style={[style.row, nameBox]}>
+            <View
+              key="name"
+              testID="ahead-line-name"
+              style={[style.row, nameBox]}
+            >
               {name}
             </View>
           );
           const strip = (
             <View
+              key="strip"
               testID={stacked ? "ahead-line-strip" : undefined}
               style={{
                 width: stacked ? "100%" : CELLS,
@@ -601,6 +607,7 @@ function Timeline({
           );
           const amount = (
             <View
+              key="amount"
               style={
                 stacked
                   ? { alignItems: "flex-end", flexShrink: 0 }

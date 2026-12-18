@@ -768,7 +768,7 @@
     "reason": "D14.5 at 130 %+ font: each line stacks name and amount over a full-width strip; the same adjustable Reader becomes its own track above the lines and each strip carries a still outline driven by the same marker shared value (spring, reduced = at once); 100 % layout untouched",
     "evidence": "AheadScreen.test.tsx large text cases (100 % keeps columns and overlay; 200 % stacks, reader not absolute, one non-interactive marker per strip); vitest src/ui/ahead 41 passed; device capture pending",
     "area": "ahead",
-    "digest": "f60528e2c1c7fc728b00078b0af394ff553c86feb2c55c6bd60906609305b8dd"
+    "digest": "0cbe24a5ceb243ea0e5b3cde893d9fad6b49e6e4b046860b31e895d019c616b7"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
