@@ -1,6 +1,6 @@
 # Finish round: summary (18 Dec)
 
-The visual finish of every screen on web and Android, in regular use: layout, shape, colour and words. The branch is `claude/polish-finish-d72e2a`, cut from `main` at `27d77933`. **The round shipped on 18 December** at the owner's word, then the leftovers were fixed (see [Shipped](#shipped)).
+The visual finish of every screen on web and Android, in regular use: layout, shape, colour and words. The branch is `claude/polish-finish-d72e2a`, cut from `main` at `27d77933`. **The round shipped on 18 December** at the owner's word. The leftovers were fixed after it and are not shipped yet (see [Shipped](#shipped)).
 
 - [matrix.md](matrix.md): every screen and state captured, and the capture conditions that are not defects.
 - [findings.md](findings.md): one row per finding, with its status, cause and crops.
@@ -122,6 +122,27 @@ The bar's captions, on Plan too, sat 5 to 7 dp to the right of their parts. They
 | Web     | `bb828277` | 18 Dec | Deployed, health check and pages pass; no migration                |
 | Backup  | –          | 18 Dec | `pocket-20261218-173548.sql.gz`, taken by the deploy before it ran |
 | Android | `bb828277` | 18 Dec | APK version code 2787 published (2636 before)                      |
+
+The fixes in [The leftovers](#the-leftovers) came after that. They are on the branch, checked, and wait for the owner's word to ship.
+
+## Gate
+
+The full gate ran on each of the two commits, in a clean worktree with the emulator off. Only documents were written after the second one.
+
+| Check                                       | `bb828277`, shipped    | `500ffc64`, the leftovers |
+| ------------------------------------------- | ---------------------- | ------------------------- |
+| `pnpm verify --docker`                      | pass, 599 s            | pass, 586 s               |
+| Web end-to-end tests (part of verify)       | 530 passed, 56 skipped | 530 passed, 56 skipped    |
+| Units, Android bundle, Docker images (part) | pass                   | pass                      |
+| `pnpm motion:check` and `pnpm motion:test`  | pass                   | pass                      |
+
+54 of the skipped tests are the screenshot specs, which only run on demand.
+
+The leftovers needed three more runs before that pass. Each found something in a test, not in the app:
+
+- A new test used a type it didn't import.
+- `spending-bar-reveal.wiring.test.ts` failed once under load. It waited 100 ms by the clock and expected no scroll yet. That check is gone, because the same test already times the scroll from the press.
+- `ahead.spec.ts` compared the month frame's style as text. It now measures that the frame sits on its bar, for the first and the last month.
 
 ## Token cost
 
