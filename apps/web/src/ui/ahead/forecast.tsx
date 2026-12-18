@@ -21,7 +21,6 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 import { AHEAD_WEB_COPY } from "./copy";
 
-export { pageWidth } from "./layout";
 export function ForecastHeader({
   title,
   action,

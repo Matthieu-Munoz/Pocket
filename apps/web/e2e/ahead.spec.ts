@@ -197,3 +197,87 @@ for (const width of [1440, 1024, 375, 360, 320]) {
     }
   });
 }
+
+test("below 350px Ligne par ligne takes the lock's 96px name and 84px amount, without the row's icon", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/ahead#lines");
+  const row = page.locator("#lines [data-line]").first();
+  await expect(row).toBeVisible();
+  const columns = await row.evaluate(
+    (el) => getComputedStyle(el.parentElement as Element).gridTemplateColumns,
+  );
+  const [name, , amount] = columns.split(" ").map(Number.parseFloat);
+  expect(name).toBeCloseTo(96, 0);
+  expect(amount).toBeCloseTo(84, 0);
+  await expect(row.locator(".icon").first()).toBeHidden();
+  // From 350 the icon is back and the name column is the lock's 118px.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(row.locator(".icon").first()).toBeVisible();
+  const wider = await row.evaluate(
+    (el) => getComputedStyle(el.parentElement as Element).gridTemplateColumns,
+  );
+  expect(Number.parseFloat(wider)).toBeCloseTo(118, 0);
+});
+
+test("from expanded the page is the locks' 1056px column, 1.3fr and 1fr, 44px apart", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ahead");
+  await expect(page.locator("#lines")).toBeVisible();
+  const grid = await page.evaluate(() => {
+    const el = document.getElementById("lines")?.parentElement
+      ?.parentElement as HTMLElement;
+    const style = getComputedStyle(el);
+    return {
+      width: el.getBoundingClientRect().width,
+      left: el.getBoundingClientRect().left,
+      columns: style.gridTemplateColumns.split(" ").map(Number.parseFloat),
+      gap: style.columnGap,
+    };
+  });
+  // 1056 less the 32px gutters, centred in 1440.
+  expect(grid.width).toBeCloseTo(992, 0);
+  expect(grid.left).toBeCloseTo((1440 - 1056) / 2 + 32, 0);
+  expect(grid.gap).toBe("44px");
+  const [first = 0, second = 0] = grid.columns;
+  expect(first / second).toBeCloseTo(1.3, 2);
+});
+
+test("a read month's × sits at the pocket's top end, clear of its label", async ({
+  page,
+}) => {
+  await page.goto("/ahead");
+  const reader = page.getByRole("slider", { name: "Mois par mois" });
+  await reader.press("Home");
+  const close = page.getByRole("button", { name: "Revenir à tous les mois" });
+  await expect(close).toBeVisible();
+  const { button, label, pocket } = await close.evaluate((el) => {
+    const pocket = el.closest(".obj-pocket") as HTMLElement;
+    const text = el.parentElement?.querySelector("p");
+    const range = document.createRange();
+    range.selectNodeContents(text as Node);
+    return {
+      button: el.getBoundingClientRect().toJSON(),
+      label: range.getBoundingClientRect().toJSON(),
+      pocket: pocket.getBoundingClientRect().toJSON(),
+    };
+  });
+  expect(button.width).toBeGreaterThanOrEqual(48);
+  expect(label.right).toBeLessThanOrEqual(button.left);
+  expect(button.top).toBeLessThan(label.bottom);
+  expect(pocket.right - button.right).toBeLessThanOrEqual(8);
+  await close.click();
+  await expect(close).toBeHidden();
+});
+
+test("Mois après mois names each bar by its month and margin", async ({
+  page,
+}) => {
+  await page.goto("/ahead");
+  await expect(
+    page.getByRole("button", { name: "mars 2027, marge prévue 552,36 €" }),
+  ).toBeVisible();
+});

@@ -24,6 +24,7 @@ import { rawCents } from "@/ui/add/amount";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { AmountEntry } from "@/ui/objects/amount-entry";
 import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { ObjectSheet } from "@/ui/objects/sheet";
@@ -38,18 +39,18 @@ import { AHEAD_WEB_COPY as W } from "./copy";
 import {
   ForecastHeader,
   ForecastPocket,
-  pageWidth,
   Reader,
   Reveal,
   useFutureSave,
 } from "./forecast";
 
-/** A section's title (the locks' `.shd h4`). */
-const HEADING =
-  "text-object-section-title text-on-surface [font-variation-settings:var(--text-amount-body--font-variation-settings)]";
-/** The two columns from expanded: the pocket and its months, the rest. */
+/** A section's title (the locks' `.shd h4`), in its text role as is. */
+const HEADING = "text-object-section-title text-on-surface";
+/** The locks' page (`.wide .page`): the month screens' column, 40px under it, 48 from expanded. */
+const PAGE = cx(MONTH_COLUMN, "pb-10 expanded:pb-12 tabular");
+/** The two columns from expanded (the lock's `.wide .cols`): the pocket and its months, the rest. */
 const COLUMNS =
-  "grid items-start gap-y-7 expanded:grid-cols-2 expanded:gap-x-[6%]";
+  "grid items-start gap-y-7 expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11";
 /** The forecast pocket's label, figure, note and chart, still. */
 const POCKET_BLOCKS = [
   "h-5 w-40",
@@ -63,7 +64,7 @@ export function ComingContent() {
   const view = useMonthsBundle((s) => outlook(s, today), [today]);
   const [sheet, show] = useState<"project" | "spread" | null>(null);
   return (
-    <div className={pageWidth}>
+    <div className={PAGE}>
       <ForecastHeader
         title={C.title}
         action={C.project}
@@ -221,6 +222,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
           const projected = projection && projectionText(m, projection);
           const end = endOfMonthParts(m);
           const what = m.tickets.map((t) => t.description).join(", ");
+          const whatId = `month-${m.month}-what`;
           return (
             <div
               key={m.month}
@@ -230,6 +232,12 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 type="button"
                 id={`month-${m.month}`}
                 aria-expanded={active}
+                aria-label={`${formatMonth(m.month, "long")}, ${
+                  m.margin < 0
+                    ? C.missingSpoken(formatMoney(-m.margin))
+                    : C.plannedMargin(formatMoney(m.margin))
+                }`}
+                aria-describedby={m.margin >= 0 && what ? whatId : undefined}
                 onClick={() => setOpen(active ? null : m.month)}
                 className={cx(
                   "obj-bar flex min-h-12 w-full items-center gap-x-2 px-3 py-1 text-start",
@@ -251,7 +259,10 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                     {capitalize(monthWord(m.month))}
                   </span>
                   {m.margin >= 0 && what ? (
-                    <span className="min-w-0 break-words text-object-detail">
+                    <span
+                      id={whatId}
+                      className="min-w-0 break-words text-object-detail"
+                    >
                       {what}
                     </span>
                   ) : null}
@@ -321,7 +332,12 @@ function Timeline({
   function name(r: OutlookRow) {
     const content = (
       <>
-        <Icon name={iconOf(r.icon)} size={18} className="shrink-0" />
+        {/* Below 350px the lock drops the row's icon for the name. */}
+        <Icon
+          name={iconOf(r.icon)}
+          size={18}
+          className="shrink-0 max-slim:hidden"
+        />
         <span className="line-clamp-2 min-w-0 break-words">{r.name}</span>
       </>
     );
@@ -351,7 +367,8 @@ function Timeline({
   }
   // One grid for every row (the lock's `.yb`/`.yl`): the name in the lock's
   // 118px, 150px once the section itself is 390 wide; the amount as wide as
-  // its longest, never wrapping; the strip takes the rest. The scrubber
+  // its longest, never wrapping; the strip takes the rest. Below 350px the
+  // lock's 96px name and 84px amount. The scrubber
   // covers the strips' column; the axis sits under it.
   return (
     <section id="lines" className="@container order-last min-w-0 scroll-mt-20">
@@ -360,7 +377,7 @@ function Timeline({
         <b>{label}</b>
       </div>
       <div
-        className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content]"
+        className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_5.25rem]"
         style={
           { gridTemplateRows: `repeat(${rows.length}, auto)` } as CSSProperties
         }
@@ -418,7 +435,7 @@ function Timeline({
                 {planned != null ? (
                   actual != null ? (
                     <span className="block text-object-caption text-pencil whitespace-nowrap">
-                      {W.of(formatMoney(planned))}
+                      {C.planned(formatMoney(planned))}
                     </span>
                   ) : (
                     <b className="num-pencil block text-object-label font-semibold text-pencil">
@@ -499,7 +516,7 @@ function Project({
           formatMoney(amount),
         )
       : C.projectLead(each, monthWord(view.from), formatMoney(option.minimum));
-  const head = W.perMonth(each);
+  const head = C.perMonth(each);
   const submit = () =>
     account &&
     option &&
@@ -561,7 +578,7 @@ function Project({
             {spread
               ? option.margins.map((m) => (
                   <p className="flex justify-between py-2" key={m.month}>
-                    {W.marginOf(ofMonth(m.month))}
+                    {C.marginRow(ofMonth(m.month))}
                     <i className="num-pencil">{formatMoney(m.margin)}</i>
                   </p>
                 ))
@@ -590,7 +607,7 @@ function Project({
               </PickRow>
             ) : null}
             {view.accounts.length > 1 ? (
-              <PickRow label={W.savingsAccount}>
+              <PickRow label={C.savingsAccount}>
                 <select
                   value={account}
                   onChange={(e) =>

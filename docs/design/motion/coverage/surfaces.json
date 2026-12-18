@@ -2606,10 +2606,10 @@
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Resting layout to the À venir lock (grid columns, rule and month-level colours, caption sizes, PickRow, SheetError, PocketSkeleton); the scrubber's left transition, Reveal panel, ticket and bar behaviour and the TotalFigure count are untouched; the pocket's × is the kit PocketClose (its own state layer, no new motion)",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "Resting layout and names only: the locks' 1056px page with 1.3fr/1fr columns 44px apart, the slim Ligne par ligne columns without the row icon, a text-role section title, spoken names on the Mois après mois bars, shared copy; the scrubber, Reveal and bar behaviour are untouched",
+    "evidence": "ui/ahead/ahead-content.test.tsx (vitest 18 passed); e2e ahead.spec (slim columns at 320/360, 1440 page geometry, bar names); shots /private/tmp/pocket-shots/v-web-polish",
     "area": "ahead",
-    "digest": "d2114118a476e26445699c4a8d8d287b3845596217b1dafd74177f576050f962"
+    "digest": "ec166340a87182d00978d86f4fd1950f3412251ae196b335e5f6cb8d297c3835"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -4507,12 +4507,15 @@
     "digest": "6b8500bd66658cc389d1a54618b9105d84d40cd367a73d8a7cc7b9a2c80eb92b"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Resting layout to the À venir lock (grid columns, rule and month-level colours, caption sizes, PickRow, SheetError, PocketSkeleton); the scrubber's left transition, Reveal panel, ticket and bar behaviour and the TotalFigure count are untouched; the pocket's × is the kit PocketClose (its own state layer, no new motion)",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "decision": "reuse",
+    "ids": [
+      "controls.state.layer",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "The pocket's × is the kit PocketClose: it carries the kit's state layer (controls.state.layer) on a still target, no motion of its own; the page width export moved out, nothing else changed",
+    "evidence": "ui/ahead/ahead-content.test.tsx 'the forecast pocket's ×' (name, top-end placement, state-layer class; vitest pass); e2e ahead.spec 'a read month's × sits at the pocket's top end'",
     "area": "ahead",
-    "digest": "973f2b5d78c431d3ea44927f45a05a2fffcfe68629f5861b0d6f47219931f6eb"
+    "digest": "c9f6ba8c92427a7fcf1391d49e428779e20d8173a5e2371f9708cfba1b06d910"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
