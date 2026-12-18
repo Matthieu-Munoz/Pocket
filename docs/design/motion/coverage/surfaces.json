@@ -764,14 +764,12 @@
     "ids": [
       "ahead.project.preview",
       "ahead.lines.read",
-      "ahead.subscription.form",
-      "ahead.amount.change-a-subscription",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Lock layout, TextField in the sheets, Ticket in Ce qui change; the approved preview and form motions unchanged",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Lock layout, TextField in the sheet, Ticket in Ce qui change, widened projection amount; the approved preview and form motions unchanged",
+    "evidence": "Vitest: ahead suite passes; emulator screenshots 07, 08, 09, 75, 75b in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "ahead",
-    "digest": "290ea708aede6f6b76423cece21ed8c6ae2159183da7c42dcf684be73566327c"
+    "digest": "3f5810bcf3ba6362553e611fdf560cd366e8b6a0a42a09138c1d92b916169b0e"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",

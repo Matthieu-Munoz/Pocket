@@ -48,6 +48,7 @@ import { Ticket } from "../objects/Ticket";
 import { boardStyle } from "../plan/board-style";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { FormSheet } from "../system/FormSheet";
@@ -324,7 +325,7 @@ function Year({
               ))}
               {focus && (
                 <Text style={[style.label, ink]}>
-                  {projectionText(m, focus)}
+                  {widenSeparators(projectionText(m, focus) ?? "", style.label)}
                 </Text>
               )}
               {m.notes.map((n) => (

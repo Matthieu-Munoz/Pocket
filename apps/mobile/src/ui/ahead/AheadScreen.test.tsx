@@ -330,6 +330,18 @@ describe("Plan, À venir", () => {
     expect(local.reader).toContain(OUTLOOK_COPY.linesMonth);
   });
 
+  it("widens the projection line's amount (Voyage : 1 800 € de côté)", async () => {
+    const { exampleIds } = await import(
+      "@pocket/shared/fixtures/example-world"
+    );
+    local.data = bootstrapFixture() as LocalData;
+    // The native-host guard throws on an unwidened amount of four digits.
+    const tree = render(<AheadScreen projection={exampleIds.pots.voyage} />);
+    expect(
+      tree.nodes.some((n) => n.type === "Text" && n.text.startsWith("Voyage")),
+    ).toBe(true);
+  });
+
   it("Android Back from a projection opened on Comptes returns to Comptes (AP-14)", async () => {
     const { openProjection } = await import("./open-month");
     local.data = bootstrapFixture() as LocalData;
