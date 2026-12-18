@@ -38,9 +38,7 @@
       "android": "missing"
     },
     "status": "approved",
-    "components": [
-      "SlipStack"
-    ],
+    "components": ["SlipStack"],
     "context": "Home's slips, the front one tall with one question and its answers; the others show their name, with no step count. After the answer is saved, the front slip falls by its height (260 ms, exit curve), then the pocket and what follows move up (350 ms, standard spatial) and the next slip rises 28 px (300 ms). Every answer offers Annuler in the snackbar. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
     "reduced": "The next slip and the pocket are in place at once; the snackbar still says the answer.",
     "access": "Focus goes to the next slip's question, or to the title when none is left. The snackbar says the answer once.",
@@ -73,9 +71,7 @@
       "web": "unverified",
       "android": "unverified"
     },
-    "components": [
-      "CloseLineRow"
-    ]
+    "components": ["CloseLineRow"]
   },
   {
     "id": "close.radio.choose-what-happens-to-the-leftover",
@@ -90,9 +86,7 @@
       "android": "missing"
     },
     "status": "approved",
-    "components": [
-      "FilledPocket"
-    ],
+    "components": ["FilledPocket"],
     "owners": {
       "web": "apps/web/src/ui/close/leftover-choice.tsx",
       "android": "apps/mobile/src/ui/close/CloseParts.tsx"
@@ -130,9 +124,7 @@
     },
     "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.",
     "status": "approved",
-    "components": [
-      "PocketPager"
-    ],
+    "components": ["PocketPager"],
     "context": "After the close is saved, the last slip drops in (close.step), then the stroke, the one on +, scales in on X from the left (300 ms after 250 ms, standard spatial). The header turns to the back arrow and Clôturé le [date]; the snackbar says Novembre clôturé, with the transfer to make, and Annuler. There is no separate mark. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
     "reduced": "The stroke is drawn at once.",
     "access": "Focus goes to the title; the snackbar is said once.",
@@ -181,9 +173,7 @@
       "web": "partial",
       "android": "unverified"
     },
-    "components": [
-      "Progress"
-    ],
+    "components": ["Progress"],
     "owners": {
       "web": "apps/web/src/ui/close/close-loading.tsx",
       "android": "apps/mobile/src/ui/close/CloseScreen.tsx"

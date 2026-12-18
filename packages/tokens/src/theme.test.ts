@@ -93,8 +93,18 @@ describe("lock: Android's off-grid lock values, named (AS-10b, D14.8)", () => {
       skeletonLong: 220,
       kitPage: 200,
     });
-    expect(lock.corner).toEqual({ figure: 10, key: 13, chipTight: 3, chipLoose: 5 });
-    expect(lock.fontSize).toEqual({ figureUnder: 15, ticketName: 15, note: 13, sheetTotal: 24 });
+    expect(lock.corner).toEqual({
+      figure: 10,
+      key: 13,
+      chipTight: 3,
+      chipLoose: 5,
+    });
+    expect(lock.fontSize).toEqual({
+      figureUnder: 15,
+      ticketName: 15,
+      note: 13,
+      sheetTotal: 24,
+    });
     expect(lock.lineHeight).toEqual({
       tight: 18,
       slipTitle: 21,

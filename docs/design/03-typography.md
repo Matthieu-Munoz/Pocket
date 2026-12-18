@@ -74,14 +74,14 @@ Three more amount steps have no Material size either (WS-04b): `amount.step` (20
 
 A few of Android's objects override one value of a role with the lock's own number (D14.8, AS-10b). The number is a token in `lock.fontSize` / `lock.lineHeight` ([04-layout § Lock values](04-layout.md#lock-values)), not a new role: the role around it stays.
 
-| Token | Size / line | Where |
-| --- | --- | --- |
-| `lock.fontSize.figureUnder`, `lock.lineHeight.figureUnder` | 15 / 21 | FigureButton's line under the figure |
-| `lock.fontSize.ticketName`, `lock.lineHeight.ticketName` | 15 / 19 | Ticket's name (the lock's `.tkb > span`) |
-| `lock.fontSize.note`, `lock.lineHeight.note` | 13 / 18 | PocketAccountRows' note |
-| `lock.fontSize.sheetTotal`, `lock.lineHeight.sheetTotal` | 24 / 26 | SheetRows' total |
-| `lock.lineHeight.tight` | line 18 | FilledPocket's name, PocketAccountRows' planned amount, Ticket's stub day |
-| `lock.lineHeight.slipTitle` | line 21 | SlipStack's front title |
+| Token                                                      | Size / line | Where                                                                     |
+| ---------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `lock.fontSize.figureUnder`, `lock.lineHeight.figureUnder` | 15 / 21     | FigureButton's line under the figure                                      |
+| `lock.fontSize.ticketName`, `lock.lineHeight.ticketName`   | 15 / 19     | Ticket's name (the lock's `.tkb > span`)                                  |
+| `lock.fontSize.note`, `lock.lineHeight.note`               | 13 / 18     | PocketAccountRows' note                                                   |
+| `lock.fontSize.sheetTotal`, `lock.lineHeight.sheetTotal`   | 24 / 26     | SheetRows' total                                                          |
+| `lock.lineHeight.tight`                                    | line 18     | FilledPocket's name, PocketAccountRows' planned amount, Ticket's stub day |
+| `lock.lineHeight.slipTitle`                                | line 21     | SlipStack's front title                                                   |
 
 ### Amount styles
 

@@ -75,52 +75,52 @@ A habit creates a spending line with that name. _Achats ponctuels_ creates the [
 
 All amounts are integer cents; the view model is shared by both apps (`@pocket/shared`, x-data), and the words are `REPORTS_COPY`.
 
-| Figure | Formula |
-| --- | --- |
-| Épargné (a month) | savings lines' real amounts + the leftover sent to a pot at that month's close |
-| Spent (a month) | bills + everyday spending + _Hors plan_, real, excluding pot-paid expenses |
-| Kept | income − spent − saved: positive is kept for the next month, negative came from the one before or went over |
-| Planned margin | income − planned bills, everyday spending and savings |
-| An average | the sum over the closed months ÷ their count, rounded to whole euros |
-| Share of income | Épargné ÷ income, whole per cent |
-| Share of the margin | Σ _Hors plan_ ÷ Σ planned margin over the closed months, whole per cent |
-| A habit | the same purchase name in ≥ 3 closed months and ≥ 60 % of them; its cost a month is its sum ÷ the closed months |
-| _d’habitude_ | shown when \|month − average\| > 10 % of the average, for a closed month read |
+| Figure              | Formula                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Épargné (a month)   | savings lines' real amounts + the leftover sent to a pot at that month's close                                  |
+| Spent (a month)     | bills + everyday spending + _Hors plan_, real, excluding pot-paid expenses                                      |
+| Kept                | income − spent − saved: positive is kept for the next month, negative came from the one before or went over     |
+| Planned margin      | income − planned bills, everyday spending and savings                                                           |
+| An average          | the sum over the closed months ÷ their count, rounded to whole euros                                            |
+| Share of income     | Épargné ÷ income, whole per cent                                                                                |
+| Share of the margin | Σ _Hors plan_ ÷ Σ planned margin over the closed months, whole per cent                                         |
+| A habit             | the same purchase name in ≥ 3 closed months and ≥ 60 % of them; its cost a month is its sum ÷ the closed months |
+| _d’habitude_        | shown when \|month − average\| > 10 % of the average, for a closed month read                                   |
 
 Closed months come from their snapshot plus changes after close. A closed month stores its two amounts, what went to the pot and what went to the next month (D14.1).
 
 ## States
 
-| State | What shows |
-| --- | --- |
-| **No closed month** | No pocket: the first month's sentence and button. |
-| **A month to close** | Its slip above the pocket; the month is drawn but not counted. |
-| **Fewer than 3 one-offs** | No _Achats ponctuels_; nothing at all when nothing comes back either. |
-| **A month went over** | _[montant] de plus que tes revenus_, or _venaient de [mois]_. No colour, no warning. |
-| **Offline** | The data is the local store's, so the page reads the same offline; _Prévoir_ saves locally and syncs later. |
+| State                     | What shows                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **No closed month**       | No pocket: the first month's sentence and button.                                                           |
+| **A month to close**      | Its slip above the pocket; the month is drawn but not counted.                                              |
+| **Fewer than 3 one-offs** | No _Achats ponctuels_; nothing at all when nothing comes back either.                                       |
+| **A month went over**     | _[montant] de plus que tes revenus_, or _venaient de [mois]_. No colour, no warning.                        |
+| **Offline**               | The data is the local store's, so the page reads the same offline; _Prévoir_ saves locally and syncs later. |
 
 Not drawn by the lock: more than twelve months, a partial first month, loading and very large text. They are open questions for the owner, not decided here.
 
 ## Interactions
 
-| Target | Gesture | Result |
-| --- | --- | --- |
-| The columns | Tap, drag, ← →, Home, End | Read a month; the same month again, End or past the last comes back to all |
-| × in the pocket, Escape | Tap, key | Back to all the months; focus returns to the columns |
-| A bar | Tap | Opens or closes it in place; one open at a time |
-| _Voir les opérations_ | Tap | Activité on those lines (and that month while one is read) |
-| A habit, _Achats ponctuels_ | Tap | Opens it; _Prévoir…_ opens the tray |
-| The slip's _Clôturer_ | Tap | [Clôture](month-close.md) for that month |
+| Target                      | Gesture                   | Result                                                                     |
+| --------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| The columns                 | Tap, drag, ← →, Home, End | Read a month; the same month again, End or past the last comes back to all |
+| × in the pocket, Escape     | Tap, key                  | Back to all the months; focus returns to the columns                       |
+| A bar                       | Tap                       | Opens or closes it in place; one open at a time                            |
+| _Voir les opérations_       | Tap                       | Activité on those lines (and that month while one is read)                 |
+| A habit, _Achats ponctuels_ | Tap                       | Opens it; _Prévoir…_ opens the tray                                        |
+| The slip's _Clôturer_       | Tap                       | [Clôture](month-close.md) for that month                                   |
 
 ## Motion
 
-| What moves | Interaction |
-| --- | --- |
-| Opening the page | `reports.chart.open-the-report`: at rest, nothing grows |
-| Reading a month | `reports.chart.select-a-month`: the figure follows, the other months fade |
-| The bars | `reports.month.change-the-breakdown-month`: they slide to the month's lengths (450 ms) |
-| A bar | `reports.detail.choose-a-group-bar-or-hors-plan`: it opens in place |
-| _Prévoir_'s tray | the object sheet's own; the snackbar's _Annuler_ |
+| What moves       | Interaction                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| Opening the page | `reports.chart.open-the-report`: at rest, nothing grows                                |
+| Reading a month  | `reports.chart.select-a-month`: the figure follows, the other months fade              |
+| The bars         | `reports.month.change-the-breakdown-month`: they slide to the month's lengths (450 ms) |
+| A bar            | `reports.detail.choose-a-group-bar-or-hors-plan`: it opens in place                    |
+| _Prévoir_'s tray | the object sheet's own; the snackbar's _Annuler_                                       |
 
 Approved on web and Android on 18 December 2026 (D14). With reduced motion every change is immediate. `reports.chart.hover-or-focus-a-month` and `reports.segment.switch-between-six-and-twelve-months` retire with the old chart.
 

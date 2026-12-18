@@ -690,21 +690,21 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 
 The locked Rapports (D14; [screens/reports.md](screens/reports.md)), on web and Android. `REPORTS_COPY` in `@pocket/shared`.
 
-| Where | French |
-| --- | --- |
-| Header | _Rapports_; on a phone the back arrow _Retour au plan_ |
-| Pocket, all closed months | _Épargné de [mois] à [mois]_ (_d’août_ before a vowel), then _[montant] par mois, [n] % de tes revenus_; the yellow key _dont [montant] de restes du mois_ |
-| Pocket, one month read | _Épargné en [mois]_, then _[n] % de tes revenus_ (_, ton meilleur mois_ for the best of three or more); _En cours, [montant] prévus_ or _Pas encore clôturé, [montant] prévus_; key _dont [montant] de reste du mois_ |
-| The reader | slider _Mois_, value _tous les mois clôturés, [montant] épargnés_ or _[mois], [montant] épargnés_; × _Revenir à tous les mois_ |
-| A month to close | slip _[Mois] est à clôturer_, _Il comptera ensuite ici_, _Clôturer_ |
-| First month | _Ton premier rapport arrive quand tu clôtures [mois]_, _Voir le mois en cours_ |
-| The bars | _Où sont passés tes [revenus]_ with _par mois_; _À date fixe_, _Au fil du mois_, _Hors plan_, _Épargné_; _d’habitude [montant]_; spoken _[barre], [montant] par mois, d’habitude [montant]_ |
-| Under the bars | _[montant] dépensés par mois_ / _dépensés_ / _dépensés jusqu’ici_, _[montant] gardés pour [mois]_, _[montant] venaient de [mois]_, _[montant] de plus que tes revenus_, joined by commas, with a full stop |
-| An open bar | lines with _sur [montant]_ when the plan differs, _Restes du mois_ under _Épargné_; _Voir les opérations_ or _Voir [mois] dans Activité_ |
-| Ce qui n’était pas prévu | _[n] % de ta marge y passe._ (bold up to _marge_), _Plus que toute ta marge y passe._; _Achats ponctuels_ with _[n] en [n] mois_, a habit with _[n] mois sur [n]_; _Prévoir [montant] par mois_, then _[montant] par mois dans ton plan dès [mois]._ |
-| One month read | _Pas prévu en [mois]_, _[n] autre(s)_, _Dont [montant] ajoutés après la clôture._ |
-| Prévoir sheet | _Prévoir les imprévus_ / _Prévoir [nom]_, _Par mois, dès [mois]_, _Moins_ / _Plus_, _Ta marge prévue passe de [montant] à [montant]._, _Ajouter au plan_, _Plus tard_, _Fermer_ |
-| Snackbar | _[Imprévus ou nom], [montant] par mois dès [mois]_ with _Annuler_. The surprises line is named _Imprévus_ |
+| Where                     | French                                                                                                                                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header                    | _Rapports_; on a phone the back arrow _Retour au plan_                                                                                                                                                                                               |
+| Pocket, all closed months | _Épargné de [mois] à [mois]_ (_d’août_ before a vowel), then _[montant] par mois, [n] % de tes revenus_; the yellow key _dont [montant] de restes du mois_                                                                                           |
+| Pocket, one month read    | _Épargné en [mois]_, then _[n] % de tes revenus_ (_, ton meilleur mois_ for the best of three or more); _En cours, [montant] prévus_ or _Pas encore clôturé, [montant] prévus_; key _dont [montant] de reste du mois_                                |
+| The reader                | slider _Mois_, value _tous les mois clôturés, [montant] épargnés_ or _[mois], [montant] épargnés_; × _Revenir à tous les mois_                                                                                                                       |
+| A month to close          | slip _[Mois] est à clôturer_, _Il comptera ensuite ici_, _Clôturer_                                                                                                                                                                                  |
+| First month               | _Ton premier rapport arrive quand tu clôtures [mois]_, _Voir le mois en cours_                                                                                                                                                                       |
+| The bars                  | _Où sont passés tes [revenus]_ with _par mois_; _À date fixe_, _Au fil du mois_, _Hors plan_, _Épargné_; _d’habitude [montant]_; spoken _[barre], [montant] par mois, d’habitude [montant]_                                                          |
+| Under the bars            | _[montant] dépensés par mois_ / _dépensés_ / _dépensés jusqu’ici_, _[montant] gardés pour [mois]_, _[montant] venaient de [mois]_, _[montant] de plus que tes revenus_, joined by commas, with a full stop                                           |
+| An open bar               | lines with _sur [montant]_ when the plan differs, _Restes du mois_ under _Épargné_; _Voir les opérations_ or _Voir [mois] dans Activité_                                                                                                             |
+| Ce qui n’était pas prévu  | _[n] % de ta marge y passe._ (bold up to _marge_), _Plus que toute ta marge y passe._; _Achats ponctuels_ with _[n] en [n] mois_, a habit with _[n] mois sur [n]_; _Prévoir [montant] par mois_, then _[montant] par mois dans ton plan dès [mois]._ |
+| One month read            | _Pas prévu en [mois]_, _[n] autre(s)_, _Dont [montant] ajoutés après la clôture._                                                                                                                                                                    |
+| Prévoir sheet             | _Prévoir les imprévus_ / _Prévoir [nom]_, _Par mois, dès [mois]_, _Moins_ / _Plus_, _Ta marge prévue passe de [montant] à [montant]._, _Ajouter au plan_, _Plus tard_, _Fermer_                                                                      |
+| Snackbar                  | _[Imprévus ou nom], [montant] par mois dès [mois]_ with _Annuler_. The surprises line is named _Imprévus_                                                                                                                                            |
 
 #### Setup
 
@@ -1068,36 +1068,36 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 
 #### Add
 
-| French                                              | Where                                                     |
-| --------------------------------------------------- | --------------------------------------------------------- |
-| _Montant maximum : 99 999,99 €_                     | keypad helper                                             |
-| _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_ | keypad spoken labels                                      |
-| _Montant : {montant}_, _Montant : aucun_            | amount entry spoken label                                 |
-| _Rechercher une ligne_                              | line picker search placeholder                            |
-| _Aucune ligne pour « {recherche} »_                 | line picker empty search                                  |
-| _{n} lignes_                                        | spoken search result count                                |
-| _Ligne_                                             | line picker group label                                   |
-| _Ajouter une étiquette_                             | tags field placeholder                                    |
-| _Suivant_                                           | keypad tall key, screen 1                                 |
-| _C’était quoi ?_                                    | screen 2 title and search field placeholder               |
-| _Créer « {nom} »_                                   | screen 2 row for a new name                               |
-| _Ligne…_                                            | button on the _Créer_ row                                 |
-| _Sans nom, hors plan_                               | screen 2 last row                                         |
-| _Toutes les lignes_                                 | screen 2 link after the matches, line sheet title         |
-| _Note_, _Ajouter une note_                          | options chip, its field (the description)                 |
-| _{ligne} : reste {montant}_                         | snackbar, row trailing (_reste {montant}_)                |
-| _{ligne} : {montant} de dépassement_                | snackbar over the line's plan                             |
-| _{nom} enregistrée_, _{nom} enregistré_             | snackbar, a named expense or refund / income with no line |
-| _Enregistrer_                                       | spoken action ending a screen 2 row                       |
-| _Changer l’émoji_                                   | screen 2 row long-press action, emoji button              |
-| _Émoji de cette dépense_ | _Sans nom, hors plan_'s emoji sheet title; its avatar button, spoken _Émoji de cette dépense, Sans nom, hors plan_ (D14.7) |
-| _Il s’affiche dans Activité. Il n’est pas retenu._ | that sheet's supporting line |
-| _Hors plan · avec {émoji}_ | _Sans nom_'s subtitle once an emoji is chosen |
-| _Choisir l’émoji_ | _Sans nom_'s TalkBack custom action (Android) |
-| _Récents_                                           | emoji sheet section                                       |
-| _Rechercher un émoji_                               | emoji sheet search placeholder                            |
-| _Aucun émoji pour « {recherche} »_                  | emoji sheet empty search                                  |
-| _Solde négatif_                                     | balance correction switch                                 |
+| French                                              | Where                                                                                                                      |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| _Montant maximum : 99 999,99 €_                     | keypad helper                                                                                                              |
+| _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_ | keypad spoken labels                                                                                                       |
+| _Montant : {montant}_, _Montant : aucun_            | amount entry spoken label                                                                                                  |
+| _Rechercher une ligne_                              | line picker search placeholder                                                                                             |
+| _Aucune ligne pour « {recherche} »_                 | line picker empty search                                                                                                   |
+| _{n} lignes_                                        | spoken search result count                                                                                                 |
+| _Ligne_                                             | line picker group label                                                                                                    |
+| _Ajouter une étiquette_                             | tags field placeholder                                                                                                     |
+| _Suivant_                                           | keypad tall key, screen 1                                                                                                  |
+| _C’était quoi ?_                                    | screen 2 title and search field placeholder                                                                                |
+| _Créer « {nom} »_                                   | screen 2 row for a new name                                                                                                |
+| _Ligne…_                                            | button on the _Créer_ row                                                                                                  |
+| _Sans nom, hors plan_                               | screen 2 last row                                                                                                          |
+| _Toutes les lignes_                                 | screen 2 link after the matches, line sheet title                                                                          |
+| _Note_, _Ajouter une note_                          | options chip, its field (the description)                                                                                  |
+| _{ligne} : reste {montant}_                         | snackbar, row trailing (_reste {montant}_)                                                                                 |
+| _{ligne} : {montant} de dépassement_                | snackbar over the line's plan                                                                                              |
+| _{nom} enregistrée_, _{nom} enregistré_             | snackbar, a named expense or refund / income with no line                                                                  |
+| _Enregistrer_                                       | spoken action ending a screen 2 row                                                                                        |
+| _Changer l’émoji_                                   | screen 2 row long-press action, emoji button                                                                               |
+| _Émoji de cette dépense_                            | _Sans nom, hors plan_'s emoji sheet title; its avatar button, spoken _Émoji de cette dépense, Sans nom, hors plan_ (D14.7) |
+| _Il s’affiche dans Activité. Il n’est pas retenu._  | that sheet's supporting line                                                                                               |
+| _Hors plan · avec {émoji}_                          | _Sans nom_'s subtitle once an emoji is chosen                                                                              |
+| _Choisir l’émoji_                                   | _Sans nom_'s TalkBack custom action (Android)                                                                              |
+| _Récents_                                           | emoji sheet section                                                                                                        |
+| _Rechercher un émoji_                               | emoji sheet search placeholder                                                                                             |
+| _Aucun émoji pour « {recherche} »_                  | emoji sheet empty search                                                                                                   |
+| _Solde négatif_                                     | balance correction switch                                                                                                  |
 
 #### Pots, accounts, loans, transfers
 
