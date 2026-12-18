@@ -18,6 +18,7 @@ import {
   pointSlips,
   purchaseView,
   weekBars,
+  weekFinish,
 } from "./point-lock";
 
 const today = "2026-12-13" as IsoDate;
@@ -140,5 +141,42 @@ describe("under the pocket", () => {
     expect(s(nextWeekLeft(data))).toBe(
       "Il restera 1 357,87 € sur ton compte courant.",
     );
+  });
+});
+
+describe("the week finished (D14 XV)", () => {
+  it("slips left: nothing written, the pocket open", () => {
+    expect(weekFinish(2, 0, false)).toEqual({ write: false, shut: false });
+    expect(weekFinish(1, 1, false)).toEqual({ write: false, shut: false });
+  });
+
+  it("nothing to answer on arrival: no checkIn.done, the pocket shut as it was", () => {
+    expect(weekFinish(0, 0, false)).toEqual({ write: false, shut: "done" });
+    expect(weekFinish(0, 0, true)).toEqual({ write: false, shut: "done" });
+  });
+
+  it("the last slip answered here: checkIn.done once, the stroke drawn in", () => {
+    expect(weekFinish(0, 1, false)).toEqual({ write: true, shut: "new" });
+    // Already written (or done before): the stroke still draws in, no write.
+    expect(weekFinish(0, 2, true)).toEqual({ write: false, shut: "new" });
+  });
+});
+
+describe("the lines' icons (D14.6, lineIcon)", () => {
+  const withIcon = {
+    ...data,
+    lines: data.lines.map((l) => ({ ...l, icon: "local_cafe" })),
+  };
+  it("a tile and a week bar show the line's own icon, else its group's", () => {
+    const first = point.slips[0];
+    if (first?.kind !== "purchase") throw new Error("no purchase");
+    expect(chipViews(first.chips, withIcon)[0]?.icon).toBe("local_cafe");
+    expect(weekBars(withIcon)[0]?.icon).toBe("local_cafe");
+    const group = (id: string) =>
+      data.groups.find(
+        (g) => g.id === data.lines.find((l) => l.id === id)?.groupId,
+      )?.icon;
+    const own = chipViews(first.chips, data)[0];
+    expect(own?.icon).toBe(group(own?.lineId ?? ""));
   });
 });

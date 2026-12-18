@@ -64,6 +64,7 @@ import {
   purchaseView,
   slipId,
   weekBars,
+  weekFinish,
 } from "./point-lock";
 
 type Data = Extract<CheckInData, { kind: "review" }>;
@@ -101,8 +102,6 @@ export function CheckInScreen({ data }: { data: Data }) {
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [read, setRead] = useState<number | null>(null);
   const [fixing, setFixing] = useState(false);
-  // The week finished here: the stroke draws in.
-  const [finished, setFinished] = useState(false);
   const finishing = useRef(false);
 
   const answer = (id: string) => setAnswered((s) => new Set(s).add(id));
@@ -123,12 +122,16 @@ export function CheckInScreen({ data }: { data: Data }) {
   const front = point.slips.find((s) => slipId(s) === slips[0]?.id) ?? null;
   const done = review.doneAt !== null;
 
-  // The last slip answered (or none to answer): the week is done.
+  // The last slip answered here: the week is done (never on arrival), and
+  // the stroke draws in however late the write lands.
+  const finish = weekFinish(slips.length, answered.size, done);
   useEffect(() => {
-    if (slips.length > 0 || done || finishing.current) return;
+    if (!finish.write || finishing.current) return;
     finishing.current = true;
     run({ type: "checkIn.done", body: { week: review.week.start } }).then(
-      () => setFinished(true),
+      () => {
+        finishing.current = false;
+      },
       (problem: unknown) => {
         finishing.current = false;
         failed(problem);
@@ -225,8 +228,7 @@ export function CheckInScreen({ data }: { data: Data }) {
     );
 
   const header = pointHeader(review.week, review.doneAt);
-  const shut =
-    slips.length > 0 ? false : finished ? ("new" as const) : ("done" as const);
+  const shut = finish.shut;
   const monthEnded = data.monthEnded
     ? checkInMonthEnded(data.monthEnded)
     : null;
