@@ -96,15 +96,18 @@ export function FilledPocket({
         view={view}
         lid={lid && view.level >= 1}
       />
-      <Text
-        style={[
-          textStyle("bodyMedium"),
-          styles.name,
-          { color: colors.onSurface },
-        ]}
-      >
-        {view.name}
-      </Text>
+      {/* The name takes what its row leaves: the amounts share one line. */}
+      <View testID="pot-name" style={styles.nameRoom}>
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            styles.name,
+            { color: colors.onSurface },
+          ]}
+        >
+          {view.name}
+        </Text>
+      </View>
       <Text style={[amount, styles.amount, { color: colors.onSurface }]}>
         {widenSeparators(view.amount, amount)}
       </Text>
@@ -304,7 +307,9 @@ function Projection({
 const styles = StyleSheet.create({
   pots: { gap: space[2] },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: space[3] },
+  // As tall as its row's tallest (FH-07).
   pot: {
+    flexGrow: 1,
     alignItems: "center",
     marginHorizontal: size.objectGap / 2,
     borderRadius: corner.slip,
@@ -333,6 +338,7 @@ const styles = StyleSheet.create({
     height: space["1half"],
     borderRadius: corner.full,
   },
+  nameRoom: { flexGrow: 1 },
   name: { lineHeight: lock.lineHeight.tight, textAlign: "center" },
   amount: { textAlign: "center" },
   goal: { ...objectTextStyle("captionLoose"), textAlign: "center" },

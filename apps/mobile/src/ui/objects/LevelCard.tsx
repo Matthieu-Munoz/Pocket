@@ -2,7 +2,7 @@
 // out of what is there today, as a level at the card's foot. Below zero there
 // is no level but the hatch, and the amount has its minus.
 import type { Id, LevelCardView } from "@pocket/shared";
-import { corner, lock, motion, size, space } from "@pocket/tokens";
+import { corner, lock, motion, objectType, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
@@ -51,6 +51,7 @@ export type LevelCardProps = {
 
 export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { colors, pocket, dark, highContrast } = theme;
   const group = theme.group(view.color);
   const planned = amountTextStyle("level", "planned");
@@ -75,11 +76,20 @@ export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
       ]}
     >
       <View style={styles.name}>
-        <Icon
-          name={view.icon as SymbolName}
-          size={size.iconDense}
-          color={colors.onSurface}
-        />
+        {/* On the name's first line, however many it takes (FH-10). */}
+        <View
+          testID="level-card-icon"
+          style={[
+            styles.icon,
+            { height: objectType.label.lineHeight * fontScale },
+          ]}
+        >
+          <Icon
+            name={view.icon as SymbolName}
+            size={size.iconDense}
+            color={colors.onSurface}
+          />
+        </View>
         <Text
           style={[
             textStyle("bodyLarge"),
@@ -137,7 +147,8 @@ const styles = StyleSheet.create({
   },
   half: { flexBasis: "40%", flexGrow: 1 },
   wide: { flexBasis: "100%" },
-  name: { flexDirection: "row", alignItems: "center", gap: lock.space.gap },
+  name: { flexDirection: "row", alignItems: "flex-start", gap: lock.space.gap },
+  icon: { justifyContent: "center" },
   // The label's size at the name's weight, as the lock sets it.
   nameText: {
     ...objectSize("label"),

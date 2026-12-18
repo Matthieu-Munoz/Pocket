@@ -9,12 +9,12 @@ vi.mock("react-native", () =>
 
 const { LegendLine, swatchSide } = await import("./LegendLine");
 
+const key = "dont 592,40 € de restes du mois";
+
 describe("LegendLine", () => {
   it("draws an 8dp swatch, corners 2, in a room the line's height", () => {
     expect(swatchSide(14)).toBe(8);
-    const tree = render(
-      <LegendLine swatch="#FFE14D">dont 592,40 € de restes du mois</LegendLine>,
-    );
+    const tree = render(<LegendLine swatch="#FFE14D">{key}</LegendLine>);
     const room = tree.nodes.find((n) => n.props.testID === "legend-swatch");
     expect(room?.style).toMatchObject({ height: 20, justifyContent: "center" });
     const square = tree.nodes.find((n) => n.parent === room?.id);
@@ -27,7 +27,7 @@ describe("LegendLine", () => {
   });
 
   it("draws no swatch without a colour", () => {
-    const tree = render(<LegendLine swatch={null}>marge</LegendLine>);
+    const tree = render(<LegendLine swatch={null}>{key}</LegendLine>);
     expect(
       tree.nodes.find((n) => n.props.testID === "legend-swatch"),
     ).toBeUndefined();
