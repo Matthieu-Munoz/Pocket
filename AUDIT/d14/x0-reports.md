@@ -2,7 +2,6 @@
 
 Raw implement/review/fix reports from wave X0 (workflow wf_31e6826e-529), kept for the X1 lanes: the exported view-model shapes and contract notes are here. Check against the code.
 
-
 ## Report worktree-wf_31e6826e-529-2 af56c9db
 
 I finished all four parts of the x-design lane (X0, D14). Each part was test first and has its own commit on worktree-wf_31e6826e-529-2.
@@ -46,12 +45,11 @@ Setup note: the plan and scope briefs are only on `main` (2188f9f2), not on `pol
    - The screen inventory now shows Rapports on Android.
 
 **Not done:**
+
 - `graphify update` was not run: it has to run from the main checkout, which I must not write to.
 - `AUDIT/decisions.md` (D13's note) is outside my ownership and was not touched. D14 already supersedes it.
 
-
 Questions: ["Sans nom's emoji copy is not in any lock prototype: I took 'Émoji de cette dépense', 'Il s’affiche dans Activité. Il n’est pas retenu.', 'Hors plan · avec 🍕' and 'Choisir l’émoji' from scope-small-web.md, whose author marked them 'owner to confirm'. Please confirm or reword.", "The surprises line is named 'Imprévus', from the prototype's snackbar ('Imprévus, 440 € par mois dès janvier'). Is that the line's name in Plan?", "The locks don't draw more than twelve months in Rapports, a partial first month, or loading and very large text. reports.md lists them as open questions rather than deciding them.", "Prototype amounts that disagree: Clôture's prototype computes a planned margin of 587,35 € and 'Il a manqué 153,20 €' for the over case; the README and the Rapports prototype use 582,35 € and 150 €. The specs use placeholders or the README's figures. Which should the builds match?"]
-
 
 ## Report worktree-wf_31e6826e-529-1 ff4e25e8
 
@@ -60,6 +58,7 @@ The X0 x-data lane is done, apart from two items held back on purpose: the lines
 One change from the plan: the new fields are optional instead of `.nullable().default(null)`. These are `leftoverSplit` on the close, and `icon` and `catchesUnplanned` on lines. With a default, the type requires the field, which broke closes and lines the legacy web server builds by hand. That would have meant editing apps/web, which this lane doesn't own. Optional is how `renewalReminder` was already done. A missing field means the same as the default: no split (derive it with `leftoverSplitOf`), no own icon (use the group's), no flag.
 
 **1. Clôture keeps two amounts** (commits 2167856f, ff4e25e8)
+
 - A pot choice can now carry `amount?`, the pot's share: positive to the pot, negative taken from it. The close stores `leftoverSplit {pot, nextMonth}`, where pot + nextMonth is the leftover still to choose for.
 - The close command now writes the pot's share and carries the rest into the next month. It refuses (400) a share of 0, of the wrong sign, larger than the leftover, or larger than what the pot has.
 - `leftoverSplitOf(close, pendingTransfers, carried)` (engine/close.ts) gives the split for any close: the stored one, else from the close's transfer and carry, else from its choice.
@@ -67,34 +66,40 @@ One change from the plan: the new fields are optional instead of `.nullable().de
 - The db type test now lists the fields that have no database column.
 
 **2. _Laisser hors plan_ is remembered** (22fc9841)
+
 - New record kind `unplannedKept` {transactionId}, with id `idFor("unplannedKept",[txId])`, so two devices write the same record. Version 1, added at the end of `RECORD_KINDS`; the crypto vectors were regenerated, so the sealed snapshot rebuilds itself.
 - New commands `checkIn.keepUnplanned` (404 if the purchase is gone, 400 if it isn't an expense with no line, nothing written if already kept) and `checkIn.unkeepUnplanned` (its undo, a tombstone).
 - The week's review no longer lists kept purchases; the legacy server sends none, so nothing changes there. They are still counted in what the week spent. The JSON export carries them (`unplannedKept` defaults to an empty list).
 
 **3. Per-line icon and the surprises flag** (126e2276)
+
 - `lineIcon(line, group)` (ui/group-icons.ts) gives the line's icon, else its group's.
 - The line commands refuse an icon outside the curated list.
 - The flag `catchesUnplanned` is only allowed on a monthly spending line with no rollover (400 otherwise). Only one live line may have it: a second one on create, patch or unarchive is a 409.
 
 **4. Surprises line in the engine** (a0535eaf)
+
 - For the flagged line, `monthParts` keeps only what the month's hors-plan spending hasn't used yet. Hors-plan purchases keep no line.
 - So the forecast, per day and this week start lower. Left to spend, spent and the close's leftover don't move.
 - The flagged line's part carries the hors-plan total it holds (`unplanned`), so a screen can show the line's real figure without counting hors plan twice.
 - `assignDelta(input, today, txId, lineId)` is what giving a purchase a line adds to _Reste à dépenser_ (the count-up). With a surprises line it is 0.
 
 **5. Rapports** (414a5723)
+
 - `reportMonths(ctx, from, to, today)` reads each month by the lock's four bars and by line, with its purchases outside the plan.
 - `unplannedHabits` finds what comes back: the same name in at least 3 closed months and 60 % of them. The rest is _Achats ponctuels_ if there are at least 3. Suggested amounts round up to 10 € for _Achats ponctuels_ and 5 € for a habit, as the prototype does; on its data this gives 440 €, 25 €, 15 € and 15 €.
 - `rapportsView`, `rapportsBarLines` and `rapportsBundle` give the page's numbers; the shapes are listed below.
 - _Prévoir_: `prevoirDraft`, `prevoirStep` and `prevoirCommands`. The last returns the write and its undo: a new line from next month (flagged only for _Achats ponctuels_) and its delete, or, when a surprises line already exists, a change of its amount from next month and the change back.
 
 **6. Clôture and Point models** (350c3ca6)
+
 - `closeShareView`, `closeShareChoose` and `closeShareStep` give the locked sharing: steps of 10 €, a month that went over drawing on the pots, the per-day figure for the next month, and the `choice` to send with the close.
 - `pointBundle` gives the slips (purchases, then the balance), each purchase's lines with what each has left and its delta, and the days.
 - `weekDays` splits the week's spending by day.
 - Plan board's carry hint is now spoken from cents (D9).
 
 **Shapes the screen lanes use** (all exported from @pocket/shared):
+
 - **Rapports**
   - `ReportMonth`: {month, status closed|current|toClose, income, fixed, everyday, unplanned, savings, sentToPot, saved, spent, kept, planned{income, fixed, everyday, savings, margin}, lines: ReportLine[], purchases: ReportPurchase[], lateUnplanned}
   - `RapportsView`: {firstMonth, toClose, reading, closedCount, span, pocket (all | closed | open), columns {saved, sent, ghost}, bars {bar, amount, usual, far}, foot {spent, perMonth, soFar, kept (kept | fromBefore | over)}, unplanned {marginShare, habits}, monthUnplanned {top, others, late}}
@@ -109,12 +114,9 @@ One change from the plan: the new fields are optional instead of `.nullable().de
   - `PointSlip`: purchase {transaction, chips: PointChip[]} or balance {accountId, balance}
   - `PointChip`: {lineId, left, delta}
 
-
 Contract requests: ["packages/shared/src/api/errors.ts CONFLICT_MESSAGES.surprisesLineExists = \"Tes achats hors plan ont déjà leur ligne\": wording I made up for the 409 on a second surprises line. x-design should confirm it or replace it from 09-content.", "packages/shared/src/ui/objects/figure.ts outcomeOf, shared leftover: I made up two under-lines, \"Partis dans la poche X : 80 €\" / \"Couverts par la poche X : 50 €\" and \"Reporté sur janvier : +46,40 €\". x-design should confirm them or name the copy keys.", "x-design copy needed by the screen lanes (my shapes return numbers and keys only): the 4 bar names; the Rapports pocket and foot sentences (kept / came from / more than your income); Ce qui n'était pas prévu and the margin share; Achats ponctuels (the name passed to prevoirCommands); Prévoir les imprévus / Prévoir X / Ajouter au plan / the margin goes from X to Y; Pas prévu en X / N autres / Dont X ajoutés après la clôture; Où vont / Où prendre les X ?, En décembre, the per-day figure, de plus / de moins, Choisis d'abord une poche ou décembre; Laisser hors plan and the chips' reste / dépassé.", "lignes.csv icon column: not added. apps/web/src/server/services/export.test.ts pins the column list from 09-content § Export files, so it needs the 09-content change (x-design) and the web test change (a web lane) together. Then add \"Icône\" via groupIconLabel(lineIcon(line, group)) in packages/shared/src/export/index.ts."]
 
-
 Questions: ["Which group should Prévoir put the new line in? The lock doesn't say; prevoirCommands takes a groupId from the screen.", "Should the line commands also refuse a second surprises line created by sync? Right now two devices could each flag a line while offline; the engine then uses the first planned one only.", "Changing an existing surprises line's amount from next month, then undoing it, can leave a harmless override for the current month at its old amount. Is that acceptable?", "legacy:import loses the new fields (split, own icon, the flag, kept purchases). It is accepted but not written down yet. Should x-design or the ship notes record it, together with 'ship web and APK together'?"]
-
 
 ## Report worktree-wf_31e6826e-529-5 4d05bc17
 
@@ -123,6 +125,7 @@ Fixed finding 1. The reviewer is right. With a live Imprévus line, a purchase o
 Test first: I added the test "D14.3: the check-in's count follows the engine, not min(amount, line left)" in scripts/motion/catalog.test.mjs. It reproduces the case. It fails if the outcome of check-in.chip still says "counts up". It also requires the catalogue context, docs/design/screens/weekly-check-in.md and docs/design/motion/references/reports-close-redesign.md to say four things: the figure comes from the engine, it follows x-data's catchesUnplanned rules, the min rule applies only with no surprises line, and the count can go down. I ran it and saw it fail on "counts up" before the fix. It passes now.
 
 Fix, edited in the canonical inputs, then pnpm motion:build:
+
 - docs/design/motion/interactions/check-in.json. The outcome is now "…Reste à dépenser counts to its new value". The context now says:
   - Reste à dépenser is the engine's figure after the assignment (x-data's catchesUnplanned rules), never a change worked out on screen.
   - With no surprises line, it rises by min(amount, what the line has left), and by nothing when the line is dépassé.
@@ -135,9 +138,7 @@ I didn't change the prototype (cloture-point/app.js:130). It is the locked proto
 
 No code, copy or tokens changed in this round, so there are no 09-content.md or token changes and no screenshots.
 
-
 Questions: ["The owner's D14.9 approval of check-in.chip says the figure counts up. With a live Imprévus line it can now count down or not move at all, so the owner may want to confirm that a downward count uses the same 450 ms count."]
-
 
 ## Report worktree-wf_31e6826e-529-7 ec68fba1
 
