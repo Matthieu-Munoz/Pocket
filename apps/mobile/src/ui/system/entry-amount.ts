@@ -19,19 +19,15 @@ export type EntryFigure = {
 /**
  * The size of `shown` (the field's text as drawn): the lock's 52; 42 on a
  * phone under 360 wide, at large text or past five characters; 30 past
- * seven. The characters count at the phone's text size and against the
- * row's `share` of the screen (Plan's steps take a third beside it), so a
- * long value at large text steps down as a longer one would.
+ * seven. The characters count at the phone's text size, so a long value
+ * at large text steps down as a longer one would. The lock's sizes already
+ * leave room for Plan's steps beside the figure.
  */
 export function entryFigure(
   shown: string,
-  {
-    fontScale,
-    screen,
-    share = 1,
-  }: { fontScale: number; screen: number; share?: number },
+  { fontScale, screen }: { fontScale: number; screen: number },
 ): EntryFigure {
-  const chars = (Math.max(shown.length, 1) * fontScale) / share;
+  const chars = Math.max(shown.length, 1) * fontScale;
   const step =
     chars > 7 ? 2 : screen < 360 || chars > 5 || stacksAt(fontScale) ? 1 : 0;
   const t = STEPS[step] ?? path;

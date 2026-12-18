@@ -8,6 +8,7 @@ import { useState } from "react";
 import { StyleSheet, TextInput } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
+import { selectionColor } from "./field-colors";
 import { useFieldFocus } from "./field-focus";
 
 export type InlineTextFieldProps = {
@@ -33,7 +34,8 @@ export function InlineTextField({
   disabled = false,
   testID,
 }: InlineTextFieldProps) {
-  const { pocket } = useTheme();
+  const theme = useTheme();
+  const { pocket } = theme;
   const control = useFieldFocus();
   const [focused, setFocused] = useState(false);
   return (
@@ -50,7 +52,9 @@ export function InlineTextField({
       placeholderTextColor={pocket.pencil}
       maxLength={maxLength}
       multiline={multiline}
-      cursorColor={pocket.action}
+      cursorColor={theme.colors.primary}
+      selectionColor={selectionColor(theme)}
+      selectionHandleColor={theme.colors.primary}
       underlineColorAndroid="transparent"
       testID={testID}
       style={[

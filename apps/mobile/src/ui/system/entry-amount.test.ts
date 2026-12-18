@@ -30,13 +30,11 @@ describe("entryFigure", () => {
     expect(entryFigure("155", at2).fontSize).toBe(balanceNarrow.fontSize);
     expect(entryFigure("1\u00a0234", at2).fontSize).toBe(path.fontSize);
     expect(entryFigure("12\u00a0345,6", at2).fontSize).toBe(path.fontSize);
-    // A row two thirds wide (the line editor's steps beside it).
-    expect(entryFigure("1234", { fontScale: 1, screen: 411 }).fontSize).toBe(
+    // The lock's steps already sit beside the figure: no extra step down
+    // for them (the line editor's 2 400 € stays at 52).
+    expect(entryFigure("2\u00a0400", PHONE).fontSize).toBe(
       pocketFigure.fontSize,
     );
-    expect(
-      entryFigure("1234", { fontScale: 1, screen: 411, share: 0.66 }).fontSize,
-    ).toBe(balanceNarrow.fontSize);
   });
 
   it("sits on the sheet figure's row height", () => {

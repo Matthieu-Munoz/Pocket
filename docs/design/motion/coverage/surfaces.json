@@ -4756,17 +4756,17 @@
   "apps/mobile/src/ui/system/EntryAmountField.tsx": {
     "decision": "reuse",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
-    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
+    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation; caret and selection in primary as TextField",
+    "evidence": "EntryAmountField/InlineTextField/entry-amount/PlanEditorParts/TransactionEditor tests pass; emulator API 37 shots /private/tmp/pocket-shots/v-android/06-14 (1.0, 2.0, dark); reduced motion and TalkBack not checked on device",
     "area": "controls",
-    "digest": "f9992163bead9d190219f52b46b02b4f59bafa0eef7b2e82e5c8f849ede24cc1"
+    "digest": "3b5b6eeddddfafce7edc465a36d403fb556c952cf3e5e5433c4d9883292d42a8"
   },
   "apps/mobile/src/ui/system/InlineTextField.tsx": {
     "decision": "reuse",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
-    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
+    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation; caret and selection in primary as TextField",
+    "evidence": "EntryAmountField/InlineTextField/entry-amount/PlanEditorParts/TransactionEditor tests pass; emulator API 37 shots /private/tmp/pocket-shots/v-android/06-14 (1.0, 2.0, dark); reduced motion and TalkBack not checked on device",
     "area": "controls",
-    "digest": "3b52db455bc92d110c8d3c40cbbe9dea37891ac9023af3a7e4b3d84629d5aeec"
+    "digest": "8988c2f0665ab57f620a1600d4698b4344a94daace2408948901f4d3d9a321a8"
   }
 }

@@ -20,6 +20,7 @@ import { amountFamily } from "../fonts";
 import { useTheme } from "../theme";
 import { groupedAmountText } from "./amount";
 import { ENTRY_ROW, entryFigure, entryInput } from "./entry-amount";
+import { selectionColor } from "./field-colors";
 import { useFieldFocus } from "./field-focus";
 
 export type EntryAmountFieldProps = {
@@ -53,16 +54,13 @@ export function EntryAmountField({
   maxWidth = "100%",
   testID,
 }: EntryAmountFieldProps) {
-  const { pocket } = useTheme();
+  const theme = useTheme();
+  const { pocket } = theme;
   const control = useFieldFocus();
   const { fontScale, width: screen } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   const shown = focused ? text : groupedAmountText(text);
-  const figure = entryFigure(shown || placeholder, {
-    fontScale,
-    screen,
-    share: share(maxWidth),
-  });
+  const figure = entryFigure(shown || placeholder, { fontScale, screen });
   return (
     <View
       testID="entry-amount"
@@ -91,7 +89,9 @@ export function EntryAmountField({
         selectTextOnFocus={!focused}
         placeholder={placeholder}
         placeholderTextColor={pocket.pencilLine}
-        cursorColor={pocket.action}
+        cursorColor={theme.colors.primary}
+        selectionColor={selectionColor(theme)}
+        selectionHandleColor={theme.colors.primary}
         underlineColorAndroid="transparent"
         testID={testID}
         style={[
@@ -113,12 +113,6 @@ export function EntryAmountField({
       </Text>
     </View>
   );
-}
-
-/** `66%` as 0.66; a width in dp is taken as the whole row. */
-function share(width: DimensionValue): number {
-  if (typeof width !== "string" || !width.endsWith("%")) return 1;
-  return Math.min(1, Number.parseFloat(width) / 100);
 }
 
 const styles = StyleSheet.create({
