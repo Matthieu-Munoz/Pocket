@@ -1,7 +1,7 @@
 // Abonnements loading (subscriptions.md § States), on the server while the
 // page streams and in the browser until the local store opens.
 import { SUBSCRIPTIONS_COPY } from "@pocket/shared";
-import { ForecastHeader } from "@/ui/ahead/forecast";
+import { ForecastHeader } from "@/ui/ahead/forecast-header";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { cx } from "@/ui/system/cx";
