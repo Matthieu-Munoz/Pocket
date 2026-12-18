@@ -175,7 +175,7 @@ function History({ view }: { view: BarHistory }) {
               style={{
                 blockSize: `max(0.125rem, ${(level * 3.375).toFixed(3)}rem)`,
                 boxShadow: current
-                  ? "inset 0 0 0 1.5px var(--color-on-surface)"
+                  ? "inset 0 0 0 var(--spacing-stroke-object) var(--color-on-surface)"
                   : undefined,
               }}
             />

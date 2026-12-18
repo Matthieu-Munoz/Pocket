@@ -35,3 +35,19 @@ it("animates only the projected level when motion is allowed", () => {
   expect(css).toContain("var(--spacing-pot-page)");
   expect(css).toContain("var(--spacing-pot-lid)");
 });
+
+it("draws the 1.5dp stroke from its token, never a literal (WS-19a, RC7)", () => {
+  expect(css).not.toMatch(/\b1\.5px\b|\b3px\b/);
+  expect(css).toContain("var(--spacing-stroke-object)");
+});
+
+it("draws every hatch from its named token (08-data-viz § Hatches, RC7)", () => {
+  const gradients = [
+    ...css.matchAll(/repeating-linear-gradient\(([^;]*?)\);/g),
+  ].map((m) => m[1] ?? "");
+  expect(gradients.length).toBeGreaterThan(0);
+  for (const g of gradients)
+    expect(g).toMatch(
+      /var\(--hatch-([\w-]+)-angle\)[\s\S]*var\(--hatch-\1-line\)[\s\S]*var\(--hatch-\1-period\)/,
+    );
+});

@@ -61,12 +61,12 @@ test.describe("on a phone", () => {
     const first = it.getByRole("button", { name: /page 1 sur 2/ });
     const second = it.getByRole("button", { name: /page 2 sur 2/ });
     await second.click();
-    await expect(second).toHaveAttribute("aria-current", "page");
+    await expect(second).toHaveAttribute("aria-current", "true");
     await expect(account).toBeInViewport();
     await expect(pages.nth(0)).toHaveAttribute("inert");
     await second.press("ArrowLeft");
     await expect(first).toBeFocused();
-    await expect(first).toHaveAttribute("aria-current", "page");
+    await expect(first).toHaveAttribute("aria-current", "true");
   });
 
   test("a vertical scroll that starts on the pocket scrolls the page; a sideways one turns it", async ({
@@ -89,7 +89,7 @@ test.describe("on a phone", () => {
       .toBeGreaterThan(before + 100);
     await expect(it.getByRole("button", { name: /page 1/ })).toHaveAttribute(
       "aria-current",
-      "page",
+      "true",
     );
     const at = await center(it.locator("[data-pocket-pages]"));
     await cdp.send("Input.synthesizeScrollGesture", {
@@ -100,7 +100,7 @@ test.describe("on a phone", () => {
     });
     await expect(it.getByRole("button", { name: /page 2/ })).toHaveAttribute(
       "aria-current",
-      "page",
+      "true",
     );
   });
 
@@ -132,7 +132,7 @@ test.describe("on a phone", () => {
     await expect.poll(scrolled).toBe(0);
     await expect(
       pocket(page).getByRole("button", { name: /page 1/ }),
-    ).toHaveAttribute("aria-current", "page");
+    ).toHaveAttribute("aria-current", "true");
   });
 
   test("the pocket turned keeps its page", async ({ page }) => {
@@ -148,7 +148,7 @@ test.describe("on a phone", () => {
       await expect.poll(off).toBeLessThan(1);
       await expect(it.getByRole("button", { name: /page 2/ })).toHaveAttribute(
         "aria-current",
-        "page",
+        "true",
       );
     }
   });
@@ -264,7 +264,7 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       pocket(page).getByRole("button", { name: /page 1/ }),
-    ).toHaveAttribute("aria-current", "page");
+    ).toHaveAttribute("aria-current", "true");
   });
 
   test("a slip is put away once saved, and the focus goes to the next", async ({

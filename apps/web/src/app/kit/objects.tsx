@@ -315,11 +315,6 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
         </Case>
       ) : null}
       {accounts ? (
-        <Case name="AccountPath, reading a day">
-          <ReadDay view={accounts.path} />
-        </Case>
-      ) : null}
-      {accounts ? (
         <Case name="LevelCards, below zero, wide">
           <LevelCards
             cards={accounts.cards.slice(0, 1).map((card) => ({
@@ -462,18 +457,5 @@ function SyncedFigure({ data }: { data: ObjectsData }) {
         ))}
       </div>
     </>
-  );
-}
-
-function ReadDay({
-  view,
-}: {
-  view: NonNullable<ObjectsData["accounts"]>["path"];
-}) {
-  const [day, setDay] = useState<string | null>(null);
-  return (
-    <div data-read-day={day}>
-      <AccountPath view={view} onReadDay={setDay} />
-    </div>
   );
 }

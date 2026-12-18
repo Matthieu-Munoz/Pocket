@@ -1,6 +1,6 @@
 "use client";
 
-import { type AccountPathView, type IsoDate, pathScale } from "@pocket/shared";
+import { type AccountPathView, pathScale } from "@pocket/shared";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -22,23 +22,17 @@ export function stepsOf(points: readonly { x: number; y: number }[]): string {
 
 /**
  * How one account gets from today's balance to the end of its month
- * (pocket-objects § Account path): one button that opens its sheet. With
- * `onReadDay` (Comptes) the card isn't a button; the drawing reads a day
- * with a finger, a mouse or the arrow keys, and `view.points` may start
- * before today.
+ * (pocket-objects § Account path): one button that opens its sheet.
  */
 export function AccountPath({
   view,
   onOpen,
-  onReadDay,
 }: {
   view: AccountPathView;
   onOpen?: () => void;
-  onReadDay?: (day: IsoDate) => void;
 }) {
   const { points, zero } = pathScale(view.points, SIZE);
   const steps = stepsOf(points);
-  const days = [...new Set(view.points.map((p) => p.day))];
   const card = (
     <>
       <span className="flex flex-wrap items-start justify-between gap-x-3 px-3.5 pt-3.25">
@@ -97,36 +91,10 @@ export function AccountPath({
       </span>
     </>
   );
-  const box =
-    "obj-path flex w-full flex-col justify-between text-start text-on-surface";
-  if (onReadDay)
-    return (
-      <div
-        className={cx(
-          box,
-          // The slider is the whole drawing: the card shows its focus.
-          "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
-        )}
-      >
-        {card}
-        <input
-          type="range"
-          min={0}
-          max={Math.max(0, days.length - 1)}
-          defaultValue={0}
-          aria-label={view.spoken}
-          className="absolute inset-x-0 bottom-0 h-path-line w-full cursor-pointer opacity-0"
-          onChange={(event) => {
-            const day = days[Number(event.target.value)];
-            if (day) onReadDay(day);
-          }}
-        />
-      </div>
-    );
   return (
     <button
       type="button"
-      className={box}
+      className="obj-path flex w-full flex-col justify-between text-start text-on-surface"
       aria-haspopup="dialog"
       onClick={onOpen}
     >

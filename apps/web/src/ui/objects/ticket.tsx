@@ -160,7 +160,7 @@ export function Tickets({
       ) : null}
       <ul
         ref={row}
-        className="-mx-4 flex snap-x snap-proximity scroll-px-4 gap-object-gap overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] expanded:mx-0 expanded:flex-wrap expanded:overflow-visible expanded:px-0"
+        className="-mx-4 flex snap-x snap-proximity scroll-px-4 gap-object-gap overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] medium:mx-0 medium:scroll-px-0 medium:px-0 expanded:flex-wrap expanded:overflow-visible"
       >
         {view.days.map((day, i) => (
           <li
@@ -186,7 +186,7 @@ export function Tickets({
         {/* Not a day: two rows are measured without it. */}
         <li hidden={clipped} className="flex snap-start">
           <Link href={allHref} className="obj-object flex rounded-medium">
-            <span className="obj-lift state-layer flex min-h-40 w-ticket flex-col items-center justify-center gap-1.5 rounded-medium p-3 text-center text-[0.9375rem]/[1.25rem] font-[550] text-primary ring-[1.5px] ring-outline-variant ring-inset expanded:w-ticket-wrapped">
+            <span className="obj-lift state-layer flex min-h-40 w-ticket flex-col items-center justify-center gap-1.5 rounded-medium p-3 text-center text-object-label text-primary ring-(length:--spacing-stroke-object) ring-outline-variant ring-inset expanded:w-ticket-wrapped">
               <Icon name="calendar_view_month" />
               {OBJECTS_COPY.allMonths}
             </span>
