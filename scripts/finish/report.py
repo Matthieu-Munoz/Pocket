@@ -71,6 +71,36 @@ GROUPS = [
     ("verify5", "Closing look (a fifth fresh critic on the main screens)"),
 ]
 
+# The owner's three examples, first in the gallery: (title, what was wrong and
+# what changed, the crops that show it). `owner-*` crops are cut by hand.
+OWNER = [
+    (
+        "1. Activité's bar looked strange and unfinished",
+        "A stub after the “…” tile, a broken outline and uneven gaps. The bar now follows its lock (FA-01 to FA-04, D16.1).",
+        ["FA-02-web-390", "FA-01-web", "FA-04-web-stress", "FA-01-android", "FA-04-android-stress"],
+    ),
+    (
+        "2. Square corners where everything around is rounded",
+        "An open loan's focus box, and sharp legend and chart parts. Each now has the kit's radius (FC-01, FA-07, FA-20, FO-15; D16.3, D16.9).",
+        ["FC-01", "FC-01-desktop", "FA-20-legend", "FO-15"],
+    ),
+    (
+        "3. Icons touched the pocket's bottom edge",
+        "A pot's icon sat 4 px above the curve, 9 px on its own page. It now has 12 and 16 (D16.32). The blue pocket also keeps its room when its dots are hidden (D16.2).",
+        ["owner-3-pots-web", "owner-3-pots-android", "owner-3-pot-page-web", "owner-3-pot-page-android"],
+    ),
+]
+
+
+def owner_crops(name: str, kind: str, folder: Path):
+    src = folder / "crops" / f"{name}.png"
+    if not src.exists():
+        raise SystemExit(f"missing {kind} crop: {src}")
+    dest = OUT / "crops" / kind / f"{name}.jpg"
+    jpg(src, dest)
+    return dest.relative_to(OUT).as_posix()
+
+
 findings = []
 for slug, title in GROUPS:
     late = slug.startswith("verify")
@@ -167,7 +197,7 @@ article h3{margin:0 0 4px;font-size:16px}
 .pair img{max-width:100%;border-radius:8px;border:1px solid #ddd}
 figcaption{font-size:12px;color:#666}
 .st{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#eee}
-.st.fixed{background:#d8ecd9}.st.deferred{background:#f6e3c6}
+.st.fixed{background:#d8ecd9}.st.deferred,.st.left{background:#f6e3c6}
 """
 out = [
     "<!doctype html><html lang=en><meta charset=utf-8>",
@@ -175,8 +205,19 @@ out = [
     f"<style>{CSS}</style>",
     "<header><h1>Pocket finish round: before and after</h1><nav>",
 ]
+out.append('<a href="#owner">The owner\'s three examples</a>')
 out += [f'<a href="#g{i}">{html.escape(t)}</a>' for i, (_, t) in enumerate(GROUPS)]
 out.append("</nav></header>")
+out.append('<section id="owner"><h2>The owner\'s three examples</h2>')
+for title, text, names in OWNER:
+    out.append(f"<article><h3>{html.escape(title)}</h3><p>{html.escape(text)}</p>")
+    for name in names:
+        out.append('<div class="pair">')
+        for kind, folder in (("before", before_dir), ("after", after_dir)):
+            out.append(f'<figure><img loading=lazy src="{owner_crops(name, kind, folder)}"><figcaption>{kind}</figcaption></figure>')
+        out.append("</div>")
+    out.append("</article>")
+out.append("</section>")
 for i, (_, title) in enumerate(GROUPS):
     out.append(f'<section id="g{i}"><h2>{html.escape(title)}</h2>')
     for f in (f for f in findings if f["group"] == title):

@@ -4,8 +4,8 @@ The visual finish of every screen on web and Android, in regular use: layout, sh
 
 - [matrix.md](matrix.md): every screen and state captured, and the capture conditions that are not defects.
 - [findings.md](findings.md): one row per finding, with its status, cause and crops.
-- [gallery.html](gallery.html): before and after crops per screen. It opens offline.
-- [AUDIT/decisions.md](../decisions.md), D16.1 to D16.29: every call made without the owner.
+- [gallery.html](gallery.html): before and after crops per screen. It opens offline and starts with your three examples.
+- [AUDIT/decisions.md](../decisions.md), D16.1 to D16.32: every call made without the owner.
 
 ## The owner's three examples
 
@@ -34,17 +34,21 @@ Squares still exist where the locks join two parts, such as an opened line and i
 
 ### 3. Icons touch the pocket's bottom edge
 
-The room under the last row came from the page dots. When the dots were hidden (a line selected, a search, a one-page pocket), the room went with them and the row sat on the curve. A pocket now keeps at least 60 px (60 dp) under its last row, with or without dots, in the shared pocket part of both apps (D16.2). Nothing is drawn there.
+There were two causes, and the one you most likely meant was the last thing fixed:
+
+- **The savings pots.** On Comptes, on Clôture and on a pot's own page, the icon sat 4 or 9 px above the curve. That is how the locks draw it, so every critic passed it. Your remark came after the locks, so it wins: the icon now has 12 px of room on a tile and 16 px on the pot's page, on both apps (D16.32). Home's small pots centre their icon and didn't change.
+- **The blue pocket.** The room under its last row came from the page dots. When the dots were hidden (a line selected, a search, a one-page pocket), the room went too. A pocket now keeps at least 60 px (60 dp) under its last row (D16.2). Nothing is drawn there.
 
 ## What changed
 
-There are 157 findings: 122 from the first look at every screen, and 35 from three later looks at the fixed main screens.
+There are 183 findings: 122 from the first look at every screen, and 61 from five later looks at the fixed main screens.
 
 | Status           | Count | Meaning                                                                 |
 | ---------------- | ----- | ----------------------------------------------------------------------- |
-| Fixed            | 140   | Changed on the branch                                                   |
-| No change        | 11    | The lock or 09-content asks for what the critic saw, or old stored data |
-| Capture artefact | 6     | The screenshot was wrong, not the screen                                |
+| Fixed            | 154   | Changed on the branch                                                   |
+| No change        | 12    | The lock or 09-content asks for what the critic saw, or old stored data |
+| Capture artefact | 8     | The screenshot was wrong, not the screen                                |
+| Left over        | 9     | Small, from the closing look, listed below                              |
 
 Besides the three examples, these are the changes you will notice:
 
@@ -64,7 +68,7 @@ Two app bugs surfaced while fixing the end-to-end tests, and both are fixed:
 
 ## What the method missed, and what caught it
 
-1. **The owner's third example was not in the first critics' findings.** They compared screens with the locks by eye. Measuring the room against the Activité lock (60 px) found it.
+1. **The owner's third example was never in a critic's findings.** They judged against the locks, and the lock itself draws the pots' icons close to the curve. Measuring found the blue pocket's part of it. The pots' part was only found at the very end, by rereading the owner's words next to the screens.
 2. **Fixes to shared parts broke locked screens.** Point's ticket change altered Home's tickets, and a monthly average replaced Rapports' locked sum. Reviewing each merge against the locks caught both.
 3. **Cutting long names looked tidy and broke a locked rule.** The 200 % zoom tests caught most of it on web (the first full end-to-end run had 44 failures). Android has no such test, so a two-line clamp added there in round 2 was only caught by the third critic.
 4. **The first rule for Plan's labels made a staircase.** The second critic caught it, and the lock's own rule replaced it.
@@ -73,7 +77,29 @@ Two app bugs surfaced while fixing the end-to-end tests, and both are fixed:
 
 ## The last looks
 
-CRITIC4
+Five fresh critics looked at the fixed main screens, one after another. Major findings per look: 1, 0, 1, 3, then 0. One of the three in the fourth look is what the locks draw (question 4). The rest are fixed.
+
+The closing critic passed every main screen on web and Android at a glance, and found 5 minor and 6 polish points. Two were faults of the screenshots, checked again on the final build. The other nine are below. The pots' icons were raised after that look, then checked on new captures of both apps.
+
+## Left over
+
+None of these is broken. They are small, and no further round was opened for them.
+
+| ID    | Severity | Where                         | What                                                                             |
+| ----- | -------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| FL-01 | minor    | Web, À venir, Ligne par ligne | The frame of the current month sits about 2 px right of its bar                  |
+| FL-02 | minor    | Web, À venir tickets          | "20mars" reads almost as one word, and the month is not on the number's baseline |
+| FL-04 | minor    | Web, Plan's line editor       | The six month bars have slightly different widths (53 to 63 px)                  |
+| FL-03 | polish   | Web, À venir and Plan         | Planned amounts in "Ce qui change" are slanted but in full ink, not pencil       |
+| FL-07 | polish   | Web, Ligne par ligne          | The slanted "sur …" line ends about 2 px past the amount above it                |
+| FL-08 | polish   | Web, Home in dark             | The empty part of the Titres-restaurant bar is navy on a green card              |
+| FL-09 | polish   | Android, Abonnements          | "/an" is as bold as the amount                                                   |
+| FL-10 | polish   | Both, À venir                 | The amount in "… de marge d'ici là" is not bold as in the lock                   |
+| FL-11 | polish   | Web                           | Row rules come in two greys                                                      |
+| –     | polish   | Web, Plan under 390 px wide   | "+ Ligne" ends 8 px past the column, so that "Septembre" is not cut              |
+| –     | polish   | Web, Clôture                  | The pot's amount is 28 px, and the lock says 34 (30 on a narrow phone)           |
+
+**Not captured:** Clôture on Android (its link opens Home when no month is left to close, and the test budget has none), and the empty states of Home, Comptes and Plan on Android. Clôture's pots use the same part as Comptes'.
 
 ## Deferred, because each needs the owner
 
@@ -85,6 +111,7 @@ CRITIC4
 1. Should existing budgets move to the new icons, or keep the ones they have?
 2. In Rapports, when the total kept is negative, it reads _62 € de plus que tes revenus_. Is that the wording you want?
 3. Should the old server tables get an icon column for lines?
+4. When three slips are stacked, the back one's label starts right at the slip's edge (FX-01). Every lock draws it that way, so it stays (D16.30). Do you want room there?
 
 ## Motion report
 
