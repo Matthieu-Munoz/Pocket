@@ -898,4 +898,33 @@ test.describe
         /^Loyer, 780 euros/,
       );
     });
+
+    // RC25, WP-14: Plan and its page Abonnements share the list-detail
+    // grid, so the title and the 430px pocket don't move between them.
+    test("at 1440 Plan and Abonnements share one geometry", async ({
+      app: page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const measure = async () => {
+        const title = page.locator("main h1:visible").first();
+        const pocket = page.locator("main .obj-pocket:visible").first();
+        await expect(pocket).toBeVisible();
+        const t = await title.boundingBox();
+        const p = await pocket.boundingBox();
+        return { x: Math.round(t?.x ?? -1), width: Math.round(p?.width ?? -1) };
+      };
+      await page.goto(`/plan?month=${MONTH}`);
+      const plan = await measure();
+      await page.goto("/subscriptions");
+      const subscriptions = await measure();
+      expect(subscriptions).toEqual(plan);
+      expect(plan.width).toBeLessThanOrEqual(430);
+      // From medium the rail lists Abonnements: no row for it in the plan.
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(
+        page.getByRole("button", { name: "Abonnements", exact: true }),
+      ).toBeHidden();
+      await page.goto("/plan?archived=1");
+      await expect(page.getByRole("link", { name: "Retour" })).toBeHidden();
+    });
   });

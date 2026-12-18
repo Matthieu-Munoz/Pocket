@@ -1,5 +1,7 @@
 "use client";
 import {
+  SUBSCRIPTIONS_COPY as C,
+  dayOrdinal,
   formatDayMonth,
   formatMoney,
   formatMonth,
@@ -13,25 +15,32 @@ import {
   renewalChoices,
   renewals,
   trial,
+  withDe,
 } from "@pocket/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBundle, useToday } from "@/local/react";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import {
   ForecastHeader,
   ForecastPocket,
-  pageWidth,
   Reveal,
   useFutureSave,
 } from "@/ui/ahead/forecast";
 import { AmountEntry } from "@/ui/objects/amount-entry";
 import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
+import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { Tray } from "@/ui/objects/tray";
+import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { useDialogGuard } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
+import { SCREEN_COPY } from "./copy";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
 
 export function SubscriptionList() {
@@ -69,53 +78,57 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
   }, [first, selected, sheet]);
+  // The lock's tray (RC10, WP-07): at the foot of the page on a phone, the
+  // dock out of its way; from 1200 under the pocket, in the flow.
   const tray = first ? (
     <div
       data-plan-detail=""
-      className="fixed inset-x-0 bottom-0 z-(--z-dock) max-h-[60dvh] overflow-auto rounded-t-large bg-slip p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-tray medium:static medium:rounded-large medium:shadow-level1"
+      data-full-screen-form=""
+      className="contents max-large:order-4"
     >
-      {tried.every((r) => r.next) ? (
-        <SegmentedButtons
-          plain
-          label="Quand"
-          value={after ? "after" : "now"}
-          options={[
-            { value: "now", label: "Dès maintenant" },
-            {
-              value: "after",
-              label:
-                one && first.next
-                  ? `Après le ${formatDayMonth(first.next.date)}`
-                  : "Après le prochain",
-            },
-          ]}
-          onChange={(x) => setAfter(x === "after")}
-        />
-      ) : null}
-      <p className="my-3 text-body-medium">
-        {after
-          ? formatMoney(tried.reduce((a, r) => a + (r.next?.amount ?? 0), 0)) +
-            " restent à payer. "
-          : ""}
-        Pense à résilier de ton côté.
-      </p>
-      {error}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          loading={busy}
-          onClick={() =>
-            save(chart.stop, () => {
-              reset();
-              expand(null);
-            })
-          }
-        >
-          Arrêter {one ? first.line.name : `ces ${tried.length}`}
-        </Button>
-        <Button variant="text" onClick={reset}>
-          {one ? "Le garder" : "Tout garder"}
-        </Button>
-      </div>
+      <Tray
+        staticWide
+        choice={
+          tried.every((r) => r.next)
+            ? {
+                label: C.when,
+                value: after ? "after" : "now",
+                options: [
+                  { value: "now", label: C.now },
+                  {
+                    value: "after",
+                    label:
+                      one && first.next
+                        ? C.afterDate(formatDayMonth(first.next.date))
+                        : C.afterNext,
+                  },
+                ],
+                onChange: (x) => setAfter(x === "after"),
+              }
+            : undefined
+        }
+        note={C.cancelReminder(tried.length)}
+        primary={
+          <Button
+            loading={busy}
+            onClick={() =>
+              save(chart.stop, () => {
+                reset();
+                expand(null);
+              })
+            }
+          >
+            {C.stopAll(tried.length, first.line.name)}
+          </Button>
+        }
+        secondary={
+          <Button variant="text" onClick={reset}>
+            {one ? C.keep : C.keepAll}
+          </Button>
+        }
+      >
+        {error}
+      </Tray>
     </div>
   ) : null;
   function section(title: string, rows: Renewal[], total?: number) {
@@ -170,7 +183,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   </strong>
                   <small>{r.frequency}</small>
                   {testing ? (
-                    <span className="sr-only">mis de côté</span>
+                    <span className="sr-only">{C.setAside}</span>
                   ) : null}
                 </span>
               </button>
@@ -181,42 +194,47 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                       yearly ? Math.round(l.amount / 12) : r.perYear,
                     )}
                   </strong>{" "}
-                  {yearly ? "par mois en moyenne" : "par an"}
+                  {yearly ? C.perMonthAverageAfter : C.perYear("").trim()}
                 </p>
                 {r.since ? (
-                  <p>
-                    {formatMoney(r.paid)} payés depuis{" "}
-                    {formatMonth(monthOf(r.since), "long")}
+                  <p className="text-object-detail text-pencil">
+                    {C.paidSince(
+                      formatMoney(r.paid),
+                      formatMonth(monthOf(r.since), "long"),
+                      false,
+                    )}
                   </p>
                 ) : null}
                 {r.previous ? (
-                  <p>Ancien prix · {formatMoney(r.previous)}</p>
+                  <p className="text-object-detail text-pencil">
+                    {C.was(formatMoney(r.previous), formatMoney(l.amount))}
+                  </p>
                 ) : null}
                 {yearly && !r.final ? (
-                  <label className="flex min-h-12 flex-wrap items-center justify-between">
-                    Me prévenir
-                    <select
-                      className="min-h-12 max-w-full"
-                      value={l.renewalReminder ?? ""}
-                      disabled={busy}
-                      onChange={(e) =>
-                        save({
-                          kind: "remind",
-                          id: l.id,
-                          value:
-                            renewalChoices.find(
-                              (c) => c.value === e.target.value,
-                            )?.value ?? null,
-                        })
-                      }
-                    >
-                      {renewalChoices.map((c) => (
-                        <option key={c.label} value={c.value ?? ""}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <PickRows className="mt-2.5">
+                    <PickRow label={C.warn}>
+                      <select
+                        value={l.renewalReminder ?? ""}
+                        disabled={busy}
+                        onChange={(e) =>
+                          save({
+                            kind: "remind",
+                            id: l.id,
+                            value:
+                              renewalChoices.find(
+                                (c) => c.value === e.target.value,
+                              )?.value ?? null,
+                          })
+                        }
+                      >
+                        {renewalChoices.map((c, i) => (
+                          <option key={c.label} value={c.value ?? ""}>
+                            {C.warnOptions[i] ?? c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </PickRow>
+                  </PickRows>
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-1">
                   {r.final ? (
@@ -225,7 +243,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                       size="object"
                       onClick={() => save({ kind: "resume", id: l.id })}
                     >
-                      Le garder
+                      {C.keep}
                     </Button>
                   ) : (
                     <>
@@ -244,14 +262,14 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                           expand(null);
                         }}
                       >
-                        {testing ? "Le garder" : "Tester sans"}
+                        {testing ? C.keep : C.trySkip}
                       </Button>
                       <Button
                         variant="text"
                         size="object"
                         onClick={() => edit(l.id)}
                       >
-                        Autre prix
+                        {SCREEN_COPY.otherPrice}
                       </Button>
                     </>
                   )}
@@ -260,7 +278,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                     size="object"
                     href={`/plan?line=${l.id}&source=subscriptions`}
                   >
-                    Modifier
+                    {C.edit}
                   </Button>
                 </div>
               </Reveal>
@@ -271,8 +289,8 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
     ) : null;
   }
   const stopped = v.stopped.length ? (
-    <section className="order-last mt-5">
-      <h2 className="plan-heading">Arrêtés</h2>
+    <section className="max-large:order-3">
+      <h2 className="plan-heading">{C.stopped}</h2>
       {v.stopped.map((r) => (
         <div
           className="mt-3 flex items-center justify-between gap-2"
@@ -280,88 +298,91 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
         >
           <div>
             <strong>{r.line.name}</strong>
-            <p className="text-body-medium">{formatMoney(r.perYear)} par an</p>
+            <p className="text-body-medium text-pencil">
+              {C.perYear(formatMoney(r.perYear))}
+            </p>
           </div>
           <Button
             variant="text"
             onClick={() => save({ kind: "resume", id: r.line.id })}
           >
-            Reprendre
+            {C.resume}
           </Button>
         </div>
       ))}
     </section>
   ) : null;
+  const none = !v.rows.length && !v.stopped.length;
   return (
-    <div className={cx(pageWidth, first && "max-medium:pb-[62dvh]")}>
+    <div className={MONTH_COLUMN}>
       <ForecastHeader
-        title="Abonnements"
-        action="Nouveau"
-        onClick={
-          v.rows.length || v.stopped.length ? () => edit("new") : undefined
-        }
+        title={C.title}
+        action={C.newShort}
+        onClick={none ? undefined : () => edit("new")}
       />
       {!first && error}
-      <div className="grid items-start gap-y-7 expanded:grid-cols-2 expanded:gap-x-[6%]">
-        <div className="contents expanded:flex expanded:min-w-0 expanded:flex-col expanded:gap-4">
-          {v.rows.length ? (
-            <ForecastPocket
-              chart={chart}
-              index={selected}
-              onRead={select}
-              animate={!!first}
-              slips={
-                changed?.corrected ? (
-                  <div className="obj-slip mx-2 flex flex-wrap items-center justify-between">
-                    <div>
-                      <strong>
-                        {changed.line.name} a{" "}
-                        {changed.corrected.amount > changed.line.amount
-                          ? "augmenté"
-                          : "baissé"}
-                      </strong>
-                      <p>
-                        {formatMoney(changed.corrected.amount)} le{" "}
-                        {longDay(changed.corrected.date)}
-                      </p>
+      {/* Plan's list-detail grid (RC25, WP-14). On a phone one column: the
+          pocket, the list, what was stopped, then the tray. */}
+      <div className={cx(LIST_DETAIL, "flex flex-col gap-y-7")}>
+        <div className="contents large:flex large:min-w-0 large:flex-col large:gap-4">
+          <div className="max-large:order-1">
+            {v.rows.length ? (
+              <ForecastPocket
+                chart={chart}
+                index={selected}
+                onRead={select}
+                animate={!!first}
+                slips={
+                  changed?.corrected ? (
+                    <div className="obj-slip mx-2 flex flex-wrap items-center justify-between">
+                      <div>
+                        <strong>
+                          {changed.corrected.amount > changed.line.amount
+                            ? C.rose(changed.line.name)
+                            : SCREEN_COPY.fell(changed.line.name)}
+                        </strong>
+                        <p>
+                          {formatMoney(changed.corrected.amount)} le{" "}
+                          {longDay(changed.corrected.date)}
+                        </p>
+                      </div>
+                      <Button
+                        size="object"
+                        variant="tonal"
+                        onClick={() =>
+                          changed.corrected &&
+                          save({
+                            kind: "price",
+                            id: changed.line.id,
+                            from: changed.line.amount,
+                            amount: changed.corrected.amount,
+                          })
+                        }
+                      >
+                        {C.update}
+                      </Button>
                     </div>
-                    <Button
-                      size="object"
-                      variant="tonal"
-                      onClick={() =>
-                        changed.corrected &&
-                        save({
-                          kind: "price",
-                          id: changed.line.id,
-                          from: changed.line.amount,
-                          amount: changed.corrected.amount,
-                        })
-                      }
-                    >
-                      Mettre à jour
-                    </Button>
-                  </div>
-                ) : null
-              }
-            />
-          ) : (
-            <div>
-              <p className="mb-4">
-                Aucun abonnement{v.stopped.length ? " en cours" : ""}.
-              </p>
-              {!v.stopped.length ? (
-                <Button onClick={() => edit("new")}>
-                  Ajouter un abonnement
-                </Button>
-              ) : null}
-            </div>
-          )}
+                  ) : null
+                }
+              />
+            ) : (
+              <EmptyState
+                variant="lock"
+                title={C.empty}
+                action={
+                  none ? (
+                    <Button onClick={() => edit("new")}>{C.add}</Button>
+                  ) : undefined
+                }
+              />
+            )}
+          </div>
           {tray}
           {stopped}
         </div>
-        <div>
-          {section(`D’ici au ${longDay(v.end)}`, soon, due)}
-          {section("Plus tard", later)}
+        <div className="min-w-0 max-large:order-2">
+          {section(C.until(longDay(v.end)), soon, due)}
+          {section(C.later, later)}
         </div>
       </div>
       {sheet ? (
@@ -371,7 +392,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   );
 }
 
-function SubscriptionForm({
+export function SubscriptionForm({
   view,
   target,
   close,
@@ -382,45 +403,56 @@ function SubscriptionForm({
 }) {
   const row = view.rows.find((r) => r.line.id === target && !r.final);
   const [from] = useState(row?.line.amount ?? 0);
-  const { raw, onRaw, onKey } = useSheetAmount(
-    row ? rawFromCents(row.line.amount) : "",
-  );
+  const start = row ? rawFromCents(row.line.amount) : "";
+  const { raw, onRaw, onKey } = useSheetAmount(start);
   const amount = rawCents(raw) ?? 0;
   const [name, setName] = useState("");
   const [yearly, annual] = useState(false);
   const [month, setMonth] = useState(Number(view.today.slice(5, 7)));
   const [day, setDay] = useState(15);
+  const [missing, setMissing] = useState(false);
+  const [leave, askLeave] = useState(false);
   const { save, busy, error } = useFutureSave();
-  const matches = matchingBills(view, name);
+  const body = useRef<HTMLDivElement>(null);
+  // Escape asks before a typed amount or name is lost (like other forms).
+  useDialogGuard(body, (raw !== start || name.trim() !== "") && !busy, () =>
+    askLeave(true),
+  );
+  const match = matchingBills(view, name)[0];
   const delta = row
     ? (amount - row.line.amount) * (row.perYear / row.line.amount)
     : 0;
+  const miss = !amount ? C.missingAmount : !name.trim() ? C.missingName : "";
+  const hint =
+    missing && miss
+      ? miss
+      : amount
+        ? yearly
+          ? `${formatMoney(Math.round(amount / 12))} ${C.perMonthAverageAfter}`
+          : C.perYear(formatMoney(amount * 12))
+        : "";
   return (
     <ObjectSheet
       open
       title={
-        target === "new"
-          ? "Nouvel abonnement"
-          : `Autre prix · ${row?.line.name ?? ""}`
+        target === "new" ? C.newTitle : C.newPrice(withDe(row?.line.name ?? ""))
       }
       onClose={close}
     >
-      <div className="grid gap-3 tabular">
+      <div ref={body} className="grid gap-3 tabular">
         <AmountEntry raw={raw} onRaw={onRaw} />
         {row ? (
           <>
-            <p aria-live="polite">
+            <p aria-live="polite" className="text-object-detail text-pencil">
               {!amount
                 ? ""
-                : delta
-                  ? (row.next
-                      ? `Dès le ${formatDayMonth(row.next.date)}, `
-                      : "") +
-                    formatMoney(Math.abs(delta)) +
-                    " de " +
-                    (delta > 0 ? "plus" : "moins") +
-                    " par an"
-                  : "Le prix actuel"}
+                : delta && row.next
+                  ? C.fromDate(
+                      formatDayMonth(row.next.date),
+                      formatMoney(Math.abs(delta)),
+                      delta > 0,
+                    )
+                  : C.currentPrice}
             </p>
             <Button
               loading={busy}
@@ -429,97 +461,121 @@ function SubscriptionForm({
                 save({ kind: "price", id: row.line.id, from, amount }, close)
               }
             >
-              Changer le prix
+              {C.changePrice}
             </Button>
           </>
         ) : target === "new" ? (
           <>
-            <label className="flex items-center border-y border-divider">
-              Nom
-              <input
-                className="min-h-12 min-w-0 flex-1 px-4"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-            {matches.map((l) => (
-              <div key={l.id}>
-                <p>
-                  Déjà dans ton plan · {l.name}, {formatMoney(l.amount)} le{" "}
-                  {l.dueDay}
+            <PickRows>
+              <PickRow label={C.name}>
+                <input
+                  value={name}
+                  autoComplete="off"
+                  maxLength={28}
+                  placeholder={C.namePlaceholder}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </PickRow>
+              {/* An existing bill joins rather than being made twice: the
+                  rest of the form waits (the lock's .pk2 inert). */}
+              <div inert={Boolean(match)} className={cx(match && "opacity-40")}>
+                <SegmentedButtons
+                  plain
+                  label={C.frequency}
+                  value={yearly ? "year" : "month"}
+                  onChange={(x) => annual(x === "year")}
+                  options={[
+                    { value: "month", label: C.monthly },
+                    { value: "year", label: C.yearly },
+                  ]}
+                  className="my-3"
+                />
+                <PickRow label={C.day}>
+                  <select
+                    value={day}
+                    onChange={(e) => setDay(Number(e.target.value))}
+                  >
+                    {Array.from({ length: 31 }, (_, i) => (
+                      <option key={String(i + 1)} value={i + 1}>
+                        {dayOrdinal(i + 1)}
+                      </option>
+                    ))}
+                  </select>
+                </PickRow>
+                {yearly ? (
+                  <PickRow label={C.month}>
+                    <select
+                      value={month}
+                      onChange={(e) => setMonth(Number(e.target.value))}
+                    >
+                      {Array.from({ length: 12 }, (_, i) => (
+                        <option key={String(i + 1)} value={i + 1}>
+                          {monthName(i + 1, "long")}
+                        </option>
+                      ))}
+                    </select>
+                  </PickRow>
+                ) : null}
+              </div>
+            </PickRows>
+            {match ? (
+              <>
+                <p className="text-object-detail text-pencil">
+                  {C.inPlan(formatMoney(match.amount), match.dueDay ?? 1)}
                 </p>
                 <Button
-                  variant="tonal"
                   disabled={busy}
-                  onClick={() => save({ kind: "attach", id: l.id }, close)}
+                  onClick={() => save({ kind: "attach", id: match.id }, close)}
                 >
-                  L’ajouter ici
+                  {C.addHere}
                 </Button>
-              </div>
-            ))}
-            <SegmentedButtons
-              plain
-              label="Fréquence"
-              value={yearly ? "year" : "month"}
-              onChange={(x) => annual(x === "year")}
-              options={[
-                { value: "month", label: "Tous les mois" },
-                { value: "year", label: "Tous les ans" },
-              ]}
-            />
-            <div className="flex items-center justify-between">
-              <label>
-                Le{" "}
-                <select
-                  className="min-h-12 px-4"
-                  value={day}
-                  onChange={(e) => setDay(Number(e.target.value))}
+              </>
+            ) : (
+              <>
+                <p
+                  className="min-h-5 text-object-detail text-pencil"
+                  role={missing && miss ? "alert" : undefined}
                 >
-                  {Array.from({ length: 31 }, (_, i) => (
-                    <option key={String(i + 1)}>{i + 1}</option>
-                  ))}
-                </select>
-              </label>
-              {yearly ? (
-                <select
-                  aria-label="Mois"
-                  className="min-h-12"
-                  value={month}
-                  onChange={(e) => setMonth(Number(e.target.value))}
+                  {hint}
+                </p>
+                <Button
+                  loading={busy}
+                  onClick={() => {
+                    if (miss) {
+                      setMissing(true);
+                      return;
+                    }
+                    save(
+                      {
+                        kind: "new",
+                        name,
+                        day,
+                        amount,
+                        annualMonth: yearly ? month : null,
+                      },
+                      close,
+                    );
+                  }}
                 >
-                  {Array.from({ length: 12 }, (_, i) => (
-                    <option key={String(i + 1)} value={i + 1}>
-                      {monthName(i + 1, "long")}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-            </div>
-            <Button
-              loading={busy}
-              disabled={!amount || !name.trim()}
-              onClick={() =>
-                save(
-                  {
-                    kind: "new",
-                    name,
-                    day,
-                    amount,
-                    annualMonth: yearly ? month : null,
-                  },
-                  close,
-                )
-              }
-            >
-              {matches.length ? "Créer un autre abonnement" : "Ajouter au plan"}
-            </Button>
+                  {C.addToPlan}
+                </Button>
+              </>
+            )}
           </>
         ) : (
-          <p>Abonnement indisponible.</p>
+          <p>{SCREEN_COPY.unavailable}</p>
         )}
         {error}
         <SheetKeypad onKey={onKey} />
       </div>
+      <DiscardDialog
+        open={leave}
+        onContinue={() => askLeave(false)}
+        onDiscard={() => {
+          askLeave(false);
+          close();
+        }}
+      />
     </ObjectSheet>
   );
 }
