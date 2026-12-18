@@ -863,27 +863,33 @@ test.describe("probes", () => {
     await page.waitForTimeout(600);
     const dlg = page.getByRole("dialog", { name: "Choisir un mois" });
     const fermer = dlg.getByRole("button", { name: "Fermer", exact: true });
+    // From medium up the anchored list has no Fermer (Escape or a click
+    // outside closes it, WS-16): an evaluate without timeout would hang.
     notes.monthFermer = await fermer
       .first()
-      .evaluate((el) => {
-        const b = el.getBoundingClientRect();
-        const hit = document.elementFromPoint(
-          b.x + b.width / 2,
-          b.y + b.height / 2,
-        );
-        return {
-          box: { x: b.x, y: b.y, w: b.width, h: b.height },
-          viewport: [innerWidth, innerHeight],
-          hit: hit
-            ? `${hit.tagName} "${(hit.textContent ?? "").trim().slice(0, 40)}"`
-            : null,
-          inside: !!hit && el.contains(hit),
-          visible: el.checkVisibility({
-            opacityProperty: true,
-            visibilityProperty: true,
-          }),
-        };
-      })
+      .evaluate(
+        (el) => {
+          const b = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(
+            b.x + b.width / 2,
+            b.y + b.height / 2,
+          );
+          return {
+            box: { x: b.x, y: b.y, w: b.width, h: b.height },
+            viewport: [innerWidth, innerHeight],
+            hit: hit
+              ? `${hit.tagName} "${(hit.textContent ?? "").trim().slice(0, 40)}"`
+              : null,
+            inside: !!hit && el.contains(hit),
+            visible: el.checkVisibility({
+              opacityProperty: true,
+              visibilityProperty: true,
+            }),
+          };
+        },
+        undefined,
+        { timeout: 3_000 },
+      )
       .catch((e) => String(e).slice(0, 300));
     await page.screenshot({ path: `${dir}/probe-month-list.png` });
     await fermer
