@@ -2521,23 +2521,26 @@
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Resting layout to the À venir lock (grid columns, rule and month-level colours, caption sizes, PickRow, SheetError, PocketSkeleton); the scrubber's left transition, Reveal panel, ticket and bar behaviour and the TotalFigure count are untouched; the pocket's × is the kit PocketClose (its own state layer, no new motion)",
+    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
     "area": "ahead",
-    "digest": "a47afd2e63536d6e78d369f7dac96660d93468196b05ae7641dee9a166a08999"
+    "digest": "d2114118a476e26445699c4a8d8d287b3845596217b1dafd74177f576050f962"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Removal receipt: the old Vue année parts (WM5) had no importer; NoPlan is now the lock's .nil EmptyState in ahead-content (no motion), Ouvrir le plan unchanged",
+    "evidence": "RC17 guard in tokens-usage.test.ts and ahead-content.test.tsx pass",
     "area": "ahead",
-    "digest": "b64e9fbd0220c9a692d6054b7f08dfc745b833bacd41d76ffe1626b6dabaa38d",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/ahead/ahead-page.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["ahead.month.plan"],
-    "reason": "Use the normal Plan editor when adding a first line.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Removal receipt: the old Vue année parts (WM5) had no importer; NoPlan is now the lock's .nil EmptyState in ahead-content (no motion), Ouvrir le plan unchanged",
+    "evidence": "RC17 guard in tokens-usage.test.ts and ahead-content.test.tsx pass",
     "area": "ahead",
-    "digest": "43c00de125a8c31e111538ddf51cbc4c717755ba01f193e88977cc11542430e4"
+    "digest": "removed"
   },
   "apps/web/src/ui/ahead/coming-months.tsx": {
     "decision": "reuse",
@@ -3474,46 +3477,37 @@
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
+    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
     "area": "accounts",
-    "digest": "25958eb2134cc50d9b2eef1ccb64a88482f58c8fbf9f330d81cb722914946345"
+    "digest": "f83f84fa3f22704b3d7a0ae9c1e213202d95602ab72455aea703c6d1b46209dd"
   },
   "apps/web/src/ui/accounts/account-sheet.tsx": {
     "decision": "reuse",
     "ids": [
-      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
       "accounts.add.start-virement-from-an-account",
-      "accounts.sheet.review-a-pending-transfer",
-      "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer",
-      "controls.result.update",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.pending.submit-a-slow-request",
-      "controls.retry.retry-a-failed-request",
       "controls.select.choose-an-item-from-a-picker"
     ],
-    "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
+    "reason": "De and Vers become the kit PickRow (native select, focus underline); the sheet's flow, keypad and saving states are unchanged",
+    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
     "area": "accounts",
-    "digest": "ab06b9f62a5600dada3d631a5bbcd915eeb03146c1335899f3c8891c77268b8a"
+    "digest": "7ef7902d196412e47186d71abed89098ce6f87afef659898efc2334839ade44c"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
+    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
     "area": "accounts",
-    "digest": "7c6f5938db2626f16e60ff35a5bf466ff1238f1d4e9838d50449ae6fb45bd2c4"
+    "digest": "17ffb7402ab844c9c1199cfdd841fc9d50ff90f6dc2e42c96b8990da7b3d5648"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
+    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
     "area": "accounts",
-    "digest": "a19da28e1a2cf160e822cab4414ef8d9a011d79353f9bbed6c367ac50a4472f8"
+    "digest": "27fab4eb2e39e0765a92a0fbec12c332d76194b13e71db914a36cf4f27bd97d2"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "unchanged",
@@ -3551,26 +3545,22 @@
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
+    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
     "area": "accounts",
-    "digest": "dde5f5b705dc5812cacebcc8884b10813bc248109e2b95d4196a178917600574"
+    "digest": "33a61ee455b5aef3be06f9991a25c1a2a439bf40eef51d9efdb8c28031c06e6b"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
     "decision": "reuse",
     "ids": [
       "accounts.loan.open-in-place",
-      "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "controls.result.update",
       "controls.menu.open-more-actions",
-      "controls.button.press",
-      "controls.button.cancel",
       "controls.state.layer"
     ],
-    "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
+    "reason": "Same Menu and loan panel reveal; the menu trigger only moves to the panel's top end (WM10) and the months-ahead item gets its icon (WM11)",
+    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
     "area": "accounts",
-    "digest": "fb657aefb9aafd22e4ad54be2d48e1f98655953ed3699314d4b92cb4c0e31589"
+    "digest": "38c70e3b522de5c26cd7e3b403bd56bdcb86d17f4e4a0fe362770e3761c4f0dc"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "unchanged",
@@ -4461,10 +4451,10 @@
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Resting layout to the À venir lock (grid columns, rule and month-level colours, caption sizes, PickRow, SheetError, PocketSkeleton); the scrubber's left transition, Reveal panel, ticket and bar behaviour and the TotalFigure count are untouched; the pocket's × is the kit PocketClose (its own state layer, no new motion)",
+    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
     "area": "ahead",
-    "digest": "772c5f9f3415a53546637f5c4c5e0f33853081ef4627b29a44096fd4a4314150"
+    "digest": "973f2b5d78c431d3ea44927f45a05a2fffcfe68629f5861b0d6f47219931f6eb"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
