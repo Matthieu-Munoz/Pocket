@@ -28,7 +28,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { SpendingBars } = await import("./SpendingBar");
+const { SourceBar, SpendingBars } = await import("./SpendingBar");
 const { levelOffset } = await import("./SlantedLevel");
 
 const bar = (id: string, over: Partial<BarView> = {}): BarView => ({
@@ -210,5 +210,25 @@ describe("the spending bars", () => {
     );
     expect(bare.map((d) => own(d.props.children))).toEqual([]);
     await root.unmount();
+  });
+});
+
+// A source's amount at the bar's end is the choice: the name gives way, the
+// amount keeps its € on its line (wave V, amounts of 1 000 € and more).
+describe("a source bar's amount", () => {
+  it("never shrinks under the name at 1.0", () => {
+    const tree = render(
+      <SourceBar
+        name="Vacances d’été à la montagne"
+        icon="beach_access"
+        color="menthe"
+        level={0.5}
+        amount={"1\u202f240,00\u00a0€"}
+        spoken="Vacances, 1 240 euros"
+        onPress={() => {}}
+      />,
+    );
+    const amount = tree.text("1\u202f240,00\u00a0€");
+    expect(amount.style.flexShrink).toBe(0);
   });
 });

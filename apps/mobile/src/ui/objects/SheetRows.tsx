@@ -534,7 +534,10 @@ function Measure({
         style={[
           amount,
           styles.amount,
-          !large && { width: look === "pace" ? 78 : 86 },
+          // A floor, not a width: _−2 492,15 €_ takes what it needs and
+          // the bar gives way, so the € never wraps under the figure.
+          !large && { minWidth: look === "pace" ? 78 : 86 },
+          styles.measured,
           { color: pocket.pencil },
         ]}
       >
@@ -742,6 +745,7 @@ const styles = StyleSheet.create({
   wraps: { flexWrap: "wrap", paddingVertical: space[1] },
   month: { minHeight: 36 },
   bar: { flex: 1 },
+  measured: { flexShrink: 0 },
   // Under the label and the amount, the whole width.
   under: { flexBasis: "100%" },
   track: { height: space[5], borderRadius: space[1], overflow: "hidden" },

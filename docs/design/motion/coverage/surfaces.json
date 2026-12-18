@@ -4032,14 +4032,11 @@
   },
   "apps/mobile/src/ui/objects/SheetRows.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.result.update"
-    ],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "ids": ["controls.result.update"],
+    "reason": "Layout only: the month amount column gets a floor instead of a fixed width; the result cross-fade is untouched",
+    "evidence": "SheetRows.test.tsx at 1.0 and 2.0 pass (unit only)",
     "area": "controls",
-    "digest": "8dca4121bf20108da2784995caea594abb53e33217541af8a34f5741e4f383ea"
+    "digest": "1fb1b4d8abcd9e79189b42715400f48a0d97435f8014fe357120e9bfc70a141b"
   },
   "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
     "decision": "reuse",
@@ -4051,11 +4048,11 @@
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
     "decision": "unchanged",
-    "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
-    "reason": "Static (AS-01b, RC8): the panel's sentence words and the usual line widen the U+202F in their amounts; open, slide and actions unchanged",
-    "evidence": "SlipStack + SpendingBar vitest (new guards: no text node with a bare U+202F between digits, widened span present), objects suite 117/117; no emulator capture for this text-only fix round; no animation, spring, duration or press code touched",
+    "ids": ["home.lines.open"],
+    "reason": "Layout only: a source bar's amount no longer shrinks; the bar's open and press unchanged",
+    "evidence": "SpendingBar.test.tsx pass (unit only)",
     "area": "controls",
-    "digest": "6b078846f582969037634265d8c018229efaa7a51cdc47bcacb0ad9c26b27d1a"
+    "digest": "ef993a7b91716758b172606ad7f5a03a46f413ec3463b6a2e23687dbd8840be4"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
