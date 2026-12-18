@@ -171,11 +171,14 @@ it("every text, ring, gap, rounding and shadow class there compiles to CSS (RC1)
     ),
   );
   const checked = [...classes].filter((c) =>
-    /^(?:[\w@-]+:)*-?(text|ring|gap|py|px|rounded|shadow)-[\w./()[\]:-]+!?$/.test(c),
+    /^(?:[\w@-]+:)*-?(text|ring|gap|py|px|rounded|shadow)-[\w./()[\]:-]+!?$/.test(
+      c,
+    ),
   );
   expect(checked.length).toBeGreaterThan(50);
   const base = (await build([])).length;
   const empty: string[] = [];
-  for (const c of checked) if ((await build([c])).length === base) empty.push(c);
+  for (const c of checked)
+    if ((await build([c])).length === base) empty.push(c);
   expect(empty).toEqual([]);
 });

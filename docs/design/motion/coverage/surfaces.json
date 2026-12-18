@@ -4558,10 +4558,10 @@
   "apps/web/src/ui/bars/month-header-skeleton.tsx": {
     "decision": "reuse",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "reason": "Still header frame; the month name reads no clock in a prerender (a block holds its place) and the browser's day once hydrated; no motion",
+    "evidence": "vitest skeletons/month-header pass; E2E home.spec 'the skeleton's header and pocket are the page's own' pass; shot /private/tmp/pocket-shots/web-objects/home-375-skeleton.png",
     "area": "navigation",
-    "digest": "7e12798608175d1957c2fd1a412ea6cf2adaefe7fd5955bbe2c5834267c6457d"
+    "digest": "b9e7710d7facc07ae40a659c898e35ae69c2c7a645c50005fdacce64785e972b"
   },
   "apps/web/src/ui/objects/pocket-skeleton.tsx": {
     "decision": "reuse",

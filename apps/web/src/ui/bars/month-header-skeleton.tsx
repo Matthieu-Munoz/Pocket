@@ -5,8 +5,11 @@ import {
   type MonthKey,
   monthOf,
   monthSwitcherText,
+  POCKET_TIME_ZONE,
+  todayIn,
 } from "@pocket/shared";
-import { useToday } from "@/local/react";
+import { useSyncExternalStore } from "react";
+import { usePinnedToday } from "@/local/react";
 import { cx } from "@/ui/system/cx";
 import {
   HEADER_ACTIONS,
@@ -18,6 +21,11 @@ import {
 
 const BLOCK = "rounded-medium bg-surface-container-high";
 
+const still = () => () => {};
+/** The browser's day; on the server (a prerender reads no clock) none. */
+const browserToday = () => todayIn(POCKET_TIME_ZONE, new Date());
+const serverToday = () => null;
+
 /** One action the loaded header ends with: an icon button, or a labelled one (`wide`, Plan's _+ Ligne_). */
 export type HeaderActionBlock = { wide?: boolean; className?: string };
 
@@ -25,7 +33,8 @@ export type HeaderActionBlock = { wide?: boolean; className?: string };
  * The month header while a month screen loads (findings ledger WS-11,
  * RC12; patterns § Loading: the header is real from the first frame): the
  * same row and grid as `HomeHeader`, the month's name from the clock (or
- * `month`), in the heading's own type, then the capsule's two keys and the
+ * `month`; a prerender has no clock, so the server draws a block the name's
+ * size until the browser hydrates), in the heading's own type, then the capsule's two keys and the
  * actions as still blocks. Nothing in it can be pressed yet.
  */
 export function MonthHeaderSkeleton({
@@ -36,24 +45,34 @@ export function MonthHeaderSkeleton({
   month?: MonthKey;
   actions?: readonly HeaderActionBlock[];
 }) {
-  const today = useToday();
-  const shown = month ?? monthOf(today);
-  const { title } = monthSwitcherText(
-    shown,
-    month ? (`${month}-01` as IsoDate) : today,
-    // The calendar month: the start day comes with the data.
-    [{ fromMonth: shown, startDay: 1 }],
-  );
+  // The E2E suite's pinned day, else the browser's clock once hydrated.
+  const pinned = usePinnedToday();
+  const clock = useSyncExternalStore(still, browserToday, serverToday);
+  const today = pinned ?? clock;
+  const shown = month ?? (today ? monthOf(today) : null);
+  const title = shown
+    ? monthSwitcherText(
+        shown,
+        month ? (`${month}-01` as IsoDate) : (today as IsoDate),
+        // The calendar month: the start day comes with the data.
+        [{ fromMonth: shown, startDay: 1 }],
+      ).title
+    : null;
   return (
     <header className={HEADER_ROW}>
       <div className={HEADER_GRID}>
         <h1 className={HEADER_TITLE}>
-          <span
-            suppressHydrationWarning
-            className="truncate text-headline-small text-on-surface medium:text-headline-large"
-          >
-            {title}
-          </span>
+          {title ? (
+            <span className="truncate text-headline-small text-on-surface medium:text-headline-large">
+              {title}
+            </span>
+          ) : (
+            // Before the clock: a block the name's size.
+            <span
+              aria-hidden
+              className={cx("my-1 h-8 w-36 max-w-full", BLOCK)}
+            />
+          )}
         </h1>
         <div aria-hidden className={cx(HEADER_CAPSULE, "gap-1.5")}>
           {[0, 1].map((key) => (
