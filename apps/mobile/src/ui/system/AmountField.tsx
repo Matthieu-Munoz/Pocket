@@ -4,6 +4,7 @@
 // at `titleLarge`. The field holds text, the form integer cents.
 import type { Cents } from "@pocket/shared";
 import { type } from "@pocket/tokens";
+import { useState } from "react";
 import {
   type ReturnKeyTypeOptions,
   StyleSheet,
@@ -12,7 +13,7 @@ import {
 } from "react-native";
 import { amountTextStyle } from "../fonts";
 import { useTheme } from "../theme";
-import type { AmountInputOptions } from "./amount";
+import { type AmountInputOptions, groupedAmountText } from "./amount";
 import { amountKeyboard } from "./field-colors";
 import { TextField } from "./TextField";
 import { useAmountText } from "./useAmountText";
@@ -72,13 +73,18 @@ export function AmountField({
     allowNegative,
   });
   const style = amountStyle(main);
+  // At rest the thousands are grouped, as read-only amounts are (AS-25);
+  // typing, the text is as typed.
+  const [focused, setFocused] = useState(false);
 
   return (
     <TextField
       label={label}
       optional={optional}
-      value={text}
+      value={focused ? text : groupedAmountText(text)}
       onChangeText={onType}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       keyboardType={amountKeyboard(allowNegative === true)}
       returnKeyType={returnKeyType}
       onSubmit={onSubmit}

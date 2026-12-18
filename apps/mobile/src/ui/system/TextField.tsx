@@ -83,6 +83,7 @@ export type TextFieldProps = {
   inputProps?: Omit<TextInputProps, "style">;
   /** @internal */
   onBlur?: () => void;
+  onFocus?: () => void;
 };
 
 export function TextField({
@@ -115,6 +116,7 @@ export function TextField({
   minHeight,
   inputProps,
   onBlur,
+  onFocus,
 }: TextFieldProps) {
   const theme = useTheme();
   const input = useRef<TextInputInstance>(null);
@@ -167,7 +169,10 @@ export function TextField({
               setTyped(next);
               onChangeText?.(next);
             }}
-            onFocus={() => setFocused(true)}
+            onFocus={() => {
+              setFocused(true);
+              onFocus?.();
+            }}
             onBlur={() => {
               setFocused(false);
               onBlur?.();
