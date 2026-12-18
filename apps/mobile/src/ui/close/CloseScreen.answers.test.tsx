@@ -7,6 +7,7 @@
 // _Clôturer_ without a choice says why and moves TalkBack to the first pot.
 // Reduced motion: everything in place at once. No _Terminer_.
 import type { Id } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, date, month } from "@/data/test-fixtures";
@@ -595,6 +596,36 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.unmount();
   });
 
+  it("a pot's amount stays on one line, shrunk to fit, as Comptes' pot balance (2 288,65 € broke before its € on the emulator)", async () => {
+    const p = await page(open());
+    const amount = await p.byId("close-pot-amount");
+    expect(amount?.numberOfLines).toBe(1);
+    expect(amount?.adjustsFontSizeToFit).toBe(true);
+    await p.unmount();
+  });
+
+  it("_En décembre_'s name and note sit on the card's middle line, not its top (seen on the emulator)", async () => {
+    const p = await page(open());
+    const flat = flatStyle(await p.byId("close-next-month"));
+    // A wrapping row packs its line at the top unless the lines are centred.
+    expect(flat.flexWrap).toBe("wrap");
+    expect(flat.alignContent).toBe("center");
+    // Wrapped at 2.0, the name and the note keep off the border.
+    expect(flat.paddingVertical).toBe(space[2]);
+    await p.unmount();
+  });
+
+  it("the chosen pot's name keeps its word whole at 2.0: the stepper moves under it as one group (Voy/age on the emulator)", async () => {
+    const p = await page(open());
+    await p.press("close-pot", 0);
+    const row = flatStyle(await p.byId("close-step"));
+    expect(row.flexWrap).toBe("wrap");
+    const controls = await p.byId("close-step-controls");
+    expect(controls).toBeDefined();
+    expect(flatStyle(controls).flexDirection).toBe("row");
+    await p.unmount();
+  });
+
   it("_En décembre_ then _Clôturer_: the slip goes in, the pocket moves up into its place, the stroke is drawn", async () => {
     const p = await page(open());
     await layout(p, 520);
@@ -629,3 +660,17 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.unmount();
   });
 });
+
+/** A drawn element's style, flattened (a Pressable's style function at rest). */
+function flatStyle(props: Record<string, unknown> | undefined) {
+  const raw = props?.style as unknown;
+  const style =
+    typeof raw === "function" ? (raw as (s: object) => unknown)({}) : raw;
+  return [style]
+    .flat(Number.POSITIVE_INFINITY)
+    .filter(Boolean)
+    .reduce<Record<string, unknown>>(
+      (all, s) => Object.assign(all, s as object),
+      {},
+    );
+}

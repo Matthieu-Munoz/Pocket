@@ -446,7 +446,10 @@ export function ShareChoice({
                   {p.name}
                 </Text>
                 <MoneyInText
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   style={[money, styles.center, { color: colors.onSurface }]}
+                  testID="close-pot-amount"
                 >
                   {p.amount}
                 </MoneyInText>
@@ -501,29 +504,31 @@ export function ShareChoice({
           >
             {chosen.name}
           </Text>
-          <IconButton
-            icon="remove"
-            label={C.less}
-            disabled={!view.step.canLess}
-            onPress={() => onStep("less")}
-            testID="close-less"
-          />
-          <MoneyInText
-            accessibilityLabel={spokenMoney(view.step.put)}
-            style={[
-              amountTextStyle("title", "real"),
-              { color: colors.onSurface },
-            ]}
-          >
-            {formatMoney(view.step.put)}
-          </MoneyInText>
-          <IconButton
-            icon="add"
-            label={C.more}
-            disabled={!view.step.canMore}
-            onPress={() => onStep("more")}
-            testID="close-more"
-          />
+          <View style={styles.stepControls} testID="close-step-controls">
+            <IconButton
+              icon="remove"
+              label={C.less}
+              disabled={!view.step.canLess}
+              onPress={() => onStep("less")}
+              testID="close-less"
+            />
+            <MoneyInText
+              accessibilityLabel={spokenMoney(view.step.put)}
+              style={[
+                amountTextStyle("title", "real"),
+                { color: colors.onSurface },
+              ]}
+            >
+              {formatMoney(view.step.put)}
+            </MoneyInText>
+            <IconButton
+              icon="add"
+              label={C.more}
+              disabled={!view.step.canMore}
+              onPress={() => onStep("more")}
+              testID="close-more"
+            />
+          </View>
         </View>
       ) : null}
     </View>
@@ -739,11 +744,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
+    // A wrapping row packs its lines at the top: centre them, or the name
+    // and note sit on the card's top edge (seen on the emulator).
+    alignContent: "center",
     gap: space[2],
     paddingHorizontal: space[3],
+    paddingVertical: space[2],
   },
-  step: { flexDirection: "row", alignItems: "center", gap: space[2] },
-  stepName: { flex: 1 },
+  // At 2.0 the name keeps its words whole and the stepper wraps under it,
+  // whole, to the right (Voy/age on the emulator before).
+  step: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space[2],
+  },
+  stepName: { flexGrow: 1 },
+  stepControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[2],
+    marginLeft: "auto",
+  },
   detail: { gap: space[1] },
   detailRow: { borderBottomWidth: size.hairline },
   sum: {
