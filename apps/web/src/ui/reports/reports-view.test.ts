@@ -23,8 +23,6 @@ import {
   monthUnplannedRows,
   pocketWords,
   prevoirGroup,
-  readerKey,
-  readerTap,
   reportsData,
   unplannedRows,
   whereTitle,
@@ -417,27 +415,5 @@ describe("Prévoir", () => {
 
   it("a new line goes in the group that holds the most spending lines, the first in plan order on a tie", () => {
     expect(prevoirGroup(state)).toBe(X.groups.courses);
-  });
-});
-
-describe("the reader (reports.chart.select-a-month)", () => {
-  it("arrows step; past the last, End or Escape come back to all; Home goes first", () => {
-    expect(readerKey("ArrowLeft", null, 6)).toBe(5);
-    expect(readerKey("ArrowRight", null, 6)).toBeNull();
-    expect(readerKey("ArrowRight", 4, 6)).toBe(5);
-    expect(readerKey("ArrowRight", 5, 6)).toBeNull();
-    expect(readerKey("ArrowLeft", 0, 6)).toBe(0);
-    expect(readerKey("ArrowDown", 3, 6)).toBe(2);
-    expect(readerKey("ArrowUp", 3, 6)).toBe(4);
-    expect(readerKey("Home", null, 6)).toBe(0);
-    expect(readerKey("End", 2, 6)).toBeNull();
-    expect(readerKey("Escape", 2, 6)).toBeNull();
-    expect(readerKey("Enter", 2, 6)).toBeUndefined();
-  });
-
-  it("a tap on the month read comes back to all; another reads it", () => {
-    expect(readerTap(3, 3)).toBeNull();
-    expect(readerTap(3, 2)).toBe(2);
-    expect(readerTap(null, 2)).toBe(2);
   });
 });

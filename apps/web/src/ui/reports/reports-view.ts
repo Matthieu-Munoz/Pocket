@@ -488,36 +488,7 @@ export function monthUnplannedRows(view: RapportsView): {
   };
 }
 
-// ---- the reader ----
-
-/**
- * The columns' keys (`reports.chart.select-a-month`): an arrow steps from
- * the month read (from all of them, ← reads the last); past the last, End
- * and Escape come back to all (`null`); Home reads the first. `undefined`:
- * not the reader's key.
- */
-export function readerKey(
-  key: string,
-  reading: number | null,
-  count: number,
-): number | null | undefined {
-  if (key === "Escape" || key === "End") return null;
-  if (key === "Home") return 0;
-  const step = (
-    { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<
-      string,
-      number
-    >
-  )[key];
-  if (step === undefined) return undefined;
-  const to = (reading ?? count) + step;
-  return to >= count ? null : Math.max(0, to);
-}
-
-/** A tap: the month read again comes back to all. */
-export function readerTap(reading: number | null, at: number): number | null {
-  return reading === at ? null : at;
-}
+// ---- the reader (ui/ahead/month-reader) ----
 
 /** `?month=` read only if it is one of the columns. */
 export function readingOf(
