@@ -128,12 +128,13 @@ describe("SubscriptionForm (a bill already in the plan)", () => {
 });
 
 describe("section titles (FY-06)", () => {
-  it("loads Plan's heading style, so its titles are bold off Plan too", () => {
+  it("take the shared title role, not Plan's stylesheet, which Plan alone loads", () => {
     const source = readFileSync(
       new URL("./subscriptions-screen.tsx", import.meta.url),
       "utf8",
     );
-    expect(source).toContain('className="plan-heading"');
-    expect(source).toContain('import "@/ui/plan/plan.css";');
+    expect(source).not.toContain("plan-heading");
+    expect(source).toContain("<h2 className={HEADING}>");
+    expect(source).toContain('HEADING = "text-object-section-title ');
   });
 });

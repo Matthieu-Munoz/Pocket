@@ -548,11 +548,11 @@ export function Editor({
                     </select>
                   </PickRow>
                 ) : null}
-                {/* The summary is the row and draws its own rule. */}
+                {/* The summary is the row and draws its own rule; its tags
+                    wrap whole, the row as tall as they need (FY-01). */}
                 <details>
                   <summary
                     className={cx(
-                      // Its tags wrap whole, the row as tall as they need (FY-01).
                       "obj-pick h-auto min-h-12.5 cursor-pointer list-none py-1 [&::-webkit-details-marker]:hidden",
                       // The chevron beside the name, the tags under it.
                       STACK_ROW,

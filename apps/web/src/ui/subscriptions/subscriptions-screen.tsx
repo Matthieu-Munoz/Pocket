@@ -14,9 +14,6 @@ import {
   trial,
 } from "@pocket/shared";
 import { lazy, Suspense, useEffect, useState } from "react";
-// Its section titles are Plan's (`plan-heading`), loaded here too: the
-// page can open without Plan's CSS (FY-06).
-import "@/ui/plan/plan.css";
 import { useBundle, useToday } from "@/local/react";
 import {
   ForecastHeader,
@@ -33,6 +30,9 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { SCREEN_COPY } from "./copy";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
+
+/** A list's title, as À venir's and Rapports' (FY-06). */
+const HEADING = "text-object-section-title text-on-surface";
 
 // The sheets load once the screen is up, not with its first paint (the
 // route's first-load budget, e2e/first-load.spec.ts); fetched right after
@@ -142,7 +142,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
     return rows.length ? (
       <section className="mb-7">
         <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
-          <h2 className="plan-heading">{title}</h2>
+          <h2 className={HEADING}>{title}</h2>
           {total !== undefined ? (
             <span className="num-pencil text-object-section-title text-pencil">
               {formatMoney(total)}
@@ -301,7 +301,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   }
   const stopped = v.stopped.length ? (
     <section className="max-large:order-3">
-      <h2 className="plan-heading">{C.stopped}</h2>
+      <h2 className={HEADING}>{C.stopped}</h2>
       {v.stopped.map((r) => (
         <div
           className="mt-3 flex items-center justify-between gap-2"
