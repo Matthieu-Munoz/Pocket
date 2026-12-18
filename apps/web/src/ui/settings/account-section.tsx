@@ -10,7 +10,12 @@ import {
   signOutAndWipe,
   UnsentChangesError,
 } from "@/local/leave";
-import { useLocalUnsent, useLocalWipe, useToday } from "@/local/react";
+import {
+  useLocalUnsent,
+  useLocalUnsentKnown,
+  useLocalWipe,
+  useToday,
+} from "@/local/react";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { SYNC_MODE_COPY } from "@/sync-mode/logic";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -197,6 +202,9 @@ export function SignOutDialog({
   const snackbar = useSnackbar();
   const wipe = useLocalWipe();
   const countUnsent = useLocalUnsent();
+  // Until the session's Pocket is known here, no count holds (it reads 0):
+  // _Se déconnecter_ waits as while sending.
+  const known = useLocalUnsentKnown();
   const online = useOnline();
   // The leader keeps the count in every tab's sync status (a change written
   // while the dialog is open brings the question back); `counted` is a
@@ -216,7 +224,7 @@ export function SignOutDialog({
   const [typed, setTyped] = useState("");
   const unsent = signOutUnsent(live, counted);
   const unsentLine = signOutUnsentLine(unsent);
-  const ready = unsent === 0 || deleteConfirmed(typed);
+  const ready = known && (unsent === 0 || deleteConfirmed(typed));
   const hasLive = live !== null;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: sends and counts once per opening
@@ -225,6 +233,7 @@ export function SignOutDialog({
     let alive = true;
     setTyped("");
     setCounted(initialUnsent);
+    if (!known) return;
     // Online, unsent changes go first; the live count follows them out.
     const push = online && (live === null || live > 0);
     if (hasLive && !push) return;
@@ -242,7 +251,7 @@ export function SignOutDialog({
     return () => {
       alive = false;
     };
-  }, [open, countUnsent, hasLive, initialUnsent]);
+  }, [open, known, countUnsent, hasLive, initialUnsent]);
 
   // A new live count replaces a refusal's older one.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the live count moves
@@ -296,7 +305,7 @@ export function SignOutDialog({
             type="submit"
             form={fieldId}
             disabled={!ready}
-            loading={busy || sending}
+            loading={busy || sending || !known}
           >
             {C.signOut}
           </Button>

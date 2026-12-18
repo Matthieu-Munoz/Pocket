@@ -216,7 +216,7 @@ test("sync off with the phone as the home: a new browser shows the data-home scr
   await expect(page.getByRole("heading", { name: DATA_HOME })).toBeVisible();
   await expect(
     page.getByText(
-      "Ton Pocket est sur ton téléphone Pixel 8 (vu aujourd’hui). La synchronisation est désactivée, donc cet appareil ne peut pas les voir.",
+      "Tes données sont sur ton téléphone Pixel 8 (vu aujourd’hui). La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.",
     ),
   ).toBeVisible();
   // A place, not a link.

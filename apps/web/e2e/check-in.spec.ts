@@ -33,6 +33,7 @@ import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { expectDropped, watchDrop } from "./close-kit";
 import { homeForecast, homePocket } from "./fixtures";
 import { sessionState } from "./session";
+import { waitForPush } from "./store";
 import {
   expect,
   expectAccessible,
@@ -415,6 +416,9 @@ test("Annuler on the last answer reopens the week: its slip comes back, nothing 
   ).toBeVisible();
   await expect(pocket(page)).not.toHaveAttribute("data-shut", /./);
   await expect(lock(page).getByText("Du 7 au 13 décembre")).toBeVisible();
+  // The undo is in the store once its slip is back; the relay has it once
+  // the outbox is empty (read before, it may still hold the correction).
+  await waitForPush(page, store.pocketId);
   const state = await relayState(store.pocketId);
   const courant = state.get("account", A.compteCourant);
   expect(courant && accountBalance(courant, state.all("transaction"))).toBe(
