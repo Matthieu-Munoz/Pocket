@@ -35,9 +35,8 @@ const KNOWN: Record<string, number> = {
   "keys/copy.ts": 1, // quarantineLine: n === 1 ? "1 élément ne peut pas…"
   "views/renewals.ts": 1, // n === 1 ? "demain" : …
   // Templates (D14), in the orchestrator's copy files; to move to plural():
-  "ui/close.ts": 2, // dueBodyText's sentence; `${n} lignes` against a name
+  "ui/close.ts": 1, // `${n} lignes` against a name
   "ui/comptes/sheets.ts": 1, // a pot's account, only when two share a name
-  "ui/subscriptions.ts": 1, // stopAll: Arrêter Netflix / Arrêter ces 3
 };
 
 function handRules(): Map<string, number> {
