@@ -9,6 +9,7 @@ import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { objectTextStyle } from "./object-type";
 import { ROW_CORNER, rowRipple } from "./PaceRow";
 import { usePocketInk } from "./tone";
 
@@ -30,10 +31,8 @@ export function PocketAccountRows({
   const ink = usePocketInk();
   const { fontScale } = useWindowDimensions();
   const under = stacksAt(fontScale);
-  const today = {
-    ...amountTextStyle("account", "real"),
-    ...(!header && { fontSize: 17 }),
-  };
+  // Under no header, a row's balance is a pot's: 17 / 23.
+  const today = amountTextStyle(header ? "account" : "pot", "real");
   const planned = { ...amountTextStyle("small", "planned"), lineHeight: 18 };
   return (
     <View>
@@ -41,11 +40,7 @@ export function PocketAccountRows({
         <View style={styles.header}>
           <Text
             accessibilityRole="header"
-            style={[
-              textStyle("titleMedium"),
-              styles.title,
-              { color: ink.content },
-            ]}
+            style={[objectTextStyle("name"), { color: ink.content }]}
           >
             {OBJECTS_COPY.accounts}
           </Text>
@@ -81,8 +76,7 @@ export function PocketAccountRows({
             <View style={[styles.words, under && styles.under]}>
               <Text
                 style={[
-                  textStyle("titleMedium"),
-                  styles.name,
+                  objectTextStyle("name"),
                   under ? null : styles.grows,
                   { color: ink.content },
                 ]}
@@ -140,7 +134,6 @@ const styles = StyleSheet.create({
     paddingLeft: space[5],
     paddingRight: space[8],
   },
-  title: { fontFamily: "PocketText-Medium", lineHeight: 22 },
   note: { fontSize: 13, lineHeight: 18 },
   rows: { paddingTop: 3, paddingHorizontal: space[2] },
   row: {
@@ -164,7 +157,6 @@ const styles = StyleSheet.create({
     columnGap: space[2],
   },
   under: { flexDirection: "column", alignItems: "flex-start" },
-  name: { fontFamily: "PocketText-Medium", lineHeight: 21 },
   grows: { flex: 1 },
   end: { textAlign: "right" },
   chevron: { marginLeft: -space[1], opacity: 0.75 },

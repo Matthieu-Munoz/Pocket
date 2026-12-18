@@ -57,6 +57,7 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { focusOn } from "./focus";
 import { HiddenHeading } from "./HiddenHeading";
+import { objectSize, objectTextStyle } from "./object-type";
 
 const RISE = springFor(motion.standard.spatialFast);
 const CLOSE = springFor(motion.standard.spatialDefault);
@@ -465,13 +466,7 @@ function Front({
       >
         {slip.title}
       </Text>
-      <Text
-        style={[
-          textStyle("bodyMedium"),
-          styles.detail,
-          { color: pocket.pencil },
-        ]}
-      >
+      <Text style={[objectTextStyle("detail"), { color: pocket.pencil }]}>
         {slip.detail}
       </Text>
     </>
@@ -520,7 +515,7 @@ function Front({
             accessibilityLiveRegion="polite"
             style={[
               textStyle("titleSmall"),
-              styles.detail,
+              objectSize("detail"),
               { color: colors.onSurface },
             ]}
           >
@@ -609,7 +604,6 @@ const styles = StyleSheet.create({
   words: { flexGrow: 1, flexShrink: 1 },
   more: { minHeight: 46, justifyContent: "center" },
   title: { lineHeight: 21 },
-  detail: { lineHeight: 19 },
   behind: {
     minHeight: size.slipBehind + space[10],
     marginBottom: -space[10],
