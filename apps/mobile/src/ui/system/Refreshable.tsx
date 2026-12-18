@@ -39,7 +39,11 @@ export function Refreshable({ children }: { children: ReactElement }) {
         }}
         modifiers={[fillMaxSize()]}
       >
-        <RNHostView>{children}</RNHostView>
+        {/* The hosted list fills the box: measured by its content, it logged
+            an invalid measurement on every layout (AS-18). */}
+        <RNHostView matchContents={false} modifiers={[fillMaxSize()]}>
+          {children}
+        </RNHostView>
       </PullToRefreshBox>
     </PocketHost>
   );

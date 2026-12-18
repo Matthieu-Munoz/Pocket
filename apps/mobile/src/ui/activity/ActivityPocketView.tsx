@@ -19,6 +19,7 @@ import { amountFamily, heroFamily, textStyle } from "../fonts";
 import { Pocket } from "../objects/Pocket";
 import { type PocketMonth, usePocketInk } from "../objects/tone";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -215,7 +216,7 @@ function Spending({
             adjustsFontSizeToFit
             style={[styles.figure, { color: ink.content }]}
           >
-            {whole}
+            {widenSeparators(whole ?? "", styles.figure)}
             <Text style={{ fontSize: 29 }}>,{cents}</Text>
           </Text>
         </View>

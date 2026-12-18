@@ -11,6 +11,7 @@ vi.mock("react-native", () =>
 );
 const pulled = vi.hoisted(() => ({
   onRefresh: null as null | (() => void),
+  host: null as null | { matchContents?: unknown; modifiers?: unknown },
 }));
 vi.mock("@expo/ui/jetpack-compose", async () => {
   const { View: Box } = await import("@/test/native-host");
@@ -19,11 +20,14 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
       pulled.onRefresh = p.onRefresh;
       return <Box testID="pull">{p.children as never}</Box>;
     },
-    RNHostView: ({ children }: { children: unknown }) => children,
+    RNHostView: (p: { children: unknown; matchContents?: unknown }) => {
+      pulled.host = p;
+      return p.children;
+    },
   };
 });
 vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
-  fillMaxSize: () => ({}),
+  fillMaxSize: () => ({ $type: "fillMaxSize" }),
 }));
 vi.mock("./PocketHost", () => ({
   PocketHost: ({ children }: { children: unknown }) => children,
@@ -71,5 +75,15 @@ describe("Refreshable", () => {
     pulled.onRefresh?.();
     await tick();
     expect(shown).toHaveBeenCalledWith({ message: ERROR_MESSAGES.network });
+  });
+
+  it("hosts the list filling the box, not measured by it (AS-18)", () => {
+    render(
+      <Refreshable>
+        <View nestedScrollEnabled />
+      </Refreshable>,
+    );
+    expect(pulled.host?.matchContents).toBe(false);
+    expect(pulled.host?.modifiers).toEqual([{ $type: "fillMaxSize" }]);
   });
 });
