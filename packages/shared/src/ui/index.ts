@@ -2,9 +2,11 @@
 // the same way (rebrand spec: docs/superpowers/specs/2026-12-08-rebrand-design.md).
 // Results name tokens (`@pocket/tokens`), never colors: each app maps them.
 
+export { ACTIVITY_COPY, addedText, duplicateMeta } from "./activity";
 export { brandPocket } from "./brand-pocket";
 export { emojiFile } from "./emoji-file";
 export { guessEmoji, recentEmojis, searchEmojis } from "./emoji-guess";
+export { FAILURE_COPY } from "./failure";
 export {
   GROUP_COLOR_LABELS,
   GROUP_ICON_THEMES,
@@ -48,6 +50,7 @@ export {
   type RangeSyncState,
   rangeSyncText,
 } from "./month-switcher";
+export { OUTLOOK_COPY } from "./outlook-copy";
 export {
   OVER_HATCH,
   OVER_SWATCH_CORNER,

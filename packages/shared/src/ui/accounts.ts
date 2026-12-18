@@ -57,6 +57,30 @@ export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
   loan: "Prêt",
 };
 
+/**
+ * A form's title (AM15): _Nouveau compte courant_, _Nouvelle carte
+ * titres-restaurant_, _Nouveau prêt_; editing, _Modifier le compte_ or
+ * _Modifier le prêt_.
+ */
+export function accountFormTitle(kind: AccountKind, editing: boolean): string {
+  if (editing)
+    return kind === "loan" ? "Modifier le prêt" : "Modifier le compte";
+  return NEW_ACCOUNT[kind];
+}
+
+const NEW_ACCOUNT: Record<AccountKind, string> = {
+  current: "Nouveau compte courant",
+  savings: "Nouveau compte épargne",
+  mealVoucher: "Nouvelle carte titres-restaurant",
+  cash: "Nouveau compte espèces",
+  loan: "Nouveau prêt",
+};
+
+/** A pot form's title: _Nouvelle poche_, _Modifier la poche_. */
+export function potFormTitle(editing: boolean): string {
+  return editing ? "Modifier la poche" : "Nouvelle poche";
+}
+
 /** Comptes' fixed strings (accounts.md § Copy, 09-content). */
 export const ACCOUNTS_COPY = {
   title: "Comptes",
