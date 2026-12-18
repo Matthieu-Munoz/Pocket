@@ -10,7 +10,6 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type SyntheticEvent,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -18,7 +17,7 @@ import {
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { Emoji } from "@/ui/emoji/emoji";
 import { cx } from "@/ui/system/cx";
-import { closedBy } from "@/ui/system/dialog";
+import { useModalDialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { SearchField } from "@/ui/system/search-field";
@@ -253,18 +252,14 @@ export function EmojiPickerDialog({
   // Opens on the chosen cell (_Aucun émoji_ when none, or when the chosen
   // emoji isn't in the set any more).
   const openOn = Math.max(0, chosen);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: focus only as it opens
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
+  useModalDialog(ref, open, {
+    onClose,
+    onOpen: (dialog) => {
       dialog.inert = false;
       dialog.removeAttribute("aria-hidden");
-      dialog.showModal();
       focusCell(openOn);
-    }
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    },
+  });
 
   // Closing, the sheet or popover stays drawn for its exit transition: out
   // of the tab order and the accessibility tree from this task on, not from
@@ -384,10 +379,9 @@ export function EmojiPickerDialog({
         shut();
       }}
       onClose={(event) => {
+        // `useModalDialog` tells the owner, once really closed (G-29).
         stop(event);
         setQuery("");
-        // Opened again since: its earlier close says nothing (G-29).
-        closedBy(onClose)(event);
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget) shut();

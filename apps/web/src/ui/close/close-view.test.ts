@@ -152,7 +152,7 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
       .flatMap((k) => k.shown)
       .find((r) => r.name === "Courses");
     expect(courses?.href).toBe(
-      `/activity?month=2026-11&period=counted&line=${L.courses}`,
+      `/activity?month=2026-11&focus=${L.courses}&period=counted`,
     );
     expect(table.unplannedHref).toBe(
       "/activity?month=2026-11&period=counted&unplanned=1",
@@ -691,10 +691,10 @@ describe("closeDataOf (the close page on the local store)", () => {
         .flatMap((k) => [...k.shown, ...k.hidden])
         .find((r) => r.lineId === id)?.href;
     expect(hrefOf(L.courses as Id)).toBe(
-      `/activity?month=2026-12&period=counted&line=${L.courses}`,
+      `/activity?month=2026-12&focus=${L.courses}&period=counted`,
     );
     expect(hrefOf(L.sorties as Id)).toBe(
-      `/activity?month=2026-12&period=counted&line=${L.sorties}`,
+      `/activity?month=2026-12&focus=${L.sorties}&period=counted`,
     );
   });
 

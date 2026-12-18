@@ -39,6 +39,7 @@ import {
   SpendingBars,
   Tickets,
 } from "@/ui/objects";
+import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { planLineHref } from "@/ui/pocket/budget-rows";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { ownChangeNow } from "@/ui/pocket/own-change";
@@ -336,7 +337,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const aside = tickets !== null || accounts !== null || pots !== null;
 
   return (
-    <div className="mx-auto w-full max-w-143 px-4 medium:px-4 medium:pb-12 expanded:max-w-264 expanded:px-8">
+    <div className={cx(MONTH_COLUMN, "medium:pb-12")}>
       <HomeHeader
         nav={{
           month,
@@ -363,9 +364,11 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
       <div
         className={cx(
+          // One column keeps Home's own measure (the lock's .one), at the
+          // column's start; two from expanded.
           aside
-            ? "expanded:grid expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11"
-            : "expanded:max-w-135",
+            ? "max-w-135 expanded:grid expanded:max-w-none expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11"
+            : "max-w-135",
         )}
       >
         <div className="min-w-0">
@@ -493,10 +496,7 @@ export function HomeBeforeSetup({
   href: string;
 }) {
   return (
-    <div
-      data-no-add=""
-      className="mx-auto w-full px-4 pt-10 medium:max-w-160 medium:px-6"
-    >
+    <div data-no-add="" className={cx(MONTH_COLUMN, "pt-10")}>
       <h1 className="sr-only">Accueil</h1>
       <EmptyState
         icon="edit_note"

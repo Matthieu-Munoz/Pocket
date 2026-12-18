@@ -350,6 +350,17 @@
     }
   }
 
+  /* Between medium and expanded the strip scrolls inside the column, which
+     cuts what a ticket draws outside its box: its focus ring goes inside
+     (WT7). Its lift stays within the strip's own block padding. */
+  @variant medium {
+    @variant max-expanded {
+      .obj-object:has(> .obj-lift):focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+
   .obj-ticket[data-joined="first"] {
     border-start-end-radius: 0;
     border-end-end-radius: 0;

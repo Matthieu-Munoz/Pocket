@@ -19,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   type CSSProperties,
+  type HTMLAttributes,
   type ReactNode,
   type SyntheticEvent,
   useEffect,
@@ -29,15 +30,18 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
 import { apiErrorMessage } from "@/lib/api";
+import { PickRow, PickRows } from "@/ui/objects/pick-row";
+import { ObjectSheet } from "@/ui/objects/sheet";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
-import { DateField } from "@/ui/system/date-field";
-import { useShortDialog } from "@/ui/system/dialog";
+import { DateField, stepDate } from "@/ui/system/date-field";
+import { useModalDialog, useShortDialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { FormError } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
@@ -117,6 +121,7 @@ import {
   validateDraft,
   type WhatPick,
 } from "./draft";
+import { type EntrySheet, entryChips } from "./entry-options";
 import { Keypad } from "./keypad";
 import { LinePickerDialog } from "./line-picker";
 import { PotOption } from "./pot-option";
@@ -159,6 +164,13 @@ const FIELD_ORDER: readonly AddField[] = [
  * Web differences); Add is then in two steps, the amount then _C’était
  * quoi ?_, like the phone (quick add § Web).
  */
+// React dispatches `close` and `cancel` up the component tree, portals
+// included: a phone's option sheet keeps its own from Add's dialog.
+const stopClose = {
+  onClose: (event: SyntheticEvent) => event.stopPropagation(),
+  onCancel: (event: SyntheticEvent) => event.stopPropagation(),
+} as HTMLAttributes<HTMLDivElement>;
+
 const KEYPAD_QUERY = "(max-width: 599.98px), (pointer: coarse)";
 
 function useMedia(query: string): boolean {
@@ -252,6 +264,13 @@ function AddForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [helper, setHelper] = useState<string | null>(null);
   const [moreOptions, setMoreOptions] = useState(false);
+  // The sheet a phone's option chip opened (WT3).
+  const [sheet, setSheet] = useState<EntrySheet | null>(null);
+  const [focusTags, setFocusTags] = useState(false);
+  // The date row's own input (from medium): a refused day stays in it with
+  // its error, as DateField keeps it (`stepDate`).
+  const [dateDraft, setDateDraft] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
   // A pot set when Add opens (`?pot=`, an edit) shows among the set extras,
   // after the date; otherwise the option waits in _Plus d’options_.
   const [potInline] = useState(() => start.paidFromPotId !== null);
@@ -862,80 +881,190 @@ function AddForm({
       />
     ) : null;
 
-  const options = amountOnly ? null : (
-    <div className="flex flex-col gap-2">
-      {draft.type !== "transfer" ? (
-        <Select
-          label="Compte"
-          options={accountOptions}
-          value={draft.accountId ?? ""}
-          readOnly={saving}
-          onChange={(event) =>
-            update(pickAccount(draft, event.target.value as Id))
-          }
-        />
-      ) : null}
-      {customDate ? (
-        <DateField
-          id={fieldId("date")}
-          label="Date"
-          value={draft.date}
-          max={data.today}
-          readOnly={saving}
-          errorText={errors.date}
-          onChange={(date) => update(setDate(draft, date, ctx))}
-          onInvalidChange={(error) => setDateRefused(error !== null)}
-        />
-      ) : (
-        <Select
-          id={fieldId("date")}
-          label="Date"
-          options={[
-            { value: data.today, label: "Aujourd’hui" },
-            { value: addDays(data.today, -1), label: "Hier" },
-            { value: "other", label: "Autre date…" },
-          ]}
-          value={draft.date}
-          errorText={errors.date}
-          readOnly={saving}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value === "other") {
-              setCustomDate(true);
-              requestAnimationFrame(() =>
-                document.getElementById(fieldId("date"))?.focus(),
-              );
-            } else update(setDate(draft, value as IsoDate, ctx));
-          }}
-        />
-      )}
-      {/* A date before the first month's start: said as soon as it's picked. */}
-      <p
-        aria-live="polite"
-        className="-mt-5 mb-2 px-4 text-body-small text-on-surface-variant empty:hidden"
-      >
-        {startNote}
+  // The account and the date as Pocket fields: in a phone's sheets.
+  const accountField =
+    draft.type !== "transfer" ? (
+      <Select
+        label="Compte"
+        options={accountOptions}
+        value={draft.accountId ?? ""}
+        readOnly={saving}
+        onChange={(event) =>
+          update(pickAccount(draft, event.target.value as Id))
+        }
+      />
+    ) : null;
+  const pickDate = (value: string) => {
+    if (value === "other") {
+      setCustomDate(true);
+      requestAnimationFrame(() =>
+        document.getElementById(fieldId("date"))?.focus(),
+      );
+    } else update(setDate(draft, value as IsoDate, ctx));
+  };
+  const dateChoices = [
+    { value: data.today, label: "Aujourd’hui" },
+    { value: addDays(data.today, -1), label: "Hier" },
+    { value: "other", label: "Autre date…" },
+  ];
+  const dateField = customDate ? (
+    <DateField
+      id={fieldId("date")}
+      label="Date"
+      value={draft.date}
+      max={data.today}
+      readOnly={saving}
+      errorText={errors.date}
+      onChange={(date) => update(setDate(draft, date, ctx))}
+      onInvalidChange={(error) => setDateRefused(error !== null)}
+    />
+  ) : (
+    <Select
+      id={fieldId("date")}
+      label="Date"
+      options={dateChoices}
+      value={draft.date}
+      errorText={errors.date}
+      readOnly={saving}
+      onChange={(event) => pickDate(event.target.value)}
+    />
+  );
+  // A date before the first month's start: said as soon as it's picked.
+  const startLine = (
+    <p
+      aria-live="polite"
+      className="text-body-small text-on-surface-variant empty:hidden"
+    >
+      {startNote}
+    </p>
+  );
+  const rowError = (field: AddField, text: string | null | undefined) =>
+    text ? (
+      <p id={`${fieldId(field)}-error`} className="text-body-small text-error">
+        {text}
       </p>
+    ) : null;
+  const invalid = (field: AddField, text: string | null | undefined) =>
+    text
+      ? {
+          "aria-invalid": true as const,
+          "aria-describedby": `${fieldId(field)}-error`,
+        }
+      : {};
+  const refundSwitch =
+    draft.type === "expense" ? (
+      <Switch
+        label="Remboursement"
+        checked={draft.refund}
+        onChange={(on) => update(setRefund(draft, on, ctx))}
+      />
+    ) : null;
+
+  // From medium (add.md § Web layout): labelled one-line rows, the locks'
+  // pick rows, then _Plus d’options_ (WT3).
+  const optionRows = (
+    <div className="flex flex-col gap-2">
+      <PickRows>
+        {draft.type !== "transfer" ? (
+          <PickRow label="Compte">
+            <select
+              // Its name alone, not the chosen option with it.
+              aria-label="Compte"
+              value={draft.accountId ?? ""}
+              aria-readonly={saving || undefined}
+              onChange={(event) => {
+                if (!saving)
+                  update(pickAccount(draft, event.target.value as Id));
+              }}
+            >
+              {accountOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </PickRow>
+        ) : null}
+        {customDate ? (
+          <PickRow label="Date">
+            <input
+              id={fieldId("date")}
+              aria-label="Date"
+              type="date"
+              max={data.today}
+              value={dateDraft ?? draft.date}
+              readOnly={saving}
+              {...invalid("date", errors.date ?? dateError)}
+              onChange={(event) => {
+                const step = stepDate(
+                  dateDraft,
+                  { type: "input", value: event.target.value },
+                  data.today,
+                );
+                setDateDraft(step.draft);
+                if (step.invalid !== undefined) {
+                  setDateError(step.invalid);
+                  setDateRefused(step.invalid !== null);
+                }
+                if (step.day) update(setDate(draft, step.day, ctx));
+              }}
+              onBlur={() =>
+                setDateDraft(
+                  stepDate(dateDraft, { type: "blur" }, data.today).draft,
+                )
+              }
+            />
+          </PickRow>
+        ) : (
+          <PickRow label="Date">
+            <select
+              id={fieldId("date")}
+              aria-label="Date"
+              value={draft.date}
+              aria-readonly={saving || undefined}
+              {...invalid("date", errors.date)}
+              onChange={(event) => {
+                if (!saving) pickDate(event.target.value);
+              }}
+            >
+              {dateChoices.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </PickRow>
+        )}
+        <PickRow label="Note">
+          <input
+            id={fieldId("description")}
+            // The visible name, and that it may stay empty.
+            aria-label="Note (facultatif)"
+            placeholder="Ajouter une note"
+            value={draft.description}
+            autoComplete="off"
+            readOnly={saving}
+            {...invalid("description", errors.description)}
+            onChange={(event) =>
+              update(setDescription(draft, event.target.value))
+            }
+          />
+        </PickRow>
+        <TagsField
+          row
+          id={fieldId("tags")}
+          tags={draft.tags}
+          recent={data.tags}
+          readOnly={saving}
+          errorText={errors.tags}
+          onChange={(tags) => update(setTags(draft, tags))}
+        />
+      </PickRows>
+      {rowError("date", errors.date ?? (customDate ? dateError : null))}
+      {rowError("description", errors.description)}
+      {startLine}
       {countsForShown(draft, ctx) ? countsForSelect : null}
       {potInline ? potSelect : null}
-      <TextField
-        id={fieldId("description")}
-        label="Note (facultatif)"
-        hint="Ajouter une note"
-        value={draft.description}
-        autoComplete="off"
-        readOnly={saving}
-        errorText={errors.description}
-        onChange={(event) => update(setDescription(draft, event.target.value))}
-      />
-      <TagsField
-        id={fieldId("tags")}
-        tags={draft.tags}
-        recent={data.tags}
-        readOnly={saving}
-        errorText={errors.tags}
-        onChange={(tags) => update(setTags(draft, tags))}
-      />
       <Button
         flush="start"
         variant="text"
@@ -951,18 +1080,120 @@ function AddForm({
         id={`${uid}-more`}
         className={cx("flex flex-col gap-2", !moreOptions && "hidden")}
       >
-        {draft.type === "expense" ? (
-          <Switch
-            label="Remboursement"
-            checked={draft.refund}
-            onChange={(on) => update(setRefund(draft, on, ctx))}
-          />
-        ) : null}
+        {refundSwitch}
         {potInline ? null : potSelect}
         {countsForShown(draft, ctx) ? null : countsForSelect}
       </div>
     </div>
   );
+
+  // On a phone (add.md § Screen 2): the chip row Android draws; each chip
+  // opens its sheet, _Remboursement_ toggles (WT3).
+  const chips = entryChips({
+    type: draft.type,
+    refund: draft.refund,
+    description: draft.description,
+    tags: draft.tags,
+    accountName:
+      accountOptions.find((o) => o.value === draft.accountId)?.label ?? null,
+    date: draft.date,
+    today: data.today,
+    countsFor: countsForShown(draft, ctx) ? countsForOf(draft, ctx) : null,
+    potName: data.pots.find((p) => p.id === draft.paidFromPotId)?.name ?? null,
+  });
+  const optionChips = (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        {chips.map((chip) => (
+          <Chip
+            key={chip.key}
+            selected={chip.opens === null ? chip.selected : undefined}
+            leading={<Icon name={chip.icon} size={18} />}
+            aria-label={chip.spoken}
+            aria-haspopup={chip.opens ? "dialog" : undefined}
+            disabled={saving}
+            onClick={() => {
+              if (chip.opens === null)
+                update(setRefund(draft, !draft.refund, ctx));
+              else {
+                setFocusTags(chip.key === "tags");
+                setSheet(chip.opens);
+              }
+            }}
+          >
+            {chip.iconOnly ? (
+              <span className="sr-only">{chip.label}</span>
+            ) : (
+              chip.label
+            )}
+          </Chip>
+        ))}
+      </div>
+      {startLine}
+      {sheet !== null && typeof document !== "undefined"
+        ? createPortal(
+            <div className="contents" {...stopClose}>
+              <ObjectSheet
+                open
+                title={
+                  sheet === "account"
+                    ? "Compte"
+                    : sheet === "date"
+                      ? "Date"
+                      : "Plus d’options"
+                }
+                onClose={() => setSheet(null)}
+              >
+                <div className="flex flex-col gap-2 pt-2">
+                  {sheet === "account" ? accountField : null}
+                  {sheet === "date" ? dateField : null}
+                  {sheet === "more" ? (
+                    <>
+                      <TextField
+                        id={fieldId("description")}
+                        label="Note (facultatif)"
+                        hint="Ajouter une note"
+                        value={draft.description}
+                        autoComplete="off"
+                        readOnly={saving}
+                        errorText={errors.description}
+                        data-sheet-focus={focusTags ? undefined : true}
+                        onChange={(event) =>
+                          update(setDescription(draft, event.target.value))
+                        }
+                      />
+                      <TagsField
+                        id={fieldId("tags")}
+                        tags={draft.tags}
+                        recent={data.tags}
+                        readOnly={saving}
+                        errorText={errors.tags}
+                        focusFirst={focusTags}
+                        onChange={(tags) => update(setTags(draft, tags))}
+                      />
+                      {potSelect}
+                      {countsForSelect}
+                    </>
+                  ) : null}
+                  <div className="pt-2">
+                    <Button
+                      fullWidth
+                      size="medium"
+                      onClick={() => setSheet(null)}
+                    >
+                      OK
+                    </Button>
+                  </div>
+                </div>
+              </ObjectSheet>
+            </div>,
+            document.body,
+          )
+        : null}
+    </div>
+  );
+
+  const options = amountOnly ? null : compact ? optionChips : optionRows;
 
   const closeButton = (
     <IconButton icon="close" label="Fermer" onClick={askToLeave} />
@@ -1225,21 +1456,50 @@ function AddDialog({
   // Leaving keeps Add's route in an <Activity> (cacheComponents): hidden, not
   // unmounted. A modal <dialog> left open there would keep the page it went
   // to inert, so it closes as Activity hides it (Next's guide § Preserving
-  // UI state, Dialog). That `close` is not the person leaving: ignored.
+  // UI state, Dialog; `useModalDialog`'s cleanup). That `close` is not the
+  // person leaving: ignored. A layout cleanup runs before that one.
   useLayoutEffect(() => {
     const dialog = ref.current;
     return () => {
-      if (!dialog?.open) return;
-      ownClose.current = true;
-      dialog.close();
+      if (dialog?.open) ownClose.current = true;
     };
   }, []);
+  useModalDialog(ref, true, {
+    // `close` arrives a task later: the dialog may be open again by then
+    // (Strict Mode's second mount, Activity showing Add again); the hook
+    // tells only a dialog really closed.
+    onClose: () => {
+      if (ownClose.current) {
+        ownClose.current = false;
+        return;
+      }
+      onClose();
+    },
+    // The amount field, not the close button (add.md § Web layout).
+    onOpen: (dialog) =>
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus(),
+  });
+  // Escape after focus has left the dialog (Tab past its last control lands
+  // on the page's body, WC1): the same `cancel` Add's own Escape fires, so a
+  // changed form still asks first. Captured, before the hook's own Escape.
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog || dialog.open) return;
-    dialog.showModal();
-    // The amount field, not the close button (add.md § Web layout).
-    dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    if (!dialog) return;
+    const page = dialog.ownerDocument;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || !dialog.open)
+        return;
+      const focused = page.activeElement;
+      if (focused && dialog.contains(focused)) return;
+      const modals = page.querySelectorAll("dialog:modal");
+      if (modals[modals.length - 1] !== dialog) return;
+      event.preventDefault();
+      if (!cancelled(dialog, cancel.current)) dialog.close();
+    };
+    page.addEventListener("keydown", onKey, true);
+    return () => page.removeEventListener("keydown", onKey, true);
   }, []);
   const short = useShortDialog(ref, true);
   return (
@@ -1248,15 +1508,6 @@ function AddDialog({
       data-short={short ? "" : undefined}
       aria-labelledby={titleId}
       onCancel={onCancel}
-      onClose={(event) => {
-        // `close` arrives a task later: the dialog may be open again by then
-        // (Strict Mode's second mount, Activity showing Add again).
-        if (ownClose.current) {
-          ownClose.current = false;
-          return;
-        }
-        if (!event.currentTarget.open) onClose();
-      }}
       className={cx(
         "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 wrap-anywhere text-on-surface data-short:overflow-y-auto",
         "medium:m-auto medium:h-auto medium:max-h-[calc(100dvh-3rem)] medium:w-[calc(100%-3rem)] medium:max-w-dialog-max-width medium:rounded-extra-large medium:bg-object medium:shadow-level3",
@@ -1267,6 +1518,26 @@ function AddDialog({
       </div>
     </dialog>
   );
+}
+
+/**
+ * Runs Add's `cancel` handler as the dialog's own Escape would: true when
+ * it kept the dialog open (screen 2 back to the amount, a changed form
+ * asking first, a save under way).
+ */
+function cancelled(
+  dialog: HTMLDialogElement,
+  onCancel: (event: SyntheticEvent<HTMLDialogElement>) => void,
+): boolean {
+  let kept = false;
+  onCancel({
+    target: dialog,
+    currentTarget: dialog,
+    preventDefault: () => {
+      kept = true;
+    },
+  } as unknown as SyntheticEvent<HTMLDialogElement>);
+  return kept;
 }
 
 /** Closes Add: back to the page underneath (dialog), or away from the page. */

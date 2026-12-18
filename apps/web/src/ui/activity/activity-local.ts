@@ -1,8 +1,7 @@
 // Activity's data from the browser's store (local-first plan, Task WT1): the
-// shared `activityBundle` and `lineHeaderBundle` in the shapes the screen
-// reads (what load-activity.ts and load-line-header.ts built from the
-// services): the list request, the summary row, _Ajoutée après clôture_'s
-// rows, the line header's schedule and lines. Pure.
+// shared `activityBundle` in the shapes the screen reads (what
+// load-activity.ts built from the services): the list request, the summary
+// row, _Ajoutée après clôture_'s rows. Pure.
 import {
   type ActivitySummary,
   ApiError,
@@ -12,29 +11,23 @@ import {
   activitySummary,
   budgetMonthOf,
   ERROR_STATUS,
-  type Id,
   type IsoDate,
   isCounted,
   type LocalState,
   ledgerCalendar,
-  lineHeaderBundle,
-  lineMonthOf,
-  listLinesOf,
   type MonthKey,
   type MonthStartRule,
   monthOf,
-  plannedIn,
   searchTransactions,
   settingsResponseOf,
   type Transaction,
   type TransactionsListQuery,
 } from "@pocket/shared";
-import type { LineHeaderData } from "./line-header";
-import { lineHeaderSchedule } from "./line-header-view";
 import {
   type ActivityQuery,
   addedAfterClose,
   countedIn,
+  isLineMonth,
   isSearching,
   listQuery,
 } from "./query";
@@ -63,7 +56,8 @@ export function activityOnStore(
     rules,
     current,
   });
-  const searching = isSearching(query);
+  // A line's month reads as a search on the line and shows as the month.
+  const searching = isSearching(query) && !isLineMonth(query);
   const counted = countedIn(query);
   const bundle = activityBundle(state, {
     today,
@@ -118,7 +112,7 @@ export function activityOnStore(
       today,
       month: bundle.month,
       rows:
-        searching && !query.afterClose
+        isSearching(query) && !query.afterClose
           ? bundle.allResults.filter(isListed)
           : transactions,
       search: searching,
@@ -178,53 +172,5 @@ export function listPage(
   return {
     transactions: page.transactions.filter(countedOnly(state, rules, counted)),
     nextCursor: page.nextCursor,
-  };
-}
-
-/**
- * Activity filtered by one line (activity.md § Filtered by a line): that
- * line's progress for the month asked for (the current one otherwise), its
- * schedule in the Plan editor's words, and the sources of _Prendre sur une
- * autre ligne_ when it is over its plan. Null when not a spending line.
- */
-export function lineHeaderOnStore(
-  state: LocalState,
-  lineId: Id,
-  month: MonthKey | null,
-  today: IsoDate,
-): LineHeaderData | null {
-  const bundle = lineHeaderBundle(state, { today, lineId, month });
-  if (!bundle) return null;
-  const { line, rules } = bundle;
-  const calendar = ledgerCalendar(state, rules);
-  const provisions = new Set(bundle.provisions);
-  // The month the line is in today: its account's, not always the budget's.
-  const own = lineMonthOf(line, today, calendar);
-  const lines = [
-    ...listLinesOf(state).lines,
-    ...listLinesOf(state, { archived: true }).lines,
-  ];
-  return {
-    month: bundle.month,
-    // In its account's own month, which isn't the budget's: the header says it.
-    shown: bundle.month === own ? bundle.current : bundle.month,
-    current: bundle.current,
-    kind: bundle.kind,
-    progress: bundle.progress,
-    line,
-    schedule: lineHeaderSchedule(line, {
-      month: bundle.month,
-      current: own,
-      rules,
-      accounts: calendar.accounts,
-    }),
-    planned: plannedIn(line, bundle.month, calendar),
-    group: bundle.group,
-    move: bundle.kind === "closed" ? null : bundle.move,
-    lines: lines.map((l) => ({
-      id: l.id as Id,
-      name: l.name,
-      provision: provisions.has(l.id as Id),
-    })),
   };
 }

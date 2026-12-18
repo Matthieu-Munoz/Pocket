@@ -108,8 +108,12 @@ export function WhatList({
     document.getElementById(rowId(next))?.scrollIntoView({ block: "nearest" });
   };
 
-  // Two columns on shared rows (subgrid): the options, and their buttons.
+  // Three columns on shared rows (subgrid): the options, _Ligne…_, the
+  // emoji. A row takes the columns its own buttons leave, so its trailing
+  // ends on the field's edge or on its own button (WT6a).
   const span = { gridRow: `1 / span ${rows.length}` } as CSSProperties;
+  const buttons = (row: WhatRow) =>
+    row.key === "create" ? 2 : row.named || row.key === "none" ? 1 : 0;
 
   return (
     <div className="flex flex-col gap-2">
@@ -126,14 +130,14 @@ export function WhatList({
         />
       </div>
       <div
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-stretch"
+        className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-stretch"
         style={{ gridTemplateRows: `repeat(${rows.length}, auto)` }}
       >
         <div
           id={listId}
           role="listbox"
           aria-label={WHAT_LABEL}
-          className="col-start-1 grid grid-rows-subgrid"
+          className="col-span-3 col-start-1 grid grid-cols-subgrid grid-rows-subgrid"
           style={span}
         >
           {rows.map((row, i) => {
@@ -152,6 +156,7 @@ export function WhatList({
                 onClick={() => pick(row)}
                 className={cx(
                   "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start",
+                  ["col-span-3", "col-span-2", "col-span-1"][buttons(row)],
                   // A phone at 200 % zoom: the figure goes under the name.
                   "max-narrow:flex-wrap max-narrow:gap-x-2 max-narrow:gap-y-0",
                   "data-active:before:opacity-(--state-layer-focus)",
@@ -203,11 +208,15 @@ export function WhatList({
             );
           })}
         </div>
-        <div className="col-start-2 grid grid-rows-subgrid" style={span}>
-          {rows.map((row) => (
+        {rows.map((row, i) =>
+          buttons(row) ? (
             <div
               key={row.key}
-              className="flex items-center gap-1 ps-1 max-[25rem]:flex-col"
+              style={{ gridRow: i + 1 }}
+              className={cx(
+                "flex items-center gap-1 ps-1 max-compact-small:flex-col",
+                buttons(row) === 2 ? "col-span-2 col-start-2" : "col-start-3",
+              )}
             >
               {row.key === "create" ? (
                 <Button
@@ -229,14 +238,13 @@ export function WhatList({
                 />
               ) : null}
             </div>
-          ))}
-        </div>
+          ) : null,
+        )}
       </div>
       {showAllLines ? (
         <Button
           flush="start"
           variant="text"
-          icon="expand_more"
           aria-haspopup="dialog"
           disabled={disabled}
           className="self-start"

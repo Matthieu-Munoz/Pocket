@@ -1,6 +1,6 @@
 "use client";
-// Add on the browser's store (local-first plan, Task WT1): nothing until
-// the store opens (Add has no skeleton), then `addBundle`. An edit of a
+// Add on the browser's store (local-first plan, Task WT1): screen 1 still
+// until the store opens (RW14), then `addBundle`. An edit of a
 // transaction the store doesn't hold, or one Add doesn't edit (an
 // adjustment), shows the not-found state the server's 404 used to.
 import { addBundle, type Id } from "@pocket/shared";
@@ -10,6 +10,7 @@ import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 import { addDataFrom } from "./add-local";
 import { AddScreen } from "./add-screen";
+import { AddSkeleton } from "./add-skeleton";
 import { type AddParams, editLimits } from "./draft";
 
 export type AddOnStoreProps = {
@@ -22,7 +23,9 @@ export type AddOnStoreProps = {
 
 export function AddOnStore(props: AddOnStoreProps) {
   return (
-    <StoreGated fallback={null}>{() => <AddRead {...props} />}</StoreGated>
+    <StoreGated fallback={<AddSkeleton container={props.container} />}>
+      {() => <AddRead {...props} />}
+    </StoreGated>
   );
 }
 
@@ -32,7 +35,7 @@ function AddRead({ editId, params, container, formKey }: AddOnStoreProps) {
     (state) => addDataFrom(addBundle(state, { today, editId })),
     [today, editId],
   );
-  if (!data) return null;
+  if (!data) return <AddSkeleton container={container} />;
   if (editId && (!data.edit || !editLimits(data.edit, data)))
     return <AddNotFound />;
   return (

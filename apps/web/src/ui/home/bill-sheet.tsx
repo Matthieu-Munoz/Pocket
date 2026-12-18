@@ -15,6 +15,7 @@ import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { AmountEntry } from "@/ui/objects/amount-entry";
+import { SheetError } from "@/ui/objects/sheet-error";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { SheetActions } from "@/ui/objects/sheet-rows";
 import { Spoken } from "@/ui/objects/spoken";
@@ -121,13 +122,10 @@ export function BillSheet({
         </p>
       ) : null}
       {error ? (
-        <p
-          id={`${uid}-error`}
-          role="alert"
-          className="mt-2 text-center text-object-label-loose"
-        >
-          {error}
-        </p>
+        // _Valider_ retries; the amount field names it (`error`).
+        <div id={`${uid}-error`} className="mt-2">
+          <SheetError message={error} />
+        </div>
       ) : null}
       <details className="group mt-3 border-y border-outline-variant">
         <summary className="state-layer focus-inset flex min-h-12.5 cursor-pointer list-none items-center gap-1.5 rounded-small text-body-large [&::-webkit-details-marker]:hidden">

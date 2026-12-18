@@ -100,20 +100,27 @@ describe.each(worlds)("Courses' links, %s", (_name, state) => {
 
   it("décembre's list holds the 12 €, its refund, and adds up to the line's figure", () => {
     const list = open(lineActivityHref(COURSES, DEC));
-    const ids = list.transactions.map((t) => t.id);
+    const ids = list.pocket.rows.map((t) => t.id);
     expect(ids).toEqual(expect.arrayContaining([id(1), id(2)]));
     expect(ids).not.toContain(id(3));
-    expect(list.summary?.amount).toBe(spentIn(DEC));
+    expect(list.pocket.total).toBe(spentIn(DEC));
   });
 
   it("janvier's doesn't, and adds up too", () => {
     const list = open(lineActivityHref(COURSES, JAN));
-    expect(list.transactions.map((t) => t.id)).toEqual([id(3)]);
-    expect(list.summary?.amount).toBe(spentIn(JAN));
+    expect(list.pocket.rows.map((t) => t.id)).toEqual([id(3)]);
+    expect(list.pocket.total).toBe(spentIn(JAN));
     const home = monthSummaryOf(state, JAN, TODAY)?.lines.find(
       (l) => l.lineId === COURSES,
     );
-    expect(list.summary?.amount).toBe(home?.spent);
+    expect(list.pocket.total).toBe(home?.spent);
+  });
+
+  it("is the pocket's one-line state, not a search (WT2): the line's name and what's left", () => {
+    const list = open(lineActivityHref(COURSES, DEC));
+    expect(list.searching).toBe(false);
+    expect(list.pocket.label).toBe("Courses");
+    expect(list.pocket.hint).toMatch(/^(il reste|il restait|.* de trop$)/);
   });
 
   it("the close's row opens the rows its Réel counts", () => {
@@ -124,7 +131,7 @@ describe.each(worlds)("Courses' links, %s", (_name, state) => {
       .kinds.flatMap((k) => [...k.shown, ...k.hidden])
       .find((r) => r.lineId === COURSES)?.href;
     expect(href).toBe(lineActivityHref(COURSES, DEC));
-    expect(open(href as string).summary?.amount).toBe(
+    expect(open(href as string).pocket.total).toBe(
       snapshot.lines.find((l) => l.lineId === COURSES)?.actual,
     );
   });
@@ -167,12 +174,39 @@ describe("a group's link, several lines", () => {
   });
 });
 
-describe("linesActivityHref", () => {
-  it("names the month by the rows it counts, then the lines", () => {
+describe("the links' shape", () => {
+  it("Home's, the check-in's and the close's name the line as the pocket's focus, never line=", () => {
+    expect(lineActivityHref("a" as Id, DEC)).toBe(
+      "/activity?month=2026-12&focus=a&period=counted",
+    );
+    expect(lineActivityHref("a" as Id, DEC)).not.toContain("line=");
+    // One line from a group: the same one-line state.
+    expect(linesActivityHref(["a" as Id], DEC)).toBe(
+      lineActivityHref("a" as Id, DEC),
+    );
+  });
+
+  it("several lines (Rapports, the year) name the month by the rows it counts, then the lines", () => {
     expect(linesActivityHref(["a" as Id, "b" as Id], DEC)).toBe(
       "/activity?month=2026-12&period=counted&line=a&line=b",
     );
     // A group or a total with no line: the month's own list.
     expect(linesActivityHref([], DEC)).toBe("/activity?month=2026-12");
+  });
+});
+
+describe("an old line link (line=, one line, the counted month)", () => {
+  it("opens the same one-line state as the new one (WT2)", () => {
+    const old = parseActivityQuery({
+      month: DEC,
+      period: "counted",
+      line: COURSES,
+    });
+    const now = parseActivityQuery(
+      Object.fromEntries(
+        new URLSearchParams(lineActivityHref(COURSES, DEC).split("?")[1]),
+      ),
+    );
+    expect(old).toEqual(now);
   });
 });
