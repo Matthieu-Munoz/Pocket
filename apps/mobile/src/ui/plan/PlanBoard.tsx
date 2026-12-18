@@ -7,6 +7,7 @@ import {
   type MonthKey,
   type PlanBoard,
   type PlanCluster,
+  REPORTS_COPY,
   spokenMoney,
 } from "@pocket/shared";
 import { corner, motion, objectType, size, space } from "@pocket/tokens";
@@ -534,6 +535,8 @@ function Projection({
         {(
           [
             ["autorenew", PLAN_COPY.subscriptions, "/subscriptions"],
+            // Rapports opens from Plan on Android (D14.2), a view of the tab.
+            ["bar_chart", REPORTS_COPY.title, "/reports"],
             ["inventory_2", PLAN_COPY.archivedLines, "/plan/archived"],
           ] as const
         ).map(([icon, label, path]) => (
@@ -545,7 +548,9 @@ function Projection({
             onPress={() =>
               path === "/subscriptions"
                 ? router.setParams({ view: "subscriptions" })
-                : router.push(path)
+                : path === "/reports"
+                  ? router.setParams({ view: "reports" })
+                  : router.push(path)
             }
           >
             <Icon name={icon} size={size.iconDense} color={pocket.pencil} />

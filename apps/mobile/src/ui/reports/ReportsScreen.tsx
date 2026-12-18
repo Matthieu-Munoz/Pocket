@@ -1,0 +1,229 @@
+// Rapports on Android (D14.2; docs/design/screens/reports.md, the lock in
+// docs/design/prototypes/rapports): a view of the Plan tab
+// (`/plan?view=reports`, the dock keeping Plan selected), opened from Plan's
+// list beside Abonnements. The header arrow and Android Back go to Plan's
+// lines. Read from the local store, so it reads the same offline; _Prévoir_
+// saves locally and syncs later.
+//
+// Motion (docs/design/motion/references/reports-close-redesign.md):
+// `reports.chart.open-the-report` (at rest), `reports.chart.select-a-month`
+// (ReportsPocket), `reports.month.change-the-breakdown-month` and
+// `reports.detail.choose-a-group-bar-or-hors-plan` (ReportsBars). Reduced
+// motion: every change at once.
+import {
+  REPORTS_COPY as C,
+  type Cents,
+  euroAverage,
+  formatMoney,
+  type IsoDate,
+  type LocalState,
+  monthWord,
+  rapportsView,
+  type UnplannedHabit,
+} from "@pocket/shared";
+import { space } from "@pocket/tokens";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { BackHandler, StyleSheet, View } from "react-native";
+import { textStyle } from "../fonts";
+import { useTodayStore } from "../home/store-data";
+import { EmptyState } from "../pocket/EmptyState";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { sharedMonth } from "../shared-month";
+import { Button } from "../system/Button";
+import { Refreshable } from "../system/Refreshable";
+import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreGate } from "../system/StoreGate";
+import { useTheme } from "../theme";
+import { PanelRows, ReportsBar, useOneOpen } from "./ReportsBars";
+import { ReportsPocket } from "./ReportsPocket";
+import {
+  MonthUnplannedSection,
+  PrevoirSheet,
+  SectionTitle,
+  UnplannedSection,
+} from "./ReportsUnplanned";
+import {
+  barsText,
+  closeSlip,
+  firstReportText,
+  footText,
+  habitKey,
+  monthUnplannedText,
+  panelRows,
+  pocketText,
+  type ReportsRead,
+  readAt,
+  reportsRead,
+  unplannedText,
+} from "./reports-model";
+
+/** The header arrow and Android Back: Plan's lines. */
+export function backToPlan(): void {
+  router.setParams({ view: "lines" });
+}
+
+/** The store's read, wrapped so "no rules yet" isn't "still opening". */
+const read = (state: LocalState, today: IsoDate) => ({
+  read: reportsRead(state, today),
+});
+
+export function ReportsScreen() {
+  const { data, failed } = useTodayStore(read);
+  useFocusEffect(
+    useCallback(() => {
+      const listener = BackHandler.addEventListener("hardwareBackPress", () => {
+        backToPlan();
+        return true;
+      });
+      return () => listener.remove();
+    }, []),
+  );
+  return (
+    <Screen tab="plan" title={C.title} onBack={backToPlan}>
+      <StoreGate data={data} failed={failed}>
+        {({ read }) => (read ? <Reports read={read} /> : null)}
+      </StoreGate>
+    </Screen>
+  );
+}
+
+/** The page; `initial` is the month read when it first draws (tests). */
+export function Reports({
+  read,
+  initial = null,
+}: {
+  read: NonNullable<ReportsRead>;
+  initial?: number | null;
+}) {
+  const { pocket } = useTheme();
+  const { months, nextMonth } = read.bundle;
+  const current = months.at(-1)?.month ?? nextMonth.month;
+  const [index, setIndex] = useState<number | null>(initial);
+  const reading = index === null ? null : (months[index]?.month ?? null);
+  const view = useMemo(() => rapportsView(months, reading), [months, reading]);
+  const bars = useOneOpen();
+  const [planned, setPlanned] = useState<Record<string, Cents>>({});
+  const [sheet, setSheet] = useState<UnplannedHabit | null>(null);
+  const ink = { color: pocket.ink };
+
+  if (view.firstMonth)
+    return (
+      <EmptyState
+        variant="lock"
+        title={firstReportText(current)}
+        action={
+          <Button
+            variant="tonal"
+            label={C.seeCurrent}
+            onPress={() => router.navigate("/")}
+          />
+        }
+      />
+    );
+
+  const pocketWords = pocketText(view, current);
+  const unplanned = unplannedText(view, nextMonth.month, planned);
+  const month = monthUnplannedText(view);
+  const closed = months.filter((m) => m.status === "closed");
+  const read1 = reading ? months.find((m) => m.month === reading) : undefined;
+  const income = read1
+    ? read1.income
+    : euroAverage(
+        closed.map((m) => m.income),
+        closed.length,
+      );
+  const seeOperations = () => {
+    if (reading) sharedMonth.set(reading);
+    router.navigate("/activity");
+  };
+  return (
+    <Refreshable>
+      <ScreenScrollView
+        nestedScrollEnabled
+        contentContainerStyle={styles.content}
+      >
+        <ReportsPocket
+          view={view}
+          text={pocketWords}
+          index={index}
+          read={(i) => setIndex(readAt(i, months.length))}
+          slip={closeSlip(view)}
+          onClose={(m) =>
+            router.push({ pathname: "/close/[month]", params: { month: m } })
+          }
+        />
+        <View style={styles.section}>
+          <SectionTitle
+            title={C.where(formatMoney(income))}
+            perMonth={reading === null}
+          />
+          {barsText(view).map((b) => (
+            <ReportsBar
+              key={b.bar}
+              name={b.name}
+              hint={b.usual}
+              icon={b.icon}
+              color={b.color}
+              level={b.level}
+              amount={b.amount}
+              spoken={b.spoken}
+              open={bars.open === b.bar}
+              onToggle={() => bars.toggle(b.bar)}
+            >
+              <PanelRows
+                rows={panelRows(read, b.bar, reading)}
+                reading={index}
+              />
+              <View style={styles.actions}>
+                <Button
+                  object
+                  variant="tonal"
+                  label={
+                    reading ? C.seeMonth(monthWord(reading)) : C.seeOperations
+                  }
+                  onPress={seeOperations}
+                />
+              </View>
+            </ReportsBar>
+          ))}
+          <MoneyInText style={[textStyle("bodyMedium"), styles.foot, ink]}>
+            {footText(view)}
+          </MoneyInText>
+        </View>
+        {unplanned ? (
+          <UnplannedSection
+            text={unplanned}
+            onPlan={(h) => setSheet(h.habit)}
+          />
+        ) : null}
+        {month ? <MonthUnplannedSection text={month} /> : null}
+        {sheet ? (
+          <PrevoirSheet
+            habit={sheet}
+            read={read}
+            onClose={() => setSheet(null)}
+            onPlanned={(amount) => {
+              const key = habitKey(sheet);
+              setPlanned((was) => {
+                const { [key]: _, ...rest } = was;
+                return amount === null ? rest : { ...rest, [key]: amount };
+              });
+            }}
+          />
+        ) : null}
+      </ScreenScrollView>
+    </Refreshable>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingHorizontal: space[4],
+    paddingTop: space["1half"],
+    paddingBottom: space[6],
+  },
+  section: { marginTop: space[6] },
+  actions: { flexDirection: "row", flexWrap: "wrap" },
+  foot: { marginTop: space[2] },
+});

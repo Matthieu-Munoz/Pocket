@@ -8,7 +8,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 342 approved interactions across 18 areas. 72 registered components.
 
 - web — 0 verified, 52 partial, 7 missing, 243 unverified.
-- android — 0 verified, 48 partial, 10 missing, 261 unverified.
+- android — 0 verified, 52 partial, 6 missing, 261 unverified.
 
 ## Outside the backlog
 
@@ -1381,7 +1381,7 @@ The blue pill stretches into place. The label shifts aside as a check draws in b
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
 - Gap — To retire with range-buttons.tsx (D14, 18 December 2026): the Rapports lock replaces 6 mois / 12 mois with the one month reader. x-web-reports retires this ID with replacement reports.chart.select-a-month in the change that removes the buttons, so their receipts stay valid until then.
 
 <a id="sample-picker"></a>
@@ -4588,13 +4588,13 @@ The four bars slide to the length of the month being read
 Follows reports.chart.select-a-month: each bar's length, and the columns' heights, ease from the painted value to the month's over 450 ms on the standard spatial curve. Amounts change at once. d'habitude [montant] appears beside a bar more than 10 % away from the average. The order of the bars stays. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
 - web — custom · partial · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · partial · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ReportsScreen.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.tsx>)
 - Reduced — Final lengths and amounts at once.
 - Access — Each bar's name says its amount, and d'habitude when it shows. Nothing is announced for the slide.
 - Android feedback — none
 - Interruption — A drag across months retargets each bar from its painted length.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
 
 <a id="sample-over"></a>
 
@@ -4667,7 +4667,7 @@ Draw columns from the baseline. Focus or hover reveals exact values. Selecting a
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
 - Gap — To retire with the old chart (D14, 18 December 2026): in the Rapports lock a month is read only by tap, drag or the arrow keys on the one reader (reports.chart.select-a-month), and hovering a column changes nothing. x-web-reports retires this ID with replacement reports.chart.select-a-month in the change that removes the chart, so the old chart's receipts stay valid until then. Web only.
 
 <a id="sample-year"></a>
@@ -4787,13 +4787,13 @@ The bar opens in place on its lines, each with its months as small columns, its 
 It no longer leaves for Activité. Home's bar opens under itself (193 ms, height and opacity), and opening another bar closes the first. The panel ends with Voir les opérations, or Voir [mois] dans Activité while a month is read. On a computer Au fil du mois starts open. The bars' order never moves. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
 - web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · partial · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ReportsScreen.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.tsx>)
 - Reduced — The panel appears and leaves at its final height.
 - Access — The bar says whether it is open; focus stays on it.
 - Android feedback — none
 - Interruption — A second tap closes from the current height.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
 
 <a id="interaction-accounts.loan.open-in-place"></a>
 
@@ -5017,13 +5017,13 @@ The pocket says what was saved over the closed months, and the four bars show th
 Arrives at rest: the columns, the figure and the bars are drawn at their values, with no growth on opening; only a change moves them. A month still to close shows its slip above the pocket. The first month has no pocket: one sentence and one button. On Android it opens from Plan, with a back arrow; on a phone the dock keeps Plan selected. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
 - web — custom · partial · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · partial · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ReportsScreen.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.tsx>)
 - Reduced — The same resting page; nothing moves.
 - Access — The title is the page's heading. The columns are one slider named Mois, its value the closed months and what they saved.
 - Android feedback — none
 - Interruption — Leaving before the page is drawn cancels nothing: there is no entrance motion.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
 
 <a id="interaction-reports.chart.select-a-month"></a>
 
@@ -5036,13 +5036,13 @@ The pocket's figure follows the finger, the other months fade, and the whole pag
 One control replaces 6 mois / 12 mois and the month switcher. Tap, drag or the arrow keys read a month: the figure and its sentence change at once to that month (Épargné en octobre), the other columns dim and the × appears. The same month again, ×, Escape, End or stepping past the last column comes back to all of them. Only what is under the pocket is drawn again, so a drag is never cut. Reuses À venir's reader (ahead.pocket.read). Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
 - web — custom · partial · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · partial · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [ReportsScreen.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.tsx>)
 - Reduced — The final figure, contrast and × at once, without travel.
 - Access — A slider named Mois; its value text says the month and what it saved, or all the closed months. Arrow keys step, Home goes to the first month, End to all of them. Focus stays on the reader; × returns focus to it.
 - Android feedback — none
 - Interruption — A new month retargets from the painted state. Releasing a drag keeps the month under the finger.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
 
 <a id="sample-monthMarker"></a>
 

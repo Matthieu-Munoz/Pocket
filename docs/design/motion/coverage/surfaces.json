@@ -29,12 +29,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/(tabs)/plan.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["plan.detail.open-abonnements"],
-    "reason": "RC26: the Abonnements view no longer takes a from param; same route, same view switch",
-    "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V",
+    "reason": "Rapports opens as a view of the Plan tab like Abonnements (setParams view), same row press, no new motion",
+    "evidence": "vitest src/ui/reports (19 tests: reports-model.test.ts, ReportsScreen.test.tsx); emulator captures in /private/tmp/pocket-shots/x-android-reports (lane report)",
     "area": "plan",
-    "digest": "25a3f543ae9974acbc6ea714c3bbd91dd25c5212f31c669dcba7dafd4357405a"
+    "digest": "4a03dde004c05f6496ccdab82968696541969001efbc350438539a5a93ef32e4"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "area": "controls",
@@ -4392,16 +4392,12 @@
     "digest": "0c3b797214f1c981c41121f5bd79181948145b69f2e872209aceabc57fcbd0de"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "controls.field.focus-type-in-or-clear-a-text-field",
-      "plan.detail.select-a-line-or-single-line-group",
-      "plan.save.save-a-line-or-group"
-    ],
-    "reason": "Only the bar's icon source changes (lineIcon, D14.6)",
-    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane | ID restored after a re-record dropped it (fix round): controls.field.focus-type-in-or-clear-a-text-field, unchanged.",
+    "decision": "reuse",
+    "ids": ["plan.detail.open-abonnements"],
+    "reason": "Rapports opens as a view of the Plan tab like Abonnements (setParams view), same row press, no new motion",
+    "evidence": "vitest src/ui/reports (19 tests: reports-model.test.ts, ReportsScreen.test.tsx); emulator captures in /private/tmp/pocket-shots/x-android-reports (lane report)",
     "area": "plan",
-    "digest": "5b2a25ea8eb516bb86c0511b67d1fb52881a47aeabe03df861036d85f0e95028"
+    "digest": "b9cb760ac7a56aa68be133ee95778a879df982018324ba085b4a3f0dd4a9351e"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4882,5 +4878,53 @@
     "evidence": "LineIconField.test.tsx (row on FieldFrame with a trailing chevron, combobox with its value, disabled when read only; sheet), LineFields.test.tsx; mobile typecheck | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0, before the row fix): sheet with Celle du groupe, pick saved: /private/tmp/pocket-shots/x-android-misc/icon-sheet-light-1x.png, line-editor-icon-picked.png, plan-loyer-own-icon.png; line-editor-icon-row.png shows the old misaligned FieldRow. The aligned row not re-captured on device. TalkBack and a physical phone not checked.",
     "area": "plan",
     "digest": "ce0096877d8a86f654ee3fd27e2002fd74ea2a4c4614bad5663d672f31bf840f"
+  },
+  "apps/mobile/src/ui/reports/ReportsPocket.tsx": {
+    "decision": "reuse",
+    "ids": ["reports.chart.open-the-report", "reports.chart.select-a-month"],
+    "reason": "Arrives at rest; the columns are À venir's Reader: a month read sets the figure and sentence at once, the other columns dim on the standard effects spring, x comes back; reduced sets the dim at once",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
+    "area": "reports",
+    "digest": "f9661fd7f6aa65f95410648cc66128738c8c09f032a45b2853be5ca58161dc78"
+  },
+  "apps/mobile/src/ui/reports/ReportsBars.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.month.change-the-breakdown-month",
+      "reports.detail.choose-a-group-bar-or-hors-plan"
+    ],
+    "reason": "Levels use SlantedLevel's plan timing (450 ms, standard curve, from the painted value, still on arrival); a bar opens in place with Unfold (Home's lineOpen), one at a time; reduced: at once; from 130 % text a row's name takes its own line",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37, a group bar (À date fixe) open on Rapports: light-1.0-open-bar, dark-1.0-open-bar, light-2.0-open-bar, dark-2.0-open-bar (retaken 18 Dec after review), plus dark-2.0-november-open-bar; reduced (animation scales 0): reduced-light-1.0-*; all in /private/tmp/pocket-shots/x-android-reports",
+    "area": "reports",
+    "digest": "151e09943a5cebaa09f91943c86b5cd04c557b1d9a9e9182fde9dc477bcd1316"
+  },
+  "apps/mobile/src/ui/reports/ReportsScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month",
+      "reports.month.change-the-breakdown-month",
+      "reports.detail.choose-a-group-bar-or-hors-plan"
+    ],
+    "reason": "The screen wires the approved Rapports motions through ReportsPocket and ReportsBars; nothing moves on opening",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
+    "area": "reports",
+    "digest": "1ecb4f8dbe8162624760cfa3767f92d4cc1ac23c19b206d0377dcea7c8631967"
+  },
+  "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
+    "decision": "reuse",
+    "ids": ["reports.detail.choose-a-group-bar-or-hors-plan"],
+    "reason": "A habit opens in place like the bars; Prévoir's tray is FormSheet's own object sheet and the snackbar's Annuler, no new motion",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37: the Hors plan bar and a habit opening have no device capture yet (tests only); group bars open in /private/tmp/pocket-shots/x-android-reports/*-open-bar.png",
+    "area": "reports",
+    "digest": "7d0bd0709232ad04c0e565dfb04a5a2d11cbf3a1553e01bf788cfccd736b465f"
+  },
+  "apps/mobile/src/app/reports.tsx": {
+    "decision": "unchanged",
+    "ids": ["reports.chart.open-the-report"],
+    "reason": "Old-link redirect to the Plan tab's Rapports view; it draws nothing, the page arrives at rest",
+    "evidence": "routes.test.ts; vitest src/ui/reports",
+    "area": "reports",
+    "digest": "2172194207c67a769bf035cf67fa75ffc99f2f2f7d6c2edfd6a161aaea607d32"
   }
 }

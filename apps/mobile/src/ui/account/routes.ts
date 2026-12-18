@@ -18,6 +18,7 @@ export const SIGNED_IN_ROUTES = [
   "line/[id]",
   "loans/[id]",
   "subscriptions",
+  "reports",
   "kit",
   "accounts/new",
   "accounts/archived",

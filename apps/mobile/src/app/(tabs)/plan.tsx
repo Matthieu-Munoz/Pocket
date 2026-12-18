@@ -1,10 +1,12 @@
-// The Plan tab's three views: the lines, À venir and Abonnements, each read
-// from the local store offline. À venir and Abonnements are opened here from
-// anywhere (Home, Comptes, the line editor), with the dock (RC26).
+// The Plan tab's views: the lines, À venir, Abonnements and Rapports, each
+// read from the local store offline. À venir and Abonnements are opened here
+// from anywhere (Home, Comptes, the line editor), with the dock (RC26);
+// Rapports from Plan's list (D14.2).
 import { useLocalSearchParams } from "expo-router";
 import { AheadScreen } from "@/ui/ahead/AheadScreen";
 import { planViewOf } from "@/ui/ahead/PlanViewSegment";
 import { PlanScreen } from "@/ui/plan/PlanScreen";
+import { ReportsScreen } from "@/ui/reports/ReportsScreen";
 import { SubscriptionsScreen } from "@/ui/subscriptions/SubscriptionsScreen";
 
 export default function PlanTab() {
@@ -13,6 +15,7 @@ export default function PlanTab() {
     projection?: string;
   }>();
   if (view === "subscriptions") return <SubscriptionsScreen />;
+  if (view === "reports") return <ReportsScreen />;
   return planViewOf(view) === "ahead" ? (
     <AheadScreen key={projection} projection={projection} />
   ) : (

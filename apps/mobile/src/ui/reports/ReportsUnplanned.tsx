@@ -1,0 +1,330 @@
+// _Ce qui n’était pas prévu_ and _Pas prévu en octobre_ (reports.md), and
+// _Prévoir_'s tray (§ Prévoir): the amount rounded up, − and + by its step,
+// the margin it leaves said before saving, then _Ajouter au plan_ with the
+// snackbar's _Annuler_. The tray is the object sheet's own motion
+// (`FormSheet` `cross`); a habit opens in place as the bars do.
+import {
+  REPORTS_COPY as C,
+  type Cents,
+  type CommandType,
+  formatMoney,
+  type MonthKey,
+  monthWord,
+  newId,
+  prevoirCommands,
+  prevoirDraft,
+  prevoirStep,
+  spokenMoney,
+  type UnplannedHabit,
+} from "@pocket/shared";
+import { space } from "@pocket/tokens";
+import { useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { localController } from "@/data/local-store/device";
+import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
+import { objectTextStyle } from "../objects/object-type";
+import { boardStyle } from "../plan/board-style";
+import { runOn } from "../plan/local-api";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { Button } from "../system/Button";
+import { FormSheet } from "../system/FormSheet";
+import { IconButton } from "../system/IconButton";
+import { useSnackbar } from "../system/snackbar";
+import { useTheme } from "../theme";
+import { ReportsBar, useOneOpen } from "./ReportsBars";
+import type {
+  HabitText,
+  monthUnplannedText,
+  ReportsRead,
+  unplannedText,
+} from "./reports-model";
+
+export function UnplannedSection({
+  text,
+  onPlan,
+}: {
+  text: NonNullable<ReturnType<typeof unplannedText>>;
+  onPlan: (habit: HabitText) => void;
+}) {
+  const { pocket } = useTheme();
+  const { open, toggle } = useOneOpen();
+  const ink = { color: pocket.ink };
+  return (
+    <View style={styles.section}>
+      <SectionTitle title={C.unplannedTitle} />
+      {text.share ? (
+        <Text style={[textStyle("bodyLarge"), styles.lead, ink]}>
+          {text.share.bold ? (
+            <Text style={boardStyle.label}>{text.share.bold}</Text>
+          ) : null}
+          {text.share.rest}
+        </Text>
+      ) : null}
+      {text.habits.map((h) => (
+        <ReportsBar
+          key={h.key}
+          name={h.name}
+          hint={h.meta}
+          icon={null}
+          color={null}
+          level={h.level}
+          amount={h.amount}
+          spoken={h.spoken}
+          open={open === h.key}
+          onToggle={() => toggle(h.key)}
+        >
+          {h.rows.map((r) => (
+            <View key={r.id} style={styles.row}>
+              <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
+                {r.name}
+                {r.when ? (
+                  <Text
+                    style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+                  >
+                    {`  ${r.when}`}
+                  </Text>
+                ) : null}
+              </Text>
+              <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
+            </View>
+          ))}
+          {h.inPlan ? (
+            <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+              {h.inPlan}
+            </MoneyInText>
+          ) : (
+            <View style={styles.actions}>
+              <Button
+                object
+                variant="tonal"
+                label={h.button}
+                accessibilityLabel={`${C.planButton(spokenMoney(h.habit.suggested))}, ${h.name}`}
+                onPress={() => onPlan(h)}
+              />
+            </View>
+          )}
+        </ReportsBar>
+      ))}
+    </View>
+  );
+}
+
+export function MonthUnplannedSection({
+  text,
+}: {
+  text: NonNullable<ReturnType<typeof monthUnplannedText>>;
+}) {
+  const { pocket } = useTheme();
+  const ink = { color: pocket.ink };
+  return (
+    <View style={styles.section}>
+      <SectionTitle title={text.title} perMonth={false} />
+      {text.rows.map((r) => (
+        <View key={r.id} style={styles.row}>
+          <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
+            {r.name}
+          </Text>
+          <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
+        </View>
+      ))}
+      {text.late ? (
+        <MoneyInText
+          style={[
+            textStyle("bodyMedium"),
+            styles.late,
+            { color: pocket.pencil },
+          ]}
+        >
+          {text.late}
+        </MoneyInText>
+      ) : null}
+    </View>
+  );
+}
+
+/** A section's title, with _par mois_ at its end over several months. */
+export function SectionTitle({
+  title,
+  perMonth = true,
+}: {
+  title: string;
+  perMonth?: boolean;
+}) {
+  const { pocket } = useTheme();
+  return (
+    <View style={styles.title}>
+      <MoneyInText
+        accessibilityRole="header"
+        style={[boardStyle.title, styles.titleText, { color: pocket.ink }]}
+      >
+        {title}
+      </MoneyInText>
+      {perMonth ? (
+        <Text style={[objectTextStyle("caption"), { color: pocket.pencil }]}>
+          {C.perMonth}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** _Prévoir_'s tray. Saved: `onPlanned` with the amount, and the snackbar. */
+export function PrevoirSheet({
+  habit,
+  read,
+  onClose,
+  onPlanned,
+}: {
+  habit: UnplannedHabit;
+  read: NonNullable<ReportsRead>;
+  onClose: () => void;
+  onPlanned: (amount: Cents | null) => void;
+}) {
+  const { pocket } = useTheme();
+  const snackbar = useSnackbar();
+  const { nextMonth } = read.bundle;
+  const [draft, setDraft] = useState(() =>
+    prevoirDraft(habit, habit.suggested, nextMonth.margin),
+  );
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const locked = useRef(false);
+  const oneOff = habit.kind === "oneOff";
+  const name = oneOff ? C.surprisesLine : (habit.name ?? C.surprisesLine);
+  const month = monthWord(nextMonth.month as MonthKey);
+  const ink = { color: pocket.ink };
+  const figure = sheetAmountStyle("pot", "planned", "bold");
+  async function add(done: () => void) {
+    if (locked.current || !read.groupId) return;
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const phase = localController().getPhase();
+      const store = phase.phase === "ready" ? phase.store : null;
+      const { write, undo } = prevoirCommands(read.bundle, {
+        habit,
+        name,
+        amount: draft.amount,
+        groupId: read.groupId,
+        id: newId(),
+      });
+      await runOn<CommandType>(store, write);
+      onPlanned(draft.amount);
+      done();
+      snackbar.show({
+        message: C.plannedSnack(name, formatMoney(draft.amount), month),
+        action: {
+          label: C.undo,
+          onPress: () => {
+            onPlanned(null);
+            void runOn<CommandType>(store, undo).catch((e: unknown) =>
+              snackbar.show({
+                message: e instanceof Error ? e.message : String(e),
+              }),
+            );
+          },
+        },
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <FormSheet
+      cross
+      dirty={false}
+      title={oneOff ? C.planOneOffsTitle : C.planTitle(name)}
+      onClose={onClose}
+      action={(done) => (
+        <>
+          {error ? (
+            <Text
+              accessibilityRole="alert"
+              style={[textStyle("bodyMedium"), ink]}
+            >
+              {error}
+            </Text>
+          ) : null}
+          <Button
+            variant="primary"
+            label={C.addToPlan}
+            loading={busy}
+            disabled={!read.groupId}
+            onPress={() => void add(done)}
+          />
+          <Button variant="text" label={C.later} onPress={done} />
+        </>
+      )}
+    >
+      <View style={styles.sheet}>
+        <View style={styles.amountRow}>
+          <View style={styles.rowName}>
+            <Text
+              style={[objectTextStyle("caption"), { color: pocket.pencil }]}
+            >
+              {C.perMonthFrom(month)}
+            </Text>
+            <MoneyInText
+              accessibilityLiveRegion="polite"
+              accessibilityLabel={spokenMoney(draft.amount)}
+              style={[figure, ink]}
+            >
+              {formatMoney(draft.amount)}
+            </MoneyInText>
+          </View>
+          <IconButton
+            icon="remove"
+            label={C.less}
+            disabled={!draft.canLess}
+            onPress={() => setDraft((d) => prevoirStep(d, "less"))}
+          />
+          <IconButton
+            icon="add"
+            label={C.more}
+            disabled={!draft.canMore}
+            onPress={() => setDraft((d) => prevoirStep(d, "more"))}
+          />
+        </View>
+        <MoneyInText
+          accessibilityLiveRegion="polite"
+          style={[textStyle("bodyLarge"), ink]}
+        >
+          {C.marginMoves(
+            formatMoney(draft.marginBefore, { centsMode: "always" }),
+            formatMoney(draft.marginAfter, { centsMode: "always" }),
+          )}
+        </MoneyInText>
+      </View>
+    </FormSheet>
+  );
+}
+
+/** A purchase's amount: real, never pencil. */
+const AMOUNT = amountTextStyle("body", "real");
+
+const styles = StyleSheet.create({
+  section: { marginTop: space[6] },
+  title: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: space[2],
+    marginBottom: space[2],
+  },
+  titleText: { flex: 1 },
+  lead: { marginBottom: space[2] },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    minHeight: space[10],
+  },
+  rowName: { flex: 1 },
+  actions: { flexDirection: "row", flexWrap: "wrap", marginTop: space[2] },
+  late: { marginTop: space[2] },
+  sheet: { paddingHorizontal: space[3], gap: space[3] },
+  amountRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
+});
