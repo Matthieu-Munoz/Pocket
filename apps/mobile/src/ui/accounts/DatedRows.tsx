@@ -203,6 +203,7 @@ export function DatedRows({
         {history.more ? (
           <Button
             variant="text"
+            flush="start"
             label={copy.seeAll}
             onPress={() => openActivityHistory(subject)}
           />
