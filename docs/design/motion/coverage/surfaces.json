@@ -2027,9 +2027,12 @@
     "digest": "5c7d3ba525003811d5de23df55b01c281558a1179ae50f8ca76917c6e348d5eb"
   },
   "apps/web/src/app/(app)/reports/page.tsx": {
+    "decision": "reuse",
+    "ids": ["reports.chart.open-the-report"],
+    "reason": "The page arrives at rest; only the header's back arrow to Plan is new (layout)",
+    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
     "area": "reports",
-    "digest": "ccd9ecb1d811dd12ba9c264c4f4933e244db64978d8a444fb7dee4f106edcc6e",
-    "baseline": true
+    "digest": "442edc0e5a2b2280020dd5173d64607f88a599583b5cab3a5f7280ed73f7a10f"
   },
   "apps/web/src/app/(app)/settings/layout.tsx": {
     "decision": "unchanged",
@@ -2649,10 +2652,10 @@
   "apps/web/src/ui/bars/dock.tsx": {
     "decision": "reuse",
     "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
-    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
+    "reason": "/reports keeps Plan selected as /ahead and /subscriptions do; the marker's motion is unchanged",
+    "evidence": "e2e reports.spec.ts (Plan is aria-current on /reports at 390), compact-width.spec.ts",
     "area": "controls",
-    "digest": "70985cb104e6947f6a8eb62478aaa91f26a0080e591b33441752cf7b29649790"
+    "digest": "875b195ebec0992f0f9410ef65c4e344a7d6835f8b966888c015e9f57e311789"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -3111,35 +3114,40 @@
     "digest": "e6c29c0bd9dd0fd0d90455d9d963544d71aefa39e152af0923b158383803b551"
   },
   "apps/web/src/ui/reports/range-buttons.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.select-a-month",
+      "reports.month.change-the-breakdown-month",
+      "reports.detail.choose-a-group-bar-or-hors-plan"
+    ],
+    "reason": "Removed the old chart, its table, the groups report and the 6/12 buttons (D14). reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months retire; the reader, the bars and the bar opened in place replace them in reports-pocket.tsx and reports-bars.tsx",
+    "evidence": "e2e reports.spec.ts 6/6 and vitest reports tests on the screen that replaces them; captures /private/tmp/pocket-shots/x-web-reports",
     "area": "reports",
-    "digest": "f6738754b859bda9f98e38a67e8e477a4e0cd5da2c4fecd435c2ba742e251992",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/reports/reports-content.tsx": {
     "decision": "reuse",
     "ids": [
       "reports.chart.open-the-report",
       "reports.chart.select-a-month",
-      "reports.chart.hover-or-focus-a-month",
-      "reports.month.change-the-breakdown-month",
-      "reports.segment.switch-between-six-and-twelve-months"
+      "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.",
-    "evidence": "60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.",
+    "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only",
+    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
     "area": "reports",
-    "digest": "74c62406cb05c790edfbe652e5080bba30f109947329745523a1f82afe86e909"
+    "digest": "2a8d25910543c1401f9a183e7bd02987c904c48ba00e3ce74389f8b083867c9e"
   },
   "apps/web/src/ui/reports/reports.tsx": {
     "decision": "reuse",
     "ids": [
-      "reports.chart.open-the-report",
-      "reports.chart.hover-or-focus-a-month",
+      "reports.chart.select-a-month",
+      "reports.month.change-the-breakdown-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "Cumulative against polish-round: layout fixes (WX5-WX8, RW9, WS-10), each month link widened to flex-1 so the hover and focus target is the whole column, and a figureless compact row reads à clôturer for a past unclosed month; bar growth, tooltips and cross-fades unchanged",
-    "evidence": "vitest reports (WX7 cases) and close, checkin, settings, keys; E2E reports, close*, check-in, settings, keys, auth with shots in /private/tmp/pocket-shots/web-months; web only",
+    "reason": "Removed the old chart, its table, the groups report and the 6/12 buttons (D14). reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months retire; the reader, the bars and the bar opened in place replace them in reports-pocket.tsx and reports-bars.tsx",
+    "evidence": "e2e reports.spec.ts 6/6 and vitest reports tests on the screen that replaces them; captures /private/tmp/pocket-shots/x-web-reports",
     "area": "reports",
-    "digest": "6a3ffb55636a74b530bb1c700062253b93d3f64614f200a9e0b67fb6801747eb"
+    "digest": "removed"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
     "area": "settings",
@@ -3522,16 +3530,14 @@
   "apps/web/src/ui/reports/report-motion.ts": {
     "decision": "reuse",
     "ids": [
-      "reports.chart.open-the-report",
       "reports.chart.select-a-month",
-      "reports.chart.hover-or-focus-a-month",
       "reports.month.change-the-breakdown-month",
-      "reports.segment.switch-between-six-and-twelve-months"
+      "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "Read chart timing and stagger from generated CSS. Preserve the measured start, plan boundary and reduced cancellation. Convert CSS seconds and milliseconds to JS milliseconds.",
-    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "reason": "Removed the old chart, its table, the groups report and the 6/12 buttons (D14). reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months retire; the reader, the bars and the bar opened in place replace them in reports-pocket.tsx and reports-bars.tsx",
+    "evidence": "e2e reports.spec.ts 6/6 and vitest reports tests on the screen that replaces them; captures /private/tmp/pocket-shots/x-web-reports",
     "area": "reports",
-    "digest": "d6be7a7a44d3f003b5197134a661b868924fc71013ef65feb3260c3b0049a142"
+    "digest": "removed"
   },
   "apps/web/src/ui/system/web-motion.ts": {
     "decision": "reuse",
@@ -4837,5 +4843,40 @@
     "evidence": "tsc and biome clean; subscriptions-screen.test.tsx and ahead-content.test.tsx (31 passed); e2e first-load and subscriptions.spec.ts",
     "area": "ahead",
     "digest": "c6073d1d2dbfb1592a7232916466e552e770173647929d40892f1b159388d1ee"
+  },
+  "apps/web/src/ui/reports/reports-pocket.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month",
+      "reports.month.change-the-breakdown-month"
+    ],
+    "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only",
+    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
+    "area": "reports",
+    "digest": "8c6d794a11990b72ffaca3a86afb78598309ca05d892cddc1d1bceaebac6fae8"
+  },
+  "apps/web/src/ui/reports/reports-bars.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "reports.month.change-the-breakdown-month"
+    ],
+    "reason": "Home's obj-panel opens a bar in place, one at a time; obj-level lengths and the lines' small columns ease on --budget-plan, motion-safe only; amounts change at once",
+    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
+    "area": "reports",
+    "digest": "faa675562c4fd20bb109382bbf266a3399adb917c670fd540ca221b325af2fa1"
+  },
+  "apps/web/src/ui/reports/reports-unplanned.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "A habit opens in place as the bars do; Prevoir is the kit's ObjectSheet and its Annuler the snackbar's, unchanged",
+    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
+    "area": "reports",
+    "digest": "5b437396b0cdfb46ef046e63708f0d369d17796e246937cf6049ec4d7b632f20"
   }
 }

@@ -249,17 +249,17 @@ test("D14: Rapports, Clôture and Point follow their locks on web and Android", 
     resolve(c, "reports.detail.choose-a-group-bar-or-hors-plan").preview,
     "lineOpen",
   );
-  // The old chart's two IDs retire with the chart itself (x-web-reports), so
-  // its receipts stay valid until then; their gap says so.
+  // The old chart's two IDs retired with the chart itself (x-web-reports),
+  // replaced by the reader.
   for (const id of [
     "reports.segment.switch-between-six-and-twelve-months",
     "reports.chart.hover-or-focus-a-month",
-  ])
-    assert.match(
-      resolve(c, id).gap,
-      /retire.*reports\.chart\.select-a-month/s,
-      id,
-    );
+  ]) {
+    const r = resolve(c, id);
+    assert.equal(r.status, "retired", id);
+    assert.equal(r.replacement, "reports.chart.select-a-month", id);
+    assert.match(r.gap, /retire.*reports\.chart\.select-a-month/s, id);
+  }
   const stroke = c.samples.find((s) => s.id === "pocketClose");
   assert.equal(stroke?.status, "approved");
   for (const id of [
