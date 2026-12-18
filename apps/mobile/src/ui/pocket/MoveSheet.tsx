@@ -209,9 +209,11 @@ function AskSheet({
   const [formError, setFormError] = useState<string | null>(null);
   const model = moveSheetInput(input, ctx, target, { selected, amount: asked });
   const { view } = model;
+  // The line's tile: its group's colour, its own icon (D14.6).
   const groupOf = (lineId: Id) => {
     const line = ctx.lines.find((l) => l.id === lineId);
-    return ctx.groups.find((g) => g.id === line?.groupId) ?? null;
+    const group = ctx.groups.find((g) => g.id === line?.groupId);
+    return line && group ? { ...group, icon: lineIcon(line, group) } : null;
   };
   const options = (rows: NonNullable<typeof view.spending>["rows"]) =>
     rows.map((r) => {

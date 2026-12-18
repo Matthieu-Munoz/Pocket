@@ -4120,10 +4120,10 @@
       "home.amount.confirm-a-move-between-two-lines",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "Only the line tile's icon source changes (lineIcon, D14.6)",
-    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
+    "reason": "Only the line tiles' icon source changes (lineIcon, D14.6): the take sheet's look and the give/receive sheet's line options",
+    "evidence": "MoveSheet.sync.test.tsx (the line options draw a line's own icon); vitest src/ui; mobile typecheck clean; device: the take sheet in /private/tmp/pocket-shots/x-android-misc (earlier run); the line options not re-captured on device",
     "area": "controls",
-    "digest": "4df4ec62b0f01176eaa6b8e0842ce013469794017655de598983abf8363908c1"
+    "digest": "686849b23e8961cd63ce4fa87c43c02db8b9310af42660ac411cf7b24272bde4"
   },
   "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
     "decision": "unchanged",
@@ -4486,10 +4486,10 @@
       "activity.search.suggest",
       "activity.search.open-search-and-enter-a-query"
     ],
-    "reason": "AS-12a: strings moved to copy; no motion change",
-    "evidence": "copy-only.test.ts; /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
+    "reason": "AS-12a: strings moved to copy; D14.6: a line choice tile draws the line's own icon (lineIcon) on its group's colour; no motion change",
+    "evidence": "copy-only.test.ts; ActivityChoices.test.ts (lineItems carries the line's own icon, else the group's); /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
     "area": "activity",
-    "digest": "06f664599fbdd8699e617b0c04a22d135fbd46093c0df1c57bd9f8b6ac586706"
+    "digest": "57e8ae7c6a6fbf3076727cbba75cbb2f039f718d4f921393a3a98961ff2b5a06"
   },
   "apps/mobile/src/ui/activity/ReturnTint.tsx": {
     "decision": "reuse",
