@@ -2768,10 +2768,10 @@
       "check-in.finish.terminer-the-weekly-review",
       "check-in.chip.assign-a-line-to-an-unplanned-transaction"
     ],
-    "reason": "checkIn.done only after the last slip answered here, never on arrival; the stroke draws in (shut new) however late the write lands, instead of a static stroke first. Tiles and week bars use lineIcon. Same tokens, reduced motion unchanged.",
-    "evidence": "point-lock.test.ts weekFinish and lineIcon tests; e2e check-in.spec.ts (Oui on the last slip: data-shut new, then done on revisit); shots /private/tmp/pocket-shots/xv-web-close point*. Undo reopening the week needs a command (contract request). Android missing; device review pending.",
+    "reason": "The stroke still draws in at the last answer; only the checkIn.done write waits until the answer can't be undone, so Annuler restores the slip and takes the stroke away, still (the approved interrupt)",
+    "evidence": "e2e check-in.spec.ts 7 passed incl. 'Annuler on the last answer reopens the week'; point-lock.test.ts weekFinish; no new timing",
     "area": "check-in",
-    "digest": "66dc9568ec5619110a6b9a87e20efefb95849e5206ce6e571ab2c324b17f3a8e"
+    "digest": "a2628ffd030d2d971f852275a19695e599774ea3c827d4cf38355e07cdbf6add"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",

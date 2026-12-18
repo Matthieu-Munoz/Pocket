@@ -6620,7 +6620,7 @@ There is no Terminer: the check-in is done after the last slip, Plus tard on the
 - Android feedback — CONFIRM
 - Interruption — Annuler on the last answer reopens the check-in and takes the stroke away, still.
 - Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Replaces the immediate exit. Web built: checkIn.done is written only after the last slip is answered here (never on arrival), and the stroke draws in however late the write lands (point-lock.ts weekFinish, unit-tested; e2e check-in.spec.ts). Undoing the last answer brings its slip back but cannot reopen the week: no command clears checkIn.done yet (contract request, D14 XV). Unverified on web until reviewed; Android missing. Retry and speech still to review on device.
+- Gap — Approved on 18 December 2026 (D14). Replaces the immediate exit. Web built: the last slip answered here draws the stroke in at once, and checkIn.done is written (never on arrival) only once that answer can no longer be undone: its Annuler gone, or the page left (point-lock.ts weekFinish, unit-tested). Annuler before then brings the slip back and takes the stroke away, still, with the week left open (e2e check-in.spec.ts, the correction undone). The write once the snackbar times out, and on leaving, are not covered by an e2e. Unverified on web until reviewed; Android missing. Retry and speech still to review on device.
 
 <a id="interaction-close.close.cloturer-the-budget-month"></a>
 
