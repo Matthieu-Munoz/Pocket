@@ -1,6 +1,6 @@
 "use client";
 
-import { NARROW_NBSP } from "@pocket/shared";
+import { ADD_NONAME_COPY, NARROW_NBSP } from "@pocket/shared";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -12,7 +12,7 @@ import { OverTag } from "@/ui/pocket/line-bar";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { SearchField } from "@/ui/system/search-field";
-import { EmojiPicker } from "./emoji-picker";
+import { AvatarEmojiPicker, EmojiPicker } from "./emoji-picker";
 import { nextActive, type WhatRow } from "./what-rows";
 
 /** 09-content § Add: screen 2's title and its search field. */
@@ -43,9 +43,10 @@ export function oneAtATime<A extends unknown[]>(
  * combobox whose listbox holds the rows; ↑/↓ move the highlight
  * (`aria-activedescendant`), Enter picks it, a click picks a row. A pick
  * saves (new operations) or selects (`selectedKey`, edit mode): the caller
- * decides. Named rows and _Sans nom, hors plan_ carry the emoji button,
- * _Créer « … »_ also _Ligne…_; these sit in a column beside the listbox,
- * which holds options only. _Toutes les lignes_ follows.
+ * decides. Named rows carry the emoji button, _Créer « … »_ also _Ligne…_;
+ * these sit in a column beside the listbox, which holds options only.
+ * _Sans nom, hors plan_'s avatar is its emoji button (D14.7), laid over the
+ * avatar's place in the row's grid row. _Toutes les lignes_ follows.
  */
 export function WhatList({
   id,
@@ -113,7 +114,9 @@ export function WhatList({
   // ends on the field's edge or on its own button (WT6a).
   const span = { gridRow: `1 / span ${rows.length}` } as CSSProperties;
   const buttons = (row: WhatRow) =>
-    row.key === "create" ? 2 : row.named || row.key === "none" ? 1 : 0;
+    row.key === "create" ? 2 : row.named ? 1 : 0;
+  const none = rows.findIndex((row) => row.key === "none");
+  const noneRow = rows[none];
 
   return (
     <div className="flex flex-col gap-2">
@@ -168,12 +171,21 @@ export function WhatList({
               >
                 {/* Seen once, said once: the visible parts are hidden from
                     the tree and the row's sentence is read instead. */}
-                <span aria-hidden className="contents max-narrow:hidden">
-                  <RowAvatarView avatar={row.avatar} size="row" />
-                </span>
+                {row.key === "none" ? (
+                  // The emoji button lies here (D14.7), drawn after the list.
+                  <span aria-hidden className="size-avatar shrink-0" />
+                ) : (
+                  <span aria-hidden className="contents max-narrow:hidden">
+                    <RowAvatarView avatar={row.avatar} size="row" />
+                  </span>
+                )}
                 <span
                   aria-hidden
-                  className="flex min-w-0 flex-1 flex-col max-narrow:basis-full"
+                  className={cx(
+                    "flex min-w-0 flex-1 flex-col",
+                    // Sans nom keeps its button beside the words.
+                    row.key !== "none" && "max-narrow:basis-full",
+                  )}
                 >
                   <span className="text-body-large text-on-surface">
                     {row.title}
@@ -228,7 +240,7 @@ export function WhatList({
                   Ligne…
                 </Button>
               ) : null}
-              {row.named || row.key === "none" ? (
+              {row.named ? (
                 <EmojiPicker
                   rowTitle={row.title}
                   value={row.emoji}
@@ -240,6 +252,22 @@ export function WhatList({
             </div>
           ) : null,
         )}
+        {noneRow ? (
+          <div
+            style={{ gridRow: none + 1 }}
+            className="col-start-1 flex items-center justify-self-start ps-1"
+          >
+            <AvatarEmojiPicker
+              label={ADD_NONAME_COPY.emojiButton}
+              title={ADD_NONAME_COPY.emojiTitle}
+              supporting={ADD_NONAME_COPY.emojiSupporting}
+              value={noneRow.emoji}
+              recent={recentEmojis}
+              disabled={disabled}
+              onChange={(emoji) => onEmoji(noneRow, emoji)}
+            />
+          </div>
+        ) : null}
       </div>
       {showAllLines ? (
         <Button

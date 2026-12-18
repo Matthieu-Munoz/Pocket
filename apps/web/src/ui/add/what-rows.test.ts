@@ -218,6 +218,34 @@ describe("whatRows (add.md § Screen 2)", () => {
     expect(emojiKeyOf("name:boulangerie", "x")).toBe("name:boulangerie");
   });
 
+  describe("Sans nom, hors plan's emoji (D14.7)", () => {
+    const picked = new Map([[emojiKeyOf("none", ""), "🍕"]]);
+    it("the row shows it: Hors plan · avec 🍕, in the dashed circle", () => {
+      const none = rowsOf(dataWith(), { emojis: picked }).at(-1);
+      expect(none).toMatchObject({
+        key: "none",
+        subtitle: "Hors plan · avec 🍕",
+        emoji: "🍕",
+        avatar: { kind: "unplanned", emoji: "🍕" },
+        pick: { kind: "none", emoji: "🍕" },
+      });
+      // A refund says so first.
+      expect(
+        rowsOf(dataWith(), { emojis: picked, mode: "refund" }).at(-1)?.subtitle,
+      ).toBe("Remboursement · Hors plan · avec 🍕");
+    });
+    it("is not remembered: a saved one leaves no name and the next Sans nom has none", () => {
+      const saved = tx({ name: "", emoji: "🍕" });
+      const rows = rowsOf(dataWith(saved));
+      expect(rows.filter((r) => r.emoji === "🍕")).toEqual([]);
+      expect(rows.at(-1)).toMatchObject({
+        key: "none",
+        subtitle: null,
+        emoji: null,
+      });
+    });
+  });
+
   it("a bare line has no name: no emoji button", () => {
     const row = byTitle(rowsOf(dataWith()), "Courses");
     expect(row.named).toBe(false);

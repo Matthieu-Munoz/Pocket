@@ -144,11 +144,8 @@ describe("WhatList", () => {
     expect([
       ...out.matchAll(/aria-label="Émoji, [^"]+ · Changer l’émoji"/g),
     ]).toHaveLength(2);
-    expect([
-      ...out.matchAll(
-        /aria-label="Émoji, Sans nom, hors plan · Choisir un émoji"/g,
-      ),
-    ]).toHaveLength(1);
+    // Sans nom's is its avatar (D14.7), below.
+    expect(out).not.toContain("Émoji, Sans nom, hors plan");
     expect(out).toContain(">Ligne…<");
     // The buttons sit outside the listbox (a listbox holds options only).
     const list = out.slice(
@@ -157,6 +154,44 @@ describe("WhatList", () => {
     );
     const options = list.slice(0, list.indexOf("max-compact-small:flex-col"));
     expect(options).not.toContain("<button");
+  });
+
+  describe("Sans nom, hors plan: its avatar is the emoji button (D14.7)", () => {
+    const none = ROWS.findIndex((r) => r.key === "none");
+    const button = (out: string) =>
+      out.match(
+        /<button[^>]*aria-label="Émoji de cette dépense, Sans nom, hors plan"[^>]*>[\s\S]*?<\/button>/,
+      )?.[0] ?? "";
+    it("one button, named for what it does, outside the listbox, on the row's avatar", () => {
+      const out = html();
+      expect(button(out)).not.toBe("");
+      expect(button(out)).toContain('aria-haspopup="dialog"');
+      const list = out.slice(
+        out.indexOf('role="listbox"'),
+        out.indexOf(`id="w-row-${none}"`),
+      );
+      expect(list).not.toContain("Émoji de cette dépense");
+      // Its own target over the avatar's place, in the row's grid row.
+      expect(out).toMatch(
+        new RegExp(
+          `style="grid-row:${none + 1}"[^>]*class="[^"]*col-start-1[^"]*"[^>]*>\\s*<button[^>]*aria-label="Émoji de cette dépense`,
+        ),
+      );
+    });
+    it("no emoji: the quiet add_reaction glyph in the dashed circle", () => {
+      expect(button(html())).toContain(">add_reaction<");
+      expect(button(html())).toContain("border-dashed");
+    });
+    it("an emoji chosen: the circle shows it", () => {
+      const rows = ROWS.map((r) =>
+        r.key === "none"
+          ? { ...r, emoji: "🍕", avatar: { kind: "unplanned", emoji: "🍕" } }
+          : r,
+      ) as WhatRow[];
+      const b = button(html({ rows }));
+      expect(b).not.toContain("add_reaction");
+      expect(b).toMatch(/<img[^>]*alt=""/);
+    });
   });
 
   it("Toutes les lignes after the list, when there are lines", () => {
@@ -202,7 +237,8 @@ describe("each row's trailing ends on the field's edge (WT6a)", () => {
   };
   it("a row with no button spans the buttons' columns too", () => {
     expect(option("line:sorties")).toContain("col-span-3");
-    expect(option("none")).toContain("col-span-2");
+    // Sans nom's button is its avatar, not a trailing one (D14.7).
+    expect(option("none")).toContain("col-span-3");
   });
   it("a row with only its emoji leaves just the emoji's column; Créer leaves both", () => {
     expect(option("name:carrefour")).toContain("col-span-2");

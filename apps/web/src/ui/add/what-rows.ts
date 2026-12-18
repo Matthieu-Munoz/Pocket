@@ -3,6 +3,7 @@
 // list rows, then _Créer « … »_ while searching, then _Sans nom, hors plan_.
 // Pure: the list component only draws them.
 import {
+  ADD_NONAME_COPY,
   budgetMonthOf,
   EXPENSE_NAME_MAX,
   formatMoney,
@@ -286,7 +287,13 @@ export function whatRows(input: {
         : pick.kind === "line"
           ? (line?.name ?? UNPLANNED)
           : NONE_TITLE;
-    const lead = named ? (line?.name ?? UNPLANNED) : null;
+    // Sans nom's emoji is said where it shows (D14.7): _Hors plan · avec 🍕_.
+    const lead =
+      pick.kind === "none" && emoji
+        ? ADD_NONAME_COPY.withEmoji(emoji)
+        : named
+          ? (line?.name ?? UNPLANNED)
+          : null;
     const subtitle = subtitleOf([lead, account], refund);
 
     let trailing: WhatRow["trailing"] = null;
