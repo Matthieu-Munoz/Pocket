@@ -2003,12 +2003,12 @@
     "digest": "efe3507d0782d744075d9fa3892d82bb80264d13c295d02d715810d1381c0366"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Callers of the one locked editor and instalment pane; props removed only, resting UI and focus order unchanged",
-    "evidence": "vitest form-strips.test.tsx; e2e plan.spec.ts, plan-instalments.spec.ts passed",
+    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
+    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
     "area": "plan",
-    "digest": "123f66c61e9cfe3829a3e531dbb70de35db319ec53f435b28423027a6b50113c"
+    "digest": "c8cd99c4d1541c0dbc70d8864dd5a1d6b91345f9dac95838acbfdcc1e6828832"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -2543,11 +2543,14 @@
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "decision": "reuse",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Lifecycle moved to useModalDialog (RC18, WS-16); open and close look unchanged",
-    "evidence": "e2e add.spec.ts emoji picker and sheets, objects.spec.ts, home.spec.ts sheets; unit emoji-picker.test.tsx",
+    "ids": [
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji"
+    ],
+    "reason": "Sans nom's avatar is the emoji button (D14.7): the same picker, its title and supporting line; only an emoji choice changes the avatar",
+    "evidence": "what-list.test.tsx, emoji-picker.test.tsx, e2e add.spec.ts 'an unnamed hors plan expense keeps its own emoji'",
     "area": "add",
-    "digest": "063e74f6d3f7e6ee29971504353b25fb7f33835aa35aa0a735310ad28c55a61c"
+    "digest": "991f83a0e9c23cd10680d1c6f8533ee3d738fb7416485f0d4c4cdfc55ac634fa"
   },
   "apps/web/src/ui/add/keypad.tsx": {
     "decision": "unchanged",
@@ -2587,24 +2590,23 @@
     "digest": "21dae0287abd441fa770d5c98e7abb7406e7391084917924697e7fd6efa0a6e3"
   },
   "apps/web/src/ui/add/what-list.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy and markup only (month column, pick rows, SheetError, euro at digit size, dead prop removed); no transition, timing or haptic changed",
-    "evidence": "unit tests of the files' folders and e2e add, activity, activity-pages, home, home-pages, objects, press, early-click specs (pass)",
+    "decision": "reuse",
+    "ids": [
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji"
+    ],
+    "reason": "Sans nom's avatar is the emoji button (D14.7): the same picker, its title and supporting line; only an emoji choice changes the avatar",
+    "evidence": "what-list.test.tsx, emoji-picker.test.tsx, e2e add.spec.ts 'an unnamed hors plan expense keeps its own emoji'",
     "area": "add",
-    "digest": "71ee498cbad3b499d492f27f8436b84653d1181a06843cce0f07f00443ee7fdd"
+    "digest": "f46285916335c765260872d8094e97e238b2dfb0a9956b68f94844b7c9a93bf1"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "ahead.lines.read",
-      "ahead.lines.expand",
-      "ahead.detail.open-a-coming-month"
-    ],
-    "reason": "Layout only under 300px (200 % zoom): Ligne par ligne keeps its 320px grid in a sideways scroller, a month bar's amount wraps under the month; the marker, expand and month reveal motions and reduced motion are untouched",
-    "evidence": "ahead-content.test.tsx (2 new); e2e compact-width.spec.ts at 195px ahead/year and long-amount cases pass (114 passed with dialogs.spec)",
+    "decision": "extend",
+    "ids": ["ahead.lines.read"],
+    "reason": "Under 300px the marker is its own track above stacked rows and each strip outlines the month, same left transition, still under reduced motion",
+    "evidence": "ahead-content.test.tsx; e2e ahead.spec.ts at 280 and 195 (Home/End/Escape, no sideways scroll), 320 unchanged; shots /private/tmp/pocket-shots/x-web-misc",
     "area": "ahead",
-    "digest": "0edb5c6fd628a386f036a260aa99addc94d3cd07410f92e31c180ca7e0d814c2"
+    "digest": "4b511134d2f346a6078d2e92c81adeaffb0d959a4e9006b50e1f722b67d69cb6"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -2829,10 +2831,10 @@
   "apps/web/src/ui/pocket/home-line-row.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
-    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
+    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
+    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
     "area": "home",
-    "digest": "d52eac7b2d4a271b8e7f49a4909a0cfb23a1aaa0b067bc569afa752c1b6f0ae8"
+    "digest": "c83ec4f690f5b76a58f9165808610b71e38b8310b6cd86d97fb402630e2703f7"
   },
   "apps/web/src/ui/home/home-pages.tsx": {
     "decision": "extend",
@@ -2858,12 +2860,12 @@
     "digest": "1be78237bd1eb92dab15dd71ded730bce1515b259caf12392e8b7dc8832e98af"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
-    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
+    "decision": "extend",
+    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "reason": "Home's opened line scrolls its actions clear of the dock once settled; smooth, instant under reduced motion; never on close, never up, no dock from 600",
+    "evidence": "spending-bar-reveal.test.ts; e2e home.spec.ts reveal at 375 no-preference and reduce, repeat-each 4; no-dock case at 768",
     "area": "home",
-    "digest": "765b34a00aeef069ea59afa3287ada428582cdcaa23a2035ab3ddf000b79bff5"
+    "digest": "fa82750518f657d2a136765aaf38df586997bb096db5dc017e77342c55af2287"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "unchanged",
@@ -2943,9 +2945,12 @@
     "digest": "7bed13aaf730d19c0d9f7f0353fa1c562b216ec2827c114c6f4ce553c8c23ac0"
   },
   "apps/web/src/ui/plan/icon-picker.tsx": {
+    "decision": "reuse",
+    "ids": ["plan.picker.choose-an-icon-or-group-color"],
+    "reason": "The line's icon picker reuses the group grid's cells and selection; Celle du groupe is one more cell of the same kind",
+    "evidence": "icon-picker.test.tsx; line-editor.test.tsx",
     "area": "plan",
-    "digest": "e8e482a079c995db769ab6358c5592b4705c93354f186e1754345a5e745a1c28",
-    "baseline": true
+    "digest": "c1e5eb661c346d16d0fa21f5ab2076395c08f0881a5209c1258d1fb8cdf7dc02"
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
     "decision": "reuse",
@@ -2965,11 +2970,14 @@
   },
   "apps/web/src/ui/plan/line-editor.tsx": {
     "decision": "reuse",
-    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
-    "reason": "Plan keeps its scope choice and tray; in setup the choice and the tray margin are simply absent (setup.md Step 5, D10), no new motion",
-    "evidence": "vitest line-editor.test.tsx, editor-parts.test.tsx, lines-step.test.tsx; e2e plan.spec.ts (8 passed), first-month, gate",
+    "ids": [
+      "controls.dialog.close-an-edited-form",
+      "plan.picker.choose-an-icon-or-group-color"
+    ],
+    "reason": "Icône opens the shared system Dialog with the group icon grid; no motion of its own; the tray and month scope are untouched",
+    "evidence": "line-editor.test.tsx field order and value; icon-picker.test.tsx",
     "area": "plan",
-    "digest": "adbc3e6de41058d20983ae20b323c5b3f5834e67bcb6392971945b905cdb566f"
+    "digest": "5362dff7ed20b581cc2ebd86efae4aa778fc59a96fcecd633e48b8547b80aea4"
   },
   "apps/web/src/ui/plan/local-data.tsx": {
     "decision": "extend",
@@ -4263,12 +4271,12 @@
     "digest": "b8dacadda465b1313588e82f4e7ce0e19d403972e837bd4bef38c9eb40435506"
   },
   "apps/web/src/ui/objects/spending-bar.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
-    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
+    "decision": "extend",
+    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "reason": "Home's opened line scrolls its actions clear of the dock once settled; smooth, instant under reduced motion; never on close, never up, no dock from 600",
+    "evidence": "spending-bar-reveal.test.ts; e2e home.spec.ts reveal at 375 no-preference and reduce, repeat-each 4; no-dock case at 768",
     "area": "controls",
-    "digest": "59f65dcea99aef3ea4a34658977e72b468db983ef7d982318114fe432c402aac"
+    "digest": "78183e5ccc5354610aa28216d3d91eff5578c39aa358885478e42157f95b1790"
   },
   "apps/web/src/ui/objects/spoken.tsx": {
     "decision": "unchanged",
@@ -4348,18 +4356,18 @@
   "apps/web/src/ui/plan/plan-bars.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
+    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
     "area": "plan",
-    "digest": "61b9a797b0ee01454f2f9120bfb416f18e33e1d4b30ff407fa9b34da1680bc54"
+    "digest": "8ef552cebdaae63003a18c3b09455de8b29779358290c0ec2b3c43ca28312610"
   },
   "apps/web/src/ui/plan/plan-pocket.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
+    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
     "area": "plan",
-    "digest": "0c3b797214f1c981c41121f5bd79181948145b69f2e872209aceabc57fcbd0de"
+    "digest": "258e8da957d26fc98b27ab4b1e57aa22e1d67bf6d20aa857226c5d395c52554e"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "unchanged",
@@ -4461,10 +4469,10 @@
   "apps/web/src/ui/activity/editor.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
-    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
+    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
+    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
     "area": "activity",
-    "digest": "5e17ea5377e3f7944d93433bfa9c4aed43d983edd3e7fe73379f96b00942e781"
+    "digest": "29052fc87fc875caee9e22625e175affcd865c8838a23ba79b38628dacab48da"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",
@@ -4793,10 +4801,10 @@
   "apps/web/src/ui/plan/archived-lines.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
-    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
+    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
+    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
     "area": "plan",
-    "digest": "3c71dffe897bad0e8e2cfe5ffd71b7a30788301a4231414f1c33f32d166e0cec"
+    "digest": "c687155b40fd3a7bd8617beb0e552436e1c284129dc6c37550c2fe9c9578d0fd"
   },
   "apps/web/src/ui/subscriptions/subscription-form.tsx": {
     "decision": "unchanged",

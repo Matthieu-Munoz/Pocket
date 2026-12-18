@@ -576,7 +576,7 @@
     "android": "custom",
     "status": "approved",
     "implementation": {
-      "web": "missing",
+      "web": "unverified",
       "android": "missing"
     },
     "components": ["SpendingBar"],
@@ -584,6 +584,6 @@
     "reduced": "The page scrolls at once.",
     "access": "Focus stays on the bar; nothing is announced for the scroll.",
     "interrupt": "Opening another line while one above is still closing measures the settled layout, not the collapsing one.",
-    "gap": "Approved on 18 December 2026 (D14). Android's first version was removed in 512c7500 because it scrolled too far while the line above was closing; to rebuild in x-android-misc and x-web-misc."
+    "gap": "Approved on 18 December 2026 (D14). Web built in x-web-misc (SpendingBars `reveal`, measured once the panel has settled; e2e home.spec.ts at 375 in both motion modes), not yet reviewed by the owner. Android's first version was removed in 512c7500 because it scrolled too far while the line above was closing; to rebuild in x-android-misc."
   }
 ]

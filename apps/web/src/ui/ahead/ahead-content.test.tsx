@@ -119,13 +119,30 @@ describe("wave V (v-web-polish)", () => {
     );
   });
 
-  it("at 200 % zoom (under 300px) keeps Ligne par ligne at its 320px layout, scrolling sideways in its section", () => {
-    // 195px left the strips no column: the axis passed the window's edge
-    // and _À date fixe_ was cut by its two lines (compact-width.spec).
+  it("at 200 % zoom (under 300px) stacks each name above its strip and amount, with no sideways scroll (D14.5)", () => {
     const out = html();
     const lines = out.slice(out.indexOf('id="lines"'));
-    expect(lines).toMatch(
-      /<div class="max-narrow:overflow-x-auto[^"]*"><div class="grid [^"]*max-narrow:min-w-72/,
+    // D12's sideways scroll is gone.
+    expect(lines).not.toContain("max-narrow:overflow-x-auto");
+    expect(lines).not.toContain("max-narrow:min-w-72");
+    // Two columns, strip then amount; the name takes the row above them.
+    expect(lines).toContain("max-narrow:grid-cols-[minmax(0,1fr)_max-content]");
+    const line = lines.slice(lines.indexOf('data-line=""'));
+    expect(line).toMatch(
+      /^[^>]*max-narrow:\[grid-row:var\(--stacked\)\/span_2\]/,
+    );
+    expect(line.slice(0, line.indexOf("line-clamp-2"))).toContain(
+      "max-narrow:col-span-full",
+    );
+    // One scrubber still, the lock's name; under 300px its own track above
+    // the rows, and each strip outlines the month it shows.
+    expect([...lines.matchAll(/role="slider"/g)]).toHaveLength(1);
+    const slider = lines.slice(lines.indexOf('role="slider"'));
+    expect(slider.slice(0, slider.indexOf(">"))).toContain(
+      "max-narrow:row-start-1",
+    );
+    expect([...lines.matchAll(/data-strip-month=""/g)].length).toBe(
+      [...lines.matchAll(/data-line=""/g)].length,
     );
   });
 
