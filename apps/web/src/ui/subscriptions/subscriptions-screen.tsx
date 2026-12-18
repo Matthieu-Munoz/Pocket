@@ -84,11 +84,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   // The lock's tray (RC10, WP-07): at the foot of the page on a phone, the
   // dock out of its way; from 1200 under the pocket, in the flow.
   const tray = first ? (
-    <div
-      data-plan-detail=""
-      data-full-screen-form=""
-      className="contents"
-    >
+    <div data-plan-detail="" data-full-screen-form="" className="contents">
       <Suspense fallback={null}>
         <Tray
           // The order on the tray itself: a `contents` box's order is
