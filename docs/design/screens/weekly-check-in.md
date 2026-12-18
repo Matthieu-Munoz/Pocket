@@ -37,7 +37,7 @@ Built to the [Point de la semaine lock](../prototypes/README.md#cloture-point) (
 
 **Slips.** One per unplanned purchase, then the bank balance, as on Clôture: the front one tall, the others show their name, no count. An answer drops the slip into the pocket, and every answer can be undone from the snackbar.
 
-- **A purchase:** _Pharmacie_ with its amount, _Mercredi 9, pas dans ton plan_ (_, en espèces_ when paid so). Every everyday line is a chip (_Ranger dans_), each with what it has left this month (_reste 78,20 €_) or _dépassé_. Choosing one raises _Reste à dépenser_ by what that line still had planned, at most the purchase's amount; it counts up in the pocket. _Laisser hors plan_ is an answer too, and it is remembered: the purchase isn't asked about again (D14.1).
+- **A purchase:** _Pharmacie_ with its amount, _Mercredi 9, pas dans ton plan_ (_, en espèces_ when paid so). Every everyday line is a chip (_Ranger dans_), each with what it has left this month (_reste 78,20 €_) or _dépassé_. Choosing one sets _Reste à dépenser_ to the engine's figure after the assignment (x-data's `catchesUnplanned` rules, [the surprises line](plan.md#the-surprises-line)), never a change worked out on screen. With no surprises line it rises by what that line still had planned, at most the purchase's amount. With a live _Imprévus_ line the purchase already counted in it, so moving it frees _Imprévus_' room and uses the chosen line's: the figure may not move, or may go down (_Imprévus_ 440 €, _Pharmacie_ 20 €, _Courses_ _reste 78 €_: no change; _Courses_ _dépassé_: 20 € down). It counts to the new value in the pocket, up or down. _Laisser hors plan_ is an answer too, and it is remembered: the purchase isn't asked about again (D14.1).
 - **The balance:** _Ta banque affiche ce solde ?_, _Compte courant, dans Pocket_, the balance; _Oui_, _Non, corriger_ (the correction sheet: _Ta banque affiche_, _Dans Pocket : [montant]_, _Corriger le solde_), _Plus tard_.
 
 **Finishing.** The check-in is done after the last slip, _Plus tard_ on the balance included. There is no _Terminer_. The pocket closes with the yellow stroke, as on Clôture.
@@ -46,7 +46,7 @@ Built to the [Point de la semaine lock](../prototypes/README.md#cloture-point) (
 
 **Under the pocket.** _Budget de la semaine_: one of Home's bars per weekly line (_reste 0,50 €_, or _8 € de plus_). _La semaine prochaine_: Home's tickets, then _Il restera [montant] sur ton compte courant._ (_Rien de prévu._ when nothing is due). On a computer, _Tes achats_ lists the week's purchases with their line, _à ranger_ or _hors plan_.
 
-**Motion.** `check-in.chip.assign-a-line-to-an-unplanned-transaction` (what can be spent counts up), `check-in.finish.terminer-the-weekly-review` (the stroke closes the pocket), with the slip's drop of `close.step.continue-or-return-through-the-review`. Approved on web and Android on 18 December 2026 ([decisions](../motion/references/reports-close-redesign.md)); with reduced motion everything goes straight to its final state.
+**Motion.** `check-in.chip.assign-a-line-to-an-unplanned-transaction` (what can be spent counts to its new value), `check-in.finish.terminer-the-weekly-review` (the stroke closes the pocket), with the slip's drop of `close.step.continue-or-return-through-the-review`. Approved on web and Android on 18 December 2026 ([decisions](../motion/references/reports-close-redesign.md)); with reduced motion everything goes straight to its final state.
 
 ## Android layout
 

@@ -286,3 +286,40 @@ test("D14: Rapports, Clôture and Point follow their locks on web and Android", 
   assert.match(reveal.reduced, /at once/);
   assert.match(resolve(c, "home.lines.open").context, /reveal-above-the-dock/);
 });
+
+test("D14.3: the check-in's count follows the engine, not min(amount, line left)", async () => {
+  // Imprévus 440 €, Pharmacie 20 € hors plan (Imprévus 420 € left). Ranging
+  // it in Courses (78 € left) frees Imprévus' 20 € and uses Courses' 20 €:
+  // Reste à dépenser doesn't move; with Courses dépassé it drops by 20 €.
+  const { readFileSync } = await import("node:fs");
+  const row = resolve(
+    load(),
+    "check-in.chip.assign-a-line-to-an-unplanned-transaction",
+  );
+  assert.doesNotMatch(row.outcome, /counts up/);
+  assert.match(row.outcome, /new value/);
+  for (const [where, text] of [
+    ["context", row.context],
+    [
+      "weekly-check-in.md",
+      readFileSync("docs/design/screens/weekly-check-in.md", "utf8"),
+    ],
+    [
+      "reports-close-redesign.md",
+      readFileSync(
+        "docs/design/motion/references/reports-close-redesign.md",
+        "utf8",
+      ),
+    ],
+  ]) {
+    assert.doesNotMatch(
+      text,
+      /counts (_Reste à dépenser_ and the amount per day )?up by what that line still had/,
+      where,
+    );
+    assert.match(text, /engine/, where);
+    assert.match(text, /catchesUnplanned/, where);
+    assert.match(text, /no surprises line/, where);
+    assert.match(text, /down/, where);
+  }
+});

@@ -4941,9 +4941,9 @@ After a successful line save, count the changed margin and resize bars in 450 ms
 
 [Assign a line to an unplanned transaction](../motion-library.html#interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction) · [Point de la semaine](../screens/weekly-check-in.md) · own · Chips, SlipStack
 
-The purchase slip drops into the pocket and Reste à dépenser counts up by what that line still had planned
+The purchase slip drops into the pocket and Reste à dépenser counts to its new value
 
-Every everyday line is a chip with what it has left this month, or dépassé. Choosing one raises Reste à dépenser by the smaller of the amount and what the line still had: the figure and the amount per day count from their painted values over 450 ms (ease-out). The slip drops as in close.step. Laisser hors plan is an answer too and changes no figure. The snackbar offers Annuler. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+Every everyday line is a chip with what it has left this month, or dépassé. Choosing one sets Reste à dépenser to the engine's figure after the assignment (x-data's catchesUnplanned rules), never a change computed on screen. With no surprises line it rises by the smaller of the amount and what the line still had (nothing when the line is dépassé). With a live Imprévus line the purchase was already counted in it, so the change can be nothing or go down (Imprévus 440 €, Pharmacie 20 €, Courses reste 78 €: no change; Courses dépassé: 20 € down). The figure and the amount per day count from their painted values to the new ones over 450 ms (ease-out), up or down; no count when they don't change. The slip drops as in close.step. Laisser hors plan is an answer too and changes no figure. The snackbar offers Annuler. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
 - web — custom · missing · [chip.tsx](<../../../apps/web/src/ui/system/chip.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
 - android — custom · missing · [Chip.tsx](<../../../apps/mobile/src/ui/system/Chip.tsx>) · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
