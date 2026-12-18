@@ -5085,9 +5085,9 @@
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
     "ids": ["ahead.pocket.read"],
-    "reason": "The reader moved to its own module so Rapports reuses it; À venir and Abonnements keep its keys, tap and drag",
-    "evidence": "reader-keys.test.ts; ahead E2E and reports E2E in the lane run",
+    "reason": "The reader moved to its own module so Rapports reuses it; À venir and Abonnements keep its keys, tap and drag, a tap on the resting column included (readerPoint); only Rapports (all) skips re-reading the month already read",
+    "evidence": "reader-keys.test.ts (readerPoint: resting-column tap on À venir and Abonnements, clear, Rapports drag); ahead.spec.ts tap on the resting last column (fails before the fix, passes after); reports.spec.ts 24/24 with ahead.spec in the lane run",
     "area": "ahead",
-    "digest": "583b8755fc0c0fbf061cd3ea3ee491a051daa962c9044c8d0ac4afde2a791a29"
+    "digest": "f0eb04c37c291c3fd4b9f0d598f20e90e60db4f5bcabf40a9b2dec3c6147ac26"
   }
 }
