@@ -79,3 +79,17 @@ Wave A0 turned the colours the locks draw outside the palette (Plan's bar segmen
 - **The anchored month list has no _Fermer_ from medium up (WS-16).** Escape, a click outside and Back close it, as they do for menus. Below medium it is a sheet and keeps _Fermer_.
 - **Compact titles break inside a word only under 300 px** (`max-narrow:wrap-break-word`), and only when the word alone is wider than its room.
 - **The forecast total widens its thousands separator** (`wideSeparators`), so _8 245_ doesn't read as _8245_ in proportional figures.
+
+## D13: Wave W integration (18 Dec)
+
+- **AS-10b is only partly fixed.** `bars/` is clean. `objects/` went from 117 raw numbers to 107, and the ratchet is capped at that count. The values left are off-grid sizes taken from the locks (for example gap 7, 11 and 13). Moving them to the nearest token would move the locked layout, so each one needs a named token. That work is deferred to a token pass with the owner.
+- **Home's opened line under the dock.** It does not scroll itself into view, because no approved motion scrolls the screen. The list's bottom padding for the dock lets the user scroll to the line's actions, as on web. An approved _reveal above the dock_ (extending `home.lines.open`) is an owner question.
+- **New named sizes on web:**
+  - Container steps: `object-sm` 15rem, `object-md` 17.5rem, `dock-sm` 12rem, `dock-md` 16rem and `segment-icon`.
+  - Amount roles: `amount.step` 20/24, `amount.potGoal` 34/40 and `amount.entryPane` 46/60.
+  - `object.sectionTitle` carries ROND 60, as the lock's `.sec h4` does.
+  - The only width where a layout moved is about 274 px (840 px window), where the slip row now steps.
+- **Text that leaves a scan:**
+  - `editor.module.css`'s fluid `clamp()` sizes stay as literals. They are the lock's own, and each is listed with its reason.
+  - The web words guard allows four whole-sentence plurals. Moving them to `plural()` is a follow-up.
+- **`ui/ahead/layout.ts` is deleted** (no importer left). Android's `ahead-model.ts` is deleted too, and `buildAhead` moved into the test support file.
