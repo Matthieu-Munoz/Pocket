@@ -19,11 +19,14 @@ export function PaceRow({
   view: PaceView;
   onOpen?: () => void;
 }) {
-  const worth = (amount: string, label: string) => (
-    <span className="min-w-0">
+  // Side by side, day and week share the row 1 : 1.2 as the lock's grid,
+  // and the week drops under the day where both figures don't fit: a figure
+  // never wraps (RC24) or runs into the other.
+  const worth = (amount: string, label: string, grow: string) => (
+    <span className={cx("min-w-0 @min-object-sm/pocket:min-w-min", grow)}>
       <span
         className={cx(
-          "block wrap-anywhere whitespace-normal",
+          "block max-narrow:whitespace-normal max-narrow:wrap-break-word",
           onOpen ? "text-amount-pace num-ink" : cx(PENCIL.pace, "text-pencil"),
         )}
       >
@@ -39,11 +42,14 @@ export function PaceRow({
       <span
         className={cx(
           "grid min-w-0 flex-1 gap-x-2 gap-y-1",
-          view.week !== null && "@min-[15.5rem]/pocket:grid-cols-[1fr_1.2fr]",
+          view.week !== null &&
+            "@min-object-sm/pocket:flex @min-object-sm/pocket:flex-wrap",
         )}
       >
-        {worth(view.day, PACE_COPY.day)}
-        {view.week !== null ? worth(view.week, PACE_COPY.week) : null}
+        {worth(view.day, PACE_COPY.day, "flex-[1_1_0]")}
+        {view.week !== null
+          ? worth(view.week, PACE_COPY.week, "flex-[1.2_1_0]")
+          : null}
       </span>
       {onOpen ? (
         <Icon name="chevron_right" size={20} className="opacity-75" />

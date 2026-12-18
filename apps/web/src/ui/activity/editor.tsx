@@ -92,7 +92,7 @@ function LineChoices({
   disabled: boolean;
 }) {
   return (
-    <div className="mt-3 grid gap-2 min-[22rem]:grid-cols-2">
+    <div className="mt-3 grid gap-2 slim:grid-cols-2">
       {lines.map((line) => {
         const group = data.groups.find((g) => g.id === line.groupId);
         return (

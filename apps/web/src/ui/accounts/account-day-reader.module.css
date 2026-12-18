@@ -34,8 +34,11 @@
 .balance {
   display: block;
   font-size: max(
-    1rem,
-    min(3rem, calc((100cqi - 2.5rem) / var(--balance-width)))
+    var(--text-amount-body),
+    min(
+      var(--text-amount-balance),
+      calc((100cqi - 2.5rem) / var(--balance-width))
+    )
   );
   line-height: 1.125;
   font-weight: 600;

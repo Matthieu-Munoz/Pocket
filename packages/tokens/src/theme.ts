@@ -1262,6 +1262,30 @@ export const type = {
       fontVariationSettings: '"ROND" 60',
       fontFeatureSettings: '"tnum", "lnum"',
     },
+    step: {
+      fontSize: 20,
+      lineHeight: 24,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 60',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    potGoal: {
+      fontSize: 34,
+      lineHeight: 40,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"ROND" 80',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
+    entryPane: {
+      fontSize: 46,
+      lineHeight: 60,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"wdth" 108, "ROND" 100',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
     pace: {
       fontSize: 23,
       lineHeight: 28,
@@ -1363,6 +1387,7 @@ export const objectType = {
     lineHeight: 24,
     fontWeight: 600,
     letterSpacing: 0,
+    fontVariationSettings: '"ROND" 60',
   },
   paneSubhead: {
     fontSize: 16,

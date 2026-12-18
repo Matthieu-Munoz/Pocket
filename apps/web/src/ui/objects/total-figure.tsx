@@ -65,8 +65,8 @@ export function TotalFigure({
   const { euros, cents } = figureParts(full(animate ? shown : amount));
   return (
     <p
-      // `plan-figure` until Wave B drops the screens' old overrides of it.
-      className="obj-total plan-figure"
+      // obj-total is objects.css' hook, and the E2E's (activity.spec.ts).
+      className="obj-total"
       data-tone={tone === "ink" ? "ink" : undefined}
       data-tabular={tabular || undefined}
       data-long={(animate ? shown : amount) >= 1000000 || undefined}

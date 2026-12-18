@@ -47,7 +47,10 @@
 }
 .entry > input,
 .entry > span {
-  font-size: min(3.375rem, calc(100cqi / ((var(--amount-chars) + 2) * 0.7)));
+  font-size: min(
+    var(--text-amount-entry-sheet),
+    calc(100cqi / ((var(--amount-chars) + 2) * 0.7))
+  );
   line-height: 4rem;
 }
 .entry .sign,
@@ -84,7 +87,7 @@
   .dialog > h1 {
     padding-block: 1.125rem 0.75rem;
     padding-inline-end: min(4rem, 76px);
-    font-size: min(1.3125rem, 10vw);
+    font-size: min(var(--text-headline-small-compact), 10vw);
     line-height: 1.25;
   }
   .dialog [data-actions] {
@@ -113,7 +116,7 @@
   .entry:has(.sign) > input,
   .entry:has(.sign) > span {
     font-size: min(
-      3.375rem,
+      var(--text-amount-entry-sheet),
       max(
         16px,
         calc(

@@ -425,7 +425,7 @@ export function Menu({
             <>
               <Icon name={icon} size={20} />
               {compactLabel ? (
-                <span className="max-[22rem]:hidden">{text}</span>
+                <span className="max-slim:hidden">{text}</span>
               ) : (
                 text
               )}

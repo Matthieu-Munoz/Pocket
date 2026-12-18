@@ -326,6 +326,45 @@ const LONG_AMOUNTS = Object.fromEntries(
   ].map((name) => [name, ZOOMED[name] ?? "/"]),
 );
 
+// The pace amounts never wrap mid-figure (RC24): where the pocket is too
+// narrow for both side by side (274px at an 840px window), the week's goes
+// under the day's instead of running into it. A month with a lot left:
+// three-figure amounts on both.
+test.describe("a lot left", () => {
+  test.use({ seed: worldWith("income", 1000000) });
+  test("Home's pace amounts never run into each other", async ({ page }) => {
+    for (const width of [320, 360, 390, 840, 848, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settled(page, "/");
+      const boxes = await page.evaluate(() =>
+        [...document.querySelectorAll(".obj-note")]
+          .filter((n) => /par jour|jusqu/.test(n.textContent ?? ""))
+          .map((n) => {
+            // The drawn figure, not its box: a nowrap figure overflows it.
+            const el = n.previousElementSibling;
+            const range = document.createRange();
+            if (el) range.selectNodeContents(el);
+            const amount = el ? range.getBoundingClientRect() : null;
+            return amount
+              ? {
+                  left: amount.left,
+                  right: amount.right,
+                  top: amount.top,
+                  bottom: amount.bottom,
+                }
+              : null;
+          }),
+      );
+      const [day, week] = boxes;
+      expect(day && week, `${width}`).toBeTruthy();
+      if (!day || !week) continue;
+      const apart =
+        day.right <= week.left + 0.5 || week.top >= day.bottom - 0.5;
+      expect(apart, `${width}: ${JSON.stringify(boxes)}`).toBe(true);
+    }
+  });
+});
+
 test.describe("at 200 % zoom", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 

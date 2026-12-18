@@ -175,7 +175,7 @@ describe("PocketSkeleton (WS-12, RC12)", () => {
 describe("TotalFigure (WT20, RC11)", () => {
   it("is drawn by objects.css, in pencil by default, with proportional figures", () => {
     const out = renderToStaticMarkup(<TotalFigure amount={123456} />);
-    expect(out).toMatch(/^<p class="obj-total[^"]*"/);
+    expect(out).toMatch(/^<p class="obj-total"/);
     expect(out).not.toContain("data-tone");
     expect(out).not.toContain("data-tabular");
   });

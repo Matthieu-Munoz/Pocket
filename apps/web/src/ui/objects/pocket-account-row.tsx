@@ -53,11 +53,11 @@ export function PocketAccountRows({
                 name={iconOf(row.icon)}
                 className="[--icon-size:1.375rem]!"
               />
-              <span className="flex min-w-0 flex-1 flex-col @min-[17.5rem]/pocket:flex-row @min-[17.5rem]/pocket:items-center @min-[17.5rem]/pocket:gap-2">
+              <span className="flex min-w-0 flex-1 flex-col @min-object-md/pocket:flex-row @min-object-md/pocket:items-center @min-object-md/pocket:gap-2">
                 <span className="min-w-0 flex-1 text-object-name/5.25 wrap-anywhere">
                   {row.name}
                 </span>
-                <span className="min-w-0 @min-[17.5rem]/pocket:text-end">
+                <span className="min-w-0 @min-object-md/pocket:text-end">
                   <span className="block text-amount-account num-ink">
                     <CrossFade quiet text={row.today} align="end" />
                   </span>

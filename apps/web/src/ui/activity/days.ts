@@ -7,6 +7,7 @@ import {
   type Cents,
   capitalize,
   countedMonthOf,
+  dayOrdinal,
   dayTotals,
   formatMoney,
   type IsoDate,
@@ -55,7 +56,7 @@ export function newestFirst(
 export function dateWords(date: IsoDate, today: IsoDate): string {
   const [year, month, day] = parseIsoDate(date);
   const weekday = WEEKDAYS[isoWeekday(date) - 1] ?? "";
-  const words = `${weekday} ${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  const words = `${weekday} ${dayOrdinal(day)} ${monthName(month, "long")}`;
   return year === parseIsoDate(today)[0] ? words : `${words} ${year}`;
 }
 

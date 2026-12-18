@@ -2112,10 +2112,10 @@
   "apps/web/src/app/globals.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
-    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "0f2791cdacec420e687f10074b96b35c40849755d4c053c2661dcce5a9af0c42",
+    "digest": "8d46f90dc2d94d1c47eb0a420aa56c7a00ec5fbc5a68955f2cd3f2a1b7908d4e",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -2509,10 +2509,10 @@
   "apps/web/src/ui/activity/transaction-row.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "activity",
-    "digest": "f9ab43636a881cb97d827fcaaf3d6fa8e9f0b246ffca682de15349436950e493"
+    "digest": "a99b07c70df3882de971113d498246be96a4997683154ef790ac787733ca0809"
   },
   "apps/web/src/ui/add/add-on-store.tsx": {
     "decision": "reuse",
@@ -2637,17 +2637,20 @@
     "digest": "removed"
   },
   "apps/web/src/ui/bars/back-to-now.tsx": {
+    "decision": "reuse",
+    "ids": ["navigation.now.return-to-the-current-month"],
+    "reason": "WS-18: Back to now sits on --z-dock (30, same value); its motion is unchanged",
+    "evidence": "vitest tokens-usage WS-18 pass",
     "area": "navigation",
-    "digest": "44bfce10b438967e7e90bd3c289c171b1991f98cb6ba4ed46047cdc3152ef8d1",
-    "baseline": true
+    "digest": "8bdfab9527c3c4afed84a6db257f2bc372035ef677962efd99f3d9115a0baf0e"
   },
   "apps/web/src/ui/bars/dock.tsx": {
     "decision": "reuse",
     "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "Keep the Plan dock destination active on the two child screens.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "c66457f52e5b0a77222bbdf1a0e747016f2221103811fd465788e05562e8c155"
+    "digest": "70985cb104e6947f6a8eb62478aaa91f26a0080e591b33441752cf7b29649790"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -2663,10 +2666,10 @@
   "apps/web/src/ui/bars/month-header.tsx": {
     "decision": "reuse",
     "ids": ["close.detail.view-changes-after-closing"],
-    "reason": "ClosedMonthNote is the same link, now with touch-target; header split threshold (WT1) changes layout only",
-    "evidence": "vitest month-header 23 passed",
+    "reason": "WS-18: sticky header on --z-sticky with TopAppBar's bar; layer only, no motion change",
+    "evidence": "vitest tokens-usage WS-18 pass",
     "area": "navigation",
-    "digest": "4af11fd6b32ed3354371be0b4f456665cb806b1149d2500bcbf0f8974d8f7c0d"
+    "digest": "c8ef76c0301ed599dbdec0d4071973c906e8178a3f2b4322fcb95242d6750a97"
   },
   "apps/web/src/ui/bars/month-heading.tsx": {
     "decision": "reuse",
@@ -2824,10 +2827,10 @@
   "apps/web/src/ui/pocket/home-line-row.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "home",
-    "digest": "581ae39607786f1a3b5d3430a80cb61a2e714402426484bb37f48846907b2893"
+    "digest": "d52eac7b2d4a271b8e7f49a4909a0cfb23a1aaa0b067bc569afa752c1b6f0ae8"
   },
   "apps/web/src/ui/home/home-pages.tsx": {
     "decision": "extend",
@@ -2855,10 +2858,10 @@
   "apps/web/src/ui/home/home-screen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Resting layout: below expanded Home's content takes the column's whole width as the header does (the lock caps .one at 540 only in .wide); no motion touched",
-    "evidence": "e2e home.spec 'at 600/700/839 the pocket and the bars end with the header' and the 768 column case (pass); shots /private/tmp/pocket-shots/v-web-polish/home-{600,700,839}-{light,dark}.png",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "home",
-    "digest": "a9573e3ed524defc420192f652a60745f2aa39e2587ee035cc91cb44f6184e04"
+    "digest": "765b34a00aeef069ea59afa3287ada428582cdcaa23a2035ab3ddf000b79bff5"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "unchanged",
@@ -3199,12 +3202,12 @@
     "digest": "a6ed7f3652bbc7580390d41b29751ec031a73211ad662a71935e755b344151e6"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
-    "decision": "none",
-    "ids": ["ahead.loading"],
-    "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Abonnements' skeleton stands in MONTH_COLUMN/LIST_DETAIL with the real Pocket (PocketSkeleton, chart block at the chart's height) and ForecastHeader's back arrow; still frame, no motion",
+    "evidence": "vitest objects/skeletons 'Abonnements loading' pass; shot /private/tmp/pocket-shots/w-web-system/subscriptions-skeleton-390.png vs subscriptions-390.png",
     "area": "ahead",
-    "digest": "43c6fbadd69d996c630951e343d70e1d22526529e92cbdceefae9236ac62df0b"
+    "digest": "f3519161556b53d4241d005ce69ef64792753648baf44182f75e7acad55900a9"
   },
   "apps/web/src/ui/system/add-button.tsx": {
     "decision": "extend",
@@ -3307,10 +3310,10 @@
   "apps/web/src/ui/system/menu.tsx": {
     "decision": "unchanged",
     "ids": ["controls.menu.open-more-actions"],
-    "reason": "WC3: focus goes to the first item on every open, the ring only from the keyboard (focusVisible); the menu's open and close motion is unchanged",
-    "evidence": "menu-logic.test.ts focusOnOpen, menu.test.tsx",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "bdf4d6ccad7948c4acbfab1690f1ac3b5dd89100d2192a0376da9d0882fefe5c"
+    "digest": "2ecd75971c200e0caf51941e8fa1a26ae76cb5312ecdde30f8d81c27640eaa2f"
   },
   "apps/web/src/ui/system/money-field.tsx": {
     "decision": "unchanged",
@@ -3459,10 +3462,10 @@
   "docs/design/tokens.json": {
     "decision": "unchanged",
     "ids": ["plan.margin.preview", "plan.save.save-a-line-or-group"],
-    "reason": "fb5a6911 adds breakpoint.slim (350dp) and its description only: a static reflow width; no motion token, duration, curve, spring, opacity or state-layer value changed",
-    "evidence": "git diff fb5a6911~1 -- docs/design/tokens.json: 6 insertions, 1 deletion, all under breakpoint; packages/tokens vitest 79/79; pnpm motion:test passed (offline Chromium full + reduced, light + dark)",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "controls",
-    "digest": "62884b6bdd7e7c1d79fb2ec3752e4c53d7e9efc1516017f33621fe02640af4dc"
+    "digest": "52a8637a2d01b922f1be8e99378699aadb21fc29d4e46b8da1c5b037d0922188"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
@@ -3575,10 +3578,10 @@
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
-    "digest": "f83f84fa3f22704b3d7a0ae9c1e213202d95602ab72455aea703c6d1b46209dd"
+    "digest": "afcc544c83dc57588e8f60e1a64a586fac506aff4a8c0ef9a0132e738a3dc113"
   },
   "apps/web/src/ui/accounts/account-sheet.tsx": {
     "decision": "reuse",
@@ -3594,10 +3597,10 @@
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "The narrow balance's literal 349px query becomes the slim breakpoint (@variant max-slim, same width); no transition added or removed",
-    "evidence": "tokens-usage RC5 ratchet emptied (vitest pass); ui/accounts tests pass",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
-    "digest": "bb0ea5c15f66e33ddb8ae0beb70dd8a359c11b4ecc879c62c357f533fe279b90"
+    "digest": "7beee70c3479645ecb51ea0314720c94e0eb3585eca25142624b1a328f0389fd"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
     "decision": "unchanged",
@@ -3643,10 +3646,10 @@
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
-    "digest": "33a61ee455b5aef3be06f9991a25c1a2a439bf40eef51d9efdb8c28031c06e6b"
+    "digest": "66025175faaf58a0834d3667476ddc438b766eedeac7ec4ef95d592de1f47956"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
     "decision": "reuse",
@@ -3754,10 +3757,10 @@
   "apps/web/src/ui/accounts/account-day-reader.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
-    "digest": "99aa76feaf5e37a58eab1f17c56103f089b45ebd346248e4d6127e9110c11184"
+    "digest": "aa1c0322e5dc3e4b2a1c19d380ef7d089e4d835e8122399a21dd574186651bf7"
   },
   "apps/web/src/ui/accounts/account-day-reader.tsx": {
     "decision": "extend",
@@ -3854,10 +3857,10 @@
   "apps/web/src/ui/objects/filled-pocket.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "e867145eacda30b7d2384ac94285428f9cd2d419a3003c8d1a958f37c1275297"
+    "digest": "3729e6480963533d2b7b7736eabb8ae025c971a5de7e433e6d6a4d9f1c1402d3"
   },
   "apps/web/src/ui/objects/objects.css": {
     "decision": "reuse",
@@ -3916,18 +3919,18 @@
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "f8dcad20ae5485544111dcb089470ed10dd95409120bb97fec10c7105d872c6a"
+    "digest": "e268f0ca95f1aac2aedfbf1156deb83f10974fa7ed0192b592b186709006db81"
   },
   "apps/web/src/ui/objects/pocket-account-row.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "52744fa70c8a2664e5f0e036271dfae486146a07c46709a30916d5beda67a0ba"
+    "digest": "64f9290e86d0908ad051b51cc47f0d3ee56ab0f10b19956eef6ef89216c742c4"
   },
   "apps/mobile/src/ui/home/HomeContent.tsx": {
     "decision": "unchanged",
@@ -4155,10 +4158,10 @@
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy and markup only (month column, pick rows, SheetError, euro at digit size, dead prop removed); no transition, timing or haptic changed",
-    "evidence": "unit tests of the files' folders and e2e add, activity, activity-pages, home, home-pages, objects, press, early-click specs (pass)",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "home",
-    "digest": "bd4c351a4ac63f10b6668a5f34eb5e0664b13551bf65ad613fcec79c0e1ecb7d"
+    "digest": "acc75b3f39695236e155b0145e8b6a9642c8dc3ddd60d4d5c5b8db825923ddf7"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -4212,18 +4215,18 @@
   "apps/web/src/ui/objects/level-card.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "1a1c542ae527227e325ffbdf5b9c5d8e1f7c21b41ae6ab5658a2957668c03db0"
+    "digest": "1d9da1d4808efe8a030cba306a5c5d3de2636b7e8bd89c41b35b10258c4d235e"
   },
   "apps/web/src/ui/objects/pace-row.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "RC24: pace amounts keep nowrap; side by side they share the row 1:1.2 as the lock and the week drops under the day where both figures don't fit; layout only, no motion change",
+    "evidence": "e2e compact-width 'pace amounts never run into each other' (320-1024, a lot left) pass; vitest ui/objects pass; shots /private/tmp/pocket-shots/w-web-system",
     "area": "controls",
-    "digest": "a911fdb106b4dd41beac24c74357f57f4ec5f88160aa07627e40af357d29697c"
+    "digest": "8effd4bd1af8843e9d4875239540e47265349412f39c4b5da5d7eff20630a275"
   },
   "apps/web/src/ui/objects/pocket-pager.tsx": {
     "decision": "unchanged",
@@ -4236,18 +4239,18 @@
   "apps/web/src/ui/objects/purchase-sheet.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "e35caf6759c7e21bc6f828081615d6937a32c40219142e768f82ef87546aa7b0"
+    "digest": "55cc67dd4208287d10bfc0cd0776e55cc0341a9512dbf1cd0234db3459a344e0"
   },
   "apps/web/src/ui/objects/sheet-rows.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "3a5dbf92f11fee18fce616822321b7fcf8f55d4f816701a0f92486ba0d98dc9c"
+    "digest": "1ca5af78d9800ccb699e9b05059f2f12a3b163b306a0d8fc18c6ee3fc0aee715"
   },
   "apps/web/src/ui/objects/sheet.tsx": {
     "decision": "reuse",
@@ -4260,10 +4263,10 @@
   "apps/web/src/ui/objects/spending-bar.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "controls",
-    "digest": "9d5775c28e1663ee460f7de9cd3769ce407504081ce3b9fc5dc20b93f86827f2"
+    "digest": "59f65dcea99aef3ea4a34658977e72b468db983ef7d982318114fe432c402aac"
   },
   "apps/web/src/ui/objects/spoken.tsx": {
     "decision": "unchanged",
@@ -4399,10 +4402,10 @@
   "apps/web/src/ui/plan/editor.module.css": {
     "decision": "reuse",
     "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
-    "reason": "Fix round: at 0 the scope choice is not offered (zero skips the month; no disabled segment); setup's dialog hosts the locked editor with Enregistrer et ajouter as a tray text action; no transition, duration or easing changed",
-    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "plan",
-    "digest": "c6706ae3301a8209cb360e2bc9918a0534ba4583b0915af7177f6433cc69f1de"
+    "digest": "6aba49e055f48a5beb25da274c5fdab6c7b46b7d10cf8791cb46e6292f6dc434"
   },
   "apps/mobile/src/ui/plan/GroupActions.tsx": {
     "decision": "unchanged",
@@ -4434,10 +4437,10 @@
   "apps/web/src/ui/activity/activity-pocket.tsx": {
     "decision": "reuse",
     "ids": ["activity.pocket.filter", "controls.state.layer"],
-    "reason": "A line's link opens the pocket's one-line state (focus=), as a press on its bar part does; the x is PocketClose (state layer); LineHeader removed",
-    "evidence": "unit line-links.test.ts, activity-pocket.test.tsx; e2e activity-pages.spec.ts WT2, activity.spec.ts",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "activity",
-    "digest": "023e9791057101a46c1539fb0cb964d4773ab0bfe8fe2eb5a76681dfe388b78c"
+    "digest": "6e4174295951ae8aba60104a833a2daca6bbc86fa8804442df72e4e3bfadf7aa"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "reuse",
@@ -4456,10 +4459,10 @@
   "apps/web/src/ui/activity/editor.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "The editor's PickRows stack under the narrow width (200 % zoom) through layout classes only: no transition, trigger or outcome changed",
-    "evidence": "apps/web/e2e/compact-width.spec.ts 'nothing is cut: activity-operation' pass; apps/web/src/ui/activity/editor-rows.test.ts pass",
+    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
+    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
     "area": "activity",
-    "digest": "748a184202167f813a2290815a8a11fc79d11deb0ff1c7dd093e766fdb3763c4"
+    "digest": "5e17ea5377e3f7944d93433bfa9c4aed43d983edd3e7fe73379f96b00942e781"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",
@@ -4484,15 +4487,12 @@
     "digest": "d469872f8f66513bbd69f71e44011a779c413924875b745a575392cc634370eb"
   },
   "apps/web/src/ui/objects/total-figure.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "sync.quiet.receive-an-automatic-date-or-list-change",
-      "controls.total.static"
-    ],
-    "reason": "The figure's cross-fade and roll are unchanged; CrossFade only gains a draw function so the pocket total widens each U+202F (money-sep) in the resting, outgoing and incoming text alike; reduced motion unchanged",
-    "evidence": "parts.test.tsx (new: animate and still paths), cross-fade and money-text tests; e2e separator.spec passes on /ahead",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Item 7: TotalFigure drops the stale plan-figure class; obj-total is its own hook for objects.css and the E2E; no motion change",
+    "evidence": "vitest objects/parts 19 pass; e2e activity.spec figure test on .obj-total",
     "area": "controls",
-    "digest": "c6d21d9beae6a44e2e16cb20737e63594cc6034decb6724bb1a01aa7db76d41d"
+    "digest": "290cee32958844aaf8f07dbba474e42193a6f9fa82cc4e11fe2da7b32d44ba04"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",

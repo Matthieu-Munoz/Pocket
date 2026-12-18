@@ -256,7 +256,11 @@
    aligned balances, then reflow the grid at increased text sizes. */
 @container (width < 22rem) {
   .potName {
-    font-size: clamp(0.8125rem, 4.52cqi, 0.875rem);
+    font-size: clamp(
+      var(--text-object-caption),
+      4.52cqi,
+      var(--text-object-detail)
+    );
     letter-spacing: -0.015em;
   }
 }

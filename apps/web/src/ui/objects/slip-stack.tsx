@@ -247,7 +247,7 @@ export function SlipStack<T extends SlipView>({
           key={front.id}
           data-slip-front=""
           data-tip={tall?.(front) || undefined}
-          className="obj-slip flex flex-col justify-center gap-x-3 gap-y-2 @min-[17rem]/pocket:flex-row @min-[17rem]/pocket:items-center"
+          className="obj-slip flex flex-col justify-center gap-x-3 gap-y-2 @min-object-md/pocket:flex-row @min-object-md/pocket:items-center"
         >
           <div className="min-w-0 flex-1 wrap-anywhere">
             {link ? (
@@ -275,7 +275,7 @@ export function SlipStack<T extends SlipView>({
             aria-label={
               failed && retry ? `${retry}. ${front.spoken}` : front.spoken
             }
-            className="self-start @min-[17rem]/pocket:self-center"
+            className="self-start @min-object-md/pocket:self-center"
             loading={busy?.id === front.id && !busy.review && !asks?.(front)}
             onClick={() => void press(front)}
           >
