@@ -513,7 +513,7 @@ function Timeline({
           </Reader>
           <div
             aria-hidden
-            className="@container/axis col-start-2 mt-1.5 flex flex-wrap justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
+            className="col-start-2 mt-1.5 flex min-w-max justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
             style={
               {
                 "--axis": rows.length + 1,
@@ -523,34 +523,21 @@ function Timeline({
             }
           >
             {/* One row, 6px under the cursor's end (FZ-02): the first month
-                pinned to the strip's start, the last to its end. Too
-                narrow for both, the first drops its year (the header
-                shows it). */}
-            {[t.months[0], t.months.at(-1)].map((m, i) => {
-              if (!m) return null;
-              const full = formatMonth(m, "short");
-              const cut = full.lastIndexOf(" ");
-              return (
+                pinned to the strip's start, the last to its end, both with
+                their year as the lock (FY-08). Where the strips are
+                narrower than the two (130px at 390, 145px needed at the
+                lock's 13px), the row grows past them into the amounts'
+                column, empty on this row, rather than cut a year. */}
+            {[t.months[0], t.months.at(-1)].map((m, i) =>
+              m ? (
                 <span
                   key={m}
-                  className={cx(
-                    "max-w-full whitespace-nowrap",
-                    i > 0 && "ms-auto",
-                  )}
+                  className={cx("whitespace-nowrap", i > 0 && "ms-auto")}
                 >
-                  {i > 0 ? (
-                    full
-                  ) : (
-                    <>
-                      {full.slice(0, cut)}
-                      <span className="@max-axis-pair/axis:hidden">
-                        {full.slice(cut)}
-                      </span>
-                    </>
-                  )}
+                  {formatMonth(m, "short")}
                 </span>
-              );
-            })}
+              ) : null,
+            )}
           </div>
         </div>
       </div>

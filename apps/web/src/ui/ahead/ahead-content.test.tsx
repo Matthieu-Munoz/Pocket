@@ -160,9 +160,11 @@ describe("wave V (v-web-polish)", () => {
   it("never cuts a line's name, and keeps Ligne par ligne's two months on one row (FZ-02, FZ-03)", () => {
     const lines = html().slice(html().indexOf('id="lines"'));
     expect(lines).not.toContain("line-clamp");
-    // Too narrow for both, the first month drops its year.
+    // Both months keep their year, as the lock (FY-08): the axis grows past
+    // the strips into the amounts' empty column rather than cut one.
+    expect(lines).not.toContain("axis:hidden");
     expect(lines).toMatch(
-      /<span class="@max-axis-pair\/axis:hidden"> \d{4}<\/span>/,
+      /class="[^"]*min-w-max[^"]*"[^>]*><span[^>]*>[a-zéû]+\.? \d{4}<\/span><span[^>]*>[a-zéû]+\.? \d{4}<\/span>/,
     );
   });
 

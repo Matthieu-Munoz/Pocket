@@ -30,7 +30,6 @@
  * dock-sm     the dock's tabs share what is left under it
  * dock-md     the selected tab keeps its name over it
  * segment-icon  a spending segment keeps its symbol from it (20px, 6px each side)
- * axis-pair   À venir's strips axis writes both months with their year (FZ-02)
  */
 @theme static {
   --container-object-sm: 15rem;
@@ -38,7 +37,6 @@
   --container-dock-sm: 12rem;
   --container-dock-md: 16rem;
   --container-segment-icon: 2rem;
-  --container-axis-pair: 9.5rem;
 }
 
 @layer base {
