@@ -105,7 +105,7 @@ describe("planBundle", () => {
     }
   });
 
-  it("fed to the plan builders: receipt 258000 / 202765 / 55235, bands 258000 / 118848 / 32917 / 51000", () => {
+  it("fed to the plan builders: receipt 258000 / 202765 / 55235, bands 258000 / 118848 / 51000 / 32917", () => {
     const b = planBundle(state, { today, month: DEC });
     const planned = planFor(DEC, b.ctx);
     expect(planSummary(planned)).toMatchObject({
@@ -121,8 +121,8 @@ describe("planBundle", () => {
     expect(bands.map((band) => [band.kind, band.subtotal])).toEqual([
       ["income", 258000],
       ["bill", 118848],
-      ["savings", 32917],
       ["spending", 51000],
+      ["savings", 32917],
     ]);
   });
 });

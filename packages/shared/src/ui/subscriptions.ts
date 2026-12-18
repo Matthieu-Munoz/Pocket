@@ -18,6 +18,7 @@ import { addMonths } from "../engine/calendar";
 import { subscriptionRuns } from "../engine/month";
 import { dueDate, lastMonthOf, plannedIn } from "../engine/schedule";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
+import { plural } from "../format/words";
 import {
   joinSegments,
   monthWords,
@@ -282,7 +283,7 @@ export function subscriptionTotalsView(
   totals: { monthly: Cents; yearly: Cents },
   count: number,
 ): SubscriptionTotalsView {
-  const countText = `${count} ${count === 1 ? "abonnement" : "abonnements"}`;
+  const countText = `${count} ${plural(count, "abonnement")}`;
   return {
     monthly: `${formatMoney(totals.monthly)} par mois`,
     yearly: `${formatMoney(totals.yearly)} par an`,

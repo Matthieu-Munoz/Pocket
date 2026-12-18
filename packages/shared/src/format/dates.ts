@@ -9,6 +9,7 @@ import {
   parseMonthKey,
 } from "../domain/primitives";
 import type { DateRange } from "../engine/calendar";
+import { dayOrdinal } from "./words";
 
 const MONTHS_LONG = [
   "janvier",
@@ -74,7 +75,7 @@ export function formatMonth(m: MonthKey, style: "long" | "short"): string {
 /** _5 déc._, _1er déc._: compact date in a row (R23: day 1 is _1er_). */
 export function formatDayMonth(d: IsoDate): string {
   const [, month, day] = parseIsoDate(d);
-  return `${day === 1 ? "1er" : day} ${monthName(month, "short")}`;
+  return `${dayOrdinal(day)} ${monthName(month, "short")}`;
 }
 
 /** _5 déc. → 4 janv._: a budget month range. */
@@ -84,7 +85,7 @@ export function formatRange(r: DateRange): string {
 
 function spokenDay(d: IsoDate): string {
   const [, month, day] = parseIsoDate(d);
-  return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  return `${dayOrdinal(day)} ${monthName(month, "long")}`;
 }
 
 /** _du 5 décembre au 4 janvier_: a range as a screen reader says it. */

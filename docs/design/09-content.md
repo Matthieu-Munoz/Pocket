@@ -25,6 +25,8 @@ Rules:
 - **Empty states invite one action**, in one sentence.
 - **One name per thing, everywhere.** The button _Clôturer juillet_ leads to a snackbar _Juillet clôturé_. Use the glossary terms exactly.
 - **Sentence case**, French typography (see [03-typography.md](03-typography.md#french-typography-details)).
+- **Counts agree the French way:** 0 and 1 take the singular (_0 compte_, _1 paiement sur 4_, _2 comptes_), through `plural(n, one, many)` in `packages/shared/src/format/words.ts`; never a test on `=== 1`, which gives _0 comptes_.
+- **The first of the month is _1er_** in every date and day option (_le 1er_, _1er déc._, _Le 1er_ in a day select), through `dayOrdinal(day)` beside `plural`.
 
 ## Glossary
 

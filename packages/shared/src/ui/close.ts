@@ -36,6 +36,7 @@ import { type CalendarContext, monthOverAfter } from "../engine/account-months";
 import { addMonths, type MonthStartRule } from "../engine/calendar";
 import { capitalize, formatDayMonth, monthName } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
+import { dayOrdinal } from "../format/words";
 import { accountPhrase } from "./accounts";
 import { openingLabelOf } from "./first-month";
 import { overTag } from "./overspend";
@@ -153,7 +154,7 @@ function monthOnly(month: MonthKey): string {
 /** _4 décembre_, _1er décembre_: a date in running text. */
 function longDate(date: IsoDate): string {
   const [, m, d] = parseIsoDate(date);
-  return `${d === 1 ? "1er" : d} ${monthName(m, "long")}`;
+  return `${dayOrdinal(d)} ${monthName(m, "long")}`;
 }
 
 function nextMonthName(closedMonth: MonthKey): string {
