@@ -1011,8 +1011,6 @@ export function PlanScreen(props: PlanScreenProps) {
     groups,
     accounts: props.accounts,
     pots: props.pots,
-    rules: props.rules,
-    month,
     current,
     onSaved,
   };
@@ -1042,7 +1040,6 @@ export function PlanScreen(props: PlanScreenProps) {
     detail = (
       <InstalmentDialog
         key={month}
-        open
         {...previewProps}
         current={current}
         groups={groups}
@@ -1074,7 +1071,7 @@ export function PlanScreen(props: PlanScreenProps) {
     // plan.md § Set-aside: a non-monthly bill not yet paid from a pot, with
     // an occurrence left.
     const canSetAside = offersSetAside(line, current);
-    // P10: the row it was opened from, so the sentence names its amount.
+    // The row it was opened from: _Rattraper_ prefills from its amount.
     const shownRow = view.groups
       .flatMap((g) => g.rows)
       .find((r) => r.line.id === line.id && r.occurs && !r.notDue);
@@ -1095,17 +1092,6 @@ export function PlanScreen(props: PlanScreenProps) {
         lineId={line.id}
         initial={lineFormFromLine(line)}
         title={line.name}
-        amountFirst
-        monthAmount={
-          shownRow
-            ? {
-                month,
-                planned: shownRow.amount - shownRow.carried,
-                carried: shownRow.carried,
-                override: shownRow.override,
-              }
-            : undefined
-        }
         autoFocus={focusDetail === line.id}
         menu={line.archivedAt ? undefined : lineMenu(line, transactionCount)}
         onClose={() => closeDetail(line.id)}

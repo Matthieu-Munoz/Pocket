@@ -99,8 +99,6 @@ export function SetupLineEditor({
     groups: data.groups,
     accounts: data.accounts,
     pots: data.pots,
-    rules: data.rules,
-    month: data.current,
     current: data.current,
     input: data.input,
     today: data.today,

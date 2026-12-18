@@ -7,6 +7,8 @@ import {
   HOME_COPY,
   type Id,
   type Line,
+  type MonthInput,
+  monthInputFor,
   newId,
   OBJECTS_COPY,
   type PurchaseWhen,
@@ -18,7 +20,10 @@ import {
   type PurchaseTest as Purchase,
   PurchaseSheet,
 } from "@/ui/objects";
-import { InstalmentDialog } from "@/ui/plan/instalment-dialog";
+import {
+  INSTALMENT_PANE_TITLE,
+  InstalmentDialog,
+} from "@/ui/plan/instalment-dialog";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, type LineForm } from "@/ui/plan/line-form";
 import { useLoadedBundle, useLocalToday, useRun } from "@/ui/plan/local-data";
@@ -77,12 +82,21 @@ export function PurchaseTest({ opening }: { opening: number }) {
   const instalment = useSheet<Purchase>();
   const using = test.open || line.open || instalment.open;
 
+  // Home's month, and the month input Plan's locked editors preview with.
   const live = useLoadedBundle(
-    (state) => (using ? homeData(state, { today }) : null),
+    (state) => {
+      if (!using) return null;
+      const home = homeData(state, { today });
+      return home.kind === "month"
+        ? { ...home, input: monthInputFor(state, home.current) }
+        : home;
+    },
     [using, today],
   );
   // A sheet on its way out keeps what it shows.
-  const [kept, setKept] = useState<HomeMonth | null>(null);
+  const [kept, setKept] = useState<(HomeMonth & { input: MonthInput }) | null>(
+    null,
+  );
   if (live?.kind === "month" && live !== kept) setKept(live);
   const data = live?.kind === "month" ? live : kept;
 
@@ -174,12 +188,13 @@ export function PurchaseTest({ opening }: { opening: number }) {
         {line.open && line.shown ? (
           <LineEditor
             key={line.round}
+            input={data.input}
+            today={today}
+            hosted
             initial={line.shown}
             groups={data.groups}
             accounts={data.allAccounts}
             pots={data.pots}
-            rules={data.rules}
-            month={data.current}
             current={data.current}
             autoFocus
             onClose={line.close}
@@ -190,27 +205,35 @@ export function PurchaseTest({ opening }: { opening: number }) {
           />
         ) : null}
       </Dialog>
-      <InstalmentDialog
+      <Dialog
         open={instalment.open}
-        current={data.current}
-        groups={data.groups}
-        accounts={data.allAccounts}
-        defaultAccountId={data.defaultAccountId}
-        prefill={
-          instalment.shown
-            ? {
-                total: instalment.shown.amount,
-                count: 3,
-                dueDay: Number(today.slice(8)),
-              }
-            : undefined
-        }
         onClose={instalment.close}
-        onSaved={(saved) => {
-          instalment.close();
-          added(saved);
-        }}
-      />
+        title={INSTALMENT_PANE_TITLE}
+        form
+      >
+        {instalment.open && instalment.shown ? (
+          <InstalmentDialog
+            key={instalment.round}
+            input={data.input}
+            today={today}
+            hosted
+            current={data.current}
+            groups={data.groups}
+            accounts={data.allAccounts}
+            defaultAccountId={data.defaultAccountId}
+            prefill={{
+              total: instalment.shown.amount,
+              count: 3,
+              dueDay: Number(today.slice(8)),
+            }}
+            onClose={instalment.close}
+            onSaved={(saved) => {
+              instalment.close();
+              added(saved);
+            }}
+          />
+        ) : null}
+      </Dialog>
     </>
   );
 }

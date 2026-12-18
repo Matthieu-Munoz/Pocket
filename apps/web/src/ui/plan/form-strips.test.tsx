@@ -1,5 +1,5 @@
-// Instalments in Home keep their dialog, Plan has an amount-first pane
-// (plan.md § Instalment purchase, § Set-aside; audit P12).
+// The amount-first panes (plan.md § Instalment purchase, § Set-aside;
+// audit P12, WP-11).
 import {
   type IsoDate,
   type Line,
@@ -17,8 +17,6 @@ import { setAsideFromBill } from "./set-aside-form";
 
 const DEC = "2026-12" as MonthKey;
 const plain = (s: string) => s.replace(/[  ]/g, " ");
-const footer = (html: string) =>
-  plain(/<div data-footer=""[\s\S]*$/.exec(html)?.[0] ?? "");
 const body = (html: string) =>
   plain(/^[\s\S]*?<div data-footer=""/.exec(html)?.[0] ?? html);
 
@@ -64,24 +62,43 @@ describe("the set-aside dialog (P12)", () => {
   });
 });
 
-describe("the instalment dialog (P12)", () => {
-  it("pins the strip and the buttons; nothing to preview while the total is empty", () => {
-    const html = renderToStaticMarkup(
-      <WithLocalStore>
-        <InstalmentDialog
-          open
-          current={DEC}
-          groups={exampleWorld.groups}
-          accounts={exampleWorld.accounts}
-          defaultAccountId={null}
-          onClose={() => {}}
-          onSaved={() => {}}
-        />
-      </WithLocalStore>,
+// WP-11: one instalment form, the locked pane (_Achat en plusieurs fois_);
+// Home's _Tester un achat_ hosts it in its dialog, which holds the title.
+describe("the instalment pane (P12, WP-11)", () => {
+  const input = monthInputFor(new TestStore(exampleWorld).state, DEC);
+  const pane = (hosted: boolean) =>
+    plain(
+      renderToStaticMarkup(
+        <WithLocalStore>
+          <InstalmentDialog
+            input={input}
+            today={"2026-12-10" as IsoDate}
+            current={DEC}
+            groups={exampleWorld.groups}
+            accounts={exampleWorld.accounts}
+            defaultAccountId={null}
+            prefill={{ total: 60000, count: 3, dueDay: 10 }}
+            hosted={hosted}
+            onClose={() => {}}
+            onSaved={() => {}}
+          />
+        </WithLocalStore>,
+      ),
     );
-    const pinned = footer(html);
-    expect(pinned).toContain('aria-live="polite"');
-    expect(pinned).toContain(">Enregistrer<");
-    expect(body(html)).not.toContain(">Enregistrer<");
+
+  it("the amount first, the strip under it, the tray's _Ajouter au plan_", () => {
+    const html = pane(false);
+    expect(html).toContain(">Achat en plusieurs fois<");
+    expect(html.indexOf(">Montant total<")).toBeLessThan(html.indexOf(">Nom<"));
+    expect(html).toContain('class="obj-tray');
+    expect(html).toContain(">Ajouter au plan<");
+    expect(html).not.toContain(">Enregistrer<");
+    expect(html).not.toContain("Paiement en plusieurs fois");
+  });
+
+  it("hosted in a dialog: the dialog holds the title", () => {
+    const html = pane(true);
+    expect(html).not.toContain(">Achat en plusieurs fois<");
+    expect(html).toContain(">Ajouter au plan<");
   });
 });

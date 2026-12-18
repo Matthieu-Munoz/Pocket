@@ -995,11 +995,14 @@ test.describe("Tester un achat", () => {
     await shoot(page, "sheet-purchase");
     await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
     const form = page.getByRole("dialog", { name: "Nouvelle ligne" });
-    await expect(form.getByLabel("Montant")).toHaveValue("120");
-    await expect(form.getByLabel("Fréquence")).toHaveValue("once");
+    // Plan's locked editor (WP-11): the amount first, _Quand_, the tray.
+    await expect(
+      form.getByRole("textbox", { name: "Montant", exact: true }),
+    ).toHaveValue("120");
+    await expect(form.getByLabel("Quand")).toHaveValue("once");
     await form.getByLabel("Nom").fill("Vélo");
     await shoot(page, "sheet-new-line");
-    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await form.getByRole("button", { name: "Ajouter au plan" }).click();
     await expect(form).toBeHidden();
     await expect(snackbar(page)).toContainText("Ajouté au plan de janvier");
     await expect(bar(page, "Vélo")).toBeVisible();
@@ -1019,7 +1022,7 @@ test.describe("Tester un achat", () => {
     const form = page.getByRole("dialog", { name: "Nouvelle ligne" });
     await form.getByLabel("Nom").fill("Vélo");
     await form.getByLabel("Mois", { exact: true }).selectOption("2027-02");
-    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await form.getByRole("button", { name: "Ajouter au plan" }).click();
     await expect(form).toBeHidden();
     await expect(snackbar(page)).toContainText("Ajouté au plan de février");
     await expect(homeForecast(page)).toContainText("507,85 €");
@@ -1053,7 +1056,7 @@ test.describe("Tester un achat", () => {
     }
   });
 
-  test("in three: Paiement en plusieurs fois, filled in", async ({ page }) => {
+  test("in three: Achat en plusieurs fois, filled in", async ({ page }) => {
     await page.goto("/");
     await expect(homeForecast(page)).toBeVisible();
     const sheet = await tryPrice(page, "600");
@@ -1062,17 +1065,22 @@ test.describe("Tester un achat", () => {
       .getByRole("radio", { name: "En 3 fois" })
       .check({ force: true });
     await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
-    const form = page.getByRole("dialog", {
-      name: "Paiement en plusieurs fois",
-    });
-    await expect(form.getByLabel("Montant total")).toHaveValue("600");
+    // Plan's locked instalment pane in the dialog (WP-11).
+    const form = page.getByRole("dialog", { name: "Achat en plusieurs fois" });
     await expect(
-      form.getByRole("textbox", { name: "Nombre de mois" }),
-    ).toHaveValue("3");
-    await expect(form.getByLabel("Prélevé le")).toHaveValue("10");
-    await form.getByLabel("Nom", { exact: true }).fill("Canapé");
+      form.getByRole("textbox", { name: /^Montant total/ }),
+    ).toHaveValue("600");
+    await expect(form.getByRole("combobox", { name: "Payé en" })).toHaveValue(
+      "3",
+    );
+    await expect(
+      form.getByRole("combobox", { name: "Prélevé le" }),
+    ).toHaveValue("10");
+    await form
+      .getByRole("textbox", { name: "Nom", exact: true })
+      .fill("Canapé");
     await shoot(page, "sheet-instalments");
-    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await form.getByRole("button", { name: "Ajouter au plan" }).click();
     await expect(snackbar(page)).toContainText("Ajouté au plan");
     await expect(homeForecast(page)).toContainText("307,85 €");
   });
