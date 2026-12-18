@@ -16,6 +16,8 @@ const {
   takeRequestedMonth,
 } = await import("./open-month");
 
+const { focusedTab } = await import("../bars/chrome-store");
+
 const JAN = "2027-01" as MonthKey;
 
 describe("openComingMonth", () => {
@@ -94,5 +96,35 @@ describe("Back from À venir", () => {
     nav.navigate.mockClear();
     backFromAhead();
     expect(nav.navigate).not.toHaveBeenCalled();
+  });
+});
+
+// Leaving À venir through the dock and coming back kept the old origin, so
+// Back jumped to a tab the person had long left (wave V).
+describe("leaving the Plan tab", () => {
+  beforeEach(() => {
+    nav.navigate.mockClear();
+    nav.setParams.mockClear();
+    aheadOrigin.set(null);
+    focusedTab.set("accounts");
+  });
+
+  it("forgets who opened À venir", () => {
+    openProjection("pot-1");
+    focusedTab.set("plan");
+    expect(aheadOrigin.get()).toBe("/accounts");
+    focusedTab.set("index");
+    expect(aheadOrigin.get()).toBeNull();
+    focusedTab.set("plan");
+    nav.navigate.mockClear();
+    backFromAhead();
+    expect(nav.navigate).not.toHaveBeenCalled();
+  });
+
+  it("keeps it while the Plan tab stays", () => {
+    openProjection();
+    focusedTab.set("plan");
+    focusedTab.set("plan");
+    expect(aheadOrigin.get()).toBe("/");
   });
 });
