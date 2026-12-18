@@ -195,6 +195,53 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.bars button[data-landed]:focus-visible {
+  outline: 0;
+}
+
+.panel {
+  position: relative;
+  overflow-wrap: anywhere;
+}
+
+/* The open loan's menu ends the actions row (FC-10). */
+.rowMenu {
+  margin-inline-start: auto;
+}
+
+.date {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.remaining b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.loose b {
+  font-size: var(--text-amount-body);
+}
+
+.bars
+  button[aria-expanded]:is([data-track], [data-outline])
+  > span:last-child
+  > span
+  + span {
+  color: var(--color-on-surface);
+  line-height: 1.25rem;
+}
+
+.bars {
+  display: grid;
+  gap: var(--spacing-spending-bar-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bars button[data-landed]:focus-visible {
+  outline: 0;
+}
+
 .panel {
   position: relative;
   overflow-wrap: anywhere;

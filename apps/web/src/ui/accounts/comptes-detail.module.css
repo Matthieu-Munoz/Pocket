@@ -156,8 +156,13 @@ a.row {
 .step b {
   min-width: 4.875rem;
   text-align: center;
+  color: var(--color-pencil);
   font-size: var(--text-amount-step);
-  font-weight: var(--text-amount-step--font-weight);
+  font-weight: 450;
+}
+/* The projection is real money: bold ink, its sentence regular (FC-08). */
+.estimate p span {
+  font-weight: 600;
 }
 .key {
   position: relative;
