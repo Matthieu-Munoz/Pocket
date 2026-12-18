@@ -131,11 +131,11 @@ describe("startDayPreview: the dialog's live sentence", () => {
 });
 
 describe("the footer", () => {
-  it("reads _Pocket 0.1.0, synchronisé à 14:32_ in Paris time", () => {
+  it("reads _Pocket 0.1.0, synchronisé à 14 h 32_ in Paris time", () => {
     expect(parisClock(new Date("2026-12-10T13:32:00Z"))).toBe("14:32");
     expect(parisClock(new Date("2026-07-10T07:05:00Z"))).toBe("09:05");
     expect(footerText("0.1.0", new Date("2026-12-10T13:32:00Z"))).toBe(
-      "Pocket 0.1.0, synchronisé à 14:32",
+      "Pocket 0.1.0, synchronisé à 14 h 32",
     );
   });
 });

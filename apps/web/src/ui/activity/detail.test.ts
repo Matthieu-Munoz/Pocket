@@ -136,7 +136,7 @@ describe("addedText, the shared one (RA-06)", () => {
   });
 
   it("when it was added, in Paris time", () => {
-    expect(addedText(tx(T.sortiesResto))).toBe("Ajoutée le 8 déc. à 21:14");
+    expect(addedText(tx(T.sortiesResto))).toBe("Ajoutée le 8 déc. à 21 h 14");
   });
 
   it("automatic entries logged themselves", () => {

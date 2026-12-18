@@ -49,7 +49,7 @@ describe("local-first error codes (plan, Task K1)", () => {
       "Pocket n’accepte pas encore de nouveaux comptes.",
     );
     expect(ERROR_MESSAGES.unauthorized).toBe(
-      "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+      "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
     );
   });
 

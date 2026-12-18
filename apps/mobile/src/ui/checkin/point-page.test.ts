@@ -39,7 +39,7 @@ describe("pointHeader", () => {
     });
     expect(pointHeader(WEEK, "2026-12-13T18:05:00.000Z")).toEqual({
       title: "Point de la semaine",
-      subtitle: "Fait dimanche à 19:05",
+      subtitle: "Fait dimanche à 19 h 05",
     });
   });
 });

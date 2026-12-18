@@ -1,7 +1,7 @@
 // What the close and the reopen do once asked (month-close.md § States:
 // Error on close, Reopen, Offline; § Step 3's _On Clôturer novembre_): the
 // close's success (CONFIRM, the snackbar, leaving after 600 ms), its failures
-// (no answer or a 5xx: _Le serveur ne répond pas…_ with _Réessayer_; a
+// (no answer or a 5xx: _Pocket ne répond pas…_ with _Réessayer_; a
 // refusal, the queued ops' one included: its sentence, no retry), the flow
 // pinned on screen while it runs; the summary's overflow item, the dialog's
 // buttons, the reopen offline and refused.
@@ -81,7 +81,7 @@ describe("runCloseRequest", () => {
     ["a 5xx", new ApiError(503, "server", "boom")],
     ["not an ApiError", new Error("socket hang up")],
   ])(
-    "%s: _Le serveur ne répond pas…_ with _Réessayer_, which closes again; the flow unpinned",
+    "%s: _Pocket ne répond pas…_ with _Réessayer_, which closes again; the flow unpinned",
     async (_, error) => {
       const run = closeRun(() => Promise.reject(error));
       runCloseRequest(NOV, run);
@@ -92,7 +92,7 @@ describe("runCloseRequest", () => {
       const shown = run.show.mock.calls[0]?.[0];
       expect(shown?.message).toBe(ERROR_MESSAGES.network);
       expect(shown?.message).toBe(
-        "Le serveur ne répond pas. Réessaie dans un moment.",
+        "Pocket ne répond pas. Réessaie dans un moment.",
       );
       expect(shown?.action?.label).toBe("Réessayer");
       shown?.action?.onPress();
@@ -108,7 +108,7 @@ describe("runCloseRequest", () => {
     runCloseRequest(NOV, run);
     await flush();
     expect(run.show).toHaveBeenCalledWith({
-      message: "2 opérations pas encore envoyées seront comptées à l’envoi.",
+      message: "2 modifications pas encore envoyées seront comptées à l’envoi.",
       action: undefined,
     });
     expect(run.failed).toHaveBeenCalledOnce();
@@ -234,7 +234,7 @@ describe("closedSummaryActions", () => {
     expect(run.send).not.toHaveBeenCalled();
   });
 
-  it("refused by the server (_Rouvre d’abord décembre._): its message; no answer: _Le serveur ne répond pas…_", async () => {
+  it("refused by the server (_Rouvre d’abord décembre._): its message; no answer: _Pocket ne répond pas…_", async () => {
     const refused = summaryRun({
       send: () =>
         Promise.reject(
@@ -268,7 +268,7 @@ describe("closedSummaryActions, ops still unsent", () => {
           new ApiError(
             0,
             "queued",
-            "1 opération pas encore envoyée : envoie-la avant de rouvrir.",
+            "1 modification pas encore envoyée : envoie-la avant de rouvrir.",
           ),
         ),
     });
@@ -277,7 +277,7 @@ describe("closedSummaryActions, ops still unsent", () => {
     expect(run.show).toHaveBeenCalledOnce();
     const shown = run.show.mock.calls[0]?.[0];
     expect(shown.message).toBe(
-      "1 opération pas encore envoyée : envoie-la avant de rouvrir.",
+      "1 modification pas encore envoyée : envoie-la avant de rouvrir.",
     );
     expect(shown.action.label).toBe("Réessayer");
     expect(retryUnsent).not.toHaveBeenCalled();

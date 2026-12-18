@@ -20,7 +20,7 @@ vi.mock("react-native-reanimated", () =>
 );
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
 vi.mock("../plan/useOnline", () => ({
-  writeErrorMessage: () => "Le serveur ne répond pas.",
+  writeErrorMessage: () => "Pocket ne répond pas.",
 }));
 vi.mock("../system/Button", async () => {
   const { reactNative } = await import("./testing");
@@ -240,7 +240,7 @@ describe("the slips", () => {
     await live(() => press(named("Valider Électricité")));
     expect(front()).toBe("Électricité");
     expect(named("Valider Électricité").busy).toBe(false);
-    const error = last((p) => p.children === "Le serveur ne répond pas.");
+    const error = last((p) => p.children === "Pocket ne répond pas.");
     expect(error.accessibilityLiveRegion).toBe("polite");
     await root.unmount();
   });
@@ -298,7 +298,7 @@ describe("the slips", () => {
       await live(() => choose(words(), "Ignorer"));
       expect(front()).toBe("Mettre 126,40 €");
       expect(
-        last((p) => p.children === "Le serveur ne répond pas."),
+        last((p) => p.children === "Pocket ne répond pas."),
       ).toBeDefined();
       await root.unmount();
     });

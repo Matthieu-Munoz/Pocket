@@ -94,7 +94,7 @@ describe("Réglages' reminder rows", () => {
       "À 20:30, si rien n’est noté",
     );
     expect(reminderRowText("weekly", DEFAULT_REMINDERS)).toBe(
-      "Dimanche à 19:00",
+      "Dimanche à 19 h",
     );
     expect(
       reminderRowText("weekly", {

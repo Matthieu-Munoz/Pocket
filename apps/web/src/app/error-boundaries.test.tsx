@@ -1,7 +1,7 @@
 // Every error boundary renders one ServerErrorPage with the shared failure
 // copy (AUDIT RC21: WX16, RW15). A render or store failure isn't the
 // server's fault, so it says _Cette page n’a pas pu s’afficher. Réessaie._;
-// _Le serveur ne répond pas…_ only when a request reached no server.
+// _Pocket ne répond pas…_ only when a request reached no server.
 import { ApiError, FAILURE_COPY } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";

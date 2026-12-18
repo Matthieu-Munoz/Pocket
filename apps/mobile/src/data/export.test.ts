@@ -47,13 +47,13 @@ describe("names and the note", () => {
     expect(exportFileName("zip", TODAY)).toBe("pocket-export-2026-12-13.zip");
   });
 
-  it("_[n] opérations pas encore envoyées ne sont pas dans l’export._", () => {
+  it("_[n] modifications pas encore envoyées ne sont pas dans l’export._", () => {
     expect(exportUnsentText(0)).toBeNull();
     expect(exportUnsentText(1)).toBe(
-      "1 opération pas encore envoyée n’est pas dans l’export.",
+      "1 modification pas encore envoyée n’est pas dans l’export.",
     );
     expect(exportUnsentText(2)).toBe(
-      "2 opérations pas encore envoyées ne sont pas dans l’export.",
+      "2 modifications pas encore envoyées ne sont pas dans l’export.",
     );
   });
 });

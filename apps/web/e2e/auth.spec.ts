@@ -226,7 +226,7 @@ test.describe("signed out", () => {
     await page.goto("/activity");
     await expect(page).toHaveURL(/\/connexion\?next=%2Factivity&expired=1$/);
     await expect(note(page)).toContainText(
-      "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+      "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
     );
     expect(
       (await context.cookies()).filter((c) => c.name === "pocket_session"),

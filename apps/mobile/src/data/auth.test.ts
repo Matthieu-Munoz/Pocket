@@ -292,7 +292,7 @@ describe("Signing in with Google (Credential Manager's ID token)", () => {
       new ApiError(
         0,
         "network",
-        "Le serveur ne répond pas. Réessaie dans un moment.",
+        "Pocket ne répond pas. Réessaie dans un moment.",
       ),
     ]) {
       const { auth, store } = setup({ answer: error });
@@ -504,7 +504,7 @@ describe("Signing out (design §8.5)", () => {
   });
 
   it("everywhere: keeps everything and says so when the server doesn't end the sessions", async () => {
-    const failure = new ApiError(500, "server", "Le serveur ne répond pas.");
+    const failure = new ApiError(500, "server", "Pocket ne répond pas.");
     const wipe = vi.fn(async () => {});
     const { auth, store } = setup({
       stored: STORED_OWNER,
@@ -694,7 +694,7 @@ describe("Deleting the account", () => {
   });
 
   it("leaves the session alone when the server refuses", async () => {
-    const refusal = new ApiError(0, "network", "Le serveur ne répond pas.");
+    const refusal = new ApiError(0, "network", "Pocket ne répond pas.");
     const { auth, store } = setup({
       stored: STORED_OWNER,
       deleteError: refusal,

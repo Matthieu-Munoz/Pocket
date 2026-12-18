@@ -26,7 +26,7 @@ describe("The sign-in screen's note", () => {
 
   it("says why the screen is back when the session expired", () => {
     expect(signInNote(null, { status: "expired", user: USER })).toBe(
-      "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+      "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
     );
   });
 
@@ -62,10 +62,10 @@ describe("The sign-in screen's note", () => {
         new ApiError(
           0,
           "network",
-          "Le serveur ne répond pas. Réessaie dans un moment.",
+          "Pocket ne répond pas. Réessaie dans un moment.",
         ),
       ),
-    ).toBe("Le serveur ne répond pas. Réessaie dans un moment.");
+    ).toBe("Pocket ne répond pas. Réessaie dans un moment.");
   });
 
   it("refuses another Google account while this phone holds a budget", () => {

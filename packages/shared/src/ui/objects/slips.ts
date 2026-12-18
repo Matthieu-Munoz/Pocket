@@ -225,7 +225,7 @@ function currentSlips(input: SlipInput): HomeSlip[] {
       slip({
         id: "unsent",
         key: "unsent",
-        title: `${count(sync.unsent, "opération")} pas ${one ? "envoyée" : "envoyées"}`,
+        title: `${count(sync.unsent, "modification")} pas ${one ? "envoyée" : "envoyées"}`,
         detail: one ? "Elle est gardée ici" : "Elles sont gardées ici",
         button: "Réessayer",
         more: { text: null, choices: [], opens: "unsent" },

@@ -1144,7 +1144,7 @@ test("an empty browser whose first pull fails: the server's sentence, not a new 
   );
   await page.goto("/");
   const error = page.getByText(
-    "Le serveur ne répond pas. Réessaie dans un moment.",
+    "Pocket ne répond pas. Réessaie dans un moment.",
   );
   await expect(error).toBeVisible();
   // Never the before-setup state: it would invite setup over the real one.

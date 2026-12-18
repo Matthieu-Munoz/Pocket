@@ -37,7 +37,7 @@ export function storeGate(phase: TabPhase, sync: SyncStatus | null): StoreGate {
   }
 }
 
-export const STORE_FAILED = "Impossible de charger cette partie.";
+export const STORE_FAILED = "Cette partie n’a pas pu s’afficher. Réessaie.";
 
 export function StoreFailed({ onRetry }: { onRetry: () => void }) {
   return (

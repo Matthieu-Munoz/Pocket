@@ -70,7 +70,7 @@ export const apiErrorBodySchema = z.object({
 });
 export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;
 
-const SERVER_DOWN = "Le serveur ne répond pas. Réessaie dans un moment.";
+const SERVER_DOWN = "Pocket ne répond pas. Réessaie dans un moment.";
 
 /** French messages from 09-content, for the codes that have one. */
 export const ERROR_MESSAGES = {
@@ -84,7 +84,7 @@ export const ERROR_MESSAGES = {
   // until Task K2 moves it into 09-content.
   /** _Session expired, sync on_: the app keeps working, only sending waits. */
   unauthorized:
-    "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+    "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
   /** A removed device (09-content § Errors, proposed, wave LD fixes). */
   device_revoked: "Cet appareil a été retiré de ton Pocket.",
   /** _Sign-up closed (allowlist)_. */
@@ -172,7 +172,7 @@ export const VALIDATION_MESSAGES = {
 /** 409 `conflict` messages (09-content § Errors, the API-only rows). */
 export const CONFLICT_MESSAGES = {
   changedTransfer: "Ce virement a changé. Vérifie-le avant de continuer.",
-  changedRecord: "Impossible d’annuler, les données ont changé.",
+  changedRecord: "Les données ont changé : rien n’a été annulé.",
   groupHasLines: "Ce groupe a encore des lignes",
   potNeedsSavingsAccount: "Une poche doit être dans un compte épargne",
   /** A write that needs the budget months before setup has chosen a start day. */

@@ -4,13 +4,13 @@
 // header's range line. Android only: a segment at the end of the header's
 // range line, present only when there is something to say.
 //
-// Singular forms (_1 opération pas encore envoyée_, _1 opération n’a pas pu
+// Singular forms (_1 modification pas encore envoyée_, _1 modification n’a pas pu
 // être envoyée._) follow 09-content's plurals; the doc only lists the plural.
 
 export const SYNC_COPY = {
   /** 09-content: the component's name (web sidebar item). */
   name: "Synchronisation",
-  offline: "Pas de connexion",
+  offline: "Hors ligne",
   sending: "Synchronisation…",
   sheetTitle: "Pas encore envoyées",
   retry: "Réessayer",
@@ -18,13 +18,13 @@ export const SYNC_COPY = {
 
 export const notSentYet = (n: number) =>
   n === 1
-    ? "1 opération pas encore envoyée"
-    : `${n} opérations pas encore envoyées`;
+    ? "1 modification pas encore envoyée"
+    : `${n} modifications pas encore envoyées`;
 
 export const couldNotSend = (n: number) =>
   n === 1
-    ? "1 opération n’a pas pu être envoyée."
-    : `${n} opérations n’ont pas pu être envoyées.`;
+    ? "1 modification n’a pas pu être envoyée."
+    : `${n} modifications n’ont pas pu être envoyées.`;
 
 export type RangeSyncView = {
   icon: "cloud_off" | "sync" | "sync_problem";

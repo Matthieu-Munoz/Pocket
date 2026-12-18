@@ -34,13 +34,13 @@ const s = (v: unknown): unknown =>
   JSON.parse(JSON.stringify(v ?? null).replace(/[  ]/g, " "));
 
 describe("the header", () => {
-  it("Point de la semaine, Du 7 au 13 décembre; once done, Fait dimanche à 19:05", () => {
+  it("Point de la semaine, Du 7 au 13 décembre; once done, Fait dimanche à 19 h 05", () => {
     expect(s(pointHeader(data.review.week, null))).toEqual({
       title: "Point de la semaine",
       sub: "Du 7 au 13 décembre",
     });
     expect(pointHeader(data.review.week, "2026-12-13T18:05:00.000Z").sub).toBe(
-      "Fait dimanche à 19:05",
+      "Fait dimanche à 19 h 05",
     );
   });
 });

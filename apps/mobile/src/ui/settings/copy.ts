@@ -2,7 +2,6 @@
 // patterns.md § Export). The reminders' strings are the notifications
 // lane's, the version row's apk-update's (09-content § App update).
 
-const NBSP = " ";
 const NNBSP = " ";
 
 export const SETTINGS_COPY = {
@@ -32,6 +31,5 @@ export const SETTINGS_COPY = {
   // offline
   onlineOnly: "Disponible en ligne",
   // footer
-  serverPrefix: `Serveur${NBSP}: `,
   syncedPrefix: "Synchronisé à ",
 } as const;

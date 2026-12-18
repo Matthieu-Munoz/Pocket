@@ -137,9 +137,9 @@ describe("the check-in's words", () => {
     expect(checkInFirstWeekText(null)).toBeNull();
   });
 
-  it("already done: _Fait dimanche à 19:05_ in Paris time", () => {
+  it("already done: _Fait dimanche à 19 h 05_ in Paris time", () => {
     expect(checkInDoneText("2026-12-13T18:05:00.000Z")).toBe(
-      "Fait dimanche à 19:05",
+      "Fait dimanche à 19 h 05",
     );
     // 23:30 UTC on Sunday is Monday 00:30 in Paris.
     expect(checkInDoneText("2026-12-13T23:30:00.000Z")).toBe(

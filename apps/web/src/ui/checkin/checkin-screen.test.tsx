@@ -122,7 +122,7 @@ describe("Point de la semaine, the balance and once done", () => {
     expect(html).toContain(">Plus tard<");
   });
 
-  it("done: Fait dimanche à 19:05, a back arrow, the pocket closed", () => {
+  it("done: Fait dimanche à 19 h 05, a back arrow, the pocket closed", () => {
     const html = inStore(
       <CheckInScreen
         data={{
@@ -132,7 +132,7 @@ describe("Point de la semaine, the balance and once done", () => {
         }}
       />,
     );
-    expect(html).toContain("Fait dimanche à 19:05");
+    expect(html).toContain("Fait dimanche à 19 h 05");
     expect(html).toContain('aria-label="Retour"');
     expect(html).toMatch(/class="cl-pk[^"]*" data-shut="done"/);
     expect(html).not.toContain("data-slip-front");

@@ -5,7 +5,7 @@ import { Icon } from "./icon";
 /**
  * A server save failed (patterns § Saving states, 4): at the top of the
  * form, above the first field, inside the form's own dialog or sheet (not a
- * page snackbar under its scrim). _Le serveur ne répond pas. Réessaie dans un
+ * page snackbar under its scrim). _Pocket ne répond pas. Réessaie dans un
  * moment._ with _Réessayer_; the form keeps every value. Error colour on the
  * icon only.
  */

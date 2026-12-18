@@ -29,7 +29,7 @@ const EXPIRED = {
   error: {
     code: "unauthorized",
     message:
-      "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+      "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
   },
 };
 let t: TestDb;

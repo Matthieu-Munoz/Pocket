@@ -173,7 +173,7 @@ export const revokeTitle = (label: string): string => `Retirer « ${label} �
 /** _Pixel 6 retiré_, _Pixel 6 retiré, nouvelle clé en place_ */
 export const deviceRevoked = (label: string, rotated: boolean): string =>
   rotated ? `${label} retiré, nouvelle clé en place` : `${label} retiré`;
-/** _Nouvelle clé : rechiffrement de ton budget… 42 %_ */
+/** _Nouvelle clé : ton budget est chiffré à nouveau… 42 %_ */
 export const rotationProgress = (percent: number): string =>
   `Nouvelle clé : rechiffrement de ton budget… ${percent} %`;
 /** _42 %_ */

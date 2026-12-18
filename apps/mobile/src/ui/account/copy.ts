@@ -13,7 +13,7 @@ export const ACCOUNT_COPY = {
   noGoogleAccount:
     "Aucun compte Google sur ce téléphone. Ajoute-en un dans les réglages d’Android, puis réessaie.",
   expired:
-    "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+    "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
   deletionCancelled: "Ta demande de suppression est annulée.",
   /**
    * Proposed, not in 09-content yet (the lane's report asks for it): one

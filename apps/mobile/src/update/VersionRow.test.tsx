@@ -398,7 +398,7 @@ describe("VersionRow", () => {
   it("a server that can't be reached says so", async () => {
     await press(new Error("network"));
     expect(local.show).toHaveBeenCalledWith({
-      message: "Le serveur ne répond pas. Réessaie dans un moment.",
+      message: "Pocket ne répond pas. Réessaie dans un moment.",
     });
   });
 

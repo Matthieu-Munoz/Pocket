@@ -88,7 +88,7 @@ export type RotationDeps = {
   keepWords(words: string[]): Promise<void>;
   /** The store starts again under the new key. */
   switchKey(key: { dataKey: Uint8Array; epoch: number }): Promise<void>;
-  /** 0 → 1 over the upload (_Nouvelle clé : rechiffrement de ton budget… 42 %_). */
+  /** 0 → 1 over the upload (_Nouvelle clé : ton budget est chiffré à nouveau… 42 %_). */
   onProgress?(fraction: number): void;
   /** Records per push (the relay takes 500 records or 1 MB). */
   batchSize?: number;

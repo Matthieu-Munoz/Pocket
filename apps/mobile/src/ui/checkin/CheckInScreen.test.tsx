@@ -3,7 +3,7 @@
 // lines as tiles and _Laisser hors plan_, the balance slip (_Oui_, _Non,
 // corriger_, _Plus tard_), the pocket's week with a column a day, _Budget de
 // la semaine_ and _La semaine prochaine_; no _Terminer_, × while open, a
-// back arrow and _Fait dimanche à 19:05_ once done. Static renders on the
+// back arrow and _Fait dimanche à 19 h 05_ once done. Static renders on the
 // example world, Sunday 13 December 2026.
 import {
   FAILURE_COPY,
@@ -435,10 +435,10 @@ describe("an open week (D14)", () => {
 });
 
 describe("a week done", () => {
-  it("a back arrow, _Fait dimanche à 19:05_, the stroke, no slip", () => {
+  it("a back arrow, _Fait dimanche à 19 h 05_, the stroke, no slip", () => {
     const tree = page(bundle({ done: true, slips: [] }));
     expect(byId(tree, "screen")[0]?.props.navIcon).toBe("back");
-    expect(hasText(tree, "Fait dimanche à 19:05")).toBe(true);
+    expect(hasText(tree, "Fait dimanche à 19 h 05")).toBe(true);
     expect(byId(tree, "pocket-stroke")).toHaveLength(1);
     expect(byId(tree, "slip-front")).toHaveLength(0);
   });

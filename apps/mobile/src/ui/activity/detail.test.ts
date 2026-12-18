@@ -78,7 +78,7 @@ describe("transactionDetail", () => {
         value: "Anniversaire Léa",
       },
     ]);
-    expect(detail.footer).toBe("Ajoutée le 8 déc. à 21:14");
+    expect(detail.footer).toBe("Ajoutée le 8 déc. à 21 h 14");
   });
 
   it("says when an automatic entry logged itself, in the lock's words (RA-06)", () => {

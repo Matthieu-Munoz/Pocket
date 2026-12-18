@@ -26,10 +26,10 @@ export type NavSyncView = {
 };
 
 const notSentYet = (n: number) =>
-  `${n} ${plural(n, "opération")} pas encore ${plural(n, "envoyée")}`;
+  `${n} ${plural(n, "modification")} pas encore ${plural(n, "envoyée")}`;
 
 const couldNotSend = (n: number) =>
-  `${n} ${plural(n, "opération")} ${plural(n, "n’a", "n’ont")} pas pu être ${plural(n, "envoyée")}.`;
+  `${n} ${plural(n, "modification")} ${plural(n, "n’a", "n’ont")} pas pu être ${plural(n, "envoyée")}.`;
 
 /**
  * What the item shows. `online` is `useOnline()`; `sync` the store's sync
@@ -53,8 +53,8 @@ export function navSyncView({
       icon: "cloud_off",
       label:
         unsent > 0
-          ? `${NAME}, pas de connexion, ${notSentYet(unsent)}`
-          : `${NAME}, pas de connexion`,
+          ? `${NAME}, hors ligne, ${notSentYet(unsent)}`
+          : `${NAME}, hors ligne`,
       error: false,
       turning: false,
     };

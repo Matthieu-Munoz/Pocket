@@ -54,8 +54,8 @@ export function exportFileName(kind: ExportKind, today: IsoDate): string {
 export function exportUnsentText(n: number): string | null {
   if (n <= 0) return null;
   return n === 1
-    ? "1 opération pas encore envoyée n’est pas dans l’export."
-    : `${n} opérations pas encore envoyées ne sont pas dans l’export.`;
+    ? "1 modification pas encore envoyée n’est pas dans l’export."
+    : `${n} modifications pas encore envoyées ne sont pas dans l’export.`;
 }
 
 /** Writes a prepared export into the picked folder. Throws when the write fails. */

@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 import {
   defaultAccountChoices,
   defaultAccountName,
-  serverText,
   startDayChoice,
   startDayFlow,
   startDayPreview,
@@ -146,22 +145,13 @@ describe("default account", () => {
 });
 
 describe("footer", () => {
-  it("shows the configured server's host", () => {
-    expect(serverText("https://pocket.example.fr")).toBe(
-      `Serveur${NBSP}: pocket.example.fr`,
-    );
-    expect(serverText("http://10.0.2.2:3026")).toBe(
-      `Serveur${NBSP}: 10.0.2.2:3026`,
-    );
-  });
-
   it("gives the last sync in Paris time", () => {
     expect(syncedAtText("2026-12-10T13:32:00.000Z")).toBe(
-      "Synchronisé à 14:32",
+      "Synchronisé à 14 h 32",
     );
     // Summer time.
     expect(syncedAtText("2026-07-10T06:05:00.000Z")).toBe(
-      "Synchronisé à 08:05",
+      "Synchronisé à 8 h 05",
     );
   });
 });

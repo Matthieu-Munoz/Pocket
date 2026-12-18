@@ -66,7 +66,7 @@ describe("ACTIVITY_COPY: Noté deux fois ? and when it was added (RA-06, WT10)",
 
   it("says when an expense was added, in Paris time, and an automatic one as the lock does", () => {
     expect(addedText(tx("manual", "2026-12-08T20:14:00.000Z"))).toBe(
-      "Ajoutée le 8 déc. à 21:14",
+      "Ajoutée le 8 déc. à 21 h 14",
     );
     expect(addedText(tx("automatic", "2026-12-05T06:00:00.000Z"))).toBe(
       "Notée toute seule le 5 déc.",
@@ -85,7 +85,7 @@ describe("FAILURE_COPY (RC21)", () => {
     expect(FAILURE_COPY.sentence).not.toMatch(/serveur/);
     expect(FAILURE_COPY.retry).toBe("Réessayer");
     expect(FAILURE_COPY.server).toBe(
-      "Le serveur ne répond pas. Réessaie dans un moment.",
+      "Pocket ne répond pas. Réessaie dans un moment.",
     );
   });
 });

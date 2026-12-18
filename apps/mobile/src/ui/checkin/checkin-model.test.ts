@@ -374,13 +374,13 @@ describe("checkInView (the example week, Sunday 13 December 19:05)", () => {
     expect(quiet.nothingSpent).toBe("Rien dépensé cette semaine.");
   });
 
-  it("already done: _Fait dimanche à 19:05_ and _Fermer_", () => {
+  it("already done: _Fait dimanche à 19 h 05_ and _Fermer_", () => {
     const again = checkInView(
       { ...review, doneAt: "2026-12-13T18:05:00.000Z" },
       data,
       SUNDAY,
     );
-    expect(again.doneText).toBe("Fait dimanche à 19:05");
+    expect(again.doneText).toBe("Fait dimanche à 19 h 05");
     expect(again.button).toBe("Fermer");
   });
 

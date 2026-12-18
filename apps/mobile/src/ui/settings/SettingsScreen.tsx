@@ -5,13 +5,12 @@
 // backup tools), _Sécurité_ (device-safety's app lock), _Mes données_ (the
 // two exports, built from the local store, and the line saying the file is
 // readable by anyone), the version row in a block of its own, and
-// the footer: the server and the last sync. Back goes to Home.
+// the footer: the last sync. Back goes to Home.
 import { FIRST_MONTH_COPY, type Id, type IsoDate } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { API_URL } from "@/data/api";
 import { EXPORT_MIME_TYPES, type ExportKind } from "@/data/export";
 import { pickExportFolder, saveExport } from "@/data/export-device";
 import { useLocalStore, useRelaySync } from "@/data/local-store";
@@ -42,7 +41,6 @@ import {
   defaultAccountName,
   type StartDayEvent,
   type StartDayStage,
-  serverText,
   startDayFlow,
   startDayPreview,
   startDayRow,
@@ -68,7 +66,6 @@ export type SettingsContentProps = {
   exporting: { kind: ExportKind; slow: boolean } | null;
   /** The note after an export that left operations out. */
   unsent: string | null;
-  server: string;
   synced: string | null;
   /** _Possible jusqu’au 4 janvier_; null once the month can't restart. */
   restart: { until: string } | null;
@@ -96,7 +93,6 @@ export function SettingsContent({
   defaultAccount,
   exporting,
   unsent,
-  server,
   synced,
   restart,
   onRestart,
@@ -182,7 +178,6 @@ export function SettingsContent({
           <View style={styles.version}>{version}</View>
         </SettingsBlock>
         <View style={styles.footerText}>
-          <Text style={footer}>{server}</Text>
           {synced ? <Text style={footer}>{synced}</Text> : null}
         </View>
       </View>
@@ -256,7 +251,6 @@ export function SettingsScreen() {
           onRestart={() => router.push("/setup/already")}
           exporting={exportState.exporting}
           unsent={exportState.unsent}
-          server={serverText(API_URL)}
           synced={sync.lastSyncedAt ? syncedAtText(sync.lastSyncedAt) : null}
           onStartDay={() => row && send({ type: "open", day: row.day })}
           onDefaultAccount={(id) =>

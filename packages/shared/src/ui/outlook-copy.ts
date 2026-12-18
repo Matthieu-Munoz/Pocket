@@ -83,7 +83,7 @@ export const OUTLOOK_COPY = {
   addToPlan: "Ajouter au plan",
   /** A write the plan refused because it changed meanwhile. */
   planChanged: "Le plan a changé. Vérifie les montants.",
-  saveFailed: "Impossible d’enregistrer. Réessaie.",
+  saveFailed: "Ce n’est pas enregistré. Réessaie.",
 
   // Ce qui change, Mois après mois, Ligne par ligne
   changes: "Ce qui change",

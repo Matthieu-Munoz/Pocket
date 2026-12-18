@@ -366,7 +366,7 @@ it("cannot undo a confirmation over a later edit to that transaction", async () 
     ...store.get("transaction", tx),
     description: "modifié",
   });
-  await expect(notices[0].undo?.()).rejects.toThrow("Impossible d’annuler");
+  await expect(notices[0].undo?.()).rejects.toThrow("Les données ont changé");
   expect(submitted).toHaveLength(1);
   expect(store.get("transaction", tx)?.description).toBe("modifié");
 });
@@ -384,6 +384,6 @@ it("cannot undo an adjustment over a newer version of the same record", async ()
     .find((t) => t.amount === -18235 && t.type === "adjustment");
   if (!tx) throw Error("missing adjustment");
   store.put("transaction", { ...tx, amount: -18000 });
-  await expect(notices[0].undo?.()).rejects.toThrow("Impossible d’annuler");
+  await expect(notices[0].undo?.()).rejects.toThrow("Les données ont changé");
   expect(submitted).toHaveLength(1);
 });

@@ -102,7 +102,7 @@ export const CLOSE_COPY = {
   reopenBody:
     "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
   cancel: "Annuler",
-  serverDown: "Le serveur ne répond pas. Réessaie dans un moment.",
+  serverDown: "Pocket ne répond pas. Réessaie dans un moment.",
   retry: "Réessayer",
   seeClose: "Voir la clôture",
   /** Activity's filter: the closed month's operations added or edited after its close (wave 5d, decision 1). */

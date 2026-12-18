@@ -1,5 +1,5 @@
 // The relay sync's status as today's screens word it (local-first, Task
-// RMT1): what Home's _[n] opérations n’ont pas pu être envoyées._ banner
+// RMT1): what Home's _[n] modifications n’ont pas pu être envoyées._ banner
 // counts. Pure.
 import type { RelaySyncStatus } from "@/data/local-store";
 

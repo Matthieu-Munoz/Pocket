@@ -33,7 +33,7 @@ describe("NavigationShell offline", () => {
       html.split('aria-label="Navigation principale"')[2]?.split("</nav>")[0] ??
       "";
     expect(rail).toMatch(
-      /data-tooltip[^>]*>Synchronisation, pas de connexion</,
+      /data-tooltip[^>]*>Synchronisation, hors ligne</,
     );
   });
 
@@ -42,7 +42,7 @@ describe("NavigationShell offline", () => {
       .split('aria-label="Navigation principale"')
       .slice(1);
     for (const nav of [sidebar, rail]) {
-      const sync = nav.indexOf("Synchronisation, pas de connexion");
+      const sync = nav.indexOf("Synchronisation, hors ligne");
       expect(sync).toBeGreaterThan(-1);
       expect(sync).toBeLessThan(nav.indexOf('href="/pocket.apk"'));
       expect(nav.indexOf('href="/pocket.apk"')).toBeLessThan(

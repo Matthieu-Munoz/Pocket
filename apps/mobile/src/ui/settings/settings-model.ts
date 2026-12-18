@@ -211,17 +211,6 @@ export function defaultAccountName(
   return accounts.find((a) => a.id === id)?.name ?? "";
 }
 
-/** _Serveur : pocket.exemple.fr_, the configured server's host. */
-export function serverText(apiUrl: string): string {
-  let host: string;
-  try {
-    host = new URL(apiUrl).host;
-  } catch {
-    host = apiUrl;
-  }
-  return `${C.serverPrefix}${host}`;
-}
-
 /** _Synchronisé à 14:32_, the last bootstrap's server time in Paris. */
 export function syncedAtText(serverTime: string): string {
   const time = new Intl.DateTimeFormat("en-GB", {
@@ -230,5 +219,5 @@ export function syncedAtText(serverTime: string): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).format(new Date(serverTime));
-  return `${C.syncedPrefix}${time}`;
+  return `${C.syncedPrefix}${frenchClock(time)}`;
 }

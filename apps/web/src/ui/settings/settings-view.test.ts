@@ -67,7 +67,7 @@ describe("settingsDataOf", () => {
         version: "0.1.0",
         syncedAt: "2026-12-10T13:32:00.000Z",
       }).footer,
-    ).toBe("Pocket 0.1.0, synchronisé à 14:32");
+    ).toBe("Pocket 0.1.0, synchronisé à 14 h 32");
     expect(
       settingsDataOf(bundle, { version: "0.1.0", syncedAt: null }).footer,
     ).toBe("Pocket 0.1.0");

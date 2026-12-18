@@ -123,7 +123,7 @@ const unsent: SignOutDialogView = {
   title: "Se déconnecter ?",
   body: [
     "Ton budget reste sur ce téléphone.",
-    "2 opérations pas encore envoyées.",
+    "2 modifications pas encore envoyées.",
   ],
   confirm: "Se déconnecter",
   confirmIsError: true,
@@ -169,7 +169,7 @@ describe("SignOutDialog", () => {
     expect(byTestId(tree, "compose-field")).toBeUndefined();
     expect(byTestId(tree, "sheet")?.props.dirty).toBe(false);
     expect(tree.text("Se déconnecter ?")).toBeTruthy();
-    expect(tree.text("2 opérations pas encore envoyées.")).toBeTruthy();
+    expect(tree.text("2 modifications pas encore envoyées.")).toBeTruthy();
     expect(tree.text("Exporter mes données")).toBeTruthy();
     expect(byTestId(tree, "typed-field")?.props.label).toBe(
       "Écris SUPPRIMER pour confirmer",
