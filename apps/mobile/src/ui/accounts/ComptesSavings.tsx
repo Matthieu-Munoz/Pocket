@@ -181,7 +181,9 @@ function SavingsRow({ account }: { account: Accounts[number] }) {
     >
       <Icon name={account.icon as SymbolName} color={pocket.pencil} />
       <View style={[styles.values, stacked && styles.stacked]}>
+        {/* FC-07: the name wraps (not the amount): one layout for every row. */}
         <Text
+          numberOfLines={stacked ? undefined : 2}
           style={[textStyle("bodyLarge"), { color: pocket.ink, flexShrink: 1 }]}
         >
           {account.name}
@@ -302,7 +304,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "baseline",
     gap: space[2],
-    flexWrap: "wrap",
   },
   loose: {
     marginTop: space[3],

@@ -63,7 +63,6 @@ export function DevicesSection(): ReactNode {
   }, []);
   return (
     <SettingsRow
-      icon="devices"
       label={C.devicesTitle}
       value={count === null ? undefined : String(count)}
       onPress={() => router.push("/devices")}
@@ -148,14 +147,12 @@ export function SyncSection(): ReactNode {
       <DevicesSection />
       {kept ? (
         <SettingsRow
-          icon="key"
           label={C.wordsRow}
           value={kept.noted ? C.wordsNoted : C.wordsNotNoted}
           onPress={() => router.push("/phrase")}
         />
       ) : null}
       <SettingsRow
-        icon="key"
         label={C.changeWords}
         busy={words.busy}
         onPress={words.ask}

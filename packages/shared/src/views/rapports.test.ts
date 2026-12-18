@@ -133,6 +133,17 @@ describe("rapportsView", () => {
     ).toEqual({ kind: "over", amount: 2000 });
   });
 
+  it("all the months: the foot's kept or over is a monthly average too (FO-16)", () => {
+    // Each month goes 62 € over the income: the foot says 62, not 5 x 62.
+    const over = ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09"].map(
+      (k) => month(k, { unplanned: 64200 }),
+    );
+    expect(rapportsView(over, null).foot.kept).toEqual({
+      kind: "over",
+      amount: 6200,
+    });
+  });
+
   it("_Pas prévu en octobre_: the four largest, then the others together, and the late part", () => {
     const v = rapportsView(months, m("2026-10"));
     expect(v.monthUnplanned?.top.map((p) => p.amount)).toEqual([

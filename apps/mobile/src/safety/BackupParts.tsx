@@ -102,20 +102,17 @@ export function BackupRows(): ReactNode {
   return (
     <>
       <SettingsRow
-        icon="backup"
         label={C.backupRow}
         value={saved === undefined ? undefined : backupRowValue(saved)}
         testID="backup-last"
       />
       <SettingsRow
-        icon="save"
         label={C.saveNow}
         busy={busy}
         onPress={save}
         testID="backup-save"
       />
       <SettingsRow
-        icon="settings_backup_restore"
         label={C.restoreRow}
         onPress={() => router.push("/restore")}
         testID="backup-restore"

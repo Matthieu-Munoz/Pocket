@@ -32,6 +32,11 @@ import { objectTextStyle } from "./object-type";
 const ICON = lock.size.objectIcon;
 const STATUS_ICON = lock.size.ticketStatusIcon;
 const HOLE = size.ticketPerforation;
+/** _Voir les mois à venir_ never leaves "venir" alone on a line (FH-12). */
+const allMonthsLabel = OBJECTS_COPY.allMonths.replace(
+  "à venir",
+  "à\u00A0venir",
+);
 
 export type TicketsProps = {
   view: TicketsView;
@@ -53,6 +58,37 @@ export function Tickets({
 }: TicketsProps) {
   const { colors, pocket } = useTheme();
   const width = useTicketWidth();
+  // FH-12: nothing ahead is one composed block, the sentence inside the
+  // outlined tile with its link, not a bare line above a lone tile.
+  if (view.nothing && view.days.length === 0)
+    return (
+      <RingPressable
+        ring={{ radius: corner.medium, inside: true }}
+        accessibilityRole="button"
+        accessibilityLabel={`${view.nothing}. ${OBJECTS_COPY.allMonths}`}
+        android_ripple={ripple(colors.primary)}
+        onPress={onAll}
+        style={[
+          styles.ticket,
+          styles.all,
+          styles.allEmpty,
+          { borderColor: colors.outlineVariant },
+        ]}
+      >
+        <Text
+          style={[
+            textStyle("bodyLarge"),
+            { color: pocket.pencil, textAlign: "center" },
+          ]}
+        >
+          {view.nothing}
+        </Text>
+        <Icon name="calendar_view_month" color={colors.primary} />
+        <Text style={[styles.allText, { color: colors.primary }]}>
+          {allMonthsLabel}
+        </Text>
+      </RingPressable>
+    );
   return (
     <View style={styles.tickets}>
       {view.nothing ? (
@@ -90,7 +126,7 @@ export function Tickets({
           >
             <Icon name="calendar_view_month" color={colors.primary} />
             <Text style={[styles.allText, { color: colors.primary }]}>
-              {OBJECTS_COPY.allMonths}
+              {allMonthsLabel}
             </Text>
           </RingPressable>
         </ScrollView>
@@ -383,5 +419,6 @@ const styles = StyleSheet.create({
     gap: space["1half"],
     padding: space[3],
   },
+  allEmpty: { minHeight: undefined, paddingVertical: space[4] },
   allText: { ...objectTextStyle("label"), textAlign: "center" },
 });

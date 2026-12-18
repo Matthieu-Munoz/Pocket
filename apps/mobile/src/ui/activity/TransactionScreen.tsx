@@ -18,9 +18,10 @@ import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
+import { PocketFigure } from "../objects/PocketFigure";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
-import { MoneyText, widenSeparators } from "../pocket/MoneyText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
@@ -165,13 +166,13 @@ function Detail({
         </Text>
       </View>
       <View style={styles.amount}>
-        <MoneyText
+        {/* FA-13: the pocket's figure, big euros and small ",cents €". */}
+        <PocketFigure
           cents={detail.amount.cents}
           kind="real"
-          amountStyle="display"
           sign={detail.amount.sign}
-          style={
-            detail.amount.neutral ? { color: colors.onSurfaceVariant } : null
+          color={
+            detail.amount.neutral ? colors.onSurfaceVariant : colors.onSurface
           }
         />
         <Text

@@ -338,7 +338,12 @@ export function LineMeaning({
         <View
           style={[
             styles.row,
-            { marginBottom: space[2] + space.half, flexWrap: "wrap" },
+            // The lock's `.lv2 .row`: 44 high, 10 before what follows.
+            {
+              minHeight: size.touchTarget - space[1],
+              marginBottom: space[2] + space.half,
+              flexWrap: "wrap",
+            },
           ]}
         >
           <Text

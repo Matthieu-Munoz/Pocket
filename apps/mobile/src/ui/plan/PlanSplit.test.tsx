@@ -1,5 +1,5 @@
 // Plan's pocket bar names every part once, at 100 % under the parts and at
-// 200 % in a legend, never a word cut (RC29, AP-04, AP-11); inside the brand
+// 200 % in a legend, never a word cut and never a legend (RC29, AP-04, AP-11, FP-01); inside the brand
 // pocket the margin is the fixed yellow in both themes (AS-06).
 import type { PlanSlice } from "@pocket/shared";
 import { pocket } from "@pocket/tokens";
@@ -72,10 +72,7 @@ function split(month: "current" | "future" = "current") {
 
 /** The words under the bar, caption lines joined back per part. */
 function names(tree: Tree): string[] {
-  const box = tree.nodes.find(
-    (n) =>
-      n.props.testID === "split-captions" || n.props.testID === "split-legend",
-  );
+  const box = tree.nodes.find((n) => n.props.testID === "split-captions");
   if (!box) return [];
   const words = tree.nodes.filter((n) => n.type === "Text" && n.text);
   const inside = (n: { parent: number | null }): boolean => {
@@ -106,13 +103,13 @@ describe("PlanSplit", () => {
     expect(names(tree).sort()).toEqual(Object.values(LABELS).sort());
   });
 
-  it("at 200 % names every part once in the legend, one line each", () => {
+  it("at 200 % still names every part under the bar: no legend", () => {
     device.fontScale = 2;
     const tree = split();
     expect(tree.nodes.some((n) => n.props.testID === "split-legend")).toBe(
-      true,
+      false,
     );
-    expect(names(tree)).toEqual(Object.values(LABELS));
+    expect(names(tree).sort()).toEqual(Object.values(LABELS).sort());
   });
 
   it("keeps each caption line whole: one line, never shrunk", () => {

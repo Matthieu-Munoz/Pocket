@@ -536,8 +536,8 @@ function Projection({
           [
             ["autorenew", PLAN_COPY.subscriptions, "/subscriptions"],
             // Rapports opens from Plan on Android (D14.2), a view of the tab.
-            ["bar_chart", REPORTS_COPY.title, "/reports"],
             ["inventory_2", PLAN_COPY.archivedLines, "/plan/archived"],
+            ["bar_chart", REPORTS_COPY.title, "/reports"],
           ] as const
         ).map(([icon, label, path]) => (
           <RingPressable
