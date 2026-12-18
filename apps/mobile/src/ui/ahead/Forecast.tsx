@@ -25,6 +25,7 @@ import { springFor } from "../motion";
 import { FadedHatch } from "../objects/FadedHatch";
 import { LegendLine } from "../objects/LegendLine";
 import { Pocket } from "../objects/Pocket";
+import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { Unfold } from "../objects/Unfold";
@@ -34,7 +35,6 @@ import { runOn } from "../plan/local-api";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { spokenAmount, spokenSentence } from "../pocket/spoken";
 import { Icon, type SymbolName } from "../system/Icon";
-import { IconButton } from "../system/IconButton";
 import { RingPressable } from "../system/RingPressable";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -341,19 +341,11 @@ export function ForecastPocket({
                   {label}
                 </Text>
                 {index !== null ? (
-                  <View
-                    style={{
-                      marginVertical: -space[3],
-                      marginRight: -space[3],
-                    }}
-                  >
-                    <IconButton
-                      icon="close"
-                      color={color}
-                      label={OUTLOOK_COPY.backToAll}
-                      onPress={() => read(null)}
-                    />
-                  </View>
+                  <PocketClose
+                    color={color}
+                    label={OUTLOOK_COPY.backToAll}
+                    onPress={() => read(null)}
+                  />
                 ) : null}
               </View>
               <Figure amount={amount} animate={animate && index === null} />

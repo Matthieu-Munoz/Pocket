@@ -21,13 +21,13 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useCount } from "../close/CloseParts";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectTextStyle } from "../objects/object-type";
+import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
 import { Tickets } from "../objects/Ticket";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { ToneTile } from "../system/ChoiceParts";
 import { Icon, type SymbolName } from "../system/Icon";
-import { IconButton } from "../system/IconButton";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { DayColumnsView, PointChipView } from "./point-page";
@@ -73,8 +73,7 @@ export function WeekPocketPage({
           />
         </View>
         {reading ? (
-          <IconButton
-            icon="close"
+          <PocketClose
             label={P.backToWeek}
             color={pocket.onBrand}
             onPress={() => read(null)}
