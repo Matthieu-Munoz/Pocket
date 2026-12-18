@@ -2763,10 +2763,10 @@
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "check-in.finish.terminer-the-weekly-review"
     ],
-    "reason": "Tiles and Laisser hors plan drop the slip (close.step's drop via slip-pocket.tsx); Reste à dépenser and par jour count to the store's new value; the last slip finishes the week and draws the stroke; no Terminer",
-    "evidence": "vitest src/ui/close + src/ui/checkin (101 pass) and tokens-usage (29 pass); e2e close, check-in, close-january, close-offline, compact-width, dialogs, first-load pass; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
+    "reason": "Tiles, Laisser hors plan and the balance answers drop the slip (close.step's drop via slip-pocket.tsx), the answer recorded within the drop so the next slip shows once this one is in and takes the focus; Reste à dépenser and par jour count to the store's new value; the last slip finishes the week and draws the stroke; no Terminer",
+    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
     "area": "check-in",
-    "digest": "c16daabe370b92289707bb9e21a351ab4bb3b921316d455762d48ad2cc10f21d"
+    "digest": "9805e18aa8f59b2eb2dc10b6d1da371f8032f094c87b5b9271197242c91e36d6"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -2783,10 +2783,10 @@
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month"
     ],
-    "reason": "Answers drop the front slip; closing stays on the page and the pocket shuts with the stroke (drawn in only right after closing here)",
-    "evidence": "vitest src/ui/close + src/ui/checkin (101 pass); e2e close, check-in, close-january, close-offline (21 pass) assert data-shut new/done, slip focus after answers, keyboard radios and day reader; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
+    "reason": "Answers drop the front slip (held through the fall by slip-pocket.tsx); closing stays on the page and the pocket shuts with the stroke (drawn in only right after closing here); Plan's bar puts items still to confirm on their own kind",
+    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
     "area": "close",
-    "digest": "eabe83e00b74763b9c514dea08f4101a2393ed0ef8bbc9ea4e316edaf5a33e8e"
+    "digest": "b9f2a32e38bb2644e96c219d3eaf4dd05d7dfb49e8029985dd5c93956dd6a9d0"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -2799,10 +2799,10 @@
   "apps/web/src/ui/close/leftover-choice.tsx": {
     "decision": "extend",
     "ids": ["close.radio.choose-what-happens-to-the-leftover"],
-    "reason": "Pots as radio tiles whose later level moves when chosen; − / + by 10 € as press keys; nothing chosen in advance",
-    "evidence": "vitest src/ui/close + src/ui/checkin (101 pass) and tokens-usage (29 pass); e2e close, check-in, close-january, close-offline, compact-width, dialogs, first-load pass; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
+    "reason": "Pots as radio tiles whose later level moves when chosen; − / + by 10 € as press keys, the one pressed to its end hands the focus to the other (as locked); nothing chosen in advance",
+    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
     "area": "close",
-    "digest": "187a05d6bc6ca95e1e36ec124dd791eb649c9a62c16434e29c0d96112e2a3930"
+    "digest": "3dc6d20401e379c133bd8faa836c7eadd2d351e2da6e22def18a0b716c8ac698"
   },
   "apps/web/src/ui/close/months-store.tsx": {
     "decision": "unchanged",
@@ -4992,10 +4992,10 @@
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month"
     ],
-    "reason": "The lock's slip drop (exit easing, pocket FLIP, next slip rises), the shut stroke, and the 450 ms count (useCountTo, shared with Point de la semaine's check-in.chip.assign-a-line-to-an-unplanned-transaction) retargeting from the painted value",
-    "evidence": "vitest src/ui/close + src/ui/checkin (101 pass); e2e close, check-in, close-january, close-offline (21 pass) assert data-shut new/done, slip focus after answers, keyboard radios and day reader; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
+    "reason": "The lock's slip drop (exit easing): the pocket holds what it drew before the answer until the fall ends, then the pocket moves up (FLIP) and the next slip rises 1.75rem, once per answer; the shut stroke; the 450 ms count (useCountTo, shared with check-in.chip.assign-a-line-to-an-unplanned-transaction) retargeting from the painted value",
+    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
     "area": "close",
-    "digest": "992cebd6645f5714c02198ee878cc17c35495a708329556d73d2073a054e3fbe"
+    "digest": "b582b61a2f87319477e93355ce020731e7f3cd453f2597d6c497fc418d30c2c1"
   },
   "apps/web/src/ui/close/lock.css": {
     "decision": "extend",
