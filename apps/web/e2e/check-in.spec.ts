@@ -415,11 +415,14 @@ test("Annuler on the last answer reopens the week: its slip comes back, nothing 
   ).toBeVisible();
   await expect(pocket(page)).not.toHaveAttribute("data-shut", /./);
   await expect(lock(page).getByText("Du 7 au 13 décembre")).toBeVisible();
-  const state = await relayState(store.pocketId);
-  const courant = state.get("account", A.compteCourant);
-  expect(courant && accountBalance(courant, state.all("transaction"))).toBe(
-    139516,
-  );
+  // The undo lands locally first; the relay has it once sync has pushed.
+  await expect
+    .poll(async () => {
+      const state = await relayState(store.pocketId);
+      const courant = state.get("account", A.compteCourant);
+      return courant && accountBalance(courant, state.all("transaction"));
+    })
+    .toBe(139516);
   expect(await doneAt()).toBeNull();
   await page.reload();
   await expect(
