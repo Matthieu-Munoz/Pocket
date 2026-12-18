@@ -2,6 +2,7 @@
 import {
   capitalize,
   formatMoney,
+  lineIcon,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -20,7 +21,6 @@ import { Button } from "@/ui/system/button";
 
 import { cx } from "@/ui/system/cx";
 
-import { lineIcon } from "./line-icon";
 import { BudgetBar } from "./plan-bars";
 
 export { MarginFigure };

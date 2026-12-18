@@ -11,6 +11,7 @@ import {
   type Id,
   type LikelyMode,
   type Line,
+  lineIcon,
   lineLeft,
   NARROW_NBSP,
   overChoice,
@@ -20,7 +21,6 @@ import {
   whatSuggestions,
 } from "@pocket/shared";
 import type { RowAvatar } from "@/ui/activity/rows";
-import { lineIcon } from "@/ui/plan/line-icon";
 import { type AddData, addContext, planContextOf } from "./add-view";
 import { type AddDraft, applyWhat, lineFits, type WhatPick } from "./draft";
 

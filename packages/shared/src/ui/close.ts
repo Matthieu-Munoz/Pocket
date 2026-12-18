@@ -36,7 +36,7 @@ import { type CalendarContext, monthOverAfter } from "../engine/account-months";
 import { addMonths, type MonthStartRule } from "../engine/calendar";
 import { capitalize, formatDayMonth, monthName } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
-import { dayOrdinal } from "../format/words";
+import { dayOrdinal, plural } from "../format/words";
 import { accountPhrase } from "./accounts";
 import { openingLabelOf } from "./first-month";
 import { overTag } from "./overspend";
@@ -122,9 +122,11 @@ export function closeMenuLabel(month: MonthKey): string {
  */
 export function dueBodyText(count: number): string {
   const zero = formatMoney(0 as Cents);
-  return count === 1
-    ? `Pas encore confirmé. Si tu clôtures sans le valider, il compte pour ${zero}.`
-    : `Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour ${zero}.`;
+  return plural(
+    count,
+    `Pas encore confirmé. Si tu clôtures sans le valider, il compte pour ${zero}.`,
+    `Pas encore confirmés. Si tu clôtures sans les valider, ils comptent pour ${zero}.`,
+  );
 }
 
 /**

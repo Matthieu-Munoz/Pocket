@@ -6,13 +6,13 @@ import {
   ACCOUNTS_COPY,
   countedMonthOf,
   type IsoDate,
+  lineIcon,
   NBSP,
   type PendingTransfer,
   potPaymentLine,
   type Transaction,
   type TransactionType,
 } from "@pocket/shared";
-import { lineIcon } from "@/ui/plan/line-icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { transferHref } from "../accounts/comptes-links";
 import { BEFORE_POCKET, monthTitle, relativeDay } from "./days";

@@ -11,6 +11,7 @@ import {
   type Line,
   type LineKind,
   type LineOverride,
+  lineIcon,
   type MonthInput,
   type MonthKey,
   type MonthStartRule,
@@ -41,7 +42,6 @@ import { HomeHeader } from "@/ui/bars/month-header";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { ArchivedLines } from "@/ui/plan/archived-lines";
 import { instalmentViews } from "@/ui/plan/instalment-meta";
-import { lineIcon } from "@/ui/plan/line-icon";
 import { nextRowId } from "@/ui/plan/list-nav";
 import { BudgetBar, BudgetSection, clusterId } from "@/ui/plan/plan-bars";
 import { notStartedText } from "@/ui/plan/plan-copy";

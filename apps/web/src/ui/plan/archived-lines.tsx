@@ -1,13 +1,18 @@
 "use client";
 
-import { formatMoney, type Group, type Id, type Line } from "@pocket/shared";
+import {
+  formatMoney,
+  type Group,
+  type Id,
+  type Line,
+  lineIcon,
+} from "@pocket/shared";
 import { useState } from "react";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 import { GroupAvatar } from "./group-avatar";
-import { lineIcon } from "./line-icon";
 
 /**
  * _Lignes archivées_ (`/plan?archived=1`), each with _Désarchiver_. The

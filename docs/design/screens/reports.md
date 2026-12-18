@@ -6,7 +6,7 @@
 
 Built to the [Rapports lock](../prototypes/README.md#rapports-what-was-locked) (17 December 2026; D14, 18 December 2026). Activité shows what was bought in a month and À venir looks ahead; Rapports looks across the closed months. Web and Android (D14.2): on a phone, web and app alike, it opens from Plan. The prototype is [rapports/index.html](../prototypes/rapports/index.html); where this page and the prototype differ, the prototype wins (D1). Chart rules are in [08-data-viz.md](../08-data-viz.md).
 
-Routes: web `/reports`, with `?month=2026-10` while a month is read; Android `/reports` (pushed on Plan's stack).
+Routes: web `/reports`, with `?month=2026-10` while a month is read; Android `/(tabs)/plan?view=reports`, a view of the Plan tab with the dock showing, like À venir (`/reports` stays as a link and hands over to it).
 
 ## Entry points
 

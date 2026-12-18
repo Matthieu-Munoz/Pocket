@@ -2040,10 +2040,10 @@
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "WP-19: the detail pane, dialogs and writes moved out unchanged; same tree, same focus and scroll handling",
-    "evidence": "plan, plan-instalments, plan-rollover E2E: 18 passed before and after the split; ui/plan unit tests 220 passed",
+    "reason": "WP-19 split merged with the lineIcon import from @pocket/shared; same tree, focus and scroll handling",
+    "evidence": "plan e2e on xv-web-rest; web typecheck after the merge",
     "area": "plan",
-    "digest": "cee724aa45dc7da6064d422e5a0f9920bcf01442889b3ed25b65329037dd1134"
+    "digest": "98b0f9f4fdf53add54fa5ceeaec48804c66aa639323ab3bb7530b98c97dccd89"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4406,10 +4406,10 @@
   "apps/web/src/ui/plan/plan-pocket.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
-    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
+    "reason": "Import swap only: lineIcon now comes from @pocket/shared instead of the deleted web copy ui/plan/line-icon.ts; same rule, no motion or resting UI change.",
+    "evidence": "pnpm --filter @pocket/shared vitest (group-icons lineIcon cases incl. undefined/null), web tsc clean; xv-shared-docs lane.",
     "area": "plan",
-    "digest": "258e8da957d26fc98b27ab4b1e57aa22e1d67bf6d20aa857226c5d395c52554e"
+    "digest": "a35350adfa59b26379459f1af7a05de4d9f6c1f0de27b30673c7efd33b2c2162"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "reuse",
@@ -4516,10 +4516,10 @@
   "apps/web/src/ui/activity/editor.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
-    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
+    "reason": "Import swap only: lineIcon now comes from @pocket/shared instead of the deleted web copy ui/plan/line-icon.ts; same rule, no motion or resting UI change.",
+    "evidence": "pnpm --filter @pocket/shared vitest (group-icons lineIcon cases incl. undefined/null), web tsc clean; xv-shared-docs lane.",
     "area": "activity",
-    "digest": "29052fc87fc875caee9e22625e175affcd865c8838a23ba79b38628dacab48da"
+    "digest": "e6e9afc0ac324935013fb860d5ef708f0abf44c71e873f3aaad75ff6ff349118"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",
@@ -4848,10 +4848,10 @@
   "apps/web/src/ui/plan/archived-lines.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
-    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
+    "reason": "Import swap only: lineIcon now comes from @pocket/shared instead of the deleted web copy ui/plan/line-icon.ts; same rule, no motion or resting UI change.",
+    "evidence": "pnpm --filter @pocket/shared vitest (group-icons lineIcon cases incl. undefined/null), web tsc clean; xv-shared-docs lane.",
     "area": "plan",
-    "digest": "c687155b40fd3a7bd8617beb0e552436e1c284129dc6c37550c2fe9c9578d0fd"
+    "digest": "78b71d781e04ea38f6a901083fbd9d55fd4c9b991c2ac1595ce98178f705f4e5"
   },
   "apps/web/src/ui/subscriptions/subscription-form.tsx": {
     "decision": "unchanged",

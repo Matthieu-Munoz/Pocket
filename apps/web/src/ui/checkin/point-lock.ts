@@ -12,6 +12,7 @@ import {
   type Id,
   type IsoDate,
   isoWeekday,
+  lineIcon,
   monthName,
   POINT_COPY,
   type PointBundle,
@@ -22,7 +23,6 @@ import {
   weekDayName,
 } from "@pocket/shared";
 import type { BarLook } from "@/ui/objects/spending-bar";
-import { lineIcon } from "@/ui/plan/line-icon";
 import type { CheckInData } from "./checkin-view";
 
 type Data = Extract<CheckInData, { kind: "review" }>;

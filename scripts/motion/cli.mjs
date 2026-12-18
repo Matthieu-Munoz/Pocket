@@ -91,7 +91,7 @@ function main() {
       const start = args.indexOf("--");
       if (start < 0 || start === args.length - 1)
         throw Error(
-          "Use --ids id,... --decision reuse|extend|unchanged|native|none --reason text --evidence text -- path ...",
+          "Use --ids id,... --decision reuse|extend|unchanged|native|none --reason text --evidence text [--replace] -- path ...",
         );
       record = {
         decision: option("decision"),
@@ -99,6 +99,7 @@ function main() {
         reason: option("reason"),
         evidence: option("evidence"),
         area: option("area"),
+        replace: args.slice(0, start).includes("--replace"),
         files: args.slice(start + 1),
       };
     }

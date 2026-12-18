@@ -16,7 +16,7 @@ import { type LineMonth, usualSpending } from "../../engine/line-history";
 import { monthName } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
 import type { HomeMonthKind } from "../home";
-import { agree, count, dayWords, groupLook, monthWord } from "./words";
+import { agree, count, dayWords, lineLook, monthWord } from "./words";
 
 /** A sentence in parts: `amount` is the big one, `planned` is in pencil. */
 export type BarText = { text: string; look: "text" | "amount" | "planned" }[];
@@ -112,7 +112,7 @@ export function spendingBars(input: SpendingBarsInput): {
         {
           id: line.id,
           name: line.name,
-          ...groupLook(input.groups, line.groupId),
+          ...lineLook(input.groups, line),
           ...barOf(p, line.name, kind, end, input.history.get(line.id) ?? []),
         },
       ];

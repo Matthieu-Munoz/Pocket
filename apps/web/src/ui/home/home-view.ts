@@ -6,12 +6,12 @@ import {
   formatMoney,
   type GroupColor,
   type Id,
+  lineIcon,
   type MonthKey,
   type MoveOffer,
   type MoveSheetView,
   moveSheetView,
 } from "@pocket/shared";
-import { lineIcon } from "@/ui/plan/line-icon";
 import type { HomeMonth } from "./home-data";
 
 /** Home's URL for a month: `/` for the current one. */

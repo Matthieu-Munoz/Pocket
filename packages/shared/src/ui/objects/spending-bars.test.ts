@@ -327,6 +327,24 @@ describe("the list", () => {
       color: "bleuet",
     });
   });
+
+  it("a line's own icon, else its group's (D14.6)", () => {
+    const lines = W.lines.map((l) =>
+      l.id === L.carburant ? { ...l, icon: "local_gas_station" } : l,
+    );
+    const view = bars([month(), month({ lineId: L.sorties })], "current", {
+      lines,
+    });
+    expect(view.bars[0]).toMatchObject({
+      icon: "local_gas_station",
+      color: "bleuet",
+    });
+    expect(view.bars[1]?.icon).toBe(
+      W.groups.find(
+        (g) => g.id === W.lines.find((l) => l.id === L.sorties)?.groupId,
+      )?.icon,
+    );
+  });
 });
 
 describe("the months of an open bar", () => {
