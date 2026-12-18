@@ -42,31 +42,19 @@ export function cutSkew(height: number = size.touchTarget) {
  * Where a part's drawing stands against its own place in the bar: inner
  * sides come in by half the gap (the slant does the rest), the bar's own
  * ends go out by the slant so the bar's rounded corners cut them straight.
+ * Before _Hors plan_, whose tile is upright, a line keeps its slant as the
+ * lock draws it, and comes in by half of it more: the gap is the full 3dp at
+ * the top, where the slant leans towards the tile (FX-13).
  */
-export function partInsets(index: number, count: number) {
+export function partInsets(index: number, count: number, beforeRest = false) {
   const half = barCut.gap / 2;
   return {
     left: index === 0 ? -barCut.slant : half,
-    right: index === count - 1 ? -barCut.slant : half,
+    right:
+      index === count - 1
+        ? -barCut.slant
+        : beforeRest
+          ? half + barCut.slant / 2
+          : half,
   };
-}
-
-/**
- * A line's drawing against its place, in an upright frame that clips it.
- * The frame lets a slanted side lean out of the place; before _Hors plan_,
- * whose outlined tile is upright (the lock's `.sg.hp`), it stops the line
- * half a gap short instead, so that gap is an even 3dp strip too (FX-13).
- */
-export function partFrame(index: number, count: number, beforeRest: boolean) {
-  const { left, right } = partInsets(index, count);
-  const room = 2 * barCut.slant;
-  return beforeRest
-    ? {
-        frame: { left: -room, right: barCut.gap / 2 },
-        face: { left: room + left, right: -barCut.slant },
-      }
-    : {
-        frame: { left: -room, right: -room },
-        face: { left: room + left, right: room + right },
-      };
 }

@@ -1,14 +1,7 @@
 // D16.1: Activité's _Par ligne_ bar, finished as the lock's cut.
 import type { ActivitySegment } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import {
-  barCut,
-  barParts,
-  cutSkew,
-  partFrame,
-  partInsets,
-  showsIcon,
-} from "./pocket-bar";
+import { barCut, barParts, cutSkew, partInsets, showsIcon } from "./pocket-bar";
 
 const part = (key: string, share: number, line = true) =>
   ({
@@ -66,24 +59,13 @@ describe("the cut (FA-03)", () => {
   });
 });
 
-describe("partFrame", () => {
-  const side = (f: ReturnType<typeof partFrame>) => ({
-    left: f.frame.left + f.face.left,
-    right: f.frame.right + f.face.right,
-  });
-
-  it("leaves a part between two lines where its insets put it", () => {
-    expect(side(partFrame(1, 4, false))).toEqual(partInsets(1, 4));
-    expect(side(partFrame(0, 4, false))).toEqual(partInsets(0, 4));
-  });
-
-  it("stops the line upright before Hors plan: an even 3dp strip (FX-13)", () => {
-    const { frame, face } = partFrame(2, 4, true);
-    // The tile's own side stands half a gap in from the same edge.
-    expect(frame.right + barCut.gap / 2).toBe(3);
-    // Its slant runs past the frame, at the top and at the foot.
-    expect(face.right).toBeLessThanOrEqual(-barCut.slant / 2);
-    expect(frame.left + face.left).toBe(partInsets(2, 4).left);
+describe("before Hors plan (FX-13)", () => {
+  it("keeps the slant and the full gap at the top, as web", () => {
+    const { left, right } = partInsets(2, 4, true);
+    expect(left).toBe(partInsets(2, 4).left);
+    // The slant leans half its width past the inset at the top; the tile's
+    // own side stands half a gap in from the same edge.
+    expect(right - barCut.slant / 2 + barCut.gap / 2).toBe(barCut.gap);
   });
 });
 

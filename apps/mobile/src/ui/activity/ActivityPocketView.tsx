@@ -32,7 +32,7 @@ import { withOpacity } from "../theme-map";
 import { ACTIVITY_COPY as C, lineLead, segmentSpoken } from "./copy";
 import { activityRow, type RowContext, spokenDay } from "./days";
 import type { HeaderProgress } from "./line-header-model";
-import { barCut, barParts, cutSkew, partFrame, showsIcon } from "./pocket-bar";
+import { barCut, barParts, cutSkew, partInsets, showsIcon } from "./pocket-bar";
 
 type Props = {
   board: ActivityPocket;
@@ -119,11 +119,10 @@ function Segment({
   const selected = filter === part.key;
   const first = index === 0;
   const last = index === count - 1;
-  const { frame, face } = partFrame(index, count, beforeRest);
+  const inset = partInsets(index, count, beforeRest);
   // _Hors plan_ is the lock's outlined tile: straight, its outline on its
   // own four sides, rounded 2 and 8 on the bar's end.
   const end = corner.small;
-  const outline = theme.highContrast && !last ? size.fieldBorderFocus : 0;
   const tileRadius = {
     borderTopLeftRadius: first ? end : space.half,
     borderBottomLeftRadius: first ? end : space.half,
@@ -158,25 +157,17 @@ function Segment({
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
-              styles.frame,
-              frame,
-              { borderRightColor: ink.content },
-              beforeRest && { borderRightWidth: outline },
+              {
+                backgroundColor: colors.fill,
+                left: inset.left,
+                right: inset.right,
+                transform: [{ skewX: cutSkew() }],
+                borderRightColor: ink.content,
+                borderRightWidth:
+                  theme.highContrast && !last ? size.fieldBorderFocus : 0,
+              },
             ]}
-          >
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                face,
-                {
-                  backgroundColor: colors.fill,
-                  transform: [{ skewX: cutSkew() }],
-                  borderRightColor: ink.content,
-                  borderRightWidth: beforeRest ? 0 : outline,
-                },
-              ]}
-            />
-          </View>
+          />
         ) : (
           <View
             testID="activity-bar-rest"
@@ -475,7 +466,6 @@ const styles = StyleSheet.create({
   },
   // Not clipped: a cut leans half a gap past its place; the bar clips its ends.
   segment: { flexBasis: 0 },
-  frame: { overflow: "hidden" },
   center: {
     flex: 1,
     alignItems: "center",
