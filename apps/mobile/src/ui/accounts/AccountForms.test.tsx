@@ -55,13 +55,13 @@ vi.mock("expo-router", () => ({
     };
   },
 }));
-vi.mock("../add/sheets", () => ({
+vi.mock("../system/ConfirmDialog", () => ({
   DiscardDialog: (props: typeof seen.discard) => {
     seen.discard = props;
     return null;
   },
 }));
-vi.mock("../plan/FormError", () => ({
+vi.mock("../system/FormError", () => ({
   FormError: ({
     message,
     onRetry,

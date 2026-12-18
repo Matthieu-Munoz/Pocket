@@ -21,11 +21,8 @@ const { Text } = await import("@/test/native-host");
 describe("MoneyInText", () => {
   it("widens each U+202F between digits in its own span, sized by the style", () => {
     const style = { fontSize: 20, letterSpacing: 0.5 };
-    const tree = render(
-      <MoneyInText
-        style={style}
-      >{`Il manque ${formatMoney(123456)}`}</MoneyInText>,
-    );
+    const sentence = `Il manque ${formatMoney(123456)}`;
+    const tree = render(<MoneyInText style={style}>{sentence}</MoneyInText>);
     const [outer, span] = tree.nodes;
     expect(outer?.text).toBe(`Il manque 1234,56${NBSP}€`);
     expect(outer?.style.fontSize).toBe(20);

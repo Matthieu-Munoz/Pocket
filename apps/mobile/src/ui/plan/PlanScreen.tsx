@@ -42,7 +42,9 @@ import { resumeTarget, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS } from "../setup/steps";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
+import { ConfirmDialog } from "../system/ConfirmDialog";
 import { IconButton } from "../system/IconButton";
+import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
@@ -52,15 +54,14 @@ import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
 import { PLAN_COPY } from "./copy";
 import { openGroup, useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
-import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
 import { Board } from "./PlanBoard";
-import { DeleteDialog } from "./PlanDialogs";
 import { PlanSkeleton } from "./PlanSkeleton";
 import {
   countLineOperations,
   lineMenu,
   recreateLineBody,
 } from "./plan-actions";
+import { deleteLineBody, deleteLineTitle } from "./plan-copy";
 import {
   buildPlanContext,
   type MonthBounds,
@@ -439,16 +440,22 @@ function PlanContent({
       >
         {dialog}
         {deleteAsk ? (
-          <DeleteDialog
-            line={deleteAsk.line}
-            count={deleteAsk.count}
-            onClose={() => setDeleteAsk(null)}
-            onArchive={() => {
-              const { line } = deleteAsk;
-              setDeleteAsk(null);
-              void archiveLine(line);
+          <ConfirmDialog
+            title={deleteLineTitle(deleteAsk.line.name)}
+            body={deleteLineBody(deleteAsk.count)}
+            alternative={{
+              label: PLAN_COPY.archive,
+              onPress: () => {
+                const { line } = deleteAsk;
+                setDeleteAsk(null);
+                void archiveLine(line);
+              },
             }}
-            onDelete={() => {
+            confirm={PLAN_COPY.remove}
+            destructive
+            cancel={PLAN_COPY.cancel}
+            onClose={() => setDeleteAsk(null)}
+            onConfirm={() => {
               const { line } = deleteAsk;
               setDeleteAsk(null);
               void deleteLine(line, false);

@@ -209,7 +209,7 @@ vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));
 vi.mock("../add/sheets", () => ({ LinePickerSheet: () => null }));
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");

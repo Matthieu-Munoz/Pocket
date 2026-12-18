@@ -2,13 +2,11 @@
 // Expo UI's ModalBottomSheet holding React Native content (the Pocket
 // controls), `surfaceContainerLow`, title in `headlineSmall`; and the
 // _Abandonner les modifications ?_ AlertDialog with its own text buttons.
+
 import {
-  AlertDialog,
-  Text as ComposeText,
   ModalBottomSheet,
   type ModalBottomSheetRef,
   RNHostView,
-  TextButton,
 } from "@expo/ui/jetpack-compose";
 import {
   ACCOUNTS_COPY,
@@ -34,7 +32,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { MoneyText } from "../pocket/MoneyText";
 import { closeAfter } from "../settle";
 import { Button } from "../system/Button";
@@ -840,42 +838,6 @@ export function OptionsSheet({
         </ScrollPress>
       )}
     </AddSheet>
-  );
-}
-
-/** _Abandonner les modifications ?_: _Continuer l’édition_ is the default and what dismissing does. */
-export function DiscardDialog({
-  onDiscard,
-  onKeep,
-}: {
-  onDiscard: () => void;
-  onKeep: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <PocketHost style={styles.host}>
-      <AlertDialog
-        onDismissRequest={onKeep}
-        colors={{ containerColor: theme.colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{ADD_COPY.discardTitle}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.ConfirmButton>
-          <TextButton
-            onClick={onDiscard}
-            colors={{ contentColor: theme.colors.error }}
-          >
-            <ComposeText>{ADD_COPY.discard}</ComposeText>
-          </TextButton>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onKeep}>
-            <ComposeText>{ADD_COPY.keepEditing}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
   );
 }
 

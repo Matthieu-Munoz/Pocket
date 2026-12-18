@@ -149,7 +149,7 @@ vi.mock("../system/InfoSheet", async () => {
     ),
   };
 });
-vi.mock("../plan/FormSheet", async () => {
+vi.mock("../system/FormSheet", async () => {
   const { reactNative } = await import("../objects/testing");
   return {
     FormSheet: (p: {
@@ -179,8 +179,8 @@ vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../system/RadioGroup", () => ({ RadioGroup: nothing }));
 vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("../add/PotAvatar", () => ({ PotAvatar: nothing }));
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
-vi.mock("../plan/FormError", () => ({ FormError: nothing }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
+vi.mock("../system/FormError", () => ({ FormError: nothing }));
 vi.mock("../sync/RelaySyncSheet", () => ({ RelaySyncSheet: nothing }));
 vi.mock("../pocket/EmptyState", async () => {
   const { reactNative } = await import("../objects/testing");

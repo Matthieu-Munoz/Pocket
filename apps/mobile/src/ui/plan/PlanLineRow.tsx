@@ -37,12 +37,12 @@ import {
 } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { MoneyText } from "../pocket/MoneyText";
 import { Icon, type SymbolName } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { GroupAvatar } from "./GroupAvatar";
 import { pressAndMenu } from "./press-menu";
 
 export function PlanLineRow({

@@ -44,8 +44,14 @@ import { SourceBar } from "../objects/SpendingBar";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
+import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
+import {
+  type MenuItem,
+  type MenuSection,
+  OverflowMenu,
+} from "../system/OverflowMenu";
 import { RingPressable } from "../system/RingPressable";
 import { screenTransitions } from "../system/snackbar/transition";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -53,8 +59,6 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { euros, monthLabel } from "./board-data";
 import { Chevron } from "./Chevron";
-import { FormSheet } from "./FormSheet";
-import { type MenuItem, type MenuSection, OverflowMenu } from "./OverflowMenu";
 
 const ring = { radius: corner.small, inside: true };
 const slide = springLayout(LinearTransition, motion.standard.spatialDefault);

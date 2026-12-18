@@ -55,7 +55,7 @@ vi.mock("@/ui/home/store-data", () => ({
   useStoreData: () => ({ data: null }),
 }));
 vi.mock("@/ui/home/writes", () => ({ writes: { patchSettings: vi.fn() } }));
-vi.mock("@/ui/plan/FormSheet", () => ({
+vi.mock("@/ui/system/FormSheet", () => ({
   FormSheet: () => null,
   SheetButton: () => null,
 }));

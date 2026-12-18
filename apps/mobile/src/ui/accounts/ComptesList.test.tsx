@@ -70,14 +70,14 @@ vi.mock("../bars/Headers", () => ({
 vi.mock("../plan/copy", () => ({
   PLAN_COPY: { storeFailed: "Failed", retry: "Retry" },
 }));
-vi.mock("../plan/PlanDialogs", () => ({
+vi.mock("../system/ConfirmDialog", () => ({
   ConfirmDialog: (p: unknown) => {
     host.confirm(p);
     return null;
   },
 }));
-vi.mock("../plan/FormError", () => ({ FormError: () => null }));
-vi.mock("../plan/OverflowMenu", () => ({
+vi.mock("../system/FormError", () => ({ FormError: () => null }));
+vi.mock("../system/OverflowMenu", () => ({
   BAR_MENU_ANCHOR: {},
   OverflowMenu: ({
     open,

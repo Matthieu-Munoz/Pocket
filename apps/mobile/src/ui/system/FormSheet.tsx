@@ -24,23 +24,23 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { closeAfter } from "../settle";
-import { Button } from "../system/Button";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import { Button } from "./Button";
+import { DiscardDialog } from "./ConfirmDialog";
 import {
   SHEET_BOTTOM,
   sheetChrome,
   sheetMaxHeight,
   sheetWidth,
-} from "../system/keyboard";
-import { PocketHost } from "../system/PocketHost";
-import { ScrollPress } from "../system/Pressable";
-import { useSheetKeyboard } from "../system/Screen";
-import { SHEET_END, SHEET_SCRIM, SheetHeader } from "../system/SheetHeader";
-import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
+} from "./keyboard";
+import { PocketHost } from "./PocketHost";
+import { ScrollPress } from "./Pressable";
 import { pressOnce } from "./press-once";
+import { useSheetKeyboard } from "./Screen";
+import { SHEET_END, SHEET_SCRIM, SheetHeader } from "./SheetHeader";
 
 /** Less than this over the keys doesn't show an amount and its answer. */
 const CRAMPED = space[20] * 2;
@@ -81,7 +81,11 @@ export function FormSheet({
   keypad?: (bottomInset: number) => ReactNode;
   /** Dismissed (after _Abandonner_ when dirty), or closed after a save. */
   onClose: () => void;
-  /** The full-width primary button (and anything right above it). */
+  /**
+   * The primary button (and anything right above it): full width, or in a
+   * `cross` sheet as wide as its label, centred at the foot, `object` size
+   * (pocket-objects.md § sheets).
+   */
   action: (close: () => void) => ReactNode;
   children: ReactNode;
 }) {
@@ -256,8 +260,8 @@ export function FormSheet({
 }
 
 /**
- * The sheet's one primary button (_Enregistrer_), full width, or its label's
- * in a `cross` sheet. A double tap
+ * The sheet's one primary button (_Enregistrer_), full width, or as wide as
+ * its label in a `cross` sheet (`object`). A double tap
  * acts once (ledger R2, `pressOnce`): the second tap lands before the
  * caller's `saving` is rendered, so the button holds until it renders again.
  */
@@ -301,6 +305,7 @@ export function SheetButton({
 }
 
 const styles = StyleSheet.create({
+  // The native sheet's invisible anchor: Compose draws the sheet itself.
   host: { position: "absolute", width: 1, height: 1 },
   sheet: { paddingBottom: SHEET_BOTTOM },
   crossed: { paddingBottom: SHEET_BOTTOM + SHEET_END },
@@ -319,7 +324,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    paddingTop: 10,
+    paddingTop: space[2] + space.half,
   },
   overKeys: { paddingBottom: space[3] },
 });

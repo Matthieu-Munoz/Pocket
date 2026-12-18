@@ -31,16 +31,18 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { useSharedMonth } from "../shared-month";
 import { subscriptionsRoute } from "../subscriptions/row-tap";
 import { Button } from "../system/Button";
+import { ConfirmDialog, DiscardDialog } from "../system/ConfirmDialog";
 import { InlineFields } from "../system/FieldFrame";
+import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
+import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { useSnackbar } from "../system/snackbar";
@@ -69,7 +71,6 @@ import {
   writeThenLeave,
 } from "./editor-writes";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
-import { FormError } from "./FormError";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
 import { groupBands } from "./group-order";
 import { InstalmentProgress } from "./InstalmentProgress";
@@ -87,10 +88,8 @@ import {
   validateLineForm,
 } from "./line-form";
 import { newLineGroup } from "./new-line-group";
-import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
 import { OverrideSheet } from "./OverrideSheet";
 import { overrideOffered } from "./override-sheet";
-import { ConfirmDialog, DeleteDialog } from "./PlanDialogs";
 import {
   DayPicker,
   EditorAmount,
@@ -104,7 +103,11 @@ import {
   lineMenu,
   recreateLineBody,
 } from "./plan-actions";
-import { archiveGroupTitle } from "./plan-copy";
+import {
+  archiveGroupTitle,
+  deleteLineBody,
+  deleteLineTitle,
+} from "./plan-copy";
 import {
   buildPlanContext,
   monthBounds,
@@ -849,15 +852,21 @@ function LineEditor({
         />
       ) : null}
       {line && deleteAsk !== null ? (
-        <DeleteDialog
-          line={line}
-          count={deleteAsk}
-          onClose={() => setDeleteAsk(null)}
-          onArchive={() => {
-            setDeleteAsk(null);
-            void archive(line);
+        <ConfirmDialog
+          title={deleteLineTitle(line.name)}
+          body={deleteLineBody(deleteAsk)}
+          alternative={{
+            label: C.archive,
+            onPress: () => {
+              setDeleteAsk(null);
+              void archive(line);
+            },
           }}
-          onDelete={() => {
+          confirm={C.remove}
+          destructive
+          cancel={C.cancel}
+          onClose={() => setDeleteAsk(null)}
+          onConfirm={() => {
             setDeleteAsk(null);
             void remove(line, false);
           }}

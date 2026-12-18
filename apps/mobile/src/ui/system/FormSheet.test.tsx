@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 
-vi.mock("../system/SheetHeader", () => ({
+vi.mock("./SheetHeader", () => ({
   SheetHeader: () => null,
   SHEET_END: 4,
   SHEET_SCRIM: 0.47,
@@ -24,8 +24,8 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-vi.mock("../add/sheets", () => ({ DiscardDialog: () => null }));
-vi.mock("../system/PocketHost", async () => {
+vi.mock("./ConfirmDialog", () => ({ DiscardDialog: () => null }));
+vi.mock("./PocketHost", async () => {
   const { View } = await import("@/test/native-host");
   return {
     PocketHost: ({ children }: { children?: ReactNode }) => (
@@ -33,14 +33,14 @@ vi.mock("../system/PocketHost", async () => {
     ),
   };
 });
-vi.mock("../system/Screen", () => ({
+vi.mock("./Screen", () => ({
   useSheetKeyboard: () => ({ keyboard: 0, ref: { current: null } }),
 }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
-vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("./Button", () => ({ Button: () => null }));
 
 const { FormSheet } = await import("./FormSheet");
 

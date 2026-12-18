@@ -46,10 +46,10 @@ vi.mock("@/ui/theme", async () => {
   const { themeFor } = await import("@/ui/theme-map");
   return { useTheme: () => themeFor("light") };
 });
-vi.mock("./dialogs", () => ({
-  ConfirmDialog: () => null,
-  NoPhoneSheet: () => null,
-  TypedConfirmDialog: () => null,
+vi.mock("./dialogs", () => ({ NoPhoneSheet: () => null }));
+vi.mock("@/ui/system/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
+vi.mock("@/ui/account/AccountDialogs", () => ({
+  TypedConfirmSheet: () => null,
 }));
 vi.mock("./services", () => ({}));
 

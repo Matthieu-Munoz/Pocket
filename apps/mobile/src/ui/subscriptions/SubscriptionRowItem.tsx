@@ -10,7 +10,6 @@
 // summary to one letter a line, the 7c walk). The row opens the line editor.
 import {
   fitSegments,
-  formatMoney,
   joinSegments,
   monthName,
   spokenMoney,
@@ -26,7 +25,7 @@ import {
 } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";

@@ -11,12 +11,12 @@
 import { motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { TotalRow } from "../pocket/TotalRow";
 import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { Chevron } from "./Chevron";
-import { GroupAvatar } from "./GroupAvatar";
 import { groupLabel } from "./labels";
 import type { GroupSection } from "./plan-data";
 import { pressAndMenu } from "./press-menu";

@@ -77,7 +77,7 @@ vi.mock("../system/Screen", () => ({
   }),
 }));
 const nothing = () => null;
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("../pocket/MoneyText", async () => {
   const { Text } = await import("@/test/native-host");
   return {

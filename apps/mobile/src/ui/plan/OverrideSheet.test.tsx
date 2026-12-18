@@ -14,7 +14,7 @@ import { type HostNode, render } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("./FormSheet", () => ({
+vi.mock("../system/FormSheet", () => ({
   FormSheet: ({
     children,
     action,
@@ -53,7 +53,7 @@ vi.mock("./use-month-plan", () => ({
     return plan.of;
   },
 }));
-vi.mock("./FormError", () => ({ FormError: () => null }));
+vi.mock("../system/FormError", () => ({ FormError: () => null }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../system/SelectField", async () => {
   const { View } = await import("@/test/native-host");

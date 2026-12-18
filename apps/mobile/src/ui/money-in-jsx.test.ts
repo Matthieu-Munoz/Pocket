@@ -19,7 +19,7 @@ function sources(dir: string): string[] {
 /** A `{formatMoney(` or `{euros(` that is a JSX child, not a prop's value. */
 const CHILD = /(?:^|>)\s*\{(?:formatMoney|euros)\(/gm;
 
-export function bareMoney(source: string): number {
+function bareMoney(source: string): number {
   return [...source.matchAll(CHILD)].length;
 }
 
@@ -27,7 +27,7 @@ describe("amounts in JSX", () => {
   it("reads a child, not a prop", () => {
     expect(bareMoney("<Text>{formatMoney(1)}</Text>")).toBe(1);
     expect(bareMoney("<Text>\n  {euros(1)}\n</Text>")).toBe(1);
-    expect(bareMoney("amount={formatMoney(1)}\nlabel={`${euros(2)}`}")).toBe(0);
+    expect(bareMoney("amount={formatMoney(1)}\nlabel={euros(2)}")).toBe(0);
     expect(bareMoney("<MoneyInText>{formatMoney(1)}</MoneyInText>")).toBe(1);
   });
 

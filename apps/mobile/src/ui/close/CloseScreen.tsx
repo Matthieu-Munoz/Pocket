@@ -6,12 +6,8 @@
 // the reopen are commands run on it. With Cloud Sync on they wait until the
 // phone is caught up (it sends and pulls first); offline they say _Disponible
 // en ligne_ (local-first, Task RMT1). With sync off they work offline.
-import {
-  AlertDialog,
-  Text as ComposeText,
-  LoadingIndicator,
-  TextButton,
-} from "@expo/ui/jetpack-compose";
+
+import { LoadingIndicator } from "@expo/ui/jetpack-compose";
 import {
   CLOSE_COPY as C,
   dueBodyText,
@@ -41,6 +37,7 @@ import { syncLocalNow, useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { CloseBackupOffer } from "@/safety";
+import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { openAfterClose } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { textStyle } from "../fonts";
@@ -51,8 +48,6 @@ import {
 } from "../home/home-model";
 import { useStoreData, useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
-import { FormError } from "../plan/FormError";
-import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
 import { UpcomingRow } from "../pocket/BudgetRows";
 import { EmptyState } from "../pocket/EmptyState";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -60,9 +55,11 @@ import { ValidateSheet } from "../pocket/ValidateSheet";
 import { settle } from "../settle";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { PocketHost } from "../system/PocketHost";
 import { Pressable } from "../system/Pressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -915,31 +912,15 @@ export function ReopenDialog({
   onReopen: () => void;
   onCancel: () => void;
 }) {
-  const theme = useTheme();
   return (
-    <PocketHost style={styles.dialogHost}>
-      <AlertDialog
-        onDismissRequest={onCancel}
-        colors={{ containerColor: theme.colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{reopenTitle(month)}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.Text>
-          <ComposeText>{C.reopenBody}</ComposeText>
-        </AlertDialog.Text>
-        <AlertDialog.ConfirmButton>
-          <TextButton onClick={onReopen}>
-            <ComposeText>{C.reopen}</ComposeText>
-          </TextButton>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onCancel}>
-            <ComposeText>{C.cancel}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
+    <ConfirmDialog
+      title={reopenTitle(month)}
+      body={C.reopenBody}
+      confirm={C.reopen}
+      cancel={C.cancel}
+      onConfirm={onReopen}
+      onClose={onCancel}
+    />
   );
 }
 
@@ -977,5 +958,4 @@ const styles = StyleSheet.create({
     gap: space[1],
     minHeight: size.touchTarget,
   },
-  dialogHost: { position: "absolute", width: 1, height: 1 },
 });

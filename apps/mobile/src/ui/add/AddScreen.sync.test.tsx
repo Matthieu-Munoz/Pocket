@@ -127,16 +127,18 @@ vi.mock("../system/Icon", () => ({ Icon: nothing }));
 vi.mock("../system/IconButton", () => ({ IconButton: nothing }));
 vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("./PotAvatar", () => ({ PotAvatar: nothing }));
 vi.mock("./EmojiSheet", () => ({ EmojiSheet: nothing }));
 vi.mock("./AmountEntry", () => ({ AmountEntry: record("amount") }));
 vi.mock("./Keypad", () => ({ Keypad: record("keypad") }));
 vi.mock("./WhatStep", () => ({ WhatStep: record("what") }));
+vi.mock("../system/ConfirmDialog", () => ({
+  DiscardDialog: record("discard"),
+}));
 vi.mock("./sheets", () => ({
   AccountSheet: nothing,
   DateSheet: record("date"),
-  DiscardDialog: record("discard"),
   OptionsSheet: record("options"),
   PotSheet: nothing,
   // One instance per opening: a remount would count a second one.

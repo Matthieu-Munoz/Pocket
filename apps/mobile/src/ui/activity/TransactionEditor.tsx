@@ -47,18 +47,12 @@ import {
   withTypedTag,
 } from "../add/lines";
 import { potChoices, potLocked } from "../add/pot-payment";
-import { DateSheet, DiscardDialog } from "../add/sheets";
+import { DateSheet } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
 import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
-import { FormSheet } from "../plan/FormSheet";
-import {
-  BAR_MENU_ANCHOR,
-  type MenuItem,
-  OverflowMenu,
-} from "../plan/OverflowMenu";
 import { MoreOptions } from "../plan/PlanEditorParts";
 import { rulesOrDefault } from "../plan/plan-data";
 import { MoneyInText } from "../pocket/MoneyInText";
@@ -66,10 +60,17 @@ import { settle } from "../settle";
 import { sharedMonth } from "../shared-month";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { DiscardDialog } from "../system/ConfirmDialog";
+import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { InfoSheet } from "../system/InfoSheet";
+import {
+  BAR_MENU_ANCHOR,
+  type MenuItem,
+  OverflowMenu,
+} from "../system/OverflowMenu";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
@@ -245,7 +246,11 @@ export function TransactionEditor({
       label: "Séparer une partie",
       onPress: () => protect(() => open("split")),
     });
-  menuItems.push({ label: C.remove, onPress: () => protect(onDelete) });
+  const removeItem: MenuItem = {
+    label: C.remove,
+    onPress: () => protect(onDelete),
+    danger: true,
+  };
   const selected = draft.lineId ? rows.lines.get(draft.lineId) : null;
   const offer =
     !tx.lineId &&
@@ -600,7 +605,7 @@ export function TransactionEditor({
       <OverflowMenu
         open={menu}
         onClose={() => showMenu(false)}
-        groups={[menuItems]}
+        groups={[menuItems, [removeItem]]}
         anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
       />
       {discard ? (

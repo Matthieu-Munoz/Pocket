@@ -2,14 +2,6 @@
 // and records which can no longer be edited.
 
 import {
-  Box,
-  Text as ComposeText,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuPopup,
-} from "@expo/ui/jetpack-compose";
-import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
-import {
   ACCOUNTS_COPY,
   ERROR_MESSAGES,
   type Id,
@@ -34,7 +26,7 @@ import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
-import { PocketHost } from "../system/PocketHost";
+import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
@@ -64,6 +56,7 @@ export function TransactionScreen({ id }: { id: Id }) {
   const { pocket } = useTheme();
   const remove = useDelete();
   const [menuOpen, setMenuOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   // Deleted from here: keep showing it while the screen goes back.
   const leaving = useRef<Transaction | null>(null);
   const found = data
@@ -125,10 +118,11 @@ export function TransactionScreen({ id }: { id: Id }) {
       >
         <Detail data={data} tx={tx} onDelete={del} />
       </Screen>
-      <MoreMenu
+      <OverflowMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        onDelete={del}
+        groups={[[{ label: C.remove, onPress: del, danger: true }]]}
+        anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
       />
     </View>
   );
@@ -332,68 +326,8 @@ function FailedNote({
   );
 }
 
-/**
- * The menu of `more_vert` (_Plus d’actions_): _Supprimer_. Its Compose host
- * is a zero-height strip under the bar's end, outside the bar. On the
- * emulator, a host laid over the button (inside the bar's RNHostView, or
- * over it) took the taps meant for `more_vert` despite `pointerEvents`, so
- * the menu never opened. Anchored there, it opens under the button.
- */
-function MoreMenu({
-  open,
-  onClose,
-  onDelete,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onDelete: () => void;
-}) {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const item = textStyle("labelLarge");
-  return (
-    <PocketHost
-      style={[styles.menuAnchor, { top: insets.top + size.topAppBarSmall }]}
-      pointerEvents="none"
-    >
-      <Box modifiers={[fillMaxSize()]}>
-        <DropdownMenuPopup expanded={open} onDismissRequest={onClose}>
-          <DropdownMenuGroup containerColor={colors.surfaceContainer}>
-            <DropdownMenuItem
-              shape={{ index: 0, count: 1 }}
-              elementColors={{ textColor: colors.onSurface }}
-              onClick={() => {
-                onClose();
-                onDelete();
-              }}
-            >
-              <DropdownMenuItem.Text>
-                <ComposeText
-                  style={{
-                    fontFamily: item.fontFamily,
-                    fontSize: item.fontSize,
-                  }}
-                >
-                  {C.remove}
-                </ComposeText>
-              </DropdownMenuItem.Text>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuPopup>
-      </Box>
-    </PocketHost>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // Under `more_vert`: the bar's last 48dp button and its 4dp end padding.
-  menuAnchor: {
-    position: "absolute",
-    right: 0,
-    width: size.touchTarget + space[1],
-    height: 0,
-  },
   content: { paddingBottom: space[8] },
   head: {
     flexDirection: "row",

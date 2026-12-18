@@ -64,7 +64,7 @@ vi.mock("../home/store-data", async () => {
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("../plan/useOnline", () => ({ useOnline: () => local.online }));
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
-vi.mock("../plan/OverflowMenu", () => ({
+vi.mock("../system/OverflowMenu", () => ({
   BAR_MENU_ANCHOR: {},
   OverflowMenu: () => null,
 }));
@@ -118,7 +118,7 @@ vi.mock("../objects/SheetKeypad", () => ({
   SheetKeypad: () => null,
   useKeypadAmount: () => null,
 }));
-vi.mock("../plan/FormSheet", () => ({ FormSheet: () => null }));
+vi.mock("../system/FormSheet", () => ({ FormSheet: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/Pressable", async () => ({
   ScrollPress: (await import("@/test/native-host")).View,

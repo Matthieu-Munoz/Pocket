@@ -8,7 +8,7 @@ import { corner, size } from "@pocket/tokens";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Emoji } from "../emoji/Emoji";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
 import type { RowAvatar } from "./days";

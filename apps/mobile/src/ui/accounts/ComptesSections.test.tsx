@@ -80,7 +80,7 @@ vi.mock("../system/SegmentedButtons", () => ({
     return null;
   },
 }));
-vi.mock("../plan/OverflowMenu", () => ({
+vi.mock("../system/OverflowMenu", () => ({
   OverflowMenu: (p: Menu) => {
     ui.menu = p;
     return null;

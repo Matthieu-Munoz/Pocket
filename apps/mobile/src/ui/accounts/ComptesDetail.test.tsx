@@ -174,16 +174,18 @@ vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: ui.show }),
 }));
 vi.mock("../system/haptics", () => ({ haptic: ui.haptic }));
-vi.mock("../plan/FormError", () => ({ FormError: ui.record("error") }));
-vi.mock("../plan/PlanDialogs", () => ({ ConfirmDialog: ui.record("confirm") }));
+vi.mock("../system/FormError", () => ({ FormError: ui.record("error") }));
+vi.mock("../system/ConfirmDialog", () => ({
+  ConfirmDialog: ui.record("confirm"),
+}));
 vi.mock("../plan/useOnline", () => ({
   writeErrorMessage: (error: Error) => error.message,
 }));
 vi.mock("../pocket/EmptyState", () => ({ EmptyState: ui.record("empty") }));
 vi.mock("./AccountSheet", () => ({ AccountSheet: ui.record("sheet") }));
-vi.mock("./ComptesDetailMenu", () => ({
-  ComptesDetailMenu: ({ items }: { items: Control[] }) => {
-    for (const item of items) ui.record()(item);
+vi.mock("../system/OverflowMenu", () => ({
+  OverflowMenu: ({ groups }: { groups: Control[][] }) => {
+    for (const item of groups.flat()) ui.record()(item);
     return null;
   },
 }));

@@ -128,8 +128,10 @@ vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: ui.show }),
 }));
 vi.mock("../pocket/ResultStrip", () => ({ ResultStrip: ui.record("result") }));
-vi.mock("../plan/FormError", () => ({ FormError: ui.record("error") }));
-vi.mock("../add/sheets", () => ({ DiscardDialog: ui.record("discard") }));
+vi.mock("../system/FormError", () => ({ FormError: ui.record("error") }));
+vi.mock("../system/ConfirmDialog", () => ({
+  DiscardDialog: ui.record("discard"),
+}));
 vi.mock("../plan/useOnline", async () => ({
   writeErrorMessage: (e: Error) => e.message,
 }));

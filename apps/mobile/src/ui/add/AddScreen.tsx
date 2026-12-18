@@ -69,10 +69,11 @@ import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import { springFor } from "../motion";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { Chip } from "../system/Chip";
+import { DiscardDialog } from "../system/ConfirmDialog";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -160,7 +161,6 @@ import {
 import {
   AccountSheet,
   DateSheet,
-  DiscardDialog,
   LinePickerSheet,
   OptionsSheet,
   type PotRowItem,

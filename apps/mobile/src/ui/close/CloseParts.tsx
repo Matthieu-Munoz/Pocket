@@ -15,7 +15,7 @@ import Animated, { ReduceMotion, withSpring } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { OverTag } from "../pocket/Overspend";
 import { Button } from "../system/Button";

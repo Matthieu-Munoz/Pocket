@@ -68,6 +68,10 @@ const ALLOWED: Record<string, string> = {
   "bars/Dock.tsx: width: 1000": "an off-screen room to measure labels in",
   "system/DateField.tsx: width: 1": "the native picker's invisible anchor",
   "system/DateField.tsx: height: 1": "the native picker's invisible anchor",
+  "system/FormSheet.tsx: width: 1": "the native sheet's invisible anchor",
+  "system/FormSheet.tsx: height: 1": "the native sheet's invisible anchor",
+  "system/ConfirmDialog.tsx: width: 1": "the native dialog's invisible anchor",
+  "system/ConfirmDialog.tsx: height: 1": "the native dialog's invisible anchor",
   "splash/AnimatedSplash.tsx: zIndex: 10": "above the app while it plays",
   "splash/AnimatedSplash.tsx: const NATIVE_IMAGE_DP = 96":
     "the native splash image's size, set by expo-splash-screen",
