@@ -685,22 +685,6 @@ test.describe("360 px, the header's one row (WT1)", () => {
         .first()
         .evaluate((el) => el.scrollWidth > el.clientWidth);
       expect(cut).toBe(false);
-      // Septembre is closed: its check shows on the same row, whole.
-      if (path.includes("2026-09")) {
-        const check = page
-          .locator("header.month-header h1 .icon")
-          .filter({ hasText: "task_alt" });
-        await expect(check).toBeVisible();
-        const box = await check.boundingBox();
-        expect(box?.width ?? 0).toBeGreaterThan(0);
-        expect(
-          Math.abs(
-            (box?.y ?? 0) +
-              (box?.height ?? 0) / 2 -
-              (one.name.y + one.name.height / 2),
-          ),
-        ).toBeLessThan(12);
-      }
       const dir = shotsDir("web-objects");
       const shot = (text: string) =>
         dir

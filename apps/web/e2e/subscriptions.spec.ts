@@ -18,7 +18,7 @@ import {
 test.use({ seed: exampleWorld });
 
 async function shoot(page: Page, name: string) {
-  const dir = shotsDir("web-plan");
+  const dir = shotsDir("v-web-plan");
   if (!dir) return skipShots(page, { width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
@@ -39,6 +39,20 @@ async function shoot(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
+/** The phone's screen as it is (not the full page): a sticky part in place. */
+async function shootPhone(page: Page, name: string) {
+  const dir = shotsDir("v-web-plan");
+  if (!dir) return;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/${name}-390-${scheme}.png` });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
 test("read a month, trial, stop and resume", async ({ app: page }) => {
   await page.goto("/subscriptions");
   const reader = page.getByRole("slider", { name: "Mois par mois" });
@@ -55,7 +69,23 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   await page.getByRole("button", { name: "Tester sans" }).click();
   await expect(reader).toHaveAttribute("aria-valuetext", /18,49/);
   await expectAccessible(page, "Tester sans");
-  await page.getByRole("button", { name: "Arrêter Netflix" }).click();
+  // The trial's tray sticks to the foot of the phone's screen (RC10, WP-07).
+  const stop = page.getByRole("button", { name: "Arrêter Netflix" });
+  await expect(stop).toBeInViewport();
+  // On a phone it comes after the pocket and the list, held at the foot of
+  // the screen, not over the pocket.
+  const tray = page.locator(".obj-tray");
+  const trayBox = await tray.boundingBox();
+  const pocketBox = await page
+    .locator("main .obj-pocket")
+    .first()
+    .boundingBox();
+  expect(trayBox?.y ?? 0).toBeGreaterThan(pocketBox?.y ?? Infinity);
+  expect(
+    Math.abs((trayBox?.y ?? 0) + (trayBox?.height ?? 0) - 844),
+  ).toBeLessThanOrEqual(2);
+  await shootPhone(page, "trial-tray");
+  await stop.click();
   await expect(row).toHaveCount(0);
   await page.getByRole("button", { name: "Reprendre" }).click();
   await expect(row).toBeVisible();
@@ -185,6 +215,17 @@ test("Plan's header at 360 keeps Septembre whole beside + Ligne", async ({
   const name = page.locator("header.month-header h1 .truncate").first();
   await expect(name).toContainText("Septembre");
   expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  // Septembre is closed: its check shows, on the name's row.
+  const check = page
+    .locator("header.month-header h1 .icon")
+    .filter({ hasText: "task_alt" });
+  await expect(check).toBeVisible();
+  const [c, n] = await Promise.all([check.boundingBox(), name.boundingBox()]);
+  expect(
+    Math.abs(
+      (c?.y ?? 0) + (c?.height ?? 0) / 2 - ((n?.y ?? 0) + (n?.height ?? 0) / 2),
+    ),
+  ).toBeLessThan(12);
   await expect(
     page.getByRole("button", { name: "Ajouter une ligne au plan" }),
   ).toBeVisible();

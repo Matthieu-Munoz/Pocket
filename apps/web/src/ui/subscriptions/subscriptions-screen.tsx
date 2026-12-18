@@ -87,10 +87,13 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
     <div
       data-plan-detail=""
       data-full-screen-form=""
-      className="contents max-large:order-4"
+      className="contents"
     >
       <Suspense fallback={null}>
         <Tray
+          // The order on the tray itself: a `contents` box's order is
+          // not its children's, which put the tray over the pocket.
+          className="max-large:order-4"
           staticWide
           choice={
             tried.every((r) => r.next)
