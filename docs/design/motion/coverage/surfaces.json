@@ -582,10 +582,10 @@
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
     "decision": "reuse",
     "ids": ["activity.pocket.filter"],
-    "reason": "Navigation: on a line's page the line stays the filter; clearing it closes the page through router.back (the existing Back transition); no new motion",
-    "evidence": "month-board.test.ts filterChange cases pass; activity suite pass (unit only)",
+    "reason": "Outcome fix only: clearing a filter the line's page moved to returns to the line with the same filter motion; clearing the line itself still closes the page as Back",
+    "evidence": "month-board.test (3 new cases) and src/ui/activity 218 passed",
     "area": "activity",
-    "digest": "c45c19fb11d3e6e45bf43fda494aa92b88516c2c8dca43b38bea570d5120e3c3"
+    "digest": "ae9de382a6031a8c6cd56026fee33168c5b226788e1c347d93fe5bf3627e22f0"
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
     "decision": "unchanged",

@@ -222,7 +222,7 @@ export function MonthView({
   );
   const [filter, setFilter] = useState<ActivityFilter | null>(focus);
   const changeFilter = (next: ActivityFilter | null) => {
-    const change = filterChange(focus, next);
+    const change = filterChange(focus, filter, next);
     if ("close" in change) onClose?.();
     else setFilter(change.filter as ActivityFilter | null);
   };
