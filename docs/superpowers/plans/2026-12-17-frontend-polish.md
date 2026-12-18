@@ -134,3 +134,27 @@ Three lanes ([`AUDIT/wave-w.md`](../../../AUDIT/wave-w.md), workflow `wf_4f60c80
   - the reviewer turned down an unapproved scroll-into-view for Home's opened line; the dock's bottom padding is used instead (D13)
 - **Ledger.** 177 fixed, 1 partly fixed, 7 deferred, each with its decision.
 - **Cost.** Weighted 11.90M, 10 agents.
+
+## Gate
+
+`pnpm verify --docker` passed in a clean worktree on `c8225ba1`, with E2E at 523 passed and 2 skipped. The gate before it, on `4d4df60d`, had 3 E2E failures, and lane w-e2e fixed them:
+
+- Abonnements' month initials at 200 % zoom (v-e2e's axis gap)
+- Abonnements' first load at 393.17 kB, now 380.25 kB with the forecast header split
+- a race in the click pass's report pieces
+
+## Shipped
+
+On 18 December 2026, on the owner's word ("Fully deploy"):
+
+- `main` is at `b937b7cc`, a merge of `polish-audit` (the same tree as `c8225ba1`), pushed.
+- `deploy/deploy.sh` took the backup `pocket-20261218-061855.sql.gz`. No migration ran: there was no schema change.
+- Production at https://pocket-app.fr reports itself healthy on `b937b7cc`. The build hash matches, except the Cloudflare-managed `robots.txt` and the signed-out redirect of `/devices`.
+- The APK, version code 2504, is published at `/pocket.apk`.
+
+Follow-ups for later phases:
+
+- WP-19, the `plan-screen.tsx` split
+- the D2 rebuilds of Rapports, Clôture and Point (Clôture and Point need data model changes)
+- AS-10b's lock tokens
+- the owner questions in `AUDIT/SUMMARY.md` § Limitations

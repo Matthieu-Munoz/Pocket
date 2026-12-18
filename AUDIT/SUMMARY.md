@@ -2,12 +2,7 @@
 
 **Read this first.** Branch `polish-audit`, cut from `main` at `03e204f2`, 17–18 December 2026. Web (`apps/web`) and Android (`apps/mobile`).
 
-**Not done, because these need your word:**
-
-- push
-- merge into `main`
-- deploy
-- APK
+**Shipped 18 December 2026, on your word.** `main` is at `b937b7cc`, a merge of `polish-audit` pushed to GitHub. Production (https://pocket-app.fr) runs `b937b7cc` and reports itself healthy. A backup was taken before the swap: `/opt/pocket-backups/pocket-20261218-061855.sql.gz`. The APK is published: version code 2504, SHA-256 `ea7585a2…`.
 
 The plan and each wave's outcome are in [docs/superpowers/plans/2026-12-17-frontend-polish.md](../docs/superpowers/plans/2026-12-17-frontend-polish.md). The other files in this folder:
 
@@ -50,7 +45,15 @@ The plan and each wave's outcome are in [docs/superpowers/plans/2026-12-17-front
 
 ## Checks on the final tree
 
-See _Final verification_ below for the commands and results.
+- **Local CI:** `pnpm verify --docker` in a clean worktree on `c8225ba1` (the same tree as `b937b7cc`) passed every step: install, tokens, motion, lint, typecheck, unit and integration tests, the Android Metro bundle, Docker images and smoke test, and E2E (523 passed, 2 skipped; 602 s). Log: `/private/tmp/claude-501/s/218419046361/scratchpad/verifyFinal.log`.
+- **Strict web tour** (`AUDIT_STRICT=1 … audit-tour.spec.ts`, after wave V): 30/30 passed. Every route, at 4 widths, in both themes, had 0 console errors, 0 page errors, 0 failed requests, no sideways scroll, no clipped text and 0 axe violations. The only warnings are 3 unused-preload notices on the dev-only `/kit`.
+- **Click pass:** `audit-clicks.spec.ts` passes inside the full E2E run.
+- **Android:** the fresh verifier's emulator pass and each wave W lane's device shots (see the Motion report). There was no device pass on the very last commit: after wave W, only web files changed.
+- **Production after the deploy:**
+  - `/api/health` says ok, with the database ok, on `b937b7cc`.
+  - The build hash matches 290 of 292 static files. The 2 that differ are `/robots.txt`, which Cloudflare replaces with its managed version, and `/devices`, which redirects to sign-in when signed out.
+  - The web container's log shows no errors.
+  - `/pocket.apk` and `/api/app/release` serve the new build.
 
 ## Limitations and what needs you
 
@@ -75,7 +78,7 @@ See _Final verification_ below for the commands and results.
 
 ## Next steps
 
-1. Review this branch, then say whether to merge `polish-audit` into `main` and deploy. An Android build and APK would follow the merge.
+1. Android installs will offer the update (version code 2504) from the app.
 2. Decide the open questions in _Limitations_ 1–4.
 3. After the merge: the WP-19 cleanup lane, then the D2 phases.
 
