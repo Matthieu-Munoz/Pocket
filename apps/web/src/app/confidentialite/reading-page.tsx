@@ -61,7 +61,7 @@ export function ReadingSection({
 }) {
   return (
     <section className="flex flex-col gap-3 text-body-large">
-      <h2 className="text-title-large">{title}</h2>
+      <h2 className="font-semibold text-title-large">{title}</h2>
       {children}
     </section>
   );
@@ -83,7 +83,7 @@ export function TextLink({
   return (
     <Link
       href={href}
-      className="text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+      className="rounded-small font-medium text-primary underline decoration-primary/40 underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary"
     >
       {children}
     </Link>
