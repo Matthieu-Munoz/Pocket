@@ -25,7 +25,8 @@ export type TopAppBarProps = {
  * bleeds across the page's 16px padding, so its title, or its navigation
  * glyph, starts on the column edge; the title is one line with an ellipsis,
  * and wraps by words on a phone narrower than `compact-small` or at a large
- * text size. Medium and up: no bar; the page title (`headlineLarge`) with
+ * text size; at 200 % zoom (under 300px) a word longer than its room breaks
+ * rather than being cut (_Abonnements_ beside the arrow and an action). Medium and up: no bar; the page title (`headlineLarge`) with
  * the actions end-aligned on its line (system-components § Top app bars).
  * Titles carry no highlighter swipe (bars spec, B5): yellow marks the hero,
  * the current tab and the current month only.
@@ -62,7 +63,7 @@ export function TopAppBar({
           <div className="shrink-0 me-1 *:text-on-surface">{lead}</div>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-title-large text-on-surface max-compact-small:whitespace-normal">
+          <h1 className="truncate text-title-large text-on-surface max-compact-small:whitespace-normal max-narrow:wrap-break-word">
             {title}
           </h1>
         </div>

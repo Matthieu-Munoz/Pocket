@@ -3435,12 +3435,12 @@
     "digest": "22d816389b576e0af40b6636d5d1fc535424184faa215d1956013ac1b9308386"
   },
   "apps/web/src/ui/system/top-app-bar.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "RC3: the compact bar bleeds to the column edge and shows back in the compact row only; the page colour, the scroll fade (app-bar-scrolled) and its timing are unchanged",
-    "evidence": "top-app-bar.test.tsx, shell.test.tsx; E2E compact-width 'the compact bar at 360 px' on /subscriptions, /ahead, /settings, /reports",
+    "reason": "Zoom-only wrapping of the compact title (overflow-wrap under 300px); the bar's colour and scroll fade are untouched",
+    "evidence": "top-app-bar.test.tsx (new case); e2e compact-width subscriptions at 195px passes",
     "area": "controls",
-    "digest": "ab26740dcde6dbc4a0af172d678b9dddff4b91acd81da0058748745168323c53"
+    "digest": "6bc0219dad8c80763a49d94bc96fb04808bd29b1c36e06784c2ec54b25ba05d3"
   },
   "apps/web/src/ui/system/wordmark.tsx": {
     "area": "controls",
