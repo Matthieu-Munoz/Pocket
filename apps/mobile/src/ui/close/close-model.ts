@@ -57,6 +57,7 @@ import {
   parseMoney,
   parseMonthKey,
   partialCoverText,
+  plural,
   potAfterMoveText,
   potAvailable,
   type ReplacedOverride,
@@ -326,8 +327,8 @@ export function spentSpoken(cents: number): string {
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;
-  const plural = euros === 0 ? rest > 1 : euros > 1 || rest > 0;
-  return `${spokenMoney(cents)} ${plural ? "dépensés" : "dépensé"}`;
+  const many = euros === 0 ? rest > 1 : euros > 1 || rest > 0;
+  return `${spokenMoney(cents)} ${many ? "dépensés" : "dépensé"}`;
 }
 
 /**
@@ -511,7 +512,7 @@ export function closeLinesView(
   const n = snapshot.unplannedCount;
   const range = `${formatDayMonth(snapshot.range.start)} → ${formatDayMonth(snapshot.range.end)}`;
   const since = sinceMonth(snapshot.month, ctx.rules ?? []);
-  const count = n === 1 ? "1 dépense" : `${n} dépenses`;
+  const count = `${n} ${plural(n, "dépense")}`;
   return {
     range: since ? `${range} · ${since}` : range,
     sections,

@@ -30,12 +30,14 @@ export type FilterChange = { close: true } | { filter: string | null };
  * What a filter change does on the board. On a line's page (`focus`) the
  * line is the page: clearing it (the pocket's X, its part pressed again)
  * closes the page, as Back does, instead of showing the whole month under
- * the line's title.
+ * the line's title. Clearing another filter there (`current`, one the page
+ * moved to) returns to the line.
  */
 export function filterChange(
   focus: string | null,
+  current: string | null,
   next: string | null,
 ): FilterChange {
-  if (focus !== null && next === null) return { close: true };
-  return { filter: next };
+  if (focus === null || next !== null) return { filter: next };
+  return current === focus ? { close: true } : { filter: focus };
 }

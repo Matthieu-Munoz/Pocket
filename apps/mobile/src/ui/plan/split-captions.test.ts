@@ -8,6 +8,7 @@ import {
   captionsCollide,
   type SplitCaption,
   splitCaptions,
+  splitLegend,
 } from "./split-captions";
 
 const slice = (kind: PlanSlice["kind"], amount: number): PlanSlice => ({
@@ -155,5 +156,23 @@ describe("captionsCollide", () => {
         GAP,
       ),
     ).toBe(false);
+  });
+});
+
+// The legend PlanSplit falls back on when its measured captions collide
+// names the parts the bar draws: a zero part has no segment, so no entry.
+describe("splitLegend", () => {
+  it("leaves out a part at 0", () => {
+    const legend = splitLegend(
+      slices([
+        ["bill", 98000],
+        ["spending", 82000],
+        ["savings", 0],
+        ["margin", 46083],
+      ]),
+    );
+    expect(legend.kind === "legend" && legend.items.map((i) => i.kind)).toEqual(
+      ["bill", "spending", "margin"],
+    );
   });
 });

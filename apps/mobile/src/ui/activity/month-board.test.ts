@@ -43,12 +43,20 @@ describe("boardParts", () => {
 // to the whole month under the line's title.
 describe("a board's filter changes", () => {
   it("closes a line's page instead of clearing its line", () => {
-    expect(filterChange("courses", null)).toEqual({ close: true });
-    expect(filterChange("courses", "income")).toEqual({ filter: "income" });
+    expect(filterChange("courses", "courses", null)).toEqual({ close: true });
+    expect(filterChange("courses", "courses", "income")).toEqual({
+      filter: "income",
+    });
+  });
+
+  it("returns to the line when another filter on its page is cleared", () => {
+    expect(filterChange("courses", "income", null)).toEqual({
+      filter: "courses",
+    });
   });
 
   it("clears it on the month's own board", () => {
-    expect(filterChange(null, null)).toEqual({ filter: null });
-    expect(filterChange(null, "courses")).toEqual({ filter: "courses" });
+    expect(filterChange(null, "courses", null)).toEqual({ filter: null });
+    expect(filterChange(null, null, "courses")).toEqual({ filter: "courses" });
   });
 });

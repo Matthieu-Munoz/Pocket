@@ -258,6 +258,14 @@ describe("closeLinesView (step 2 and the summary)", () => {
     expect(v.unplanned.count).toBe("1 dépense");
   });
 
+  it("a month with no hors plan expense says _0 dépense_ (0 is singular, 09-content § Numbers)", () => {
+    const v = closeLinesView(
+      { ...novClose().snapshot, unplannedCount: 0 },
+      { lines: seed().lines, groups: seed().groups, firstMonth: false },
+    );
+    expect(v.unplanned.count).toBe("0 dépense");
+  });
+
   it("a line over its plan carries Home's `+20 €` tag after _prévu_ (round 2, item 7); the tag isn't spoken", () => {
     const snapshot: MonthSnapshot = {
       ...novClose().snapshot,

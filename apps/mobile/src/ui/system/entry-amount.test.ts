@@ -10,13 +10,31 @@ const PHONE = { fontScale: 1, screen: 411 };
 const { pocketFigure, balanceNarrow, path } = type.amount;
 
 describe("entryFigure", () => {
+  it("counts what is typed, not the grouping space shown at rest", () => {
+    // _12 345_ at rest and _12345_ while typing are one size: focusing the
+    // field doesn't resize the figure.
+    for (const space of ["\u00a0", "\u202f", " "])
+      expect(entryFigure(`12${space}345`, PHONE).fontSize).toBe(
+        entryFigure("12345", PHONE).fontSize,
+      );
+    expect(entryFigure("12\u00a0345", PHONE).fontSize).toBe(
+      pocketFigure.fontSize,
+    );
+    expect(entryFigure("1\u00a0234\u00a0567", PHONE).fontSize).toBe(
+      balanceNarrow.fontSize,
+    );
+  });
+
   it("follows the lock's steps at 1.0", () => {
     expect(entryFigure("155", PHONE).fontSize).toBe(pocketFigure.fontSize);
     expect(entryFigure("155", PHONE).letterSpacing).toBe(
       pocketFigure.letterSpacing,
     );
     expect(entryFigure("785,65", PHONE).fontSize).toBe(balanceNarrow.fontSize);
-    expect(entryFigure("2\u00a0492,15", PHONE).fontSize).toBe(path.fontSize);
+    expect(entryFigure("2\u00a0492,15", PHONE).fontSize).toBe(
+      balanceNarrow.fontSize,
+    );
+    expect(entryFigure("12\u00a0492,15", PHONE).fontSize).toBe(path.fontSize);
   });
 
   it("sits the lock's 52 on its 60 line (`.amtl`), not the pocket figure's 58", () => {

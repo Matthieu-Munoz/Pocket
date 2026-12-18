@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { objectTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import {
   BUTTON_METRICS,
@@ -158,7 +159,8 @@ export function Button({
             pending && !icon ? styles.hidden : null,
           ]}
         >
-          {label}
+          {/* An amount in a label (_Viser 3 000 €_) widens as amounts do (RC8). */}
+          {widenSeparators(label, labelStyle)}
         </Text>
         {menu ? (
           <Icon

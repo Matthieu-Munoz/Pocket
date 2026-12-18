@@ -8,7 +8,6 @@ import {
   deletedMessage,
   detailShown,
   findDetail,
-  localStamp,
   SWIPE_THRESHOLD,
   swipeCrossing,
   transactionDetail,
@@ -54,19 +53,6 @@ describe("cubicBezier", () => {
   });
 });
 
-describe("localStamp", () => {
-  it("reads a timestamp in Europe/Paris", () => {
-    expect(localStamp("2026-12-08T20:14:00.000Z")).toEqual({
-      date: "2026-12-08",
-      time: "21:14",
-    });
-    expect(localStamp("2026-07-01T22:30:00.000Z")).toEqual({
-      date: "2026-07-02",
-      time: "00:30",
-    });
-  });
-});
-
 describe("transactionDetail", () => {
   it("shows an expense: line, amount, kind and date, read-only rows, when it was added", () => {
     const detail = transactionDetail(byId(T.sortiesResto), ctx);
@@ -95,9 +81,9 @@ describe("transactionDetail", () => {
     expect(detail.footer).toBe("Ajoutée le 8 déc. à 21:14");
   });
 
-  it("says when an automatic entry logged itself", () => {
+  it("says when an automatic entry logged itself, in the lock's words (RA-06)", () => {
     const detail = transactionDetail(byId(T.loyer), ctx);
-    expect(detail.footer).toBe("Enregistrée toute seule le 5 déc.");
+    expect(detail.footer).toBe("Notée toute seule le 5 déc.");
   });
 
   it("a pot payment shows its pending transfer, until it is done (activity.md § Transaction detail)", () => {

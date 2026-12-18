@@ -223,7 +223,7 @@ function SetAsideEditor({
             </Meaning>
             <FieldAnchor name="billName">
               <TextField
-                label="Nom"
+                label={C.name}
                 placeholder={PS.setAsidePlaceholder}
                 value={form.billName}
                 disabled={readOnly}

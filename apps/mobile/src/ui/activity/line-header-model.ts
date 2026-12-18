@@ -16,6 +16,7 @@ import {
   type MonthInput,
   type MonthKey,
 } from "@pocket/shared";
+import { ACTIVITY_COPY as C } from "./copy";
 
 export type HeaderProgress = {
   /** _Cette semaine_, _Ce mois-ci_. */
@@ -82,12 +83,7 @@ export function lineHeaderModel(
   const current = lineMonthOf(line, today, input);
   const week =
     progress.week && input.month === current
-      ? progressOf(
-          "Cette semaine",
-          progress.week.spent,
-          progress.week.planned,
-          0,
-        )
+      ? progressOf(C.thisWeek, progress.week.spent, progress.week.planned, 0)
       : null;
   const over =
     week && week.bar.spent > week.bar.planned

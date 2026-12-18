@@ -27,7 +27,7 @@ export type EntryFigure = {
 /**
  * The size of `shown` (the field's text as drawn): the lock's 52; 42 on a
  * phone narrower than `breakpoint.slim` (the locks' 350), at large text or past five characters; 30 past
- * seven. The characters count at the phone's text size, so a long value
+ * seven. Characters as typed: a grouping space is not one. The characters count at the phone's text size, so a long value
  * at large text steps down as a longer one would. The lock's sizes already
  * leave room for Plan's steps beside the figure.
  */
@@ -35,7 +35,10 @@ export function entryFigure(
   shown: string,
   { fontScale, screen }: { fontScale: number; screen: number },
 ): EntryFigure {
-  const chars = Math.max(shown.length, 1) * fontScale;
+  // What is typed counts, not the grouping space shown at rest (_12 345_
+  // and _12345_ are one size, so focusing doesn't resize the figure).
+  const typed = shown.replace(/[\s\u00a0\u202f]/g, "");
+  const chars = Math.max(typed.length, 1) * fontScale;
   const step =
     chars > 7
       ? 2

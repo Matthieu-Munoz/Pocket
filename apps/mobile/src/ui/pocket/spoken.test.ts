@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spokenAmount } from "./spoken";
+import { spokenAmount, spokenSentence } from "./spoken";
 
 // The table in pocket-components § Money, Screen reader.
 describe("spokenAmount", () => {
@@ -44,5 +44,32 @@ describe("spokenAmount", () => {
     expect(spokenAmount(123456, "real", { centsMode: "euro" })).toBe(
       "1235 euros",
     );
+  });
+});
+
+// D9: a shared sentence that only comes as shown text (_il reste 90,70 €_,
+// _383,75 € par an_, _−35 €_) is read with each of its amounts in words, the
+// cents of the exact amount the formatter printed, its sign kept.
+describe("spokenSentence", () => {
+  it("reads every amount of a sentence in words", () => {
+    expect(spokenSentence("il reste 90,70 €")).toBe("il reste 90 euros 70");
+    expect(spokenSentence("1 383,75 € par an, 1,2 % de tes revenus")).toBe(
+      "1383 euros 75 par an, 1,2 % de tes revenus",
+    );
+    expect(spokenSentence("3 € de trop")).toBe("3 euros de trop");
+  });
+
+  it("keeps the amount's sign and its planned agreement", () => {
+    expect(spokenSentence("+2 580 €", { planned: true })).toBe(
+      "plus 2580 euros prévus",
+    );
+    expect(spokenSentence("−35 €", { planned: true })).toBe(
+      "moins 35 euros prévus",
+    );
+    expect(spokenSentence("1 €", { planned: true })).toBe("1 euro prévu");
+  });
+
+  it("leaves a sentence without an amount as it is", () => {
+    expect(spokenSentence("12 opérations")).toBe("12 opérations");
   });
 });
