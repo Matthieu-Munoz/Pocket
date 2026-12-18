@@ -159,8 +159,14 @@ describe("seedExampleWorld", () => {
     ).toEqual(byId(W.accounts));
     expect(byId(await db.select().from(s.pots))).toEqual(byId(W.pots));
     expect(byId(await db.select().from(s.groups))).toEqual(byId(W.groups));
+    // No `icon` column on lines: a line's own icon lives in the local-first
+    // store only, the legacy table keeps its group's (AUDIT/decisions.md D16.24).
     expect(byId(await db.select().from(s.lines))).toEqual(
-      byId(W.lines.filter((l) => !excluded.has(l.id))),
+      byId(
+        W.lines
+          .filter((l) => !excluded.has(l.id))
+          .map(({ icon: _icon, ...l }) => l),
+      ),
     );
     expect(byId(await db.select().from(s.tags))).toEqual(byId(W.tags));
     expect(byId(await db.select().from(s.pendingTransfers))).toEqual(
