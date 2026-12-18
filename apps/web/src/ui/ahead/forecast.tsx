@@ -116,8 +116,14 @@ export function ForecastPocket({
           name: label,
           id: "forecast",
           content: (
-            // The lock's year pocket closes 34px under its axis.
-            <div className="-mb-1.5 px-pocket-inset pt-4">
+            // The lock's year pocket closes 34px under its axis; À venir's
+            // months keep 8px more off the pocket's curve (FV-12).
+            <div
+              className={cx(
+                "px-pocket-inset pt-4",
+                ahead ? "mb-0.5" : "-mb-1.5",
+              )}
+            >
               <p className="pe-10 text-object-name">{label}</p>
               {index !== null ? (
                 <PocketClose
