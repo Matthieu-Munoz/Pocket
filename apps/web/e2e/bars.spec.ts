@@ -189,8 +189,8 @@ test.describe("compact (375 px)", () => {
       .poll(() =>
         page.evaluate(() => {
           window.scrollTo({ top: 1e6, behavior: "instant" });
-          const last = document
-            .querySelector("main > :last-child")
+          const last = [...document.querySelectorAll("main section")]
+            .at(-1)
             ?.getBoundingClientRect();
           const dock = document
             .querySelector("nav.pocket-dock")
