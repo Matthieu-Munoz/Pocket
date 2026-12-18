@@ -67,6 +67,8 @@ GROUPS = [
     ("verify", "Verify look (a fresh critic on the fixed main screens)"),
     ("verify2", "Second verify look (a second fresh critic on the main screens)"),
     ("verify3", "Third verify look (a third fresh critic on the main screens)"),
+    ("verify4", "Fourth verify look (a fourth fresh critic on the main screens)"),
+    ("verify5", "Closing look (a fifth fresh critic on the main screens)"),
 ]
 
 findings = []
@@ -78,6 +80,8 @@ for slug, title in GROUPS:
             "verify": "critic-crops",
             "verify2": "critic2-crops",
             "verify3": "critic3-crops",
+            "verify4": "critic4-crops",
+            "verify5": "critic5-crops",
         }[slug]
         if late
         else before_dir / "crops"
