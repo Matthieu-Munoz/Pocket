@@ -1,0 +1,328 @@
+// _Où sont passés tes 2 580 €_ (reports.md § Layout): four of Home's bars,
+// largest average first, the order never moving while months are read; and
+// the same bar for what comes back under _Ce qui n’était pas prévu_.
+//
+// - `reports.month.change-the-breakdown-month`: reading a month, each level
+//   eases to the month's length over 450 ms on the standard curve, from the
+//   painted value (`SlantedLevel`'s `plan` timing). Still on arrival
+//   (`reports.chart.open-the-report`). Reduced motion: at once.
+// - `reports.detail.choose-a-group-bar-or-hors-plan`: a bar opens in place
+//   (Home's `lineOpen`, `Unfold`), one at a time; its panel ends with
+//   _Voir les opérations_.
+import type { GroupColor } from "@pocket/shared";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
+import { type ReactNode, useState } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "../font-scale";
+import { amountTextStyle, textStyle } from "../fonts";
+import { objectSize, objectTextStyle, textCut } from "../objects/object-type";
+import { SlantedLevel } from "../objects/SlantedLevel";
+import { Unfold } from "../objects/Unfold";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { Icon, type SymbolName } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import type { PanelRow } from "./reports-model";
+
+/** Half the room between two bars: each one's target takes it. */
+const HALF_GAP = size.spendingBarGap / 2;
+const AMOUNT = amountTextStyle("pot", "real");
+
+/** A group's colours, or the neutral grey of _Hors plan_. */
+function useBarColors(color: GroupColor | null) {
+  const { group, colors } = useTheme();
+  if (color) return group(color);
+  return { fill: colors.outlineVariant, track: colors.surfaceContainerHigh };
+}
+
+export function ReportsBar({
+  name,
+  hint,
+  icon,
+  color,
+  level,
+  amount,
+  spoken,
+  open,
+  onToggle,
+  children,
+}: {
+  name: string;
+  /** In pencil beside the name: _d’habitude 484 €_, _5 mois sur 5_. */
+  hint: string | null;
+  icon: string | null;
+  color: GroupColor | null;
+  level: number;
+  amount: string;
+  /** Said from the cents (D9). */
+  spoken: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const { colors, pocket, dark, highContrast } = useTheme();
+  const { fill, track } = useBarColors(color);
+  const large = stacksAt(useWindowDimensions().fontScale);
+  return (
+    <View>
+      <RingPressable
+        ring={{ radius: corner.small, inside: true }}
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        style={styles.target}
+      >
+        {open ? (
+          <View style={[styles.behind, { backgroundColor: pocket.slip }]} />
+        ) : null}
+        <View style={[styles.bar, { backgroundColor: track }]}>
+          <SlantedLevel level={level} color={fill} plan />
+          {highContrast || open ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.outline,
+                {
+                  borderColor: open
+                    ? colors.primary
+                    : withOpacity(colors.onSurface, dark ? 0.4 : 0.33),
+                },
+              ]}
+            />
+          ) : null}
+          {icon ? (
+            <Icon
+              name={icon as SymbolName}
+              size={lock.size.objectIcon}
+              color={colors.onSurface}
+            />
+          ) : null}
+          <View style={[styles.words, large && styles.wordsLarge]}>
+            <Text
+              style={[
+                objectTextStyle("name"),
+                styles.name,
+                { color: colors.onSurface },
+              ]}
+            >
+              {name}
+            </Text>
+            {hint ? (
+              <MoneyInText
+                style={[objectTextStyle("caption"), { color: pocket.pencil }]}
+              >
+                {hint}
+              </MoneyInText>
+            ) : null}
+          </View>
+          <MoneyInText
+            style={[AMOUNT, styles.amount, { color: colors.onSurface }]}
+          >
+            {amount}
+          </MoneyInText>
+        </View>
+      </RingPressable>
+      <View style={styles.under}>
+        <Unfold open={open}>
+          <View style={[styles.panel, { backgroundColor: pocket.slip }]}>
+            {children}
+          </View>
+        </Unfold>
+      </View>
+    </View>
+  );
+}
+
+/** One at a time, by key. */
+export function useOneOpen() {
+  const [open, setOpen] = useState<string | null>(null);
+  return {
+    open,
+    toggle: (key: string) => setOpen((was) => (was === key ? null : key)),
+    close: () => setOpen(null),
+  };
+}
+
+/** An opened bar's rows: each line, its months as small columns, its amount. */
+export function PanelRows({
+  rows,
+  reading,
+}: {
+  rows: readonly PanelRow[];
+  reading: number | null;
+}) {
+  const { colors, pocket } = useTheme();
+  return (
+    <View>
+      {rows.map((row, i) => (
+        <View
+          key={row.id}
+          accessible
+          accessibilityLabel={row.spoken}
+          style={[
+            styles.row,
+            i > 0 && {
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderColor: pocket.divider,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              styles.rowName,
+              { color: colors.onSurface },
+            ]}
+          >
+            {row.name}
+          </Text>
+          <MiniColumns row={row} reading={reading} />
+          <View style={styles.rowEnd}>
+            <MoneyInText style={[AMOUNT_SMALL, { color: colors.onSurface }]}>
+              {row.amount}
+            </MoneyInText>
+            {row.planned ? (
+              <MoneyInText
+                style={[objectTextStyle("caption"), { color: pocket.pencil }]}
+              >
+                {row.planned}
+              </MoneyInText>
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const AMOUNT_SMALL = amountTextStyle("body", "real");
+
+/** A line's months, drawn small: the month in progress filled to what's spent. */
+function MiniColumns({
+  row,
+  reading,
+}: {
+  row: PanelRow;
+  reading: number | null;
+}) {
+  const theme = useTheme();
+  const { pocket } = theme;
+  const fill =
+    row.color === "highlight"
+      ? pocket.highlight
+      : row.color
+        ? theme.group(row.color).fill
+        : theme.colors.outline;
+  const max = Math.max(
+    1,
+    ...row.months.map((m) => Math.max(m.real, m.current ? m.planned : 0)),
+  );
+  return (
+    <View style={styles.mini} importantForAccessibility="no-hide-descendants">
+      {row.months.map((m, i) => {
+        const top = Math.max(m.real, m.current ? m.planned : 0);
+        const part = m.current ? m.real / Math.max(1, top) : 1;
+        return (
+          <View
+            key={m.month}
+            style={[
+              styles.miniColumn,
+              { opacity: reading !== null && reading !== i ? faded : 1 },
+            ]}
+          >
+            <View
+              style={{
+                height: (space[6] * Math.max(0, top)) / max,
+                backgroundColor: withOpacity(fill, motion.stateLayer.dragged),
+                justifyContent: "flex-end",
+                borderTopLeftRadius: corner.extraSmall,
+                borderTopRightRadius: corner.extraSmall,
+                overflow: "hidden",
+              }}
+            >
+              <View
+                style={{
+                  height: `${Math.round(part * 100)}%`,
+                  backgroundColor: fill,
+                }}
+              />
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A month other than the one read (the pocket's columns'). */
+const faded = 0.4;
+
+const styles = StyleSheet.create({
+  target: { paddingVertical: HALF_GAP },
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: lock.space.rowGap,
+    minHeight: size.spendingBar,
+    paddingVertical: space["1half"],
+    paddingLeft: space[3],
+    paddingRight: lock.space.card,
+    borderRadius: corner.small,
+    overflow: "hidden",
+  },
+  outline: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: size.fieldBorder,
+    borderRadius: corner.small,
+  },
+  words: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexWrap: "wrap",
+    columnGap: space["1half"],
+  },
+  wordsLarge: { flexDirection: "column", alignItems: "flex-start" },
+  name: { flexShrink: 1, fontFamily: textCut(550) },
+  amount: {
+    ...objectSize("name"),
+    fontSize: AMOUNT.fontSize,
+    flexShrink: 0,
+  },
+  behind: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: HALF_GAP,
+    height: corner.small,
+  },
+  under: { marginTop: -HALF_GAP, marginBottom: HALF_GAP },
+  panel: {
+    paddingTop: lock.space.card,
+    paddingRight: lock.space.card,
+    paddingBottom: space[4],
+    paddingLeft: space[3],
+    borderBottomLeftRadius: corner.medium,
+    borderBottomRightRadius: corner.medium,
+    gap: space[3],
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    minHeight: lock.size.objectRow,
+    paddingVertical: space[1],
+  },
+  rowName: { flex: 1 },
+  rowEnd: { alignItems: "flex-end", minWidth: space[12] },
+  mini: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: space.half,
+    height: space[6],
+  },
+  miniColumn: { flex: 1, justifyContent: "flex-end" },
+});

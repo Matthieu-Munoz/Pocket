@@ -226,9 +226,8 @@ export function panelRows(
     color: PanelRow["color"],
     of: (m: (typeof months)[number]) => Cents,
   ): PanelRow => {
-    const amount = reading
-      ? of(months.find((m) => m.month === reading) ?? months[0]!)
-      : average(closed.map(of));
+    const at = reading ? months.find((m) => m.month === reading) : undefined;
+    const amount = at ? of(at) : average(closed.map(of));
     return {
       id,
       name,
@@ -375,11 +374,13 @@ export function monthUnplannedText(view: RapportsView): {
 } | null {
   const u = view.monthUnplanned;
   if (!u || (u.top.length === 0 && u.late === 0)) return null;
-  const rows = u.top.map((p) => ({
-    id: p.transactionId,
-    name: rowName({ lineId: null, name: p.name, emoji: null }, null).primary,
-    amount: money(p.amount),
-  }));
+  const rows: { id: string; name: string; amount: string }[] = u.top.map(
+    (p) => ({
+      id: p.transactionId,
+      name: rowName({ lineId: null, name: p.name, emoji: null }, null).primary,
+      amount: money(p.amount),
+    }),
+  );
   if (u.others)
     rows.push({
       id: "others",

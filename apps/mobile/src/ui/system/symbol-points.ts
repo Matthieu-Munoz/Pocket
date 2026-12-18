@@ -14,6 +14,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   backup: 0xe864,
   bakery_dining: 0xea53,
   balance: 0xeaf6,
+  bar_chart: 0xe26b,
   beach_access: 0xeb3e,
   block: 0xe14b,
   bolt: 0xea0b,
