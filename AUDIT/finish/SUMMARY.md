@@ -1,80 +1,98 @@
 # Finish round: summary (18 Dec)
 
-The visual finish of every screen, web and Android, in regular use: layout, shape, colour and words. Branch `claude/polish-finish-d72e2a` from `main` at `27d77933`. **Not shipped:** nothing merged into `main`, nothing pushed, no deploy, no APK. The owner decides.
+The visual finish of every screen on web and Android, in regular use: layout, shape, colour and words. The branch is `claude/polish-finish-d72e2a`, cut from `main` at `27d77933`. **Nothing is shipped:** no merge into `main`, no push, no deploy, no APK. The owner decides.
 
-- **The matrix:** [matrix.md](matrix.md) lists every screen and condition captured, and the capture conditions that are not defects.
-- **The findings:** [findings.md](findings.md) has one row per finding, with its status, cause and crops.
-- **Before and after:** [gallery.html](gallery.html) shows the before and after crops per screen. It opens offline.
-- **The calls:** every call made without the owner is D16.1–25 in [AUDIT/decisions.md](../decisions.md).
+- [matrix.md](matrix.md): every screen and state captured, and the capture conditions that are not defects.
+- [findings.md](findings.md): one row per finding, with its status, cause and crops.
+- [gallery.html](gallery.html): before and after crops per screen. It opens offline.
+- [AUDIT/decisions.md](../decisions.md), D16.1 to D16.29: every call made without the owner.
 
 ## The owner's three examples
 
-| Example                           | Root cause                                                                                                                                                                                                                                                                     | Fix, everywhere it applied                                                                                                                                                                                                                                                                                                                                                                                     |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Activité's bar looks unfinished   | The web bar was a stack of flat rectangles, not the locks' bar. Its parts ended square, _Hors plan_ was a tile with no room for its "…", thin parts vanished, and the empty and future months fell back to a dashed outline. Android drew a different version of the same bar. | D16.1 and D16.3. Both apps now use the locks' slanted cut, with _Hors plan_ last and a 32 px minimum. A thin part shows at least a rounded nub, and a fill near the end is drawn flush with the rounded end. A month to come keeps the filled pocket with an empty pale track and its figure in pencil. Checked by two fresh critics in typical, stress, dark, line-selected, in-out, empty and future months. |
-| Square corners among rounded ones | No single cause. It was each part's own fallback: `rounded-none` on an inner fill, a list's first and last rows not rounding to their card, the browser's default focus box and date field, Réglages cards without the kit's surface, and a loan panel's square bottom.        | D16.7, D16.9 and D16.10, plus the kit's surface on every card. A DOM probe counted 691 square surfaces before and 682 after. The rest are the locks' own joins, slants and page-coloured headers, where squares are part of the design. The final critic found no square corner among rounded ones.                                                                                                            |
-| Icons touch the pocket's bottom   | The room under a pocket's last row came from the pager's dots. When the dots hid (a line selected, a search, one page), the last row sat on the curve.                                                                                                                         | D16.2: a pocket keeps at least 60 px (60 dp) under its last row, with or without dots, as the Activité lock measures. It applies on every pocket, both apps, and the Comptes total got the same room (FZ-11).                                                                                                                                                                                                  |
+### 1. Activité's "progress bar" looks strange or unfinished
+
+Four faults added up (FA-01 to FA-04):
+
+- A small stub with no icon came after the "…" tile, so the bar never seemed to end.
+- The outline of "…" broke where the tile's slant started.
+- Each part had one straight side and one slanted side, so the gaps were wedges, not even strips.
+- Small lines were all forced to one width and looked like piano keys.
+
+The bar now follows its lock on both apps (D16.1): lines from largest to smallest, _Hors plan_ last, even 3 px gaps, and one rule for when an icon shows. A month to come shows an empty track, not a dashed outline (FV-04).
+
+### 2. Square corners where everything around is rounded
+
+There was no single cause. Each part had its own fallback:
+
+- Bar fills ended in a slanted wedge near 0 % and 100 % (D16.3).
+- The browser's focus box showed around an amount and a loan tile (D16.9).
+- Chart caps were shorter than their own rounding (D16.3).
+- Android's legend swatches were tiny sharp squares.
+- Web Réglages and setup used plain form controls instead of the kit's cards (D16.10).
+
+Squares still exist where the locks join two parts, such as an opened line and its panel. The last critics looked for this and found none out of place.
+
+### 3. Icons touch the pocket's bottom edge
+
+The room under the last row came from the page dots. When the dots were hidden (a line selected, a search, a one-page pocket), the room went with them and the row sat on the curve. A pocket now keeps at least 60 px (60 dp) under its last row, with or without dots, in the shared pocket part of both apps (D16.2). Nothing is drawn there.
 
 ## What changed
 
-- **Count:** 136 findings over three looks.
-  - The first look (FH, FC, FP, FA, FO and the FW words) found 108.
-  - The first fresh critic of the fixed screens (FV) found 14.
-  - The final fresh critic (FZ) found 12. Those are in the table below this list, and their statuses are in findings.md.
-- **Statuses:** 120 fixed, 10 no change, with the reason (a lock decides it, or the critic misread it), and 6 capture artefacts.
-- **The fixes, by theme:**
-  - **Pocket and bar shapes:** Activité, Plan, À venir, Clôture and Rapports.
-  - **Ink and pencil:** pencil for planned money, ink for real money, the same on both apps (D16.11).
-  - **Charts:** no line crosses a label, and the zero line is soft (D16.12).
-  - **Split bars:** the labels follow Plan's lock (D16.25).
-  - **Long names:** names wrap by words and are never cut, as the locked 200 % zoom specs require.
-  - **Browser defaults:** removed (D16.9).
-  - **Web Réglages and setup:** rebuilt from the kit's rows (D16.10).
-  - **The APK link:** moved to Réglages (D16.4).
-  - **Icons:** the locks' icons in the example world, and no dollar sign (D16.6).
-  - **Point:** dates on every ticket (D16.19).
-  - **Words:** follow 09-content (D16.14, D16.15, D16.18).
-- **Fix rounds:** six lanes in round 1, two in round 2 (FV), two in round 3 (FZ), and one lane for the E2E specs. Each ran in its own worktree and was merged here.
+There are 157 findings: 122 from the first look at every screen, and 35 from three later looks at the fixed main screens.
 
-## What the method missed, and how it was caught
+| Status           | Count | Meaning                                                                 |
+| ---------------- | ----- | ----------------------------------------------------------------------- |
+| Fixed            | 140   | Changed on the branch                                                   |
+| No change        | 11    | The lock or 09-content asks for what the critic saw, or old stored data |
+| Capture artefact | 6     | The screenshot was wrong, not the screen                                |
 
-1. **The critics judged at 1× and accepted the locks' shapes,** so the owner's third example (icons on the pocket's bottom) was not in their findings. My own review against the Activité lock's 60 px measure found it, and it became D16.2 for every pocket.
-2. **Lanes fixed one screen and broke a shared part or a lock:**
-   - Point's tickets changed Home's tickets.
-   - A monthly average replaced Rapports' locked sum.
-   - A copy lane widened the range line against 09-content.
+Besides the three examples, these are the changes you will notice:
 
-   Reviewing each merge against the locks caught these. Each fix was narrowed to its screen (D16.19, D16.21, D16.18).
-3. **Truncating long names fixed the look at 1× and broke the locked 200 % zoom specs** (nothing may be cut). The full web E2E run caught it (44 failures). Round 2 brought back wrapping by words.
-4. **Round 2's rule of "a label at every value" for Plan's split bar made a staircase.** The final critic read it as unfinished. Round 3 follows the lock exactly (D16.25).
-5. **Captures:**
-   - The first Android dark set was light, because the script renamed the files but did not switch the theme. It now runs `cmd uimode night yes`.
-   - The plan menu's button was renamed, and the capture now finds it by its new name.
+- **Names are never cut with "…"** on the main screens. They wrap by words (D16.26).
+- **Planned money is in pencil and real money in ink** the same way on both apps (D16.11).
+- **Plan's bar labels follow the lock:** one row, and a part too thin for its label hides it (D16.25).
+- **Icons:** a savings line shows its pot's icon (D16.27), and no icon a user can pick shows a dollar sign (D16.6).
+- **Charts:** no line crosses a label (D16.12).
+- **Web Réglages and setup** use the same cards and rows as Android (D16.10).
+- **The Android app link** left the foot of every web phone page. It is now a row in Réglages (D16.4).
+- **Words:** one set for what waits to sync, and one title for Point (D16.15, D16.18).
 
-   Both were caught by looking at every frame before the critics did.
+Two app bugs surfaced while fixing the end-to-end tests, and both are fixed:
 
-## Final look (FZ, second fresh critic)
+- **Signing out could skip its warning.** Just after Réglages loaded on web, "Se déconnecter" could be pressed before the app had counted the unsent changes. It said nothing was waiting, and sent nothing. The button now waits for the count.
+- **The loan's "⋮" wrapped to a second line** on a 360 px wide screen.
 
-All five main screens pass at a glance on web and Android: Home and Add, Comptes, Plan, Activité and À venir. The critic found no major finding, and nothing on the screens that isn't covered here:
+## What the method missed, and what caught it
 
-FZ_TABLE
+1. **The owner's third example was not in the first critics' findings.** They compared screens with the locks by eye. Measuring the room against the Activité lock (60 px) found it.
+2. **Fixes to shared parts broke locked screens.** Point's ticket change altered Home's tickets, and a monthly average replaced Rapports' locked sum. Reviewing each merge against the locks caught both.
+3. **Cutting long names looked tidy and broke a locked rule.** The 200 % zoom tests caught most of it on web (the first full end-to-end run had 44 failures). Android has no such test, so a two-line clamp added there in round 2 was only caught by the third critic.
+4. **The first rule for Plan's labels made a staircase.** The second critic caught it, and the lock's own rule replaced it.
+5. **The first Android dark captures were in light mode.** The script named the files dark without switching the theme.
+6. **Unit runs left out `packages/db`,** so a test broken by the new example icons only failed at the final gate.
 
-## Deferred, and why each needs the owner
+## The last looks
 
-- **The schema for a line's own icon** (D16.24). The legacy server `lines` table has no `icon` column, so a line's icon reaches the server only as its group's. Two server round-trip tests ignore line icons. Adding the column is a schema change and a migration, and that is a shipping decision.
-- **Stored icons on existing data.** The example world now uses the locks' icons. A budget created before keeps the icons it stored, such as a document icon on loans and a first-aid box on Coiffeur, as the emulator's data shows (FZ-10). Changing stored data needs the owner's word.
-- **Rapports' negative footer** (D16.21). The lock's sum is kept. When that sum is negative, it reads _… € de plus que tes revenus_. The owner may want other words.
+CRITIC4
 
-## Owner questions
+## Deferred, because each needs the owner
 
-1. Should loans and other existing data move to the locks' icons (a one-off data change), or keep what they stored?
-2. Rapports' all-months sum when it is negative: are the words _… € de plus que tes revenus_ right?
-3. Should the legacy server get an `icon` column for lines (D16.24), or should line icons stay local-first only?
-4. D16.4: the APK link is now only in Réglages on phones. Is that enough?
+- **A line's own icon on the old server tables** (D16.24). The `lines` table has no icon column, so only the group's icon reaches it. The apps are not affected. Adding the column is a migration.
+- **Icons already stored in existing budgets** (FZ-10). The example budget now uses the locks' icons, but a budget created earlier keeps what it stored.
+
+## Questions for the owner
+
+1. Should existing budgets move to the new icons, or keep the ones they have?
+2. In Rapports, when the total kept is negative, it reads _62 € de plus que tes revenus_. Is that the wording you want?
+3. Should the old server tables get an icon column for lines?
 
 ## Motion report
 
-MOTION_REPORT
+- **Motion added, retimed or removed:** none, with one exception. The check mark in a selected segment is gone because no lock has one, and its pop-in went with it (D16.20).
+- **Decisions:** `reuse` for the segmented buttons on both apps, `unchanged` for every other affected file. The IDs are in the receipts in `docs/design/motion/coverage/surfaces.json`.
+- **Checks:** `pnpm motion:impact --base 27d77933`, then a receipt for every listed file. `pnpm motion:check` and `pnpm motion:test` pass.
+- **Visual evidence:** still captures only, on web (390 and 1440) and the Android emulator, light and dark.
+- **Gaps:** no recording of movement on a device. Files with no motion ID of their own were recorded under a related one.
 
 ## Gate
 
