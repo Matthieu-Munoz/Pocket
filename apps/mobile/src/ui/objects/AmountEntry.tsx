@@ -3,7 +3,7 @@
 // achat_), in ink once it is real (a bill). It shows what the sheet's own
 // keys type (`SheetKeypad`); the system's keyboard never comes up.
 import { type Cents, NBSP, spokenMoney } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { size, space, type } from "@pocket/tokens";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -17,9 +17,10 @@ import { textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
+import { figureFont } from "./object-type";
 
-const SIZE = 54;
-const LINE = 64;
+/** `amount.entrySheet`: 54 / 64, the € at the digits' size. */
+const ENTRY = type.amount.entrySheet;
 /** The widest digit of the figure's two fonts, and their €, in em. */
 const DIGIT = 0.75;
 const SMALLEST = 16;
@@ -34,7 +35,7 @@ export function entrySize(
 ): number {
   const wide = (chars + 1) * DIGIT * fontScale;
   const fits = Math.floor((room - space[2]) / wide);
-  return Math.max(SMALLEST, Math.min(SIZE, fits));
+  return Math.max(SMALLEST, Math.min(ENTRY.fontSize, fits));
 }
 
 /** _Montant de la facture : 71 euros 20_. */
@@ -66,9 +67,10 @@ export function AmountEntry({
   const digits = typedAmountText(text).replace(`${NBSP}€`, "");
   const fontSize = entrySize(digits.length, room, fontScale);
   const figure = {
-    fontFamily: ink ? "PocketHero-SemiBold" : "PocketHero-Pencil",
+    fontFamily: figureFont(ink ? "real" : "planned", "whole"),
     fontSize,
-    lineHeight: Math.ceil((fontSize * LINE) / SIZE),
+    lineHeight: Math.ceil((fontSize * ENTRY.lineHeight) / ENTRY.fontSize),
+    letterSpacing: ENTRY.letterSpacing,
     fontVariant: ["tabular-nums" as const],
   };
   const color = ink ? pocket.ink : pocket.pencil;

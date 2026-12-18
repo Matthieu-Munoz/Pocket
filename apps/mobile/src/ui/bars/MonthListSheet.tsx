@@ -9,7 +9,8 @@ import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useRef } from "react";
 import { type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
-import { textStyle } from "../fonts";
+import { amountTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
 import { RingPressable } from "../system/RingPressable";
@@ -259,19 +260,14 @@ function Row({
       </View>
       <View style={styles.end}>
         {row.spent ? (
-          <Text
-            style={[
-              textStyle("titleMedium"),
-              { color: pocket.ink, fontFamily: "PocketNum-SemiBold" },
-            ]}
-          >
-            {row.spent}
+          <Text style={[spent, { color: pocket.ink }]}>
+            {widenSeparators(row.spent, spent)}
           </Text>
         ) : null}
         {row.margin ? (
           <Text
             style={[
-              textStyle("titleMedium"),
+              margin,
               styles.oblique,
               {
                 color: row.selected
@@ -280,7 +276,7 @@ function Row({
               },
             ]}
           >
-            {row.margin}
+            {widenSeparators(row.margin, margin)}
           </Text>
         ) : null}
         {row.word ? (
@@ -292,6 +288,9 @@ function Row({
     </RingPressable>
   );
 }
+
+const spent = amountTextStyle("body", "real", true);
+const margin = textStyle("titleMedium");
 
 const styles = StyleSheet.create({
   back: { alignItems: "flex-start", paddingHorizontal: space[3] },

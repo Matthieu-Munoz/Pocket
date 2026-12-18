@@ -1,5 +1,6 @@
 // The sheets' one amount: typed on Pocket's own keys, and never wider than
 // its sheet.
+import { type as tokenType } from "@pocket/tokens";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
@@ -82,6 +83,14 @@ it("is slanted while only tried, upright once real", () => {
     render(<Sheet ink={ink} filled={6800} />).text("68").style.fontFamily;
   expect(font(false)).toBe("PocketHero-Pencil");
   expect(font(true)).toBe("PocketHero-SemiBold");
+});
+
+it("sets the amount at amount.entrySheet, 54 / 64 (AS-15)", () => {
+  const style = render(<Sheet ink filled={6800} />).text("68").style;
+  expect(style).toMatchObject({
+    fontSize: tokenType.amount.entrySheet.fontSize,
+    lineHeight: tokenType.amount.entrySheet.lineHeight,
+  });
 });
 
 it("fits a narrow phone's sheet at 200 % text", () => {

@@ -851,15 +851,15 @@
     "digest": "f8721259f87061a325644fece76c1354fecd184efc780c0c7f4aee211d0c8f1e"
   },
   "apps/mobile/src/ui/bars/MonthListSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "navigation.months.tap-the-month-heading",
       "navigation.months.choose-a-closed-current-or-future-month"
     ],
-    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Static (AS-01b, AS-24): month amounts widened; Activité's current month gets the highlighter Plan's has; the sheet's open, scroll and choose are unchanged",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "navigation",
-    "digest": "9380e9fc3f5efc0e1f0107001fb5b8f073a700bf5cfc6d80e5e46b669a7f726e"
+    "digest": "580d57b8dc2340d3797650f26d5978dbff3ef546d8a81d47b2a8931b77a93164"
   },
   "apps/mobile/src/ui/bars/MonthNote.tsx": {
     "area": "navigation",
@@ -3814,15 +3814,15 @@
     "digest": "f1ea45c326a330c7db318d0b58e7b34b8bcbd6735075f7902650b5c167466d1e"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["home.objects.press", "accounts.pot.change-the-monthly-amount"],
-    "reason": "Keep Home’s measured fill edge and its original still pot. Only Comptes opts into the lid and the detail projection.",
-    "evidence": "Android objects and account tests passed with the shared fill and reduced motion.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "b2d2030fb5bfb5e9e05399d3b6baa66866463d31a5b2e457812e06792f7368ff"
+    "digest": "05c7423524356a57297a27cae743c8278389b60687a3dc7f78ace4897938f4d1"
   },
   "apps/mobile/src/ui/objects/SlipStack.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.slips.put-away",
       "home.slips.bring-forward",
@@ -3831,30 +3831,30 @@
       "accounts.sheet.review-a-pending-transfer",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Keep Home’s measured touch area. A reviewed slip waits for save and dismissal before the shared departure.",
-    "evidence": "Android object and account tests passed, including retry and a delayed write.",
+    "reason": "Static (AS-01b, RC8): slip titles, details and behind-slip titles widen the U+202F in their amounts; resting layout, motion, reduced motion and accessibility labels unchanged",
+    "evidence": "SlipStack + SpendingBar vitest (new guards: no text node with a bare U+202F between digits, widened span present), objects suite 117/117; no emulator capture for this text-only fix round; no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "39645c022f13f1fd39b5098c7de8c80da7139b1d98875ae2088244ae46f29551"
+    "digest": "74da2e034b83e68b267a0b732e2bc84a5b6523884e64807739c47d3a939fdf89"
   },
   "apps/mobile/src/ui/objects/Pocket.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.pocket.turn-the-page"],
-    "reason": "Home keeps the approved page turn. The dots select the page directly for a screen reader. A single Comptes page stays still, without dots, and can format its concluding amount.",
-    "evidence": "Android object and account tests passed with Home’s shared outline dashes.",
+    "reason": "Static (AS-01b): the foot's total widened and spoken; the pager and its dots unchanged",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "59f8dc857bdd594656f8219a9b28186b370f7c95721d82cbf797ad97122a8020"
+    "digest": "eb83840460c07768123662d8442545613becec17068b8408e14b75ffc7e75515"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.objects.press",
       "controls.state.layer",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "Keep the press layer on each account link and separate the secondary action.",
-    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "0189ff718d4e8e825ca9c3e57f6400cdb5ec8c97d56db5f878129681aef9c928"
+    "digest": "cb5933eeae61c65e6a594485da3e569b74ff37995678ee5a4766853c39df2a43"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "unchanged",
@@ -3913,39 +3913,39 @@
     "digest": "b0d03e0c9f332c75583840792d9aead72bc2d0cdd2afaed3aa7ae94be5862b6b"
   },
   "apps/mobile/src/ui/objects/AccountPath.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "bbfde6720548f44c868b155915e113e7f64a55a4ac7f04254d8a41565ab28238"
+    "digest": "8789490797011f963011bbda193311d8454583a7c76f3b1189b9945c591c44b1"
   },
   "apps/mobile/src/ui/objects/AmountEntry.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.validate.submit-missing-or-invalid-values"
     ],
-    "reason": "A text field without a box: the focus line shows at once, typing is still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static (AS-15): amount.entrySheet for the sheet amount; typing, announce and error paths unchanged",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "702df44f3af1da44df6dbe7846e85c6d8505302f97e2fe337dcccb761b869534"
+    "digest": "bbaea45d2f1ebe4c50ad3331fe77bbef2a1ecc1fe036ba4c8b4ce027b73df0cc"
   },
   "apps/mobile/src/ui/objects/FadedHatch.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Draws or lists the parts; moves nothing itself",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "a16e09c650f913daed061f517845dda90fc8dabc858b9c3f001c249b0ef4fd32"
+    "digest": "0c2a27b612c0d055a7b89317439a1531a9d76b1d83285886fe3f7284098ad8e2"
   },
   "apps/mobile/src/ui/objects/FigureButton.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "250e58c17672eda8e68300f83cb26a69a2cf8e5ee8d886b21aba791d06dadd92"
+    "digest": "bf4d17307809922911fa839797535c9c219b4b7348d8cc9e60f27ebbfef1e6a6"
   },
   "apps/mobile/src/ui/objects/HiddenHeading.tsx": {
     "decision": "unchanged",
@@ -3958,18 +3958,18 @@
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "d3342e3732a7ad239b71125fe428bfac57e036eac20e190a63dd1331d89a4409"
+    "digest": "31b776b4afd3479406e7084a31cce31777bfb5b446cb02b3da18c6b352cd45f3"
   },
   "apps/mobile/src/ui/objects/LevelCard.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "5e401b0a5e4b4bd73aa3c829cda67eda95fbc513b5d8f018acb62cf09ae89ae2"
+    "digest": "41f5121c8274a2272fb0a8c8132b6351410faf0033f317fda437675e3eb301d4"
   },
   "apps/mobile/src/ui/objects/Odometer.tsx": {
     "decision": "extend",
@@ -3980,23 +3980,23 @@
     "digest": "a75fe59034688c32a6623328fc2393e0c58db1421d20760dfb48289725e467ac"
   },
   "apps/mobile/src/ui/objects/PaceRow.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "e442ee52e92691386b55c38d9a8b19f9f962e71839b5074fd89d2ad7d7f47d32"
+    "digest": "740e419a331e502deaf1ede315c250bd2065b6bd929fd6f13f73b2d69d547925"
   },
   "apps/mobile/src/ui/objects/SheetRows.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.result.update"
     ],
-    "reason": "The approved sheet; its rows disclose and its results cross-fade as elsewhere",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "a283d8ed2ccba62822ef3351543f5f40ba443364aef4ba6c404558736d7bf532"
+    "digest": "8dca4121bf20108da2784995caea594abb53e33217541af8a34f5741e4f383ea"
   },
   "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
     "decision": "reuse",
@@ -4007,20 +4007,20 @@
     "digest": "d1cf0949f3873b99bf90704004c15a93c815567525f89fefd4d72a7bc9736491"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
-    "reason": "The approved opening under its bar; the level keeps its spring",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static (AS-01b, RC8): the panel's sentence words and the usual line widen the U+202F in their amounts; open, slide and actions unchanged",
+    "evidence": "SlipStack + SpendingBar vitest (new guards: no text node with a bare U+202F between digits, widened span present), objects suite 117/117; no emulator capture for this text-only fix round; no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "c4a0304d8c24d636e0ca28e74359ca2896b8deabcebbe963701e27b0fb3aecaf"
+    "digest": "6b078846f582969037634265d8c018229efaa7a51cdc47bcacb0ad9c26b27d1a"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static (RA-04): a small-word slot on the stub and a pencil reason line in the status's place; the press, ripple and ring are as they were",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "11fe07b3cbc80f546c08afc33dafcbfa6cf883d7f25bd9c13035a34476e3dc75"
+    "digest": "af44cd45a853fd1b58676ffa154cdf3cb4465737e597de4337fd6d98c1fad59f"
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
@@ -4244,10 +4244,10 @@
   "apps/mobile/src/ui/objects/SheetKeypad.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "c68b4dafb030ab67d858266769cf6c8e336b6e844193ddb6f8898d76af95c364"
+    "digest": "67aea6ce662ac88180d93ad49528e0e0e363c19f72620842a9577d89f967562f"
   },
   "apps/mobile/src/ui/objects/Dashes.tsx": {
     "decision": "unchanged",
@@ -4268,10 +4268,10 @@
   "apps/mobile/src/ui/objects/ChoiceStrip.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
+    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "83fd435754d42b02bfae88f4dec320f4cb64a720f0f69efef7597ca10ef13419"
+    "digest": "52553b27e4e23adefa96d4cf0327e171bb4b2a53312fcb51c5fa6a136ed57d10"
   },
   "apps/web/src/ui/objects/sheet-keypad.tsx": {
     "decision": "unchanged",
@@ -4689,5 +4689,13 @@
     "evidence": "FieldRow.test.tsx, MoneyInText.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "controls",
     "digest": "aa0f5f83cbf3bad4aa7f41cad260cd1d25582bda67a74b57217d5da6b3d9bfa8"
+  },
+  "apps/mobile/src/ui/objects/PocketFigure.tsx": {
+    "decision": "none",
+    "ids": ["controls.total.static"],
+    "reason": "New still part (AS-10b): the pocket figure at amount.pocketFigure, with no motion of its own; a caller's approved count-up passes each step as cents (adoption in AS-10c, Wave B)",
+    "evidence": "PocketFigure.test.tsx 2/2; emulator kit shots 05 and 06 (light, dark) in /private/tmp/pocket-shots/android-objects; no caller adopts it yet",
+    "area": "controls",
+    "digest": "92097f73025dde812f6b2831e5ed5f80ed8721dcdd568bad3fc540cce931c82b"
   }
 }

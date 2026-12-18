@@ -532,4 +532,32 @@ describe("the slips", () => {
     const card = drawn.find((d) => flatten(d.props.style).minHeight === 100);
     expect(flatten(card?.props.style).flexDirection).toBe("column");
   });
+
+  it("widen the thin gap in every amount they print (AS-01b, RC8)", () => {
+    const thin = "\u202F";
+    const transfer = slip("t", `Reprendre 1${thin}180 €`);
+    const spent = {
+      ...slip("w", "Point de la semaine"),
+      detail: `1${thin}250 € dépensé`,
+    };
+    render(all([spent, transfer]));
+    const own = (children: unknown): string =>
+      Array.isArray(children)
+        ? children.map(own).join("")
+        : typeof children === "string"
+          ? children
+          : "";
+    const bare = drawn.filter(
+      (d) => d.type === "Text" && /\d\u202F\d/.test(own(d.props.children)),
+    );
+    expect(bare.map((d) => own(d.props.children))).toEqual([]);
+    expect(
+      drawn.some(
+        (d) =>
+          d.type === "Text" &&
+          d.props.children === thin &&
+          Number(flatten(d.props.style).letterSpacing) > 0,
+      ),
+    ).toBe(true);
+  });
 });

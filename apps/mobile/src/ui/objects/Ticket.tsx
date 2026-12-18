@@ -27,6 +27,7 @@ import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { objectTextStyle } from "./object-type";
 
 const ICON = 22;
 const STATUS_ICON = 15;
@@ -88,13 +89,7 @@ export function Tickets({
             ]}
           >
             <Icon name="calendar_view_month" color={colors.primary} />
-            <Text
-              style={[
-                textStyle("labelLarge"),
-                styles.allText,
-                { color: colors.primary },
-              ]}
-            >
+            <Text style={[styles.allText, { color: colors.primary }]}>
               {OBJECTS_COPY.allMonths}
             </Text>
           </RingPressable>
@@ -124,7 +119,11 @@ function Day({
         <Ticket
           key={ticket.id}
           view={ticket}
-          date={i === 0 ? day : null}
+          date={
+            i === 0
+              ? { number: day.number, small: day.month ?? day.weekday }
+              : null
+          }
           first={i === 0}
           last={i === day.tickets.length - 1}
           onPress={() => onTicket(ticket)}
@@ -135,10 +134,25 @@ function Day({
   );
 }
 
+/** What a ticket shows: Home's tickets, or À venir's changes (no sheet). */
+export type TicketFace = Pick<
+  TicketView,
+  "name" | "icon" | "color" | "amount" | "spoken"
+> &
+  Partial<Pick<TicketView, "status" | "statusIcon" | "sheet">>;
+
+/** On the stub: _20_ large, _mars_ (or _mar._) small under it. */
+export type TicketDate = { number: string; small: string };
+
 export type TicketProps = {
-  view: TicketView;
+  view: TicketFace;
   /** On the stub; null on a day's next tickets. */
-  date: Pick<TicketDay, "number" | "weekday" | "month"> | null;
+  date: TicketDate | null;
+  /**
+   * A pencil line in the status's place: why the payment is there
+   * (À venir's _Ce qui change_: _hausse annuelle_).
+   */
+  reason?: string;
   /** Its place in the day's strip: only the strip's ends are round. */
   first?: boolean;
   last?: boolean;
@@ -152,6 +166,7 @@ export function Ticket({
   date,
   first = true,
   last = true,
+  reason,
   onPress,
   onChoice,
 }: TicketProps) {
@@ -161,7 +176,7 @@ export function Ticket({
   const amount = amountTextStyle("ticket", "planned");
   const width = useTicketWidth();
   const [stub, setStub] = useState<number>(size.ticketStub);
-  const validate = view.sheet.choices.find((c) => c.kind === "validate");
+  const validate = view.sheet?.choices.find((c) => c.kind === "validate");
   return (
     <RingPressable
       ring={{ radius: corner.medium, inside: true }}
@@ -196,14 +211,8 @@ export function Ticket({
             <Text style={[styles.number, { color: colors.onSurface }]}>
               {date.number}
             </Text>
-            <Text
-              style={[
-                textStyle("labelLarge"),
-                styles.weekday,
-                { color: colors.onSurface },
-              ]}
-            >
-              {date.month ?? date.weekday}
+            <Text style={[styles.small, { color: colors.onSurface }]}>
+              {date.small}
             </Text>
           </>
         ) : null}
@@ -216,34 +225,30 @@ export function Ticket({
         </View>
       </View>
       <View style={styles.body}>
-        <Text
-          style={[
-            textStyle("bodyLarge"),
-            styles.name,
-            { color: colors.onSurface },
-          ]}
-        >
+        <Text style={[styles.name, { color: colors.onSurface }]}>
           {view.name}
         </Text>
         <Text style={[amount, { color: pocket.pencil }]}>
           {widenSeparators(view.amount, amount)}
         </Text>
-        <View style={styles.status}>
-          <Icon
-            name={view.statusIcon}
-            size={STATUS_ICON}
-            color={pocket.pencil}
-          />
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              styles.statusText,
-              { color: pocket.pencil },
-            ]}
-          >
-            {view.status}
+        {reason ? (
+          <Text style={[styles.statusText, { color: pocket.pencil }]}>
+            {reason}
           </Text>
-        </View>
+        ) : view.status ? (
+          <View style={styles.status}>
+            {view.statusIcon ? (
+              <Icon
+                name={view.statusIcon}
+                size={STATUS_ICON}
+                color={pocket.pencil}
+              />
+            ) : null}
+            <Text style={[styles.statusText, { color: pocket.pencil }]}>
+              {view.status}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <View
         pointerEvents="none"
@@ -322,16 +327,28 @@ const styles = StyleSheet.create({
     lineHeight: DATE.lineHeight,
     letterSpacing: DATE.letterSpacing,
   },
-  weekday: { alignSelf: "flex-end", marginBottom: 13, lineHeight: 18 },
+  // The lock's `.stub small`: 14 / 18, 500, on the stub's foot.
+  small: {
+    ...textStyle("labelLarge"),
+    alignSelf: "flex-end",
+    marginBottom: 13,
+    lineHeight: 18,
+  },
   icon: { marginLeft: "auto", opacity: 0.8 },
   body: {
     flexGrow: 1,
     minHeight: 104,
     padding: space[3],
   },
-  name: { flexGrow: 1, fontSize: 15, lineHeight: 19 },
+  // The lock's `.tkb > span`: 15 / 19, between the object roles.
+  name: {
+    ...textStyle("bodyLarge"),
+    flexGrow: 1,
+    fontSize: 15,
+    lineHeight: 19,
+  },
   status: { flexDirection: "row", alignItems: "center", gap: 3 },
-  statusText: { flexShrink: 1, fontSize: 13, lineHeight: 17 },
+  statusText: { ...objectTextStyle("captionLoose"), flexShrink: 1 },
   hole: {
     position: "absolute",
     width: 2 * HOLE,
@@ -353,5 +370,5 @@ const styles = StyleSheet.create({
     gap: space["1half"],
     padding: space[3],
   },
-  allText: { fontSize: 15, textAlign: "center" },
+  allText: { ...objectTextStyle("label"), textAlign: "center" },
 });

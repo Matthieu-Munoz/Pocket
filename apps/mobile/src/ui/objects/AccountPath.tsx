@@ -19,6 +19,7 @@ import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { objectSize, textCut } from "./object-type";
 
 const LINE = 2.5;
 /** Kept clear over the highest balance, and under the lowest for the words. */
@@ -185,11 +186,11 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     gap: 7,
   },
+  // The label's size at the name's weight, as the lock sets it.
   nameText: {
+    ...objectSize("label"),
     flexShrink: 1,
-    fontFamily: "PocketText-Medium",
-    fontSize: 15,
-    lineHeight: 20,
+    fontFamily: textCut(500),
   },
   planned: { marginTop: 3 },
   below: { paddingHorizontal: 14 },
@@ -200,5 +201,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingBottom: 9,
   },
-  word: { fontSize: 13, lineHeight: 16 },
+  word: objectSize("caption"),
 });

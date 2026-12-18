@@ -22,6 +22,7 @@ import { haptic } from "../system/haptics";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { objectSize } from "./object-type";
 
 const HEIGHT = 44;
 /** To a 48dp target, over and under what is drawn. */
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[1],
     overflow: "hidden",
   },
-  label: { fontSize: 15, textAlign: "center" },
+  label: { ...objectSize("label"), textAlign: "center" },
   outline: {
     ...StyleSheet.absoluteFill,
     top: ROOM,
