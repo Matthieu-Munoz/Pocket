@@ -13,15 +13,18 @@ import {
   wordLabel,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useToday } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { useKeysDevice } from "./gate";
-import { phraseChanged, usePhrase, usePhraseOrLeave } from "./use-phrase";
+import { phraseChanged, usePhraseOrLeave } from "./use-phrase";
 import { phraseVault } from "./vault";
+
+/** _Retour_ (09-content § Back a step): the kit's way back to the words. */
+const BACK = "Retour";
 
 /** The reading page (recovery-phrase.md § Web layout), with the app's side margins. */
 const PAGE =
@@ -113,7 +116,7 @@ export function PhraseScreen() {
           data-recovery-actions=""
           className="flex flex-wrap justify-end gap-2"
         >
-          <Button variant="secondary" icon="download" href="/phrase/kit">
+          <Button variant="secondary" icon="print" href="/phrase/kit">
             {C.printKit}
           </Button>
           <Button variant="primary" onClick={note}>
@@ -135,26 +138,44 @@ export function KitPage() {
   const today = useToday();
   const device = useKeysDevice();
   const kept = usePhraseOrLeave(device?.pocketId ?? null);
-  const [email, setEmail] = useState<string | null>(null);
+  // The account's address once `me()` has answered; null when it failed:
+  // the kit prints all the same, the line left blank (WX14).
+  const [account, setAccount] = useState<{ email: string | null } | null>(null);
+  const printed = useRef(false);
   useEffect(() => {
     api.me().then(
-      (me) => setEmail(me.user.email),
-      () => {},
+      (me) => setAccount({ email: me.user.email }),
+      () => setAccount({ email: null }),
     );
   }, []);
   useEffect(() => {
-    if (!kept || !device || email === null) return;
+    if (!device) return;
     const done = () => {
       void phraseVault().markNoted(device.pocketId).then(phraseChanged);
     };
     window.addEventListener("afterprint", done);
-    window.print();
     return () => window.removeEventListener("afterprint", done);
-  }, [kept, device, email]);
+  }, [device]);
+  useEffect(() => {
+    if (!kept || !device || account === null || printed.current) return;
+    printed.current = true;
+    window.print();
+  }, [kept, device, account]);
   if (!kept) return null;
+  const email = account?.email ?? null;
   const created = dayMonthYear(today);
   return (
     <div className="pocket-kit mx-auto max-w-180 bg-object p-8 text-ink">
+      {/* On screen only: back to the words, or the print dialog again
+          (after a cancel). */}
+      <div className="-mx-4 mb-4 flex flex-wrap justify-between gap-2 print:hidden">
+        <Button variant="text" icon="arrow_back" href="/phrase">
+          {BACK}
+        </Button>
+        <Button variant="secondary" icon="print" onClick={() => window.print()}>
+          {C.printKit}
+        </Button>
+      </div>
       <p className="flex items-center gap-2">
         <PocketGlyph tone="onSurface" className="h-6 w-auto" />
         <Wordmark tone="onSurface" className="h-6" decorative />
@@ -179,45 +200,9 @@ export function KitPage() {
       </ol>
       <p className="mt-6 text-body-large">{C.kitHowTo}</p>
       <p className="mt-4 flex items-start gap-2 text-body-large">
-        <Icon name="info" size={24} />
+        <Icon name="shield" size={24} />
         {C.kitCare}
       </p>
     </div>
-  );
-}
-
-/**
- * Home's first banner until the words are noted (home.md § Banners), on
- * the browser that holds them: _Note tes 12 mots de récupération_, _Les
- * noter_. No close.
- */
-export function PhraseBanner() {
-  const device = useKeysDevice();
-  const kept = usePhrase(device?.pocketId ?? null);
-  const id = useId();
-  if (!kept || kept.noted) return null;
-  return (
-    <section aria-labelledby={id} className="pb-6">
-      <div className="mt-2 flex min-h-18 items-center gap-2 rounded-large bg-surface-container-low py-3 ps-4 pe-2 medium:mt-0 medium:gap-4">
-        <Icon name="info" size={24} className="shrink-0 text-primary" />
-        {/* Two lines at most at compact, as Home's other banners (M4). */}
-        <div className="flex min-w-0 flex-1 items-center gap-x-2 medium:gap-x-4">
-          <div className="flex min-w-0 flex-1 flex-col">
-            <h2
-              id={id}
-              className="line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
-            >
-              {C.bannerTitle}
-            </h2>
-            <p className="text-body-small text-on-surface-variant max-medium:sr-only">
-              {C.bannerBody}
-            </p>
-          </div>
-          <Button variant="text" href="/phrase">
-            {C.bannerAction}
-          </Button>
-        </div>
-      </div>
-    </section>
   );
 }

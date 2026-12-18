@@ -272,6 +272,19 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     expect(summary(exampleIds.pots.voyage as Id)).toEqual(summary());
   });
 
+  it("an 18px closed mark, a 48dp late-change link, a compact headlineSmall title (WX9–WX11)", () => {
+    const html = render(<ClosedSummary data={data(NOV)} />);
+    expect(html.match(/<span[^>]*>task_alt<\/span>/)?.[0]).toContain(
+      "--icon-size:1.125rem",
+    );
+    expect(
+      html.match(/<a[^>]*>(?:(?!<\/a>).)*Modifié après clôture/)?.[0],
+    ).toContain("touch-target");
+    expect(html.match(/<h1[^>]*>/)?.[0]).toMatch(
+      /text-headline-small.*medium:text-headline-large/,
+    );
+  });
+
   it("Novembre, Clôturé le …, Modifié après clôture : −12 €, Mis dans la poche Voyage, the table", () => {
     const html = render(<ClosedSummary data={data(NOV)} />);
     expect(html).toMatch(/<h1[^>]*>Novembre/);

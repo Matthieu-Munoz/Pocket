@@ -1909,9 +1909,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/ahead/layout.tsx": {
+    "decision": "unchanged",
+    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "reason": "Same MonthsStore layout, re-exported (WS-17)",
+    "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
-    "digest": "8ed432cfb74807ffb1fef517e4fce53e5c051266d7961051a5b419c60f4f9d8f",
-    "baseline": true
+    "digest": "c87dc3b2700c0020356877d59cc01112bf0449d703832bae24acc1a16971ac8b"
   },
   "apps/web/src/app/(app)/ahead/page.tsx": {
     "decision": "none",
@@ -1930,9 +1933,12 @@
     "digest": "d33d0f41f43113c819946373b1778c0326bed4c9068451f8ea4b65f10fb8d589"
   },
   "apps/web/src/app/(app)/check-in/layout.tsx": {
+    "decision": "unchanged",
+    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "reason": "Same MonthsStore layout, re-exported (WS-17)",
+    "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
-    "digest": "e18912611cfb2f7709d4a16277a9dfe36889f20d0baa59be7a7b5206ddbc5cf2",
-    "baseline": true
+    "digest": "8284794597140adf7478e6cae29b53a578c4a0bd8d46aecb76051f0ac59e2b52"
   },
   "apps/web/src/app/(app)/check-in/page.tsx": {
     "area": "check-in",
@@ -1945,9 +1951,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/close/layout.tsx": {
+    "decision": "unchanged",
+    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "reason": "Same MonthsStore layout, re-exported (WS-17)",
+    "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
-    "digest": "1645764047097a0711be1929925ccf80af9732efdc3f01122f0094021d244bdf",
-    "baseline": true
+    "digest": "45abd2268efa825c1249e308960062a2267c05fac55c33cb09da12dde9e5aaa9"
   },
   "apps/web/src/app/(app)/error.tsx": {
     "decision": "reuse",
@@ -2013,9 +2022,12 @@
     "digest": "018bba1abc3b267b801ca0154cf53604691893e081a3aa8d5b4c8289e8efb3fb"
   },
   "apps/web/src/app/(app)/reports/layout.tsx": {
+    "decision": "unchanged",
+    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "reason": "Same MonthsStore layout, re-exported (WS-17)",
+    "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
-    "digest": "fe3ae4c438dd742c6e9f5112c811736bef2d021771c6b23967ab8709477f4eb7",
-    "baseline": true
+    "digest": "5c7d3ba525003811d5de23df55b01c281558a1179ae50f8ca76917c6e348d5eb"
   },
   "apps/web/src/app/(app)/reports/page.tsx": {
     "area": "reports",
@@ -2023,9 +2035,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/settings/layout.tsx": {
+    "decision": "unchanged",
+    "ids": ["navigation.rail.open-a-destination-from-the-rail-or-sidebar"],
+    "reason": "Same MonthsStore layout, re-exported (WS-17)",
+    "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "navigation",
-    "digest": "6b1d728c7551d40b36c7c04d48c3fb7b749dac6791e0eefb33186b5cb97a61c4",
-    "baseline": true
+    "digest": "7e175417974808b04bd54899d02134eb33d7a8a4bccb764738f474489a7344f4"
   },
   "apps/web/src/app/(app)/settings/page.tsx": {
     "area": "settings",
@@ -2066,12 +2081,15 @@
     "baseline": true
   },
   "apps/web/src/app/confidentialite/reading-page.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Retour is a Pocket text button; focus moves to the title with no animation",
+    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
     "area": "controls",
-    "digest": "a1306a65cf6f7590dec4cccecb94fb565481cd0239f4aa5c123aead15f8821b6"
+    "digest": "cbd6af41a6eb2666515102035f2a38490d86edd07d8992b82563c996c16c1402"
   },
   "apps/web/src/app/connexion/deletion-cancelled.tsx": {
     "area": "sign-in",
@@ -2276,17 +2294,23 @@
     "baseline": true
   },
   "apps/web/src/keys/index.tsx": {
+    "decision": "unchanged",
+    "ids": ["devices.detail.open-appareils-or-device-settings"],
+    "reason": "Dead PhraseBanner and PairingScanner exports removed (WX15); no rendered change",
+    "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "devices",
-    "digest": "411401c39c9f2c7ea42fa91d79eb36c29bc5436bb6a80ab19f05274c2436ac84",
-    "baseline": true
+    "digest": "261380c7b613299fd4a7bfb68b8426b6136e5025587bb41869e922c1caf65f43"
   },
   "apps/web/src/keys/phrase.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "recovery.download.imprimer-le-kit-de-recuperation",
+      "controls.button.press"
+    ],
+    "reason": "print and shield icons; the kit's on-screen Imprimer and Retour are plain Pocket buttons with the shared press",
+    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
     "area": "recovery",
-    "digest": "b0ad6dc972927fb88c8df55774a34bea2392e880235ebe3c3688f9bbe87ba870"
+    "digest": "986676ab6e836c0288d7eacbc2593ab301fe8df75c05a9f59708a385cfd2dc91"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -2672,12 +2696,12 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": ["controls.button.press", "controls.pending.submit-a-slow-request"],
+    "reason": "Buttons moved into one row; press and pending states unchanged",
+    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
     "area": "check-in",
-    "digest": "77b7947d8b8c8abc92ada790fff7f2055c069278a8cfaf00f535a0b0a8af2d84"
+    "digest": "e52b77b0baab8266a7d2403bbeba3ce87f7784a86b4dff0a964693a526b11df7"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -2689,15 +2713,15 @@
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
-      "close.detail.inspect-a-line-or-hors-plan",
-      "close.close.cloturer-the-budget-month"
+      "close.close.cloturer-the-budget-month",
+      "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "Words and shared rows only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Closed mark keeps its closedMark reveal at 18px; late-change link is the shared ClosedMonthNote; type size and back glyph alignment only",
+    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
     "area": "close",
-    "digest": "3e151b76b9724778c7db5080675056488f1a178c736e0eee958534cca56a944e"
+    "digest": "024a69849add78ad6d294b3ce69439b65b687e1b29a525b60a8a9c65b6b69f9b"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -2716,15 +2740,15 @@
     "digest": "3572c2751b2c99d216047b2fc66da3b2cc935ddc4f6b4ea44dd77ea17b62719b"
   },
   "apps/web/src/ui/close/months-store.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "home.balance.local",
       "sync.quiet.receive-an-automatic-date-or-list-change"
     ],
-    "reason": "Invalidate unconsumed local motion when the record revision advances. Read the current revision without subscribing controls. Preserve write order and storage.",
-    "evidence": "The stale marker test failed before revision checks and passes with them. Local, remote and reduced Playwright coverage passed.",
+    "reason": "MonthsStoreLayout added beside MonthsStore (WS-17); store behaviour unchanged",
+    "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
     "area": "controls",
-    "digest": "9de886889e06e82539ae37a2563c5b8f7b539893cf8338a3f66282191777d1aa"
+    "digest": "caca96df0015de96fbada1a32332fc4ccfb62740f7d5736a4f8c0932fc6515c3"
   },
   "apps/web/src/ui/emoji/emoji.tsx": {
     "area": "controls",
@@ -3085,11 +3109,15 @@
   },
   "apps/web/src/ui/reports/reports.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.hover-or-focus-a-month",
+      "reports.detail.choose-a-group-bar-or-hors-plan"
+    ],
+    "reason": "Copy only: a figureless compact row reads à clôturer for a past unclosed month instead of en cours; no element, timing or motion changed",
+    "evidence": "reports.test.tsx WX7 cases (10 passed); check-in.spec.ts 7 passed on the production build",
     "area": "reports",
-    "digest": "12160f4e4c62c3dc2203d5355a530098458ea150c759997b57ff1d15209ab0db"
+    "digest": "6a3ffb55636a74b530bb1c700062253b93d3f64614f200a9e0b67fb6801747eb"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
     "area": "settings",
@@ -3097,22 +3125,34 @@
     "baseline": true
   },
   "apps/web/src/ui/settings/export-section.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.button.press", "controls.pending.submit-a-slow-request"],
+    "reason": "Buttons moved into one row; press and pending states unchanged",
+    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
     "area": "settings",
-    "digest": "669021513fda490f75c105db4b9b027c39d646515a623bbe51274d37018363fd",
-    "baseline": true
+    "digest": "9af22a84c7b36cd4d9c8842d5344baf04965ca3572b66838028df6cdc8191107"
   },
   "apps/web/src/ui/settings/settings-screen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "settings.select.choose-a-new-budget-start-day",
+      "settings.select.change-the-default-payment-account"
+    ],
+    "reason": "Label visibility, row padding and the shared day options only",
+    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
     "area": "settings",
-    "digest": "ed8d2c654d4f36f53d584abab50e5a8f540f8e50958236c0241111477ff1c090"
+    "digest": "6a796abf8353bd50cb62523e83010db9c64cb505169045a6ad4d687eab913afa"
   },
   "apps/web/src/ui/settings/start-day-dialog.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "settings.select.choose-a-new-budget-start-day",
+      "settings.select.change-the-default-payment-account"
+    ],
+    "reason": "Label visibility, row padding and the shared day options only",
+    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
     "area": "settings",
-    "digest": "1f7f4537c7e20e5879d5d1e49540b325ec13cbc6f8ea6fd8d0f342501908543e",
-    "baseline": true
+    "digest": "447f814cfd0dc53a7e504068b3224e134a6843ea178b1df686333b3eb53e0c53"
   },
   "apps/web/src/ui/subscriptions/subscription-row.tsx": {
     "decision": "unchanged",
@@ -4718,5 +4758,16 @@
     "evidence": "Vitest split-captions (reviewer's 288 dp case), plan suites; emulator shots /private/tmp/pocket-shots/android-plan",
     "area": "plan",
     "digest": "ad857ec15bc43f5fe927edeb08c79d6b676e61684a287b61ff7ae8bd492cfaba"
+  },
+  "apps/web/src/app/confidentialite/reading-back.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Retour is a Pocket text button; focus moves to the title with no animation",
+    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
+    "area": "controls",
+    "digest": "bb9120f20939fb093dd2c5d99dd460143b0d7c94a280c19c14858344d8f9f5cc"
   }
 }

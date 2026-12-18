@@ -36,6 +36,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
+import { bands } from "@/ui/pocket/chart-marks";
 
 /** The page's fixed strings (09-content; reports.md § Copy). */
 export const REPORTS_COPY = {
@@ -79,12 +80,12 @@ export const SERIES_LOOK: Record<Series, string> = {
  * vertical bar and the legend, `along` for a horizontal one. Straight
  * across: 135 degrees is the plan's hatch and the overspend's.
  */
-const bands = (direction: "top" | "right") => ({
-  backgroundImage: `repeating-linear-gradient(to ${direction}, transparent 0 4px, var(--color-surface) 4px 6px)`,
+const banded = (direction: "top" | "right") => ({
+  backgroundImage: bands(direction),
 });
 export const SERIES_STRIPES: Partial<
   Record<Series, Record<"up" | "along", { backgroundImage: string }>>
-> = { saved: { up: bands("top"), along: bands("right") } };
+> = { saved: { up: banded("top"), along: banded("right") } };
 
 /**
  * Report 1's figures in the table and the compact rows (reports.md

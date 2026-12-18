@@ -1,12 +1,15 @@
 // Réglages on the web (settings.md): its strings, from 09-content § Settings
 // and § Notifications, export, web, and the pure wording of the start day.
 import {
+  ACCOUNT_MONTH_COPY,
+  ACCOUNT_START_OPTIONS,
   addMonths,
   budgetMonthOf,
   budgetMonthRange,
   capitalize,
   changeStartDay,
   type DateRange,
+  dayOrdinal,
   formatRange,
   type IsoDate,
   type MonthKey,
@@ -25,7 +28,7 @@ export const SETTINGS_COPY = {
   /** Compact only: back to Accueil (settings.md § Android layout, system-components § Top app bars). */
   back: "Retour",
   sections: { budget: "Budget", reminders: "Rappels", data: "Mes données" },
-  startDay: "Début du mois",
+  startDay: ACCOUNT_MONTH_COPY.label,
   firstOfMonth: "Le 1er du mois",
   otherDay: "Un autre jour",
   defaultAccount: "Compte par défaut",
@@ -47,7 +50,15 @@ export const SETTINGS_COPY = {
 } as const;
 
 /** `1er`, `5`: a day of the month in running text (R23). */
-const dayWord = (day: number) => (day === 1 ? "1er" : String(day));
+const dayWord = dayOrdinal;
+
+/**
+ * _Le 1er du mois_, _Le 2_ … _Le 31_: the start day's select, the accounts'
+ * own days (account-month.ts; WP-20) without _Comme le budget_.
+ */
+export const START_DAY_OPTIONS = ACCOUNT_START_OPTIONS.filter(
+  (o) => o.value !== ACCOUNT_START_OPTIONS[0]?.value,
+);
 
 /** The day the months start on from now on (the last rule's). */
 export function latestStartDay(rules: readonly MonthStartRule[]): number {

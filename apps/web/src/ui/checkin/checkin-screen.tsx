@@ -42,7 +42,11 @@ import { activityHref, EMPTY_QUERY } from "@/ui/activity/query";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { LinePickerDialog } from "@/ui/add/line-picker";
-import { closeHref, returnAfterClose } from "@/ui/close/close-view";
+import {
+  closeHref,
+  previousEntryUrl,
+  returnAfterClose,
+} from "@/ui/close/close-view";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { planLineHref } from "@/ui/pocket/budget-rows";
@@ -83,24 +87,6 @@ export function CheckInPage({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
-}
-
-/**
- * The page the check-in was opened from, by the Navigation API's previous
- * entry (Chromium, Firefox, Safari 26); null where it is missing.
- */
-function previousEntryUrl(): string | null {
-  const nav = (
-    window as {
-      navigation?: {
-        currentEntry?: { index: number } | null;
-        entries?: () => { url: string | null }[];
-      };
-    }
-  ).navigation;
-  const index = nav?.currentEntry?.index;
-  if (!nav?.entries || index === undefined || index < 1) return null;
-  return nav.entries()[index - 1]?.url ?? null;
 }
 
 /** A row's chip assignment: shown with _Annuler_ for 2 s, then collapsed. */
@@ -320,7 +306,7 @@ export function CheckInScreen({ data }: { data: Data }) {
   return (
     <CheckInPage>
       <header className="flex min-w-0 items-start gap-1">
-        <span className="-ms-3 pt-1 medium:hidden">
+        <span className="-ms-2 pt-1 medium:hidden">
           <IconButton icon="close" label={CHECKIN_COPY.close} onClick={leave} />
         </span>
         <span className="flex min-w-0 flex-col gap-1">
@@ -811,7 +797,7 @@ function BalanceSection({
         </p>
       ) : (
         <>
-          <p className="flex items-baseline justify-between gap-4 max-narrow:flex-wrap max-narrow:gap-y-0 text-body-large text-on-surface expanded:justify-start">
+          <p className="flex items-baseline justify-between gap-4 max-narrow:flex-wrap max-narrow:gap-y-0 text-body-large text-on-surface">
             {CHECKIN_COPY.balanceInPocket}
             <MoneyText cents={balance} />
           </p>
@@ -839,26 +825,30 @@ function BalanceSection({
                 setError(cents === null && problem ? problem : null);
               }}
             />
-            {typed !== null ? (
+            {/* _C’est le bon_ beside _Corriger_, level with the field
+                (WX12); alone, flush on the page's edge. */}
+            <div className="flex flex-wrap items-center gap-2 expanded:mt-6 pointer-fine:expanded:mt-0">
+              {typed !== null ? (
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  loading={saving === "correct"}
+                >
+                  {CHECKIN_COPY.correct}
+                </Button>
+              ) : null}
               <Button
-                type="submit"
-                variant="secondary"
-                loading={saving === "correct"}
-                className="self-start expanded:mt-6 pointer-fine:expanded:mt-0"
+                flush={typed === null ? "start" : undefined}
+                // Beside the field at expanded: the row's gap, not the edge.
+                className={typed === null ? "expanded:ms-0" : undefined}
+                variant="text"
+                loading={saving === "same"}
+                onClick={() => void save("same")}
               >
-                {CHECKIN_COPY.correct}
+                {CHECKIN_COPY.sameBalance}
               </Button>
-            ) : null}
+            </div>
           </form>
-          <Button
-            flush="start"
-            variant="text"
-            loading={saving === "same"}
-            className="self-start"
-            onClick={() => void save("same")}
-          >
-            {CHECKIN_COPY.sameBalance}
-          </Button>
         </>
       )}
     </Section>

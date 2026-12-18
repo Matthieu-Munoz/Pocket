@@ -2,7 +2,8 @@
 // the gate's web check-in), on the example world with the date pinned to
 // Sunday 13 December 2026 (POCKET_TODAY, the `seeded-sunday` project):
 // the example's figures, a hors plan expense given a line from a chip and
-// undone, _C’est le bon_, _Terminer_ and Home's slip gone, axe on
+// undone, _C’est le bon_, _Terminer_ back on the screen it was opened
+// from (not its editor) and Home's slip gone, axe on
 // each state, no sideways scroll at 375 and 188 px (375 at 200 %), and the
 // screenshots at 375 and 1280, light and dark, and at 200 %.
 //
@@ -516,14 +517,25 @@ test("C’est le bon records the check", async ({ page, store }) => {
   );
 });
 
-test("Terminer removes the weekly slip from Home and the finished week is still available by URL", async ({
+test("Terminer returns to the screen it was opened from, not its editor (RC22), removes the weekly slip from Home and the finished week is still available by URL", async ({
   page,
 }) => {
-  await page.goto("/");
-  await startCheckIn(page).click();
-  await expect(page).toHaveURL(/\/check-in$/);
+  // Opened over Plan's line editor: Terminer goes back to Plan itself,
+  // without the `line` that would reopen the editor (WC5, RC22).
+  const editor = page
+    .getByRole("region", { name: "Détail" })
+    .getByRole("heading", { name: "Courses" });
+  await page.goto(`/plan?line=${L.courses}`);
+  await expect(editor).toBeVisible();
+  await page.goto("/check-in");
   await page.getByRole("button", { name: "Terminer" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Décembre",
+  );
+  await expect(editor).toHaveCount(0);
+
+  await page.goto("/");
   await expect(homeForecast(page)).toBeVisible();
   await expect(homePocket(page)).not.toContainText("Point de la semaine");
   await expect(startCheckIn(page)).toHaveCount(0);
