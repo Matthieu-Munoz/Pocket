@@ -4020,7 +4020,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
-    "digest": "ead999ed797a8935e682214203d1feda3692bda601775f546ea8ac25a3b0e0a1"
+    "digest": "aafa9ef5321b757b4c3532df140466ad45d2fd646c18bc6e74e40ebf2fe9dfa3"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4028,7 +4028,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
-    "digest": "3eec8a432dce5dd3a1b50e2f99c4254e5c1633b65ee1afd125c11fc0c210b41e"
+    "digest": "b59580f40a7b46592dd9f5d86cff2336f7576b5f4945477c7d110abc60501a1d"
   },
   "apps/mobile/src/ui/objects/SlipStack.tsx": {
     "decision": "unchanged",

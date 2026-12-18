@@ -248,7 +248,9 @@ export function FilledPocketArt({
         <View
           style={{
             position: "absolute",
-            bottom: variant === "list" ? space[1] : 9,
+            // Clear air under the icon: the locks' 4 and 9 left it on the
+            // curve (the owner's word over the lock, D16.32).
+            bottom: variant === "list" ? space[3] : space[4],
           }}
         >
           {icon}

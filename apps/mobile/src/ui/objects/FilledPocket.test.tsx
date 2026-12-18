@@ -72,8 +72,8 @@ it("keeps Home 82 by 64, centred and without a lid, including a full pot", () =>
 });
 
 it.each([
-  ["list", 84, 22, 4],
-  ["detail", 116, 28, 9],
+  ["list", 84, 22, 12],
+  ["detail", 116, 28, 16],
 ] as const)(
   "fills the %s slot and keeps the lid above the mouth only if requested",
   (variant, height, icon, bottom) => {

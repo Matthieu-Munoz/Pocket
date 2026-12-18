@@ -524,14 +524,16 @@
     block-size: min(116px, var(--spacing-pot-page));
     border-radius: 16px 16px 50% 50% / 16px 16px 40px 40px;
   }
+  /* Clear air under the icon: the locks' 4 and 9 px left it on the curve
+     (the owner's word over the lock, D16.32). */
   .obj-pot[data-pot-size="tile"] > .icon,
   .obj-pot[data-pot-size="detail"] > .icon {
     position: absolute;
-    bottom: 4px;
+    bottom: 12px;
     z-index: 1;
   }
   .obj-pot[data-pot-size="detail"] > .icon {
-    bottom: 9px;
+    bottom: 16px;
   }
   .obj-pot[data-lid] {
     overflow: visible;
