@@ -12,9 +12,9 @@ import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
-import { APP_DOWNLOAD } from "@/ui/system/nav-items";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
+import { APP_DOWNLOAD } from "@/ui/system/nav-items";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
@@ -130,9 +130,7 @@ export function SettingsScreen({
           ) : null}
         </>
       }
-      exports={
-        <ExportButtons today={data.today} />
-      }
+      exports={<ExportButtons today={data.today} />}
       footer={data.footer}
     >
       {startDay ? (
@@ -194,7 +192,9 @@ function SettingsFrame({
           <DevicesSection />
         </Section>
 
-        <Section title={C.sections.data} list>{exports}</Section>
+        <Section title={C.sections.data} list>
+          {exports}
+        </Section>
 
         <Section title={ACCOUNT_COPY.section} list>
           <AccountSection />
@@ -265,9 +265,7 @@ function Row({
 }) {
   return (
     <div className="flex flex-col gap-3 py-2 last:pb-0 expanded:grid expanded:grid-cols-[minmax(0,1fr)_auto] expanded:items-start expanded:gap-x-8">
-      <div
-        className="flex flex-col gap-1 expanded:pt-2"
-      >
+      <div className="flex flex-col gap-1 expanded:pt-2">
         <p className="text-body-large text-on-surface">{title}</p>
         {description ? (
           <p className="text-body-medium text-on-surface-variant">

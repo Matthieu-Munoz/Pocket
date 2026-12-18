@@ -15,7 +15,6 @@ import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { SYNC_MODE_COPY } from "@/sync-mode/logic";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
-import { ListRow } from "./list-row";
 import { Dialog } from "@/ui/system/dialog";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
@@ -24,6 +23,7 @@ import {
   deleteConfirmed,
   signOutUnsentLine,
 } from "./account-copy";
+import { ListRow } from "./list-row";
 
 type Action = "signOut" | "signOutEverywhere" | "delete";
 
