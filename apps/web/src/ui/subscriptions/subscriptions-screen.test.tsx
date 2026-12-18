@@ -14,7 +14,8 @@ import { describe, expect, it, vi } from "vitest";
 import { LIST_DETAIL } from "@/ui/objects/page-column";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
-import { SubscriptionForm, SubscriptionsScreen } from "./subscriptions-screen";
+import { inPlanNote, priceNote, SubscriptionForm } from "./subscription-form";
+import { SubscriptionsScreen } from "./subscriptions-screen";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/subscriptions",
@@ -68,5 +69,47 @@ describe("SubscriptionForm (Nouvel abonnement)", () => {
 
   it("ends with one primary button, the lock's", () => {
     expect(html).toContain(`>${C.addToPlan}<`);
+  });
+});
+
+// The price sheet's live line (subscriptions.md § Sheets): it says what the
+// new price changes, never _Le prix actuel_ for a price that isn't.
+describe("SubscriptionForm (Nouveau prix)", () => {
+  const row = view.rows.find((r) => r.next && !r.final);
+  if (!row) throw new Error("no renewing row");
+
+  it("the same price is the current one", () => {
+    expect(priceNote(row, row.line.amount)).toBe(C.currentPrice);
+  });
+
+  it("a new price says from when and how much a year", () => {
+    expect(plain(priceNote(row, row.line.amount + 100))).toMatch(/^Dès le /);
+  });
+
+  it("a new price on a row with no next payment says nothing false", () => {
+    const ended = { ...row, next: null };
+    expect(priceNote(ended, row.line.amount + 100)).toBe("");
+    expect(priceNote(ended, row.line.amount)).toBe(C.currentPrice);
+  });
+
+  it("nothing typed: nothing said", () => {
+    expect(priceNote(row, 0)).toBe("");
+  });
+});
+
+describe("SubscriptionForm (a bill already in the plan)", () => {
+  it("names its day: _le 1er_, _le 15_", () => {
+    expect(plain(inPlanNote({ amount: 1349, dueDay: 15 }))).toBe(
+      "Déjà dans ton plan, 13,49 € le 15",
+    );
+    expect(plain(inPlanNote({ amount: 1349, dueDay: 1 }))).toBe(
+      "Déjà dans ton plan, 13,49 € le 1er",
+    );
+  });
+
+  it("with no due day, says no day rather than _le 1er_", () => {
+    expect(plain(inPlanNote({ amount: 1349, dueDay: null }))).toBe(
+      "Déjà dans ton plan, 13,49 €",
+    );
   });
 });

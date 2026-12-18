@@ -38,14 +38,12 @@ describe("Plan amount-first editors", () => {
         <LineEditor
           input={input}
           today={TODAY}
-          month={DEC}
           current={DEC}
           lineId={l.id}
           initial={lineFormFromLine(l)}
           title={l.name}
           accounts={[]}
           pots={input.pots}
-          rules={input.rules}
           groups={input.groups}
           prefillAmount={prefillAmount}
           onSaved={() => {}}

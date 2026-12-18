@@ -934,10 +934,24 @@ test.describe
         const pocket = page.locator("main .obj-pocket:visible").first();
         await expect(pocket).toBeVisible();
         await page.waitForTimeout(500);
-        const t = await title.boundingBox();
+        // Where the title's first letter is drawn, not its box: the month
+        // heading's button pads its text.
+        const t = await title.evaluate((h1) => {
+          const walk = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT, {
+            acceptNode: (n) =>
+              n.textContent?.trim()
+                ? NodeFilter.FILTER_ACCEPT
+                : NodeFilter.FILTER_SKIP,
+          });
+          const text = walk.nextNode();
+          if (!text) return -1;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          return range.getBoundingClientRect().x;
+        });
         const p = await pocket.boundingBox();
         return {
-          title: Math.round(t?.x ?? -1),
+          title: Math.round(t),
           pocket: Math.round(p?.x ?? -1),
           width: Math.round(p?.width ?? -1),
         };
@@ -950,9 +964,8 @@ test.describe
       expect(subscriptions.pocket).toBe(plan.pocket);
       expect(subscriptions.width).toBe(plan.width);
       expect(plan.width).toBeLessThanOrEqual(430);
-      // The titles: the month heading's box keeps its own 8px inset
-      // (bars' MonthHeading, not this page's; WT18 in web-today).
-      expect(Math.abs(plan.title - subscriptions.title)).toBeLessThanOrEqual(8);
+      // The titles start on the same x (RC25, WP-14).
+      expect(Math.abs(plan.title - subscriptions.title)).toBeLessThanOrEqual(1);
       // From medium the rail lists Abonnements: no row for it in the plan.
       await page.goto(`/plan?month=${MONTH}`);
       await expect(

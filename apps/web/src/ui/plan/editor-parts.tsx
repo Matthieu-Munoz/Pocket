@@ -183,6 +183,8 @@ type TrayProps = {
   only?: boolean;
   setOnly?: (only: boolean) => void;
   zero?: boolean;
+  /** The month's margin over the buttons; setup's step footer has its own. */
+  margin?: boolean;
   saving: boolean;
   add?: boolean;
   cancel: () => void;
@@ -201,6 +203,7 @@ export function EditorTray({
   only,
   setOnly,
   zero,
+  margin = true,
   saving,
   add,
   cancel,
@@ -274,7 +277,7 @@ export function EditorTray({
         )
       }
     >
-      {pocket ? (
+      {pocket && margin ? (
         <ResultStrip
           kind="planned"
           className={cx(

@@ -1,47 +1,46 @@
 "use client";
 import {
   SUBSCRIPTIONS_COPY as C,
-  dayOrdinal,
   formatDayMonth,
   formatMoney,
   formatMonth,
   type Id,
   longDay,
-  monthName,
   monthOf,
   type Renewal,
   type Renewals,
   renewalChoices,
   renewals,
   trial,
-  withDe,
 } from "@pocket/shared";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useBundle, useToday } from "@/local/react";
-import { rawCents, rawFromCents } from "@/ui/add/amount";
 import {
   ForecastHeader,
   ForecastPocket,
   Reveal,
   useFutureSave,
 } from "@/ui/ahead/forecast";
-import { AmountEntry } from "@/ui/objects/amount-entry";
 import { groupVars, iconOf, percent } from "@/ui/objects/look";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
-import { ObjectSheet } from "@/ui/objects/sheet";
-import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
-import { Tray } from "@/ui/objects/tray";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { DiscardDialog } from "@/ui/system/discard-dialog";
-import { useDialogGuard } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
-import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { SCREEN_COPY } from "./copy";
-import { knownBill } from "./known-bill";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
+
+// The sheets load once the screen is up, not with its first paint (the
+// route's first-load budget, e2e/first-load.spec.ts); fetched right after
+// mount, so a sheet still opens if the device then goes offline.
+const loadForm = () => import("./subscription-form");
+const SubscriptionForm = lazy(() =>
+  loadForm().then((m) => ({ default: m.SubscriptionForm })),
+);
+// The tray too: it opens on _Tester sans_, never with the first paint.
+const loadTray = () => import("@/ui/objects/tray");
+const Tray = lazy(() => loadTray().then((m) => ({ default: m.Tray })));
 
 export function SubscriptionList() {
   const today = useToday();
@@ -62,6 +61,10 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const one = tried.length === 1;
   const max = Math.max(1, ...v.rows.map((r) => r.barCost));
   const changed = v.rows.find((r) => r.corrected);
+  useEffect(() => {
+    void loadForm();
+    void loadTray();
+  }, []);
   const reset = () => {
     tryIds([]);
     setAfter(false);
@@ -81,54 +84,55 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   // The lock's tray (RC10, WP-07): at the foot of the page on a phone, the
   // dock out of its way; from 1200 under the pocket, in the flow.
   const tray = first ? (
-    <div
-      data-plan-detail=""
-      data-full-screen-form=""
-      className="contents max-large:order-4"
-    >
-      <Tray
-        staticWide
-        choice={
-          tried.every((r) => r.next)
-            ? {
-                label: C.when,
-                value: after ? "after" : "now",
-                options: [
-                  { value: "now", label: C.now },
-                  {
-                    value: "after",
-                    label:
-                      one && first.next
-                        ? C.afterDate(formatDayMonth(first.next.date))
-                        : C.afterNext,
-                  },
-                ],
-                onChange: (x) => setAfter(x === "after"),
+    <div data-plan-detail="" data-full-screen-form="" className="contents">
+      <Suspense fallback={null}>
+        <Tray
+          // The order on the tray itself: a `contents` box's order is
+          // not its children's, which put the tray over the pocket.
+          className="max-large:order-4"
+          staticWide
+          choice={
+            tried.every((r) => r.next)
+              ? {
+                  label: C.when,
+                  value: after ? "after" : "now",
+                  options: [
+                    { value: "now", label: C.now },
+                    {
+                      value: "after",
+                      label:
+                        one && first.next
+                          ? C.afterDate(formatDayMonth(first.next.date))
+                          : C.afterNext,
+                    },
+                  ],
+                  onChange: (x) => setAfter(x === "after"),
+                }
+              : undefined
+          }
+          note={C.cancelReminder(tried.length)}
+          primary={
+            <Button
+              loading={busy}
+              onClick={() =>
+                save(chart.stop, () => {
+                  reset();
+                  expand(null);
+                })
               }
-            : undefined
-        }
-        note={C.cancelReminder(tried.length)}
-        primary={
-          <Button
-            loading={busy}
-            onClick={() =>
-              save(chart.stop, () => {
-                reset();
-                expand(null);
-              })
-            }
-          >
-            {C.stopAll(tried.length, first.line.name)}
-          </Button>
-        }
-        secondary={
-          <Button variant="text" onClick={reset}>
-            {one ? C.keep : C.keepAll}
-          </Button>
-        }
-      >
-        {error}
-      </Tray>
+            >
+              {C.stopAll(tried.length, first.line.name)}
+            </Button>
+          }
+          secondary={
+            <Button variant="text" onClick={reset}>
+              {one ? C.keep : C.keepAll}
+            </Button>
+          }
+        >
+          {error}
+        </Tray>
+      </Suspense>
     </div>
   ) : null;
   function section(title: string, rows: Renewal[], total?: number) {
@@ -386,196 +390,10 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
         </div>
       </div>
       {sheet ? (
-        <SubscriptionForm view={v} target={sheet} close={() => edit(null)} />
+        <Suspense fallback={null}>
+          <SubscriptionForm view={v} target={sheet} close={() => edit(null)} />
+        </Suspense>
       ) : null}
     </div>
-  );
-}
-
-export function SubscriptionForm({
-  view,
-  target,
-  close,
-}: {
-  view: Renewals;
-  target: Id | "new";
-  close: () => void;
-}) {
-  const row = view.rows.find((r) => r.line.id === target && !r.final);
-  const [from] = useState(row?.line.amount ?? 0);
-  const start = row ? rawFromCents(row.line.amount) : "";
-  const { raw, onRaw, onKey } = useSheetAmount(start);
-  const amount = rawCents(raw) ?? 0;
-  const [name, setName] = useState("");
-  const [yearly, annual] = useState(false);
-  const [month, setMonth] = useState(Number(view.today.slice(5, 7)));
-  const [day, setDay] = useState(15);
-  const [missing, setMissing] = useState(false);
-  const [leave, askLeave] = useState(false);
-  const { save, busy, error } = useFutureSave();
-  const body = useRef<HTMLDivElement>(null);
-  // Escape asks before a typed amount or name is lost (like other forms).
-  useDialogGuard(body, (raw !== start || name.trim() !== "") && !busy, () =>
-    askLeave(true),
-  );
-  const match = knownBill(view, name);
-  const delta = row
-    ? (amount - row.line.amount) * (row.perYear / row.line.amount)
-    : 0;
-  const miss = !amount ? C.missingAmount : !name.trim() ? C.missingName : "";
-  const hint =
-    missing && miss
-      ? miss
-      : amount
-        ? yearly
-          ? `${formatMoney(Math.round(amount / 12))} ${C.perMonthAverageAfter}`
-          : C.perYear(formatMoney(amount * 12))
-        : "";
-  return (
-    <ObjectSheet
-      open
-      title={
-        target === "new" ? C.newTitle : C.newPrice(withDe(row?.line.name ?? ""))
-      }
-      onClose={close}
-    >
-      <div ref={body} className="grid gap-3 tabular">
-        <AmountEntry raw={raw} onRaw={onRaw} />
-        {row ? (
-          <>
-            <p aria-live="polite" className="text-object-detail text-pencil">
-              {!amount
-                ? ""
-                : delta && row.next
-                  ? C.fromDate(
-                      formatDayMonth(row.next.date),
-                      formatMoney(Math.abs(delta)),
-                      delta > 0,
-                    )
-                  : C.currentPrice}
-            </p>
-            <Button
-              loading={busy}
-              disabled={!amount || !delta}
-              onClick={() =>
-                save({ kind: "price", id: row.line.id, from, amount }, close)
-              }
-            >
-              {C.changePrice}
-            </Button>
-          </>
-        ) : target === "new" ? (
-          <>
-            <PickRows>
-              <PickRow label={C.name}>
-                <input
-                  value={name}
-                  autoComplete="off"
-                  maxLength={28}
-                  placeholder={C.namePlaceholder}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </PickRow>
-              {/* An existing bill joins rather than being made twice: the
-                  rest of the form waits (the lock's .pk2 inert). */}
-              <div inert={Boolean(match)} className={cx(match && "opacity-40")}>
-                <SegmentedButtons
-                  plain
-                  label={C.frequency}
-                  value={yearly ? "year" : "month"}
-                  onChange={(x) => annual(x === "year")}
-                  options={[
-                    { value: "month", label: C.monthly },
-                    { value: "year", label: C.yearly },
-                  ]}
-                  className="my-3"
-                />
-                <PickRow label={C.day}>
-                  <select
-                    value={day}
-                    onChange={(e) => setDay(Number(e.target.value))}
-                  >
-                    {Array.from({ length: 31 }, (_, i) => (
-                      <option key={String(i + 1)} value={i + 1}>
-                        {dayOrdinal(i + 1)}
-                      </option>
-                    ))}
-                  </select>
-                </PickRow>
-                {yearly ? (
-                  <PickRow label={C.month}>
-                    <select
-                      value={month}
-                      onChange={(e) => setMonth(Number(e.target.value))}
-                    >
-                      {Array.from({ length: 12 }, (_, i) => (
-                        <option key={String(i + 1)} value={i + 1}>
-                          {monthName(i + 1, "long")}
-                        </option>
-                      ))}
-                    </select>
-                  </PickRow>
-                ) : null}
-              </div>
-            </PickRows>
-            {match ? (
-              <>
-                <p className="text-object-detail text-pencil">
-                  {C.inPlan(formatMoney(match.amount), match.dueDay ?? 1)}
-                </p>
-                <Button
-                  disabled={busy}
-                  onClick={() => save({ kind: "attach", id: match.id }, close)}
-                >
-                  {C.addHere}
-                </Button>
-              </>
-            ) : (
-              <>
-                <p
-                  className="min-h-5 text-object-detail text-pencil"
-                  role={missing && miss ? "alert" : undefined}
-                >
-                  {hint}
-                </p>
-                <Button
-                  loading={busy}
-                  onClick={() => {
-                    if (miss) {
-                      setMissing(true);
-                      return;
-                    }
-                    save(
-                      {
-                        kind: "new",
-                        name,
-                        day,
-                        amount,
-                        annualMonth: yearly ? month : null,
-                      },
-                      close,
-                    );
-                  }}
-                >
-                  {C.addToPlan}
-                </Button>
-              </>
-            )}
-          </>
-        ) : (
-          <p>{SCREEN_COPY.unavailable}</p>
-        )}
-        {error}
-        <SheetKeypad onKey={onKey} />
-      </div>
-      <DiscardDialog
-        open={leave}
-        onContinue={() => askLeave(false)}
-        onDiscard={() => {
-          askLeave(false);
-          close();
-        }}
-      />
-    </ObjectSheet>
   );
 }

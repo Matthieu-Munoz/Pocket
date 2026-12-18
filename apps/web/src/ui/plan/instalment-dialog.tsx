@@ -4,7 +4,6 @@ import {
   type Account,
   addMonths,
   capitalize,
-  formatMoney,
   formatMonth,
   type Group,
   type Id,
@@ -16,10 +15,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLoadedState, useRun } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
-import { MoneyInText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
-import { Button } from "@/ui/system/button";
-import { Dialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import {
   FormError,
@@ -55,9 +51,9 @@ import {
   validateInstalmentForm,
 } from "./instalment-form";
 import { monthOptions } from "./line-form";
-import { useOpenKey } from "./use-open-key";
 
-export const INSTALMENT_TITLE = "Paiement en plusieurs fois";
+/** The pane's title, or the dialog's that hosts it (Home's _Tester un achat_). */
+export const INSTALMENT_PANE_TITLE = "Achat en plusieurs fois";
 
 const MODES = [
   { value: "count", label: "Nombre de mois" },
@@ -65,7 +61,10 @@ const MODES = [
 ] as const;
 
 export type InstalmentDialogProps = EditorPreviewProps & {
-  open: boolean;
+  input: NonNullable<EditorPreviewProps["input"]>;
+  today: NonNullable<EditorPreviewProps["today"]>;
+  /** In a dialog that holds the title (Home's _Tester un achat_): no pane header. */
+  hosted?: boolean;
   current: MonthKey;
   groups: readonly Group[];
   accounts: readonly Account[];
@@ -78,26 +77,19 @@ export type InstalmentDialogProps = EditorPreviewProps & {
 };
 
 /**
- * _Paiement en plusieurs fois_ (plan.md § Instalment purchase): a dialog on
- * the web, _Nombre de mois_ or _Chaque paiement_, the pencil preview, then
- * `POST lines/instalment` (one bill line, automatic, with its overrides).
+ * _Achat en plusieurs fois_ (plan.md § Instalment purchase, audit P12): the
+ * amount-first pane, _Nombre de mois_ or _Chaque paiement_ behind _Plus
+ * d’options_, the month's margin in the tray, then `instalment.create` (one
+ * bill line, automatic, with its overrides). Plan shows it as its detail
+ * pane; Home's _Tester un achat_ hosts it in a dialog.
  */
-export function InstalmentDialog(props: InstalmentDialogProps) {
-  return <InstalmentDialogForm key={useOpenKey(props.open)} {...props} />;
-}
-
-/**
- * The dialog and its form: the preview is a Result strip pinned above the
- * buttons (plan.md § Instalment purchase, audit P12), the fields scrolling
- * under it.
- */
-function InstalmentDialogForm({
-  open,
+export function InstalmentDialog({
   current,
   groups,
   accounts,
   defaultAccountId,
   prefill,
+  hosted = false,
   onClose,
   onSaved,
   input,
@@ -112,12 +104,12 @@ function InstalmentDialogForm({
   const [lineId] = useState<Id>(newId);
   const [initial] = useState(() => {
     const base = emptyInstalmentForm({
-      current: input?.month ?? current,
+      current: input.month,
       groups,
       defaultAccountId,
       prefill,
     });
-    return input && !prefill ? { ...base, count: "3", dueDay: "5" } : base;
+    return prefill ? base : { ...base, count: "3", dueDay: "5" };
   });
   const state = useLoadedState();
   const [more, setMore] = useState(false);
@@ -131,7 +123,7 @@ function InstalmentDialogForm({
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useEffect(() => onDirtyChange?.(dirty), [onDirtyChange, dirty]);
-  useLeaveGuard(Boolean(input) && dirty && !saving);
+  useLeaveGuard(dirty && !saving);
   const close = () => (dirty ? setConfirmLeave(true) : onClose());
   useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
 
@@ -161,7 +153,7 @@ function InstalmentDialogForm({
       const ids = INSTALMENT_FIELDS.filter(
         (f) => result.errors[f] && (form.mode === "count" || f !== "total"),
       );
-      if (input && form.mode === "payments") setMore(true);
+      if (form.mode === "payments") setMore(true);
       invalid.report(ids.map(fieldId));
       return;
     }
@@ -236,250 +228,139 @@ function InstalmentDialogForm({
         }
       />
     ) : null;
-  if (input && today) {
-    if (!open) return null;
-    const valid = validateInstalmentForm(
-      { ...form, name: form.name.trim() || "…" },
-      lineId,
-    );
-    const first = [form.firstMonth, input.month].sort()[1] ?? input.month;
-    const estimate = previewCreation(
-      state,
-      input,
-      today,
-      lineId,
-      valid.ok ? { type: "instalment.create", body: valid.body } : null,
-      first,
-    );
-    return (
-      <div className={styles.editor}>
-        <EditorHeader title="Achat en plusieurs fois" close={close} />
-        <form
-          ref={formRef}
-          id={formId}
-          noValidate
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !e.defaultPrevented) {
-              e.preventDefault();
-              close();
-            }
-          }}
-          onSubmit={(e) => {
+  const valid = validateInstalmentForm(
+    { ...form, name: form.name.trim() || "…" },
+    lineId,
+  );
+  const first = [form.firstMonth, input.month].sort()[1] ?? input.month;
+  const estimate = previewCreation(
+    state,
+    input,
+    today,
+    lineId,
+    valid.ok ? { type: "instalment.create", body: valid.body } : null,
+    first,
+  );
+  return (
+    <div className={styles.editor} data-hosted={hosted || undefined}>
+      {hosted ? null : (
+        <EditorHeader title={INSTALMENT_PANE_TITLE} close={close} />
+      )}
+      <form
+        ref={formRef}
+        id={formId}
+        noValidate
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !e.defaultPrevented) {
             e.preventDefault();
-            void save();
-          }}
-        >
-          <FormError message={formError} onRetry={() => void save()} />
-          {invalid.region}
-          <fieldset disabled={saving} className="min-w-0">
-            <EditorAmount
-              id={fieldId("total")}
-              label="Montant total"
-              value={form.total}
-              readOnly={form.mode === "payments"}
-              errorText={errors.total}
-              onValueChange={(total, totalError) =>
-                update({ ...form, total, totalError }, ["total", "count"])
+            close();
+          }
+        }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <FormError message={formError} onRetry={() => void save()} />
+        {invalid.region}
+        <fieldset disabled={saving} className="min-w-0">
+          <EditorAmount
+            id={fieldId("total")}
+            label="Montant total"
+            value={form.total}
+            readOnly={form.mode === "payments"}
+            errorText={errors.total}
+            onValueChange={(total, totalError) =>
+              update({ ...form, total, totalError }, ["total", "count"])
+            }
+          />
+          <ResultStrip
+            sentence={preview ?? "au total"}
+            kind="planned"
+            className="pt-1 pb-0 [&_p]:text-body-large [&_p]:text-on-surface-variant"
+          />
+          <div className={styles.fields}>
+            <TextField
+              id={fieldId("name")}
+              label="Nom"
+              hint="Ordinateur"
+              hintAtRest
+              value={form.name}
+              autoComplete="off"
+              errorText={errors.name}
+              onChange={(e) =>
+                update({ ...form, name: e.target.value }, ["name"])
               }
             />
-            <ResultStrip
-              sentence={preview ?? "au total"}
-              kind="planned"
-              className="pt-1 pb-0 [&_p]:text-body-large [&_p]:text-on-surface-variant"
+            <Select
+              id={fieldId("count")}
+              label="Payé en"
+              options={Array.from({ length: 119 }, (_, i) => ({
+                value: String(i + 2),
+                label: `${i + 2} fois`,
+              }))}
+              value={form.count}
+              errorText={errors.count}
+              onChange={(e) =>
+                update(setInstalmentCount(form, e.target.value), [
+                  "count",
+                  "payments",
+                ])
+              }
             />
+            <Select
+              label="À partir de"
+              options={monthOptions(current, 12, 24)}
+              value={form.firstMonth}
+              onChange={(e) =>
+                update({ ...form, firstMonth: e.target.value as MonthKey }, [])
+              }
+            />
+            <Select
+              id={fieldId("dueDay")}
+              label="Prélevé le"
+              value={form.dueDay}
+              options={DAYS}
+              errorText={errors.dueDay}
+              onChange={(e) =>
+                update({ ...form, dueDay: e.target.value }, ["dueDay"])
+              }
+            />
+            <Select
+              id={fieldId("groupId")}
+              label="Groupe"
+              value={form.groupId}
+              options={liveGroups.map((g) => ({
+                value: g.id,
+                label: g.name,
+              }))}
+              errorText={errors.groupId}
+              onChange={(e) =>
+                update({ ...form, groupId: e.target.value }, ["groupId"])
+              }
+            />
+          </div>
+          <EditorMore open={more} setOpen={setMore}>
             <div className={styles.fields}>
-              <TextField
-                id={fieldId("name")}
-                label="Nom"
-                hint="Ordinateur"
-                hintAtRest
-                value={form.name}
-                autoComplete="off"
-                errorText={errors.name}
-                onChange={(e) =>
-                  update({ ...form, name: e.target.value }, ["name"])
-                }
-              />
-              <Select
-                id={fieldId("count")}
-                label="Payé en"
-                options={Array.from({ length: 119 }, (_, i) => ({
-                  value: String(i + 2),
-                  label: `${i + 2} fois`,
-                }))}
-                value={form.count}
-                errorText={errors.count}
-                onChange={(e) =>
-                  update(setInstalmentCount(form, e.target.value), [
-                    "count",
-                    "payments",
-                  ])
-                }
-              />
-              <Select
-                label="À partir de"
-                options={monthOptions(current, 12, 24)}
-                value={form.firstMonth}
-                onChange={(e) =>
-                  update(
-                    { ...form, firstMonth: e.target.value as MonthKey },
-                    [],
-                  )
-                }
-              />
-              <Select
-                id={fieldId("dueDay")}
-                label="Prélevé le"
-                value={form.dueDay}
-                options={DAYS}
-                errorText={errors.dueDay}
-                onChange={(e) =>
-                  update({ ...form, dueDay: e.target.value }, ["dueDay"])
-                }
-              />
-              <Select
-                id={fieldId("groupId")}
-                label="Groupe"
-                value={form.groupId}
-                options={liveGroups.map((g) => ({
-                  value: g.id,
-                  label: g.name,
-                }))}
-                errorText={errors.groupId}
-                onChange={(e) =>
-                  update({ ...form, groupId: e.target.value }, ["groupId"])
-                }
-              />
+              {accountField}
+              {modePicker}
+              {paymentFields}
             </div>
-            <EditorMore open={more} setOpen={setMore}>
-              <div className={styles.fields}>
-                {accountField}
-                {modePicker}
-                {paymentFields}
-              </div>
-            </EditorMore>
-          </fieldset>
-        </form>
-        <EditorTray
-          formId={formId}
-          current={current}
-          month={first}
-          pocket={estimate?.pocket ?? null}
-          displayPocket={estimate?.first}
-          onPreview={onPreview}
-          saving={saving}
-          add
-          disabled={form.mode === "count" && form.total === null}
-          cancel={close}
-        />
-        <DiscardDialog
-          open={confirmLeave}
-          onContinue={() => setConfirmLeave(false)}
-          onDiscard={() => {
-            setConfirmLeave(false);
-            onClose();
-          }}
-        />
-      </div>
-    );
-  }
-  const formBody = (
-    <form
-      ref={formRef}
-      id={formId}
-      noValidate
-      className="flex flex-col gap-4 text-on-surface"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <FormError message={formError} onRetry={() => void save()} />
-      {invalid.region}
-      <TextField
-        id={fieldId("name")}
-        label="Nom"
-        value={form.name}
-        autoComplete="off"
-        readOnly={saving}
-        errorText={errors.name}
-        onChange={(event) =>
-          update({ ...form, name: event.target.value }, ["name"])
-        }
+          </EditorMore>
+        </fieldset>
+      </form>
+      <EditorTray
+        formId={formId}
+        current={current}
+        month={first}
+        pocket={estimate?.pocket ?? null}
+        displayPocket={estimate?.first}
+        onPreview={onPreview}
+        saving={saving}
+        add
+        disabled={form.mode === "count" && form.total === null}
+        cancel={close}
       />
-      {form.mode === "count" ? (
-        <MoneyField
-          id={fieldId("total")}
-          label="Montant total"
-          value={form.total}
-          readOnly={saving}
-          errorText={errors.total}
-          onValueChange={(total, totalError) =>
-            update({ ...form, total, totalError }, ["total", "count"])
-          }
-        />
-      ) : null}
-      {modePicker}
-      <TextField
-        id={fieldId("count")}
-        label="Nombre de mois"
-        value={form.count}
-        inputMode="numeric"
-        autoComplete="off"
-        short
-        readOnly={saving}
-        errorText={errors.count}
-        onChange={(event) =>
-          update(setInstalmentCount(form, event.target.value), [
-            "count",
-            "payments",
-          ])
-        }
-      />
-      {paymentFields}
-      <Select
-        label="Premier paiement"
-        options={monthOptions(current, 12, 24)}
-        value={form.firstMonth}
-        readOnly={saving}
-        onChange={(event) =>
-          update({ ...form, firstMonth: event.target.value as MonthKey }, [])
-        }
-      />
-      <TextField
-        id={fieldId("dueDay")}
-        label="Prélevé le"
-        value={form.dueDay}
-        inputMode="numeric"
-        autoComplete="off"
-        short
-        readOnly={saving}
-        supportingText="du mois"
-        errorText={errors.dueDay}
-        onChange={(event) =>
-          update({ ...form, dueDay: event.target.value }, ["dueDay"])
-        }
-      />
-      <Select
-        id={fieldId("groupId")}
-        label="Groupe"
-        options={liveGroups.map((g) => ({ value: g.id, label: g.name }))}
-        value={form.groupId}
-        readOnly={saving}
-        errorText={errors.groupId}
-        onChange={(event) =>
-          update({ ...form, groupId: event.target.value }, ["groupId"])
-        }
-      />
-      {accountField}
-      {form.mode === "payments" && form.total !== null ? (
-        <p className="text-body-medium text-on-surface-variant">
-          <MoneyInText
-            text={`Montant total ${formatMoney(form.total)}`}
-            pencil
-          />
-        </p>
-      ) : null}
       <DiscardDialog
         open={confirmLeave}
         onContinue={() => setConfirmLeave(false)}
@@ -488,28 +369,6 @@ function InstalmentDialogForm({
           onClose();
         }}
       />
-    </form>
-  );
-
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={INSTALMENT_TITLE}
-      form
-      footer={<ResultStrip sentence={preview ?? undefined} kind="planned" />}
-      actions={
-        <>
-          <Button variant="text" onClick={close}>
-            Annuler
-          </Button>
-          <Button type="submit" form={formId} loading={saving}>
-            Enregistrer
-          </Button>
-        </>
-      }
-    >
-      {open ? formBody : null}
-    </Dialog>
+    </div>
   );
 }
