@@ -115,9 +115,12 @@
     "guide": "screens/reports.md",
     "owners": {
       "web": "apps/web/src/ui/reports/reports-content.tsx",
-      "android": "apps/mobile/src/ui/plan/PlanScreen.tsx"
+      "android": "apps/mobile/src/ui/reports/ReportsScreen.tsx"
     },
-    "tests": ["apps/web/e2e/reports.spec.ts"]
+    "tests": [
+      "apps/web/e2e/reports.spec.ts",
+      "apps/mobile/src/ui/reports/ReportsScreen.test.tsx"
+    ]
   },
   "accounts": {
     "title": "Comptes · Poches · Prêts",

@@ -10,14 +10,14 @@
     "status": "approved",
     "implementation": {
       "web": "partial",
-      "android": "missing"
+      "android": "partial"
     },
     "components": ["PocketPager", "SpendingBar"],
     "context": "Arrives at rest: the columns, the figure and the bars are drawn at their values, with no growth on opening; only a change moves them. A month still to close shows its slip above the pocket. The first month has no pocket: one sentence and one button. On Android it opens from Plan, with a back arrow; on a phone the dock keeps Plan selected. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
     "reduced": "The same resting page; nothing moves.",
     "access": "The title is the page's heading. The columns are one slider named Mois, its value the closed months and what they saved.",
     "interrupt": "Leaving before the page is drawn cancels nothing: there is no entrance motion.",
-    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed."
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed."
   },
   {
     "id": "reports.chart.hover-or-focus-a-month",
@@ -43,14 +43,14 @@
     "status": "approved",
     "implementation": {
       "web": "partial",
-      "android": "missing"
+      "android": "partial"
     },
     "components": ["PocketPager"],
     "context": "One control replaces 6 mois / 12 mois and the month switcher. Tap, drag or the arrow keys read a month: the figure and its sentence change at once to that month (Épargné en octobre), the other columns dim and the × appears. The same month again, ×, Escape, End or stepping past the last column comes back to all of them. Only what is under the pocket is drawn again, so a drag is never cut. Reuses À venir's reader (ahead.pocket.read). Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
     "reduced": "The final figure, contrast and × at once, without travel.",
     "access": "A slider named Mois; its value text says the month and what it saved, or all the closed months. Arrow keys step, Home goes to the first month, End to all of them. Focus stays on the reader; × returns focus to it.",
     "interrupt": "A new month retargets from the painted state. Releasing a drag keeps the month under the finger.",
-    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed."
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed."
   },
   {
     "id": "reports.segment.switch-between-six-and-twelve-months",
@@ -76,14 +76,14 @@
     "status": "approved",
     "implementation": {
       "web": "missing",
-      "android": "missing"
+      "android": "partial"
     },
     "components": ["SpendingBar"],
     "context": "It no longer leaves for Activité. Home's bar opens under itself (193 ms, height and opacity), and opening another bar closes the first. The panel ends with Voir les opérations, or Voir [mois] dans Activité while a month is read. On a computer Au fil du mois starts open. The bars' order never moves. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
     "reduced": "The panel appears and leaves at its final height.",
     "access": "The bar says whether it is open; focus stays on it.",
     "interrupt": "A second tap closes from the current height.",
-    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed."
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed."
   },
   {
     "id": "reports.month.change-the-breakdown-month",
@@ -96,13 +96,13 @@
     "status": "approved",
     "implementation": {
       "web": "partial",
-      "android": "missing"
+      "android": "partial"
     },
     "components": ["SpendingBar"],
     "context": "Follows reports.chart.select-a-month: each bar's length, and the columns' heights, ease from the painted value to the month's over 450 ms on the standard spatial curve. Amounts change at once. d'habitude [montant] appears beside a bar more than 10 % away from the average. The order of the bars stays. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
     "reduced": "Final lengths and amounts at once.",
     "access": "Each bar's name says its amount, and d'habitude when it shows. Nothing is announced for the slide.",
     "interrupt": "A drag across months retargets each bar from its painted length.",
-    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed."
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed."
   }
 ]
