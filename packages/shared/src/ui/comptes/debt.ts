@@ -10,6 +10,7 @@ import { formatMonth } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
 import { plural } from "../../format/words";
 import type { AccountsBundle } from "../../views/accounts";
+import { lineIcon } from "../group-icons";
 import type { BarView } from "../objects/spending-bars";
 
 const labels = {
@@ -86,7 +87,8 @@ function debtView(row: DebtRow, input: MonthInput) {
     id: row.id,
     name,
     spoken,
-    icon: group?.icon ?? "account_balance",
+    // The loan line's own icon (Prêt auto's car), else its group's (FV-09).
+    icon: lineIcon(line, { icon: group?.icon ?? "account_balance" }),
     color: group?.color ?? "ardoise",
     end: endLabel,
     level: row.level,
