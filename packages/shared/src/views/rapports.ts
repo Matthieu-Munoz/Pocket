@@ -263,9 +263,7 @@ export function rapportsView(
   const done = scope.every((m) => m.status === "closed");
   const kept = sum((m) => m.kept, scope);
   const last = scope.at(-1);
-  const before = read
-    ? months[months.indexOf(read) - 1]
-    : undefined;
+  const before = read ? months[months.indexOf(read) - 1] : undefined;
   const foot: RapportsView["foot"] = {
     spent: read
       ? read.spent
