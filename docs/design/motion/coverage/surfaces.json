@@ -759,10 +759,10 @@
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
     "decision": "unchanged",
     "ids": ["ahead.project.preview", "ahead.lines.read"],
-    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
-    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
+    "reason": "Resting layout only: Ligne par ligne's icon sits the lock's 6 dp (.yn gap) from its name, the chevron pulled back as the lock's -5px; expand and reader motions untouched",
+    "evidence": "AheadScreen.test gap case; src/ui/ahead 34 passed; emulator shot in lane report",
     "area": "ahead",
-    "digest": "324e61c53721aea6882c9fc019719de98e9d4c7169109124d3ab938f6e78af58"
+    "digest": "4aed8cee95cf04cbbcc43e4439fcb328f23186ad9d91a98e54fcdb6602686f2c"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",

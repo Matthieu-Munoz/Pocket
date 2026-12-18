@@ -1,4 +1,5 @@
 import { FAILURE_COPY, OUTLOOK_COPY } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
@@ -312,6 +313,9 @@ describe("Plan, À venir", () => {
         ),
     );
     expect(ends.length).toBeGreaterThan(0);
+    // Its amounts read in words from the cents (D9), never the shown `€`.
+    for (const end of ends)
+      expect(String(end.props.accessibilityLabel)).not.toMatch(/€|\u202f/);
     expect(
       tree.nodes.some((n) =>
         /À la fin du mois ·/.test(String(n.props.children)),
@@ -321,6 +325,15 @@ describe("Plan, À venir", () => {
 
   it("lets À venir's tickets go without onChoice, Home's not (types)", () => {
     expect(typeChecks).toHaveLength(2);
+  });
+
+  it("sets each line's icon the lock's 6 dp from its name (Ligne par ligne)", () => {
+    local.data = bootstrapFixture() as LocalData;
+    const names = render(<AheadScreen />).nodes.filter(
+      (n) => n.props.testID === "ahead-line-name",
+    );
+    expect(names.length).toBeGreaterThan(0);
+    for (const n of names) expect(n.style.gap).toBe(space["1half"]);
   });
 
   it("names the lines' month reader as the lock does", () => {
