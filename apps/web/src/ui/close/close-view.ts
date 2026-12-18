@@ -441,7 +441,9 @@ export async function allOrNothing(
   } catch (failure) {
     const stayed: number[] = [];
     for (let i = done.length - 1; i >= 0; i--)
-      await (done[i] as () => Promise<unknown>)().catch(() => stayed.unshift(i));
+      await (done[i] as () => Promise<unknown>)().catch(() =>
+        stayed.unshift(i),
+      );
     throw stayed.length ? new HalfUndone(stayed, failure) : failure;
   }
 }

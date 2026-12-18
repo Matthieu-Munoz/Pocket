@@ -354,7 +354,7 @@ const override = (lineId: string, month: string, amount: number) => ({
   amount,
 });
 
-describe("_dès_: only for a line new to the plan, at what the plan gives then", () => {
+describe("_dès_: only for a lasting change, at what the plan gives every month from then (D14 XV2)", () => {
   const lock = rapportsView(withPurchases(months), null);
   const rowOf = (d: ReturnType<typeof plannedOf>, key: string) =>
     unplannedRows(lock, d)?.rows.find((r) => r.key === key);
@@ -368,11 +368,41 @@ describe("_dès_: only for a line new to the plan, at what the plan gives then",
     );
   });
 
-  it("its janvier changed by an override: the override's amount", () => {
+  it("its janvier alone changed by an override: still its monthly amount, not the override's", () => {
     const line = newLine("Pharmacie", 2500, "2027-01");
     const d = plannedOf([line], [override(line.id, "2027-01", 3000)]);
     expect(sp(rowOf(d, "pharmacie")?.inPlan ?? "")).toBe(
-      "30 € par mois dans ton plan dès janvier.",
+      "25 € par mois dans ton plan dès janvier.",
+    );
+  });
+
+  it("an old line with janvier alone overridden: a one-month change, no _dès_", () => {
+    const line = {
+      ...newLine("Imprévus", 20000, "2026-07"),
+      catchesUnplanned: true,
+    };
+    const d = plannedOf([line], [override(line.id, "2027-01", 30000)]);
+    const row = rowOf(d, "oneOff");
+    expect(row?.inPlan).toBeNull();
+    expect(sp(row?.plan ?? "")).toBe("Prévoir 440 € par mois");
+  });
+
+  it("raised from janvier with janvier alone overridden: _dès février_ at the new amount", () => {
+    const line = {
+      ...newLine("Imprévus", 44000, "2026-07"),
+      catchesUnplanned: true,
+    };
+    const d = plannedOf(
+      [line],
+      [
+        override(line.id, "2026-12", 20000),
+        override(line.id, "2027-01", 50000),
+      ],
+    );
+    const row = rowOf(d, "oneOff");
+    expect(row?.plan).toBeNull();
+    expect(sp(row?.inPlan ?? "")).toBe(
+      "440 € par mois dans ton plan dès février.",
     );
   });
 

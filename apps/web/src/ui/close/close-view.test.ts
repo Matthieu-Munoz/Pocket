@@ -27,20 +27,20 @@ import {
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
   allOrNothing,
-  closeHold,
-  HalfUndone,
-  rollbackText,
   appScreenOf,
   type ClosePot,
   closeDataOf,
   closedPlanAmounts,
+  closeHold,
   closeTable,
   differenceText,
+  HalfUndone,
   openSkipped,
   potsLastUsedFirst,
   previousEntryUrl,
   reopenedHref,
   returnAfterClose,
+  rollbackText,
   titleFocusRequested,
 } from "./close-view";
 
