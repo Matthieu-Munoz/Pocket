@@ -471,7 +471,8 @@ it("opens a pot payment and prefilled transfer, edits the pot and offers archive
     params: { id: line },
   });
   await live(() => press("Plus d’actions"));
-  await live(() => press("Voir la projection"));
+  // The retired _Voir la projection_ reads as the loan menu does (AM6).
+  await live(() => press("Les mois à venir"));
   expect(ui.navigate).toHaveBeenCalledWith({
     pathname: "/plan",
     params: { view: "ahead", projection: voyage },
