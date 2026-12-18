@@ -29,7 +29,7 @@ describe("the relay's sync status, as the range line says it", () => {
   it("offline, with and without changes waiting", () => {
     expect(relayRangeView(status({ state: "offline", outbox: 3 }))).toEqual({
       icon: "cloud_off",
-      text: "hors ligne · 3 pas encore envoyées",
+      text: "hors ligne · 3 en attente",
       error: false,
       opensSheet: true,
     });
@@ -53,7 +53,7 @@ describe("the relay's sync status, as the range line says it", () => {
   it("failed: the unsent count in error, or the component's name with none", () => {
     expect(relayRangeView(status({ state: "failed", outbox: 1 }))).toEqual({
       icon: "sync_problem",
-      text: "1 pas envoyée",
+      text: "1 non envoyée",
       error: true,
       opensSheet: true,
     });

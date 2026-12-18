@@ -141,18 +141,18 @@ export type RangeSyncState =
 
 /**
  * The words after the range's ` · `: _hors ligne_, _hors ligne · 2 en
- * attente_, _envoi…_, _3 pas envoyées_. The same words are spoken in the
+ * attente_, _envoi…_, _3 non envoyées_. The same words are spoken in the
  * heading's label.
  */
 export function rangeSyncText(s: RangeSyncState): string {
   switch (s.state) {
     case "offline":
       return s.queued > 0
-        ? `hors ligne · ${s.queued} pas encore ${plural(s.queued, "envoyée")}`
+        ? `hors ligne · ${s.queued} en attente`
         : "hors ligne";
     case "sending":
       return "envoi…";
     case "failed":
-      return `${s.failed} ${plural(s.failed, "pas envoyée", "pas envoyées")}`;
+      return `${s.failed} ${plural(s.failed, "non envoyée", "non envoyées")}`;
   }
 }
