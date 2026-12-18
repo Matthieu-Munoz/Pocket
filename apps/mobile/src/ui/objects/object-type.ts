@@ -13,6 +13,8 @@ const TEXT_CUT: Record<number, FontFile> = {
   550: "PocketText-Strong",
   600: "PocketText-SemiBold",
 };
+/** The text cut's slanted instance, for planned words. */
+const TEXT_PENCIL: FontFile = "PocketText-Pencil";
 
 /** An object's words at their role: _Courses_ (`name`), a chip (`label`). */
 export function objectTextStyle(role: ObjectTypeRole): TextRoleStyle {
@@ -28,7 +30,7 @@ export function objectTextStyle(role: ObjectTypeRole): TextRoleStyle {
 /** The role's planned words, slanted as the planned amounts are. */
 export const objectPencilStyle = (role: ObjectTypeRole): TextRoleStyle => ({
   ...objectTextStyle(role),
-  fontFamily: "PocketText-Pencil",
+  fontFamily: TEXT_PENCIL,
 });
 
 const FIGURE_CUT: Record<AmountKind, Record<"whole" | "cents", FontFile>> = {

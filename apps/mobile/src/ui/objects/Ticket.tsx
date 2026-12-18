@@ -20,7 +20,7 @@ import {
   View,
 } from "react-native";
 import Svg, { Line } from "react-native-svg";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountTextStyle, heroFamily, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Icon, type SymbolName } from "../system/Icon";
 import { ScrollPress } from "../system/Pressable";
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
   },
   number: {
-    fontFamily: "PocketHero-SemiBold",
+    fontFamily: heroFamily("real"),
     fontSize: DATE.fontSize,
     lineHeight: DATE.lineHeight,
     letterSpacing: DATE.letterSpacing,

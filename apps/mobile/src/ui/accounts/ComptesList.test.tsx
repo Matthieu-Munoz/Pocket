@@ -26,6 +26,7 @@ const host = vi.hoisted(() => ({
   menu: [] as { label: string; onPress: () => void }[],
   buttons: new Map<string, () => void>(),
   menus: new Map<string, { expanded: boolean } | undefined>(),
+  flush: new Map<string, string | undefined>(),
   more: vi.fn(),
   create: vi.fn(),
   openArchive: vi.fn(),
@@ -107,12 +108,15 @@ vi.mock("../system/Button", () => ({
     label,
     onPress,
     menu,
+    flush,
   }: {
     label: string;
     onPress: () => void;
     menu?: { expanded: boolean };
+    flush?: string;
   }) => {
     host.buttons.set(label, onPress);
+    host.flush.set(label, flush);
     host.menus.set(label, menu);
     return null;
   },
@@ -267,6 +271,21 @@ it("keeps a pending review open until native dismissal and tells the stack which
   });
   await live(() => host.sheet.mock.calls.at(-1)?.[0].onClose());
   expect(settled).toHaveBeenLastCalledWith(false);
+});
+
+it("lines _Comptes archivés_ up with the headings: a flush text button", async () => {
+  ledger = new TestStore({
+    ...W,
+    accounts: W.accounts.map((a) =>
+      a.id === X.accounts.livretA
+        ? { ...a, archivedAt: "2026-12-10T00:00:00.000Z" }
+        : a,
+    ),
+  });
+  state = ledger.state;
+  await render();
+  expect(host.buttons.has("Comptes archivés")).toBe(true);
+  expect(host.flush.get("Comptes archivés")).toBe("start");
 });
 
 it("offers the three creations and still reaches each everyday account type", async () => {

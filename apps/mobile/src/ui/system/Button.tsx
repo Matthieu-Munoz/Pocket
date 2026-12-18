@@ -54,6 +54,12 @@ export type ButtonProps = {
   menu?: { expanded: boolean };
   /** When the visible label isn't enough (_Ajouter une ligne dans Logement_). */
   accessibilityLabel?: string;
+  /**
+   * `start`: a text button under a column of text (web's AM18 flush): its
+   * pill's start padding sits out in the margin, so the label starts on the
+   * text's edge. The 48dp target and the state layer keep their size.
+   */
+  flush?: "start";
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -70,11 +76,16 @@ export function Button({
   object = false,
   menu,
   accessibilityLabel,
+  flush,
   style,
   testID,
 }: ButtonProps) {
   const theme = useTheme();
   const look = buttonLook(variant, theme, disabled, tone);
+  const side =
+    object && variant === "text"
+      ? space[2] + space.half
+      : BUTTON_METRICS.paddingHorizontal;
   const labelStyle = [textStyle("labelLarge"), object && styles.objectLabel];
   const reduced = useReducedMotion();
   const [delayed, setDelayed] = useState(false);
@@ -108,11 +119,15 @@ export function Button({
       focusColor={tone === "onBrand" ? look.content : undefined}
       minTarget={BUTTON_TARGET}
       testID={testID}
-      style={[fullWidth ? styles.full : styles.hug, style]}
+      style={[
+        fullWidth ? styles.full : styles.hug,
+        flush === "start" && { marginStart: -side },
+        style,
+      ]}
       objectStyle={[
         styles.object,
         object && {
-          paddingHorizontal: variant === "text" ? space[2] + space.half : 18,
+          paddingHorizontal: variant === "text" ? side : 18,
         },
         {
           backgroundColor: look.container ?? undefined,

@@ -3,9 +3,17 @@
 import { breakpoint, type } from "@pocket/tokens";
 import { stacksAt } from "../font-scale";
 
-const { pocketFigure, balanceNarrow, path } = type.amount;
-/** 52, 42, then 30: the lock's figure, its narrow size, the €'s own size. */
-const STEPS = [pocketFigure, balanceNarrow, path] as const;
+const { pocketFigure, balanceNarrow, path, entry } = type.amount;
+/**
+ * 52, 42, then 30: the lock's figure, its narrow size, the €'s own size.
+ * The 52 sits on the lock's 60 line (`.amtl`), the typed amount's line
+ * (`entry`), not the pocket figure's 58 (contract request: a 52/60 role).
+ */
+const STEPS = [
+  { ...pocketFigure, lineHeight: entry.lineHeight },
+  balanceNarrow,
+  path,
+] as const;
 
 /** The figure's row: as tall as the object sheets' typed amount (`.ed`'s 64). */
 export const ENTRY_ROW = type.amount.entrySheet.lineHeight;

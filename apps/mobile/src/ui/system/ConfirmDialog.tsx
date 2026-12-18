@@ -17,8 +17,12 @@ import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import { COPY } from "../copy";
+import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { PocketHost } from "./PocketHost";
+
+/** M3's dialog headline, in Pocket's text cut (the body keeps body size). */
+const TITLE = textStyle("headlineSmall");
 
 export type ConfirmDialogProps = {
   title: string;
@@ -70,7 +74,7 @@ export function ConfirmDialog({
         colors={{ containerColor: colors.surfaceContainerHigh }}
       >
         <AlertDialog.Title>
-          <ComposeText>{title}</ComposeText>
+          <ComposeText style={TITLE}>{title}</ComposeText>
         </AlertDialog.Title>
         {paragraphs.length || content ? (
           <AlertDialog.Text>

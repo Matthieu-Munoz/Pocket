@@ -15,7 +15,6 @@ import { RNHostView, Text, TopAppBar } from "@expo/ui/jetpack-compose";
 import { size, space } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
 import {
-  createContext,
   type ReactNode,
   type Ref,
   useCallback,
@@ -66,6 +65,7 @@ import {
 } from "./keyboard";
 import { PocketHost } from "./PocketHost";
 import { ScrollPress } from "./Pressable";
+import { type ScreenScroll, ScreenScrollContext } from "./screen-scroll";
 import { BAR_SPRING, barState, scrollIndicatorShown } from "./top-app-bar";
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -101,19 +101,6 @@ export type ScreenProps = {
   onReselectAtTop?: () => void;
   children?: ReactNode;
 };
-
-type ScreenScroll = {
-  scrollY: SharedValue<number>;
-  /** The tab's content bottom padding, or null off the tabs. */
-  bottomPadding: number | null;
-  /** The main scroll view, for the dock's reselect. */
-  scroller: { current: ScrollViewInstance | null };
-  /** The pinned bar's height (`BottomBar`), 0 when the screen has none. */
-  bar: number;
-  setBar: (height: number) => void;
-};
-
-const ScreenScrollContext = createContext<ScreenScroll | null>(null);
 
 /** The screen's scroll offset (headers collapse on it). */
 export function useScreenScrollY(): SharedValue<number> | null {

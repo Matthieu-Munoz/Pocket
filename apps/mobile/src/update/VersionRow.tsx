@@ -82,7 +82,10 @@ export function VersionRowContent({
         ) : null}
         {view.action ? (
           <Button
-            style={stacked ? styles.actionStacked : styles.action}
+            style={styles.action}
+            // Under the label (alone, or stacked under the state), its
+            // label starts on the text's edge.
+            flush={stacked || !view.status ? "start" : undefined}
             variant="text"
             label={view.action.label}
             onPress={onAction}
@@ -144,6 +147,4 @@ const styles = StyleSheet.create({
   status: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
   action: { flexShrink: 0 },
   stacked: { flexDirection: "column", alignItems: "flex-start" },
-  // The text button's label lines up with the state above it.
-  actionStacked: { marginStart: -space[4] },
 });

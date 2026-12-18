@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
     paddingBottom: space[2],
   },
   pressed: { minHeight: size.touchTarget, paddingBottom: 0 },
-  total: { minHeight: 64 },
+  total: { minHeight: space[16] },
   highlight: {
     marginLeft: "auto",
     paddingVertical: space.half,

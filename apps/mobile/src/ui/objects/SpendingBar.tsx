@@ -12,14 +12,21 @@ import type {
 } from "@pocket/shared";
 import { NBSP } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { type ReactNode, useRef, useState } from "react";
+import {
+  type HostInstance,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { useRevealAboveDock } from "../system/screen-scroll";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FadedHatch } from "./FadedHatch";
@@ -270,9 +277,17 @@ function Bar({
   const { colors, pocket, dark, highContrast } = useTheme();
   const large = stacksAt(useWindowDimensions().fontScale);
   const [pressed, setPressed] = useState(false);
+  // Opened near the bottom, its actions came under the dock: the screen
+  // brings the bar and its panel into the room the dock leaves.
+  const reveal = useRevealAboveDock();
+  const line = useRef<HostInstance>(null);
+  const barHeight = useRef(0);
   return (
-    <View>
+    <View ref={line}>
       <RingPressable
+        onLayout={(e) => {
+          barHeight.current = e.nativeEvent.layout.height;
+        }}
         ring={{ radius: corner.small, inside: true }}
         accessibilityRole="button"
         accessibilityLabel={spoken}
@@ -349,7 +364,12 @@ function Bar({
       </RingPressable>
       {open === undefined ? null : (
         <View style={styles.under}>
-          <Unfold open={open}>
+          <Unfold
+            open={open}
+            onOpened={(height) =>
+              reveal(line.current, barHeight.current + height)
+            }
+          >
             <View style={[styles.panel, { backgroundColor: pocket.slip }]}>
               {children}
             </View>

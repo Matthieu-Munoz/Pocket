@@ -23,6 +23,30 @@ vi.mock("../system/Button", async () => {
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => motionOff.current,
 }));
+const reveal = vi.hoisted(() => vi.fn());
+vi.mock("../system/screen-scroll", () => ({
+  useRevealAboveDock: () => reveal,
+}));
+// The panel's height is known once it has laid out: 200 here.
+vi.mock("./Unfold", async () => {
+  const { useEffect } = await import("react");
+  return {
+    Unfold: ({
+      open,
+      onOpened,
+      children,
+    }: {
+      open: boolean;
+      onOpened?: (height: number) => void;
+      children: import("react").ReactNode;
+    }) => {
+      useEffect(() => {
+        if (open) onOpened?.(200);
+      }, [open, onOpened]);
+      return open ? children : null;
+    },
+  };
+});
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -111,6 +135,19 @@ describe("the spending bars", () => {
     expect(isOpen("Cadeaux, reste 105 euros")).toBe(false);
     await live(() => press(named(unplanned.spoken)));
     expect(isOpen(unplanned.spoken)).toBe(false);
+    await root.unmount();
+  });
+
+  it("an opened line comes out from under the dock (its panel's height)", async () => {
+    reveal.mockClear();
+    const root = await mount(list());
+    expect(reveal).not.toHaveBeenCalled();
+    await live(() => press(named(/^Courses, reste/)));
+    expect(reveal).toHaveBeenCalledTimes(1);
+    expect(reveal.mock.calls[0]?.[1]).toBe(200);
+    // Closing doesn't scroll.
+    await live(() => press(named(/^Courses, reste/)));
+    expect(reveal).toHaveBeenCalledTimes(1);
     await root.unmount();
   });
 

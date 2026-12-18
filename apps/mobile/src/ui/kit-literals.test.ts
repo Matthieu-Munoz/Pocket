@@ -17,8 +17,7 @@ const UI = decodeURIComponent(new URL("./", import.meta.url).pathname);
  * sweeps, with the most literals each may hold. A cap only comes down.
  */
 const PENDING: Record<string, { lane: string; max: number }> = {
-  "objects/": { lane: "android-objects (AS-10b)", max: 174 },
-  "bars/": { lane: "android-objects (AS-10b)", max: 10 },
+  "objects/": { lane: "android-objects (AS-10b)", max: 107 },
 };
 
 const KEYS = [

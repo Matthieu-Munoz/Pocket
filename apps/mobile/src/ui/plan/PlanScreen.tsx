@@ -491,7 +491,8 @@ function PlanContent({
                     onPress={() => openAfterClose({ month })}
                   />
                 ) : note ? (
-                  <MonthNote note={note} />
+                  // The scroll content already pads 16: the title's edge.
+                  <MonthNote note={note} inset={false} />
                 ) : null}
                 {resume ? (
                   <Button

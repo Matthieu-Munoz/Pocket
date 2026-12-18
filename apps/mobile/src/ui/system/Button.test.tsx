@@ -59,6 +59,25 @@ describe("Button's label", () => {
   });
 });
 
+// A text button under a column of text (AM18 on web, `flush="start"`): its
+// label starts on the text's edge, its pill's padding out in the margin.
+describe("A flush text button", () => {
+  it("takes its padding back at the start, and only when asked", async () => {
+    const { space } = await import("@pocket/tokens");
+    const base = (flush?: "start") =>
+      render(
+        <Button
+          variant="text"
+          label="Comptes archivés"
+          flush={flush}
+          onPress={() => {}}
+        />,
+      ).nodes.find((n) => n.props.testID === "press-base")?.style;
+    expect(base("start")).toMatchObject({ marginStart: -space[4] });
+    expect(base()?.marginStart).toBeUndefined();
+  });
+});
+
 // _+ Ajouter ▾_ on Comptes (AM17, accounts.md): a button that opens a menu
 // ends on `expand_more`, and TalkBack says it is a menu and whether it is
 // open.

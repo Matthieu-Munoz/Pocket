@@ -123,7 +123,7 @@ export function SheetKeypad({
 
 const styles = StyleSheet.create({
   panel: {
-    gap: 6,
+    gap: space["1half"],
     paddingTop: space[3],
     paddingHorizontal: 14,
   },

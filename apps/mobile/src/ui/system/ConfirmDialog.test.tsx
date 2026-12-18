@@ -44,7 +44,9 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
     Row: ({ children }: { children: ReactNode }) => (
       <View testID="row">{children}</View>
     ),
-    Text: ({ children }: { children: ReactNode }) => <Text>{children}</Text>,
+    Text: ({ children, style }: { children: ReactNode; style?: object }) => (
+      <Text style={style}>{children}</Text>
+    ),
     TextButton: (p: {
       onClick: () => void;
       enabled?: boolean;
@@ -95,6 +97,26 @@ describe("ConfirmDialog", () => {
     expect(cancel?.props.color).toBeUndefined();
     (archive.props.onPress as () => void)();
     expect(onArchive).toHaveBeenCalled();
+  });
+
+  it("titles in the M3 dialog headline, the body in body size", async () => {
+    const { textStyle } = await import("../fonts");
+    const tree = render(
+      <ConfirmDialog
+        title="Rouvrir novembre ?"
+        body="Tu pourras le clôturer à nouveau."
+        confirm="Rouvrir"
+        cancel="Annuler"
+        onConfirm={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(tree.text("Rouvrir novembre ?").style).toMatchObject(
+      textStyle("headlineSmall"),
+    );
+    expect(
+      tree.text("Tu pourras le clôturer à nouveau.").style?.fontSize,
+    ).not.toBe(textStyle("headlineSmall").fontSize);
   });
 
   it("closes from the dismiss side and from outside", () => {

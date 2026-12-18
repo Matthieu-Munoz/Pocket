@@ -510,10 +510,10 @@
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
     "decision": "unchanged",
     "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Copy only: default account reason from ACCOUNTS_COPY",
-    "evidence": "accounts suite pass",
+    "reason": "Copy only: default account reason from ACCOUNTS_COPY. Wave W (AP-08): its Switch is flush, the label on the fields' labels' edge; no motion changed",
+    "evidence": "AccountForms tests pass; emulator /private/tmp/pocket-shots/w-android-layout/account-form-1.0-light.png and account-form-2.0-dark.png",
     "area": "accounts",
-    "digest": "cfd0762151cf36b752133560e0bf370fd5f99244e53246ae9dfbd4cdab06aabf"
+    "digest": "1fec1e210619b8e828f0b76127d69b1ac0056d1291ede2175e7fd82a283d808c"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
     "decision": "reuse",
@@ -813,10 +813,10 @@
   "apps/mobile/src/ui/bars/Dock.tsx": {
     "decision": "extend",
     "ids": ["navigation.badge.receive-a-pending-transfer-count"],
-    "reason": "Keep the badge mounted. Fade count changes without moving the icon. Android scales only a new badge after store readiness.",
-    "evidence": "CountBadge test failed for a repeated pop and now passes. Dock large text tests passed.",
+    "reason": "Keep the badge mounted. Fade count changes without moving the icon. Android scales only a new badge after store readiness. Wave W: the label's family through textFamily(600), same cut; no motion changed",
+    "evidence": "Dock tests and kit-literals pass; dock seen unchanged on the emulator (/private/tmp/pocket-shots/w-android-layout/home-line-open-near-dock-1.0-light.png)",
     "area": "navigation",
-    "digest": "c264e38f33515daa2444b1379be5e2b71d474f4ce5de9d7cc2120c159759bc2b"
+    "digest": "a459fb358a31f8aaa29af9acaff443b9753e639a9274cc2d67b892a1203e6535"
   },
   "apps/mobile/src/ui/bars/Glyph.tsx": {
     "area": "navigation",
@@ -869,9 +869,12 @@
     "digest": "580d57b8dc2340d3797650f26d5978dbff3ef546d8a81d47b2a8931b77a93164"
   },
   "apps/mobile/src/ui/bars/MonthNote.tsx": {
+    "decision": "unchanged",
+    "ids": ["navigation.month.press-previous-or-next-month"],
+    "reason": "Still text under the month heading: the future-month note takes inset={false} inside Plan's padded column, so it starts on the title's 16 dp (wave W); it moves with the month the heading changes, nothing of its own",
+    "evidence": "MonthNote.test.tsx pass; emulator /private/tmp/pocket-shots/w-android-layout/plan-future-note-1.0-light.png",
     "area": "navigation",
-    "digest": "5437c23384814ed60dd097418e046b7c1d587bb3cd066dceee6b2814a511963a",
-    "baseline": true
+    "digest": "965e4674d0ce190f44b2973741964928243682904e2c172775e19c02dd864088"
   },
   "apps/mobile/src/ui/checkin/CheckInParts.tsx": {
     "decision": "unchanged",
@@ -1229,10 +1232,10 @@
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
     "decision": "unchanged",
     "ids": ["plan.months.choose"],
-    "reason": "Clears the À venir origin on a switch; no motion changed",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Clears the À venir origin on a switch; no motion changed. Wave W: MonthNote inset={false} in the padded column",
+    "evidence": "Plan tests pass; emulator /private/tmp/pocket-shots/w-android-layout/plan-future-note-1.0-light.png",
     "area": "plan",
-    "digest": "e4c8af67e39f37875654646f8610c212cc8b8a5d1fe5fb579870eaf30c79c81a"
+    "digest": "f1560e4eab29f5aed906d36e7646f72ac4d1059a76d1ec863d19b556d159c406"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",
@@ -1267,10 +1270,10 @@
   "apps/mobile/src/ui/pocket/EmptyState.tsx": {
     "decision": "reuse",
     "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
-    "reason": "Lock variant: a still resting layout; its one button keeps controls.button.press",
-    "evidence": "EmptyState.test.tsx, EmptyMonth.test.tsx, SubscriptionsEmpty.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "reason": "Lock variant: a still resting layout; its one button keeps controls.button.press. Wave W (RA-05): a holder centres the action",
+    "evidence": "EmptyState.test.tsx pass (alignSelf center). Not seen on the emulator: the data had no lock state with an action",
     "area": "controls",
-    "digest": "cc57b43d35268d22c73261cce525a583fa63ed3b4cfcb678b1b401f998b0236a"
+    "digest": "db9e3517fcf5e6a39c00a05d085845037cd10a70498619159b75461dbd6118c8"
   },
   "apps/mobile/src/ui/pocket/HeroCard.tsx": {
     "decision": "unchanged",
@@ -1389,10 +1392,10 @@
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
     "decision": "unchanged",
     "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Copy only: default account reason from ACCOUNTS_COPY. Wave W (AP-08): its Switch is flush, the label on the fields' labels' edge; no motion changed",
+    "evidence": "AccountForms tests pass; emulator /private/tmp/pocket-shots/w-android-layout/account-form-1.0-light.png and account-form-2.0-dark.png",
     "area": "accounts",
-    "digest": "2703b7367e1f687a5001325b4f2666def20a16ff929e1b73d140ef8e7c05cbbb"
+    "digest": "13a9ee43b0b8376e735b01c91b82e4e941f9d17832f95260c6b99cd00e59631e"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "unchanged",
@@ -1529,10 +1532,10 @@
   "apps/mobile/src/ui/system/Button.tsx": {
     "decision": "reuse",
     "ids": ["controls.button.press", "controls.button.cancel"],
-    "reason": "Static trailing expand_more and menu role with expanded state; press face travel unchanged",
-    "evidence": "Button.test.tsx menu cases pass (unit only)",
+    "reason": "Static trailing expand_more and menu role with expanded state; press face travel unchanged. Wave W: flush=start takes the start padding back as a margin (web's AM18); target and state layer keep their size",
+    "evidence": "Button.test.tsx pass; emulator /private/tmp/pocket-shots/w-android-layout/settings-version-1.0-light.png and settings-version-2.0-dark.png",
     "area": "controls",
-    "digest": "f3eeb8cdcc9f72e88152e8928e6501fe313450990eb0f768e915cd646237ba91"
+    "digest": "423d026af50e97947ffdd0fc276e59a943f936ab3208a555d72b1dac71b44c8c"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "area": "controls",
@@ -1555,10 +1558,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.button.press"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Refactor only: kit homes and imports, MoneyInText widening, token literals and font helpers. Wave W: an inline row stacks label over value from 130 % (as FieldRow); halo, border and label colour springs unchanged",
+    "evidence": "SelectField tests (inline 1.2 side by side, 1.3 stacked) pass; emulator /private/tmp/pocket-shots/w-android-layout/line-editor-1.0-light-options.png and line-editor-2.0-dark-options.png",
     "area": "controls",
-    "digest": "63bbf99417c558213ef33887b03e2f5c6279f7d5c84c963c8bbb1075ff703f7a"
+    "digest": "36a1df0c25ad5655aea87ac728b8edeb790450f22368865bbf9eab2833f01304"
   },
   "apps/mobile/src/ui/system/FocusRing.tsx": {
     "area": "controls",
@@ -1644,10 +1647,10 @@
   "apps/mobile/src/ui/system/Screen.tsx": {
     "decision": "unchanged",
     "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Refactor only: kit homes and imports, token literals and font helpers. Wave W: the scroll context moved to screen-scroll.ts; no trigger, timing or outcome changed",
+    "evidence": "mobile vitest 3698 passed; Home, Plan, Comptes and Réglages scrolled on the emulator",
     "area": "controls",
-    "digest": "2c4c1e7c88175761abb5fc03ad9bb6a26708538c3bd441bcff8a8a220fa5c614"
+    "digest": "39100bfe6152f523f6a6d6c8f7d7eb179aaed7a1de8366781b2085f503660f24"
   },
   "apps/mobile/src/ui/system/SearchField.tsx": {
     "decision": "reuse",
@@ -1685,10 +1688,10 @@
       "plan.toggle.enable-automatic-logging-subscription-or-rollover",
       "add.toggle.mark-a-reimbursement"
     ],
-    "reason": "Inline padding and hairline in forms only; the thumb motion is unchanged",
-    "evidence": "Switch.test.tsx; shot 35; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "reason": "Inline padding and hairline in forms only; the thumb motion is unchanged. Wave W (AP-08): flush among outlined fields, no side padding and no hairline",
+    "evidence": "Switch.test.tsx pass; emulator /private/tmp/pocket-shots/w-android-layout/account-form-1.0-light.png and account-form-2.0-dark.png",
     "area": "controls",
-    "digest": "fe8223c72f31bbd0d311dc0c6a1949a82224a79a2f0a77baee9e7c56a0ed646d"
+    "digest": "029c0be72d44832297ffb6bb50303a01b8a2eb5ecf955e9f987bf53b5e98a928"
   },
   "apps/mobile/src/ui/system/TextField.tsx": {
     "decision": "reuse",
@@ -1775,9 +1778,12 @@
     "digest": "dc0677dde71292444256bd0a30f9b0c7f5c698be7c9ca431dcc09205c50a0918"
   },
   "apps/mobile/src/update/VersionRow.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.button.press"],
+    "reason": "Version row: its text action is flush (flush=start) under the label, alone or stacked; the button's press is unchanged",
+    "evidence": "VersionRow.test.tsx pass; emulator /private/tmp/pocket-shots/w-android-layout/settings-version-1.0-light.png and settings-version-2.0-dark.png",
     "area": "settings",
-    "digest": "c88d51e0a3e6356100593998a5b250f691c8d5f44f26e86305587fa18bc932f1",
-    "baseline": true
+    "digest": "0fb7951df68fe226fa08596a39c5adf36e5900dee813688fca8acd71b5feb04f"
   },
   "apps/mobile/src/update/useUpdateCheck.tsx": {
     "area": "settings",
@@ -3719,18 +3725,18 @@
   "apps/mobile/src/ui/accounts/ComptesList.tsx": {
     "decision": "reuse",
     "ids": ["accounts.menu.choose-account-pocket-or-loan-from-ajouter"],
-    "reason": "Ajouter keeps its menu; the button only gains the chevron and expanded state",
-    "evidence": "ComptesList.test.tsx pass (unit only)",
+    "reason": "Ajouter keeps its menu; the button only gains the chevron and expanded state. Wave W: Comptes archivés is a flush text button",
+    "evidence": "ComptesList.test.tsx pass (flush start). Not seen on the emulator: no archived account in the data",
     "area": "accounts",
-    "digest": "0cc2a9a5bcb2d917fd31cad7542e1f943ee74d40b6580aff123ad5e647cf259d"
+    "digest": "5c165cf7e832bdc9f7a0eca46914b85d44dc253f3426bc146c11e1c874c0c786"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "unchanged",
     "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
-    "reason": "The loose amount's trailing words come from a helper (scan false positive removed). No visual or motion change",
-    "evidence": "money-in-jsx.test.ts; accounts tests",
+    "reason": "The loose amount's trailing words come from a helper. Wave W: width < breakpoint.slim instead of 350, same value; no visual or motion change",
+    "evidence": "accounts tests pass",
     "area": "accounts",
-    "digest": "7cc9c144f21cdb614f99a77a9a536300689f955eefd3d13eca87acb318c8c0fe"
+    "digest": "155c9fb5daf0c3ad960f384a8d4d308aa4d94a01d557b4a134bbd6df167f8dee"
   },
   "apps/mobile/src/ui/accounts/ComptesSections.tsx": {
     "decision": "unchanged",
@@ -3746,10 +3752,10 @@
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
     "decision": "unchanged",
     "ids": ["accounts.loan.open-in-place", "controls.menu.open-more-actions"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Refactor only: kit homes and imports, token literals and font helpers. Wave W: the loan menu's Supprimer is danger (error, after the divider), as every menu's delete; the menu's own motion unchanged",
+    "evidence": "ComptesSections.test.tsx pass; emulator /private/tmp/pocket-shots/w-android-layout/loan-menu-2.0-dark.png",
     "area": "accounts",
-    "digest": "652f7de98936a42fa9223d281593e2e9c6772e048bd4a05d1894e1cbc2371fe3"
+    "digest": "2ba55ddc36892d2bb6e68ce040599f4545f5c241d2dd7b7e4bf41361d8d0a828"
   },
   "apps/web/src/ui/accounts/account-day-reader.module.css": {
     "decision": "unchanged",
@@ -3896,10 +3902,10 @@
   "apps/mobile/src/ui/objects/Pocket.tsx": {
     "decision": "unchanged",
     "ids": ["home.pocket.turn-the-page"],
-    "reason": "Static (AS-01b): the foot's total widened and spoken; the pager and its dots unchanged",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "Static (AS-01b): the foot's total widened and spoken; the pager and its dots unchanged. Wave W (AS-10b): the dots' room and target from space tokens, same values",
+    "evidence": "Pocket tests and kit-literals pass",
     "area": "controls",
-    "digest": "eb83840460c07768123662d8442545613becec17068b8408e14b75ffc7e75515"
+    "digest": "628fc751bd9835c6be2a853d910c4804fa0305e6712c3bde66ad250608562b24"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
     "decision": "unchanged",
@@ -3972,10 +3978,10 @@
   "apps/mobile/src/ui/objects/AccountPath.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed. Wave W: more literals to tokens (space, size, breakpoint, font helpers), same values",
+    "evidence": "objects tests and kit-literals pass",
     "area": "controls",
-    "digest": "8789490797011f963011bbda193311d8454583a7c76f3b1189b9945c591c44b1"
+    "digest": "2f7e8630c31f7565b988efe8cb564ffec31a237461c419e17f354ed4c284665f"
   },
   "apps/mobile/src/ui/objects/AmountEntry.tsx": {
     "decision": "unchanged",
@@ -4004,10 +4010,10 @@
   "apps/mobile/src/ui/objects/HiddenHeading.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Draws or lists the parts; moves nothing itself",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Draws or lists the parts; moves nothing itself. Wave W (AS-10b): the invisible box is size.hairline, same 1 dp",
+    "evidence": "objects tests and kit-literals pass",
     "area": "controls",
-    "digest": "14bb0fc62006a9427d74588fd874c3b55c79558ea8ddf9b8490b58e22d6bb421"
+    "digest": "b476286b25aa38d61acf636c8e4ef90d02951f8f069faa97a13fca0eb6ef6220"
   },
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
     "decision": "unchanged",
@@ -4044,10 +4050,10 @@
   "apps/mobile/src/ui/objects/SheetRows.tsx": {
     "decision": "unchanged",
     "ids": ["controls.result.update"],
-    "reason": "Layout only: the month amount column gets a floor instead of a fixed width; the result cross-fade is untouched",
-    "evidence": "SheetRows.test.tsx at 1.0 and 2.0 pass (unit only)",
+    "reason": "Layout only: the month amount column gets a floor instead of a fixed width; the result cross-fade is untouched. Wave W: the total row's 64 is space[16]",
+    "evidence": "SheetRows tests and kit-literals pass",
     "area": "controls",
-    "digest": "1fb1b4d8abcd9e79189b42715400f48a0d97435f8014fe357120e9bfc70a141b"
+    "digest": "3550aafecd146661668326109f287703ff229ec2c1ab955d10b3c84221fa52fd"
   },
   "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
     "decision": "reuse",
@@ -4058,28 +4064,28 @@
     "digest": "d1cf0949f3873b99bf90704004c15a93c815567525f89fefd4d72a7bc9736491"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
-    "decision": "unchanged",
+    "decision": "extend",
     "ids": ["home.lines.open"],
-    "reason": "Layout only: a source bar's amount no longer shrinks; the bar's open and press unchanged",
-    "evidence": "SpendingBar.test.tsx pass (unit only)",
+    "reason": "Layout only: a source bar's amount no longer shrinks. Wave W: a line opened by a tap near the bottom scrolls out from under the dock (its bar plus panel end space.4 above the dock's room; native scroll, at once under reduced motion); the bar stays in place and keeps focus",
+    "evidence": "SpendingBar and reveal tests pass; emulator /private/tmp/pocket-shots/w-android-layout/home-line-open-near-dock-1.0-light.png and home-line-open-near-dock-2.0-dark.png. Not checked: TalkBack, a physical phone; the scroll is not yet in the catalogue entry",
     "area": "controls",
-    "digest": "ef993a7b91716758b172606ad7f5a03a46f413ec3463b6a2e23687dbd8840be4"
+    "digest": "daa059d1ead41e4c7af90c03a83a85b0dae4fb02d6cc4d593d2c4a8738b00449"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Types only: onChoice optional without a sheet (RA-04)",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed. Wave W: more literals to tokens (space, size, breakpoint, font helpers), same values",
+    "evidence": "objects tests and kit-literals pass",
     "area": "controls",
-    "digest": "866e392d8cc472f7b3bff6cda9f4941da1ed1f27c4d78bf3ba93a3b218c730f4"
+    "digest": "0a3d9abfbe59f5856e0529160af999280bc17ad5bee6d9362931634860a15080"
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
     "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
-    "reason": "The approved opening under its bar; the level keeps its spring",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "The approved opening under its bar; the level keeps its spring. Wave W: onOpened tells once per tapped opening the height it opens to (never when drawn open)",
+    "evidence": "SpendingBar tests pass; emulator /private/tmp/pocket-shots/w-android-layout/home-line-open-near-dock-1.0-light.png",
     "area": "controls",
-    "digest": "77af5c4752d896cc017b5c59511ea4bed29532552ab20dfea80488df346fc013"
+    "digest": "2490c6eea6138ebd54c07910ca70b1887e55c484524961194b1d1b0aaaadd476"
   },
   "apps/mobile/src/ui/objects/testing.tsx": {
     "decision": "unchanged",
@@ -4295,10 +4301,10 @@
   "apps/mobile/src/ui/objects/SheetKeypad.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money. Wave W: the panel's gap is space.1half, same 6",
+    "evidence": "objects tests and kit-literals pass",
     "area": "controls",
-    "digest": "67aea6ce662ac88180d93ad49528e0e0e363c19f72620842a9577d89f967562f"
+    "digest": "675cf01526ec67d7becf71a689698f5cb373ea4a4cddd246c1d648169cc213d8"
   },
   "apps/mobile/src/ui/objects/Dashes.tsx": {
     "decision": "unchanged",
@@ -4614,10 +4620,10 @@
       "plan.dialog.confirm-archive-or-delete",
       "close.dialog.rouvrir-a-closed-month"
     ],
-    "reason": "One system ConfirmDialog over Compose AlertDialog for every confirm; the motion stays the platform dialog's",
-    "evidence": "ConfirmDialog.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "reason": "One system ConfirmDialog over Compose AlertDialog for every confirm; the motion stays the platform dialog's. Wave W: the title in headlineSmall (M3 dialog headline), the body in body size",
+    "evidence": "ConfirmDialog.test.tsx pass; emulator /private/tmp/pocket-shots/w-android-layout/confirm-dialog-1.0-light.png",
     "area": "controls",
-    "digest": "10dc8cc58f66aa97d8a03b625c291683676eedba422f6eb1afbe492c3dfa3cdc"
+    "digest": "88f13dbae7370cde8c30dbf00377ddb73b9ee31ec17314efb385f32499197594"
   },
   "apps/mobile/src/ui/system/OverflowMenu.tsx": {
     "decision": "native",
@@ -4815,5 +4821,13 @@
     "evidence": "EntryAmountField/InlineTextField/entry-amount/PlanEditorParts/TransactionEditor tests pass; emulator API 37 shots /private/tmp/pocket-shots/v-android/06-14 (1.0, 2.0, dark); reduced motion and TalkBack not checked on device",
     "area": "controls",
     "digest": "8988c2f0665ab57f620a1600d4698b4344a94daace2408948901f4d3d9a321a8"
+  },
+  "apps/mobile/src/ui/system/screen-scroll.ts": {
+    "decision": "extend",
+    "ids": ["home.lines.open"],
+    "reason": "The screen's scroll context and useRevealAboveDock: scrolls by revealBy, animated unless reduced motion",
+    "evidence": "reveal.test.ts and SpendingBar tests pass; emulator /private/tmp/pocket-shots/w-android-layout/home-line-open-near-dock-2.0-dark.png",
+    "area": "controls",
+    "digest": "979ff458dad8c90bfcbe1ca2f98688fb04cfa2b546cf03256b220cd4311e6e0d"
   }
 }
