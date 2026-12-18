@@ -86,6 +86,11 @@ export type ScreenProps = {
    * `close` (`close`, _Fermer_) for full-screen forms and setup.
    */
   navIcon?: "back" | "close";
+  /**
+   * What the back arrow says when _Retour_ isn't enough (Rapports' _Retour
+   * au plan_); the close icon always says _Fermer_.
+   */
+  backLabel?: string;
   /** The bar's actions (icon buttons), in their order. */
   actions?: ReactNode;
   /**
@@ -181,6 +186,7 @@ export function Screen({
   title,
   onBack,
   navIcon = "back",
+  backLabel,
   actions,
   titleContent,
   header,
@@ -248,7 +254,7 @@ export function Screen({
               {onBack ? (
                 <IconButton
                   icon={navIcon === "close" ? "close" : "arrow_back"}
-                  label={navIcon === "close" ? CLOSE : BACK}
+                  label={navIcon === "close" ? CLOSE : (backLabel ?? BACK)}
                   onPress={onBack}
                   color={colors.onSurface}
                 />
@@ -264,7 +270,7 @@ export function Screen({
               {onBack ? (
                 <IconButton
                   icon={navIcon === "close" ? "close" : "arrow_back"}
-                  label={navIcon === "close" ? CLOSE : BACK}
+                  label={navIcon === "close" ? CLOSE : (backLabel ?? BACK)}
                   onPress={onBack}
                   color={colors.onSurface}
                 />
@@ -302,7 +308,9 @@ export function Screen({
                       <View>
                         <IconButton
                           icon={navIcon === "close" ? "close" : "arrow_back"}
-                          label={navIcon === "close" ? CLOSE : BACK}
+                          label={
+                            navIcon === "close" ? CLOSE : (backLabel ?? BACK)
+                          }
                           onPress={onBack}
                           color={colors.onSurface}
                         />

@@ -271,3 +271,20 @@ describe("reportsRead on the example world", () => {
     ]);
   });
 });
+
+// One rounding for Rapports' per-month figures: the shared `euroAverage`
+// (whole euros), never a copy of it here.
+describe("the averages", () => {
+  it("round through the shared euroAverage", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const file of ["reports-model.ts", "ReportsUnplanned.tsx"]) {
+      const source = readFileSync(new URL(file, import.meta.url), "utf8");
+      expect(source, file).not.toMatch(/Math\.round\([^)]*\/\s*100\)/);
+    }
+    const model = readFileSync(
+      new URL("reports-model.ts", import.meta.url),
+      "utf8",
+    );
+    expect(model).toMatch(/euroAverage\(/);
+  });
+});

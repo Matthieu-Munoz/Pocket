@@ -136,8 +136,8 @@ export function ReportsBar({
 }
 
 /** One at a time, by key. */
-export function useOneOpen() {
-  const [open, setOpen] = useState<string | null>(null);
+export function useOneOpen(initial: string | null = null) {
+  const [open, setOpen] = useState<string | null>(initial);
   return {
     open,
     toggle: (key: string) => setOpen((was) => (was === key ? null : key)),
@@ -328,7 +328,9 @@ const styles = StyleSheet.create({
     paddingVertical: space[1],
   },
   rowName: { flex: 1 },
-  rowEnd: { alignItems: "flex-end", width: space[20] },
+  // At least the lock's 80 dp, wider for a month's cents (_1 234,56 €_)
+  // rather than wrapping them; the small columns give the room.
+  rowEnd: { alignItems: "flex-end", minWidth: space[20], flexShrink: 0 },
   rowLarge: { paddingVertical: space[2], gap: space[1] },
   rowEndLarge: { alignItems: "flex-end" },
   mini: {

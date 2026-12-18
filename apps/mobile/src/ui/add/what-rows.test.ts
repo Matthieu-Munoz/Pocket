@@ -288,7 +288,11 @@ describe("withEmoji (long-press, Changer l’émoji)", () => {
     expect(bare.subtitle).toBe(`Remboursement · ${other.name}`);
     const picked = withEmoji(bare, "🍕");
     const parts = picked.subtitle?.split(" · ") ?? [];
-    expect(parts.slice(0, 3)).toEqual(["Remboursement", "Hors plan", "avec 🍕"]);
+    expect(parts.slice(0, 3)).toEqual([
+      "Remboursement",
+      "Hors plan",
+      "avec 🍕",
+    ]);
     expect(parts.slice(3)).toEqual(bare.subtitle?.split(" · ").slice(1));
     expect(withEmoji(picked, null).subtitle).toBe(bare.subtitle);
   });
