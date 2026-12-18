@@ -124,15 +124,15 @@ function Comparison({
 export type BarCut = {
   /** Its start: the bar's rounded end, or cut at the slant after a part. */
   start: "end" | "slant" | "straight";
-  /** Its end: the bar's rounded end, the slant, or straight before _Hors plan_. */
+  /** Its end: the bar's rounded end, the slant, or straight (_Hors plan_ first). */
   end: "end" | "slant" | "straight";
 };
 
 /**
  * The parts of the pocket's bar (D16.1): the lines largest first, then
  * _Hors plan_, the rest, closing the bar. Each part's cut follows from its
- * neighbours: the slant between two lines (a parallel gap), straight beside
- * _Hors plan_'s outlined tile.
+ * neighbours: every line ends on the slant (a parallel gap between two
+ * lines), _Hors plan_'s outlined tile is straight.
  */
 export function barParts(segments: readonly ActivitySegment[]) {
   const shown = segments.filter((s) => s.share > 0);
@@ -151,11 +151,9 @@ export function barParts(segments: readonly ActivitySegment[]) {
         : outlined || before.key === "unplanned"
           ? "straight"
           : "slant",
-      end: !after
-        ? "end"
-        : outlined || after.key === "unplanned"
-          ? "straight"
-          : "slant",
+      // A line ends on the slant even before _Hors plan_ (the lock: every
+      // line part slanted, the outlined tile straight).
+      end: !after ? "end" : outlined ? "straight" : "slant",
     };
     return { part, outlined, cut };
   });
@@ -201,12 +199,14 @@ export function SegmentBar({
             aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
             onClick={() => filter(key)}
             className={cx(
-              "@container grid h-11 min-w-3 place-items-center overflow-hidden focus-visible:-outline-offset-2",
+              "@container grid h-11 place-items-center overflow-hidden focus-visible:-outline-offset-2",
               cut.start === "slant"
                 ? "-ms-px"
                 : cut.start === "straight" && "ms-0.75",
               cut.start === "end" && "rounded-s-small",
               cut.end === "end" && "rounded-e-small",
+              // Hors plan always holds its "…" with 6px each side.
+              outlined ? "min-w-8" : "min-w-3",
               outlined
                 ? // The lock's outlined tile: its 1.5px line follows its own shape.
                   "rounded-[0.125rem] bg-current/24 inset-ring-(length:--spacing-stroke-object) inset-ring-current/50"
