@@ -20,6 +20,7 @@ import {
   type IsoDate,
   type LikelyLine,
   likelyLines,
+  lineIcon,
   newId,
   recentEmojis,
   spendFromPot,
@@ -69,7 +70,6 @@ import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
-import { lineIcon } from "../line-icon";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";

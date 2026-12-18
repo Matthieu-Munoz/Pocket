@@ -10,6 +10,7 @@ import {
   HOME_COPY,
   type Id,
   type LocalState,
+  lineIcon,
   type MonthInput,
   type MonthKey,
   mayHaveLanded,
@@ -27,7 +28,6 @@ import {
   type MoveTarget,
   moveSheetInput,
 } from "../home/home-model";
-import { lineIcon } from "../line-icon";
 import { SourceBar } from "../objects";
 import { writeErrorMessage } from "../plan/useOnline";
 import { AmountField } from "../system/AmountField";
