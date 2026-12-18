@@ -167,6 +167,9 @@ try {
           .querySelector(`#sample-${id} .amountText`)
           ?.innerText.replace(/\s/g, "") === value,
       { id, value },
+      // pnpm verify runs this beside E2E, unit tests and the Docker build:
+      // the page's own default wait is too short for a loaded machine.
+      { timeout: 30_000 },
     );
   };
   await tap("quickFlow", ".fab");
