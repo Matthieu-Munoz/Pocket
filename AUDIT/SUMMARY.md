@@ -3,35 +3,37 @@
 **Read this first.** Branch `polish-audit`, cut from `main` at `03e204f2`, 17–18 December 2026. Web (`apps/web`) and Android (`apps/mobile`).
 
 **Not done, because these need your word:**
+
 - push
 - merge into `main`
 - deploy
 - APK
 
 The plan and each wave's outcome are in [docs/superpowers/plans/2026-12-17-frontend-polish.md](../docs/superpowers/plans/2026-12-17-frontend-polish.md). The other files in this folder:
+
 - [app-map.md](app-map.md): every route, part and flow, with its status
 - [findings.md](findings.md): the ledger, 185 findings under 30 root causes, each with its status
 - [decisions.md](decisions.md): D1–D13 with their reasons
 
 ## What changed
 
-| Area | Before | After |
-| --- | --- | --- |
-| Audit | Nothing mapped | 11 auditors and 2 reviewers. 185 findings: 0 critical, 20 major, 111 minor, 54 polish |
-| Outcome | — | **177 fixed, 1 partly fixed, 7 deferred**, each with a decision. A fresh verification checked them against the code and on the emulator |
-| Dead CSS (RC1) | 23 Tailwind default classes drew nothing, because the token theme resets their scales | Replaced by token roles. A ratchet test stops them coming back |
-| Focus (RC2) | `outline-none` cancelled focus rings | The ring shows everywhere, including on the ticket strip (WT7) |
-| Type (RC4, WS-04b) | The locks' object and amount sizes were not tokens | They are tokens on both apps. Web's font-size scan is strict, including inside `clamp()`, `min()` and `max()` |
-| Breakpoints and layers | Raw `21rem`/`22rem`/`1200px` and container literals; z-index magic numbers | Named breakpoints (`narrow` 300, `slim` 350, `compact-small` 390), named container steps and named layers. Every allow-list is empty |
-| Money on Android (RC8) | Thousands separators left narrow (_1 120_ read _1120_) | Widened wherever an amount shows, enforced by a money-in-JSX scan. TalkBack amounts are built from cents (D9) |
-| Fields on Android (RC9, AS-09) | Raw inputs; live grouping moved the caret | `FieldRow`, `InlineTextField`, `EntryAmountField`: grouped at rest, a backspace in the middle works |
-| Copy | Strings in screens, hand-written plurals (_0 opérations_), _1er_ by hand | Shared copy objects (`OUTLOOK_COPY`, `SUBSCRIPTIONS_COPY`, `ACTIVITY_COPY`, `FAILURE_COPY`), `plural()`/`dayOrdinal()`, word guards in shared and web |
-| Dialogs (RC18) | Five hand-made dialog lifecycles | `useModalDialog`. Setup's line editor keeps _Ajouter au plan_ in view |
-| Screens to their locks | Several screens drifted from their locks | Home, Activité, Add, Plan (with setup step 5), À venir, Abonnements and Comptes measured against their locks |
-| Navigation | Back from Abonnements opened from a line editor stacked a second Plan (RC26); À venir's Back ignored where it came from | `dismissTo`, and an origin-aware Back. Confirmed on the emulator |
-| Dead code (RC17) | Unused modules, the old year grid, the move dialog, the line row | Deleted, with a ratchet test on both apps |
-| 200 % zoom | À venir, Abonnements' title and setup's editor were cut | Whole at 195 px (D12) |
-| First load | `/subscriptions` 405 kB (budget 393 kB), `/confidentialite` 304.5 kB (budget 302 kB) | Both under budget; `/confidentialite` is now 272.6 kB |
+| Area                           | Before                                                                                                                  | After                                                                                                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Audit                          | Nothing mapped                                                                                                          | 11 auditors and 2 reviewers. 185 findings: 0 critical, 20 major, 111 minor, 54 polish                                                                 |
+| Outcome                        | —                                                                                                                       | **177 fixed, 1 partly fixed, 7 deferred**, each with a decision. A fresh verification checked them against the code and on the emulator               |
+| Dead CSS (RC1)                 | 23 Tailwind default classes drew nothing, because the token theme resets their scales                                   | Replaced by token roles. A ratchet test stops them coming back                                                                                        |
+| Focus (RC2)                    | `outline-none` cancelled focus rings                                                                                    | The ring shows everywhere, including on the ticket strip (WT7)                                                                                        |
+| Type (RC4, WS-04b)             | The locks' object and amount sizes were not tokens                                                                      | They are tokens on both apps. Web's font-size scan is strict, including inside `clamp()`, `min()` and `max()`                                         |
+| Breakpoints and layers         | Raw `21rem`/`22rem`/`1200px` and container literals; z-index magic numbers                                              | Named breakpoints (`narrow` 300, `slim` 350, `compact-small` 390), named container steps and named layers. Every allow-list is empty                  |
+| Money on Android (RC8)         | Thousands separators left narrow (_1 120_ read _1120_)                                                                  | Widened wherever an amount shows, enforced by a money-in-JSX scan. TalkBack amounts are built from cents (D9)                                         |
+| Fields on Android (RC9, AS-09) | Raw inputs; live grouping moved the caret                                                                               | `FieldRow`, `InlineTextField`, `EntryAmountField`: grouped at rest, a backspace in the middle works                                                   |
+| Copy                           | Strings in screens, hand-written plurals (_0 opérations_), _1er_ by hand                                                | Shared copy objects (`OUTLOOK_COPY`, `SUBSCRIPTIONS_COPY`, `ACTIVITY_COPY`, `FAILURE_COPY`), `plural()`/`dayOrdinal()`, word guards in shared and web |
+| Dialogs (RC18)                 | Five hand-made dialog lifecycles                                                                                        | `useModalDialog`. Setup's line editor keeps _Ajouter au plan_ in view                                                                                 |
+| Screens to their locks         | Several screens drifted from their locks                                                                                | Home, Activité, Add, Plan (with setup step 5), À venir, Abonnements and Comptes measured against their locks                                          |
+| Navigation                     | Back from Abonnements opened from a line editor stacked a second Plan (RC26); À venir's Back ignored where it came from | `dismissTo`, and an origin-aware Back. Confirmed on the emulator                                                                                      |
+| Dead code (RC17)               | Unused modules, the old year grid, the move dialog, the line row                                                        | Deleted, with a ratchet test on both apps                                                                                                             |
+| 200 % zoom                     | À venir, Abonnements' title and setup's editor were cut                                                                 | Whole at 195 px (D12)                                                                                                                                 |
+| First load                     | `/subscriptions` 405 kB (budget 393 kB), `/confidentialite` 304.5 kB (budget 302 kB)                                    | Both under budget; `/confidentialite` is now 272.6 kB                                                                                                 |
 
 ### Checks the round added
 

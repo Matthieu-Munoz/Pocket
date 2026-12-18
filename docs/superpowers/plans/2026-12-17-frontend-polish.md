@@ -79,6 +79,7 @@ Three fix lanes ([`AUDIT/wave-v.md`](../../../AUDIT/wave-v.md), workflow `wf_a36
 The integration (`050973fa`, `13ef0ca6`) added cumulative receipts, formatted two design docs, and made `SUBSCRIPTIONS_COPY.inPlan` take a nullable day.
 
 **Checks.** The full `pnpm verify` on `13ef0ca6` passed unit, Metro and motion. E2E had 505 passed and 17 failed:
+
 - À venir and Abonnements at 200 % zoom
 - setup's line editor at short heights
 - _8 245_ on À venir
@@ -92,6 +93,7 @@ Lane v-e2e fixed all of them (merged at `afefc81b`). The cause of the last one w
 ### Outcome of the fresh verification (18 December)
 
 Four fresh verifiers (workflow `wf_24a861bf-ed1`) re-checked every finding against the code, and checked Android on the emulator (`/private/tmp/pocket-shots/verify-android`). Their verdicts:
+
 - 165 fixed
 - 13 still open
 - 7 deferred
