@@ -118,7 +118,9 @@ export function SlipTitle({
         {children}
       </h2>
       {end ? (
-        <span className="ms-auto shrink-0 num-ink whitespace-nowrap">{end}</span>
+        <span className="ms-auto shrink-0 num-ink whitespace-nowrap">
+          {end}
+        </span>
       ) : null}
     </div>
   );

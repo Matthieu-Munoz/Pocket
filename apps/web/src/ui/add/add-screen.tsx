@@ -83,6 +83,7 @@ import {
   typeAmount,
 } from "./amount";
 import { AmountLayer, amountEdit, figureClass } from "./amount-motion";
+
 import {
   type AddDraft,
   type AddErrors,
@@ -137,6 +138,11 @@ import {
   whatRows,
   whatSuggestionsFor,
 } from "./what-rows";
+
+// Full screen (under 600px), a long amount steps down to fit beside its
+// unit and the no-break space before it, never cut (200 % zoom, 390 and up).
+const ADD_FIT =
+  "max-medium:text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2.5)*0.62)))]";
 
 const TYPE_OPTIONS = {
   expense: { value: "expense", label: "Dépense" },
@@ -751,6 +757,7 @@ function AddForm({
           className={cx(
             "min-w-[1ch] max-w-full bg-transparent text-end text-on-surface caret-primary [field-sizing:content] tabular",
             figureClass,
+            ADD_FIT,
             ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
             "placeholder:text-pencil placeholder:[font-variation-settings:var(--pencil-amount-entry-font-variation-settings)]",
             // The caret says where it is: no box (D16.9, FH-06).
@@ -759,7 +766,7 @@ function AddForm({
         />
         <span
           aria-hidden
-          className={cx(figureClass, "text-on-surface-variant")}
+          className={cx(figureClass, ADD_FIT, "text-on-surface-variant")}
         >
           {NBSP}€
         </span>
@@ -767,6 +774,7 @@ function AddForm({
           <AmountLayer
             key={draft.amountText}
             edit={ink}
+            fit={ADD_FIT}
             finish={() =>
               setInk((current) => (current === ink ? null : current))
             }

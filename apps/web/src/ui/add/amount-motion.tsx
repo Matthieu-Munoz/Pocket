@@ -31,19 +31,20 @@ export function amountEdit(from: string, to: string, inputType = "keypad") {
   };
 }
 
-// A long amount steps down to fit its window, never cut: its digits and
-// the unit after its no-break space (2.5 figures' room).
 export const figureClass =
-  "text-amount-entry text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2.5)*0.62)))]! [font-variation-settings:var(--text-amount-entry--font-variation-settings)]";
+  "text-amount-entry max-compact-small:text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2)*0.62)))] [font-variation-settings:var(--text-amount-entry--font-variation-settings)]";
 
 // The same centered baseline, grouping, font sizing and euro gap as the
 // native field. A departure keeps its original size even on a narrow phone.
 export function AmountLayer({
   edit,
   finish,
+  fit = "",
 }: {
   edit: NonNullable<ReturnType<typeof amountEdit>>;
   finish: () => void;
+  /** The field's own step-down, so the layer draws at the field's size. */
+  fit?: string;
 }) {
   const { prefix, glyphs, leaving } = edit;
   return (
@@ -53,7 +54,7 @@ export function AmountLayer({
       style={
         { "--amount-chars": prefix.length + glyphs.length } as CSSProperties
       }
-      className={`absolute top-0 pointer-events-none select-none flex items-baseline whitespace-nowrap tabular text-on-surface ${figureClass}`}
+      className={`absolute top-0 pointer-events-none select-none flex items-baseline whitespace-nowrap tabular text-on-surface ${figureClass} ${fit}`}
     >
       <span>
         <span className={leaving ? "invisible" : undefined}>{prefix}</span>
