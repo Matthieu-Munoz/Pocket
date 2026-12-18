@@ -22,8 +22,8 @@ import {
   daysLeft,
   type MonthStartRule,
 } from "./calendar";
+import { dueDate } from "./due-date";
 import { parisDayOf } from "./paris-day";
-import { dueDate } from "./schedule";
 
 /**
  * The start and the budget month that holds it; null without one. `rules` are
