@@ -204,7 +204,13 @@ export function CloseScreen({
   const unresolved = preview.unresolved;
   const expected = expectedLeftover(preview);
   const header = closeHeader(month, preview.range, null);
-  const slips = closeSlips({ unresolved, nameOf, leftover: preview.leftover });
+  // The leftover's slip is named as the pocket reads it: with the bills
+  // still to confirm at their planned amounts, less what already went.
+  const slips = closeSlips({
+    unresolved,
+    nameOf,
+    leftover: (expected - (preview.alreadySent?.amount ?? 0)) as Cents,
+  });
   const front = slips[0]?.id ?? "left";
   const pots =
     preview.leftover - (preview.alreadySent?.amount ?? 0) < 0
@@ -649,7 +655,7 @@ export function ClosedSummary({
           ) : null}
           {tile && split.pot !== 0 ? (
             <section className="flex flex-col">
-              <div className="grid grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)] items-center gap-4.5">
+              <div className="grid grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)] items-center gap-4.5 max-narrow:grid-cols-1">
                 <PocketDrawing pot={tile} size="detail" />
                 <div className="min-w-0">
                   <b className="block text-headline-medium font-semibold num-ink">

@@ -71,8 +71,12 @@ describe("Point de la semaine, the example week", () => {
     expect(html).toMatch(/<h2[^>]*data-slip-title[^>]*>Pharmacie<\/h2>/);
     expect(html).toContain("Mercredi 9, pas dans ton plan");
     expect(html).toContain('role="group" aria-label="Ranger dans"');
-    expect(html).toMatch(/aria-label="Courses, reste 90 euros 70"/);
-    expect(html).toContain('aria-label="Sorties, dépassé"');
+    expect(html).toMatch(
+      /Courses<span class="sr-only">, <\/span><\/span><small[^>]*>reste 90,70 €</,
+    );
+    expect(html).toMatch(
+      /Sorties<span class="sr-only">, <\/span><\/span><small[^>]*>dépassé</,
+    );
     expect(html).toContain(">Laisser hors plan<");
   });
 

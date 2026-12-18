@@ -176,7 +176,8 @@ function CloseSplit({
             <span
               aria-hidden
               className={cx(
-                "obj-note mt-1.75 block min-h-9 text-object-caption-loose",
+                // Too narrow for the words: the picture alone (its name says them).
+                "obj-note mt-1.75 block min-h-9 text-object-caption-loose @max-[22rem]/pocket:hidden",
                 part.ratio < 0.13 && part.kind !== "savings" && "invisible",
               )}
             >
@@ -231,7 +232,7 @@ export function CloseDetail({
           const amount = (
             <b
               className={cx(
-                "whitespace-nowrap font-semibold",
+                "ms-auto whitespace-nowrap font-semibold",
                 group.pencil ? "num-pencil text-pencil" : "num-ink",
               )}
             >
@@ -242,7 +243,7 @@ export function CloseDetail({
             return (
               <div
                 key={group.key}
-                className="flex min-h-12.5 items-center gap-1.5 border-b border-outline-variant ps-6.5 text-body-large text-on-surface"
+                className="flex min-h-12.5 flex-wrap items-center gap-x-1.5 border-b border-outline-variant ps-6.5 text-body-large text-on-surface"
               >
                 <span className="flex-1">{group.label}</span>
                 {amount}
@@ -253,7 +254,7 @@ export function CloseDetail({
               key={group.key}
               open={open?.includes(group.key) || undefined}
             >
-              <summary className="state-layer text-body-large text-on-surface">
+              <summary className="state-layer flex-wrap text-body-large text-on-surface">
                 <Icon name="expand_more" size={20} />
                 <span className="flex-1">{group.label}</span>
                 {amount}
@@ -263,7 +264,7 @@ export function CloseDetail({
                   <li
                     // biome-ignore lint/suspicious/noArrayIndexKey: names may repeat
                     key={i}
-                    className="flex justify-between gap-3"
+                    className="flex flex-wrap justify-between gap-x-3"
                   >
                     <span className="min-w-0 wrap-anywhere">
                       {row.name}
@@ -273,7 +274,7 @@ export function CloseDetail({
                         </small>
                       ) : null}
                     </span>
-                    <span className="shrink-0 text-end whitespace-nowrap num-ink">
+                    <span className="ms-auto shrink-0 text-end whitespace-nowrap num-ink">
                       {row.plan ? (
                         <small className="me-2 text-body-small num-pencil text-pencil italic">
                           {row.plan}

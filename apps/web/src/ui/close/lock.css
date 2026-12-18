@@ -57,6 +57,8 @@
 
   .cl-slip-title {
     display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.75rem;
@@ -246,16 +248,17 @@
     justify-content: flex-end;
     gap: 2px;
     min-block-size: 0;
-    transition: opacity var(--duration-effects-default)
-      var(--easing-effects-default);
   }
 
-  .cl-days[data-reading] .cl-day:not([data-on]) {
+  /* Reading a day dims the others' bars; the labels keep their contrast. */
+  .cl-days[data-reading] .cl-day:not([data-on]) > .cl-bar {
     opacity: 0.45;
   }
 
   .cl-day > .cl-bar {
     display: block;
+    transition: opacity var(--duration-effects-default)
+      var(--easing-effects-default);
     border-radius: 0.25rem 0.25rem 0.125rem 0.125rem;
     background-color: color-mix(
       in srgb,

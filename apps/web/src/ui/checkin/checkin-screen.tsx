@@ -339,20 +339,22 @@ function PurchaseSlip({
       <div
         role="group"
         aria-label={P.fileIn}
-        className="mt-3.5 grid grid-cols-2 gap-2"
+        className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2"
       >
         {chips.map((chip) => (
           <button
             key={chip.lineId}
             type="button"
-            aria-label={chip.spoken}
             style={groupVars(chip.color)}
             className="cl-tile state-layer relative flex min-h-12 items-center gap-2.5 px-3 py-1.5 text-start"
             onClick={() => onFile(chip)}
           >
             <Icon name={iconOf(chip.icon)} className="shrink-0" />
-            <span aria-hidden className="flex min-w-0 flex-col">
-              <span className="truncate text-label-large">{chip.name}</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="wrap-break-word text-label-large">
+                {chip.name}
+                <span className="sr-only">, </span>
+              </span>
               <small className="text-body-small text-on-surface-variant">
                 {chip.left}
               </small>
@@ -547,7 +549,8 @@ function WeekPocket({
               <i className="cl-bar" data-none="" />
             )}
             <small className="pt-1 text-center text-body-small">
-              {c.label}
+              <span className="@max-[16rem]/pocket:hidden">{c.label}</span>
+              <span className="@min-[16rem]/pocket:hidden">{c.label[0]}</span>
             </small>
           </span>
         ))}
@@ -560,15 +563,15 @@ function WeekPocket({
           </>
         ) : null}
       </p>
-      <div className="mt-2 flex gap-4">
-        <p className="flex flex-1 flex-col">
-          <b className="text-title-large font-semibold num-ink">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+        <p className="flex min-w-0 grow flex-col">
+          <b className="wrap-anywhere text-title-large font-semibold num-ink max-narrow:text-title-medium">
             {formatMoney(forecast, { centsMode: "always" })}
           </b>
           <small className="text-body-medium obj-note">{P.remaining}</small>
         </p>
-        <p className="flex flex-[1.2] flex-col">
-          <b className="text-title-large font-semibold num-ink">
+        <p className="flex min-w-0 grow-[1.2] flex-col">
+          <b className="wrap-anywhere text-title-large font-semibold num-ink max-narrow:text-title-medium">
             {formatMoney(perDay, { centsMode: "always" })}
           </b>
           <small className="text-body-medium obj-note">{P.perDay}</small>
