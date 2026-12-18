@@ -35,3 +35,7 @@ The work is on `polish-audit`, cut from `main` at `03e204f2`. The swarm scripts 
 ## D7. Baseline
 
 `pnpm verify` on `03e204f2`, in a clean worktree, passed before any change: E2E 437 passed, 1 skipped. Any failure later is a regression of this round.
+
+## D8. The locks' segment and month colours keep their values, with a contrast exemption
+
+Wave A0 turned the colours the locks draw outside the palette (Plan's bar segments and their future versions, the month bars and levels, the lock's rule) into palette roles, so they come from tokens like everything else. In standard light and dark, `planSegmentSavings` (1.9:1 on the brand surface in light, 2.1:1 in dark), the `…Future` segments, `monthBar`, `monthBarHover` and `rule` are under the 3:1 non-text minimum. They keep the locked values: each segment is a part of a bar whose label and amount are written beside it in text that passes, so the colour carries no meaning alone (10-accessibility, colour independence), and the owner locked these exact colours. High contrast enforces 3:1. `packages/tokens/src/contrast.test.ts` lists the exemption.
