@@ -14,7 +14,6 @@ const PENDING: Record<string, string> = {
   "ui/plan/BandHeader.tsx": "android-plan (AP-09)",
   "ui/plan/PlanSummaryFigures.tsx": "android-plan (AP-09)",
   "ui/subscriptions/SubscriptionRowItem.tsx": "android-plan",
-  "ui/system/FieldRow.tsx": "android-today and android-plan adopt it (AS-09)",
 };
 
 function files(dir: string): string[] {

@@ -9,12 +9,20 @@ import {
   EXPENSE_NAME_MAX,
   formatMoney,
   type Id,
+  type LikelyLine,
   type LocalState,
   monthWords,
+  NBSP,
   type Transaction,
 } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { motion, size, space, type } from "@pocket/tokens";
+import {
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -42,12 +50,14 @@ import {
 import { EmojiSheet } from "../add/EmojiSheet";
 import {
   accountOptions,
+  endValue,
+  pickerSections,
   readEndValue,
   transferEnds,
   withTypedTag,
 } from "../add/lines";
 import { potChoices, potLocked } from "../add/pot-payment";
-import { DateSheet } from "../add/sheets";
+import { DateSheet, LinePickerSheet } from "../add/sheets";
 import { stacksAt } from "../font-scale";
 import { amountFamily, textStyle } from "../fonts";
 import { useTodayBundle } from "../home/store-data";
@@ -64,7 +74,7 @@ import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
 import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
-import { Icon } from "../system/Icon";
+import { FieldRow } from "../system/FieldRow";
 import { IconButton } from "../system/IconButton";
 import { InfoSheet } from "../system/InfoSheet";
 import {
@@ -72,20 +82,37 @@ import {
   type MenuItem,
   OverflowMenu,
 } from "../system/OverflowMenu";
-import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { SelectMenu } from "../system/SelectMenu";
+import type { SelectOption } from "../system/SelectField";
 import { useSnackbar } from "../system/snackbar";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { LineChoices, lineItems } from "./ActivityChoices";
 import { useSearchBack } from "./back";
-import { ACTIVITY_COPY as C } from "./copy";
+import {
+  ACTIVITY_COPY as C,
+  closedMonthNote,
+  filedIn,
+  lineLead,
+  repeatedToday,
+  splitDone,
+  splitOf,
+  staysIn,
+} from "./copy";
 import { activityRow, type RowContext, rowContext } from "./days";
 import { transactionDetail } from "./detail";
 import { editorBody, editorStart, openingEntry } from "./edit-model";
 import { activityReturn, closeActivitySearch } from "./session";
 
 const full = { centsMode: "always" } as const;
+const E = C.editor;
+type TypeChoice = "expense" | "refund" | "income";
+const TYPES: SelectOption<TypeChoice>[] = [
+  { value: "expense", label: C.types.expense },
+  { value: "refund", label: C.types.refund },
+  { value: "income", label: C.types.income },
+];
 type Action = CommandOf<"transaction.activity">["action"];
 const reason = (error: unknown) =>
   error instanceof ApiError ? error.message : ERROR_MESSAGES.network;
@@ -123,9 +150,10 @@ export function TransactionEditor({
   const writing = useRef(false);
   const [menu, showMenu] = useState(false);
   const [more, setMore] = useState(false);
-  const [sheet, open] = useState<"date" | "tags" | "emoji" | "split" | null>(
-    null,
-  );
+  const [sheet, open] = useState<
+    "date" | "tags" | "emoji" | "split" | "line" | null
+  >(null);
+  const [lineQuery, setLineQuery] = useState("");
   const [discard, ask] = useState<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tag, typeTag] = useState("");
@@ -190,16 +218,16 @@ export function TransactionEditor({
             ? rows.lines.get(result.transaction.lineId)?.name
             : null;
           const message = repeat
-            ? `${title}, ${formatMoney(tx.amount)} aujourd’hui`
+            ? repeatedToday(title, formatMoney(tx.amount))
             : action.kind === "split"
-              ? `${formatMoney(action.amount)} ${dest ? `dans ${dest}` : "hors plan"}`
+              ? splitDone(formatMoney(action.amount), dest ?? null)
               : tx.type === "expense" &&
                   tx.lineId !== result.transaction.lineId &&
                   result.transaction.type === "expense"
                 ? dest
-                  ? `Dépense rangée dans ${dest}`
-                  : "Dépense hors plan"
-                : "Modification enregistrée";
+                  ? filedIn(dest)
+                  : E.unplannedExpense
+                : E.saved;
           leave();
           snackbar.show({
             message,
@@ -233,7 +261,7 @@ export function TransactionEditor({
     !rows.accounts.get(tx.accountId)?.archivedAt
   )
     menuItems.push({
-      label: "Refaire aujourd’hui",
+      label: E.repeatToday,
       onPress: () => protect(() => commit({ kind: "repeat" })),
     });
   if (
@@ -244,7 +272,7 @@ export function TransactionEditor({
     (tx.lineId || lineItems(data.lines, rows).length)
   )
     menuItems.push({
-      label: "Séparer une partie",
+      label: E.split,
       onPress: () => protect(() => open("split")),
     });
   const removeItem: MenuItem = {
@@ -266,7 +294,6 @@ export function TransactionEditor({
     tx.id,
   );
   const ends = transferEnds(data.accounts, data.pots);
-  const types = ["Dépense", "Remboursement", "Revenu"];
   const choices = data.lines.filter(
     (l) =>
       !l.archivedAt &&
@@ -277,7 +304,6 @@ export function TransactionEditor({
   const sub = [textStyle("bodyLarge"), { color: pocket.pencil }];
   const next = selected?.kind === "spending" ? preview?.line : null;
   const wide = stacksAt(useWindowDimensions().fontScale);
-  const unplanned = "Hors plan";
   const transfer = draft.type === "transfer";
   const forecast = preview?.forecast;
   const pickLine = (id: Id | null) => {
@@ -312,7 +338,7 @@ export function TransactionEditor({
           <View style={styles.amount}>
             <TextInput
               value={draft.amount}
-              accessibilityLabel="Montant en euros"
+              accessibilityLabel={E.amount}
               keyboardType="decimal-pad"
               selectTextOnFocus={!editingAmount}
               onFocus={() => focusAmount(true)}
@@ -321,50 +347,43 @@ export function TransactionEditor({
               onChangeText={(v) => update({ amount: v.replace(".", ",") })}
               style={[
                 styles.figure,
-                {
-                  fontSize: draft.amount.length > 6 || wide ? 34 : 52,
-                  color: pocket.ink,
-                },
+                draft.amount.length > 6 || wide ? styles.figureLong : null,
+                { color: pocket.ink },
               ]}
             />
-            <Text
-              style={{
-                fontSize: 30,
-                fontFamily: amountFamily("real", true),
-                color: pocket.ink,
-              }}
-            >
-              {" "}
-              €
+            <Text style={[styles.euro, { color: pocket.ink }]}>
+              {`${NBSP}€`}
             </Text>
           </View>
           {closed ? (
             <Text style={sub}>
-              {capitalize(monthWords(month, current))} est clôturé. Une
-              différence comptera en {monthWords(current, current)}.
+              {closedMonthNote(
+                capitalize(monthWords(month, current)),
+                monthWords(current, current),
+              )}
             </Text>
           ) : null}
           {limited ? <Text style={sub}>{C.beforePocket}</Text> : null}
           {next && selected && !closed && !draft.paidFromPotId ? (
             <Text style={[sub, styles.note]}>
-              {selected.name} · {next.remaining < 0 ? "" : "il reste "}
+              {lineLead(selected.name)}
+              {next.remaining < 0 ? "" : E.remains}
               <MoneyInText
                 style={[textStyle("titleMedium"), { color: pocket.ink }]}
               >
                 {formatMoney(Math.abs(next.remaining))}
               </MoneyInText>
-              {next.remaining < 0 ? " de trop" : ""} sur{" "}
+              {next.remaining < 0 ? E.tooMuch : ""}
+              {E.on}
               <MoneyInText widenWith={sub}>
                 {formatMoney(next.planned)}
               </MoneyInText>
             </Text>
           ) : null}
           {offer ? (
-            <View style={{ marginBottom: space[4] }}>
+            <View style={styles.offer}>
               {!selected ? (
-                <Text style={[sub, styles.note]}>
-                  Hors plan. Dans quelle ligne la ranger ?
-                </Text>
+                <Text style={[sub, styles.note]}>{E.whichLine}</Text>
               ) : null}
               <LineChoices
                 lines={data.lines}
@@ -376,39 +395,34 @@ export function TransactionEditor({
             </View>
           ) : null}
           {transfer ? (
-            <Text style={[sub, styles.note]}>
-              D’un compte à l’autre, ce n’est pas une dépense.
-            </Text>
+            <Text style={[sub, styles.note]}>{E.transferNote}</Text>
           ) : null}
           {!limited && !transfer ? (
-            <Field title="Nom">
+            <FieldRow label={E.name}>
               <TextInput
-                accessibilityLabel="Nom"
+                accessibilityLabel={E.name}
                 editable={!busy}
-                placeholder="Facultatif"
+                placeholder={E.optional}
                 placeholderTextColor={pocket.pencil}
                 value={draft.name}
                 onChangeText={(name) => update({ name })}
                 maxLength={EXPENSE_NAME_MAX}
-                style={[
-                  body,
-                  { flex: 1, minHeight: size.touchTarget, padding: 0 },
-                ]}
+                style={[body, styles.input]}
               />
-            </Field>
+            </FieldRow>
           ) : null}
           {!offer && (!transfer || choices.length || selected) ? (
-            <Pick
-              title="Ligne"
-              value={selected?.name ?? unplanned}
-              options={[...choices, { id: "", name: unplanned }]}
-              onPick={(id) => pickLine(id ? (id as Id) : null)}
+            <FieldRow
+              label={C.line}
+              value={selected?.name ?? C.unplanned}
+              disabled={busy}
+              onPress={() => open("line")}
             />
           ) : null}
           {!limited ? (
             <>
-              <Field
-                title="Date"
+              <FieldRow
+                label={E.date}
                 value={dateChoice(draft.date, today).label}
                 onPress={() => open("date")}
               />
@@ -418,21 +432,13 @@ export function TransactionEditor({
                   const account = from ? draft.accountId : draft.toAccountId;
                   const pot = from ? draft.fromPotId : draft.toPotId;
                   return (
-                    <Pick
+                    <ChoiceRow
                       key={end}
-                      title={from ? "Depuis" : "Vers"}
-                      value={
-                        (pot
-                          ? rows.pots.get(pot)?.name
-                          : account
-                            ? rows.accounts.get(account)?.name
-                            : null) ?? "Choisir"
-                      }
-                      options={ends.map((e) => ({
-                        id: e.value,
-                        name: e.label,
-                      }))}
-                      onPick={(id) =>
+                      label={from ? E.from : C.to}
+                      value={account ? endValue(account, pot) : null}
+                      options={ends}
+                      disabled={busy}
+                      onChange={(id) =>
                         update(
                           setTransferEnd(
                             { ...draft, lineId: from ? draft.lineId : null },
@@ -445,96 +451,99 @@ export function TransactionEditor({
                   );
                 })
               ) : (
-                <Pick
-                  title="Compte"
-                  value={
-                    draft.accountId
-                      ? (rows.accounts.get(draft.accountId)?.name ?? "Choisir")
-                      : "Choisir"
-                  }
-                  options={accountOptions(data.accounts)}
-                  onPick={(id) => update({ accountId: id as Id })}
+                <ChoiceRow
+                  label={E.account}
+                  value={draft.accountId}
+                  options={accountOptions(data.accounts).map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                  }))}
+                  disabled={busy}
+                  onChange={(id) => update({ accountId: id })}
                 />
               )}
-              <Field
-                title="Étiquette"
-                value={draft.tags.join(", ") || "Aucune"}
+              <FieldRow
+                label={E.tag}
+                value={draft.tags.join(", ") || E.noTag}
                 onPress={() => open("tags")}
               />
               <MoreOptions open={more} onOpen={setMore} />
               {more ? (
                 <>
-                  <Pick
-                    title="Compte pour"
-                    value={capitalize(monthWords(month, current))}
+                  <ChoiceRow
+                    label={E.countsFor}
+                    value={month}
                     options={countsForChoices(draft, ctx).map((id) => ({
-                      id,
-                      name: capitalize(monthWords(id, current)),
+                      value: id,
+                      label: capitalize(monthWords(id, current)),
                     }))}
-                    onPick={(v) => update({ countsFor: v as typeof month })}
+                    disabled={busy}
+                    onChange={(v) => update({ countsFor: v })}
                   />
                   {!transfer &&
                   draft.type === "expense" &&
                   !draft.refund &&
                   (pots.length || draft.paidFromPotId) ? (
-                    <Pick
-                      title="Payée avec"
-                      value={
-                        draft.paidFromPotId
-                          ? (rows.pots.get(draft.paidFromPotId)?.name ??
-                            "La poche")
-                          : "Le compte"
-                      }
-                      options={[{ id: "", name: "Le compte" }, ...pots]}
-                      disabled={locked}
-                      onPick={(id) =>
+                    <ChoiceRow
+                      label={E.paidWith}
+                      value={draft.paidFromPotId ?? ""}
+                      options={[
+                        { value: "", label: E.theAccount },
+                        ...pots
+                          .filter(
+                            (p) => !p.disabled || p.id === draft.paidFromPotId,
+                          )
+                          .map((p) => ({ value: p.id, label: p.name })),
+                      ]}
+                      disabled={busy || locked}
+                      onChange={(id) =>
                         update({ paidFromPotId: id ? (id as Id) : null })
                       }
                     />
                   ) : null}
                   {!transfer ? (
                     <>
-                      <Pick
-                        title="Type"
+                      <ChoiceRow
+                        label={E.type}
                         value={
                           draft.type === "income"
-                            ? "Revenu"
+                            ? "income"
                             : draft.refund
-                              ? "Remboursement"
-                              : "Dépense"
+                              ? "refund"
+                              : "expense"
                         }
-                        options={types.map((t) => ({ name: t, id: t }))}
-                        disabled={locked}
-                        onPick={(t) =>
+                        options={TYPES}
+                        disabled={busy || locked}
+                        onChange={(t) =>
                           update(
                             setRefund(
                               setType(
                                 draft,
-                                t === "Revenu" ? "income" : "expense",
+                                t === "income" ? "income" : "expense",
                                 ctx,
                               ),
-                              t === "Remboursement",
+                              t === "refund",
                             ),
                           )
                         }
                       />
-                      <Field
-                        title="Émoji"
-                        value={draft.emoji ?? "Aucun"}
+                      <FieldRow
+                        label={E.emoji}
+                        value={draft.emoji ?? E.noEmoji}
                         onPress={() => open("emoji")}
                       />
                     </>
                   ) : null}
-                  <Field title="Note">
+                  <FieldRow label={E.note}>
                     <TextInput
                       multiline
-                      accessibilityLabel="Note"
+                      accessibilityLabel={E.note}
                       editable={!busy}
                       value={draft.description}
                       onChangeText={(description) => update({ description })}
-                      style={[body, { flex: 1, minHeight: size.touchTarget }]}
+                      style={[body, styles.input]}
                     />
-                  </Field>
+                  </FieldRow>
                 </>
               ) : null}
             </>
@@ -564,7 +573,7 @@ export function TransactionEditor({
             {forecast !== undefined && forecast !== preview?.previous ? (
               <View accessibilityLiveRegion="polite" style={styles.between}>
                 <Text style={body}>
-                  {forecast < 0 ? "Il manquerait" : "Reste à dépenser"}
+                  {forecast < 0 ? E.wouldMiss : E.leftToSpend}
                 </Text>
                 <MoneyInText
                   style={[
@@ -587,7 +596,7 @@ export function TransactionEditor({
             >
               <Button
                 variant="primary"
-                label="Enregistrer"
+                label={E.save}
                 style={wide ? undefined : { flex: 1 }}
                 disabled={!save.body}
                 loading={busy}
@@ -597,7 +606,7 @@ export function TransactionEditor({
               />
               <Button
                 variant="text"
-                label="Annuler"
+                label={E.cancel}
                 disabled={busy}
                 onPress={() => {
                   setDraft(start);
@@ -643,13 +652,13 @@ export function TransactionEditor({
       ) : null}
       {sheet === "tags" ? (
         <InfoSheet
-          title="Étiquettes"
+          title={C.tags}
           onClose={close}
           cross
           footer={(dismiss) => (
             <Button
               variant="primary"
-              label="Terminé"
+              label={E.done}
               onPress={() => {
                 update({ tags: withTypedTag(draft.tags, tag) });
                 typeTag("");
@@ -661,7 +670,7 @@ export function TransactionEditor({
           {() => (
             <View style={{ paddingHorizontal: space[4], gap: space[2] }}>
               <TextField
-                label="Nouvelle étiquette"
+                label={E.newTag}
                 value={tag}
                 onChangeText={typeTag}
                 onSubmit={() => {
@@ -690,6 +699,27 @@ export function TransactionEditor({
           )}
         </InfoSheet>
       ) : null}
+      {sheet === "line" ? (
+        <LinePickerSheet
+          sections={pickerSections({
+            type: draft.type,
+            refund: draft.refund,
+            month,
+            today,
+            toPotId: draft.toPotId,
+            ctx,
+            query: lineQuery,
+          })}
+          query={lineQuery}
+          onQuery={setLineQuery}
+          selectedId={draft.lineId}
+          onPick={(chip: LikelyLine | null) => pickLine(chip?.line.id ?? null)}
+          onClose={() => {
+            open(null);
+            setLineQuery("");
+          }}
+        />
+      ) : null}
       {sheet === "split" ? (
         <Split tx={tx} ctx={rows} busy={busy} close={close} commit={commit} />
       ) : null}
@@ -697,115 +727,40 @@ export function TransactionEditor({
   );
 }
 
-function Field({
-  title,
-  value,
-  onPress,
-  children,
-}: {
-  title: string;
-  value?: string;
-  onPress?: () => void;
-  children?: ReactNode;
-}) {
-  const { pocket } = useTheme();
-  const large = stacksAt(useWindowDimensions().fontScale);
-  const style = [
-    styles.field,
-    { borderColor: pocket.divider },
-    large
-      ? {
-          flexDirection: "column" as const,
-          alignItems: "stretch" as const,
-          paddingTop: space[2],
-        }
-      : null,
-  ];
-  const content = (
-    <>
-      <Text
-        style={[
-          textStyle("bodyLarge"),
-          { color: pocket.pencil, width: large ? "100%" : "33%" },
-        ]}
-      >
-        {title}
-      </Text>
-      {children ?? (
-        <Text
-          style={[
-            textStyle("titleMedium"),
-            { color: pocket.ink, flex: large ? undefined : 1 },
-          ]}
-        >
-          {value}
-        </Text>
-      )}
-      {onPress && !large ? (
-        <Icon name="expand_more" size={size.iconInline} color={pocket.pencil} />
-      ) : null}
-    </>
-  );
-  return onPress ? (
-    <RingPressable
-      ring={{ radius: 6 }}
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${value}`}
-      onPress={() => {
-        Keyboard.dismiss();
-        onPress();
-      }}
-      style={style}
-    >
-      {content}
-    </RingPressable>
-  ) : (
-    <View style={style}>{content}</View>
-  );
-}
-
-function Pick({
-  title,
+/**
+ * A row whose choice is the system select's menu (Compte, Compte pour,
+ * Payée avec, Type; the lock's `.pick` select): chosen by value, the
+ * chosen item checked and said selected. Disabled: the row is plain.
+ */
+function ChoiceRow<V extends string>({
+  label,
   value,
   options,
   disabled,
-  onPick,
+  onChange,
 }: {
-  title: string;
-  value: string;
-  options: { id: string; name: string; disabled?: boolean }[];
+  label: string;
+  value: V | null;
+  options: readonly SelectOption<V>[];
   disabled?: boolean;
-  onPick: (id: string) => void;
+  onChange: (value: V) => void;
 }) {
   const [open, show] = useState(false);
   return (
-    <>
-      <Field
-        title={title}
-        value={value}
+    <View>
+      <FieldRow
+        label={label}
+        value={options.find((o) => o.value === value)?.label}
         onPress={disabled ? undefined : () => show(true)}
       />
-      {open ? (
-        <InfoSheet title={title} cross onClose={() => show(false)}>
-          {(close) => (
-            <View style={{ paddingHorizontal: space[4] }}>
-              {options.map((o) => (
-                <Button
-                  key={o.id}
-                  label={o.name}
-                  variant={o.name === value ? "tonal" : "text"}
-                  disabled={o.disabled}
-                  onPress={() => {
-                    onPick(o.id);
-                    close();
-                  }}
-                />
-              ))}
-            </View>
-          )}
-        </InfoSheet>
-      ) : null}
-    </>
+      <SelectMenu
+        open={open}
+        value={value}
+        options={options}
+        onChange={onChange}
+        onClose={() => show(false)}
+      />
+    </View>
   );
 }
 
@@ -825,10 +780,10 @@ function Split({
   const key = useKeypadAmount(null);
   const amount = key.cents ?? 0;
   const valid = amount > 0 && amount < tx.amount;
-  const name = (tx.lineId && ctx.lines.get(tx.lineId)?.name) || "Hors plan";
+  const name = (tx.lineId && ctx.lines.get(tx.lineId)?.name) || C.unplanned;
   return (
     <FormSheet
-      title="Séparer une partie"
+      title={E.split}
       dirty={amount > 0 && !busy}
       cross
       onClose={close}
@@ -838,14 +793,14 @@ function Split({
       action={() => null}
     >
       <AmountEntry
-        label="Montant en euros"
+        label={E.amount}
         text={key.text}
         ink
         errorText={key.helper}
         supportingText={
           valid
-            ? `${formatMoney(tx.amount - amount)} restent dans ${name}`
-            : `${amount >= tx.amount ? "Moins de" : "Sur"} ${formatMoney(tx.amount)}`
+            ? staysIn(formatMoney(tx.amount - amount), name)
+            : splitOf(formatMoney(tx.amount), amount >= tx.amount)
         }
       />
       <LineChoices
@@ -860,6 +815,8 @@ function Split({
     </FormSheet>
   );
 }
+const ENTRY = type.amount.entry;
+const ENTRY_LONG = type.amount.display;
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: space[4], paddingBottom: space[10] },
@@ -868,21 +825,28 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     marginBottom: space[2] + space.half,
   },
+  // `amount.entry` (activite `.amtl`), `amount.display` once long or large.
   figure: {
     flexShrink: 1,
     fontFamily: amountFamily("real", true),
+    fontSize: ENTRY.fontSize,
+    lineHeight: ENTRY.lineHeight,
     padding: 0,
-    minWidth: 32,
-    minHeight: 64,
+    minWidth: space[8],
+    minHeight: ENTRY.lineHeight,
   },
-  field: {
-    minHeight: 50,
-    flexDirection: "row",
-    gap: space[1],
-    alignItems: "center",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingVertical: space.half,
+  figureLong: {
+    fontSize: ENTRY_LONG.fontSize,
+    lineHeight: ENTRY_LONG.lineHeight,
   },
+  // The lock's € at 30 (`.amtl .eu`): the path amount's size.
+  euro: {
+    fontFamily: amountFamily("real", true),
+    fontSize: type.amount.path.fontSize,
+    lineHeight: type.amount.path.lineHeight,
+  },
+  input: { flex: 1, minHeight: size.touchTarget, padding: 0 },
+  offer: { marginBottom: space[4] },
   between: {
     flexDirection: "row",
     flexWrap: "wrap",

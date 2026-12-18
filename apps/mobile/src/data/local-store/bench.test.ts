@@ -127,6 +127,7 @@ describe("the emulator bench", () => {
         deviceId: TEST_DEVICE_ID,
         wallMs: () => Date.parse("2026-12-13T10:00:00.000Z"),
         today: () => "2026-12-13" as IsoDate,
+        newId: () => "01939a00-0000-7000-8000-00000000c105" as Id,
       },
     );
     await store.run(worldImport() as never);
