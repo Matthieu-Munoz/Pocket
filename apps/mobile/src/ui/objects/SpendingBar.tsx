@@ -26,7 +26,11 @@ import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
-import { type Measurable, useRevealAboveDock } from "../system/screen-scroll";
+import {
+  type Closing,
+  type Measurable,
+  useRevealAboveDock,
+} from "../system/screen-scroll";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FadedHatch } from "./FadedHatch";
@@ -73,10 +77,11 @@ export function SpendingBars({
 }: SpendingBarsProps) {
   const [open, setOpen] = useState<string | null>(null);
   const revealAboveDock = useRevealAboveDock();
-  // Each panel's height as it last opened, and the line closing as another
-  // opens: when it is above, its panel is still there to leave (D14.4's
-  // interruption: measure the settled layout, not the collapsing one).
-  const panels = useRef(new Map<string, number>());
+  // Each line's node and bar height as it last opened, and the line closing
+  // as another opens: when it is above, it is handed over and the screen
+  // measures what its panel still shows (D14.4's interruption: the settled
+  // layout counts, not the collapsing one, nor the height it opened to).
+  const lines = useRef(new Map<string, Closing>());
   const leaving = useRef<string | null>(null);
   const order = [...bars.map((b) => b.id as string), UNPLANNED];
   const toggle = (id: string) => {
@@ -89,9 +94,9 @@ export function SpendingBars({
       const was = leaving.current;
       const above =
         was !== null && order.indexOf(was) < order.indexOf(id)
-          ? (panels.current.get(was) ?? 0)
-          : 0;
-      panels.current.set(id, panel);
+          ? (lines.current.get(was) ?? null)
+          : null;
+      lines.current.set(id, { node, bar });
       if (reveal) revealAboveDock(node, bar + panel, above);
     };
   return (

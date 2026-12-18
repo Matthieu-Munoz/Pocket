@@ -38,6 +38,14 @@ function screen(scrollTo = vi.fn()): ScreenScroll {
   } as unknown as ScreenScroll;
 }
 
+/** A line closing above: its bar, and what its panel still shows now. */
+const closing = (bar: number, left: number) => ({
+  node: {
+    measureInWindow: (done: (...b: Box) => void) =>
+      done(0, 200, 360, bar + left),
+  },
+  bar,
+});
 function Opener({
   top,
   tall,
@@ -45,7 +53,7 @@ function Opener({
 }: {
   top: number;
   tall: number;
-  above?: number;
+  above?: ReturnType<typeof closing>;
 }) {
   const reveal = useRevealAboveDock();
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as an opening
@@ -86,10 +94,23 @@ describe("useRevealAboveDock", () => {
     const root = await mount(
       <ScreenScrollContext.Provider value={screen(scrollTo)}>
         <Opener top={300} tall={300} />
-        <Opener top={450} tall={300} above={200} />
+        <Opener top={450} tall={300} above={closing(60, 200)} />
       </ScreenScrollContext.Provider>,
     );
     expect(scrollTo).not.toHaveBeenCalled();
+    await root.unmount();
+  });
+
+  // Reduced motion: the line above has already closed when the opened one
+  // is measured (its top is the settled one), so nothing more leaves.
+  it("subtracts only what the closing panel above still shows", async () => {
+    const scrollTo = vi.fn();
+    const root = await mount(
+      <ScreenScrollContext.Provider value={screen(scrollTo)}>
+        <Opener top={450} tall={300} above={closing(60, 0)} />
+      </ScreenScrollContext.Provider>,
+    );
+    expect(scrollTo).toHaveBeenCalledWith({ y: 40 + 86, animated: true });
     await root.unmount();
   });
 

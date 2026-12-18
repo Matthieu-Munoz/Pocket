@@ -28,40 +28,55 @@ export type Measurable = {
   ) => void;
 };
 
+/** A line closing above the one opening: its node and its bar's height. */
+export type Closing = { node: Measurable | null; bar: number };
+
 /**
  * Brings a line opened near the bottom out from under the floating dock
  * (`home.lines.reveal-above-the-dock`, D14.4): `reveal(node, tall, above)`
  * scrolls the screen by what the node's top plus its full height runs past
- * the room the dock leaves, plus space.4 (`revealBy`); `above` is a panel
- * still closing above it. Under reduced motion the scroll is at once. Off a
- * tab (no dock padding) or off a screen it does nothing.
+ * the room the dock leaves, plus space.4 (`revealBy`). `above` is a line
+ * still closing above it: measured in the same pass, what its panel still
+ * shows then is what will leave (none once it has closed, as under reduced
+ * motion), so the settled layout is what counts. Under reduced motion the
+ * scroll is at once. Off a tab (no dock padding) or off a screen it does
+ * nothing.
  */
 export function useRevealAboveDock(): (
   node: Measurable | null,
   tall: number,
-  above?: number,
+  above?: Closing | null,
 ) => void {
   const screen = useContext(ScreenScrollContext);
   const reduced = useReducedMotion();
   return useCallback(
-    (node, tall, above = 0) => {
+    (node, tall, above = null) => {
       const view = screen?.scroller.current as
         | (Measurable & ScrollViewInstance)
         | null
         | undefined;
       if (!screen || screen.bottomPadding === null || !view || !node) return;
+      const scroll = (viewTop: number, viewHeight: number, top: number) => (
+        left: number,
+      ) => {
+        const by = revealBy({
+          top,
+          height: tall,
+          viewTop,
+          viewHeight,
+          clearance: screen.bottomPadding ?? 0,
+          above: left,
+        });
+        if (by > 0)
+          view.scrollTo({ y: screen.scrollY.get() + by, animated: !reduced });
+      };
       view.measureInWindow((_x, viewTop, _w, viewHeight) => {
         node.measureInWindow((_nx, top) => {
-          const by = revealBy({
-            top,
-            height: tall,
-            viewTop,
-            viewHeight,
-            clearance: screen.bottomPadding ?? 0,
-            above,
-          });
-          if (by > 0)
-            view.scrollTo({ y: screen.scrollY.get() + by, animated: !reduced });
+          const then = scroll(viewTop, viewHeight, top);
+          if (!above?.node) return then(0);
+          above.node.measureInWindow((_ax, _ay, _aw, height) =>
+            then(Math.max(0, height - above.bar)),
+          );
         });
       });
     },

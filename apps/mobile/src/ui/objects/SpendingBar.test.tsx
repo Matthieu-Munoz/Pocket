@@ -144,25 +144,33 @@ describe("the spending bars", () => {
   // `home.lines.reveal-above-the-dock` (D14.4): on Home only (`reveal`),
   // a line opened by a tap asks the screen to bring its bar and panel out
   // from under the dock, once per opening, never on closing; when the line
-  // open above it is still closing, that panel's height is what will leave.
-  it("on Home, an opened line asks to clear the dock, once, with the panel closing above", async () => {
+  // open above it is still closing, that line is handed over, so the screen
+  // subtracts what its panel still shows when it measures (none under
+  // reduced motion, where it closed at once), not the height it opened to.
+  it("on Home, an opened line asks to clear the dock, once, with the line closing above", async () => {
     reveal.mockClear();
     const root = await mount(list(vi.fn(), true));
     expect(reveal).not.toHaveBeenCalled();
     await live(() => press(named(/^Courses, reste/)));
     expect(reveal).toHaveBeenCalledTimes(1);
-    expect(reveal.mock.calls[0]?.slice(1)).toEqual([PANEL, 0]);
+    expect(reveal.mock.calls[0]?.slice(1)).toEqual([PANEL, null]);
+    const courses = reveal.mock.calls[0]?.[0];
     // Cadeaux opens while Courses, above it, closes.
     await live(() => press(named("Cadeaux, reste 105 euros")));
     expect(reveal).toHaveBeenCalledTimes(2);
-    expect(reveal.mock.calls[1]?.slice(1)).toEqual([PANEL, PANEL]);
+    const [, tall, above] = reveal.mock.calls[1] ?? [];
+    expect(tall).toBe(PANEL);
+    expect(typeof above).toBe("object");
+    expect(above).not.toBeNull();
+    expect(above.node).toBe(courses);
+    expect(typeof above.bar).toBe("number");
     // Closing doesn't scroll.
     await live(() => press(named("Cadeaux, reste 105 euros")));
     expect(reveal).toHaveBeenCalledTimes(2);
     // Courses again, with Cadeaux below closed: nothing above leaves.
     await live(() => press(named("Cadeaux, reste 105 euros")));
     await live(() => press(named(/^Courses, reste/)));
-    expect(reveal.mock.calls.at(-1)?.slice(1)).toEqual([PANEL, 0]);
+    expect(reveal.mock.calls.at(-1)?.slice(1)).toEqual([PANEL, null]);
     await root.unmount();
   });
 
