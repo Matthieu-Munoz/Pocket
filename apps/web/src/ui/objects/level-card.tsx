@@ -4,7 +4,7 @@ import type { Id, LevelCardView } from "@pocket/shared";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { groupVars, iconOf, PENCIL, percent } from "./look";
+import { groupVars, iconOf, levelFill, PENCIL } from "./look";
 import { Spoken } from "./spoken";
 
 /**
@@ -45,11 +45,7 @@ export function LevelCard({
           {card.below ? (
             <span className="obj-hatch" data-whole="" />
           ) : card.level !== null && card.level > 0 ? (
-            <span
-              className="obj-level"
-              data-full={card.level >= 0.995 || undefined}
-              style={{ inlineSize: percent(card.level) }}
-            />
+            <span className="obj-level" {...levelFill(card.level)} />
           ) : null}
         </span>
       </Spoken>

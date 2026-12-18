@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { stepsOf } from "./account-path";
 import { figureParts } from "./figure";
+import { levelFill } from "./look";
 import { draggedTo, keyPage, pageAt } from "./pager-logic";
 import { orderSlips, slipAfter, stillDone } from "./slip-logic";
 import { daysInTwoRows } from "./ticket-rows";
@@ -88,4 +89,28 @@ it("a path is made of steps: across, then to the balance", () => {
 it("the figure splits at its comma", () => {
   expect(figureParts("507,85 €")).toEqual({ euros: "507", cents: ",85 €" });
   expect(figureParts("40 €")).toEqual({ euros: "40 €", cents: "" });
+});
+
+describe("a bar's fill at its edge values (D16.3, FH-01, FH-03, FA-17)", () => {
+  it("nothing spent: no nub", () => {
+    expect(levelFill(0)).toEqual({
+      "data-full": undefined,
+      "data-some": undefined,
+      style: { inlineSize: "0%" },
+    });
+  });
+  it("2 € of 400 €: a nub, not an empty track", () => {
+    expect(levelFill(2 / 400)["data-some"]).toBe(true);
+    expect(levelFill(2 / 400)["data-full"]).toBeUndefined();
+  });
+  it("from 97 %: drawn to the end, square to the track's own end", () => {
+    expect(levelFill(0.969)["data-full"]).toBeUndefined();
+    expect(levelFill(0.97)).toEqual({
+      "data-full": true,
+      "data-some": true,
+      style: { inlineSize: "100%" },
+    });
+    expect(levelFill(1.4).style.inlineSize).toBe("100%");
+    expect(levelFill(Number.NaN)["data-some"]).toBeUndefined();
+  });
 });

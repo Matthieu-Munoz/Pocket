@@ -259,6 +259,11 @@
     clip-path: none;
   }
 
+  /* Any amount above zero: at least a rounded nub, twice the corner (D16.3). */
+  .obj-level[data-some] {
+    min-inline-size: var(--level-nub, 1rem);
+  }
+
   .obj-bar {
     --slant: var(--spacing-bar-slant);
     position: relative;
@@ -473,6 +478,7 @@
     isolation: isolate;
     overflow: hidden;
     block-size: var(--spacing-level);
+    --level-nub: 0.5rem;
     border-radius: var(--radius-extra-small);
     background-color: color-mix(in srgb, var(--color-slip) 65%, transparent);
   }

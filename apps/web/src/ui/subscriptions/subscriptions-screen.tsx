@@ -21,7 +21,7 @@ import {
   Reveal,
   useFutureSave,
 } from "@/ui/ahead/forecast";
-import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { EmptyState } from "@/ui/pocket/empty-state";
@@ -168,7 +168,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                 {!testing ? (
                   <span
                     className="obj-level opacity-80"
-                    style={{ inlineSize: percent(r.barCost / max) }}
+                    {...levelFill(r.barCost / max)}
                   />
                 ) : null}
                 <Icon name={iconOf(r.icon)} size={20} />

@@ -184,7 +184,10 @@ export function PaceSheet({ view, end }: { view: PaceView; end: IsoDate }) {
               className="h-5 rounded-extra-small bg-surface-container-high @max-object-sm/pace:order-last @max-object-sm/pace:col-span-2"
             >
               <span
-                className="block h-full rounded-extra-small bg-hero-swipe"
+                className={cx(
+                  "block h-full rounded-extra-small bg-hero-swipe",
+                  row.level > 0 && "min-w-2",
+                )}
                 style={{ inlineSize: percent(row.level) }}
               />
             </span>

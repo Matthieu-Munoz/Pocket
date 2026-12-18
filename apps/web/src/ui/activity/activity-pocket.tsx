@@ -10,7 +10,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { ObjectSheet } from "@/ui/objects/sheet";
@@ -186,43 +186,47 @@ export function SegmentBar({
       aria-label="Par ligne"
       className="mt-2.75 flex overflow-x-auto [scrollbar-width:none]"
     >
-      {parts.map(({ part: { name, key, share, amount, group }, outlined, cut }) => (
-        <button
-          type="button"
-          key={key}
-          data-cut={`${cut.start} ${cut.end}`}
-          style={{
-            ...vars(group),
-            width: percent(share),
-            clipPath: clipOf(cut),
-          }}
-          aria-pressed={query.focus === key}
-          aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
-          onClick={() => filter(key)}
-          className={cx(
-            "@container grid h-11 min-w-3 place-items-center overflow-hidden focus-visible:-outline-offset-2",
-            cut.start === "slant" ? "-ms-px" : cut.start === "straight" && "ms-0.75",
-            cut.start === "end" && "rounded-s-small",
-            cut.end === "end" && "rounded-e-small",
-            outlined
-              ? // The lock's outlined tile: its 1.5px line follows its own shape.
-                "rounded-[0.125rem] bg-current/24 inset-ring-[1.5px] inset-ring-current/50"
-              : group
-                ? "bg-(--fill) text-(--on-fill)"
-                : "bg-current/24",
-            query.focus && query.focus !== key && "opacity-30",
-            animate &&
-              "motion-safe:transition-[width,opacity] motion-safe:duration-(--budget-plan) motion-safe:ease-out",
-          )}
-        >
-          {/* One rule: its icon when it holds it with 6px each side. */}
-          <Icon
-            name={glyph(group)}
-            className="@max-segment-icon:hidden!"
-            size={20}
-          />
-        </button>
-      ))}
+      {parts.map(
+        ({ part: { name, key, share, amount, group }, outlined, cut }) => (
+          <button
+            type="button"
+            key={key}
+            data-cut={`${cut.start} ${cut.end}`}
+            style={{
+              ...vars(group),
+              width: percent(share),
+              clipPath: clipOf(cut),
+            }}
+            aria-pressed={query.focus === key}
+            aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
+            onClick={() => filter(key)}
+            className={cx(
+              "@container grid h-11 min-w-3 place-items-center overflow-hidden focus-visible:-outline-offset-2",
+              cut.start === "slant"
+                ? "-ms-px"
+                : cut.start === "straight" && "ms-0.75",
+              cut.start === "end" && "rounded-s-small",
+              cut.end === "end" && "rounded-e-small",
+              outlined
+                ? // The lock's outlined tile: its 1.5px line follows its own shape.
+                  "rounded-[0.125rem] bg-current/24 inset-ring-[1.5px] inset-ring-current/50"
+                : group
+                  ? "bg-(--fill) text-(--on-fill)"
+                  : "bg-current/24",
+              query.focus && query.focus !== key && "opacity-30",
+              animate &&
+                "motion-safe:transition-[width,opacity] motion-safe:duration-(--budget-plan) motion-safe:ease-out",
+            )}
+          >
+            {/* One rule: its icon when it holds it with 6px each side. */}
+            <Icon
+              name={glyph(group)}
+              className="@max-segment-icon:hidden!"
+              size={20}
+            />
+          </button>
+        ),
+      )}
     </div>
   );
 }
@@ -395,8 +399,7 @@ export function Breakdown({ data, query, filter }: Props) {
             >
               <span
                 className={cx("obj-level", !group && "bg-pencil-line/50!")}
-                data-full={(amount > 0 && amount === max) || undefined}
-                style={{ inlineSize: percent(max > 0 ? amount / max : 0) }}
+                {...levelFill(max > 0 ? amount / max : 0)}
               />
               <Icon name={glyph(group)} size={20} />
               <span className="min-w-0 flex-1 basis-24 font-medium wrap-anywhere">

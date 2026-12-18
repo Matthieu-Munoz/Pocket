@@ -103,7 +103,13 @@ describe("the pocket's bar (D16.1, FA-01 to FA-04)", () => {
     group: { color: "menthe", icon: "shopping_cart" },
     share: amount / 100,
   });
-  const rest = { key: "unplanned", name: "Hors plan", amount: 20, group: null, share: 0.2 };
+  const rest = {
+    key: "unplanned",
+    name: "Hors plan",
+    amount: 20,
+    group: null,
+    share: 0.2,
+  };
   const order = (s: unknown[]) =>
     barParts(s as never).map(({ part, cut }) => [part.key, cut.start, cut.end]);
 
@@ -124,9 +130,12 @@ describe("the pocket's bar (D16.1, FA-01 to FA-04)", () => {
   });
 
   it("leaves one part whole, and drops what has no share", () => {
-    expect(order([{ ...rest, share: 1 }, { ...line("z", 0), share: 0 }])).toEqual([
-      ["unplanned", "end", "end"],
-    ]);
+    expect(
+      order([
+        { ...rest, share: 1 },
+        { ...line("z", 0), share: 0 },
+      ]),
+    ).toEqual([["unplanned", "end", "end"]]);
   });
 
   it("draws the lines in their row tiles' tone, Hors plan as the outlined tile", () => {
@@ -142,7 +151,9 @@ describe("the pocket's bar (D16.1, FA-01 to FA-04)", () => {
     expect(out).not.toContain("--segment-");
     expect(out).toMatch(/inset-ring-\[1\.5px\]/);
     // Both sides slanted on the inner line; straight before Hors plan.
-    expect(out).toContain("clip-path:polygon(4px 0, 100% 0, 100% 100%, 0 100%)");
+    expect(out).toContain(
+      "clip-path:polygon(4px 0, 100% 0, 100% 100%, 0 100%)",
+    );
     expect(out).toContain(
       "clip-path:polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%)",
     );

@@ -21,6 +21,24 @@ export const iconOf = (name: string) => name as IconName;
 export const percent = (part: number) =>
   `${Math.round(Math.min(1, Math.max(0, part)) * 1000) / 10}%`;
 
+/** From here a bar's fill is drawn whole (D16.3): no slant, no rim of track. */
+export const FULL_FROM = 0.97;
+
+/**
+ * A bar's fill (`obj-level`, D16.3): any amount above zero is at least a
+ * with round ends (`data-some`), and one within reach of the end is drawn to
+ * it, ending as the track does (`data-full`).
+ */
+export function levelFill(ratio: number) {
+  const level = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
+  const full = level >= FULL_FROM;
+  return {
+    "data-full": full || undefined,
+    "data-some": level > 0 || undefined,
+    style: { inlineSize: percent(full ? 1 : level) },
+  } as const;
+}
+
 /** An object's amount in pencil: `num-pencil` with the style's own weight. */
 export const PENCIL = {
   path: "text-amount-path num-pencil font-(--pencil-amount-path-font-weight) text-pencil",
