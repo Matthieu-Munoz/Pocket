@@ -10,14 +10,16 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
+import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
+import { SheetError } from "@/ui/objects/sheet-error";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { IconButton } from "@/ui/system/icon-button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
-import "@/ui/plan/plan.css";
+import { AHEAD_WEB_COPY } from "./copy";
 
 export { pageWidth } from "./layout";
 export function ForecastHeader({
@@ -81,7 +83,7 @@ export function useFutureSave() {
       done?.();
       if (undo)
         snackbar.show(message, {
-          label: "Annuler",
+          label: AHEAD_WEB_COPY.undo,
           onAction: () => {
             void run<"future.save">({
               type: "future.save",
@@ -100,11 +102,10 @@ export function useFutureSave() {
     save,
     busy,
     reset: () => setError(""),
-    error: error ? (
-      <p className="my-2 font-semibold" role="alert">
-        {error}
-      </p>
-    ) : null,
+    /** `apiErrorMessage` of the last failed save, or "". */
+    message: error,
+    /** The failure in the sheet's own look (RW4); the sheet's button retries. */
+    error: error ? <SheetError message={error} /> : null,
   };
 }
 
@@ -249,27 +250,21 @@ export function ForecastPocket({
     "block w-full motion-safe:transition-[height] motion-safe:duration-(--budget-plan) motion-safe:ease-out";
   return (
     <Pocket
-      className="plan-pocket [&_.plan-figure]:tabular"
       slips={slips}
       pages={[
         {
           name: label,
           id: "forecast",
           content: (
-            <div className="px-pocket-inset pt-4">
-              <div className="flex items-start justify-between">
-                <p className="text-object-name">{label}</p>
-                {index !== null ? (
-                  <button
-                    type="button"
-                    className="-my-3 -me-3 size-12 shrink-0 text-headline-small"
-                    aria-label="Revenir à la vue d’ensemble"
-                    onClick={() => onRead(null)}
-                  >
-                    ×
-                  </button>
-                ) : null}
-              </div>
+            // The lock's year pocket closes 34px under its axis.
+            <div className="-mb-1.5 px-pocket-inset pt-4">
+              <p className="pe-10 text-object-name">{label}</p>
+              {index !== null ? (
+                <PocketClose
+                  label={OUTLOOK_COPY.backToAll}
+                  onClick={() => onRead(null)}
+                />
+              ) : null}
               <TotalFigure
                 amount={amount}
                 animate={animate && index === null}
@@ -285,7 +280,7 @@ export function ForecastPocket({
                 {note}
               </p>
               <Reader
-                label="Mois par mois"
+                label={OUTLOOK_COPY.monthByMonth}
                 index={at}
                 value={[label, formatMoney(amount), note, caption]
                   .filter(Boolean)

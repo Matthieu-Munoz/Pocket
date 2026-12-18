@@ -375,12 +375,7 @@ describe("RC24: amounts keep their nowrap at every width", () => {
       .map((s) => s.file)
       .sort();
     // web-objects removes its own (Wave A, RW13).
-    expect(offenders).toEqual([
-      // À venir's page container, not an amount: its wrap goes with WM1
-      // (web-money, Wave B).
-      "ui/ahead/layout.ts",
-      "ui/objects/pace-row.tsx",
-    ]);
+    expect(offenders).toEqual(["ui/objects/pace-row.tsx"]);
   });
 });
 
@@ -445,10 +440,7 @@ describe("RC11: screens use a part's props, not its insides", () => {
       .sort();
     // TotalFigure's tone prop lands with web-objects; its adoption is WT20
     // (web-today) and WM's (web-money), Wave B.
-    expect(offenders).toEqual([
-      "ui/activity/activity-pocket.tsx",
-      "ui/ahead/forecast.tsx",
-    ]);
+    expect(offenders).toEqual(["ui/activity/activity-pocket.tsx"]);
   });
 
   it("imports Plan's stylesheet only in Plan", () => {
@@ -462,10 +454,7 @@ describe("RC11: screens use a part's props, not its insides", () => {
       )
       .sort();
     // Wave B (WT20, RW12): with TotalFigure's own rules in objects.css.
-    expect(offenders).toEqual([
-      "ui/activity/activity-pocket.tsx",
-      "ui/ahead/forecast.tsx",
-    ]);
+    expect(offenders).toEqual(["ui/activity/activity-pocket.tsx"]);
   });
 });
 
@@ -522,9 +511,6 @@ describe("RC17: every ui module is used by the app, not only by its test", () =>
       "ui/accounts/seed-data.ts",
       // web-today: the search highlight left by the Activité redesign.
       "ui/activity/highlight.ts",
-      // web-money (WM5): the old Vue année.
-      "ui/ahead/ahead-header.tsx",
-      "ui/ahead/year-grid-view.ts",
       // web-objects' page column, adopted by the screen lanes (Wave B).
       "ui/objects/page-column.ts",
       // web-plan: parts of the Plan before its redesign.
