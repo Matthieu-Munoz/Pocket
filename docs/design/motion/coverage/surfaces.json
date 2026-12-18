@@ -4862,7 +4862,7 @@
     "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top. Interruption: the line closing above is handed over and measured in the same pass as the opened one, so only what its panel still shows is subtracted (none under reduced motion, where it closed at once), never the height it opened to; reduced = scrollTo animated false",
     "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (5: smooth, reduced, fits or a still-closing panel above makes room, an already-closed panel above subtracts nothing, off screen), SpendingBar.test.tsx (Home hands over the line closing above; elsewhere never); vitest src/ui/system src/ui/objects 580 passed | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0, before the interruption fix): home.lines.open and reveal above the dock, interrupt and reduced motion: /private/tmp/pocket-shots/x-android-misc/home-lines-reveal.mp4, home-lines-reveal-interrupt.mp4, home-lines-reveal-reduced.mp4, reveal-after.png. Reduced motion with an interruption not re-captured on device after the fix. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "c0f7a6cff0e662affdfc24eeadccb86f939fe822e1794f75d1c3d54d61e5447b"
+    "digest": "51b904b35493c51f10e369688cc34e935d5bec7332e574bc559f6ae13b04bcb4"
   },
   "apps/web/src/ui/ahead/forecast-header.tsx": {
     "decision": "unchanged",
@@ -4881,6 +4881,6 @@
     "reason": "D14.6 line icon picker reuses the group icon grid (selected cell on secondaryContainer, no new motion) in a FormSheet; Celle du groupe is one more radio cell. The Icône row is drawn as the editor's SelectField rows (Pressable on the system FieldFrame, focus line while the sheet is open, still expand_more trailing: the sheet covers the row, so no chevron turn), so its value and chevron share their columns",
     "evidence": "LineIconField.test.tsx (row on FieldFrame with a trailing chevron, combobox with its value, disabled when read only; sheet), LineFields.test.tsx; mobile typecheck | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0, before the row fix): sheet with Celle du groupe, pick saved: /private/tmp/pocket-shots/x-android-misc/icon-sheet-light-1x.png, line-editor-icon-picked.png, plan-loyer-own-icon.png; line-editor-icon-row.png shows the old misaligned FieldRow. The aligned row not re-captured on device. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "7acc0beadebdeee2bd5d18d3938fa0537965c8f501cbdf4b448a1f6411b25d3e"
+    "digest": "ce0096877d8a86f654ee3fd27e2002fd74ea2a4c4614bad5663d672f31bf840f"
   }
 }

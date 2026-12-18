@@ -56,20 +56,20 @@ export function useRevealAboveDock(): (
         | null
         | undefined;
       if (!screen || screen.bottomPadding === null || !view || !node) return;
-      const scroll = (viewTop: number, viewHeight: number, top: number) => (
-        left: number,
-      ) => {
-        const by = revealBy({
-          top,
-          height: tall,
-          viewTop,
-          viewHeight,
-          clearance: screen.bottomPadding ?? 0,
-          above: left,
-        });
-        if (by > 0)
-          view.scrollTo({ y: screen.scrollY.get() + by, animated: !reduced });
-      };
+      const scroll =
+        (viewTop: number, viewHeight: number, top: number) =>
+        (left: number) => {
+          const by = revealBy({
+            top,
+            height: tall,
+            viewTop,
+            viewHeight,
+            clearance: screen.bottomPadding ?? 0,
+            above: left,
+          });
+          if (by > 0)
+            view.scrollTo({ y: screen.scrollY.get() + by, animated: !reduced });
+        };
       view.measureInWindow((_x, viewTop, _w, viewHeight) => {
         node.measureInWindow((_nx, top) => {
           const then = scroll(viewTop, viewHeight, top);

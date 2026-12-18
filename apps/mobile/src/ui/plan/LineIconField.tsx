@@ -12,8 +12,8 @@ import { useState } from "react";
 import { Keyboard, Text } from "react-native";
 import { textStyle } from "../fonts";
 import { FieldFrame } from "../system/FieldFrame";
-import { FormSheet, SheetButton } from "../system/FormSheet";
 import { useKeyboardFocus } from "../system/FocusRing";
+import { FormSheet, SheetButton } from "../system/FormSheet";
 import { useFieldFocus } from "../system/field-focus";
 import { Icon } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
@@ -60,6 +60,7 @@ export function LineIconField({
         <FieldFrame
           label={C.icon}
           focused={open || focused}
+          error={false}
           disabled={disabled}
           trailing={
             <Icon
