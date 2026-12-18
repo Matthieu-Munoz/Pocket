@@ -49,7 +49,7 @@ import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
-import { PLAN_COPY as C } from "./copy";
+import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
 import {
   type LineErrors,
@@ -259,7 +259,7 @@ export function LineFields({
       ) : null}
       <FieldAnchor name="frequency">
         <SelectField<Frequency>
-          label={editor ? "Quand" : C.frequency}
+          label={editor ? PS.when : C.frequency}
           value={form.frequency}
           options={frequencyOptions(form.kind)}
           errorText={errors.frequency ?? null}
@@ -418,11 +418,11 @@ export function LineFields({
         {scheduleFields}
         {dated ? (
           <SelectField
-            label="Noté"
+            label={PS.recorded}
             value={form.automatic ? "auto" : "manual"}
             options={[
-              { value: "auto", label: "Tout seul, le jour prévu" },
-              { value: "manual", label: "Quand je valide" },
+              { value: "auto", label: PS.recordedAuto },
+              { value: "manual", label: PS.recordedManual },
             ]}
             disabled={readOnly}
             onChange={(v) => set({ automatic: v === "auto" })}

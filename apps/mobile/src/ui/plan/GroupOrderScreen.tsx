@@ -47,7 +47,7 @@ import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { CONTAINER_MARGIN } from "./amount-column";
-import { PLAN_COPY as C } from "./copy";
+import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import {
   dropIndex,
   type GroupBand,
@@ -361,7 +361,7 @@ export function GroupOrderScreen() {
   };
   return (
     <GestureHandlerRootView style={styles.root}>
-      <Screen title="Groupes" onBack={goBack}>
+      <Screen title={PS.groups} onBack={goBack}>
         <Actions value={groupMenu}>
           {dialog}
           <ScreenScrollView contentContainerStyle={styles.content}>

@@ -11,7 +11,6 @@ import {
   planGoal,
   planHistory,
   spokenMoney,
-  withDe,
 } from "@pocket/shared";
 import { corner, type as scale, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
@@ -38,43 +37,11 @@ import { useAmountText } from "../system/useAmountText";
 import { useTheme } from "../theme";
 import { euros, monthLabel, stepAmount } from "./board-data";
 import { Chevron } from "./Chevron";
-import { PLAN_COPY } from "./copy";
+import { EDITOR_COPY, PLAN_COPY } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
 
 /** _le 1er_ … _le 31_ (RW7, 09-content: day 1 is _1er_). */
 const dayOption = (day: number) => `le ${dayOrdinal(day)}`;
-
-/** The line editor's own words (plan.md § Line editor). */
-const EDITOR_COPY = {
-  more: "Augmenter",
-  less: "Diminuer",
-  /** The history's last column. */
-  planned: "prévu",
-  /** _Prévoir 120 €_. */
-  plan: (amount: string) => `Prévoir ${amount}`,
-  addToPlan: "Ajouter au plan",
-  /** _Marge de mars_, _Marge d’avril_. */
-  marginOf: (month: string) => `Marge ${withDe(month)}`,
-  period: {
-    monthly: "par mois",
-    weekly: "par semaine",
-    yearly: "par an",
-    every2: "tous les 2 mois",
-    every3: "tous les 3 mois",
-    every6: "tous les 6 mois",
-  },
-  /** _en mars_. */
-  inMonth: (month: string) => `en ${month}`,
-  /** _, soit 140 € en mars_. */
-  soit: (amount: string, month: string) => `, soit ${amount} en ${month}`,
-  /** _, et 30 € reportés de février_. */
-  carried: (amount: string, month: string) =>
-    `, et ${amount} reportés de ${month}`,
-  /** _Encore 3 024 € à rembourser, jusqu’en mars 2029_. */
-  stillToRepay: (amount: string, until: string) =>
-    `Encore ${amount} à rembourser, jusqu’en ${until}`,
-  until: (when: string) => `Jusqu’en ${when}`,
-} as const;
 
 export function DayPicker({
   value,
@@ -114,7 +81,7 @@ export function EditorAmount({
   disabled,
   steps = false,
   field = "amount",
-  label = "Montant en euros",
+  label = EDITOR_COPY.amountInEuros,
   allowZero = false,
 }: {
   value: Cents | null;

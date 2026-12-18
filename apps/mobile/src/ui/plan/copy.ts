@@ -137,6 +137,72 @@ export const PLAN_COPY = {
   noLineEnough: "Aucune ligne ne suffit. Ajuste ton plan ligne par ligne.",
 } as const;
 
+/** The line editor's own words (plan.md § Line editor). */
+export const EDITOR_COPY = {
+  amountInEuros: "Montant en euros",
+  more: "Augmenter",
+  less: "Diminuer",
+  /** The history's last column. */
+  planned: "prévu",
+  /** _Prévoir 120 €_. */
+  plan: (amount: string) => `Prévoir ${amount}`,
+  addToPlan: "Ajouter au plan",
+  /** _Marge de mars_, _Marge d’avril_. */
+  marginOf: (month: string) => `Marge ${withDe(month)}`,
+  period: {
+    monthly: "par mois",
+    weekly: "par semaine",
+    yearly: "par an",
+    every2: "tous les 2 mois",
+    every3: "tous les 3 mois",
+    every6: "tous les 6 mois",
+  },
+  /** _en mars_. */
+  inMonth: (month: string) => `en ${month}`,
+  /** _, soit 140 € en mars_. */
+  soit: (amount: string, month: string) => `, soit ${amount} en ${month}`,
+  /** _, et 30 € reportés de février_. */
+  carried: (amount: string, month: string) =>
+    `, et ${amount} reportés de ${month}`,
+  /** _Encore 3 024 € à rembourser, jusqu’en mars 2029_. */
+  stillToRepay: (amount: string, until: string) =>
+    `Encore ${amount} à rembourser, jusqu’en ${until}`,
+  until: (when: string) => `Jusqu’en ${when}`,
+} as const;
+
+/** Plan's screens' own words: the header, the new-line menu, the forms. */
+export const PLAN_SCREENS_COPY = {
+  groups: "Groupes",
+  addLineToPlan: "Ajouter une ligne au plan",
+  line: "Ligne",
+  instalmentPurchase: "Achat en plusieurs fois",
+  setAsideForBill: "Provision pour une facture",
+  newSetAside: "Nouvelle provision",
+  instalmentPlaceholder: "Ordinateur",
+  setAsidePlaceholder: "Assurance auto",
+  paidIn: "Payé en",
+  toPayIn: "À payer en",
+  from: "À partir de",
+  when: "Quand",
+  recorded: "Noté",
+  recordedAuto: "Tout seul, le jour prévu",
+  recordedManual: "Quand je valide",
+  zeroMonthFirst: "Enregistre le mois à zéro avant les autres changements.",
+  total: "au total",
+  /** _au total, soit 4 fois 300 € (la dernière, 299 €), jusqu’en mars_. */
+  totalIn: (
+    count: number,
+    each: string,
+    last: string | null,
+    through: string,
+  ) =>
+    `au total, soit ${count} fois ${each}${last ? ` (la dernière, ${last})` : ""}, jusqu’en ${through}`,
+  billToPrepare: "la facture à préparer",
+  /** _à payer en juin. Mets de côté 50 € par mois._ */
+  toPayInSetAside: (month: string, monthly: string) =>
+    `à payer en ${month}. Mets de côté ${monthly} par mois.`,
+} as const;
+
 /** _Nouvelle poche dans Livret A_ (09-content § Labels: the set-aside pot picker). */
 export const newPotIn = (account: string) => `Nouvelle poche dans ${account}`;
 
