@@ -27,3 +27,18 @@ export function subscriptionRowTap(args: {
     ? { kind: "back" }
     : { kind: "push", id: args.lineId };
 }
+
+/**
+ * Back (header arrow or hardware) on the page. From Plan, the page is a view
+ * of the tab: back to Plan's lines. From a line editor, the editor's link
+ * NAVIGATEs to the Plan tab from a root-stack route, which stacks the tabs
+ * above the editor: Back pops them, back to the editor that opened the page
+ * (RC26), never Plan's lines over it.
+ */
+export function subscriptionsBack(args: {
+  /** The line whose editor opened the page, if any. */
+  from: string | undefined;
+  canGoBack: boolean;
+}): "back" | "lines" {
+  return args.from !== undefined && args.canGoBack ? "back" : "lines";
+}

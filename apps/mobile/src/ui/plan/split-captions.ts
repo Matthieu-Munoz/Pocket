@@ -7,7 +7,8 @@
 // size from 130 % (`stacksAt`), turns the captions into a legend under the
 // bar: a swatch and the name, one line each. Either way every non-zero part
 // is named once. The component also measures what it draws, and falls back
-// to the legend when a caption reaches the next one. Pure.
+// to the legend when a caption reaches the next one or the bar's end
+// (`captionsCollide`). Pure.
 import type { PlanSlice } from "@pocket/shared";
 import { stacksAt } from "../font-scale";
 
@@ -86,4 +87,28 @@ export function splitCaptions(
     return caption;
   });
   return { kind: "captions", captions };
+}
+
+/**
+ * The measured check: with each caption's drawn width, does one reach the
+ * next caption, or run past the bar's own end (the last caption, when there
+ * is no margin)? Either cuts a word, so the bar takes the legend instead.
+ */
+export function captionsCollide(
+  captions: SplitCaption[],
+  width: number,
+  drawn: Partial<Record<PlanSlice["kind"], number>>,
+  gap: number,
+): boolean {
+  const edges = captions.map((c) => {
+    const w = drawn[c.kind] ?? 0;
+    return c.align === "right"
+      ? { left: width - w, right: width }
+      : { left: c.start * width, right: c.start * width + w };
+  });
+  return edges.some((e, i) => {
+    if (e.left < 0 || e.right > width) return true;
+    const next = edges[i + 1];
+    return next !== undefined && e.right + gap > next.left;
+  });
 }

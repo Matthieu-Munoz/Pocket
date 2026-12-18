@@ -4,7 +4,11 @@
 // bar instead. Every non-zero part is named once, at 100 % and at 200 %.
 import type { PlanSlice } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { splitCaptions } from "./split-captions";
+import {
+  captionsCollide,
+  type SplitCaption,
+  splitCaptions,
+} from "./split-captions";
 
 const slice = (kind: PlanSlice["kind"], amount: number): PlanSlice => ({
   kind,
@@ -97,5 +101,59 @@ describe("splitCaptions", () => {
     );
     expect(s.kind).toBe("legend");
     expect(named(s)).toEqual(["bill", "spending", "savings", "margin"]);
+  });
+});
+
+// The measured safety net (review round): a caption is cut when it reaches
+// the next one, and also when it runs past the bar's own end. With no margin
+// (fully planned or overspent) Épargne is the last caption.
+describe("captionsCollide", () => {
+  const GAP = 3;
+  const cap = (
+    kind: PlanSlice["kind"],
+    start: number,
+    end: number,
+    align: "left" | "right" = "left",
+  ): SplitCaption => ({ kind, lines: [kind], start, end, align });
+
+  it("a caption that reaches the next one collides", () => {
+    const captions = [cap("bill", 0, 0.5), cap("spending", 0.5, 1)];
+    expect(
+      captionsCollide(captions, 200, { bill: 99, spending: 40 }, GAP),
+    ).toBe(true);
+  });
+
+  it("the last caption running past the bar's end collides (no margin)", () => {
+    // 360 dp phone at 120 %: a 288 dp bar, Épargne from 89 % and 60 dp wide.
+    const captions = [
+      cap("bill", 0, 0.45),
+      cap("spending", 0.45, 0.89),
+      cap("savings", 0.89, 1),
+    ];
+    expect(
+      captionsCollide(
+        captions,
+        288,
+        { bill: 80, spending: 100, savings: 60 },
+        GAP,
+      ),
+    ).toBe(true);
+  });
+
+  it("captions that each fit their room don't collide", () => {
+    const captions = [
+      cap("bill", 0, 0.38),
+      cap("spending", 0.38, 0.69),
+      cap("savings", 0.69, 0.82),
+      cap("margin", 0.82, 1, "right"),
+    ];
+    expect(
+      captionsCollide(
+        captions,
+        320,
+        { bill: 60, spending: 70, savings: 40, margin: 40 },
+        GAP,
+      ),
+    ).toBe(false);
   });
 });

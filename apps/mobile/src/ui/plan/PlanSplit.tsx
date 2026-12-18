@@ -32,7 +32,11 @@ import { useTheme } from "../theme";
 import type { Theme } from "../theme-map";
 import { boardRing, boardStyle } from "./board-style";
 import { PLAN_COPY } from "./copy";
-import { type SplitNames, splitCaptions } from "./split-captions";
+import {
+  captionsCollide,
+  type SplitNames,
+  splitCaptions,
+} from "./split-captions";
 
 export type SplitMonth = "past" | "current" | "future";
 
@@ -130,19 +134,9 @@ function Names({
     if (names.kind !== "captions" || !width) return;
     const { captions } = names;
     if (captions.some((c) => drawn[c.kind] === undefined)) return;
-    // Measured: a caption that reaches the next one can't be read whole.
-    const edges = captions.map((c) => {
-      const w = drawn[c.kind] ?? 0;
-      return c.align === "right"
-        ? { left: width - w, right: width }
-        : { left: c.start * width, right: c.start * width + w };
-    });
-    crowded(
-      edges.some((e, i) => {
-        const next = edges[i + 1];
-        return next !== undefined && e.right + sliceGap > next.left;
-      }),
-    );
+    // Measured: a caption that reaches the next one, or the bar's end,
+    // can't be read whole.
+    crowded(captionsCollide(captions, width, drawn, sliceGap));
   }, [names, width, drawn, crowded]);
   if (names.kind === "legend")
     return (

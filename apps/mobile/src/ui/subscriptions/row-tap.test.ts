@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { subscriptionRowTap, subscriptionsRoute } from "./row-tap";
+import {
+  subscriptionRowTap,
+  subscriptionsBack,
+  subscriptionsRoute,
+} from "./row-tap";
 
 // Abonnements pushed from a line editor's _Voir tous les abonnements_: that
 // line's row goes back to the editor already open, never a second editor on
@@ -45,5 +49,24 @@ describe("subscriptionRowTap", () => {
     expect(
       subscriptionRowTap({ lineId: "l1", from: "l1", canGoBack: false }),
     ).toEqual({ kind: "push", id: "l1" });
+  });
+});
+
+// Back on Abonnements opened from a line editor returns to that editor
+// (RC26): the editor's link stacks the Plan tab above the editor, so Back
+// pops it, never a second Plan's lines over the editor.
+describe("subscriptionsBack", () => {
+  it("opened from an editor: goes back to it", () => {
+    expect(subscriptionsBack({ from: "l1", canGoBack: true })).toBe("back");
+  });
+
+  it("opened from Plan: back to Plan's lines", () => {
+    expect(subscriptionsBack({ from: undefined, canGoBack: true })).toBe(
+      "lines",
+    );
+  });
+
+  it("a cold deep link naming a line: Plan's lines", () => {
+    expect(subscriptionsBack({ from: "l1", canGoBack: false })).toBe("lines");
   });
 });

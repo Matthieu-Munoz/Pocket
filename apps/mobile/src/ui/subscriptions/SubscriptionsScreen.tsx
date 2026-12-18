@@ -45,7 +45,7 @@ import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { SUBSCRIPTIONS_SCREEN as S } from "./copy";
 import { spokenFrequency } from "./frequency";
-import { subscriptionRowTap } from "./row-tap";
+import { subscriptionRowTap, subscriptionsBack } from "./row-tap";
 import { SubscriptionsEmpty } from "./SubscriptionsEmpty";
 
 /** Abonnements, a view of the Plan tab (`?view=subscriptions`; AP-18). */
@@ -90,8 +90,12 @@ function List({ view: v, from }: { view: Renewals; from?: string }) {
   const back = useCallback(() => {
     if (first) reset();
     else if (selected !== null) select(null);
+    else if (
+      subscriptionsBack({ from, canGoBack: router.canGoBack() }) === "back"
+    )
+      router.back();
     else router.setParams({ view: "lines", from: undefined });
-  }, [first, reset, selected]);
+  }, [first, reset, selected, from]);
   useFocusEffect(
     useCallback(() => {
       const listener = BackHandler.addEventListener("hardwareBackPress", () => {
