@@ -454,6 +454,17 @@ test("Oui on the last slip: the week is done, no Terminer, Home's slip gone", as
   await expect(lock(page).getByText(/^Fait \S+ à \d\d:\d\d$/)).toBeVisible();
   await expectAccessible(page, "Point, done");
   await shoot(page, "point-done");
+  // Oui has its Annuler too (every answer can be undone): the week is
+  // written done once that snackbar has gone.
+  await expect(snackbar(page)).toHaveCount(0, { timeout: 15_000 });
+  await expect
+    .poll(
+      async () =>
+        (await relayState(store.pocketId))
+          .all("checkIn")
+          .find((c) => c.week === "2026-12-07")?.doneAt ?? null,
+    )
+    .not.toBeNull();
 
   await page.goto("/");
   await expect(homeForecast(page)).toBeVisible();

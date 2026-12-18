@@ -2766,12 +2766,13 @@
     "decision": "reuse",
     "ids": [
       "check-in.finish.terminer-the-weekly-review",
-      "check-in.chip.assign-a-line-to-an-unplanned-transaction"
+      "check-in.chip.assign-a-line-to-an-unplanned-transaction",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The stroke still draws in at the last answer; only the checkIn.done write waits until the answer can't be undone, so Annuler restores the slip and takes the stroke away, still (the approved interrupt)",
-    "evidence": "e2e check-in.spec.ts 7 passed incl. 'Annuler on the last answer reopens the week'; point-lock.test.ts weekFinish; no new timing",
+    "reason": "XV: an Annuler in flight keeps the last answer unsettled (no checkIn.done during the undo); the done write is tried once per finish; Oui gets Annuler like every answer (weekly-check-in.md § Slips). No new timing",
+    "evidence": "e2e check-in.spec.ts 7 passed (Annuler reopens the week; Oui done after its snackbar); vitest src/ui/checkin 32 passed",
     "area": "check-in",
-    "digest": "a2628ffd030d2d971f852275a19695e599774ea3c827d4cf38355e07cdbf6add"
+    "digest": "bc500c793e476b6125bef49594e80484ffee98566dc2accc84d698667a9630c8"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",

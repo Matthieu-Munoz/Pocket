@@ -119,10 +119,20 @@ export function CheckInScreen({ data }: { data: Data }) {
       return next;
     });
   const failed = (problem: unknown) => snackbar.show(apiErrorMessage(problem));
+  // An _Annuler_ in flight: its snackbar has left but its slip isn't back
+  // yet, so the last answer isn't settled and the week isn't written done.
+  const undoing = useRef(0);
   const undoable = (text: string, undo: () => Promise<unknown>) =>
     snackbar.show(text, {
       label: HOME_COPY.undo,
-      onAction: () => void undo().catch(failed),
+      onAction: () => {
+        undoing.current += 1;
+        void undo()
+          .catch(failed)
+          .finally(() => {
+            undoing.current -= 1;
+          });
+      },
     });
 
   const slips = pointSlips(point, answered);
@@ -145,13 +155,17 @@ export function CheckInScreen({ data }: { data: Data }) {
   useEffect(() => {
     if (!pending) {
       setSettled(false);
+      finishing.current = false;
       return;
     }
     setFinishedAt(new Date(Date.now() + offset).toISOString());
     let timer: ReturnType<typeof setTimeout>;
     const wait = (ms: number) => {
       timer = setTimeout(
-        () => (undoOffered() ? wait(UNDO_POLL) : setSettled(true)),
+        () =>
+          undoOffered() || undoing.current > 0
+            ? wait(UNDO_POLL)
+            : setSettled(true),
         ms,
       );
     };
@@ -170,18 +184,12 @@ export function CheckInScreen({ data }: { data: Data }) {
       left();
     };
   }, []);
+  // Written once per finish: a failure says so once and isn't retried on
+  // every render; the guard lifts when the finish is undone or lands.
   useEffect(() => {
-    if (!finish.write || finishing.current) return;
+    if (!finish.write || finishing.current || undoing.current > 0) return;
     finishing.current = true;
-    markDone().then(
-      () => {
-        finishing.current = false;
-      },
-      (problem: unknown) => {
-        finishing.current = false;
-        failed(problem);
-      },
-    );
+    markDone().catch(failed);
   });
 
   // After an answer, the next slip's question takes the focus; the last
@@ -253,7 +261,9 @@ export function CheckInScreen({ data }: { data: Data }) {
       });
       const gap = balance - was;
       if (!transaction) {
-        snackbar.show(P.checked);
+        // Nothing to take back in the store (the balance was right): the
+        // slip comes back to be answered again.
+        undoable(P.checked, async () => unanswer(id));
         return;
       }
       undoable(P.corrected(formatMoney(Math.abs(gap))), async () => {
