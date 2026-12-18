@@ -763,12 +763,12 @@
     "digest": "9697949841693e359f347be9efee791e62fcd56fe3f9061a6d03601cedd01394"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["ahead.project.preview", "ahead.lines.read"],
-    "reason": "Resting layout only: Ligne par ligne's icon sits the lock's 6 dp (.yn gap) from its name, the chevron pulled back as the lock's -5px; expand and reader motions untouched",
-    "evidence": "AheadScreen.test gap case; src/ui/ahead 34 passed; emulator shot in lane report",
+    "decision": "reuse",
+    "ids": ["ahead.lines.read"],
+    "reason": "D14.5 at 130 %+ font: each line stacks name and amount over a full-width strip; the same adjustable Reader becomes its own track above the lines and each strip carries a still outline driven by the same marker shared value (spring, reduced = at once); 100 % layout untouched",
+    "evidence": "AheadScreen.test.tsx large text cases (100 % keeps columns and overlay; 200 % stacks, reader not absolute, one non-interactive marker per strip); vitest src/ui/ahead 41 passed; device capture pending",
     "area": "ahead",
-    "digest": "4aed8cee95cf04cbbcc43e4439fcb328f23186ad9d91a98e54fcdb6602686f2c"
+    "digest": "f60528e2c1c7fc728b00078b0af394ff553c86feb2c55c6bd60906609305b8dd"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
