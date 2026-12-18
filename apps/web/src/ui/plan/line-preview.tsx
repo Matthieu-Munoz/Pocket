@@ -189,7 +189,7 @@ export function LinePreview(props: Props) {
     <>
       <ResultStrip
         kind="planned"
-        className="pt-1 pb-0 [&_p]:text-body-large [&_p]:text-on-surface-variant"
+        className="pt-1 pb-0 [&_.num-pencil]:font-normal [&_.num-pencil]:not-italic [&_.num-pencil]:[font-variation-settings:normal] [&_p]:text-body-large [&_p]:text-on-surface-variant"
         sentence={meaning(props)}
       />
       {loan ? (

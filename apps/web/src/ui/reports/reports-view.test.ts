@@ -141,11 +141,11 @@ describe("Où sont passés tes 2 580 €", () => {
       rows.map((r) => [r.name, sp(r.amount), r.planned && sp(r.planned)]),
     ).toEqual([
       ["Courses", "151 €", "sur 153 €"],
+      ["Cadeaux", "114 €", "sur 120 €"],
       ["Carburant", "78 €", "sur 80 €"],
       ["Sorties", "58 €", "sur 60 €"],
-      ["Coiffeur", "20 €", "sur 25 €"],
       ["Animaux", "40 €", null],
-      ["Cadeaux", "114 €", "sur 120 €"],
+      ["Coiffeur", "20 €", "sur 25 €"],
     ]);
     // Décembre is drawn to its plan, filled to what is spent so far.
     const courses = rows[0];

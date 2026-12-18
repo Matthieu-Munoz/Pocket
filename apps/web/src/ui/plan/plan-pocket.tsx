@@ -56,9 +56,13 @@ function Split({ pocket }: { pocket: PlanPocket }) {
             <span className="plan-part" />
             <span
               className={cx(
-                "obj-note mt-1.75 block min-h-9 text-object-caption-loose",
-                ((ratio < 0.13 && kind !== "savings") ||
-                  (kind === "margin" && ratio <= 0.14)) &&
+                "obj-note mt-1.75 min-h-9 text-object-caption-loose [text-wrap:balance]",
+                // The last part's name ends at the bar's end: too long, it
+                // overhangs to the left, never onto its neighbour.
+                kind === "margin" ? "flex justify-end text-end" : "block",
+                ratio < 0.13 &&
+                  kind !== "savings" &&
+                  kind !== "margin" &&
                   "invisible",
               )}
             >

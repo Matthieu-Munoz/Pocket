@@ -70,7 +70,8 @@
 
   .cl-slip-title {
     display: flex;
-    flex-wrap: wrap;
+    /* A long name wraps in its own room; the amount keeps the first line's end. */
+    flex-wrap: nowrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0 0.75rem;
@@ -134,7 +135,6 @@
     & > span {
       overflow: visible;
       inline-size: 100%;
-      white-space: nowrap;
     }
   }
 

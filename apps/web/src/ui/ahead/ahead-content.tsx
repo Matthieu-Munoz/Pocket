@@ -260,7 +260,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                   ) : (
                     <span
                       className="obj-level bg-month-level"
-                      data-full={m.margin >= max || undefined}
+                      data-full={m.margin >= max * 0.97 || undefined}
                       style={{ inlineSize: percent(m.margin / max) }}
                     />
                   )}
@@ -346,7 +346,9 @@ function Timeline({
           size={18}
           className="shrink-0 max-slim:hidden"
         />
-        <span className="line-clamp-2 min-w-0 break-words">{r.name}</span>
+        <span className="min-w-0 truncate" title={r.name}>
+          {r.name}
+        </span>
       </>
     );
     // Under 300px the name has the row above its strip and amount.
@@ -395,7 +397,7 @@ function Timeline({
       </div>
       <div>
         <div
-          className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] grid-rows-[repeat(var(--rows),auto)] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)] max-narrow:grid-cols-[minmax(0,1fr)_max-content] max-narrow:grid-rows-[auto_auto_repeat(var(--stacked-rows),auto)]"
+          className="grid grid-cols-[minmax(0,8.25rem)_minmax(0,1fr)_max-content] grid-rows-[repeat(var(--rows),auto)] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)] max-narrow:grid-cols-[minmax(0,1fr)_max-content] max-narrow:grid-rows-[auto_auto_repeat(var(--stacked-rows),auto)]"
           style={
             {
               "--rows": rows.length,
@@ -431,7 +433,11 @@ function Timeline({
                   {r.cells.map((p, i) => (
                     <span
                       key={p.month}
-                      className="relative mx-px h-full flex-1"
+                      // Whole-pixel columns (the rhythm never flickers).
+                      className="relative mx-px h-full min-w-0 shrink-0 grow-0 basis-auto"
+                      style={{
+                        inlineSize: `calc(round(down, 100% / ${r.cells.length}, 1px) - 2px)`,
+                      }}
                     >
                       {i >= t.current ? (
                         <span
@@ -470,7 +476,7 @@ function Timeline({
                   ) : null}
                   {planned != null ? (
                     actual != null ? (
-                      <span className="block text-object-caption text-pencil whitespace-nowrap">
+                      <span className="block text-object-caption text-pencil italic whitespace-nowrap">
                         {C.planned(formatMoney(planned))}
                       </span>
                     ) : (

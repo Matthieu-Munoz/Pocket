@@ -26,7 +26,7 @@ export function ForecastHeader({
         onClick ? (
           <>
             {/* Icon only on a phone narrower than compact-small (390px). */}
-            <span className="compact-small:hidden">
+            <span className="max-medium:me-3 compact-small:hidden">
               <IconButton
                 variant="tonal"
                 label={action}
@@ -34,7 +34,7 @@ export function ForecastHeader({
                 onClick={onClick}
               />
             </span>
-            <span className="max-compact-small:hidden">
+            <span className="max-medium:me-3 max-compact-small:hidden">
               <Button
                 variant="tonal"
                 icon="add"

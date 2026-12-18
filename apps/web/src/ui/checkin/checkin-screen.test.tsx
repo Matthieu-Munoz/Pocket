@@ -96,7 +96,9 @@ describe("Point de la semaine, the example week", () => {
     expect(html).toContain("reste 13 €");
     expect(html).toContain("Tes achats");
     expect(html).toContain("La semaine prochaine");
-    expect(html).toContain("Il restera 1 357,87 € sur ton compte courant.");
+    expect(html.replace(/<[^>]+>/g, "")).toContain(
+      "Il restera 1 357,87 € sur ton compte courant.",
+    );
   });
 });
 

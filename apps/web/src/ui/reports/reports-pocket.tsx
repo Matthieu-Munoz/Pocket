@@ -81,7 +81,7 @@ export function ReportsPocket({
               {reading !== null ? (
                 <PocketClose label={C.backToAll} onClick={back} />
               ) : null}
-              <TotalFigure amount={words.amount} tone="ink" tabular />
+              <TotalFigure amount={words.amount} tone="ink" />
               <p className="min-h-6 text-object-label-loose text-brand-pencil">
                 {words.sentence}
               </p>
@@ -110,6 +110,9 @@ export function ReportsPocket({
                       <span className="flex min-h-0 flex-1 flex-col justify-end">
                         <Part
                           height={c.ghost / max}
+                          // The month in progress is marked by the lock's thin
+                          // lighter cap, even with nothing left to plan (FO-14).
+                          atLeast={c.status === "current"}
                           className="mb-0.5 rounded-t-small bg-on-brand/24"
                         />
                         <Part
@@ -163,8 +166,17 @@ export function ReportsPocket({
 }
 
 /** One part of a column; nothing drawn at 0. */
-function Part({ height, className }: { height: number; className: string }) {
-  if (height <= 0) return null;
+function Part({
+  height,
+  className,
+  atLeast = false,
+}: {
+  height: number;
+  className: string;
+  /** Drawn at least 4px tall, whatever the height. */
+  atLeast?: boolean;
+}) {
+  if (height <= 0 && !atLeast) return null;
   return (
     <span
       className={cx(
@@ -172,7 +184,9 @@ function Part({ height, className }: { height: number; className: string }) {
         GROW,
         className,
       )}
-      style={{ blockSize: percent(height) }}
+      style={{
+        blockSize: atLeast ? `max(4px, ${percent(height)})` : percent(height),
+      }}
     />
   );
 }

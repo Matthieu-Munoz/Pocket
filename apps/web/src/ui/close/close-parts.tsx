@@ -164,7 +164,7 @@ function CloseSplit({
       className="cl-split"
       data-over={split.marker !== null || undefined}
     >
-      {split.parts.map((part) => (
+      {split.parts.map((part, at) => (
         <span
           key={part.kind}
           className="cl-sg"
@@ -177,8 +177,14 @@ function CloseSplit({
               aria-hidden
               className={cx(
                 // Too narrow for the words: the picture alone (its name says them).
-                "obj-note mt-1.75 block min-h-9 text-object-caption-loose max-slim:hidden",
-                part.ratio < 0.13 && part.kind !== "savings" && "invisible",
+                "obj-note mt-1.75 min-h-9 text-object-caption-loose [text-wrap:balance] max-slim:hidden",
+                at === split.parts.length - 1
+                  ? "flex justify-end text-end"
+                  : "block",
+                part.ratio < 0.13 &&
+                  part.kind !== "savings" &&
+                  at !== split.parts.length - 1 &&
+                  "invisible",
               )}
             >
               {part.label}

@@ -46,6 +46,7 @@ import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { SpendingBar } from "@/ui/objects/spending-bar";
 import { Tickets } from "@/ui/objects/ticket";
 import { TotalFigure } from "@/ui/objects/total-figure";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -757,6 +758,7 @@ function Underneath({
                 <SpendingBar
                   bar={bar}
                   open={open === bar.id}
+                  note={bar.sentence}
                   onToggle={() =>
                     setOpen((o) => (o === bar.id ? null : bar.id))
                   }
@@ -793,7 +795,9 @@ function Underneath({
               onOpen={() => router.push("/ahead")}
             />
             {left ? (
-              <p className="text-body-medium text-on-surface-variant">{left}</p>
+              <p className="text-body-medium text-on-surface-variant">
+                <MoneyInText text={left} />
+              </p>
             ) : null}
           </>
         ) : (

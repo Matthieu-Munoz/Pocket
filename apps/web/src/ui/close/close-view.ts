@@ -283,7 +283,9 @@ export function closeTable(
   const kinds = KIND_ORDER.map((kind): CloseKindView => {
     const shown: CloseRowView[] = [];
     const hidden: CloseRowView[] = [];
-    for (const row of snapshot.lines) {
+    // Largest first, as the locks list them (FO-04).
+    const byAmount = [...snapshot.lines].sort((a, b) => b.actual - a.actual);
+    for (const row of byAmount) {
       if (row.kind !== kind) continue;
       const line = lines.find((l) => l.id === row.lineId);
       const skip = skips.get(row.lineId as Id);

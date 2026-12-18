@@ -82,7 +82,8 @@
 .amount input,
 .amount input + span {
   color: var(--color-on-surface);
-  font-variation-settings: var(--pencil-amount-body-font-variation-settings);
+  /* Upright, as the lock: the editor's amount is typed, not pencilled. */
+  font-variation-settings: var(--text-amount-body--font-variation-settings);
   font-feature-settings: "lnum", "pnum";
   font-weight: 600;
   padding: 0;
@@ -118,8 +119,9 @@
 .steps button {
   width: 2.875rem;
   min-height: 2.5rem;
-  font-weight: 400;
+  font-weight: 600;
   font-size: var(--text-headline-small);
+  line-height: 1;
   border-radius: 0.75rem;
   background: var(--color-object);
 }
