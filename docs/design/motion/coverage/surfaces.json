@@ -4853,7 +4853,7 @@
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
     "reason": "Levels use SlantedLevel's plan timing (450 ms, standard curve, from the painted value, still on arrival); a bar opens in place with Unfold (Home's lineOpen), one at a time; reduced: at once; from 130 % text a row's name takes its own line",
-    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37, a group bar (À date fixe) open on Rapports: light-1.0-open-bar, dark-1.0-open-bar, light-2.0-open-bar, dark-2.0-open-bar (retaken 18 Dec after review), plus dark-2.0-november-open-bar; reduced (animation scales 0): reduced-light-1.0-*; all in /private/tmp/pocket-shots/x-android-reports",
     "area": "reports",
     "digest": "151e09943a5cebaa09f91943c86b5cd04c557b1d9a9e9182fde9dc477bcd1316"
   },
@@ -4874,7 +4874,7 @@
     "decision": "reuse",
     "ids": ["reports.detail.choose-a-group-bar-or-hors-plan"],
     "reason": "A habit opens in place like the bars; Prévoir's tray is FormSheet's own object sheet and the snackbar's Annuler, no new motion",
-    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37: the Hors plan bar and a habit opening have no device capture yet (tests only); group bars open in /private/tmp/pocket-shots/x-android-reports/*-open-bar.png",
     "area": "reports",
     "digest": "7d0bd0709232ad04c0e565dfb04a5a2d11cbf3a1553e01bf788cfccd736b465f"
   },
