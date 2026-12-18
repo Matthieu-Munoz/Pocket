@@ -4,13 +4,12 @@
 // Courses 34,50 € sur 35 €, Pharmacie and Boulangerie, Netflix and Prêt
 // étudiant, 500,45 €, 21,75 € par jour, Compte courant from the bootstrap's
 // default account).
-import {
-  type BootstrapResponse,
-  budgetMonthRange,
-  type CheckIn,
-  type IsoDate,
-  type MonthKey,
-  type Transaction,
+import type {
+  BootstrapResponse,
+  CheckIn,
+  IsoDate,
+  MonthKey,
+  Transaction,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,16 +18,12 @@ import { emptyQueue } from "@/data/storage";
 import { bootstrapFixture, date, month, tid } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
 import {
-  balanceStep,
   checkInView,
   clockOn,
   homeCheckIn,
   homeCheckInAt,
   monthLine,
-  otherLineSections,
   reviewDay,
-  unplannedRow,
-  withHeld,
 } from "./checkin-model";
 
 const SUNDAY = date("2026-12-13");
@@ -426,126 +421,5 @@ describe("checkInView (the example week, Sunday 13 December 19:05)", () => {
       text: "Décembre est terminé.",
       action: "Clôturer décembre",
     });
-  });
-});
-
-describe("unplannedRow (Hors plan à ranger)", () => {
-  const data = phone();
-  const review = localWeekReview(data, SUNDAY);
-  if (!review) throw new Error("no review");
-  const [pharmacie, boulangerie] = review.unplanned;
-  if (!pharmacie || !boulangerie) throw new Error("no rows");
-
-  it("Pharmacie: its day, two spending lines as chips, its sentence", () => {
-    const r = unplannedRow(pharmacie, data, SUNDAY);
-    expect(r.text.primary).toBe("Pharmacie");
-    expect(r.text.lines).toEqual([
-      [
-        {
-          text: "Mercredi 9 décembre",
-          icon: null,
-          iconFirst: false,
-          tone: "default",
-        },
-      ],
-    ]);
-    expect(r.chips).toHaveLength(2);
-    for (const chip of r.chips) expect(chip.kind).toBe("spending");
-    expect(r.spoken).toBe(
-      `Pharmacie, 7 euros 40, mercredi 9 décembre, hors plan. Ranger dans : ${r.chips[0]?.name}, ${r.chips[1]?.name}, Autre.`,
-    );
-  });
-
-  it("Boulangerie, paid in Espèces: its name, and the account after the day", () => {
-    const r = unplannedRow(boulangerie, data, SUNDAY);
-    expect(r.text.primary).toBe("Boulangerie");
-    expect(r.text.lines[0]?.[0]?.text).toBe("Samedi 12 décembre, Espèces");
-    expect(r.text.avatar).toEqual({ kind: "unplanned", emoji: "🥖" });
-  });
-});
-
-describe("balanceStep (the bootstrap's default account, not the engine's guess)", () => {
-  it("Compte courant 1 395,16 €: _Solde du compte courant_", () => {
-    const data = phone();
-    const review = localWeekReview(data, SUNDAY);
-    if (!review) throw new Error("no review");
-    expect(balanceStep(review, data)).toEqual({
-      accountId: X.accounts.compteCourant,
-      title: "Solde du compte courant",
-      balance: 139516,
-    });
-  });
-
-  it("another default account wins over the engine's", () => {
-    const data = phone(SUNDAY, (b) => {
-      b.settings = { ...b.settings, defaultAccountId: X.accounts.livretA };
-    });
-    const review = localWeekReview(data, SUNDAY);
-    if (!review) throw new Error("no review");
-    expect(balanceStep(review, data)).toMatchObject({
-      accountId: X.accounts.livretA,
-      balance: 620000,
-    });
-  });
-
-  it("no default account: the engine's pick, with the cache's balance", () => {
-    const data = phone(SUNDAY, (b) => {
-      b.settings = { ...b.settings, defaultAccountId: null };
-    });
-    const review = localWeekReview(data, SUNDAY);
-    if (!review) throw new Error("no review");
-    expect(balanceStep(review, data)).toMatchObject({
-      accountId: review.balanceCheck?.accountId,
-    });
-  });
-});
-
-describe("withHeld (an assigned row stays while its undo lasts)", () => {
-  const data = phone();
-  const review = localWeekReview(data, SUNDAY);
-  if (!review) throw new Error("no review");
-  const [pharmacie, boulangerie] = review.unplanned;
-  if (!pharmacie || !boulangerie) throw new Error("no rows");
-
-  it("a row the engine no longer lists (it has a line now) keeps its place", () => {
-    expect(withHeld([boulangerie], [pharmacie]).map((t) => t.id)).toEqual([
-      pharmacie.id,
-      boulangerie.id,
-    ]);
-  });
-
-  it("listed by both (undone, or not yet assigned in the cache): once", () => {
-    expect(
-      withHeld([pharmacie, boulangerie], [pharmacie]).map((t) => t.id),
-    ).toEqual([pharmacie.id, boulangerie.id]);
-  });
-});
-
-describe("otherLineSections (Autre…: the expense's own month, like its chips)", () => {
-  // Courses ends in November: a week across the month's start offers it for
-  // a November expense only, whichever month the page's reminder names.
-  const data = phone(SUNDAY, (b) => {
-    b.lines = b.lines.map((l) =>
-      l.id === X.lines.courses ? { ...l, endMonth: month("2026-11") } : l,
-    );
-  });
-  const ids = (on: IsoDate, query = "") =>
-    otherLineSections({ date: on }, data, SUNDAY, query).flatMap((s) =>
-      s.rows.map((r) => r.line.id),
-    );
-  const lastOfNovember = budgetMonthRange(month("2026-11"), data.rules).end;
-  const firstOfDecember = budgetMonthRange(DEC, data.rules).start;
-
-  it("a November expense: November's lines", () => {
-    expect(ids(lastOfNovember)).toContain(X.lines.courses);
-  });
-
-  it("a December expense: December's lines", () => {
-    expect(ids(firstOfDecember)).not.toContain(X.lines.courses);
-    expect(ids(firstOfDecember).length).toBeGreaterThan(0);
-  });
-
-  it("the search narrows them", () => {
-    expect(ids(lastOfNovember, "cours")).toEqual([X.lines.courses]);
   });
 });

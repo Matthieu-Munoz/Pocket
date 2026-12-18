@@ -226,6 +226,18 @@ describe("today's writes on the local store", () => {
     expect(store.state.get("transaction", id)?.lineId).toBeNull();
   });
 
+  it("_Laisser hors plan_ is remembered (D14), and its undo forgets it", async () => {
+    const id = "01939a00-0000-7000-8000-0000000c0004" as Id;
+    await writes.saveTransaction(id, upsertBody({ date: today, lineId: null }));
+    const kept = () =>
+      store.state.all("unplannedKept").some((k) => k.transactionId === id);
+    await writes.keepUnplanned(id);
+    expect(kept()).toBe(true);
+    expect(store.state.get("transaction", id)?.lineId).toBeNull();
+    await writes.unkeepUnplanned(id);
+    expect(kept()).toBe(false);
+  });
+
   it("_C’est fait_ on a pending transfer dates it today at the latest; undo reopens the row", async () => {
     const pending = store.state
       .all("pendingTransfer")

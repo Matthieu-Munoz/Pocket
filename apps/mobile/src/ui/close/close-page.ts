@@ -23,13 +23,12 @@ import {
   type MonthKey,
   type MonthSnapshot,
   monthName,
-  POCKET_TIME_ZONE,
   parseIsoDate,
   parseMonthKey,
   pocketLevel,
   spokenMoney,
-  todayIn,
 } from "@pocket/shared";
+import { dayOf as dayAt } from "@/data/today";
 
 /** _novembre_. */
 export function monthWord(month: MonthKey): string {
@@ -48,7 +47,7 @@ export function closeHeader(
 ): { title: string; subtitle: string } {
   const word = monthWord(snapshot.month);
   if (closedAt !== null) {
-    const day = todayIn(POCKET_TIME_ZONE, new Date(closedAt));
+    const day = dayAt(closedAt);
     return {
       title: C.closedTitle(word),
       subtitle: C.closedOn(dayOf(day), monthOfDate(day)),

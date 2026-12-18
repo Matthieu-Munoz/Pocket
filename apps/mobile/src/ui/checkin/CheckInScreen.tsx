@@ -1,91 +1,88 @@
-// `/check-in` on Android (weekly-check-in.md § Android layout; Phase 6 plan,
-// Task MCI1): one scrolling page pushed over where it was opened, with four
-// short sections (_Cette semaine_, _Hors plan à ranger_, _La semaine
-// prochaine_, the default account's balance) and _Terminer_ pinned under it.
-// Everything reads the phone's local store, offline as online
-// (`localWeekReview`). A chip gives the expense its line at once (a command,
-// `assignLine`), the row says _Rangée dans Courses_ with _Annuler_ for 2 s,
-// then collapses on the standard spring. The balance step and _Terminer_
-// are commands too, offline as online (local-first, Task RMT1). The week is
-// fixed when the page opens: `?week=` (any day of it), else the week
-// `checkInWeek` picks, so marking it done doesn't swap the page under it.
+// `/check-in` on Android as locked (D14; cloture-point lock › Point de la
+// semaine; weekly-check-in.md § As locked): Clôture's page for the week.
+// The questions are tall slips standing over the pocket, by their name: one
+// per purchase outside the plan (the everyday lines as tiles, _Laisser hors
+// plan_ remembered), then the bank balance (_Oui_, _Non, corriger_, _Plus
+// tard_). An answer is written, then its slip falls into the pocket; the
+// last one (or _Plus tard_) marks the week done: no _Terminer_. The pocket
+// is _Dépensé cette semaine_ with a column a day, then _Reste à dépenser_
+// and the amount per day, which count to the engine's new figures as a
+// purchase gets its line. Under it: the day read's purchases, _Budget de la
+// semaine_ and _La semaine prochaine_. × while open; once done, a back arrow
+// and _Fait dimanche à 19:05_. Everything reads the local store
+// (`pointBundle`), offline as online. The week is fixed when the page opens.
+//
+// Motion: `check-in.chip.assign-a-line-to-an-unplanned-transaction` (the
+// figures count, `useCount`), `close.step.continue-or-return-through-the-review`
+// (`TallSlips`, `useLift`), `check-in.finish.terminer-the-weekly-review`
+// (`ClosingStroke` and CONFIRM on the last answer). Reduced: at once.
+
 import {
-  CHECKIN_COPY as C,
   type Cents,
-  checkInAssigned,
-  correctedMessage,
-  type Group,
+  CHECKIN_COPY,
+  capitalize,
+  formatMoney,
   type Id,
   type IsoDate,
-  type LikelyLine,
-  type Line,
-  lineMonthOf,
-  type MonthKey,
-  type Transaction,
-  type TransactionUpsert,
+  isoWeekday,
+  type LocalState,
+  monthName,
+  POINT_COPY as P,
+  type PointBundle,
+  type PointSlip,
+  parseIsoDate,
+  pointBundle,
+  ticketsView,
+  weekDayName,
 } from "@pocket/shared";
-import { motion, space } from "@pocket/tokens";
+import { space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, StyleSheet, View } from "react-native";
-import Animated, {
-  FadeOut,
-  LinearTransition,
-  ReduceMotion,
-} from "react-native-reanimated";
-import { localWeekReview } from "@/data/checkin";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { HostInstance } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { correctWriteMessage } from "../accounts/sheets-model";
-import { openTransaction } from "../activity/routes";
-import { LinePickerSheet } from "../add/sheets";
-import { useStoreData } from "../home/store-data";
+import { AmountSheet } from "../close/AmountSheet";
+import { SlipAmount, SlipAnswers } from "../close/CloseParts";
+import {
+  BarTitle,
+  ClosingStroke,
+  SlipQuestion,
+  TallSlips,
+  useLift,
+} from "../close/PocketSlips";
+import { useStoreData, useTodayStore } from "../home/store-data";
 import { writes } from "../home/writes";
-import { springLayout } from "../motion";
-import { LineRow, SectionTitle, UpcomingRow } from "../pocket/BudgetRows";
+import { focusOn } from "../objects/focus";
+import { Pocket } from "../objects/Pocket";
+import { SpendingBar } from "../objects/SpendingBar";
+import { writeErrorMessage } from "../plan/useOnline";
 import { settle } from "../settle";
-import { BottomBar } from "../system/BottomBar";
-import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import {
-  BalanceSection,
-  CheckInBarTitle,
-  CheckInSkeleton,
-  MonthLine,
-  Note,
-  UnplannedItem,
-  WeekTotal,
+  DayPurchases,
+  KeepButton,
+  LineTiles,
+  NextWeek,
+  Section,
+  WeekPocketPage,
 } from "./CheckInParts";
+import { reviewDay } from "./checkin-model";
 import {
-  type BalanceStep,
-  balanceStep,
-  type CheckInView,
-  checkInView,
-  chipLines,
-  otherLineSections,
-  reviewDay,
-  type UnplannedRowView,
-  unplannedRow,
-  withHeld,
-} from "./checkin-model";
-
-/** The inline _Annuler_ after a chip, before the row collapses (weekly-check-in.md § Interactions). */
-export const ASSIGNED_UNDO_MS = 2000;
-
-/** An assigned row leaving, and the rows under it closing the gap: the standard spring. */
-const ROW_OUT = springLayout(FadeOut, motion.standard.effectsDefault);
-const ROWS_MOVE = springLayout(
-  LinearTransition,
-  motion.standard.spatialDefault,
-);
-/** Reduced motion: the fade alone, which runs whatever the system setting. */
-const ROW_OUT_REDUCED = springLayout(
-  FadeOut,
-  motion.standard.effectsDefault,
-).reduceMotion(ReduceMotion.Never);
+  dayColumns,
+  pointChipViews,
+  pointHeader,
+  pointSlipName,
+  purchaseName,
+  purchaseView,
+  weekBudgetBars,
+  willRemain,
+} from "./point-page";
 
 /** Back to where the check-in was opened (Home when it was the first screen). */
 function leave() {
@@ -93,35 +90,8 @@ function leave() {
   else router.replace("/");
 }
 
-function openLine(lineId: Id, month: MonthKey) {
-  router.push({ pathname: "/line/[id]", params: { id: lineId, month } });
-}
-
-function openEditor(lineId: Id) {
-  router.push({ pathname: "/plan/line/[id]", params: { id: lineId } });
-}
-
-function openClose(month: MonthKey) {
-  router.push({ pathname: "/close/[month]", params: { month } });
-}
-
-type Assigned = {
-  tx: Transaction;
-  lineName: string;
-  /** The upsert before, once `assignLine` answered (for _Annuler_). */
-  previous: TransactionUpsert | null;
-  /**
-   * _Annuler_ tapped: the row stays, with its chips back, until the cache
-   * lists the expense again, so it doesn't leave and come back.
-   */
-  undoing?: true;
-};
-
-export type BalanceState = {
-  typed: Cents | null;
-  saving: "correct" | "same" | null;
-  checked: boolean;
-};
+const slipKey = (s: PointSlip) =>
+  s.kind === "purchase" ? s.transaction.id : `balance-${s.accountId}`;
 
 export function CheckInScreen({ week }: { week?: string }) {
   const { data } = useStoreData();
@@ -129,408 +99,350 @@ export function CheckInScreen({ week }: { week?: string }) {
   // The week is chosen once, when the data is first there.
   const day = useRef<IsoDate | null>(null);
   if (data && day.current === null) day.current = reviewDay(week, data, today);
-  if (!data || day.current === null)
+  const fixed = day.current;
+  const build = useCallback(
+    (state: LocalState, t: IsoDate) =>
+      fixed === null ? null : pointBundle(state, { today: t, week: fixed }),
+    [fixed],
+  );
+  const { data: bundle, failed } = useTodayStore(build);
+  if (failed) return <StoreFailed />;
+  if (!data || fixed === null || !bundle)
     return (
-      <Screen onBack={leave} navIcon="close" title={C.title}>
-        <CheckInSkeleton />
+      <Screen onBack={leave} navIcon="close" title={P.title}>
+        <View />
       </Screen>
     );
-  return <CheckInLoaded data={data} today={today} day={day.current} />;
+  return <PointPage bundle={bundle} data={data} day={fixed} />;
 }
 
-function CheckInLoaded({
+export function PointPage({
+  bundle,
   data,
-  today,
   day,
 }: {
+  bundle: NonNullable<PointBundle>;
   data: LocalData;
-  today: IsoDate;
   day: IsoDate;
 }) {
-  const snackbar = useSnackbar();
   const reduced = useReducedMotion();
-  const review = useMemo(
-    () => localWeekReview(data, today, day),
-    [data, today, day],
-  );
-  // Before setup there is no week to review: Home says what to do.
+  const snackbar = useSnackbar();
+  const { review } = bundle;
+  const header = pointHeader(review.week, review.doneAt);
+  const failed = (e: unknown) =>
+    snackbar.show({ message: writeErrorMessage(e) });
+
+  // ---- the slips and their drop ----
+  const live = bundle.slips;
+  const [held, setHeld] = useState<PointSlip[] | null>(null);
+  const [dropping, setDropping] = useState(false);
+  const [landing, setLanding] = useState(false);
+  const [arriving, setArriving] = useState<string | null>(null);
+  const [stroke, setStroke] = useState(false);
+  const busy = useRef(false);
+  const question = useRef<HostInstance | null>(null);
+  const lift = useLift(reduced);
+  const shown = held ?? live;
+  const front = shown[0];
+  if (landing) {
+    setLanding(false);
+    setArriving(live[0] ? slipKey(live[0]) : null);
+  }
   useEffect(() => {
-    if (review === null) router.replace("/");
-  }, [review]);
+    if (arriving !== null) focusOn(() => question.current);
+  }, [arriving]);
 
-  // ---- Hors plan à ranger ----
-  const [assigned, setAssigned] = useState<Record<Id, Assigned>>({});
-  const timers = useRef(new Map<Id, ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      for (const t of all.values()) clearTimeout(t);
-    };
-  }, []);
-  // Each row's chips are fixed when it first shows: a chip tapped doesn't
-  // reorder the others' under the finger.
-  const chips = useRef(new Map<Id, Line[]>());
-  const rows = useMemo<UnplannedRowView[]>(() => {
-    if (!review) return [];
-    const held = Object.values(assigned).map((a) => a.tx);
-    return withHeld(review.unplanned, held).map((tx) => {
-      let lines = chips.current.get(tx.id);
-      if (!lines) {
-        lines = chipLines(tx, data, today);
-        chips.current.set(tx.id, lines);
-      }
-      return unplannedRow(tx, data, today, lines);
+  /**
+   * Writes the answer, and with the last slip (or _Plus tard_) marks the
+   * week done; saved, the slip goes in. Rejected: it stays.
+   */
+  const answer = (
+    write: () => Promise<void>,
+    finishes = shown.length === 1,
+  ) => {
+    if (busy.current || !front) return;
+    busy.current = true;
+    setHeld(shown);
+    setArriving(null);
+    write()
+      .then(async () => {
+        if (finishes) {
+          await writes.markCheckInDone(day);
+          haptic("confirm");
+          setStroke(!reduced);
+        }
+        setDropping(true);
+      })
+      .catch((e) => {
+        busy.current = false;
+        setHeld(null);
+        failed(e);
+      });
+  };
+  const dropped = () => {
+    lift.arm();
+    setDropping(false);
+    setHeld(null);
+    setLanding(true);
+    busy.current = false;
+  };
+
+  // ---- a purchase ----
+  const lineName = (id: Id) => data.lines.find((l) => l.id === id)?.name ?? "";
+  const file = (txId: Id, name: string, lineId: Id) =>
+    answer(async () => {
+      const { previous } = await writes.assignLine(txId, lineId);
+      snackbar.show({
+        message: P.filed(name, lineName(lineId)),
+        action: {
+          label: CHECKIN_COPY.undo,
+          onPress: () => settle(writes.undoAssign(txId, previous)),
+        },
+      });
     });
-  }, [review, assigned, data, today]);
-
-  const forget = (id: Id) => {
-    const t = timers.current.get(id);
-    if (t) clearTimeout(t);
-    timers.current.delete(id);
-    setAssigned(({ [id]: _, ...rest }) => rest);
-  };
-
-  const assign = (tx: Transaction, line: Line) => {
-    if (assigned[tx.id]) return;
-    haptic("segmentTick");
-    setAssigned((a) => ({
-      ...a,
-      [tx.id]: { tx, lineName: line.name, previous: null },
-    }));
-    AccessibilityInfo.announceForAccessibility(
-      checkInAssigned(line.name).announcement,
-    );
-    settle(writes.assignLine(tx.id, line.id), {
-      done: ({ previous }) => {
-        setAssigned((a) => {
-          const at = a[tx.id];
-          return at ? { ...a, [tx.id]: { ...at, previous } } : a;
-        });
-        timers.current.set(
-          tx.id,
-          setTimeout(() => forget(tx.id), ASSIGNED_UNDO_MS),
-        );
-      },
-      failed: (e) => {
-        forget(tx.id);
-        snackbar.show({ message: correctWriteMessage(e) });
-      },
+  const keep = (txId: Id, name: string) =>
+    answer(async () => {
+      await writes.keepUnplanned(txId);
+      snackbar.show({
+        message: P.kept(name),
+        action: {
+          label: CHECKIN_COPY.undo,
+          onPress: () => settle(writes.unkeepUnplanned(txId)),
+        },
+      });
     });
-  };
 
-  const undo = (id: Id) => {
-    const at = assigned[id];
-    if (!at?.previous || at.undoing) return;
-    const previous = at.previous;
-    const t = timers.current.get(id);
-    if (t) clearTimeout(t);
-    timers.current.delete(id);
-    setAssigned((a) => ({ ...a, [id]: { ...at, undoing: true } }));
-    // Forgotten once the cache has it back (or the undo failed).
-    settle(writes.undoAssign(id, previous), { always: () => forget(id) });
-  };
+  // ---- the balance ----
+  const [fixing, setFixing] = useState<{
+    accountId: Id;
+    balance: Cents;
+  } | null>(null);
+  const checkBalance = (accountId: Id, balance: Cents, typed: Cents) =>
+    answer(async () => {
+      const { transactionId } = await writes.correctBalance(accountId, typed);
+      const gap = typed - balance;
+      snackbar.show(
+        transactionId !== null && gap !== 0
+          ? {
+              message: P.corrected(formatMoney(Math.abs(gap))),
+              action: {
+                label: CHECKIN_COPY.undo,
+                onPress: () => settle(writes.deleteTransaction(transactionId)),
+              },
+            }
+          : { message: P.checked },
+      );
+    }, true);
 
-  // _Autre…_: the line picker for that expense.
-  const [picking, setPicking] = useState<Transaction | null>(null);
-  const [query, setQuery] = useState("");
-  const sections = useMemo(
-    () => (picking ? otherLineSections(picking, data, today, query) : []),
-    [picking, data, today, query],
+  // ---- the pocket ----
+  const [read, setRead] = useState<number | null>(null);
+  const columns = dayColumns(bundle.days, read);
+  const readDay = read === null ? null : bundle.days[read];
+  const asked = new Set(
+    live.flatMap((s) => (s.kind === "purchase" ? [s.transaction.id] : [])),
   );
+  const dayRows = readDay
+    ? readDay.transactionIds.flatMap((id) => {
+        const t = data.transactions.find((x) => x.id === id);
+        if (!t) return [];
+        return [
+          {
+            id: t.id,
+            name: purchaseName(t),
+            tag:
+              t.lineId !== null
+                ? lineName(t.lineId)
+                : asked.has(t.id)
+                  ? P.toSortTag
+                  : P.unplannedTag,
+            amount: t.amount,
+          },
+        ];
+      })
+    : [];
 
-  // ---- the balance step ----
-  const step = review ? balanceStep(review, data) : null;
-  const [balance, setBalance] = useState<BalanceState>({
-    typed: null,
-    saving: null,
-    checked: false,
+  // ---- under it ----
+  const bars = weekBudgetBars(review.weeklyLines, data.lines, data.groups);
+  const [openBar, setOpenBar] = useState<string | null>(null);
+  const tickets = ticketsView({
+    due: review.dueNextWeek,
+    today: review.week.end,
+    monthEnd: review.monthReminder.monthEnd,
+    lines: data.lines,
+    groups: data.groups,
+    accounts: data.accounts,
+    defaultAccountId: data.settings?.defaultAccountId ?? null,
   });
-  const writeBalance = (kind: "correct" | "same") => {
-    if (!step || balance.saving) return;
-    const typed = kind === "same" ? step.balance : balance.typed;
-    if (typed === null) return;
-    const gap = typed - step.balance;
-    setBalance((b) => ({ ...b, saving: kind }));
-    settle(writes.correctBalance(step.accountId, typed), {
-      done: ({ transactionId }) => {
-        haptic("confirm");
-        setBalance({ typed: null, saving: null, checked: true });
-        if (transactionId !== null && gap !== 0)
-          snackbar.show({
-            message: correctedMessage(gap),
-            action: {
-              label: C.undo,
-              // Deleting the adjustment; _Vérifié le_ stays (Phase 4).
-              onPress: () => settle(writes.deleteTransaction(transactionId)),
-            },
-          });
-      },
-      failed: (e) => {
-        setBalance((b) => ({ ...b, saving: null }));
-        snackbar.show({ message: correctWriteMessage(e) });
-      },
-    });
-  };
+  const remain = review.balanceCheck
+    ? willRemain(review.balanceCheck.balance, review.dueNextWeek)
+    : null;
 
-  // ---- Terminer ----
-  const [finishing, setFinishing] = useState(false);
-  // Two activations may arrive before the loading state is painted.
-  const finishStarted = useRef(false);
-  const finish = () => {
-    if (!review || finishStarted.current) return;
-    if (review.doneAt !== null) {
-      leave();
-      return;
+  // The front slip's question and answers.
+  const frontBody = (() => {
+    if (!front) return null;
+    if (front.kind === "purchase") {
+      const tx = front.transaction;
+      const cash =
+        data.accounts.find((a) => a.id === tx.accountId)?.kind === "cash";
+      const view = purchaseView(tx, cash);
+      return (
+        <>
+          <SlipQuestion
+            title={view.title}
+            sub={view.sub}
+            titleRef={question}
+            aside={<SlipAmount cents={tx.amount} planned={false} />}
+          />
+          <LineTiles
+            chips={pointChipViews(front.chips, data.lines, data.groups)}
+            onPick={(c) => file(tx.id, view.title, c.lineId)}
+          />
+          <KeepButton onPress={() => keep(tx.id, view.title)} />
+        </>
+      );
     }
-    finishStarted.current = true;
-    setFinishing(true);
-    settle(writes.markCheckInDone(review.week.start), {
-      done: () => {
-        haptic("confirm");
-        leave();
-      },
-      failed: (e) => {
-        finishStarted.current = false;
-        setFinishing(false);
-        snackbar.show({ message: correctWriteMessage(e) });
-      },
-    });
-  };
-
-  if (!review)
+    const { accountId, balance } = front;
     return (
-      <Screen onBack={leave} navIcon="close" title={C.title}>
-        <CheckInSkeleton />
-      </Screen>
+      <>
+        <SlipQuestion
+          title={P.balanceTitle}
+          sub={P.balanceSub}
+          titleRef={question}
+        />
+        <SlipAmount cents={balance} planned={false} />
+        <SlipAnswers
+          primary={{
+            label: P.yes,
+            onPress: () => checkBalance(accountId, balance, balance),
+          }}
+          second={{
+            label: P.fix,
+            onPress: () => setFixing({ accountId, balance }),
+          }}
+          third={{
+            label: P.later,
+            onPress: () => answer(async () => {}, true),
+          }}
+        />
+      </>
     );
-  const view = checkInView(review, data, today);
-  const month = review.monthReminder.month;
-  const shown: Record<Id, { lineName: string; canUndo: boolean }> = {};
-  for (const [id, a] of Object.entries(assigned) as [Id, Assigned][])
-    if (!a.undoing)
-      shown[id] = { lineName: a.lineName, canUndo: a.previous !== null };
+  })();
 
+  const done = bundle.done && held === null;
   return (
     <View style={styles.root}>
-      <CheckInPage
-        view={view}
-        rows={rows}
-        assigned={shown}
-        groups={data.groups}
-        balance={step}
-        balanceState={balance}
-        finishing={finishing}
-        reduced={reduced}
-        on={{
-          leave,
-          finish,
-          openClose,
-          openLine: (id) => {
-            // The month the line is in: its account's own.
-            const line = data.lines.find((l) => l.id === id);
-            openLine(id, line ? lineMonthOf(line, today, data) : month);
-          },
-          openEditor,
-          openTransaction,
-          assign,
-          other: (tx) => {
-            setQuery("");
-            setPicking(tx);
-          },
-          undo,
-          typed: (typed) => setBalance((b) => ({ ...b, typed })),
-          correct: () => writeBalance("correct"),
-          same: () => writeBalance("same"),
-        }}
-      />
-      {picking ? (
-        <LinePickerSheet
-          sections={sections}
-          query={query}
-          onQuery={setQuery}
-          selectedId={null}
-          onPick={(chip: LikelyLine | null) => {
-            // _Hors plan_ is where it already is.
-            if (chip) assign(picking, chip.line);
-          }}
-          onClose={() => setPicking(null)}
+      <Screen
+        onBack={leave}
+        navIcon={done ? "back" : "close"}
+        titleContent={<BarTitle {...header} testID="point-title" />}
+      >
+        <ScreenScrollView contentContainerStyle={styles.content}>
+          {shown.length > 0 ? (
+            <TallSlips
+              slips={shown.map((s) => ({
+                key: slipKey(s),
+                name: pointSlipName(s),
+              }))}
+              front={frontBody}
+              dropping={dropping}
+              onDropped={dropped}
+              arriving={arriving}
+              reduced={reduced}
+              onLayout={lift.onLayout}
+              testID="point-slips"
+            />
+          ) : done ? (
+            <ClosingStroke animate={stroke} />
+          ) : null}
+          <Animated.View style={[styles.below, lift.style]}>
+            <Pocket
+              month="current"
+              pages={[
+                {
+                  key: "week",
+                  name: P.title,
+                  content: (
+                    <WeekPocketPage
+                      view={columns}
+                      forecast={bundle.forecast}
+                      perDay={bundle.perDay}
+                      read={setRead}
+                      reduced={reduced}
+                    />
+                  ),
+                },
+              ]}
+            />
+            {readDay ? (
+              <Section
+                title={P.dayTitle(
+                  capitalize(weekDayName(isoWeekday(readDay.date))),
+                  parseIsoDate(readDay.date)[2],
+                  monthName(parseIsoDate(readDay.date)[1], "long"),
+                )}
+              >
+                <DayPurchases rows={dayRows} />
+              </Section>
+            ) : null}
+            {bars.length > 0 ? (
+              <Section title={P.weekBudget}>
+                <View>
+                  {bars.map((bar) => (
+                    <SpendingBar
+                      key={bar.id}
+                      view={bar}
+                      open={openBar === bar.id}
+                      onToggle={() =>
+                        setOpenBar((o) => (o === bar.id ? null : bar.id))
+                      }
+                      onAction={() => {}}
+                    />
+                  ))}
+                </View>
+              </Section>
+            ) : null}
+            <Section title={P.nextWeek}>
+              <NextWeek
+                view={tickets}
+                remain={remain}
+                onTicket={(lineId) =>
+                  router.push({
+                    pathname: "/plan/line/[id]",
+                    params: { id: lineId },
+                  })
+                }
+                onAll={() => router.push("/ahead")}
+              />
+            </Section>
+          </Animated.View>
+        </ScreenScrollView>
+      </Screen>
+      {fixing ? (
+        <AmountSheet
+          title={P.fixTitle}
+          label={P.inPocket(formatMoney(fixing.balance))}
+          start={fixing.balance}
+          hint={(c) =>
+            c === null || c === fixing.balance
+              ? P.same
+              : P.diffPocket(
+                  formatMoney(Math.abs(c - fixing.balance)),
+                  c < fixing.balance,
+                )
+          }
+          button={P.fixButton}
+          onDone={async (c) =>
+            checkBalance(fixing.accountId, fixing.balance, c)
+          }
+          onClose={() => setFixing(null)}
         />
       ) : null}
     </View>
   );
 }
 
-export type CheckInPageProps = {
-  view: CheckInView;
-  rows: UnplannedRowView[];
-  /** The rows given a line from here, while their _Annuler_ lasts. */
-  assigned: Record<Id, { lineName: string; canUndo: boolean }>;
-  groups: Group[];
-  balance: BalanceStep | null;
-  balanceState: BalanceState;
-  finishing: boolean;
-  reduced: boolean;
-  on: {
-    leave: () => void;
-    finish: () => void;
-    openClose: (month: MonthKey) => void;
-    openLine: (lineId: Id) => void;
-    openEditor: (lineId: Id) => void;
-    openTransaction: (id: Id) => void;
-    assign: (tx: Transaction, line: Line) => void;
-    other: (tx: Transaction) => void;
-    undo: (id: Id) => void;
-    typed: (cents: Cents | null) => void;
-    correct: () => void;
-    same: () => void;
-  };
-};
-
-/** The page for a state (split out so tests can render each one). */
-export function CheckInPage({
-  view,
-  rows,
-  assigned,
-  groups,
-  balance,
-  balanceState,
-  finishing,
-  reduced,
-  on,
-}: CheckInPageProps) {
-  return (
-    <Screen
-      onBack={on.leave}
-      navIcon="close"
-      titleContent={
-        <CheckInBarTitle
-          title={view.title}
-          subtitle={view.subtitle}
-          doneText={view.doneText}
-        />
-      }
-    >
-      <ScreenScrollView contentContainerStyle={styles.content}>
-        {view.monthEnded ? (
-          <View style={styles.monthEnded} testID="checkin-month-ended">
-            <Note>{view.monthEnded.text}</Note>
-            <Button
-              variant="text"
-              label={view.monthEnded.action}
-              onPress={() => {
-                if (view.monthEnded) on.openClose(view.monthEnded.month);
-              }}
-            />
-          </View>
-        ) : null}
-
-        <SectionTitle>{C.sections.week}</SectionTitle>
-        {view.total ? (
-          <WeekTotal
-            spent={view.total.spent}
-            range={view.total.range}
-            spoken={view.total.spoken}
-          />
-        ) : (
-          <Note>{view.nothingSpent}</Note>
-        )}
-        {view.lines.map((row) => (
-          <LineRow
-            key={row.line.id}
-            row={row}
-            onPress={() => on.openLine(row.line.id)}
-          />
-        ))}
-        <MonthLine
-          title={view.month.title}
-          leftToSpend={view.month.leftToSpend}
-          perDay={view.month.perDay}
-          spoken={view.month.spoken}
-        />
-        {view.notes.map((note) => (
-          <Note key={note} testID="checkin-note">
-            {note}
-          </Note>
-        ))}
-
-        <SectionTitle>{C.sections.unplanned}</SectionTitle>
-        {rows.length === 0 ? (
-          <Note>{C.nothingToTidy}</Note>
-        ) : (
-          <>
-            <Note tone="pencil">{C.unplannedHint}</Note>
-            {rows.map((row) => (
-              <Animated.View
-                key={row.tx.id}
-                layout={reduced ? undefined : ROWS_MOVE}
-                exiting={reduced ? ROW_OUT_REDUCED : ROW_OUT}
-              >
-                <UnplannedItem
-                  row={row}
-                  groups={groups}
-                  assigned={assigned[row.tx.id] ?? null}
-                  onOpen={() => on.openTransaction(row.tx.id)}
-                  onAssign={(line) => on.assign(row.tx, line)}
-                  onOther={() => on.other(row.tx)}
-                  onUndo={() => on.undo(row.tx.id)}
-                />
-              </Animated.View>
-            ))}
-          </>
-        )}
-
-        <SectionTitle>{C.sections.nextWeek}</SectionTitle>
-        {view.nextWeek.length === 0 ? (
-          <Note>{C.nothingDue}</Note>
-        ) : (
-          view.nextWeek.map((row) => (
-            <UpcomingRow
-              key={`${row.item.lineId}:${row.item.dueDate}`}
-              row={row}
-              onPress={() => on.openEditor(row.line.id)}
-              onLongPress={() => on.openEditor(row.line.id)}
-              onValidate={() => on.openEditor(row.line.id)}
-            />
-          ))
-        )}
-
-        {balance ? (
-          <>
-            <SectionTitle>{balance.title}</SectionTitle>
-            <BalanceSection
-              step={balance}
-              typed={balanceState.typed}
-              saving={balanceState.saving}
-              checked={balanceState.checked}
-              onTyped={on.typed}
-              onCorrect={on.correct}
-              onSame={on.same}
-            />
-          </>
-        ) : null}
-      </ScreenScrollView>
-      <BottomBar>
-        <Button
-          variant="primary"
-          label={view.button}
-          fullWidth
-          loading={finishing}
-          onPress={on.finish}
-          testID="checkin-finish"
-        />
-      </BottomBar>
-    </Screen>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingBottom: space[6] },
-  monthEnded: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    paddingEnd: space[2],
-    paddingTop: space[2],
-  },
+  content: { gap: space[4], paddingBottom: space[8] },
+  below: { gap: space[5] },
 });

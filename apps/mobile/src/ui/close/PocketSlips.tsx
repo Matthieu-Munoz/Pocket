@@ -316,3 +316,32 @@ const styles = StyleSheet.create({
     transformOrigin: "left center",
   },
 });
+
+/** The bar's title over its line: _Clôturer novembre_ / _Du 5 novembre au 4 décembre_. */
+export function BarTitle({
+  title,
+  subtitle,
+  testID = "close-title",
+}: {
+  title: string;
+  subtitle: string;
+  testID?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View accessible accessibilityRole="header" testID={testID}>
+      <Text
+        numberOfLines={1}
+        style={[textStyle("titleLarge"), { color: colors.onSurface }]}
+      >
+        {title}
+      </Text>
+      <Text
+        numberOfLines={1}
+        style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
+      >
+        {subtitle}
+      </Text>
+    </View>
+  );
+}

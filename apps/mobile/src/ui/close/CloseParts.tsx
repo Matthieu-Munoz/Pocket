@@ -145,7 +145,6 @@ export function CloseBar({
   return (
     <View
       accessible
-      accessibilityRole="image"
       accessibilityLabel={bar.spoken}
       style={bar.income === null ? styles.bar : styles.barOver}
       testID="close-bar"

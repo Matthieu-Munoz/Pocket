@@ -30,11 +30,9 @@ import {
   type IsoDate,
   type LocalState,
   type MonthKey,
-  POCKET_TIME_ZONE,
   potColor,
   reopenFirstText,
   spokenMoney,
-  todayIn,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -49,7 +47,7 @@ import {
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { syncLocalNow, useRelaySync } from "@/data/local-store";
-import { deviceToday } from "@/data/today";
+import { dayOf, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { amountTextStyle, textStyle } from "../fonts";
@@ -102,7 +100,13 @@ import {
   sharePots,
 } from "./close-page";
 import { CLOSE_ANDROID_COPY as A } from "./copy";
-import { ClosingStroke, SlipQuestion, TallSlips, useLift } from "./PocketSlips";
+import {
+  BarTitle,
+  ClosingStroke,
+  SlipQuestion,
+  TallSlips,
+  useLift,
+} from "./PocketSlips";
 
 /** Back to where the close was opened (Home in most cases). */
 function leave() {
@@ -229,26 +233,6 @@ function Loading() {
 }
 
 /** The bar's title: _Clôturer novembre_ over _Du 5 novembre au 4 décembre_. */
-function BarTitle({ title, subtitle }: { title: string; subtitle: string }) {
-  const { colors } = useTheme();
-  return (
-    <View accessible accessibilityRole="header" testID="close-title">
-      <Text
-        numberOfLines={1}
-        style={[textStyle("titleLarge"), { color: colors.onSurface }]}
-      >
-        {title}
-      </Text>
-      <Text
-        numberOfLines={1}
-        style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
-      >
-        {subtitle}
-      </Text>
-    </View>
-  );
-}
-
 function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -615,7 +599,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             id: t.id,
             name: t.name ?? t.description ?? nameOf(t.lineId ?? ("" as Id)),
             amount: t.amount,
-            createdOn: todayIn(POCKET_TIME_ZONE, new Date(t.createdAt)),
+            createdOn: dayOf(t.createdAt),
           })),
         addMonths(month, 1),
       );

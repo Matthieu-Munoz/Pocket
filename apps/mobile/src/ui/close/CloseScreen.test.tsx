@@ -89,7 +89,10 @@ vi.mock("../home/writes", () => ({
     caughtUp: vi.fn(async () => true),
   },
 }));
-vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
+vi.mock("@/data/today", async (actual) => ({
+  ...(await actual<typeof import("@/data/today")>()),
+  deviceToday: () => "2026-12-10",
+}));
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: local.show }),
 }));

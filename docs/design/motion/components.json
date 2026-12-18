@@ -235,7 +235,7 @@
     "guide": "components/pocket-components.md#line-progress",
     "owners": {
       "web": "apps/web/src/ui/pocket/line-bar.tsx",
-      "android": "apps/mobile/src/ui/pocket/LineBar.tsx"
+      "android": "apps/mobile/src/ui/objects/SpendingBar.tsx"
     },
     "rules": "[Progress bars](#other-changes), overspend stripes"
   },
