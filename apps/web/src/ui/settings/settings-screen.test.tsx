@@ -8,11 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LocalStoreProvider } from "@/local";
 import { MonthsStore } from "@/ui/close/months-store";
 import { SnackbarProvider } from "@/ui/system/snackbar";
-import {
-  SettingsRoute,
-  SettingsScreen,
-  SettingsSkeleton,
-} from "./settings-screen";
+import { SettingsRoute, SettingsScreen } from "./settings-screen";
 import { type SettingsData, settingsAccounts } from "./settings-view";
 
 const online = vi.hoisted(() => ({ value: true }));
@@ -171,6 +167,22 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
     );
   });
 
+  it("labels Début du mois once at every width: its select's label is spoken only (WX2)", () => {
+    const start = html.match(
+      /<div class="([^"]*)"><label[^>]*>Début du mois<\/label>/,
+    )?.[1];
+    expect(start).toMatch(/(^| )\[&(amp;)?(>|&gt;)label\]:sr-only/);
+  });
+
+  it("puts the exports in one wrapping row, the warning under them, no space for an empty live line (WX3, WX4)", () => {
+    const csv = html.indexOf("Exporter en CSV");
+    const row = html.slice(html.lastIndexOf("<div", csv), csv);
+    expect(row).toContain("flex-wrap");
+    const live = html.match(/<p aria-live="polite"[^>]*>/)?.[0];
+    expect(live).not.toContain("min-h-");
+    expect(live).toContain("not-empty:");
+  });
+
   it("ends with the footer", () => {
     expect(t).toContain("Pocket 0.1.0, synchronisé à 14:32");
   });
@@ -252,7 +264,7 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
   it("the skeleton (no device, the store locked or failed) still has the account's actions", () => {
     const html = renderToStaticMarkup(
       <SnackbarProvider>
-        <SettingsSkeleton version="0.1.0" />
+        <SettingsScreen data={null} version="0.1.0" />
       </SnackbarProvider>,
     );
     accountActions(html);

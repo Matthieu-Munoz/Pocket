@@ -59,33 +59,39 @@ export function ExportButtons({ today }: { today: IsoDate }) {
 
   return (
     <div className="flex flex-col items-start gap-2 expanded:items-end">
-      <Button
-        variant="secondary"
-        icon="download"
-        loading={busy === "csv"}
-        disabled={busy === "json"}
-        onClick={() => void run("csv")}
-      >
-        {C.exportCsv}
-      </Button>
-      <Button
-        variant="secondary"
-        icon="download"
-        loading={busy === "json"}
-        disabled={busy === "csv"}
-        onClick={() => void run("json")}
-      >
-        {C.exportJson}
-      </Button>
+      {/* One row that wraps (WX4), end-aligned at expanded like Compte
+          Google's; the warning under it. */}
+      <div className="flex flex-wrap gap-2 expanded:justify-end">
+        <Button
+          variant="secondary"
+          icon="download"
+          loading={busy === "csv"}
+          disabled={busy === "json"}
+          onClick={() => void run("csv")}
+        >
+          {C.exportCsv}
+        </Button>
+        <Button
+          variant="secondary"
+          icon="download"
+          loading={busy === "json"}
+          disabled={busy === "csv"}
+          onClick={() => void run("json")}
+        >
+          {C.exportJson}
+        </Button>
+      </div>
       <p className="flex items-center gap-2 text-body-small text-on-surface-variant">
         <Icon name="visibility" size={18} />
         {C.plainWarning}
       </p>
+      {/* Empty, it takes no room (WX3): the frame's gap alone separates
+          the sections. */}
       <p
         aria-live="polite"
-        className="min-h-4 text-body-small text-on-surface-variant"
+        className="-mt-2 text-body-small text-on-surface-variant not-empty:mt-0"
       >
-        {slow ? C.preparing : ""}
+        {slow ? C.preparing : null}
       </p>
     </div>
   );

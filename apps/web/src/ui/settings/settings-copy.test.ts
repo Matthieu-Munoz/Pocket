@@ -1,9 +1,16 @@
-import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
+import {
+  ACCOUNT_MONTH_COPY,
+  ACCOUNT_START_OPTIONS,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+} from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   footerText,
   parisClock,
   SETTINGS_COPY,
+  START_DAY_OPTIONS,
   startDayLabel,
   startDayPreview,
   startDayRange,
@@ -130,5 +137,14 @@ describe("the footer", () => {
     expect(footerText("0.1.0", new Date("2026-12-10T13:32:00Z"))).toBe(
       "Pocket 0.1.0, synchronisé à 14:32",
     );
+  });
+});
+
+describe("the start day's words come from account-month (WP-20)", () => {
+  it("the label and the 31 days are the accounts' ones", () => {
+    expect(SETTINGS_COPY.startDay).toBe(ACCOUNT_MONTH_COPY.label);
+    expect(START_DAY_OPTIONS).toEqual(ACCOUNT_START_OPTIONS.slice(1));
+    expect(START_DAY_OPTIONS[0]?.label).toBe(SETTINGS_COPY.firstOfMonth);
+    expect(START_DAY_OPTIONS).toHaveLength(31);
   });
 });

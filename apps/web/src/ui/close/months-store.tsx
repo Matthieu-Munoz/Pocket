@@ -76,6 +76,15 @@ export function MonthsStore({ children }: { children: ReactNode }) {
   return <TodayContext value={today}>{children}</TodayContext>;
 }
 
+/**
+ * The layout of every months' segment (close, check-in, À venir, Réglages,
+ * reports; WS-17): each segment's `layout.tsx` re-exports it. The pages
+ * show their own loading state until the store has pulled once.
+ */
+export function MonthsStoreLayout({ children }: { children: ReactNode }) {
+  return <MonthsStore>{children}</MonthsStore>;
+}
+
 /** Today in Paris (or the E2E suite's pinned day), for the months' bundles. */
 export function useToday(): IsoDate {
   const today = useContext(TodayContext);

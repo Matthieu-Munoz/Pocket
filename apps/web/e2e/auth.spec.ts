@@ -239,6 +239,8 @@ test.describe("signed out", () => {
     await page.goto("/confidentialite");
     await expect(page).toHaveURL(/\/confidentialite$/);
     await expect(page.getByText("OVH, en France")).toBeVisible();
+    // Signed out, no way back but the browser's (WC6).
+    await expect(page.getByRole("button", { name: "Retour" })).toHaveCount(0);
     await expectAccessible(page, "/confidentialite");
     await shoot(page, "confidentialite");
 

@@ -359,6 +359,43 @@ test.describe("the 12 words", () => {
       await expect(status).not.toContainText("Pas encore", { timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
   });
+  test("the kit prints even when the account doesn't answer; Imprimer again and Retour (WX14)", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { prints: number };
+      w.prints = 0;
+      window.print = () => {
+        w.prints += 1;
+      };
+    });
+    await page.goto("/phrase");
+    await expect(page.getByRole("list", { name: "Tes 12 mots" })).toBeVisible();
+    await page.route("**/api/me", (route) =>
+      route.fulfill({ status: 500, body: "{}" }),
+    );
+    await page.goto("/phrase/kit");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Kit de récupération Pocket",
+      }),
+    ).toBeVisible();
+    const prints = () =>
+      page.evaluate(() => (window as unknown as { prints: number }).prints);
+    await expect.poll(prints).toBe(1);
+    const again = page.getByRole("button", {
+      name: "Imprimer le kit de récupération",
+    });
+    await again.click();
+    await expect.poll(prints).toBe(2);
+    // Neither is on the paper.
+    await page.emulateMedia({ media: "print" });
+    await expect(again).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+    await page.getByRole("link", { name: "Retour" }).click();
+    await expect(page).toHaveURL("/phrase");
+  });
 });
 
 test.describe("adding a browser", () => {
