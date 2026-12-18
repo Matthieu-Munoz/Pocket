@@ -43,7 +43,8 @@ export type SlipDrop = {
   drop: (write: () => Promise<unknown>) => Promise<boolean>;
 };
 
-const still = () =>
+/** Reduced motion (or no window): the slips go straight to their final state. */
+export const still = () =>
   typeof matchMedia === "undefined" ||
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 

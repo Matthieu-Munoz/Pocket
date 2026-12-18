@@ -63,15 +63,18 @@ import {
   allOrNothing,
   type CloseData,
   closeDataOf,
+  closeHold,
   closeHref,
+  HalfUndone,
   previousEntryUrl,
   reopenedHref,
   returnAfterClose,
+  rollbackText,
   titleFocusRequested,
 } from "./close-view";
 import { LeftoverChoice } from "./leftover-choice";
 import { useCaughtUp, useMonthsBundle, useRun, useToday } from "./months-store";
-import { SlipPocket, useSlipDrop } from "./slip-pocket";
+import { SlipPocket, still, useSlipDrop } from "./slip-pocket";
 
 type OpenData = Extract<CloseData, { kind: "open" }>;
 type ClosedData = Extract<CloseData, { kind: "closed" }>;
@@ -299,18 +302,33 @@ export function CloseScreen({
       if (undo) undoable(C.notPaidSnack(nameOf(item.lineId), word), undo);
   };
   // One button for all of them: the unticked ones weren't paid this month.
-  // A failure partway undoes the ones written and is said (D14 XV).
+  // A failure partway undoes the ones written and is said (D14 XV); when
+  // undoing fails too, the bills that stay are named (D14 XV2).
   const all = async () => {
-    await answer(() =>
-      allOrNothing(
-        unresolved.map((item) => () => {
-          const choice = choices.get(item.lineId);
-          return choice && !choice.ticked
-            ? skip(item)
-            : validate(item, (choice?.amount ?? item.planned) as Cents);
-        }),
-      ),
-    );
+    const bills = unresolved.map((item) => ({
+      item,
+      ticked: choices.get(item.lineId)?.ticked ?? true,
+      amount: (choices.get(item.lineId)?.amount ?? item.planned) as Cents,
+    }));
+    try {
+      await drop.drop(() =>
+        allOrNothing(
+          bills.map(
+            (b) => () => (b.ticked ? validate(b.item, b.amount) : skip(b.item)),
+          ),
+        ),
+      );
+    } catch (failure) {
+      if (failure instanceof HalfUndone)
+        snackbar.show(
+          rollbackText(
+            bills.map((b) => ({ lineId: b.item.lineId, ticked: b.ticked })),
+            failure.stayed,
+            nameOf,
+          ),
+        );
+      else failed(failure);
+    }
   };
 
   const close = async () => {
@@ -756,9 +774,13 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   // Only the matching command result draws the stroke in, never a sync or a revisit.
   const [confirmedId, setConfirmedId] = useState<Id>();
   // Closing here: the store commits in a few ms, the leftover's slip takes
-  // longer to fall. The open month stays on the page until it is in (D15).
-  const [closing, setClosing] = useState(false);
-  const lastOpen = useRef<{ data: OpenData; extras: CloseExtras } | null>(null);
+  // longer to fall. The open month stays on the page until it is in (D15);
+  // with reduced motion nothing falls and the swap is immediate (D14 XV2).
+  // Kept from the event that starts the close, never written during render.
+  const [held, setHeld] = useState<{
+    data: OpenData;
+    extras: CloseExtras;
+  } | null>(null);
   const today = useToday();
   const bundle = useMonthsBundle(
     (s) => {
@@ -775,15 +797,14 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   );
   if (!bundle) return <CloseLoading />;
   const data = closeDataOf(bundle.bundle);
-  if (data.kind === "open") lastOpen.current = { data, extras: bundle.extras };
-  const held = closing && data.kind === "closed" ? lastOpen.current : null;
-  if (held)
+  const extras = bundle.extras;
+  if (held && data.kind === "closed")
     return (
       <CloseScreen
         data={held.data}
         extras={held.extras}
         onClosed={setConfirmedId}
-        onClosing={setClosing}
+        onClosing={(on) => setHeld(closeHold(on, held, still()))}
       />
     );
   switch (data.kind) {
@@ -797,9 +818,9 @@ export function CloseRoute({ month }: { month: MonthKey }) {
       return (
         <CloseScreen
           data={data}
-          extras={bundle.extras}
+          extras={extras}
           onClosed={setConfirmedId}
-          onClosing={setClosing}
+          onClosing={(on) => setHeld(closeHold(on, { data, extras }, still()))}
         />
       );
     case "closed":

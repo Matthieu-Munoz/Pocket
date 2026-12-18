@@ -910,9 +910,10 @@
   "apps/mobile/src/ui/close/CloseParts.tsx": {
     "decision": "unchanged",
     "ids": [
+      "close.detail.inspect-a-line-or-hors-plan",
+      "close.close.cloturer-the-budget-month",
       "close.radio.choose-what-happens-to-the-leftover",
-      "controls.total.disclose",
-      "close.detail.inspect-a-line-or-hors-plan"
+      "controls.total.disclose"
     ],
     "reason": "XV fix round: the pots and En décembre stay ui/system ChoiceCard (radio, primary ring at fieldBorderFocus, ripple at stateLayer.pressed); layout only, seen on device: En décembre's line centred in its wrapping row and padded when it wraps at 2.0, a pot's amount on one line shrunk to fit (as Comptes' pot balance), the chosen pot's stepper wraps whole under its name. The level ease (450 ms) and the count unchanged; nothing retimed",
     "evidence": "CloseScreen.answers.test.tsx (16: + middle line, one-line amount, stepper wrap), ChoiceParts.test.tsx (3); device (emulator API 37, pinned today 2027-01-06, open décembre with a leftover): /private/tmp/pocket-shots/xv-android/close-share-light-1x.png, close-{pot,next}-selected-{light,dark}-{1x,2x}.png, close-step-dark-2x.png; ripple clips /private/tmp/pocket-shots/xv-android/close-pot-ripple-light-1x.mp4 (frame close-pot-ripple-frame-light-1x.png: ripple clipped to the card's corners), close-next-ripple-light-1x.mp4. Data restored after. TalkBack not re-checked.",
@@ -922,9 +923,10 @@
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
     "decision": "reuse",
     "ids": [
+      "close.detail.inspect-a-line-or-hors-plan",
+      "close.close.cloturer-the-budget-month",
       "close.step.continue-or-return-through-the-review",
       "close.radio.choose-what-happens-to-the-leftover",
-      "close.close.cloturer-the-budget-month",
       "close.dialog.rouvrir-a-closed-month"
     ],
     "reason": "XV: a bill with no account to pay from is said (Ce compte n'existe plus) and nothing is written; a batch refused partway undoes what it wrote; the slip stays still on a refusal as before; a closed month's archived pot is still named. No timing changed",
@@ -2584,9 +2586,10 @@
     "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
-      "add.picker.search-set-or-remove-an-emoji"
+      "add.picker.search-set-or-remove-an-emoji",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "Sans nom's avatar is the emoji button (D14.7): the same picker, its title and supporting line; only an emoji choice changes the avatar",
+    "reason": "Sans nom's avatar is the emoji button (D14.7): the same picker, its title and supporting line; only an emoji choice changes the avatar. XV2: restores controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "what-list.test.tsx, emoji-picker.test.tsx, e2e add.spec.ts 'an unnamed hors plan expense keeps its own emoji'",
     "area": "add",
     "digest": "991f83a0e9c23cd10680d1c6f8533ee3d738fb7416485f0d4c4cdfc55ac634fa"
@@ -2632,17 +2635,22 @@
     "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
-      "add.picker.search-set-or-remove-an-emoji"
+      "add.picker.search-set-or-remove-an-emoji",
+      "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Sans nom's avatar is the emoji button (D14.7): the same picker, its title and supporting line; only an emoji choice changes the avatar",
+    "reason": "Sans nom's avatar is the emoji button (D14.7): the same picker, its title and supporting line; only an emoji choice changes the avatar. XV2: restores controls.focus.tab-or-shift-tab-through-actions from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "what-list.test.tsx, emoji-picker.test.tsx, e2e add.spec.ts 'an unnamed hors plan expense keeps its own emoji'",
     "area": "add",
     "digest": "f46285916335c765260872d8094e97e238b2dfb0a9956b68f94844b7c9a93bf1"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "decision": "unchanged",
-    "ids": ["ahead.lines.read"],
-    "reason": "Reader takes count instead of the months list; same behaviour",
+    "ids": [
+      "ahead.lines.read",
+      "ahead.lines.expand",
+      "ahead.detail.open-a-coming-month"
+    ],
+    "reason": "Reader takes count instead of the months list; same behaviour. XV2: restores ahead.lines.expand, ahead.detail.open-a-coming-month from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "ahead E2E in the lane run",
     "area": "ahead",
     "digest": "4a917ae2da9bedbfe8e95362c1c3717db1b66dfa34b66d88af9b12cb4a662419"
@@ -2768,9 +2776,11 @@
     "ids": [
       "check-in.finish.terminer-the-weekly-review",
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.button.press",
+      "controls.pending.submit-a-slow-request"
     ],
-    "reason": "XV: an Annuler in flight keeps the last answer unsettled (no checkIn.done during the undo); the done write is tried once per finish; Oui gets Annuler like every answer (weekly-check-in.md § Slips). No new timing",
+    "reason": "XV: an Annuler in flight keeps the last answer unsettled (no checkIn.done during the undo); the done write is tried once per finish; Oui gets Annuler like every answer (weekly-check-in.md § Slips). No new timing. XV2: restores controls.button.press, controls.pending.submit-a-slow-request from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "e2e check-in.spec.ts 7 passed (Annuler reopens the week; Oui done after its snackbar); vitest src/ui/checkin 32 passed",
     "area": "check-in",
     "digest": "bc500c793e476b6125bef49594e80484ffee98566dc2accc84d698667a9630c8"
@@ -2788,12 +2798,13 @@
     "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
-      "close.close.cloturer-the-budget-month"
+      "close.close.cloturer-the-budget-month",
+      "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "D15: CloseRoute keeps the open month on the page while the close writes and the leftover's slip falls, then swaps to the closed summary whose stroke draws in; Valider les N rolls back on a failure (no motion change). Same tokens, reduced motion unchanged (no fall, stroke at once).",
-    "evidence": "e2e close.spec.ts asserts the fall > 250 ms on Clôturer (failed at 21 ms before the fix), data-shut new after; close-view.test.ts allOrNothing; shots /private/tmp/pocket-shots/xv-web-close closed/share/slips at 320-1440 light and dark. Android missing (xv-android); device review pending.",
+    "reason": "XV2: CloseRoute keeps the open month from the close event (onClosing), never written during render; with reduced motion nothing is held and the closed summary replaces the page at once (no fall). Valider les N names the bills a failed undo leaves (snackbar, no motion change). Restores close.detail.inspect-a-line-or-hors-plan from the earlier receipt: Novembre en détail still opens a row in place here. Same tokens.",
+    "evidence": "vitest close-view.test.ts (closeHold: held with motion, nothing held reduced, HalfUndone and rollbackText); e2e close.spec.ts, close-january.spec.ts, reports.spec.ts, check-in.spec.ts: 27 passed, incl. the fall over 250 ms at full motion and, on the keyboard close with reduced motion, the front slip never animated and Novembre at once. No new captures: resting UI unchanged. Android owned by xv2-android; device review pending.",
     "area": "close",
-    "digest": "1d29aedf56f277bf129c165c0995daec0a4e69c9226023fb718aa7c93d78a9a1"
+    "digest": "7729b653fd76cc9322399eb64d9921d16a621f1144a62e4badc6eb2636c681f7"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -2805,8 +2816,11 @@
   },
   "apps/web/src/ui/close/leftover-choice.tsx": {
     "decision": "extend",
-    "ids": ["close.radio.choose-what-happens-to-the-leftover"],
-    "reason": "Pots as radio tiles whose later level moves when chosen; − / + by 10 € as press keys, the one pressed to its end hands the focus to the other (as locked); nothing chosen in advance",
+    "ids": [
+      "close.radio.choose-what-happens-to-the-leftover",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Pots as radio tiles whose later level moves when chosen; − / + by 10 € as press keys, the one pressed to its end hands the focus to the other (as locked); nothing chosen in advance. XV2: restores controls.focus.tab-or-shift-tab-through-actions from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
     "area": "close",
     "digest": "3dc6d20401e379c133bd8faa836c7eadd2d351e2da6e22def18a0b716c8ac698"
@@ -2896,8 +2910,12 @@
   },
   "apps/web/src/ui/home/home-screen.tsx": {
     "decision": "extend",
-    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
-    "reason": "Home's opened line scrolls its actions clear of the dock once settled; smooth, instant under reduced motion; never on close, never up, no dock from 600",
+    "ids": [
+      "home.lines.reveal-above-the-dock",
+      "home.lines.open",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Home's opened line scrolls its actions clear of the dock once settled; smooth, instant under reduced motion; never on close, never up, no dock from 600. XV2: restores controls.focus.tab-or-shift-tab-through-actions from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "spending-bar-reveal.test.ts; e2e home.spec.ts reveal at 375 no-preference and reduce, repeat-each 4; no-dock case at 768",
     "area": "home",
     "digest": "fa82750518f657d2a136765aaf38df586997bb096db5dc017e77342c55af2287"
@@ -3007,9 +3025,11 @@
     "decision": "unchanged",
     "ids": [
       "controls.dialog.close-an-edited-form",
-      "plan.picker.choose-an-icon-or-group-color"
+      "plan.picker.choose-an-icon-or-group-color",
+      "plan.radio.change-this-month-or-all-months",
+      "plan.tray.reveal"
     ],
-    "reason": "ICON_INHERIT constant moved above DAY_LABELS; no rendered change",
+    "reason": "ICON_INHERIT constant moved above DAY_LABELS; no rendered change. XV2: restores plan.radio.change-this-month-or-all-months, plan.tray.reveal from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "line-editor.test.tsx and plan-rollover E2E pass",
     "area": "plan",
     "digest": "d191dc3d3a28e3a0ce16dc61152ebc1b6560512a3f3ae7bad7ee86377d37c3ba"
@@ -3172,7 +3192,7 @@
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only",
+    "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only. XV2: reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months left this file with the old chart and are retired in the catalogue (replacement reports.chart.select-a-month), so they stay out of this receipt.",
     "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
     "area": "reports",
     "digest": "ca11ab46a2f81b95a3abc2782a3aeab2363ee28991e986d6d3a83d0d7b870eac"
@@ -3184,7 +3204,7 @@
       "reports.month.change-the-breakdown-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "Removed the old chart, its table, the groups report and the 6/12 buttons (D14). reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months retire; the reader, the bars and the bar opened in place replace them in reports-pocket.tsx and reports-bars.tsx",
+    "reason": "Removed the old chart, its table, the groups report and the 6/12 buttons (D14). reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months retire; the reader, the bars and the bar opened in place replace them in reports-pocket.tsx and reports-bars.tsx. XV2: the file is gone; reports.chart.open-the-report now lives in reports-content.tsx and reports-pocket.tsx, reports.chart.hover-or-focus-a-month is retired.",
     "evidence": "e2e reports.spec.ts 6/6 and vitest reports tests on the screen that replaces them; captures /private/tmp/pocket-shots/x-web-reports",
     "area": "reports",
     "digest": "removed"
@@ -3511,8 +3531,14 @@
   },
   "docs/design/tokens.json": {
     "decision": "unchanged",
-    "ids": ["home.lines.open", "home.slips.put-away", "home.objects.press"],
-    "reason": "AS-10b, D14.8: lock.* tokens added with the exact values of the numbers apps/mobile/src/ui/objects writes today (spacing, sizes, corners, type, opacities, ratios); no existing value and no motion token changed, nothing moves",
+    "ids": [
+      "home.lines.open",
+      "home.slips.put-away",
+      "home.objects.press",
+      "plan.margin.preview",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "AS-10b, D14.8: lock.* tokens added with the exact values of the numbers apps/mobile/src/ui/objects writes today (spacing, sizes, corners, type, opacities, ratios); no existing value and no motion token changed, nothing moves. XV2: restores plan.margin.preview, plan.save.save-a-line-or-group from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "pnpm tokens regenerated theme.ts; pnpm --filter @pocket/tokens test 80 pass, incl. the lock values test; applying them is x-android-misc's job",
     "area": "controls",
     "digest": "bb4ec7c79c8dd1367aeda4dd8810b5776fd357f67c8c461ce3dbd39c401140ee"
@@ -3574,7 +3600,7 @@
       "reports.month.change-the-breakdown-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "Removed the old chart, its table, the groups report and the 6/12 buttons (D14). reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months retire; the reader, the bars and the bar opened in place replace them in reports-pocket.tsx and reports-bars.tsx",
+    "reason": "Removed the old chart, its table, the groups report and the 6/12 buttons (D14). reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months retire; the reader, the bars and the bar opened in place replace them in reports-pocket.tsx and reports-bars.tsx. XV2: the file is gone; reports.chart.open-the-report now lives in reports-content.tsx and reports-pocket.tsx; reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months are retired.",
     "evidence": "e2e reports.spec.ts 6/6 and vitest reports tests on the screen that replaces them; captures /private/tmp/pocket-shots/x-web-reports",
     "area": "reports",
     "digest": "removed"
@@ -4318,8 +4344,12 @@
   },
   "apps/web/src/ui/objects/spending-bar.tsx": {
     "decision": "extend",
-    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
-    "reason": "Home's opened line scrolls its actions clear of the dock once settled; smooth, instant under reduced motion; never on close, never up, no dock from 600",
+    "ids": [
+      "home.lines.reveal-above-the-dock",
+      "home.lines.open",
+      "home.objects.press"
+    ],
+    "reason": "Home's opened line scrolls its actions clear of the dock once settled; smooth, instant under reduced motion; never on close, never up, no dock from 600. XV2: restores home.objects.press from the earlier receipt (a later re-record dropped them); the motion is still in the file.",
     "evidence": "spending-bar-reveal.test.ts; e2e home.spec.ts reveal at 375 no-preference and reduce, repeat-each 4; no-dock case at 768",
     "area": "controls",
     "digest": "78183e5ccc5354610aa28216d3d91eff5578c39aa358885478e42157f95b1790"
@@ -5044,15 +5074,15 @@
     "digest": "7ac3aba0b5484f130cbae896eadc7a07204afd4d28fad4a53f784346c1ae5849"
   },
   "apps/web/src/ui/close/slip-pocket.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month"
     ],
-    "reason": "The lock's slip drop (exit easing): the pocket holds what it drew before the answer until the fall ends, then the pocket moves up (FLIP) and the next slip rises 1.75rem, once per answer; the shut stroke; the 450 ms count (useCountTo, shared with check-in.chip.assign-a-line-to-an-unplanned-transaction) retargeting from the painted value",
-    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
+    "reason": "XV2: still (the reduced-motion test) is exported for CloseRoute's hold; no motion change in this file.",
+    "evidence": "vitest src/ui/close passes; e2e close.spec.ts passes (27 passed with the lane's specs).",
     "area": "close",
-    "digest": "b582b61a2f87319477e93355ce020731e7f3cd453f2597d6c497fc418d30c2c1"
+    "digest": "2d845e3a1cd1124fdea160c01bdebfcdb91b7f37b325cf51a70d38396058833a"
   },
   "apps/web/src/ui/close/lock.css": {
     "decision": "extend",

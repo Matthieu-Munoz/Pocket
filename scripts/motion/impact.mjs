@@ -20,6 +20,24 @@ export const digest = (source) =>
 export function receiptIds(old, ids, { replace = false } = {}) {
   return [...new Set([...(replace ? [] : (old?.ids ?? [])), ...(ids ?? [])])];
 }
+/**
+ * A `native` or `none` receipt must match every ID's platform decision.
+ * When the clash comes from an ID merged in from the earlier receipt (not
+ * one given now), says so and names `--replace`; null otherwise.
+ */
+export function replaceHint(path, receipt, old, rowOf) {
+  if (receipt.replace || !["native", "none"].includes(receipt.decision))
+    return null;
+  const k = platform(path);
+  const given = new Set(receipt.ids ?? []);
+  const clash = (old?.ids ?? []).filter(
+    (id) =>
+      !given.has(id) && k && rowOf(id) && rowOf(id)[k] !== receipt.decision,
+  );
+  return clash.length
+    ? `${path} keeps ${clash.join(", ")} from its earlier receipt, which can't take a ${receipt.decision} decision. Pass --replace to record only the IDs given now, and say in --reason why the earlier ones left.`
+    : null;
+}
 /** Per file still in `after`, the IDs it had in `before` and no longer has. */
 export function droppedIds(before, after) {
   const out = {};
@@ -234,6 +252,10 @@ export function impact(a, { base, record, check = false } = {}) {
         digest: hash,
       };
       if (content && risk(content).length) next.legacy = risk(content);
+      const hint = replaceHint(path, receipt, old, (id) =>
+        a.rows.find((t) => t.id === id),
+      );
+      if (hint) throw Error(hint);
       assess(a, path, hash, next);
       entries[path] = next;
     } else if (check) {

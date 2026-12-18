@@ -128,7 +128,7 @@ export function withDe(word: string): string {
 }
 
 /** French list: _janvier, avril, juillet et octobre_. */
-function joinAnd(items: string[]): string {
+export function joinAnd(items: readonly string[]): string {
   if (items.length <= 1) return items.join("");
   return `${items.slice(0, -1).join(", ")} et ${items[items.length - 1]}`;
 }

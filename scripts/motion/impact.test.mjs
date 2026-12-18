@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { droppedIds, receiptIds } from "./impact.mjs";
+import { droppedIds, receiptIds, replaceHint } from "./impact.mjs";
 
 test("a new receipt keeps the file's earlier IDs, in order, once", () => {
   assert.deepEqual(
@@ -41,4 +41,50 @@ test("an ID a file had at the base and lost since is flagged", () => {
     "a.tsx": ["home.reveal"],
   });
   assert.deepEqual(droppedIds({}, after), {});
+});
+
+test("merged IDs that clash with a native or none decision ask for --replace", () => {
+  const rows = {
+    "controls.sheet.open": { web: "native", android: "native" },
+    "home.reveal": { web: "transition", android: "spring" },
+  };
+  const rowOf = (id) => rows[id];
+  assert.match(
+    replaceHint(
+      "apps/web/src/ui/a.tsx",
+      { decision: "native", ids: ["controls.sheet.open"] },
+      { ids: ["home.reveal"] },
+      rowOf,
+    ),
+    /apps\/web\/src\/ui\/a\.tsx keeps home\.reveal from its earlier receipt.*native.*--replace/,
+  );
+  // Given in this receipt: assess reports it, no hint.
+  assert.equal(
+    replaceHint(
+      "apps/web/src/ui/a.tsx",
+      { decision: "native", ids: ["home.reveal"] },
+      undefined,
+      rowOf,
+    ),
+    null,
+  );
+  // --replace, or a decision that takes any ID: no hint.
+  assert.equal(
+    replaceHint(
+      "apps/web/src/ui/a.tsx",
+      { decision: "native", ids: ["controls.sheet.open"], replace: true },
+      { ids: ["home.reveal"] },
+      rowOf,
+    ),
+    null,
+  );
+  assert.equal(
+    replaceHint(
+      "apps/web/src/ui/a.tsx",
+      { decision: "reuse", ids: ["controls.sheet.open"] },
+      { ids: ["home.reveal"] },
+      rowOf,
+    ),
+    null,
+  );
 });
