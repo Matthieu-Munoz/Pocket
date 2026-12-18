@@ -4736,12 +4736,12 @@
     "digest": "b5c29226108c8c0f9eef6426d5934169f80caa00f089e7d36fc930e67893a35d"
   },
   "apps/mobile/src/ui/plan/PlanSplit.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["plan.months.choose"],
-    "reason": "New file split out of PlanBoard: carries the slice-width withTiming (motion.budget.plan) moved unchanged from PlanBoard, so the approved month change keeps its timing; the captions' collision check (captionsCollide) also counts the bar's end; resting frames unchanged",
-    "evidence": "Vitest split-captions (reviewer's 288 dp case), plan suites; emulator shots /private/tmp/pocket-shots/android-plan",
+    "reason": "Content only: the crowded fallback legend leaves out a part at 0, as splitCaptions does; no motion change",
+    "evidence": "split-captions.test splitLegend case; src/ui/plan 288 passed",
     "area": "plan",
-    "digest": "ad857ec15bc43f5fe927edeb08c79d6b676e61684a287b61ff7ae8bd492cfaba"
+    "digest": "8c2aaac7c449039faa85a12d9ab97cf16b91db5a5b68fa22044dfc2110490698"
   },
   "apps/web/src/app/confidentialite/reading-back.tsx": {
     "decision": "reuse",

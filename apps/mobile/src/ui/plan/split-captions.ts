@@ -57,15 +57,22 @@ export function captionLines(label: string): string[] {
   return best;
 }
 
+/** The legend: the parts the bar draws (a part at 0 has no segment). */
+export function splitLegend(slices: PlanSlice[]): SplitNames {
+  return {
+    kind: "legend",
+    items: slices
+      .filter((s) => s.amount > 0)
+      .map((s) => ({ kind: s.kind, label: s.label })),
+  };
+}
+
 export function splitCaptions(
   slices: PlanSlice[],
   fontScale: number,
 ): SplitNames {
   const shown = slices.filter((s) => s.amount > 0);
-  const legend: SplitNames = {
-    kind: "legend",
-    items: shown.map((s) => ({ kind: s.kind, label: s.label })),
-  };
+  const legend = splitLegend(slices);
   if (
     stacksAt(fontScale) ||
     shown.some((s) => s.ratio < (LEAST.get(s.kind) ?? 0))
