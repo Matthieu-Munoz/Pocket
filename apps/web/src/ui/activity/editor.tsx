@@ -315,7 +315,8 @@ export function Editor({
   });
   const bar = (
     <div className="sticky top-0 z-(--z-sticky) flex min-h-14 items-center bg-surface large:static large:min-h-12">
-      <span className="-ms-3 large:hidden">
+      {/* The back glyph on TopAppBar's (its row's 8px, RC19). */}
+      <span className="-ms-2 large:hidden">
         <IconButton
           icon="arrow_back"
           label="Retour à l’activité"
@@ -387,7 +388,8 @@ export function Editor({
         }}
       >
         <fieldset disabled={busy} className="min-w-0 pb-8">
-          <label className="num-ink flex items-baseline gap-1 font-semibold">
+          {/* The lock's .amtin: 54/64, the € the digits' size (WT9). */}
+          <label className="num-ink flex items-baseline gap-2 text-amount-entry-sheet [font-variation-settings:var(--text-amount-entry-sheet--font-variation-settings)]">
             <span className="sr-only">Montant en euros</span>
             <input
               inputMode="decimal"
@@ -395,15 +397,13 @@ export function Editor({
               placeholder="0"
               value={draft.amountText}
               size={Math.max(1, draft.amountText.length)}
-              className="min-w-0 max-w-[85%] [field-sizing:content] text-[clamp(1.75rem,12vw,3.25rem)] leading-[1.25] tracking-tight"
+              className="min-w-0 max-w-[85%] [field-sizing:content]"
               onChange={(e) => {
                 const step = typeAmount(e.target.value);
                 if ("raw" in step) update({ amountText: step.raw });
               }}
             />
-            <span aria-hidden className="text-amount-key">
-              €
-            </span>
+            <span aria-hidden>€</span>
           </label>
           {stale && !busy ? (
             <div role="alert">

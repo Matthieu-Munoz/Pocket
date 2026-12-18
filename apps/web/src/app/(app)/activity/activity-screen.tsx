@@ -27,6 +27,7 @@ import {
 } from "@/ui/activity/activity-pocket";
 import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
 import { groupDays, groupMonths, newestFirst } from "@/ui/activity/days";
+import { EditorSkeleton } from "@/ui/activity/editor-skeleton";
 import {
   type ActivityQuery,
   activityHref,
@@ -39,7 +40,9 @@ import {
 import { rowView } from "@/ui/activity/rows";
 import { TransactionRow } from "@/ui/activity/transaction-row";
 import { HomeHeader } from "@/ui/bars/month-header";
+import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
+import { EmptyState } from "@/ui/pocket/empty-state";
 import { useConfirmLeave } from "@/ui/pocket/leave-guard";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
@@ -366,7 +369,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
   return (
     <div
       data-activity-full={mobileFull ? "" : undefined}
-      className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-[74rem]"
+      className={MONTH_COLUMN}
     >
       <div
         ref={header}
@@ -450,38 +453,44 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
             />
           ) : null}
           {!ideas && empty ? (
-            <div className="flex flex-col items-center gap-3 pt-12 text-center">
-              <p role="status">
-                {data.searching || query.focus
-                  ? none.title
-                  : "Rien ce mois-ci pour l’instant"}
-              </p>
-              {data.searching || query.focus ? (
-                <Button
-                  variant="tonal"
-                  onClick={() => {
-                    if (query.focus) filter();
-                    else
-                      confirmLeave(() => {
-                        if (query.q && filterCount(query) > 0) {
-                          go(withoutFilters(latest), true);
-                          focusSearch();
-                        } else clear(true);
-                      });
-                  }}
-                >
-                  {query.focus ? "Tout afficher" : none.action}
-                </Button>
-              ) : future ? (
-                <Button variant="tonal" href={`/plan?month=${data.month}`}>
-                  Voir le plan de{" "}
-                  {monthName(parseMonthKey(data.month)[1], "long")}
-                </Button>
-              ) : (
-                <Button variant="tonal" href="/add">
-                  Ajouter une dépense
-                </Button>
-              )}
+            // The sentence is announced as it comes (patterns § No results).
+            <div role="status" className="contents">
+              <EmptyState
+                variant="lock"
+                title={
+                  data.searching || query.focus
+                    ? none.title
+                    : "Rien ce mois-ci pour l’instant"
+                }
+                action={
+                  data.searching || query.focus ? (
+                    <Button
+                      variant="tonal"
+                      onClick={() => {
+                        if (query.focus) filter();
+                        else
+                          confirmLeave(() => {
+                            if (query.q && filterCount(query) > 0) {
+                              go(withoutFilters(latest), true);
+                              focusSearch();
+                            } else clear(true);
+                          });
+                      }}
+                    >
+                      {query.focus ? "Tout afficher" : none.action}
+                    </Button>
+                  ) : future ? (
+                    <Button variant="tonal" href={`/plan?month=${data.month}`}>
+                      Voir le plan de{" "}
+                      {monthName(parseMonthKey(data.month)[1], "long")}
+                    </Button>
+                  ) : (
+                    <Button variant="tonal" href="/add">
+                      Ajouter une dépense
+                    </Button>
+                  )
+                }
+              />
             </div>
           ) : null}
           {!ideas && !empty ? (
@@ -561,7 +570,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
           )}
         >
           {selected ? (
-            <Suspense fallback={<p role="status">Ouverture…</p>}>
+            <Suspense fallback={<EditorSkeleton />}>
               <Editor
                 key={selected.id}
                 data={data}

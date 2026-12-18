@@ -39,6 +39,7 @@ import {
   SpendingBars,
   Tickets,
 } from "@/ui/objects";
+import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { planLineHref } from "@/ui/pocket/budget-rows";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { ownChangeNow } from "@/ui/pocket/own-change";
@@ -336,7 +337,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const aside = tickets !== null || accounts !== null || pots !== null;
 
   return (
-    <div className="mx-auto w-full max-w-143 px-4 medium:px-4 medium:pb-12 expanded:max-w-264 expanded:px-8">
+    <div className={cx(MONTH_COLUMN, "medium:pb-12")}>
       <HomeHeader
         nav={{
           month,
@@ -493,10 +494,7 @@ export function HomeBeforeSetup({
   href: string;
 }) {
   return (
-    <div
-      data-no-add=""
-      className="mx-auto w-full px-4 pt-10 medium:max-w-160 medium:px-6"
-    >
+    <div data-no-add="" className={cx(MONTH_COLUMN, "pt-10")}>
       <h1 className="sr-only">Accueil</h1>
       <EmptyState
         icon="edit_note"

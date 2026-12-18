@@ -2,13 +2,11 @@
 // streams and in the browser until the local store opens.
 import { HOME_COPY } from "@pocket/shared";
 import { MonthHeaderSkeleton } from "@/ui/bars/month-header-skeleton";
+import { MONTH_COLUMN as COLUMN } from "@/ui/objects/page-column";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 
-// Home's own column, as home-screen.tsx draws it (the month-screen column,
-// `MONTH_COLUMN`, once Home adopts it, WT18).
-const COLUMN = "mx-auto w-full max-w-143 px-4 expanded:max-w-264 expanded:px-8";
 // As wide as the first column, where the page lands.
 const FIRST = "expanded:w-[calc((100%-2.75rem)*1.3/2.3)]";
 

@@ -519,8 +519,6 @@ describe("RC17: every ui module is used by the app, not only by its test", () =>
       // web-money (WM5): the old Vue année.
       "ui/ahead/ahead-header.tsx",
       "ui/ahead/year-grid-view.ts",
-      // web-objects' page column, adopted by the screen lanes (Wave B).
-      "ui/objects/page-column.ts",
       // web-plan: parts of the Plan before its redesign.
       "ui/plan/group-header.tsx",
       "ui/plan/plan-band.tsx",

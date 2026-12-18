@@ -37,7 +37,7 @@ import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
-import { useShortDialog } from "@/ui/system/dialog";
+import { useModalDialog, useShortDialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { FormError } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
@@ -1225,21 +1225,50 @@ function AddDialog({
   // Leaving keeps Add's route in an <Activity> (cacheComponents): hidden, not
   // unmounted. A modal <dialog> left open there would keep the page it went
   // to inert, so it closes as Activity hides it (Next's guide § Preserving
-  // UI state, Dialog). That `close` is not the person leaving: ignored.
+  // UI state, Dialog; `useModalDialog`'s cleanup). That `close` is not the
+  // person leaving: ignored. A layout cleanup runs before that one.
   useLayoutEffect(() => {
     const dialog = ref.current;
     return () => {
-      if (!dialog?.open) return;
-      ownClose.current = true;
-      dialog.close();
+      if (dialog?.open) ownClose.current = true;
     };
   }, []);
+  useModalDialog(ref, true, {
+    // `close` arrives a task later: the dialog may be open again by then
+    // (Strict Mode's second mount, Activity showing Add again); the hook
+    // tells only a dialog really closed.
+    onClose: () => {
+      if (ownClose.current) {
+        ownClose.current = false;
+        return;
+      }
+      onClose();
+    },
+    // The amount field, not the close button (add.md § Web layout).
+    onOpen: (dialog) =>
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus(),
+  });
+  // Escape after focus has left the dialog (Tab past its last control lands
+  // on the page's body, WC1): the same `cancel` Add's own Escape fires, so a
+  // changed form still asks first. Captured, before the hook's own Escape.
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog || dialog.open) return;
-    dialog.showModal();
-    // The amount field, not the close button (add.md § Web layout).
-    dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    if (!dialog) return;
+    const page = dialog.ownerDocument;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || !dialog.open)
+        return;
+      const focused = page.activeElement;
+      if (focused && dialog.contains(focused)) return;
+      const modals = page.querySelectorAll("dialog:modal");
+      if (modals[modals.length - 1] !== dialog) return;
+      event.preventDefault();
+      if (!cancelled(dialog, cancel.current)) dialog.close();
+    };
+    page.addEventListener("keydown", onKey, true);
+    return () => page.removeEventListener("keydown", onKey, true);
   }, []);
   const short = useShortDialog(ref, true);
   return (
@@ -1248,15 +1277,6 @@ function AddDialog({
       data-short={short ? "" : undefined}
       aria-labelledby={titleId}
       onCancel={onCancel}
-      onClose={(event) => {
-        // `close` arrives a task later: the dialog may be open again by then
-        // (Strict Mode's second mount, Activity showing Add again).
-        if (ownClose.current) {
-          ownClose.current = false;
-          return;
-        }
-        if (!event.currentTarget.open) onClose();
-      }}
       className={cx(
         "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 wrap-anywhere text-on-surface data-short:overflow-y-auto",
         "medium:m-auto medium:h-auto medium:max-h-[calc(100dvh-3rem)] medium:w-[calc(100%-3rem)] medium:max-w-dialog-max-width medium:rounded-extra-large medium:bg-object medium:shadow-level3",
@@ -1267,6 +1287,26 @@ function AddDialog({
       </div>
     </dialog>
   );
+}
+
+/**
+ * Runs Add's `cancel` handler as the dialog's own Escape would: true when
+ * it kept the dialog open (screen 2 back to the amount, a changed form
+ * asking first, a save under way).
+ */
+function cancelled(
+  dialog: HTMLDialogElement,
+  onCancel: (event: SyntheticEvent<HTMLDialogElement>) => void,
+): boolean {
+  let kept = false;
+  onCancel({
+    target: dialog,
+    currentTarget: dialog,
+    preventDefault: () => {
+      kept = true;
+    },
+  } as unknown as SyntheticEvent<HTMLDialogElement>);
+  return kept;
 }
 
 /** Closes Add: back to the page underneath (dialog), or away from the page. */

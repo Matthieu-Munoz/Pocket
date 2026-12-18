@@ -1,7 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef } from "react";
-import { closedBy, useKeyboardInset } from "@/ui/system/dialog";
+import { type ReactNode, useId, useRef } from "react";
+import { useKeyboardInset, useModalDialog } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
 
 /**
@@ -26,26 +26,21 @@ export function ObjectSheet({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useKeyboardInset(ref, open);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog || !open) return;
-    dialog.showModal();
+  // Its `close` tells the owner, hidden or not; the scrim and Escape (even
+  // with focus gone from it) close it (RC18, WS-16).
+  useModalDialog(ref, open, {
+    onClose,
+    scrimCloses: true,
     // The field a sheet asks for (`data-sheet-focus`), else _Fermer_.
-    dialog
-      .querySelector<HTMLElement>("[data-sheet-focus]")
-      ?.focus({ preventScroll: true });
-    // Its `close` event tells the owner, hidden or not.
-    return () => dialog.close();
-  }, [open]);
+    onOpen: (dialog) =>
+      dialog
+        .querySelector<HTMLElement>("[data-sheet-focus]")
+        ?.focus({ preventScroll: true }),
+  });
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the click is the scrim's; Escape closes from the keyboard
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={closedBy(onClose)}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) ref.current?.close();
-      }}
       className="pocket-dialog obj-sheet flex-col p-0 wrap-anywhere text-on-surface open:flex"
     >
       <div className="flex min-h-12 shrink-0 items-center gap-2 ps-4 pe-3 pt-2 medium:ps-6 medium:pe-5 medium:pt-3.5">
