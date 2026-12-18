@@ -193,6 +193,28 @@ describe("the spending bars", () => {
     await root.unmount();
   });
 
+  it("an open bar meets its panel square, as web (FV-09)", async () => {
+    const root = await mount(list());
+    const bars = (from = 0) =>
+      drawn
+        .slice(from)
+        .filter((d) => flatten(d.props.style).minHeight === size.spendingBar)
+        .map((d) => flatten(d.props.style));
+    const closed = bars()[0];
+    expect(closed?.borderRadius).toBe(8);
+    expect(closed?.borderBottomLeftRadius).toBeUndefined();
+    const from = drawn.length;
+    await live(() => press(named(/^Courses, reste/)));
+    const [courses, cadeaux] = bars(from).slice(-3);
+    expect(courses).toMatchObject({
+      borderRadius: 8,
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0,
+    });
+    expect(cadeaux?.borderBottomLeftRadius).toBeUndefined();
+    await root.unmount();
+  });
+
   it("the panel has the amount, six months as one image, and the actions", async () => {
     const onAction = vi.fn();
     const root = await mount(list(onAction));

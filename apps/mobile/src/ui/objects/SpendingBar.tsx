@@ -348,16 +348,17 @@ function Bar({
         onPressOut={() => setPressed(false)}
         style={styles.target}
       >
-        {open ? (
-          <View style={[styles.behind, { backgroundColor: pocket.slip }]} />
-        ) : null}
-        <View style={[styles.bar, { backgroundColor: track }]}>
+        {/* Open, the bar meets its panel square, as web (FV-09). */}
+        <View
+          style={[styles.bar, open && styles.joined, { backgroundColor: track }]}
+        >
           {fill}
           {outline ? (
             <View
               pointerEvents="none"
               style={[
                 styles.outline,
+                open && styles.joined,
                 {
                   borderColor: highContrast
                     ? colors.onSurface
@@ -606,14 +607,7 @@ const styles = StyleSheet.create({
   nameAbove: { flexGrow: 0 },
   end: { ...objectSize("label"), flexShrink: 1, textAlign: "right" },
   endUnder: objectSize("label"),
-  // The panel's paper, behind the bar's bottom corners.
-  behind: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: HALF_GAP,
-    height: corner.small,
-  },
+  joined: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   under: { marginTop: -HALF_GAP, marginBottom: HALF_GAP },
   panel: {
     paddingTop: lock.space.card,
