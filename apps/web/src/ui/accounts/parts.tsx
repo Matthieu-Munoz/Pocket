@@ -151,7 +151,7 @@ export function PotBar({
 }
 /** A row's link: every row of the list ends on one amount column (`pe-4`). */
 const _ROW =
-  "state-layer flex w-full items-center gap-4 rounded-medium px-4 max-[18.75rem]:px-0 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+  "state-layer flex w-full items-center gap-4 rounded-medium px-4 max-[18.75rem]:px-0 text-start focus-inset";
 
 /** Seen once, said once: the parts hidden from the tree, the sentence read. */
 function Spoken({ text, children }: { text: string; children: ReactNode }) {
@@ -225,7 +225,7 @@ export function NestedPotRow({
 }) {
   const v = item.view;
   const className = cx(
-    "state-layer flex w-full items-start gap-3 rounded-medium py-2 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+    "state-layer flex w-full items-start gap-3 rounded-medium py-2 text-start focus-inset",
     NESTED,
     selected && "bg-secondary-container",
   );

@@ -184,7 +184,7 @@ export function TransactionRow({
         onLostPointerCapture={cancel}
         style={drag ? { transform: `translateX(${drag}px)` } : undefined}
         className={cx(
-          "state-layer relative flex min-h-touch-target touch-pan-y touch-pinch-zoom cursor-pointer items-center gap-x-3 rounded-small px-2 py-1.75 text-start outline-none select-none max-[21rem]:flex-wrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+          "state-layer relative flex min-h-touch-target touch-pan-y touch-pinch-zoom cursor-pointer items-center gap-x-3 rounded-small px-2 py-1.75 text-start select-none max-[21rem]:flex-wrap focus-inset",
           !drag &&
             "motion-safe:transition-[background-color,transform] motion-safe:duration-(--duration-effects-slow) motion-safe:ease-effects-slow",
           filled

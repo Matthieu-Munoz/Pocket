@@ -712,11 +712,11 @@ function AddForm({
           }}
           size={amountChars}
           className={cx(
-            "min-w-[1ch] max-w-full bg-transparent text-end text-on-surface caret-primary outline-none [field-sizing:content] tabular",
+            "min-w-[1ch] max-w-full bg-transparent text-end text-on-surface caret-primary [field-sizing:content] tabular",
             figureClass,
             ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
             "placeholder:text-pencil placeholder:[font-variation-settings:var(--pencil-amount-entry-font-variation-settings)]",
-            "rounded-small focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
+            "rounded-small focus-visible:outline-offset-4",
           )}
         />
         <span

@@ -188,6 +188,50 @@ function strings({ file, text }: Source): string[] {
   return out;
 }
 
+/**
+ * The class strings that end up on one element: each `cx(…)` call and each
+ * `className` attribute, all its string parts joined; and every literal alone.
+ */
+function classGroups({ file, text }: Source): string[] {
+  const out: string[] = [];
+  const parts = (node: ts.Node): string[] => {
+    const found: string[] = [];
+    const visit = (n: ts.Node) => {
+      if (
+        ts.isStringLiteral(n) ||
+        ts.isNoSubstitutionTemplateLiteral(n) ||
+        ts.isTemplateHead(n) ||
+        ts.isTemplateMiddle(n) ||
+        ts.isTemplateTail(n)
+      )
+        found.push(n.text);
+      ts.forEachChild(n, visit);
+    };
+    visit(node);
+    return found;
+  };
+  const visit = (node: ts.Node) => {
+    if (
+      (ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "cx") ||
+      (ts.isJsxAttribute(node) && node.name.getText() === "className")
+    )
+      out.push(parts(node).join(" "));
+    ts.forEachChild(node, visit);
+  };
+  visit(
+    ts.createSourceFile(
+      file,
+      text,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TSX,
+    ),
+  );
+  return [...out, ...strings({ file, text })];
+}
+
 /** file → number of matches of `pattern` (global) in what `pick` returns. */
 function tally(
   sources: Source[],
@@ -253,5 +297,21 @@ describe("RC1: no Tailwind class in the reset namespaces that yields no CSS", ()
       })
       .map(([candidate, files]) => `${candidate} in ${[...files].join(", ")}`);
     expect(dead).toEqual([]);
+  });
+});
+
+describe("RC2: no class string cancels the focus ring it means to draw", () => {
+  // Tailwind 4's `outline-none` sets outline-style: none, and
+  // `focus-visible:outline-2` only sets the width: no ring (WCAG 2.4.7).
+  // Rows rely on the global :focus-visible ring and `focus-inset`.
+  it("never pairs outline-none with a focus-visible:outline-* ring", () => {
+    const cancelled = (str: string) =>
+      /(^|\s)outline-none(\s|$)/.test(str) &&
+      /focus-visible:-?outline-(?!none\b|hidden\b)/.test(str);
+    const offenders = appSources()
+      .filter((s) => classGroups(s).some(cancelled))
+      .map((s) => s.file);
+    // web-objects removes its own (Wave A, WA1).
+    expect(offenders).toEqual(["ui/objects/amount-entry.tsx"]);
   });
 });

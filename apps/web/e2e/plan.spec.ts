@@ -678,6 +678,12 @@ test.describe
       await rowOf(page, "Loyer").focus();
       await page.keyboard.press("ArrowDown");
       await expect(rowOf(page, "Électricité")).toBeFocused();
+      // A keyboard-focused row draws the ring (WA1, RC2: no outline-none).
+      expect(
+        await rowOf(page, "Électricité").evaluate(
+          (row) => getComputedStyle(row).outlineStyle,
+        ),
+      ).toBe("solid");
       await expect(page).toHaveURL(/line=/);
       await page.keyboard.press("Enter");
       const detail = page.getByRole("region", { name: "Détail" });

@@ -198,7 +198,7 @@ export function LineRow({
   );
 
   const classes = cx(
-    "state-layer flex min-h-list-two-line w-full cursor-pointer items-center gap-3 rounded-small px-4 py-2 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 medium:min-h-list-one-line medium:py-0",
+    "state-layer flex min-h-list-two-line w-full cursor-pointer items-center gap-3 rounded-small px-4 py-2 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-start focus-inset medium:min-h-list-one-line medium:py-0",
     "transition-[background-color] duration-(--duration-effects-slow) ease-effects-slow",
     filled
       ? "bg-secondary-container focus-visible:outline-on-secondary-container"

@@ -63,7 +63,7 @@ export function GroupsStep(props: StepData) {
                 <button
                   type="button"
                   aria-haspopup="dialog"
-                  className="state-layer -ms-4 flex min-h-12 min-w-0 flex-1 items-center rounded-medium px-4 max-[18.75rem]:ms-0 max-[18.75rem]:px-0 max-[18.75rem]:text-body-medium text-start text-body-large text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                  className="state-layer -ms-4 flex min-h-12 min-w-0 flex-1 items-center rounded-medium px-4 max-[18.75rem]:ms-0 max-[18.75rem]:px-0 max-[18.75rem]:text-body-medium text-start text-body-large text-on-surface"
                   onClick={() => setEditing({ key: item.key, look: item.look })}
                 >
                   <span className="truncate max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal">
