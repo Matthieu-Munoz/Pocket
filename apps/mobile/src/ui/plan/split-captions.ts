@@ -3,9 +3,10 @@
 // part's start (Marge at the bar's end), at the lock's caption size, a part
 // up to a third of the bar on two lines (_À date_ / _fixe_, _Au fil_ / _du
 // mois_), a wider one on one, never cut inside a word. There is no dot
-// legend (D16.13): a caption that would reach its neighbour or the bar's end
-// is moved along the bar instead (`placeCaptions`), at any value and any
-// text size. Every non-zero part is named once. Pure.
+// legend (D16.13): a caption that doesn't fit its part goes to a row under,
+// still under its part, and the last aligns to the bar's end
+// (`placeCaptions`, FV-01), at any value and any text size. Every non-zero
+// part is named once. Pure.
 import type { PlanSlice } from "@pocket/shared";
 
 export type SplitCaption = {
@@ -61,31 +62,39 @@ export function splitCaptions(slices: PlanSlice[]): SplitNames {
   return { kind: "captions", captions };
 }
 
+export type PlacedCaption = {
+  /** The caption's left edge, px from the bar's start. */
+  left: number;
+  /** Its row under the bar: 0 under the parts, 1 and on a stagger under. */
+  row: number;
+};
+
 /**
- * Where each caption's left edge goes, in px, from its drawn width: at its
- * part's start (Marge flush to the bar's end), pushed right past a neighbour
- * it would touch, then pulled back from the bar's end so the last one ends
- * inside it. A caption that does not fit its part aligns to the end of the
- * room instead of overlapping.
+ * Where each caption goes (FV-01), from its drawn width: under its part,
+ * from the part's start, on the first row it doesn't touch a gap apart.
+ * A caption that doesn't fit its part goes to a row under (still under its
+ * part, never moved along); the last one aligns to the bar's end instead
+ * (Marge always). Every caption stays inside the bar; two on one row never
+ * share an x, so none runs into another.
  */
 export function placeCaptions(
   captions: SplitCaption[],
   width: number,
   drawn: Partial<Record<PlanSlice["kind"], number>>,
   gap: number,
-): number[] {
-  const w = captions.map((c) => drawn[c.kind] ?? 0);
-  const left = captions.map((c, i) =>
-    c.align === "right" ? width - (w[i] ?? 0) : c.start * width,
-  );
-  for (let i = 1; i < left.length; i++) {
-    const prev = (left[i - 1] ?? 0) + (w[i - 1] ?? 0) + gap;
-    if ((left[i] ?? 0) < prev) left[i] = prev;
-  }
-  for (let i = left.length - 1; i >= 0; i--) {
-    const room = i === left.length - 1 ? width : (left[i + 1] ?? 0) - gap;
-    const fit = room - (w[i] ?? 0);
-    if ((left[i] ?? 0) > fit) left[i] = Math.max(0, fit);
-  }
-  return left;
+): PlacedCaption[] {
+  /** Each row's right edge so far. */
+  const rows: number[] = [];
+  return captions.map((c, i) => {
+    const w = drawn[c.kind] ?? 0;
+    const last = i === captions.length - 1;
+    const start = c.align === "right" ? width - w : c.start * width;
+    const left = Math.max(0, Math.min(start, width - w));
+    const fits = last || start + w <= c.end * width;
+    let row = fits ? 0 : 1;
+    while ((rows[row] ?? Number.NEGATIVE_INFINITY) + gap > left) row++;
+    for (let r = rows.length; r < row; r++) rows[r] = Number.NEGATIVE_INFINITY;
+    rows[row] = left + w;
+    return { left, row };
+  });
 }

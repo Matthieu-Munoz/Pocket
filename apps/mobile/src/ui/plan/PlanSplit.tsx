@@ -2,9 +2,10 @@
 // what is planned, in parts (_À date fixe_, _Au fil du mois_, _Épargne_), and
 // the margin left, each part as wide as its share. A part is a button that
 // scrolls to its band. Under the bar, each part's caption at the lock's size
-// and lines, moved along the bar when one would touch the next
-// (`splitCaptions`, `placeCaptions`; no dot legend, D16.13): every part is
-// named once, never cut in a word.
+// and lines; one that doesn't fit its part goes a row under it, the last
+// aligns to the bar's end (`splitCaptions`, `placeCaptions`; no dot legend,
+// D16.13, FV-01): every part is named once, never cut in a word, never two
+// on one x.
 // Over the plan, the limit _tes revenus_ (or _ton budget_) on the bar.
 //
 // Colours (02-color § Plan's split): the parts take `planSegment*` on the
@@ -111,7 +112,8 @@ function Slice({
   );
 }
 
-/** The captions under the parts, moved along the bar when they'd touch. */
+/** The captions under the parts; one that doesn't fit its part goes a row
+ * under it (FV-01), the rows stacked without ticks. */
 function Names({ names, month }: { names: SplitNames; month: SplitMonth }) {
   const { pocket } = useTheme();
   const color = month === "future" ? pocket.pencil : pocket.brandPencil;
@@ -123,19 +125,28 @@ function Names({ names, month }: { names: SplitNames; month: SplitMonth }) {
   const placed = measured
     ? placeCaptions(captions, width, drawn, sliceGap)
     : null;
-  const lines = Math.max(...captions.map((c) => c.lines.length));
+  const lineHeight = boardStyle.caption.lineHeight;
+  // Each row as tall as its tallest caption; a row sits under the one above.
+  const rowLines: number[] = [];
+  captions.forEach((c, i) => {
+    const row = placed?.[i]?.row ?? 0;
+    rowLines[row] = Math.max(rowLines[row] ?? 0, c.lines.length);
+  });
+  const tops: number[] = [];
+  let height = 0;
+  for (let r = 0; r < rowLines.length; r++) {
+    tops[r] = height;
+    height += (rowLines[r] ?? 0) * lineHeight;
+  }
   return (
     <View
       testID="split-captions"
       importantForAccessibility="no-hide-descendants"
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      style={{
-        marginTop: space["1half"],
-        height: lines * boardStyle.caption.lineHeight,
-      }}
+      style={{ marginTop: space["1half"], height }}
     >
       {captions.map((c, i) => {
-        const left = placed?.[i];
+        const at = placed?.[i];
         return (
           <View
             key={c.kind}
@@ -147,9 +158,13 @@ function Names({ names, month }: { names: SplitNames; month: SplitMonth }) {
             }}
             style={[
               styles.caption,
-              left === undefined
+              at === undefined
                 ? { left: 0, opacity: 0 }
-                : { left, width: drawn[c.kind] },
+                : {
+                    left: at.left,
+                    top: tops[at.row] ?? 0,
+                    width: drawn[c.kind],
+                  },
             ]}
           >
             {c.lines.map((line) => (

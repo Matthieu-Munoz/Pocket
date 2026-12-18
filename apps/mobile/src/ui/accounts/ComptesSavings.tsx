@@ -302,7 +302,9 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "baseline",
+    // One anchor with the icon and the chevron: a two-line name's amount
+    // sits on the block's middle, as web (FV-11).
+    alignItems: "center",
     gap: space[2],
   },
   loose: {

@@ -17,6 +17,15 @@ function views(changes: Partial<ExampleWorld> = {}) {
 }
 
 describe("debtViews", () => {
+  it("draws a loan with its loan line's icon, else its group's (FV-09)", () => {
+    const lines = W.lines.map((l) =>
+      l.id === X.lines.pretAuto ? { ...l, icon: null } : l,
+    );
+    const [car, student] = views({ lines });
+    expect(car?.bar.icon).toBe("account_balance");
+    expect(student?.bar.icon).toBe("school");
+  });
+
   it("states the balance and end on the bar, with full spoken dates, and targets loan or line actions", () => {
     const [car, student] = views();
     expect(car).toMatchObject({
@@ -25,7 +34,7 @@ describe("debtViews", () => {
       bar: {
         level: 1 - 324000 / (48 * 21600),
         color: "ardoise",
-        icon: "account_balance",
+        icon: "directions_car",
         outline: false,
         over: false,
         planned: false,
@@ -54,6 +63,7 @@ describe("debtViews", () => {
       ],
     });
     expect(student).toMatchObject({
+      bar: { icon: "school" },
       endLabel: "déc. 2027",
       spoken: "Prêt étudiant, reste 1235 euros à payer, fini en décembre 2027",
     });

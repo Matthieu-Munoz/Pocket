@@ -50,7 +50,8 @@ import { Screen, ScreenScrollView } from "../system/Screen";
 import { Delayed, StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
-import { KINDS, takeSaved, usePlanInput } from "./board-data";
+import { planAddMenu } from "./add-menu";
+import { takeSaved, usePlanInput } from "./board-data";
 import { monthDirection } from "./choreography";
 import { PLAN_COPY, PLAN_SCREENS_COPY as PS } from "./copy";
 import { openGroup, useGroupActions } from "./GroupActions";
@@ -175,23 +176,12 @@ export function PlanScreen() {
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         anchor={[BAR_MENU_ANCHOR, { top: top + size.topAppBarCompact }]}
-        groups={[
-          [
-            ...(Object.keys(KINDS) as LineKind[]).map((kind) => ({
-              label: KINDS[kind].label,
-              onPress: () => newLine(undefined, kind),
-            })),
-            {
-              label: PS.instalmentPurchase,
-              onPress: () => router.push("/plan/instalment/new"),
-            },
-            {
-              label: PS.setAsideForBill,
-              onPress: () => router.push("/plan/set-aside/new"),
-            },
-          ],
-          [{ label: PS.groups, onPress: openGroupOrder }],
-        ]}
+        groups={planAddMenu({
+          newLine: (kind) => newLine(undefined, kind),
+          instalment: () => router.push("/plan/instalment/new"),
+          setAside: () => router.push("/plan/set-aside/new"),
+          groups: openGroupOrder,
+        })}
       />
     </View>
   );

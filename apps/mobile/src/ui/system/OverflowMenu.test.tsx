@@ -24,8 +24,10 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
     HorizontalDivider: (p: object) => <View testID="divider" {...p} />,
     Text,
     Checkbox: View,
+    Icon: (p: object) => <View testID="menu-icon" {...p} />,
     DropdownMenuItem: Object.assign(Pressable, {
       Text: View,
+      LeadingIcon: (p: object) => <View testID="leading" {...p} />,
       TrailingIcon: View,
     }),
   };
@@ -38,6 +40,10 @@ vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
     action,
     ...props,
   }),
+}));
+
+vi.mock("./Icon", () => ({
+  useSymbolSource: (name: string, size: number) => ({ uri: name, size }),
 }));
 
 const { OverflowMenu, menuRows } = await import("./OverflowMenu");
@@ -136,3 +142,29 @@ it.each([true, false])(
     expect(onClose).toHaveBeenCalledBefore(onPress);
   },
 );
+
+it("leads an item with its icon, in the menu's icon tone (FV-10)", () => {
+  const tree = render(
+    <OverflowMenu
+      open
+      onClose={noop}
+      anchor={null}
+      groups={[
+        [
+          { label: "Revenu", icon: "payments", onPress: noop },
+          { label: "Modifier", onPress: noop },
+        ],
+      ]}
+    />,
+  );
+  const leading = tree.nodes.filter((n) => n.props.testID === "leading");
+  expect(leading).toHaveLength(1);
+  const icon = tree.nodes.find((n) => n.props.testID === "menu-icon");
+  expect(icon?.parent).toBe(leading[0]?.id);
+  const { colors } = themeFor("light");
+  expect(icon?.props).toMatchObject({
+    source: { uri: "payments" },
+    size: 24,
+    tint: colors.onSurfaceVariant,
+  });
+});
