@@ -1479,18 +1479,12 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "ahead.project.preview",
-      "ahead.lines.read",
-      "ahead.subscription.form",
-      "ahead.amount.change-a-subscription",
-      "controls.field.focus-type-in-or-clear-a-text-field"
-    ],
-    "reason": "Lock layout, TextField in the sheets, Ticket in Ce qui change; the approved preview and form motions unchanged",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "decision": "unchanged",
+    "ids": ["ahead.lines.read"],
+    "reason": "Back routing only: from an editor Back pops to that editor (router.back) instead of setParams; no transition authored or changed",
+    "evidence": "row-tap.test.ts subscriptionsBack (3 tests) pass; no emulator capture of editor -> Abonnements -> Back this round",
     "area": "ahead",
-    "digest": "f1f15fcd95608047a774a3da1e4c78680a8343eab67ea5744476afb481506942"
+    "digest": "2f7777606420f91adb0191283b177347238c5ccf5e1ede70ffd98f4e971b7071"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "area": "sync",
@@ -4738,9 +4732,9 @@
   "apps/mobile/src/ui/plan/PlanSplit.tsx": {
     "decision": "unchanged",
     "ids": ["plan.months.choose"],
-    "reason": "New file split out of PlanBoard: the split bar, captions and legend rest still; no motion added",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Fallback test only: a caption past the bar's end now takes the legend; no movement, timing or resting frame changed",
+    "evidence": "split-captions.test.ts captionsCollide (3 tests), PlanSplit.test.tsx pass; no device capture this round",
     "area": "plan",
-    "digest": "b40935cafdc6f5e5ae8a998786928c8f10103224bfcd420232cda22623bfe342"
+    "digest": "ad857ec15bc43f5fe927edeb08c79d6b676e61684a287b61ff7ae8bd492cfaba"
   }
 }
