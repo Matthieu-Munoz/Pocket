@@ -466,7 +466,9 @@ export function Editor({
               disabled={busy}
             />
           ) : null}
-          <div className="mt-4">
+          {/* One hairline, the line editor's divider, between every row
+              (FY-05). */}
+          <div className="mt-4 [--pick-rule:var(--color-divider)]">
             {!limited && !transfer ? (
               <PickRow label="Nom" className={STACK}>
                 <input
@@ -546,7 +548,8 @@ export function Editor({
                     </select>
                   </PickRow>
                 ) : null}
-                <details className="border-t border-rule">
+                {/* The summary is the row and draws its own rule. */}
+                <details>
                   <summary
                     className={cx(
                       "obj-pick cursor-pointer list-none [&::-webkit-details-marker]:hidden",
@@ -572,7 +575,7 @@ export function Editor({
                     onChange={(tags) => update({ tags })}
                   />
                 </details>
-                <details className="border-t border-rule">
+                <details className="border-t border-(--pick-rule)">
                   <summary className="flex min-h-12 cursor-pointer items-center justify-between font-semibold text-primary">
                     Plus d’options
                     <Icon name="expand_more" size={20} />
