@@ -314,8 +314,11 @@ const styles = StyleSheet.create({
   near: { marginHorizontal: space["1half"], paddingLeft: space[3] },
   far: { marginHorizontal: space[3], paddingLeft: space["1half"] },
   question: { gap: space.half },
+  // A purchase's amount wraps under its name when both don't fit, so the
+  // name keeps its words whole (_Pharmaci/e_ at 2.0 on the emulator).
   titleRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "baseline",
     justifyContent: "space-between",
     gap: space[3],

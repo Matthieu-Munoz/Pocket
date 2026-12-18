@@ -17,7 +17,7 @@ import {
 } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useCount } from "../close/CloseParts";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectTextStyle } from "../objects/object-type";
@@ -267,6 +267,10 @@ export function LineTiles({
   onPick: (chip: PointChipView) => void;
 }) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // At large text a half-width tile cut the line's name and its amount
+  // (_reste 155.._ at 2.0): one a row from Clôture's own threshold.
+  const one = Math.round(fontScale * 100) >= lock.ratio.twoARowAt * 100;
   const name = textStyle("titleSmall");
   const small = objectTextStyle("caption");
   return (
@@ -276,7 +280,10 @@ export function LineTiles({
         {chips.map((c) => {
           const tone = theme.group(c.color);
           return (
-            <View key={c.lineId} style={styles.tileCell}>
+            <View
+              key={c.lineId}
+              style={[styles.tileCell, one && styles.tileCellWide]}
+            >
               <ToneTile
                 tone={tone}
                 label={c.spoken}
@@ -483,6 +490,7 @@ const styles = StyleSheet.create({
     marginHorizontal: -space[1],
   },
   tileCell: { width: "50%", padding: space[1] },
+  tileCellWide: { width: "100%" },
   center: { alignItems: "center" },
   section: { gap: space[2] },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space[2] },

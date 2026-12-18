@@ -112,6 +112,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space[2],
     paddingHorizontal: space[2] + space.half,
+    paddingVertical: space[1],
     borderRadius: corner.medium,
   },
 });

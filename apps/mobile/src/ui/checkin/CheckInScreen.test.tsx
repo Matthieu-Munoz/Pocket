@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, date, month, tid } from "@/data/test-fixtures";
 import type { LocalData } from "@/data/view";
-import { render, type Tree } from "@/test/native-host";
+import { device, render, type Tree } from "@/test/native-host";
 
 const local = vi.hoisted(() => ({
   online: true,
@@ -365,6 +365,23 @@ describe("an open week (D14)", () => {
       ["Courses, reste 78 euros 20", "Sorties, dépassé"],
     );
     expect(hasText(tree, "Laisser hors plan")).toBe(true);
+  });
+
+  it("at 2.0 the _Ranger dans_ tiles go one a row, so a line's name and what it has left aren't cut (seen on the emulator)", () => {
+    const widths = (scale: number) => {
+      device.fontScale = scale;
+      const tree = page();
+      device.fontScale = 1;
+      return byId(tree, "point-chip").map((c) => tree.parentOf(c).style.width);
+    };
+    expect(widths(1)).toEqual(["50%", "50%"]);
+    expect(widths(2)).toEqual(["100%", "100%"]);
+  });
+
+  it("the purchase's amount wraps under its name when both don't fit, the name kept whole (Pharmaci/e at 2.0 on the emulator)", () => {
+    const tree = page();
+    const title = tree.text("Pharmacie");
+    expect(tree.parentOf(title).style.flexWrap).toBe("wrap");
   });
 
   it("the other slips behind, by their name: Boulangerie, Compte courant", () => {

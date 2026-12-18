@@ -5,7 +5,7 @@
 // the-leftover`: a card that is a radio, the chosen one ringed in primary).
 // Their press is the platform ripple in their own state-layer colour; their
 // focus ring is Pocket's.
-import { corner, motion, size } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 import { themeFor, withOpacity } from "../theme-map";
@@ -39,6 +39,8 @@ describe("ToneTile", () => {
     expect(tile.style.backgroundColor).toBe(tone.container);
     expect(tile.style.borderRadius).toBe(corner.medium);
     expect(tile.style.minHeight).toBeGreaterThanOrEqual(size.touchTarget);
+    // Two lines at 2.0 keep off the tile's edges (seen on the emulator).
+    expect(tile.style.paddingVertical).toBe(space[1]);
     expect(tile.props.android_ripple).toEqual({
       color: withOpacity(tone.onContainer, motion.stateLayer.pressed),
     });
