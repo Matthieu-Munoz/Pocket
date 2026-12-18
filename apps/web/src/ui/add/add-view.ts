@@ -25,6 +25,7 @@ import {
   type Pot,
   type PotWithBalance,
   planFor,
+  plural,
   scheduledIn,
   searchKey,
   type Tag,
@@ -210,6 +211,11 @@ export function plannedByLine(data: AddData): Map<Id, Cents> {
         .map((p) => [p.line.id, p.planned] as const),
     ),
   );
+}
+
+/** The picker's live count for a screen reader: _0 ligne_, _1 ligne_, _2 lignes_. */
+export function linesFound(count: number): string {
+  return `${count} ${plural(count, "ligne")}`;
 }
 
 /**

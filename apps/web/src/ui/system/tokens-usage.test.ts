@@ -440,7 +440,7 @@ describe("RC11: screens use a part's props, not its insides", () => {
       .sort();
     // TotalFigure's tone prop lands with web-objects; its adoption is WT20
     // (web-today) and WM's (web-money), Wave B.
-    expect(offenders).toEqual(["ui/activity/activity-pocket.tsx"]);
+    expect(offenders).toEqual([]);
   });
 
   it("imports Plan's stylesheet only in Plan", () => {
@@ -454,7 +454,7 @@ describe("RC11: screens use a part's props, not its insides", () => {
       )
       .sort();
     // Wave B (WT20, RW12): with TotalFigure's own rules in objects.css.
-    expect(offenders).toEqual(["ui/activity/activity-pocket.tsx"]);
+    expect(offenders).toEqual([]);
   });
 });
 
@@ -511,8 +511,6 @@ describe("RC17: every ui module is used by the app, not only by its test", () =>
       "ui/accounts/seed-data.ts",
       // web-today: the search highlight left by the Activit√© redesign.
       "ui/activity/highlight.ts",
-      // web-objects' page column, adopted by the screen lanes (Wave B).
-      "ui/objects/page-column.ts",
       // web-plan: parts of the Plan before its redesign.
       "ui/plan/group-header.tsx",
       "ui/plan/plan-band.tsx",
@@ -556,9 +554,8 @@ describe("RC5: widths are the token breakpoints (narrow, compact-small, medium‚Ä
       tally(appSources(), whole, /(?:min|max|@min|@max)-\[[\d.]+(?:px|rem)\]/g),
     ).toEqual({
       "ui/activity/activity-pocket.tsx": 2,
-      "ui/activity/editor.tsx": 4,
+      "ui/activity/editor.tsx": 1,
       "ui/activity/transaction-row.tsx": 2,
-      "ui/add/what-list.tsx": 1,
       "ui/bars/dock.tsx": 6,
       "ui/home/cover-sheet.tsx": 2,
       "ui/objects/filled-pocket.tsx": 1,

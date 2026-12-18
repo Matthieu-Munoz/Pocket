@@ -675,8 +675,9 @@ test("a bar opens on its sentence; Rattraper takes from one line, once, then Ann
   await panel(page, "Sorties")
     .getByRole("button", { name: "Opérations" })
     .click();
+  // The pocket's one-line state on the rows that count for the month (WT2).
   await expect(page).toHaveURL(
-    `/activity?month=2026-12&period=counted&line=${exampleIds.lines.sorties}`,
+    `/activity?month=2026-12&focus=${exampleIds.lines.sorties}&period=counted`,
   );
 });
 
@@ -1290,4 +1291,61 @@ test("an offline expense survives a failed send and reconnect without a second r
   await expect.poll(copies, { timeout: 15000 }).toBe(1);
   await expect(homeForecast(page)).toContainText("503,41 €");
   expect((await played()).rolled).toBe(rolls);
+});
+
+test("WT18: at 1440 the month's title keeps one x on Home and Activité", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const titleX = async (path: string) => {
+    await page.goto(path);
+    const title = page
+      .locator("header h1")
+      .filter({ hasText: "Décembre", visible: true })
+      .first();
+    await expect(title).toContainText("Décembre");
+    return Math.round((await title.boundingBox())?.x ?? -1);
+  };
+  const home = await titleX("/");
+  const activity = await titleX("/activity");
+  expect(activity).toBe(home);
+  // The pocket starts there too.
+  const pocketX = async (path: string) => {
+    await page.goto(path);
+    const pocket = page
+      .locator(".obj-pocket")
+      .filter({ visible: true })
+      .first();
+    await expect(pocket).toBeVisible();
+    return Math.round((await pocket.boundingBox())?.x ?? -1);
+  };
+  expect(await pocketX("/activity")).toBe(await pocketX("/"));
+  const dir = shotsDir("web-today");
+  if (dir) {
+    for (const path of ["/", "/activity"]) {
+      await page.goto(path);
+      await page.waitForTimeout(300);
+      await page.screenshot({
+        path: `${dir}/column-1440${path === "/" ? "-home" : "-activity"}.png`,
+      });
+    }
+  }
+});
+
+test("WT7: at 768 a ticket's focus ring stays inside the strip", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1000 });
+  // The ring's grow animation off: its resting offset is read.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const ticket = page.locator(".obj-object:has(> .obj-lift)").first();
+  await expect(ticket).toBeVisible();
+  await ticket.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(ticket).toBeFocused();
+  await expect
+    .poll(() => ticket.evaluate((el) => getComputedStyle(el).outlineOffset))
+    .toBe("-2px");
 });

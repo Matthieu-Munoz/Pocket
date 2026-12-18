@@ -1,6 +1,7 @@
 // Activity loading (activity.md § States), on the server while the page
 // streams and in the browser until the local store opens.
 import { MonthHeaderSkeleton } from "@/ui/bars/month-header-skeleton";
+import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 
 /**
@@ -11,7 +12,7 @@ import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
  */
 export function ActivitySkeleton() {
   return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-[74rem]">
+    <div className={MONTH_COLUMN}>
       <MonthHeaderSkeleton actions={[{ className: "large:hidden" }]} />
       <div
         aria-hidden

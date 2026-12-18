@@ -4,6 +4,7 @@ import { type Id, newId } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { SheetError } from "@/ui/objects/sheet-error";
 import { Spoken } from "@/ui/objects/spoken";
 import { Icon } from "@/ui/system/icon";
 import type { CoverRow, CoverView } from "./home-view";
@@ -83,9 +84,10 @@ export function CoverSheet({
         <p className="mb-3 text-body-medium text-pencil">{view.subtitle}</p>
       )}
       {error ? (
-        <p role="alert" className="mb-3 text-object-label-loose">
-          {error}
-        </p>
+        <div className="mb-3">
+          {/* A row pressed again retries. */}
+          <SheetError message={error} />
+        </div>
       ) : null}
       {list(view.spending)}
       {view.savings ? (
