@@ -152,7 +152,7 @@
     "guide": "components/pocket-components.md#group-header",
     "owners": {
       "web": "apps/web/src/ui/plan/group-header.tsx",
-      "android": "apps/mobile/src/ui/plan/GroupHeader.tsx"
+      "android": "apps/mobile/src/ui/plan/PlanBar.tsx"
     },
     "rules": "[Group expand / collapse](#other-changes), [two-state icon](#touch-reactions)"
   },
@@ -243,7 +243,7 @@
     "guide": "components/pocket-components.md#line-row",
     "owners": {
       "web": "apps/web/src/ui/plan/line-row.tsx",
-      "android": "apps/mobile/src/ui/plan/PlanLineRow.tsx"
+      "android": "apps/mobile/src/ui/plan/PlanBar.tsx"
     },
     "rules": "[Progress bars](#other-changes), [other amounts](#other-changes), [arrival](#screen-arrival)"
   },
@@ -486,11 +486,9 @@
   "TotalRow": {
     "guide": "components/pocket-components.md#total-row",
     "owners": {
-      "web": "apps/web/src/ui/pocket/total-row.tsx",
-      "android": "apps/mobile/src/ui/pocket/TotalRow.tsx"
+      "web": "apps/web/src/ui/pocket/total-row.tsx"
     },
-    "rules": "Parent disclosure and menu only. The label and total stay still.",
-    "tests": ["apps/mobile/src/ui/pocket/TotalRow.test.tsx"]
+    "rules": "Parent disclosure and menu only. The label and total stay still."
   },
   "ResultStrip": {
     "guide": "components/pocket-components.md#result-strip",
