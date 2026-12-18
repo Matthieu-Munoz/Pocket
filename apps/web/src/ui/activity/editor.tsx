@@ -552,14 +552,15 @@ export function Editor({
                 <details>
                   <summary
                     className={cx(
-                      "obj-pick cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+                      // Its tags wrap whole, the row as tall as they need (FY-01).
+                      "obj-pick h-auto min-h-12.5 cursor-pointer list-none py-1 [&::-webkit-details-marker]:hidden",
                       // The chevron beside the name, the tags under it.
                       STACK_ROW,
                       "max-narrow:[&>.obj-pick-icon]:row-start-1",
                     )}
                   >
                     <span>Étiquette</span>
-                    <span className="truncate font-medium">
+                    <span className="font-medium wrap-anywhere">
                       {draft.tags.join(", ") || "Aucune"}
                     </span>
                     <Icon
