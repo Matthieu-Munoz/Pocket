@@ -86,14 +86,25 @@ describe("a transaction row's name and amount (G-32)", () => {
     expect(name.props.numberOfLines).toBe(1);
   });
 
-  it("from 130 %: the amount under the name, the name whole", () => {
-    for (const scale of [Math.fround(1.3), 2]) {
-      const { name, row } = top(scale);
-      expect(row.style.flexDirection).toBe("column");
-      expect(name.props.numberOfLines).toBeUndefined();
-      // A flex name in a column would take no height.
-      expect(name.style.flex).toBeUndefined();
-    }
+  it("from 130 %: the amount below the texts, start-aligned, the name whole (AT-11)", () => {
+    for (const board of [false, true])
+      for (const scale of [Math.fround(1.3), 2]) {
+        device.fontScale = scale;
+        const tree = render(<TransactionRow text={text} board={board} />);
+        const name = tree.text("Courses");
+        const words = tree.text(META);
+        const money = tree.text("money:-4520");
+        const order = (n: { id: number }) => tree.nodes.indexOf(n as never);
+        // activity.md:48: the amount below the texts, name then meta.
+        expect(order(name)).toBeLessThan(order(words));
+        expect(order(words)).toBeLessThan(order(money));
+        const column = tree.commonParent(name, money);
+        expect(column.style.flexDirection ?? "column").toBe("column");
+        expect(tree.parentOf(money).style.alignSelf).toBe("flex-start");
+        expect(name.props.numberOfLines).toBeUndefined();
+        // A flex name in a column would take no height.
+        expect(name.style.flex).toBeUndefined();
+      }
   });
 });
 
