@@ -109,13 +109,7 @@ export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
         </Text>
       </View>
       {view.belowZero ? (
-        <Text
-          style={[
-            textStyle("titleSmall"),
-            styles.below,
-            { color: colors.onSurface },
-          ]}
-        >
+        <Text style={[styles.below, { color: colors.onSurface }]}>
           {view.belowZero}
         </Text>
       ) : null}
@@ -193,7 +187,13 @@ const styles = StyleSheet.create({
     fontFamily: textCut(500),
   },
   planned: { marginTop: lock.space.tight },
-  below: { paddingHorizontal: lock.space.card },
+  // Ink at the detail size, medium, as web sets it (FH-08).
+  below: {
+    ...objectSize("detail"),
+    fontFamily: textCut(500),
+    paddingHorizontal: lock.space.card,
+    paddingTop: space.half,
+  },
   drawing: { minHeight: size.pathLine, justifyContent: "flex-end" },
   ends: {
     flexDirection: "row",

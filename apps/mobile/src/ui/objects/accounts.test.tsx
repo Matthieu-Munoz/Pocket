@@ -231,6 +231,18 @@ describe("the account path", () => {
     await root.unmount();
   });
 
+  it("says Sous zéro in ink at the detail size, medium, as web (FH-08)", () => {
+    const tree = render(
+      <AccountPath
+        view={{ ...view, belowZero: "Sous zéro le 12 décembre" }}
+        onPress={vi.fn()}
+      />,
+    );
+    const below = tree.nodes.find((n) => n.text === "Sous zéro le 12 décembre");
+    expect(below?.style.fontSize).toBe(14);
+    expect(below?.style.fontFamily).toMatch(/Medium/);
+  });
+
   it("reads the day under the finger for who asks", async () => {
     const onReadDay = vi.fn();
     const root = await laid({ onReadDay });
