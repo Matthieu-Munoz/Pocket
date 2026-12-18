@@ -95,14 +95,16 @@ export function FilledPocket({
         <span className="max-w-full self-start wrap-break-word">
           {pot.name}
         </span>
-        {/* A long amount (_121 763,18 €_) shrinks one step with its
-            column, so it never comes closer to its neighbour's than the
-            pots' gap (FZ-08). */}
+        {/* A long amount (_121 763,18 €_) shrinks with its column, three
+            a row, so it never comes closer to its neighbour's than the
+            pots' gap (FZ-08). The tile is no container: that would cut
+            it from its row's subgrid. */}
         <span
           className={cx(
             "max-w-full text-amount-pot num-ink max-narrow:break-words max-narrow:whitespace-normal",
             pot.amount.length > 9 &&
-              "text-[length:min(var(--text-amount-pot),14.5cqi)]",
+              // A third of the row, less its gaps: 6.8em holds the amount.
+              "@min-object-sm/pots:text-[length:min(var(--text-amount-pot),calc((100cqi_-_2*var(--spacing-object-gap))/20.4))]",
           )}
         >
           <CrossFade quiet text={pot.amount} align="center" />
@@ -136,7 +138,7 @@ export function FilledPockets({
         {pots.map((pot) => (
           <li
             key={pot.id}
-            className="@container row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0"
+            className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0"
           >
             <FilledPocket pot={pot} href={hrefOf(pot)} />
           </li>
