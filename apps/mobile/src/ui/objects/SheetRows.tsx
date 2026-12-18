@@ -15,7 +15,7 @@ import {
   type TicketChoice,
   type TicketView,
 } from "@pocket/shared";
-import { corner, size, space } from "@pocket/tokens";
+import { corner, objectType, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
@@ -35,6 +35,7 @@ import { AmountEntry } from "./AmountEntry";
 import { ChoiceStrip } from "./ChoiceStrip";
 import { Dashes } from "./Dashes";
 import { FadedHatch } from "./FadedHatch";
+import { objectSize, objectTextStyle } from "./object-type";
 import { Unfold } from "./Unfold";
 
 export type SheetRow = {
@@ -292,16 +293,14 @@ function Detail({
   const { pocket } = useTheme();
   const amount = {
     ...amountTextStyle("body", detail.planned ? "planned" : "real"),
-    fontSize: 15,
-    lineHeight: 22,
+    ...objectSize("labelLoose"),
   };
   const inside = (
     <>
       <Text
         style={[
-          textStyle("bodyLarge"),
+          objectTextStyle("labelLoose"),
           styles.label,
-          styles.detailText,
           { color: pocket.pencil },
         ]}
       >
@@ -508,7 +507,7 @@ function Measure({
     ...(look === "pace"
       ? sheetAmountStyle("body", "planned", "semiBold")
       : amountTextStyle("body", "planned", true)),
-    fontSize: 15,
+    fontSize: objectType.labelLoose.fontSize,
   };
   const bar = <View style={large ? styles.under : styles.bar}>{children}</View>;
   return (
@@ -523,8 +522,7 @@ function Measure({
     >
       <Text
         style={[
-          textStyle("bodyLarge"),
-          styles.measureText,
+          objectTextStyle("labelLoose"),
           large ? styles.label : { width: look === "pace" ? 92 : 76 },
           { color: colors.onSurface },
         ]}
@@ -536,7 +534,10 @@ function Measure({
         style={[
           amount,
           styles.amount,
-          !large && { width: look === "pace" ? 78 : 86 },
+          // A floor, not a width: _−2 492,15 €_ takes what it needs and
+          // the bar gives way, so the € never wraps under the figure.
+          !large && { minWidth: look === "pace" ? 78 : 86 },
+          styles.measured,
           { color: pocket.pencil },
         ]}
       >
@@ -571,7 +572,7 @@ export function PurchaseBody({
   const { colors, pocket, dark } = useTheme();
   const selected = view.choices.find((c) => c.selected) ?? view.choices[0];
   const answer = view.ready
-    ? { ...textStyle("titleMedium"), fontSize: 19, lineHeight: 25 }
+    ? objectTextStyle("sheetHero")
     : textStyle("bodyLarge");
   return (
     <View>
@@ -716,9 +717,8 @@ const styles = StyleSheet.create({
     columnGap: space[3],
     paddingBottom: space[2],
   },
-  detailText: { fontSize: 15, lineHeight: 22 },
   pressed: { minHeight: size.touchTarget, paddingBottom: 0 },
-  total: { minHeight: 64 },
+  total: { minHeight: space[16] },
   highlight: {
     marginLeft: "auto",
     paddingVertical: space.half,
@@ -744,8 +744,8 @@ const styles = StyleSheet.create({
   },
   wraps: { flexWrap: "wrap", paddingVertical: space[1] },
   month: { minHeight: 36 },
-  measureText: { fontSize: 15 },
   bar: { flex: 1 },
+  measured: { flexShrink: 0 },
   // Under the label and the amount, the whole width.
   under: { flexBasis: "100%" },
   track: { height: space[5], borderRadius: space[1], overflow: "hidden" },

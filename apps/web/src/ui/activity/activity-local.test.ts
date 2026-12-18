@@ -31,7 +31,7 @@ import {
   stateFromRecords,
 } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
-import { activityOnStore, lineHeaderOnStore, listPage } from "./activity-local";
+import { activityOnStore, listPage } from "./activity-local";
 import { unplannedActivityHref } from "./links";
 import { type ActivityQuery, EMPTY_QUERY, parseActivityQuery } from "./query";
 
@@ -326,28 +326,6 @@ describe("activityOnStore: Ajoutée après clôture", () => {
     const other = afterClose(state, { accounts: [A.carteTitresRestaurant] });
     expect(listed(other.transactions, douze)).toBe(0);
     expect(afterClose(state, { q: "introuvable" }).summary?.count).toBe(0);
-  });
-});
-
-describe("lineHeaderOnStore", () => {
-  it("a spending line's progress, schedule, plan and the lines to move from", () => {
-    const header = lineHeaderOnStore(
-      worldAfter(),
-      exampleIds.lines.courses,
-      null,
-      today,
-    );
-    expect(header?.month).toBe("2026-12");
-    expect(header?.line.id).toBe(exampleIds.lines.courses);
-    expect(header?.planned).toBe(true);
-    expect(header?.schedule).not.toBe("");
-    expect(header?.lines.length).toBeGreaterThan(0);
-  });
-
-  it("null for a line with no progress (not spending)", () => {
-    expect(
-      lineHeaderOnStore(worldAfter(), exampleIds.lines.loyer, null, today),
-    ).toBeNull();
   });
 });
 

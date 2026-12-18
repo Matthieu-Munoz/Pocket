@@ -1,4 +1,4 @@
-// _Paiement en plusieurs fois_ as pure data (plan.md § Instalment purchase):
+// _Achat en plusieurs fois_ as pure data (plan.md § Instalment purchase):
 // the dialog's state, its preview (pots-shared's `instalmentPreview`) and
 // the `POST lines/instalment` body. Messages are the shared schemas'.
 import {

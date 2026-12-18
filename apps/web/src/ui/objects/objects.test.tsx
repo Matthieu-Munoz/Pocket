@@ -46,9 +46,13 @@ describe("Pocket", () => {
     expect(out).toContain('<div inert="">b</div>');
     expect(out).toContain(`aria-label="${OBJECTS_COPY.pages}"`);
     expect(out).toMatch(
-      /aria-label="Page a, page 1 sur 2" aria-current="page"/,
+      /aria-label="Page a, page 1 sur 2" aria-current="true"/,
     );
     expect(out).not.toMatch(/aria-label="Page b, page 2 sur 2" aria-current/);
+  });
+  it("each dot keeps the 48dp touch target (WA7)", () => {
+    const out = html(<Pocket pages={[page("a"), page("b")]} />);
+    expect(out.match(/class="obj-dot [^"]*touch-target/g)).toHaveLength(2);
   });
   it("one page: no dots, its line in their place", () => {
     const out = html(<Pocket pages={[page("a")]} line="Total" />);
@@ -176,6 +180,11 @@ describe("Tickets", () => {
     expect(out.match(/data-day=/g)).toHaveLength(tickets.days.length);
     expect(out).not.toMatch(/<a [^>]*data-ticket/);
   });
+  it("bleeds to the window only on a phone; from 600 it stays in the column (WT7)", () => {
+    expect(out).toMatch(/class="[^"]*-mx-4 [^"]*medium:mx-0[^"]*medium:px-0/);
+    // The strip names itself for its inside focus ring (objects.css).
+    expect(out).toMatch(/<ul class="obj-ticket-strip /);
+  });
 });
 
 describe("accounts", () => {
@@ -188,10 +197,9 @@ describe("accounts", () => {
     expect(below).toContain("Sous zéro le 28 décembre");
     expect(below).toContain("stroke-on-surface");
   });
-  it("AccountPath reading a day: a slider, no button", () => {
-    const out = html(<AccountPath view={accounts.path} onReadDay={none} />);
-    expect(out).toContain('type="range"');
-    expect(out).not.toContain("<button");
+  it("AccountPath is only ever a button: no slider branch is left (WA8)", () => {
+    const out = html(<AccountPath view={accounts.path} onOpen={none} />);
+    expect(out).not.toContain('type="range"');
   });
   it("LevelCards: below zero, the hatch and no level", () => {
     const [card] = accounts.cards;

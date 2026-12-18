@@ -55,13 +55,13 @@ vi.mock("expo-router", () => ({
     };
   },
 }));
-vi.mock("../add/sheets", () => ({
+vi.mock("../system/ConfirmDialog", () => ({
   DiscardDialog: (props: typeof seen.discard) => {
     seen.discard = props;
     return null;
   },
 }));
-vi.mock("../plan/FormError", () => ({
+vi.mock("../system/FormError", () => ({
   FormError: ({
     message,
     onRetry,
@@ -151,9 +151,35 @@ beforeEach(async () => {
   );
 });
 
+describe("Compte par défaut on the account form (AM19)", () => {
+  it("says why it can't be turned off on the default account, and only there", async () => {
+    const DEFAULT = "Compte par défaut";
+    let form = await mount(
+      <AccountFormScreen mode="edit" id={ids.accounts.compteCourant} />,
+    );
+    expect(seen.byLabel[DEFAULT]).toMatchObject({
+      checked: true,
+      disabled: true,
+      supportingText:
+        "C’est ton compte par défaut. Choisis-en un autre pour le changer.",
+    });
+    await form.unmount();
+    form = await mount(<AccountFormScreen mode="edit" id={CARD} />);
+    expect(seen.byLabel[DEFAULT]?.supportingText).toBeUndefined();
+    await form.unmount();
+  });
+
+  it("sits flush, its label on the fields' labels' edge (AP-08)", async () => {
+    const form = await mount(<AccountFormScreen mode="edit" id={CARD} />);
+    expect(seen.byLabel["Compte par défaut"]).toMatchObject({ flush: true });
+    await form.unmount();
+  });
+});
+
 describe("Début du mois on the account form", () => {
   it("the choices, and the sentence follows the pick", async () => {
     const form = await mount(<AccountFormScreen mode="edit" id={CARD} />);
+    expect(seen.title).toBe("Modifier le compte");
     const field = () => seen.byLabel[START] as Props;
     const labels = (field().options as { label: string }[]).map((o) => o.label);
     expect(labels.slice(0, 3)).toEqual([
@@ -179,9 +205,12 @@ describe("Début du mois on the account form", () => {
       <AccountFormScreen mode="edit" id={ids.accounts.pretEtudiant} />,
     );
     expect(seen.byLabel[START]).toBeUndefined();
+    // One title pattern for every form (AM15).
+    expect(seen.title).toBe("Modifier le prêt");
     await edit.unmount();
     const made = await mount(<AccountFormScreen mode="new" kind="loan" />);
     expect(seen.byLabel[START]).toBeUndefined();
+    expect(seen.title).toBe("Nouveau prêt");
     await made.unmount();
   });
 
@@ -263,7 +292,7 @@ describe("creating a pot with no active savings", () => {
       .mockRejectedValueOnce(new ApiError(0, "network", "down"));
     const form = await firstPot();
     try {
-      expect(seen.title).toBe("Compte épargne");
+      expect(seen.title).toBe("Nouveau compte épargne");
       expect(create).not.toHaveBeenCalled();
       await call("Nom", "onChangeText", "Livret voyage");
       await call("Solde aujourd’hui", "onChange", 20000, null);
@@ -283,7 +312,7 @@ describe("creating a pot with no active savings", () => {
         kind: "savings",
         startingBalance: 20000,
       });
-      expect(seen.title).toBe("Compte épargne");
+      expect(seen.title).toBe("Nouveau compte épargne");
       expect(seen.byLabel[START]?.value).toBe("2");
       expect(seen.left).toBe(0);
       expect(pot).not.toHaveBeenCalled();
@@ -291,7 +320,7 @@ describe("creating a pot with no active savings", () => {
         seen.retry();
         tapSave();
       });
-      await waitForTitle("Créer une poche");
+      await waitForTitle("Nouvelle poche");
       expect(create).toHaveBeenCalledOnce();
       expect(patch).not.toHaveBeenCalled();
       expect(month).toHaveBeenCalledTimes(2);
@@ -324,7 +353,7 @@ describe("creating a pot with no active savings", () => {
     const pot = vi.spyOn(localApi, "potsCreate");
     const form = await firstPot();
     try {
-      expect(seen.title).toBe("Compte épargne");
+      expect(seen.title).toBe("Nouveau compte épargne");
       await call("Nom", "onChangeText", "Projet");
       await live(() => seen.back());
       expect(seen.left).toBe(0);
@@ -351,7 +380,7 @@ describe("creating a pot with no active savings", () => {
     const pot = vi.spyOn(localApi, "potsCreate");
     const form = await firstPot();
     try {
-      expect(seen.title).toBe("Compte épargne");
+      expect(seen.title).toBe("Nouveau compte épargne");
       await call("Solde aujourd’hui", "onChange", 0, null);
       await live(() => {
         tapSave();
@@ -368,7 +397,7 @@ describe("creating a pot with no active savings", () => {
       expect(seen.left).toBe(0);
       expect(repeat).not.toHaveBeenCalled();
       waiting.resolve();
-      await waitForTitle("Créer une poche");
+      await waitForTitle("Nouvelle poche");
       await live(() => seen.back());
       expect(seen.left).toBe(1);
       expect(pot).not.toHaveBeenCalled();
@@ -387,11 +416,11 @@ describe("creating a pot with no active savings", () => {
           params: { id: ids.accounts.livretA },
         });
       });
-      expect(seen.title).toBe("Compte épargne");
+      expect(seen.title).toBe("Nouveau compte épargne");
       expect(seen.byLabel.Nom?.value).toBe("Projet");
       await call("Solde aujourd’hui", "onChange", 0, null);
       await live(tapSave);
-      await waitForTitle("Créer une poche");
+      await waitForTitle("Nouvelle poche");
       const made = seen.world?.store.state
         .all("account")
         .find((row) => row.name === "Projet");
@@ -435,7 +464,7 @@ describe("creating a pot with no active savings", () => {
     const form = await mount(
       <PotFormScreen mode="new" accountId={ids.accounts.livretA} />,
     );
-    expect(seen.title).toBe("Créer une poche");
+    expect(seen.title).toBe("Nouvelle poche");
     expect(seen.byLabel[START]).toBeUndefined();
     await live(() => seen.back());
     expect(seen.left).toBe(1);
@@ -451,6 +480,7 @@ describe("optional monetary fields", () => {
     const patch = vi.spyOn(localApi, "potsPatch");
     const id = ids.pots.voyage;
     const form = await mount(<PotFormScreen mode="edit" id={id} />);
+    expect(seen.title).toBe("Modifier la poche");
     try {
       await call("Objectif", "onChange", null, decimals);
       await call("Enregistrer", "onPress");
@@ -509,7 +539,7 @@ it("does not advance from a failed month write if the new savings account was ar
     await live(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(month).toHaveBeenCalledOnce();
     expect(account(id)?.monthStart).toEqual([]);
-    expect(seen.title).toBe("Compte épargne");
+    expect(seen.title).toBe("Nouveau compte épargne");
     expect(seen.error).not.toBeNull();
   } finally {
     await form.unmount();

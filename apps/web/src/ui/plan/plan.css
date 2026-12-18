@@ -1,40 +1,14 @@
+@reference "../../app/globals.css";
+
 @layer components {
   .plan-heading {
-    font-size: 1.125rem;
-    line-height: 1.5rem;
+    font-size: var(--text-object-section-title);
+    line-height: var(--text-object-section-title--line-height);
     font-weight: 600;
     font-variation-settings: var(--text-amount-body--font-variation-settings);
   }
   .plan-pocket .obj-front {
     padding-block-end: 1.625rem;
-  }
-  .plan-figure {
-    container-type: inline-size;
-    font-variation-settings: var(
-      --pencil-amount-figure-font-variation-settings
-    );
-    font-weight: 600;
-    line-height: 3.625rem;
-    letter-spacing: -0.02em;
-    font-feature-settings: "lnum", "pnum";
-    white-space: nowrap;
-    margin-top: 0.125rem;
-    --plan-size: 3.25rem;
-    &[data-long] {
-      --plan-size: 2.75rem;
-    }
-    > span[aria-hidden] {
-      font-size: min(
-        var(--plan-size),
-        17cqi,
-        calc(100cqi / (var(--digits) * 0.73 + 1.7))
-      );
-    }
-    small {
-      font-size: 0.54em;
-      letter-spacing: normal;
-      font-weight: 550;
-    }
   }
   .plan-part {
     display: block;
@@ -57,7 +31,7 @@
     }
     @container pocket (max-width: 20rem) {
       & .obj-note {
-        font-size: 0.75rem;
+        font-size: var(--text-body-small);
       }
       &[data-kind="margin"] .obj-note {
         visibility: hidden;
@@ -73,26 +47,26 @@
       border-end-end-radius: var(--radius-small);
     }
     &[data-kind="bill"] {
-      --segment: #ffffffe0;
+      --segment: var(--color-plan-segment-bill);
     }
     &[data-kind="spending"] {
-      --segment: #ffffff94;
+      --segment: var(--color-plan-segment-spending);
     }
     &[data-kind="savings"] {
-      --segment: #ffffff52;
+      --segment: var(--color-plan-segment-savings);
     }
     &[data-kind="margin"] {
       --segment: var(--color-hero-swipe);
     }
     [data-look="future"] & {
       &[data-kind="bill"] {
-        --segment: light-dark(#8d8fb5, #8f93c9);
+        --segment: var(--color-plan-segment-bill-future);
       }
       &[data-kind="spending"] {
-        --segment: light-dark(#b1b2d2, #656aa5);
+        --segment: var(--color-plan-segment-spending-future);
       }
       &[data-kind="savings"] {
-        --segment: light-dark(#d0d0e8, #454a80);
+        --segment: var(--color-plan-segment-savings-future);
       }
     }
     &:hover .plan-part {
@@ -110,14 +84,14 @@
       opacity: 0.5;
     }
     .plan-cluster &:not(:first-child) {
-      border-start-start-radius: 2px;
-      border-start-end-radius: 2px;
+      border-start-start-radius: calc(var(--radius-extra-small) / 2);
+      border-start-end-radius: calc(var(--radius-extra-small) / 2);
     }
     .plan-cluster &:has(~ .plan-bar) {
-      border-end-start-radius: 2px;
-      border-end-end-radius: 2px;
+      border-end-start-radius: calc(var(--radius-extra-small) / 2);
+      border-end-end-radius: calc(var(--radius-extra-small) / 2);
     }
-    @media (min-width: 75rem) {
+    @variant large {
       &[aria-selected="true"] {
         box-shadow: 0 0 0 2.5px var(--color-primary);
       }
@@ -126,18 +100,19 @@
   .plan-month {
     & span span {
       width: 100%;
-      background: light-dark(#c3c7fb, #3a4190);
-      border-radius: 4px 4px 2px 2px;
+      background: var(--color-month-bar);
+      border-radius: var(--radius-extra-small) var(--radius-extra-small)
+        calc(var(--radius-extra-small) / 2) calc(var(--radius-extra-small) / 2);
     }
     &:hover span span {
-      background: light-dark(#a5abf6, #4d55b0);
+      background: var(--color-month-bar-hover);
     }
     &[aria-current] span span {
       background: var(--color-primary);
     }
     & span span[data-short] {
       background: none;
-      border: 1.5px dashed var(--color-pencil-line);
+      border: var(--spacing-stroke-object) dashed var(--color-pencil-line);
     }
   }
   .plan-link {
@@ -169,7 +144,7 @@
     & time {
       display: block;
       color: var(--color-pencil);
-      font-size: 0.875rem;
+      font-size: var(--text-object-detail);
       line-height: 1.125rem;
     }
   }

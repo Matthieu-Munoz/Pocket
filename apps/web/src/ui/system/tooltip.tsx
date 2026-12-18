@@ -48,7 +48,7 @@ export function PlainTooltip({
       id={id}
       aria-hidden={id ? undefined : true}
       className={cx(
-        "pocket-tooltip pointer-events-none absolute z-20 w-max max-w-tooltip-plain-max-width rounded-extra-small bg-inverse-surface px-2 py-1 text-start text-body-small font-normal text-inverse-on-surface shadow-level2",
+        "pocket-tooltip pointer-events-none absolute z-(--z-raised) w-max max-w-tooltip-plain-max-width rounded-extra-small bg-inverse-surface px-2 py-1 text-start text-body-small font-normal text-inverse-on-surface shadow-level2",
         PLACEMENT[placement],
       )}
     >

@@ -21,6 +21,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { NoLeaderError } from "@/local";
 import { AmountLayer, amountEdit, figureClass } from "@/ui/add/amount-motion";
+import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { useLoadedBundle, useLocalToday, useRun } from "@/ui/plan/local-data";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -411,14 +412,7 @@ function Places({
     const account = from ? draft.accountId : draft.toAccountId;
     const pot = from ? draft.potId : draft.toPotId;
     return (
-      <label className={styles.place}>
-        <span>{from ? copy.from : copy.to}</span>
-        <span aria-hidden className={styles.placeName}>
-          {
-            places.find((p) => (p.potId ?? p.accountId) === (pot ?? account))
-              ?.label
-          }
-        </span>
+      <PickRow short label={from ? copy.from : copy.to}>
         <select
           value={pot ?? account ?? ""}
           disabled={disabled}
@@ -444,19 +438,14 @@ function Places({
             </option>
           ))}
         </select>
-        <Icon
-          name="expand_more"
-          size={20}
-          className="pointer-events-none col-start-3 row-start-1"
-        />
-      </label>
+      </PickRow>
     );
   };
   return (
-    <>
+    <PickRows>
       {picker(true)}
       {picker(false)}
-    </>
+    </PickRows>
   );
 }
 

@@ -63,9 +63,7 @@ export function PurchaseSheet({
         ref={verdict}
         className={cx(
           "grid min-h-12.5 content-center text-center text-balance",
-          view.ready
-            ? "text-[1.1875rem]/[1.5625rem] font-semibold"
-            : "text-[1rem]/[1.5rem] text-pencil",
+          view.ready ? "text-object-sheet-hero" : "text-body-large text-pencil",
         )}
       >
         <span>
@@ -89,18 +87,18 @@ export function PurchaseSheet({
           onChange={setWhen}
         />
       </div>
-      <ul className="@container/months text-[0.9375rem]/[1.5rem]">
+      <ul className="@container/months text-object-label-loose/6">
         {view.months.map((month) => (
           <li
             key={month.label}
-            className="grid min-h-9 grid-cols-[1fr_auto] items-center gap-x-2.5 @min-[17rem]/months:grid-cols-[4.75rem_minmax(0,1fr)_5.75rem]"
+            className="grid min-h-9 grid-cols-[1fr_auto] items-center gap-x-2.5 @min-object-md/months:grid-cols-[4.75rem_minmax(0,1fr)_5.75rem]"
           >
             <span className="sr-only">{month.spoken}</span>
             <span aria-hidden>{month.label}</span>
             <span
               aria-hidden
               data-short={month.short || undefined}
-              className="obj-month @max-[17rem]/months:order-last @max-[17rem]/months:col-span-2"
+              className="obj-month @max-object-md/months:order-last @max-object-md/months:col-span-2"
               style={{ inlineSize: percent(month.width) }}
             >
               {month.level > 0 ? (

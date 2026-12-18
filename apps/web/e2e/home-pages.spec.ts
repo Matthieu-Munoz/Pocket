@@ -47,7 +47,7 @@ async function expectPage(page: Page, index: 0 | 1) {
     .toEqual({ at: index, reached: [index] });
   await expect(dot(page, index === 0 ? 1 : 2)).toHaveAttribute(
     "aria-current",
-    "page",
+    "true",
   );
 }
 

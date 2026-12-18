@@ -31,7 +31,7 @@ export function amountEdit(from: string, to: string, inputType = "keypad") {
 }
 
 export const figureClass =
-  "text-amount-entry max-[24.375rem]:text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2)*0.62)))] [font-variation-settings:var(--text-amount-entry--font-variation-settings)]";
+  "text-amount-entry max-compact-small:text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2)*0.62)))] [font-variation-settings:var(--text-amount-entry--font-variation-settings)]";
 
 // The same centered baseline, grouping, font sizing and euro gap as the
 // native field. A departure keeps its original size even on a narrow phone.

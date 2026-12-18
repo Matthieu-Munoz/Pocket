@@ -27,8 +27,10 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { AppState, BackHandler, StyleSheet, Text, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import { Page, Para } from "@/keys/parts";
-import { textStyle } from "@/ui/fonts";
+import { TypedConfirmSheet } from "@/ui/account/AccountDialogs";
+import { textFamily, textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
+import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { Icon, type SymbolName } from "@/ui/system/Icon";
 import { PocketShape } from "@/ui/system/PocketShape";
 import { toneColors } from "@/ui/system/pocket-shape";
@@ -48,7 +50,7 @@ import {
   unsentCardHere,
   unsentDeleteTitle,
 } from "./copy";
-import { ConfirmDialog, NoPhoneSheet, TypedConfirmDialog } from "./dialogs";
+import { NoPhoneSheet } from "./dialogs";
 import { elsewhereShows } from "./mode";
 import {
   deleteThisPhoneData,
@@ -152,12 +154,12 @@ export function ElsewhereScreen() {
   const removeCopy = () => void act(deleteThisPhoneData, () => {});
   const deleteDialog =
     asking === "delete" ? (
-      <TypedConfirmDialog
+      <TypedConfirmSheet
         title={C.deleteDataTitle}
-        body={C.deleteDataBody}
+        body={[C.deleteDataBody]}
         field={C.typeToConfirm}
+        matches={deleteConfirmed}
         confirm={C.remove}
-        typed={deleteConfirmed}
         onConfirm={removeCopy}
         onClose={() => setAsking(null)}
       />
@@ -226,12 +228,12 @@ export function ElsewhereScreen() {
           {backOn ? null : deleteButton}
         </View>
         {asking === "unsent" ? (
-          <TypedConfirmDialog
+          <TypedConfirmSheet
             title={unsentDeleteTitle(read.unsent)}
-            body={C.unsentDeleteBody}
+            body={[C.unsentDeleteBody]}
             field={C.typeToConfirm}
+            matches={deleteConfirmed}
             confirm={C.remove}
-            typed={deleteConfirmed}
             onConfirm={() => void act(discardUnsent, () => void reload())}
             onClose={() => setAsking(null)}
           />
@@ -267,6 +269,7 @@ export function ElsewhereScreen() {
             title={C.keepTitle}
             body={keepBody(label)}
             confirm={C.keepConfirm}
+            cancel={C.cancel}
             destructive
             onConfirm={() => {
               setAsking(null);
@@ -323,12 +326,12 @@ export function ElsewhereScreen() {
         />
       ) : null}
       {asking === "fresh" ? (
-        <TypedConfirmDialog
+        <TypedConfirmSheet
           title={C.freshTitle}
-          body={freshBody(label)}
+          body={[freshBody(label)]}
           field={C.freshField}
+          matches={restartConfirmed}
           confirm={C.freshConfirm}
-          typed={restartConfirmed}
           onConfirm={() =>
             void act(startFreshHere, () => router.replace("/" as never))
           }
@@ -432,13 +435,13 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: space[4],
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderRadius: corner.medium,
   },
   cardRow: { flexDirection: "row", gap: space[3] },
   cardText: { flex: 1, gap: space[3] },
   // The path: a place, not a link, weight 600 (sync.md).
-  path: { fontFamily: "PocketText-SemiBold" },
+  path: { fontFamily: textFamily(600) },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   stack: { gap: space[2], alignItems: "flex-start" },
   start: { alignItems: "flex-start" },

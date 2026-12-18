@@ -39,7 +39,7 @@ export function PlanMonths({
   return (
     <>
       <section className="mt-5.5 large:mt-0">
-        <h2 className="plan-heading mb-1 flex min-h-10 items-center large:min-h-12 large:text-[1.5rem]">
+        <h2 className="plan-heading mb-1 flex min-h-10 items-center large:min-h-12 large:text-headline-small">
           <Link
             href={`/ahead?month=${month}`}
             className="inline-flex min-h-11 items-center gap-1"
@@ -55,7 +55,7 @@ export function PlanMonths({
           </p>
         ) : (
           <>
-            <p className="text-[0.9375rem]/[1.375rem] text-pencil">
+            <p className="text-object-label-loose text-pencil">
               {point
                 ? capitalize(formatMonth(point.month, "long")) +
                   " · " +
@@ -72,7 +72,7 @@ export function PlanMonths({
                   key={p.month}
                   aria-current={p.month === month || undefined}
                   aria-label={p.spoken}
-                  className="plan-month flex flex-col items-center gap-1 rounded-small px-0.75 text-[0.8125rem]/[1.125rem] text-pencil aria-current:font-semibold aria-current:text-on-surface"
+                  className="plan-month flex flex-col items-center gap-1 rounded-small px-0.75 text-object-caption-loose text-pencil aria-current:font-semibold aria-current:text-on-surface"
                   onPointerEnter={(e) => {
                     if (e.pointerType === "mouse") read(p.month);
                   }}
@@ -101,7 +101,7 @@ export function PlanMonths({
             </fieldset>
             {changes.length ? (
               <>
-                <h3 className="mt-5 mb-1 text-[1rem] font-semibold">
+                <h3 className="mt-5 mb-1 text-object-pane-subhead">
                   Ce qui change
                 </h3>
                 <ul className="divide-y divide-divider">
@@ -151,7 +151,7 @@ export function PlanMonths({
       <div className="mt-3.5 border-t border-divider pt-1.5">
         <button
           type="button"
-          className="plan-link large:hidden"
+          className="plan-link medium:hidden"
           onClick={onSubscriptions}
         >
           <Icon name="autorenew" size={20} />
@@ -159,7 +159,7 @@ export function PlanMonths({
           <Icon name="chevron_right" size={20} />
         </button>
         <button type="button" className="plan-link" onClick={onArchives}>
-          <Icon name="archive" size={20} />
+          <Icon name="inventory_2" size={20} />
           Lignes archivées
           <Icon name="chevron_right" size={20} />
         </button>

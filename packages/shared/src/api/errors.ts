@@ -5,6 +5,7 @@ import { SCHEMA_MESSAGES } from "../domain/messages";
 import type { MonthKey } from "../domain/primitives";
 import { monthName } from "../format/dates";
 import { NBSP } from "../format/money";
+import { plural } from "../format/words";
 
 export const ERROR_CODES = [
   /** The request failed its zod schema (400); message is the first issue's. */
@@ -135,7 +136,7 @@ export const REQUEST_BODY_MAX_BYTES = 1024 * 1024;
  */
 export function rateLimitedMessage(retryAfterSeconds: number): string {
   const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
-  return `Trop d’essais. Réessaie dans ${minutes} minute${minutes > 1 ? "s" : ""}.`;
+  return `Trop d’essais. Réessaie dans ${minutes} ${plural(minutes, "minute")}.`;
 }
 
 /**

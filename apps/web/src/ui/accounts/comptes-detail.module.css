@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .detail {
   container-type: inline-size;
   color: var(--color-ink);
@@ -19,7 +21,7 @@
 .header {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: var(--z-sticky);
   min-height: 3.75rem;
   background: var(--color-surface);
   gap: 0.5rem;
@@ -29,9 +31,9 @@
   outline: 0;
   flex: 1;
   min-width: 0;
-  font-size: 1.375rem;
+  font-size: var(--text-title-large);
   font-weight: 550;
-  line-height: 1.75rem;
+  line-height: var(--text-title-large--line-height);
   font-variation-settings: "ROND" 100;
 }
 .back {
@@ -90,7 +92,7 @@
   max-width: 100%;
 }
 .rule {
-  border-top: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  border-top: 1px solid var(--color-rule);
 }
 .note,
 .estimate,
@@ -98,7 +100,7 @@
   color: var(--color-pencil);
 }
 .note {
-  font-size: 0.9375rem;
+  font-size: var(--text-object-label-loose);
   line-height: 1.3125rem;
 }
 .row {
@@ -109,7 +111,7 @@
   align-content: center;
   min-height: var(--spacing-dated-row);
   padding-block: 0.3125rem;
-  font-size: 0.9375rem;
+  font-size: var(--text-object-label-loose);
   line-height: 1.3125rem;
 }
 .same {
@@ -119,7 +121,7 @@ a.row {
   min-height: max(var(--spacing-dated-row), 2.75rem);
 }
 .date {
-  font-size: 0.875rem;
+  font-size: var(--text-object-detail);
 }
 .name {
   min-width: 0;
@@ -135,10 +137,10 @@ a.row {
   margin-block-start: 0.625rem;
 }
 .pot b {
-  font-size: min(2.125rem, 9cqi);
-  line-height: 2.5rem;
-  font-weight: 600;
-  font-variation-settings: "ROND" 80;
+  font-size: min(var(--text-amount-pot-goal), 9cqi);
+  line-height: var(--text-amount-pot-goal--line-height);
+  font-weight: var(--text-amount-pot-goal--font-weight);
+  font-variation-settings: var(--text-amount-pot-goal--font-variation-settings);
   white-space: normal;
 }
 .step {
@@ -154,8 +156,8 @@ a.row {
 .step b {
   min-width: 4.875rem;
   text-align: center;
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: var(--text-amount-step);
+  font-weight: var(--text-amount-step--font-weight);
 }
 .key {
   position: relative;
@@ -166,7 +168,7 @@ a.row {
   border-radius: 0.75rem;
   background: var(--color-object);
   margin-block-end: var(--spacing-press-depth);
-  font-size: 1.5rem;
+  font-size: var(--text-headline-small);
 }
 .key:disabled {
   opacity: 0.4;
@@ -174,14 +176,14 @@ a.row {
 .estimate {
   min-height: 2.5rem;
 }
-@media (min-width: 1200px) {
+@variant large {
   .header {
     position: relative;
     min-height: 3rem;
   }
   .header h2 {
-    font-size: 1.5rem;
-    line-height: 2rem;
+    font-size: var(--text-headline-small);
+    line-height: var(--text-headline-small--line-height);
   }
   .back {
     display: none;
@@ -194,7 +196,7 @@ a.row {
     font-size: var(--text-amount-balance-pane-cents);
   }
 }
-@media (max-width: 349px) {
+@variant max-slim {
   .balance {
     font-size: min(var(--text-amount-balance-narrow), 15cqi);
   }
@@ -209,7 +211,7 @@ a.row {
     gap: 0.875rem;
   }
   .date {
-    font-size: 0.8125rem;
+    font-size: var(--text-object-caption);
   }
 }
 @container (max-width: 17rem) {
@@ -246,7 +248,7 @@ a.row {
 }
 @container (max-width: 15rem) {
   .header h2 {
-    font-size: clamp(1rem, 11cqi, 1.375rem);
+    font-size: clamp(var(--text-body-large), 11cqi, var(--text-title-large));
   }
   .row {
     grid-template-columns: minmax(0, 1fr);
@@ -259,14 +261,14 @@ a.row {
   }
   .step b {
     min-width: 0;
-    font-size: min(1.25rem, 10cqi);
+    font-size: min(var(--text-amount-step), 10cqi);
   }
   .key {
     min-width: max(44px, 1.75rem);
     min-height: max(44px, 1.75rem);
   }
   .pot b {
-    font-size: 1.25rem;
-    line-height: 1.5rem;
+    font-size: var(--text-amount-step);
+    line-height: var(--text-amount-step--line-height);
   }
 }

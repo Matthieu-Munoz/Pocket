@@ -339,7 +339,7 @@ export function targetMonthOptions(
 }
 
 /** How far a loan's _Jusqu’à_ reaches: 30 years, a mortgage's length. */
-const LOAN_END_MONTHS = 360;
+const LOAN_END_MONTHS = 30 * 12;
 
 /**
  * A loan's _Jusqu’à_ month (setup step 2, Comptes' _Ajouter un prêt_): from

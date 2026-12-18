@@ -105,10 +105,6 @@ export const ADD_COPY = {
   },
   savedOffline: "Enregistrée sur le téléphone. Envoi dès que possible.",
   undo: "Annuler",
-  // § Confirmation dialogs
-  discardTitle: "Abandonner les modifications ?",
-  discard: "Abandonner",
-  keepEditing: "Continuer l’édition",
   // field labels used as spoken prefixes (_Compte : carte titres-restaurant_)
   spokenField: (field: string, value: string) => `${field} : ${value}`,
   ok: "OK",

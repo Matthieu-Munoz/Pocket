@@ -8,11 +8,11 @@ import { OpenSetup } from "./open-setup";
 import { firstRunRedirect } from "./setup-steps";
 
 /**
- * This browser's own pages (keys-ux): the 12 words, adding a device, and
- * Réglages, which holds Synchronisation, Appareils (`/devices` redirects
- * there) and Compte Google.
+ * This browser's own pages (keys-ux): the 12 words and Réglages, which
+ * holds Synchronisation, Appareils (`/devices` redirects there) and Compte
+ * Google.
  */
-const DEVICE_PAGES = ["/phrase", "/pair", "/settings"];
+const DEVICE_PAGES = ["/phrase", "/settings"];
 
 /**
  * Where the first run sends the person, or null. Only once the store has

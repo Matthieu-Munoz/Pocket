@@ -7,7 +7,7 @@ import type {
   RestBreakdown,
   TicketView,
 } from "@pocket/shared";
-import { OBJECTS_COPY } from "@pocket/shared";
+import { formatMoney, OBJECTS_COPY } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
@@ -230,6 +230,28 @@ describe("testing a purchase", () => {
     chosen.change("three");
     expect(onWhen).toHaveBeenCalledWith("three");
   });
+
+  // −2 492,15 € wrapped its € under the figure at 1.0 (wave V): the
+  // column has a floor, not a width, and never gives up its room.
+  it.each([1, 2])(
+    "keeps an amount of 1 000 € and more on one line at %s×",
+    (scale) => {
+      device.fontScale = scale;
+      const left = formatMoney(-249215);
+      const tree = render(
+        <PurchaseBody
+          view={{ ...view, months: [{ ...view.months[0], left } as never] }}
+          text="3000"
+          onWhen={vi.fn()}
+        />,
+      );
+      const amount = tree.text(left);
+      expect(amount.style.width).toBeUndefined();
+      expect(amount.style.flexShrink).toBe(0);
+      if (scale === 1) expect(amount.style.minWidth).toBe(86);
+      device.fontScale = 1;
+    },
+  );
 
   it("without a price, its question is in pencil", () => {
     const tree = render(

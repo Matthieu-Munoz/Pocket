@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AddSkeleton } from "@/ui/add/add-skeleton";
 import { AddRoute } from "./add-route";
 
 export const metadata: Metadata = { title: "Ajouter" };
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Ajouter" };
  */
 export default function AddPage({ searchParams }: PageProps<"/add">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AddSkeleton />}>
       <AddRoute searchParams={searchParams} container="page" />
     </Suspense>
   );

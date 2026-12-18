@@ -98,7 +98,7 @@ vi.mock("@/ui/system/TextField", async () => {
     ),
   };
 });
-vi.mock("@/ui/plan/FormError", async () => {
+vi.mock("@/ui/system/FormError", async () => {
   const { Text } = await import("@/test/native-host");
   return {
     FormError: (p: { message: string | null; icon?: string }) =>

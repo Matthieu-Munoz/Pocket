@@ -42,7 +42,6 @@ export function Keypad({
   onSave,
   saveLabel,
   saveIcon = "check",
-  saveDisabled = false,
   saving = false,
 }: {
   onKey: (key: Key) => void;
@@ -51,8 +50,6 @@ export function Keypad({
   saveLabel: string;
   /** `arrow_forward` for _Suivant_ (quick add § Screen 1), else `check`. */
   saveIcon?: "check" | "arrow_forward";
-  /** Offline (web): writes are disabled (patterns § Web: online only). */
-  saveDisabled?: boolean;
   saving?: boolean;
 }) {
   const keyLook = pressClasses(
@@ -67,7 +64,7 @@ export function Keypad({
     pressLook({
       variant: "keySave",
       pressed: saving,
-      disabled: saveDisabled,
+      disabled: false,
       reducedMotion: false,
     }),
   );
@@ -111,15 +108,11 @@ export function Keypad({
         <button
           type="button"
           aria-label={saveLabel}
-          disabled={saveDisabled}
           aria-busy={saving || undefined}
           onClick={saving ? undefined : onSave}
           style={{ gridRow: "2 / span 3", gridColumn: 4 }}
           className={cx(
-            "group/save state-layer flex items-center justify-center rounded-large",
-            saveDisabled
-              ? "bg-on-surface/12 text-on-surface/38"
-              : "bg-primary text-on-primary",
+            "group/save state-layer flex items-center justify-center rounded-large bg-primary text-on-primary",
             saveLook,
           )}
         >

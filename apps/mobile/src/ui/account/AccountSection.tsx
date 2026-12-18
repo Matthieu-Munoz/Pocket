@@ -210,12 +210,17 @@ export function AccountSection() {
   );
 }
 
+// The 40 dp picture centred on the rows' 24 dp icons below: its name and
+// address start on the block's text column (AM18).
+const AROUND_PICTURE = space[4] + (size.icon - size.avatar) / 2;
+
 const styles = StyleSheet.create({
   identity: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space[4],
-    paddingHorizontal: space[4],
+    gap: AROUND_PICTURE,
+    paddingLeft: AROUND_PICTURE,
+    paddingRight: space[4],
     paddingVertical: space[3],
     minHeight: size.listTwoLine,
   },

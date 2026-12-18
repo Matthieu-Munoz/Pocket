@@ -27,13 +27,17 @@ import { MoneyText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import { IconButton } from "@/ui/system/icon-button";
 import { MoneyField } from "@/ui/system/money-field";
 import { formatMoneyInput } from "@/ui/system/money-field-logic";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { DiscardDialog } from "./discard-dialog";
-import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import { overrideMonthOptions } from "./line-form";
 import { useLoadedState, useRun } from "./local-data";
 import { planContext } from "./plan-view";

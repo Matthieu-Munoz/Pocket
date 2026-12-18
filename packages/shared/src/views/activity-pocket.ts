@@ -6,6 +6,7 @@ import { countedMonthOf } from "../engine/account-months";
 import { countedRows } from "../engine/first-month";
 import { potCovered } from "../engine/pots";
 import { type Cents, formatMoney } from "../format/money";
+import { plural } from "../format/words";
 import type { LocalState } from "../local/types";
 import { lineHeaderBundle } from "./line-header";
 import { transactionsOf } from "./rows";
@@ -95,8 +96,8 @@ function duplicatesOf(
   return pairs;
 }
 
-function plural(n: number, word: string) {
-  return `${n} ${word}${n > 1 ? "s" : ""}`;
+function counted(n: number, word: string): string {
+  return `${n} ${plural(n, word)}`;
 }
 
 /** Share the ledger rules between the month picker, pocket and filtered totals. */
@@ -205,7 +206,7 @@ export function activityPocket(
   let total = everyday;
   let label = "Dépensé au fil du mois";
   let hint: string | null = null;
-  const operations = plural(rows.length, "opération");
+  const operations = counted(rows.length, "opération");
   if (filter === "income" || filter === "bills" || filter === "transfers") {
     const flow = filter as FlowKey;
     label = flowLabels[flow];
@@ -234,7 +235,7 @@ export function activityPocket(
     total = count ? spending : other;
     label =
       count && count < rows.length
-        ? `${operations}, dont ${plural(count, "dépense")}`
+        ? `${operations}, dont ${counted(count, "dépense")}`
         : operations;
   }
   return {

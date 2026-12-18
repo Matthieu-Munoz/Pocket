@@ -93,11 +93,154 @@ export function closedBy(
   };
 }
 
+type DialogCallbacks = {
+  onClose: () => void;
+  onOpen?: (dialog: HTMLDialogElement) => void;
+};
+
+/** The `<dialog>` parts `useModalDialog` touches (a fake stands in for it in tests). */
+type ModalElement = EventTarget &
+  Pick<
+    HTMLDialogElement,
+    | "open"
+    | "showModal"
+    | "close"
+    | "contains"
+    | "isConnected"
+    | "addEventListener"
+    | "removeEventListener"
+  > & {
+    readonly ownerDocument: Pick<
+      Document,
+      | "activeElement"
+      | "querySelectorAll"
+      | "addEventListener"
+      | "removeEventListener"
+    >;
+  };
+
+/**
+ * Tells `latest.current.onClose` when `dialog` closes, for the dialog's whole
+ * life (the returned cleanup leaves the listener on). Next keeps a left
+ * screen mounted in a hidden Activity, and hiding runs every effect cleanup:
+ * `showWhileOpen`'s closes the dialog and the `close` event arrives a task
+ * later. A listener removed in the same pass would leave the owner's `open`
+ * true, and showing the screen again would open the dialog by itself. Wired
+ * once per element, so showing it again adds no second listener. A dialog
+ * taken out of the page (its owner unmounted) tells no one.
+ */
+export function listenForClose(
+  dialog: ModalElement,
+  latest: { readonly current: DialogCallbacks },
+): () => void {
+  const wired = closeOwners.has(dialog);
+  closeOwners.set(dialog, latest);
+  if (!wired) {
+    const tell = closedBy(() => closeOwners.get(dialog)?.current.onClose());
+    dialog.addEventListener("close", (event: Event) => {
+      if (event.target === dialog && dialog.isConnected)
+        tell({ currentTarget: dialog });
+    });
+  }
+  return () => {};
+}
+
+const closeOwners = new WeakMap<
+  ModalElement,
+  { readonly current: DialogCallbacks }
+>();
+
+/**
+ * Shows `dialog` as a modal while its owner's `open` is true (the hook's
+ * second effect); the returned cleanup closes it.
+ */
+export function showWhileOpen(
+  dialog: ModalElement,
+  {
+    latest,
+    scrimCloses,
+  }: { latest: { readonly current: DialogCallbacks }; scrimCloses: boolean },
+): () => void {
+  const page = dialog.ownerDocument;
+  if (!dialog.open) {
+    dialog.showModal();
+    latest.current.onOpen?.(dialog as HTMLDialogElement);
+  }
+  const scrim = (event: Event) => {
+    if (scrimCloses && event.target === dialog) dialog.close();
+  };
+  const onEscape = (event: Event) => {
+    if (
+      (event as KeyboardEvent).key !== "Escape" ||
+      event.defaultPrevented ||
+      !dialog.open
+    )
+      return;
+    const focused = page.activeElement;
+    if (focused && dialog.contains(focused)) return;
+    const modals = page.querySelectorAll("dialog:modal");
+    if ((modals[modals.length - 1] as unknown) !== dialog) return;
+    event.preventDefault();
+    dialog.close();
+  };
+  dialog.addEventListener("click", scrim);
+  page.addEventListener("keydown", onEscape);
+  return () => {
+    dialog.removeEventListener("click", scrim);
+    page.removeEventListener("keydown", onEscape);
+    if (dialog.open) dialog.close();
+  };
+}
+
+/**
+ * The one lifecycle of a modal `<dialog>` (RC18): every Pocket modal (the
+ * shared Dialog, the month list, the object sheet, Add, the emoji picker)
+ * keeps its own layout and uses this for the rest.
+ *
+ * - `open` opens it with `showModal()` (`onOpen` then runs: focus, scroll)
+ *   and closes it when it turns false or the owner unmounts, as when Next
+ *   keeps a screen mounted and hidden, where it would hold the next page
+ *   inert.
+ * - Every close, by its owner, Escape, the scrim or hiding the screen, tells
+ *   `onClose`, once the dialog is really closed (a late or bubbled `close`
+ *   from a dialog inside it is ignored: `closedBy`), so a screen shown again
+ *   doesn't open it by itself (`listenForClose`).
+ * - `scrimCloses`: a click on the backdrop closes it.
+ * - Escape closes it even when focus has left it (Tab past its last
+ *   control lands on the page's body, where the dialog's own cancel never
+ *   fires), when it is the top modal.
+ */
+export function useModalDialog(
+  ref: RefObject<HTMLDialogElement | null>,
+  open: boolean,
+  {
+    onClose,
+    onOpen,
+    scrimCloses = false,
+  }: DialogCallbacks & { scrimCloses?: boolean },
+): void {
+  const latest = useRef<DialogCallbacks>({ onClose, onOpen });
+  latest.current = { onClose, onOpen };
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    return listenForClose(dialog, latest);
+  }, [ref]);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || !open) return;
+    return showWhileOpen(dialog, { latest, scrimCloses });
+  }, [open, ref, scrimCloses]);
+}
+
 /** The least the title and the buttons may leave the content: a 56px field and its focus halo. */
 const ROOM_MIN = 64;
 
-/** The button rows that stay at the bottom of what scrolls: a form's own, the line editor's. */
-const BUTTON_ROWS = "form > div:has(> button[type=submit]), .sticky";
+/** The button rows that stay at the bottom of what scrolls: a form's own, the line editor's tray. */
+export const BUTTON_ROWS =
+  "form > div:has(> button[type=submit]), .sticky, .obj-tray";
 
 /** The height `el`'s siblings take in the column around it, up to `dialog`. */
 function frameHeight(el: HTMLElement, dialog: HTMLElement): number {
@@ -186,10 +329,14 @@ const FORM_BUTTONS_PINNED = [
   "[&_form>div:has(>button[type=submit])]:sticky",
   "[&_form>div:has(>button[type=submit])]:bottom-0",
   "[&_form>div:has(>button[type=submit])]:z-1",
+  // The line editor's tray (setup's step 5) sticks at every height here:
+  // its own rule lets it go under 28rem, where Plan's page scrolls.
+  "[&_.obj-tray]:sticky",
+  "[&_.obj-tray]:bottom-0",
 ].join(" ");
 
 /** The line editor pins its own row (setup's step 5): not in a short dialog. */
-const FORM_BUTTONS_SHORT = "[&_.sticky]:static";
+const FORM_BUTTONS_SHORT = "[&_.sticky]:static [&_.obj-tray]:static";
 
 /**
  * Native `<dialog>` opened with `showModal()`: focus containment, Escape,
@@ -218,15 +365,7 @@ export function Dialog({
   const pinned = footer !== undefined && footer !== null;
   useKeyboardInset(ref, open && pinned);
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog || !open) return;
-    if (!dialog.open) dialog.showModal();
-    // Closed by its owner, or left open on a screen Next keeps mounted and
-    // hidden, where it would hold the next page inert. Its `close` event
-    // tells the owner either way.
-    return () => dialog.close();
-  }, [open]);
+  useModalDialog(ref, open, { onClose });
   const short = useShortDialog(ref, open);
 
   // The title stays pinned and only what is under it scrolls
@@ -235,7 +374,7 @@ export function Dialog({
   const heading = (
     <h1
       id={titleId}
-      className="shrink-0 px-(--dialog-inline) pt-6 pb-3 text-headline-small max-[18rem]:text-title-large"
+      className="shrink-0 px-(--dialog-inline) pt-6 pb-3 text-headline-small max-narrow:text-title-large"
     >
       {title}
     </h1>
@@ -278,13 +417,12 @@ export function Dialog({
       role={alert ? "alertdialog" : undefined}
       aria-labelledby={titleId}
       aria-describedby={children ? bodyId : undefined}
-      onClose={closedBy(onClose)}
       className={cx(
         "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width flex-col rounded-extra-large p-0 wrap-anywhere text-on-surface shadow-level3 open:flex",
         short ? "overflow-y-auto" : "overflow-hidden",
         // The inset of the title, the content and the buttons; a phone at
         // 200 % zoom (195px) keeps half the margins for the words.
-        "[--dialog-inline:--spacing(6)] max-[18rem]:w-[calc(100%-1rem)] max-[18rem]:[--dialog-inline:--spacing(4)]",
+        "[--dialog-inline:--spacing(6)] max-narrow:w-[calc(100%-1rem)] max-narrow:[--dialog-inline:--spacing(4)]",
         pinned
           ? "bottom-[var(--keyboard-inset,0px)] max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)]"
           : "max-h-[calc(100dvh-2rem)]",

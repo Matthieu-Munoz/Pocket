@@ -24,11 +24,11 @@ import {
 import { StyleSheet, Text, View } from "react-native";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
-import { FormError } from "../plan/FormError";
 import { localApi as api } from "../plan/pocket-store";
 import { writeErrorMessage } from "../plan/useOnline";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
 import { ScreenScrollView } from "../system/Screen";
 import { useTheme } from "../theme";

@@ -33,6 +33,7 @@ import {
   weekDayName,
 } from "../format/dates";
 import { formatMoney } from "../format/money";
+import { dayOrdinal, plural } from "../format/words";
 import type { LocalState } from "../local/types";
 import { currentPlan } from "./outlook";
 
@@ -53,7 +54,7 @@ export function dueWords(date: IsoDate, today: IsoDate) {
 }
 export function longDay(date: IsoDate) {
   const [, m, d] = parseIsoDate(date);
-  return `${d === 1 ? "1er" : d} ${monthName(m, "long")}`;
+  return `${dayOrdinal(d)} ${monthName(m, "long")}`;
 }
 export function reminderDay(date: IsoDate, lead: Line["renewalReminder"]) {
   if (!lead) return null;
@@ -333,9 +334,7 @@ export function trial(
       : selectedColumn.names.length
         ? `dont ${selectedColumn.names.join(", ")}, une fois par an`
         : selectedColumn.count
-          ? selectedColumn.count +
-            " paiement" +
-            (selectedColumn.count > 1 ? "s" : "")
+          ? `${selectedColumn.count} ${plural(selectedColumn.count, "paiement")}`
           : "Rien à payer"
     : tried.length
       ? `${formatMoney(saved)} en moins par an`

@@ -1,7 +1,10 @@
 import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HomeHeader, type MonthNav, PageMonthHeader } from "./month-header";
+import { ClosedMonthNote } from "./closed-month-note";
+import { HomeHeader, type MonthNav } from "./month-header";
+import { MonthHeaderSkeleton } from "./month-header-skeleton";
+import { MonthHeading } from "./month-heading";
 import { TitleHeader } from "./title-header";
 
 vi.mock("next/navigation", () => ({
@@ -123,7 +126,7 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
 
   it("marks the current month with the highlighter swipe on Activité and Plan, no dot", () => {
     const html = renderToStaticMarkup(
-      <PageMonthHeader title="Plan" nav={nav()} />,
+      <MonthHeading nav={nav()} variant="strip" />,
     );
     expect(html).toMatch(/month-swipe[^>]*>Décembre</);
     expect(html).not.toContain("size-status-dot");
@@ -180,7 +183,7 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
   it("has no second sync icon on the strip, whose range never hides", () => {
     online.value = false;
     const html = renderToStaticMarkup(
-      <PageMonthHeader title="Plan" nav={nav()} />,
+      <MonthHeading nav={nav()} variant="strip" />,
     );
     expect(html).toContain("hors ligne");
     expect(html).not.toContain("cloud_off");
@@ -191,67 +194,62 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
   });
 });
 
-describe("PageMonthHeader (bars spec § Header, Activité and Plan)", () => {
-  const page = (over: Partial<MonthNav> = {}) =>
-    renderToStaticMarkup(
-      <PageMonthHeader
-        title="Activité"
-        nav={nav({
-          hrefFor: (month) =>
-            month === "2026-12" ? "/activity" : `/activity?month=${month}`,
-          ...over,
-        })}
-      />,
-    );
-
-  it("keeps the title as the h1, in headlineSmall (headlineLarge from medium), with no swipe", () => {
-    const html = page();
-    expect(html).toMatch(
-      /<h1 class="[^"]*text-headline-small[^"]*medium:text-headline-large[^"]*">Activité<\/h1>/,
-    );
-    expect(html).not.toContain("title-swipe");
+describe("the header at 360 (WT1, bars spec § Header)", () => {
+  it("keeps one row down to the narrow container (300px), so 340px at 100 % text stays one row", () => {
+    const html = home();
+    expect(html).not.toContain("@max-[22rem]");
+    expect(html).toContain("@max-narrow:grid-cols-[minmax(0,1fr)_auto]");
+    expect(html).toContain("@max-narrow:row-start-2");
   });
+});
 
-  it("gives the title row 56px and a sticky month strip under it, 54px minimum, wrapping", () => {
-    const html = page();
-    expect(html).toMatch(/class="title-row[^"]*h-top-app-bar-compact/);
-    expect(html).toMatch(
-      /class="month-header[^"]*sticky top-0[^"]*min-h-month-strip[^"]*flex-wrap/,
+describe("ClosedMonthNote (RW11, RC23)", () => {
+  const note = renderToStaticMarkup(
+    <ClosedMonthNote
+      href="/activity?month=2026-11&afterClose=1"
+      text="Modifié après clôture : −12 €"
+    />,
+  );
+  it("is one link with the icon and the words, and a 48dp target", () => {
+    expect(note).toMatch(
+      /<a [^>]*href="\/activity\?month=2026-11&amp;afterClose=1"/,
     );
+    expect(note).toContain("touch-target");
+    expect(note).toContain("edit_calendar");
+    expect(note).toContain("Modifié après clôture");
   });
-
-  it("sets the strip's name in titleMedium, titleLarge from medium", () => {
-    const html = page();
-    expect(html).toContain("text-title-medium");
-    expect(html).toContain("medium:text-title-large");
+  it("leaves the focus ring to the page's (RC2)", () => {
+    expect(note).not.toContain("outline-none");
+    expect(note).not.toContain("focus-visible:outline");
   });
-
-  it("ends the month row with « Revenir à décembre » from medium while away, and shows the accessory below", () => {
-    // Now: no button, and the accessory only as its hidden, inert self.
-    expect(page()).not.toContain('medium:inline-flex"><a');
-    expect(page()).not.toContain("data-back-to-now");
-    const away = page({ month: m("2026-11") });
-    expect(away).toMatch(
-      /<span class="hidden medium:inline-flex"><a[^>]*href="\/activity"[^>]*>.*?Revenir à décembre/,
-    );
-    expect(away).toMatch(/<a[^>]*data-back-to-now[^>]*href="\/activity"/);
-  });
-
-  it("links Modifié après clôture to the operations added after the close (wave 5d)", () => {
-    const html = page({
+  it("the month header's late note is this link", () => {
+    const changed = nav({
       month: m("2026-11"),
       closed: true,
       lateChange: -1200 as never,
     });
-    expect(html).toMatch(
-      /<a[^>]*href="\/activity\?month=2026-11&amp;afterClose=1"[^>]*>(<[^>]*>[^<]*)*?Modifié après clôture/,
+    const plan = renderToStaticMarkup(
+      <HomeHeader nav={changed} showMonthNote />,
     );
+    expect(plan).toMatch(/<a [^>]*class="[^"]*touch-target[^"]*"[^>]*>/);
   });
+});
 
-  it("drops the strip when there is no month (Activité while searching)", () => {
-    const html = renderToStaticMarkup(<PageMonthHeader title="Activité" />);
-    expect(html).toContain(">Activité</h1>");
-    expect(html).not.toContain("month-header");
+describe("MonthHeaderSkeleton (WS-11, RC12)", () => {
+  const html = renderToStaticMarkup(
+    <MonthHeaderSkeleton month={m("2026-12")} actions={[{}, { wide: true }]} />,
+  );
+  it("is the real header row, with the month's name from the first frame", () => {
+    expect(html).toMatch(
+      /^<header class="month-header [^"]*min-h-month-header/,
+    );
+    expect(html).toMatch(/<h1[^>]*>.*Décembre.*<\/h1>/);
+    expect(html).toContain("text-headline-small");
+  });
+  it("holds the capsule's two keys and the actions as quiet blocks", () => {
+    expect(html.match(/w-month-capsule-button-width/g)).toHaveLength(2);
+    expect(html.match(/data-action-block/g)).toHaveLength(2);
+    expect(html).not.toContain("<button");
   });
 });
 

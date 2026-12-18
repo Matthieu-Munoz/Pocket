@@ -277,6 +277,16 @@ describe("CheckInScreen, the example week", () => {
 });
 
 describe("CheckInScreen, states", () => {
+  it("the balance ends on the right edge; C’est le bon sits beside Corriger (WX12)", () => {
+    const html = render(data({}));
+    expect(html.match(/<p[^>]*>Solde dans Pocket/)?.[0]).not.toContain(
+      "justify-start",
+    );
+    expect(html.match(/<form[^>]*>[\s\S]*?<\/form>/)?.[0]).toContain(
+      "C’est le bon",
+    );
+  });
+
   it("nothing spent, no weekly lines, nothing to tidy, nothing due", () => {
     const seen = text(
       render(

@@ -91,7 +91,7 @@ Routes: Android `/settings`, web `/settings`.
 ```
 
 - Grouped settings blocks use `surfaceContainerLow` ([Surfaces](../02-color.md#surfaces-the-page-model)); rows are list rows with hairline dividers inside a block, with no trailing chevron ([Lists](../components/system-components.md#lists)): the value under the label says what a tap changes.
-- Tapping a reminder row (outside its switch) opens its time picker; _Point de la semaine_ opens a sheet with a day select and a time picker.
+- A reminder row with a time (_Rappel du soir_, _Point de la semaine_) has two targets, each at least 48 dp: its value line (_à 20 h 30_) opens the time picker (for _Point de la semaine_, a sheet with a day select and a time picker), and the rest of the row toggles the switch. Those two rows are therefore taller than _Clôture du mois_, which has no value to open (polish round, AM7).
 - The version row and the footer show the version, the server and the last sync, for support and trust. The server host shown is the configured one; the wireframe's is a placeholder.
 - The order is the design pass's: _Synchronisation_ between _Rappels_ and _Mes données_, _Sécurité_ after it, _Compte Google_ further down, and _Repartir de zéro_ the last item before the footer.
 
@@ -247,7 +247,7 @@ Switch thumb (spatial.fast). Sheets and dialogs per the system components. Nothi
 
 - Headings: _Réglages_ (h1), section titles (h2).
 - Rows expose their current value: _Début du mois, le 5._ / _Rappel du soir, activé, à 20 h 30, si rien n’est noté._
-- Switch rows are a single target with the switch state announced (the whole row toggles): _Synchroniser mes appareils, activé, chiffrée de bout en bout, à jour._
+- Switch rows are a single target with the switch state announced (the whole row toggles): _Synchroniser mes appareils, activé, chiffrée de bout en bout, à jour._ The reminder rows with a time are the exception above: the value is its own button (_Heure du rappel du soir, 20 h 30_).
 - _Repartir de zéro_ and the account's destructive actions are buttons; their dialogs put focus on _Annuler_ (on _Garder_ for the phone's data after deleting the account).
 
 ## Copy

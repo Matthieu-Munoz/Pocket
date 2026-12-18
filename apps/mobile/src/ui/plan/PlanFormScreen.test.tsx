@@ -13,8 +13,8 @@ vi.mock("expo-router", () => ({
   usePreventRemove: () => () => {},
 }));
 vi.mock("@/data/sync", () => ({ refresh: async () => {} }));
-vi.mock("../add/sheets", () => ({ DiscardDialog: () => null }));
-vi.mock("./FormError", () => ({ FormError: () => null }));
+vi.mock("../system/ConfirmDialog", () => ({ DiscardDialog: () => null }));
+vi.mock("../system/FormError", () => ({ FormError: () => null }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../system/Screen", async () => {
   const { View } = await import("@/test/native-host");

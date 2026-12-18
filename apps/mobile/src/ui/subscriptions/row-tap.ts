@@ -1,27 +1,12 @@
-// Abonnements and the line editor that opened it (subscriptions.md § Routes):
-// the editor's _Voir tous les abonnements_ names its line (`from`), so that
-// line's row goes back to the editor already open instead of stacking a
-// second one; any other row pushes its editor. Pure.
+// Abonnements and the line editor (subscriptions.md § Routes): Abonnements
+// is a view of the Plan tab (`/plan?view=subscriptions`, with the dock;
+// audit AP-18). The line editor is a root-stack route above the tabs, so its
+// _Voir tous les abonnements_ dismisses the editor down to the tabs and
+// shows Abonnements there (`router.dismissTo`), never a second set of tabs
+// over the editor (RC26). Back on the page then goes to Plan's lines, as it
+// does from Plan, and a row opens its editor again. Pure.
 
-export function subscriptionsRoute(
-  fromLineId: string | null,
-):
-  | { pathname: "/subscriptions" }
-  | { pathname: "/subscriptions"; params: { from: string } } {
-  return fromLineId
-    ? { pathname: "/subscriptions", params: { from: fromLineId } }
-    : { pathname: "/subscriptions" };
-}
-
-export type RowTap = { kind: "back" } | { kind: "push"; id: string };
-
-export function subscriptionRowTap(args: {
-  lineId: string;
-  /** The line whose editor pushed the page, if any. */
-  from: string | undefined;
-  canGoBack: boolean;
-}): RowTap {
-  return args.from === args.lineId && args.canGoBack
-    ? { kind: "back" }
-    : { kind: "push", id: args.lineId };
-}
+export const SUBSCRIPTIONS_ROUTE = {
+  pathname: "/plan",
+  params: { view: "subscriptions" },
+} as const;

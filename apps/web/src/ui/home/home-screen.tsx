@@ -39,6 +39,7 @@ import {
   SpendingBars,
   Tickets,
 } from "@/ui/objects";
+import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { planLineHref } from "@/ui/pocket/budget-rows";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { ownChangeNow } from "@/ui/pocket/own-change";
@@ -79,12 +80,12 @@ function Section({
       <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
         <h2
           id={id}
-          className="text-[1.125rem]/[1.5rem] font-semibold text-on-surface [font-variation-settings:var(--text-amount-body--font-variation-settings)]"
+          className="text-object-section-title text-on-surface [font-variation-settings:var(--text-object-section-title--font-variation-settings)]"
         >
           {title}
         </h2>
         {note ? (
-          <span className="text-[0.875rem]/[1.25rem] text-pencil [font-variation-settings:var(--pencil-font-variation-settings)]">
+          <span className="text-body-medium text-pencil [font-variation-settings:var(--pencil-font-variation-settings)]">
             {note}
           </span>
         ) : null}
@@ -336,7 +337,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const aside = tickets !== null || accounts !== null || pots !== null;
 
   return (
-    <div className="mx-auto w-full max-w-143 px-4 medium:px-4 medium:pb-12 expanded:max-w-264 expanded:px-8">
+    <div className={cx(MONTH_COLUMN, "medium:pb-12")}>
       <HomeHeader
         nav={{
           month,
@@ -363,6 +364,9 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
       <div
         className={cx(
+          // Below expanded the column's whole width, as the header (the
+          // lock caps .one at 540px only in .wide); from expanded one column
+          // keeps Home's own measure at the column's start, or two.
           aside
             ? "expanded:grid expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11"
             : "expanded:max-w-135",
@@ -399,10 +403,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                 className="mb-2"
                 action={
                   <Button
+                    flush="start"
                     variant="text"
                     icon="add"
                     href="/plan?line=new"
-                    className="-ms-3"
                   >
                     {OBJECTS_COPY.addLine}
                   </Button>
@@ -493,10 +497,7 @@ export function HomeBeforeSetup({
   href: string;
 }) {
   return (
-    <div
-      data-no-add=""
-      className="mx-auto w-full px-4 pt-10 medium:max-w-160 medium:px-6"
-    >
+    <div data-no-add="" className={cx(MONTH_COLUMN, "pt-10")}>
       <h1 className="sr-only">Accueil</h1>
       <EmptyState
         icon="edit_note"

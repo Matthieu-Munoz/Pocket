@@ -103,7 +103,7 @@ vi.mock("@/data/local-store", () => ({
 }));
 vi.mock("../home/store-data", () => ({
   useStoreData: () => ({ data: null, loading: true, error: null }),
-  useTodayBundle: () => null,
+  useTodayStore: () => ({ data: null, failed: false }),
 }));
 vi.mock("../home/writes", () => ({
   writes: {
@@ -128,7 +128,7 @@ vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));
 // The menu's items as Pressables (open or not: the test presses them).
-vi.mock("../plan/OverflowMenu", async () => {
+vi.mock("../system/OverflowMenu", async () => {
   const { View, Text, Pressable } = await import("@/test/native-host");
   return {
     BAR_MENU_ANCHOR: {},
@@ -168,7 +168,7 @@ vi.mock("../system/IconButton", async () => {
     ),
   };
 });
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../pocket/BudgetRows", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
@@ -179,7 +179,7 @@ vi.mock("../pocket/BudgetRows", async () => {
     ),
   };
 });
-vi.mock("../plan/FormError", async () => {
+vi.mock("../system/FormError", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
     FormError: ({ message }: { message: string | null }) =>

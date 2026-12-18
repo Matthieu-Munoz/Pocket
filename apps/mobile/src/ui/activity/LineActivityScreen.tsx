@@ -1,10 +1,11 @@
 // Activity filtered by one line for a month (activity.md § Filtered by a
-// line), pushed from Home's line rows: the line's header (its progress, a
-// weekly line's week then month, the schedule in pencil, _Modifier la
-// ligne_; _Prendre sur une autre ligne_ in the overflow when over), then
-// the month's rows on that line by day. `unplanned` lists _Hors plan_.
-// _Changer pour ce mois seulement_ opens the month override sheet with the
-// month fixed (`lineMenu`).
+// line; home.md: "Activité filtered on it for the month, where _Modifier la
+// ligne_ is"), pushed from Home's line rows: Activité's board for the month
+// (`MonthView`) with the pocket in the line's state (a weekly line's week
+// in it, activity.md § Filtered by a line), the line's name and
+// month as the title, and in the ⋮ _Modifier la ligne_, _Changer pour ce
+// mois seulement_ (the month override sheet, month fixed) and, when over,
+// _Prendre sur une autre ligne_ (`lineMenu`). `unplanned` is _Hors plan_.
 import {
   HOME_COPY,
   type Id,
@@ -16,50 +17,35 @@ import {
   movedMessage,
   plannedIn,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { type ReactElement, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { refreshLocal } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { amountTextStyle, textStyle } from "../fonts";
+import { textStyle } from "../fonts";
 import { homeContext } from "../home/home-model";
 import { useStoreData, useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
 import { PLAN_COPY } from "../plan/copy";
-import { GroupAvatar } from "../plan/GroupAvatar";
-import { OverflowMenu } from "../plan/OverflowMenu";
 import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
-import { EmptyState } from "../pocket/EmptyState";
-import { LineBar } from "../pocket/LineBar";
-import { widenSeparators } from "../pocket/MoneyText";
 import { MoveSheet, type SheetMove } from "../pocket/MoveSheet";
-import { OverSentence } from "../pocket/Overspend";
 import { settle } from "../settle";
-import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
-import { Screen, ScreenScrollView } from "../system/Screen";
+import { OverflowMenu } from "../system/OverflowMenu";
+import { Screen } from "../system/Screen";
+import { StoreGate } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
+import { MonthView } from "./ActivityScreen";
 import { ActivitySkeleton } from "./ActivitySkeleton";
-import { ACTIVITY_COPY as C } from "./copy";
-import { groupByDay } from "./days";
-import { searchContext } from "./filters";
 import { type LineSheet, lineActivityActions } from "./line-actions";
 import { lineActivityInput } from "./line-activity-input";
-import {
-  type HeaderProgress,
-  lineHeaderModel,
-  lineHeaderMonth,
-  lineTransactions,
-} from "./line-header-model";
+import { lineHeaderModel, lineHeaderMonth } from "./line-header-model";
 import { lineMenu } from "./line-menu";
-import { pushDays } from "./list-items";
-import { openAdd } from "./routes";
-import { useDelete } from "./useDelete";
 
 export function LineActivityScreen({
   lineId,
@@ -68,12 +54,18 @@ export function LineActivityScreen({
   lineId: Id | "unplanned";
   month: MonthKey | null;
 }) {
-  const { data } = useStoreData();
+  const { data, error } = useStoreData();
   const today = deviceToday();
   if (!data) {
     return (
       <Screen title="" onBack={() => router.back()}>
-        <ActivitySkeleton />
+        <StoreGate
+          data={data}
+          failed={error !== null}
+          skeleton={<ActivitySkeleton />}
+        >
+          {() => null}
+        </StoreGate>
       </Screen>
     );
   }
@@ -111,11 +103,6 @@ function LineActivity({
     [rules, data.accounts],
   );
   const month = asked ?? lineHeaderMonth(line ?? null, today, calendar);
-  const ctx = useMemo(
-    () => searchContext({ ...data, rules }, today),
-    [data, rules, today],
-  );
-  const remove = useDelete();
   // The month's engine input from the store, any month (the header, the move).
   // Its reads in one read scope (F2-8).
   const buildInput = useCallback(
@@ -127,12 +114,6 @@ function LineActivity({
     lineId !== "unplanned" && input
       ? lineHeaderModel(input, lineId, today)
       : null;
-  const group = line ? data.groups.find((g) => g.id === line.groupId) : null;
-  const rows = useMemo(
-    () => lineTransactions(data, lineId, month, ctx.counted),
-    [data, lineId, month, ctx],
-  );
-  const days = useMemo(() => groupByDay(rows, today), [rows, today]);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<LineSheet | null>(null);
   const closed = data.closes.some(
@@ -167,57 +148,6 @@ function LineActivity({
     edit,
     setSheet,
   });
-
-  const items: ReactElement[] = [];
-  if (header) {
-    items.push(
-      <View key="header" style={styles.header}>
-        <View style={styles.headerTop}>
-          {group ? <GroupAvatar group={group} size="row" /> : null}
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              styles.flex,
-              { color: theme.pocket.pencil },
-            ]}
-          >
-            {header.schedule}
-          </Text>
-        </View>
-        {header.week ? (
-          <Progress
-            p={header.week}
-            accent={
-              group ? theme.group(group.color).accent : theme.colors.primary
-            }
-          />
-        ) : null}
-        <Progress
-          p={header.month}
-          accent={
-            group ? theme.group(group.color).accent : theme.colors.primary
-          }
-        />
-        {header.over ? <OverSentence text={header.over} /> : null}
-        <View style={styles.editRow}>
-          <Button variant="text" label={HOME_COPY.editLine} onPress={edit} />
-          <Button variant="text" label={C.add} onPress={openAdd} />
-        </View>
-      </View>,
-    );
-  }
-  const sticky: number[] = [];
-  if (days.length === 0) {
-    items.push(
-      <EmptyState key="empty" variant="section" title={C.noResultsFilters} />,
-    );
-  } else {
-    pushDays(items, sticky, days, {
-      ctx,
-      delivery: data.delivery,
-      onDelete: remove,
-    });
-  }
 
   const move = async (sent: SheetMove) => {
     if (!line) return;
@@ -272,12 +202,17 @@ function LineActivity({
           ) : null
         }
       >
-        <ScreenScrollView
-          stickyHeaderIndices={sticky}
-          contentContainerStyle={styles.list}
-        >
-          {items}
-        </ScreenScrollView>
+        <MonthView
+          data={data}
+          today={today}
+          rules={rules}
+          bounds={bounds}
+          month={month}
+          focus={lineId}
+          week={header?.week ?? null}
+          onClose={() => router.back()}
+          key={month}
+        />
       </Screen>
       <OverflowMenu
         open={menu}
@@ -287,7 +222,7 @@ function LineActivity({
           lineMenu({
             month,
             closed,
-            planned: line ? plannedIn(line, month, ctx.counted) : false,
+            planned: line ? plannedIn(line, month, calendar) : false,
             canMove: Boolean(header?.move),
           }).map(({ label, action }) => ({
             label,
@@ -319,52 +254,7 @@ function LineActivity({
   );
 }
 
-function Progress({ p, accent }: { p: HeaderProgress; accent: string }) {
-  const theme = useTheme();
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${p.label} : ${p.text}`}
-      style={styles.progress}
-    >
-      <View style={styles.headerTop}>
-        <Text
-          style={[
-            textStyle("labelLarge"),
-            styles.flex,
-            { color: theme.colors.onSurfaceVariant },
-          ]}
-        >
-          {p.label}
-        </Text>
-        <Text style={amountTextStyle("body", "real")}>
-          <Text style={{ color: theme.pocket.ink }}>
-            {widenSeparators(p.spent, amountTextStyle("body", "real"))}
-          </Text>
-          <Text style={{ color: theme.colors.onSurfaceVariant }}>
-            {" sur "}
-          </Text>
-          <Text style={{ color: theme.pocket.pencil }}>
-            {widenSeparators(p.planned, amountTextStyle("body", "real"))}
-          </Text>
-        </Text>
-      </View>
-      <LineBar values={p.bar} accent={accent} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { paddingBottom: space[20] },
-  header: {
-    paddingHorizontal: space[4],
-    paddingTop: space[2],
-    paddingBottom: space[4],
-    gap: space[3],
-  },
-  headerTop: { flexDirection: "row", alignItems: "center", gap: space[3] },
-  progress: { gap: space[2] },
-  editRow: { flexDirection: "row", marginStart: -space[3], gap: space[2] },
-  menuAnchor: { top: 0, right: space[2], width: 48 },
+  menuAnchor: { top: 0, right: space[2], width: size.touchTarget },
 });

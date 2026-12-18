@@ -5,11 +5,12 @@ import { PACE_COPY, type PaceView } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountTextStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { withOpacity } from "../theme-map";
+import { objectTextStyle } from "./object-type";
 import { type PocketInk, usePocketInk } from "./tone";
 
 export function PaceRow({
@@ -77,9 +78,7 @@ function Worth({
       <Text style={[style, { color: planned ? ink.pencil : ink.content }]}>
         {widenSeparators(amount, style)}
       </Text>
-      <Text
-        style={[textStyle("bodyMedium"), styles.label, { color: ink.pencil }]}
-      >
+      <Text style={[objectTextStyle("detail"), { color: ink.pencil }]}>
         {label}
       </Text>
     </View>
@@ -103,6 +102,5 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: "column", gap: space[1] },
   column: { flexGrow: 1, flexBasis: 0 },
   wide: { flexGrow: 1.2, flexBasis: 0 },
-  label: { lineHeight: 19 },
   chevron: { opacity: 0.75 },
 });

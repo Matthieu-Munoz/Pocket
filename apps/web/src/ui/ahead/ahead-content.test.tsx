@@ -1,0 +1,262 @@
+// À venir as the lock draws it (findings ledger WM1, WM4, WM6–WM9, WM14,
+// WM15, WP-04, AP-12): rendered on the example world, and its folder scanned.
+import { readdirSync, readFileSync } from "node:fs";
+import {
+  endOfMonthText,
+  formatMonth,
+  type IsoDate,
+  type LocalState,
+  type MonthKey,
+  OUTLOOK_COPY,
+  outlook,
+  spokenMoney,
+} from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const today = "2026-12-10" as IsoDate;
+const store = new TestStore(exampleWorld, today);
+logAutomaticForTest(store, today);
+let loaded = true;
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/ahead",
+  useRouter: () => ({ push: () => {}, replace: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/ui/close/months-store", () => ({
+  useToday: () => today,
+  useRun: () => async () => ({}),
+  useMonthsBundle: <T,>(bundle: (s: LocalState) => T) =>
+    loaded ? bundle(store.state) : null,
+}));
+vi.mock("@/ui/system/snackbar", () => ({
+  useSnackbar: () => ({ show: () => {} }),
+}));
+
+const { ComingContent } = await import("./ahead-content");
+const { ForecastPocket } = await import("./forecast");
+const html = () => renderToStaticMarkup(<ComingContent />);
+
+beforeEach(() => {
+  loaded = true;
+});
+
+describe("loading (WM8)", () => {
+  it("holds still in the real pocket and says so only to a reader", () => {
+    loaded = false;
+    const out = html();
+    expect(out).toContain("obj-pocket");
+    expect(out.match(/role="status"/g)).toHaveLength(1);
+    expect(out).toContain('<p class="sr-only" role="status">Chargement…</p>');
+    expect(out).toMatch(/aria-hidden="true" data-skeleton=""/);
+    expect(
+      out.replace(/<p class="sr-only"[^>]*>[^<]*<\/p>/g, ""),
+    ).not.toContain("Chargement");
+  });
+});
+
+describe("the year (WM1, WM4, WM7, WM14, WM15, AP-12)", () => {
+  it("labels the scrubber with the lock's words", () => {
+    expect(html()).toContain(`aria-label="${OUTLOOK_COPY.linesMonth}"`);
+  });
+
+  it("titles its sections from OUTLOOK_COPY, without Plan's stylesheet", () => {
+    const out = html();
+    for (const title of [OUTLOOK_COPY.months, OUTLOOK_COPY.byLine])
+      expect(out).toContain(`>${title}</h2>`);
+    expect(out).not.toMatch(/plan-heading|plan-pocket|\[&amp;_\.plan-figure\]/);
+  });
+
+  it("draws the month level and its track in the month roles", () => {
+    const out = html();
+    expect(out).toContain("bg-month-level-track");
+    expect(out).toMatch(/obj-level bg-month-level[" ]/);
+    expect(out).not.toMatch(/bg-primary\/(8|18)/);
+  });
+
+  it("rules the line rows in the locks' rule colour", () => {
+    expect(html()).toMatch(
+      /data-line=""[^>]*border-rule|border-rule[^>]*data-line=""/,
+    );
+  });
+
+  it("writes the planned amount as a regular pencil caption under the amount", () => {
+    const out = html();
+    const sur = out.match(/<span class="([^"]*)">sur /)?.[1] ?? "";
+    expect(sur).toContain("text-object-caption");
+    expect(sur).toContain("text-pencil");
+  });
+
+  it("ends a month with the shared end-of-month sentence", () => {
+    const view = outlook(store.state, today);
+    if (view.kind !== "plan") throw Error("empty");
+    const text = html().replace(/<[^>]+>/g, "");
+    const sentence = view.months.map(endOfMonthText).find(Boolean);
+    expect(sentence).toBeTruthy();
+    expect(text).toContain(sentence);
+    expect(text).not.toContain("À la fin du mois ·");
+  });
+});
+
+describe("wave V (v-web-polish)", () => {
+  it("narrows Ligne par ligne below 350px as the lock does: 96px name, 84px amount, no first icon", () => {
+    const out = html();
+    expect(out).toContain(
+      "max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)]",
+    );
+    // The lock's amount column has no inner padding: 84px for the amount.
+    expect(out).toMatch(/data-amount="" class="[^"]*max-slim:ps-0/);
+    const line = out.slice(out.indexOf('data-line=""'));
+    expect(line).toMatch(
+      /^[\s\S]*?<span class="[^"]*max-slim:hidden[^"]*"[^>]*>/,
+    );
+    // The first icon of the row, not the expand chevron.
+    expect(line.indexOf("max-slim:hidden")).toBeLessThan(
+      line.indexOf("line-clamp-2"),
+    );
+  });
+
+  it("at 200 % zoom (under 300px) keeps Ligne par ligne at its 320px layout, scrolling sideways in its section", () => {
+    // 195px left the strips no column: the axis passed the window's edge
+    // and _À date fixe_ was cut by its two lines (compact-width.spec).
+    const out = html();
+    const lines = out.slice(out.indexOf('id="lines"'));
+    expect(lines).toMatch(
+      /<div class="max-narrow:overflow-x-auto[^"]*"><div class="grid [^"]*max-narrow:min-w-72/,
+    );
+  });
+
+  it("at 200 % zoom puts a Mois après mois bar's amount under its month", () => {
+    // _Septembre_ was drawn over _787,35 €_ at 195px.
+    const out = html();
+    const bar = out.slice(out.indexOf('id="month-'));
+    expect(bar).toMatch(
+      /^id="month-[^"]*"[^>]*class="[^"]*max-narrow:flex-wrap/,
+    );
+    expect(bar).toMatch(/<span class="[^"]*max-narrow:basis-full/);
+    expect(bar).toMatch(/<strong class="[^"]*max-narrow:ms-auto/);
+  });
+
+  it("keeps a blank between the pocket axis' two months when they meet (200 % zoom)", () => {
+    // At 195px _décembre_ and _décembre 2027_ ran together.
+    expect(html()).toMatch(
+      /<div aria-hidden="true" class="mt-1 flex justify-between gap-x-2 /,
+    );
+  });
+
+  it("titles its sections in a text role, without an amount role's axes", () => {
+    const headings = [...html().matchAll(/<h2 class="([^"]*)"/g)].map(
+      (m) => m[1],
+    );
+    expect(headings.length).toBeGreaterThan(1);
+    for (const c of headings) {
+      expect(c).toContain("text-object-section-title");
+      expect(c).not.toContain("amount");
+    }
+  });
+
+  it("names each Mois après mois bar: month, then the planned margin or what's missing", () => {
+    const view = outlook(store.state, today);
+    if (view.kind !== "plan") throw Error("empty");
+    const out = html();
+    for (const m of view.months) {
+      const said =
+        m.margin < 0
+          ? OUTLOOK_COPY.missingSpoken(spokenMoney(-m.margin))
+          : OUTLOOK_COPY.plannedMargin(spokenMoney(m.margin));
+      // Said as a person would (10-accessibility § Money), never the drawn
+      // string: no euro sign, no grouping space, no comma.
+      expect(said).not.toMatch(/€|,\d\d/);
+      // Spoken from its own words (no aria-label: the drawn ones are hidden).
+      const button = out.slice(out.indexOf(`id="month-${m.month}"`));
+      expect(button).toMatch(
+        new RegExp(
+          `^[^>]*>\\s*<span class="sr-only">${formatMonth(m.month, "long")}, ${said}[,<]`,
+        ),
+      );
+      expect(button.slice(0, button.indexOf("</button>"))).not.toContain(
+        "aria-label",
+      );
+    }
+  });
+
+  it("sits in the locks' page: the month column, 1.3fr and 1fr columns 44px apart", () => {
+    const out = html();
+    expect(out).toContain("expanded:max-w-264");
+    expect(out).not.toContain("max-w-324");
+    expect(out).toContain(
+      "expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11",
+    );
+    expect(out).not.toContain("gap-x-[6%]");
+  });
+});
+
+describe("the forecast pocket's × (WM6, RC11)", () => {
+  const chart = {
+    columns: [{ month: "2026-12" as MonthKey, value: 100, yellow: 0 }],
+    amount: 100,
+    label: "Fin décembre",
+    note: "",
+  };
+  const pocket = (index: number | null) =>
+    renderToStaticMarkup(
+      <ForecastPocket chart={chart} index={index} onRead={() => {}} />,
+    );
+
+  it("leaves a reading with the kit's button named Revenir à tous les mois", () => {
+    const out = pocket(0);
+    expect(out).toContain(`aria-label="${OUTLOOK_COPY.backToAll}"`);
+    expect(pocket(null)).not.toContain(OUTLOOK_COPY.backToAll);
+  });
+
+  it("sits at the top end, beside the label, which leaves it room", () => {
+    const out = pocket(0);
+    const label = out.indexOf(`>${chart.label}</p>`);
+    const close = out.indexOf(`aria-label="${OUTLOOK_COPY.backToAll}"`);
+    expect(label).toBeGreaterThan(-1);
+    expect(close).toBeGreaterThan(label);
+    expect(out).toMatch(/<p class="[^"]*\bpe-10\b[^"]*">Fin décembre<\/p>/);
+    const start = out.lastIndexOf("<button", close);
+    const button = out.slice(start, out.indexOf(">", close));
+    expect(button).toMatch(/absolute! end-1 top-1/);
+    // The kit's state layer (controls.state.layer), no motion of its own.
+    expect(button).toMatch(/\bstate-layer\b/);
+  });
+});
+
+describe("the folder (WM6, WM7, RC9, RC14)", () => {
+  const dir = new URL(".", import.meta.url);
+  const sources = readdirSync(dir)
+    .filter((f) => /\.tsx$/.test(f) && !f.includes(".test."))
+    .map((f) => ({ f, text: readFileSync(new URL(f, dir), "utf8") }));
+
+  it("builds no raw input or select outside the kit's PickRow", () => {
+    for (const { f, text } of sources) {
+      const fields = text.match(/<(input|select)\b/g) ?? [];
+      const picked = text.match(/<PickRow\b[^>]*>\s*<(input|select)\b/g) ?? [];
+      expect(fields.length, f).toBe(picked.length);
+    }
+  });
+
+  it("takes the shared words from OUTLOOK_COPY, keeping only the web's own", async () => {
+    const { AHEAD_WEB_COPY } = await import("./copy");
+    expect(Object.keys(AHEAD_WEB_COPY).sort()).toEqual(["loading", "undo"]);
+  });
+
+  it("writes no French text inline in JSX or string props", () => {
+    const french = /[A-Za-zÀ-ÿ’]*[àâçéèêëîïôûùüÿœÀÉÈ’][A-Za-zÀ-ÿ’]*/;
+    for (const { f, text } of sources) {
+      const code = text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+      const jsxText =
+        code.match(/>\s*[^<>{}=;()]*[A-Za-zÀ-ÿ]{3,}[^<>{}]*</g) ?? [];
+      const literals = code.match(/"[^"\n]*"|`[^`\n]*`/g) ?? [];
+      const words = [...jsxText, ...literals].filter(
+        (s) => french.test(s) || /^>\s*[A-Z][a-z]+ [a-z]/.test(s),
+      );
+      expect(words, f).toEqual([]);
+    }
+  });
+});

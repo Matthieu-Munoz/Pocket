@@ -99,7 +99,7 @@ export function DataHomeScreen({
   return createPortal(
     <div
       ref={layer}
-      className="fixed inset-0 z-40 overflow-y-auto bg-surface text-on-surface"
+      className="fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface"
     >
       <header className="flex items-center justify-between px-6 py-4">
         <span className="flex items-center gap-2">

@@ -243,6 +243,13 @@ describe("Comptes sheets", () => {
     ])
       expect(html).toContain(label);
     expect(html).not.toContain("Fais-le à ta banque");
+    // The kit's pick rows (WS-03): _De_ and _Vers_ in its short name column.
+    for (const label of ["De", "Vers"])
+      expect(html).toMatch(
+        new RegExp(
+          `<label class="obj-pick[^"]*" data-short="true"><span>${label}</span><select`,
+        ),
+      );
     const warning = {
       ...sheet,
       draft: { ...sheet.draft, origin: "warning" as const, amount: 5000 },

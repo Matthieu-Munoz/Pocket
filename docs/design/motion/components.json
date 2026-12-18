@@ -35,7 +35,7 @@
     "guide": "components/pocket-components.md#avatars",
     "owners": {
       "web": "apps/web/src/ui/plan/group-avatar.tsx",
-      "android": "apps/mobile/src/ui/plan/GroupAvatar.tsx"
+      "android": "apps/mobile/src/ui/pocket/GroupAvatar.tsx"
     },
     "rules": "[Pencil → ink](#other-changes) (due ring turns solid), [chip select](#touch-reactions) icon swap"
   },
@@ -119,7 +119,7 @@
     "guide": "components/system-components.md#dialogs",
     "owners": {
       "web": "apps/web/src/ui/system/dialog.tsx",
-      "android": "apps/mobile/src/ui/plan/PlanDialogs.tsx"
+      "android": "apps/mobile/src/ui/system/ConfirmDialog.tsx"
     },
     "rules": "[Dialog](#containers)",
     "tests": ["apps/web/src/ui/system/motion-classes.test.tsx"]
@@ -152,7 +152,7 @@
     "guide": "components/pocket-components.md#group-header",
     "owners": {
       "web": "apps/web/src/ui/plan/group-header.tsx",
-      "android": "apps/mobile/src/ui/plan/GroupHeader.tsx"
+      "android": "apps/mobile/src/ui/plan/PlanBar.tsx"
     },
     "rules": "[Group expand / collapse](#other-changes), [two-state icon](#touch-reactions)"
   },
@@ -242,8 +242,8 @@
   "LineRow": {
     "guide": "components/pocket-components.md#line-row",
     "owners": {
-      "web": "apps/web/src/ui/plan/line-row.tsx",
-      "android": "apps/mobile/src/ui/plan/PlanLineRow.tsx"
+      "web": "apps/web/src/ui/plan/plan-bars.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanBar.tsx"
     },
     "rules": "[Progress bars](#other-changes), [other amounts](#other-changes), [arrival](#screen-arrival)"
   },
@@ -267,7 +267,7 @@
     "guide": "components/system-components.md#menus-and-selects",
     "owners": {
       "web": "apps/web/src/ui/system/menu.tsx",
-      "android": "apps/mobile/src/ui/plan/OverflowMenu.tsx"
+      "android": "apps/mobile/src/ui/system/OverflowMenu.tsx"
     },
     "rules": "[Menu](#containers)"
   },
@@ -290,7 +290,7 @@
   "MoveMoneySheet": {
     "guide": "components/pocket-components.md#move-money-sheet",
     "owners": {
-      "web": "apps/web/src/ui/pocket/move-dialog.tsx",
+      "web": "apps/web/src/ui/home/cover-sheet.tsx",
       "android": "apps/mobile/src/ui/home/HomeSheets.tsx"
     },
     "rules": "[Bottom sheet](#containers), [other amounts](#other-changes)"
@@ -486,11 +486,9 @@
   "TotalRow": {
     "guide": "components/pocket-components.md#total-row",
     "owners": {
-      "web": "apps/web/src/ui/pocket/total-row.tsx",
-      "android": "apps/mobile/src/ui/pocket/TotalRow.tsx"
+      "web": "apps/web/src/ui/pocket/total-row.tsx"
     },
-    "rules": "Parent disclosure and menu only. The label and total stay still.",
-    "tests": ["apps/mobile/src/ui/pocket/TotalRow.test.tsx"]
+    "rules": "Parent disclosure and menu only. The label and total stay still."
   },
   "ResultStrip": {
     "guide": "components/pocket-components.md#result-strip",

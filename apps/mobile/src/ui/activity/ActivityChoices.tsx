@@ -1,11 +1,13 @@
 import type { Group, Id, Line } from "@pocket/shared";
-import { corner, motion } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { ACTIVITY_COPY as C } from "./copy";
 import type { RowContext } from "./days";
 
 type Choice = { id: string; name: string; group?: Group; icon?: SymbolName };
@@ -43,7 +45,7 @@ export function Choices({
             style={[
               styles.choice,
               {
-                width: single || fontScale >= 1.3 ? "100%" : "48.5%",
+                width: single || stacksAt(fontScale) ? "100%" : "48.5%",
                 borderWidth: on ? 3 : 1,
                 paddingHorizontal: on ? 9 : 11,
                 borderColor: on
@@ -60,7 +62,7 @@ export function Choices({
           >
             <Icon
               name={(group?.icon as SymbolName) ?? icon ?? "more_horiz"}
-              size={20}
+              size={size.iconDense}
               color={pocket.ink}
             />
             <Text
@@ -99,7 +101,7 @@ export function LineChoices({
   onPick: (id: Id | null) => void;
 }) {
   const items: Choice[] = lineItems(lines, ctx).filter((l) => l.id !== except);
-  if (except) items.push({ id: "unplanned", name: "Hors plan" });
+  if (except) items.push({ id: "unplanned", name: C.unplanned });
   return (
     <Choices
       items={items}
@@ -116,14 +118,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    rowGap: 8,
+    rowGap: space[2],
   },
   choice: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 48,
-    gap: 10,
+    minHeight: size.touchTarget,
+    gap: space[2] + space.half,
     borderRadius: corner.small,
-    paddingVertical: 6,
+    paddingVertical: space["1half"],
   },
 });

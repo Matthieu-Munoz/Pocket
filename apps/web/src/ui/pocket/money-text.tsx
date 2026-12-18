@@ -5,6 +5,7 @@ import {
   type SignMode,
   spokenMoney,
 } from "@pocket/shared";
+import type { ReactNode } from "react";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 
@@ -23,8 +24,8 @@ const SIZE: Record<AmountStyle, string> = {
  * window, so an amount is never cut.
  */
 const ZOOMED: Partial<Record<AmountStyle, string>> = {
-  display: "max-[18.75rem]:text-[length:min(var(--text-amount-display),13vw)]",
-  title: "max-[18.75rem]:text-[length:min(var(--text-amount-title),9.5vw)]",
+  display: "max-narrow:text-[length:min(var(--text-amount-display),13vw)]",
+  title: "max-narrow:text-[length:min(var(--text-amount-title),9.5vw)]",
 };
 
 /**
@@ -157,6 +158,14 @@ function widened(text: string, at: number) {
       piece
     );
   });
+}
+
+/**
+ * One amount drawn in proportional figures (a pocket's total): each U+202F
+ * widened like `MoneyInText`'s, the character kept.
+ */
+export function wideSeparators(text: string): ReactNode {
+  return text.includes("\u202f") ? widened(text, 0) : text;
 }
 
 /**

@@ -30,22 +30,25 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
   const { remaining, trailing } = view;
   if (remaining) {
     return (
-      <span className="flex flex-col items-end text-end @max-[17.5rem]/row:items-start @max-[17.5rem]/row:text-start">
+      <span className="flex flex-col items-end text-end @max-object-md/row:items-start @max-object-md/row:text-start">
         <span
           data-testid="line-remaining"
           className={cx(
-            "text-title-medium tabular wrap-anywhere",
+            "text-title-medium tabular max-narrow:wrap-break-word",
             remaining.tone === "over" ? "text-over" : "text-ink",
           )}
         >
           <CrossFade text={remaining.text} scope={scope} />
         </span>
-        <span className="flex flex-wrap items-center justify-end gap-x-1 text-body-medium text-on-surface-variant @max-[17.5rem]/row:justify-start">
-          <span data-testid="line-spent" className="tabular wrap-anywhere">
+        <span className="flex flex-wrap items-center justify-end gap-x-1 text-body-medium text-on-surface-variant @max-object-md/row:justify-start">
+          <span
+            data-testid="line-spent"
+            className="tabular max-narrow:wrap-break-word"
+          >
             <CrossFade text={trailing.text} scope={scope} />
           </span>
           {view.plan ? (
-            <span className="num-pencil text-pencil wrap-anywhere whitespace-normal">
+            <span className="num-pencil text-pencil max-narrow:whitespace-normal max-narrow:wrap-break-word">
               <CrossFade text={view.plan} scope={scope} />
             </span>
           ) : null}
@@ -57,7 +60,7 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
     );
   }
   return (
-    <span className="flex flex-col items-end text-end max-[18.75rem]:items-start max-[18.75rem]:text-start">
+    <span className="flex flex-col items-end text-end max-narrow:items-start max-narrow:text-start">
       <span
         className={cx(
           "whitespace-nowrap",
@@ -70,7 +73,7 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
         <CrossFade text={trailing.text} scope={scope} />
       </span>
       {view.plan ? (
-        <span className="flex items-center gap-1 whitespace-nowrap max-[24.375rem]:flex-wrap max-[24.375rem]:justify-end max-[18.75rem]:justify-start text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
+        <span className="flex items-center gap-1 whitespace-nowrap max-compact-small:flex-wrap max-compact-small:justify-end max-narrow:justify-start text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
           {view.overTag ? <OverTag>{view.overTag}</OverTag> : null}
           <CrossFade text={view.plan} scope={scope} />
           {view.rollover ? (
@@ -173,10 +176,10 @@ export function HomeLineRow({
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div
             aria-hidden
-            className="pointer-events-none grid grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-[17.5rem]/row:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_11rem] @min-[37.5rem]/main:items-center"
+            className="pointer-events-none grid grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-object-md/row:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @medium/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_11rem] @medium/main:items-center"
           >
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal max-[24.375rem]:wrap-break-word">
+              <span className="truncate text-body-large text-on-surface max-compact-small:whitespace-normal max-compact-small:wrap-break-word">
                 {line.name}
               </span>
               {meta ? (
@@ -191,10 +194,10 @@ export function HomeLineRow({
                 planned={bar.planned}
                 carried={bar.carried}
                 color={group.color}
-                className="col-span-2 row-start-2 @max-[17.5rem]/row:col-span-1 @max-[17.5rem]/row:row-start-3 @min-[37.5rem]/main:col-span-1 @min-[37.5rem]/main:col-start-2 @min-[37.5rem]/main:row-start-1"
+                className="col-span-2 row-start-2 @max-object-md/row:col-span-1 @max-object-md/row:row-start-3 @medium/main:col-span-1 @medium/main:col-start-2 @medium/main:row-start-1"
               />
             ) : null}
-            <span className="col-start-2 row-start-1 @max-[17.5rem]/row:col-start-1 @max-[17.5rem]/row:row-start-2 @min-[37.5rem]/main:col-start-3">
+            <span className="col-start-2 row-start-1 @max-object-md/row:col-start-1 @max-object-md/row:row-start-2 @medium/main:col-start-3">
               <Trailing view={view} scope={month} />
             </span>
           </div>
@@ -214,10 +217,8 @@ export function HomeLineRow({
                   variant="text"
                   icon="swap_vert"
                   aria-haspopup="dialog"
-                  className={cx(
-                    !actions && "-ms-3",
-                    "max-[18.75rem]:h-auto max-[18.75rem]:min-h-button max-[18.75rem]:shrink max-[18.75rem]:text-start max-[18.75rem]:whitespace-normal",
-                  )}
+                  flush={actions ? undefined : "start"}
+                  className="max-narrow:text-start"
                   onClick={onMove}
                 >
                   {HOME_COPY.move}

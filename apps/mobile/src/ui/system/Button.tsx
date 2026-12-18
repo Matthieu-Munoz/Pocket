@@ -6,6 +6,8 @@
 // Loading: the progress indicator takes the icon's place and the label stays;
 // without an icon it takes the label's place at the same width (as on web).
 // Under Remove animations it is a static arc (06-motion § Button progress).
+// A button that opens a menu (`menu`, Comptes' _+ Ajouter ▾_, AM17) ends on
+// `expand_more`; TalkBack says _menu_ and whether it is open.
 import { motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import {
@@ -17,7 +19,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { textStyle } from "../fonts";
+import { objectTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import {
   BUTTON_METRICS,
@@ -48,8 +51,16 @@ export type ButtonProps = {
    * 15/550, more room at its sides.
    */
   object?: boolean;
+  /** Opens a menu: a trailing `expand_more`, said as a menu, open or not. */
+  menu?: { expanded: boolean };
   /** When the visible label isn't enough (_Ajouter une ligne dans Logement_). */
   accessibilityLabel?: string;
+  /**
+   * `start`: a text button under a column of text (web's AM18 flush): its
+   * pill's start padding sits out in the margin, so the label starts on the
+   * text's edge. The 48dp target and the state layer keep their size.
+   */
+  flush?: "start";
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -64,12 +75,18 @@ export function Button({
   tone = "default",
   fullWidth = false,
   object = false,
+  menu,
   accessibilityLabel,
+  flush,
   style,
   testID,
 }: ButtonProps) {
   const theme = useTheme();
   const look = buttonLook(variant, theme, disabled, tone);
+  const side =
+    object && variant === "text"
+      ? space[2] + space.half
+      : BUTTON_METRICS.paddingHorizontal;
   const labelStyle = [textStyle("labelLarge"), object && styles.objectLabel];
   const reduced = useReducedMotion();
   const [delayed, setDelayed] = useState(false);
@@ -95,16 +112,23 @@ export function Button({
         if (!loading) onPress();
       }}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ busy: loading }}
+      accessibilityRole={menu ? "menu" : undefined}
+      accessibilityState={
+        menu ? { busy: loading, expanded: menu.expanded } : { busy: loading }
+      }
       stateLayer={look.stateLayer ?? undefined}
       focusColor={tone === "onBrand" ? look.content : undefined}
       minTarget={BUTTON_TARGET}
       testID={testID}
-      style={[fullWidth ? styles.full : styles.hug, style]}
+      style={[
+        fullWidth ? styles.full : styles.hug,
+        flush === "start" && { marginStart: -side },
+        style,
+      ]}
       objectStyle={[
         styles.object,
         object && {
-          paddingHorizontal: variant === "text" ? space[2] + space.half : 18,
+          paddingHorizontal: variant === "text" ? side : 18,
         },
         {
           backgroundColor: look.container ?? undefined,
@@ -135,8 +159,16 @@ export function Button({
             pending && !icon ? styles.hidden : null,
           ]}
         >
-          {label}
+          {/* An amount in a label (_Viser 3 000 €_) widens as amounts do (RC8). */}
+          {widenSeparators(label, labelStyle)}
         </Text>
+        {menu ? (
+          <Icon
+            name="expand_more"
+            size={BUTTON_METRICS.icon}
+            color={look.content}
+          />
+        ) : null}
       </View>
       {pending && !icon ? (
         <View style={styles.progress}>{progress}</View>
@@ -154,7 +186,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: BUTTON_METRICS.paddingHorizontal,
   },
-  objectLabel: { fontFamily: "PocketText-Strong", fontSize: 15 },
+  objectLabel: objectTextStyle("label"),
   row: {
     flexDirection: "row",
     alignItems: "center",

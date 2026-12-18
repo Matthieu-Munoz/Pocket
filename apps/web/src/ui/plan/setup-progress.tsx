@@ -67,7 +67,10 @@ function SkippedSegment() {
         x="0.75"
         y="0.75"
         rx="2.25"
-        style={{ width: "calc(100% - 1.5px)", height: "calc(100% - 1.5px)" }}
+        style={{
+          width: "calc(100% - var(--spacing-stroke-object))",
+          height: "calc(100% - var(--spacing-stroke-object))",
+        }}
         className="fill-surface-container-high stroke-pencil-line"
         strokeWidth={1.5}
         strokeDasharray="4 3"

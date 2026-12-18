@@ -323,6 +323,13 @@ it("keeps the forecast at 16 dp and moves the pill inside a single axis row", as
   const root = await setup(timeline);
   const pill = () =>
     last((p, t) => t === "Text" && p.children === timeline.axis.today);
+  // The start date measures 52 dp: the tag stays 8 dp clear of it.
+  await live(() =>
+    (
+      last((p, t) => t === "Text" && p.children === timeline.axis.start)
+        .onLayout as (event: unknown) => void
+    )({ nativeEvent: { layout: { width: 52 } } }),
+  );
   await live(() =>
     (pill().onLayout as (event: unknown) => void)({
       nativeEvent: { layout: { width: 90 } },
@@ -336,5 +343,83 @@ it("keeps the forecast at 16 dp and moves the pill inside a single axis row", as
     position: "absolute",
     left: 80,
   });
+  await root.unmount();
+});
+
+it.each([
+  // Room for the three side by side even at double text: one row.
+  [90, false],
+  // The pill would cover a date: it goes above, the dates stay at the edges.
+  [130, true],
+])(
+  "at double text, stacks the axis only when the measured labels overlap (pill %s dp, AM14)",
+  async (pillWidth, stacked) => {
+    device.fontScale = 2;
+    const { start, end, today } = timeline.axis;
+    if (!start || !end) throw Error("missing axis dates");
+    const root = await setup(timeline);
+    const text = (s: string) =>
+      last((p, t) => t === "Text" && p.children === s);
+    const measure = (s: string, width: number) =>
+      live(() =>
+        (text(s).onLayout as (event: unknown) => void)({
+          nativeEvent: { layout: { width } },
+        }),
+      );
+    await measure(start, 70);
+    await measure(end, 70);
+    await measure(today, pillWidth);
+    const ends = last((p) => p.testID === "day-axis-ends");
+    expect(flatten(ends.style)).toMatchObject({
+      flexDirection: "row",
+      justifyContent: "space-between",
+    });
+    const pill = flatten(text(today).style);
+    if (stacked) {
+      expect(pill.position).toBeUndefined();
+      const axis = last((p) => p.testID === "day-axis");
+      expect(flatten(axis.style)).toMatchObject({ flexDirection: "column" });
+      // Above the dates: the pill is the axis's first child, the ends row
+      // its second.
+      const [first, second] = axis.children as {
+        props: Record<string, unknown>;
+      }[];
+      expect(first?.props.children).toBe(today);
+      expect(second?.props.testID).toBe("day-axis-ends");
+      // Under today's point as far as the edges allow (20 dp in, 300 wide).
+      const edge = space[5];
+      expect(pill.marginLeft).toBe(
+        Math.max(
+          edge,
+          Math.min(300 - edge - pillWidth, todayX() - pillWidth / 2),
+        ),
+      );
+    } else {
+      expect(pill.position).toBe("absolute");
+    }
+    await root.unmount();
+  },
+);
+
+it("at double text, clamps the stacked pill to the axis's edge when today is last (AM14)", async () => {
+  device.fontScale = 2;
+  const { start, end, today } = timeline.axis;
+  if (!start || !end) throw Error("missing axis dates");
+  const data = { ...timeline, todayIndex: timeline.points.length - 1 };
+  const root = await setup(data);
+  const text = (s: string) => last((p, t) => t === "Text" && p.children === s);
+  for (const [s, width] of [
+    [start, 70],
+    [end, 70],
+    [today, 130],
+  ] as const)
+    await live(() =>
+      (text(s).onLayout as (event: unknown) => void)({
+        nativeEvent: { layout: { width } },
+      }),
+    );
+  // Today's point is past the right edge's reach: the pill stops 20 dp in.
+  expect(todayX() - 130 / 2).toBeGreaterThan(300 - space[5] - 130);
+  expect(flatten(text(today).style).marginLeft).toBe(300 - space[5] - 130);
   await root.unmount();
 });

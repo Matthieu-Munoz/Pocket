@@ -22,21 +22,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBundle } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { TitleHeader } from "../bars/Headers";
-import { PLAN_COPY } from "../plan/copy";
-import { FormError } from "../plan/FormError";
+import { usePocketData } from "../plan/pocket-store";
+import { Button } from "../system/Button";
+import { ConfirmDialog } from "../system/ConfirmDialog";
+import { FormError } from "../system/FormError";
 import {
   BAR_MENU_ANCHOR,
   type MenuItem,
   OverflowMenu,
-} from "../plan/OverflowMenu";
-import { ConfirmDialog } from "../plan/PlanDialogs";
-import { retryOpen, usePocketData } from "../plan/pocket-store";
-import { EmptyState } from "../pocket/EmptyState";
-import { Button } from "../system/Button";
+} from "../system/OverflowMenu";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreFailed } from "../system/StoreGate";
 import { type ReaderRef, useReadingDismissal } from "./AccountDayReader";
-import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
 import { saveWithUndo, useAccountSave } from "./account-sheet-save";
+import { type AccountSheetRequest, BalanceSheet } from "./BalanceSheet";
 import { ComptesSections, type ComptesSectionsProps } from "./ComptesSections";
 import { RepaymentBar } from "./RepaymentBar";
 import {
@@ -70,6 +69,9 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
   const [open, setOpen] = useState<Id | null>(null);
   const [focus, setFocus] = useState<Id | null>(null);
   const [menu, setMenu] = useState<"add" | "kinds" | null>(null);
+  // Whether _Ajouter_ opened the menu: the pocket's empty state opens the
+  // kinds too, and the bar's button is not expanded then.
+  const [fromBar, setFromBar] = useState(false);
   const [sheet, setSheet] = useState<AccountSheetRequest | null>(null);
   const review = useRef<{
     id: Id;
@@ -167,7 +169,12 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
               label={copy.add}
               icon="add"
               variant="tonal"
-              onPress={() => setMenu("add")}
+              // _+ Ajouter ▾_: it opens the menu (AM17, accounts.md).
+              menu={{ expanded: menu !== null && fromBar }}
+              onPress={() => {
+                setFromBar(true);
+                setMenu("add");
+              }}
               disabled={!view}
             />
           </View>
@@ -193,7 +200,10 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
               view,
               onSheet: openSheet,
               request,
-              onCreateAccount: kinds,
+              onCreateAccount: () => {
+                setFromBar(false);
+                kinds();
+              },
             })}
             <ComptesSections
               view={view}
@@ -230,23 +240,14 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
                   label={copy.archived}
                   variant="text"
                   tone="muted"
+                  flush="start"
                   onPress={openArchived}
                 />
               </View>
             ) : null}
           </ScreenScrollView>
         ) : failed ? (
-          <EmptyState
-            icon="error"
-            title={PLAN_COPY.storeFailed}
-            action={
-              <Button
-                variant="text"
-                label={PLAN_COPY.retry}
-                onPress={retryOpen}
-              />
-            }
-          />
+          <StoreFailed />
         ) : (
           <View style={styles.column}>{loading}</View>
         )}
@@ -271,7 +272,7 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
         />
       ) : null}
       {sheet ? (
-        <AccountSheet
+        <BalanceSheet
           request={sheet}
           onClose={() => {
             const waiting = review.current;

@@ -20,7 +20,7 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("../system/Button", () => ({ Button: () => null }));
-vi.mock("./PlanDialogs", () => ({ ConfirmDialog: () => null }));
+vi.mock("../system/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("react-native-reanimated", async () => {
   const { View } = await import("@/test/native-host");
@@ -69,8 +69,8 @@ vi.mock("../system/Icon", async () => {
   const { View } = await import("@/test/native-host");
   return { Icon: (p: { name: string }) => <View testID={`icon-${p.name}`} /> };
 });
-vi.mock("./GroupAvatar", () => ({ GroupAvatar: () => null }));
-vi.mock("./OverflowMenu", async () => {
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("../system/OverflowMenu", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
     OverflowMenu: (p: { groups: { label: string }[][] }) => (

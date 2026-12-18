@@ -97,8 +97,40 @@ describe("breakpoints (04-layout § Window size classes)", () => {
     expect(out).not.toContain(".md\\:flex");
     expect(out).not.toContain(".lg\\:flex");
     // In size order, so a wider class wins.
-    expect(out.indexOf("37.5rem")).toBeLessThan(out.indexOf("52.5rem"));
-    expect(out.indexOf("52.5rem")).toBeLessThan(out.indexOf("75rem"));
+    const at = (w: string) => out.indexOf(`(width >= ${w})`);
+    expect(at("37.5rem")).toBeLessThan(at("52.5rem"));
+    expect(at("52.5rem")).toBeLessThan(at("75rem"));
+  });
+});
+
+describe("the polish round's utilities (findings ledger RC4 to RC6)", () => {
+  it("has narrow: and compact-small: for the viewport and for containers (RC5)", async () => {
+    const out = await build([
+      "max-narrow:hidden",
+      "compact-small:flex",
+      "@max-narrow:hidden",
+      "@compact-small:flex",
+    ]);
+    expect(out).toMatch(/@media \(width < 18\.75rem\)/);
+    expect(out).toMatch(/@media \(width >= 24\.375rem\)/);
+    expect(out).toMatch(/@container \(width < 18\.75rem\)/);
+    expect(out).toMatch(/@container \(width >= 24\.375rem\)/);
+  });
+
+  it("has a text utility per object type role (RC4)", async () => {
+    const out = await build(["text-object-label", "text-object-section-title"]);
+    const label = ruleBody(out, ".text-object-label");
+    expect(label).toContain("font-size: var(--text-object-label)");
+    expect(label).toContain("var(--text-object-label--line-height)");
+    expect(label).toContain("var(--text-object-label--font-weight)");
+  });
+
+  it("makes shadow-tray follow the scheme (RC6)", async () => {
+    const out = await build(["shadow-tray"]);
+    const body = ruleBody(out, ".shadow-tray");
+    expect(body).toContain("--tw-shadow: var(--elevation-shadow-tray);");
+    const dark = out.slice(out.indexOf("@media (prefers-color-scheme: dark)"));
+    expect(dark).toContain("--elevation-shadow-tray: ");
   });
 });
 

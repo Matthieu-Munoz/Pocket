@@ -108,3 +108,11 @@ describe("privacyContact: the address, through the server's env", () => {
     expect(privacyContact()).toBeNull();
   });
 });
+
+describe("the reading pages' header (WX17)", () => {
+  it("carries the pocket mark with its bar and the wordmark, both in Encre", () => {
+    const header = markup.slice(0, markup.indexOf("</header>"));
+    expect(header.match(/fill-primary/g)).toHaveLength(2);
+    expect(header).toContain("fill-hero-swipe");
+  });
+});

@@ -1,7 +1,7 @@
 import type { Line, MonthKey } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
-import { metaPieces, rowText } from "./line-meta";
+import { metaPieces, rowText } from "./line-meta.testing";
 import type { PlanRow } from "./plan-view";
 
 const DEC = "2026-12" as MonthKey;

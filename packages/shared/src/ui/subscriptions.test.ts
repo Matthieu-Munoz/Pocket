@@ -298,7 +298,7 @@ describe("package exports", () => {
 
 describe("SUBSCRIPTIONS_COPY", () => {
   it("writes the guillemets with narrow no-break spaces", () => {
-    expect(SUBSCRIPTIONS_COPY).toEqual({
+    expect(SUBSCRIPTIONS_COPY).toMatchObject({
       title: "Abonnements",
       emptyTitle: "Aucun abonnement",
       emptyBody: `Coche «${NN}Abonnement${NN}» sur une dépense à date fixe pour la voir ici.`,

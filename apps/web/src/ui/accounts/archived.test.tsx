@@ -6,7 +6,7 @@ import { SnackbarProvider } from "@/ui/system/snackbar";
 import type { AccountsData } from "./accounts-view";
 import { archivedList } from "./archived";
 import { ArchivedDialog } from "./dialogs";
-import { seedAccountsData } from "./seed-data";
+import { seedAccountsData } from "./seed-data.testing";
 
 vi.mock("@/ui/pocket/use-online", async (original) => ({
   ...(await original<typeof import("@/ui/pocket/use-online")>()),

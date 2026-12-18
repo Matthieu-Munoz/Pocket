@@ -13,6 +13,7 @@ import { phoneLabel } from "@/keys/services";
 import { SetupProgress } from "@/ui/setup/SetupProgress";
 import { Button } from "@/ui/system/Button";
 import { Checkbox } from "@/ui/system/Checkbox";
+import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { RadioGroup } from "@/ui/system/RadioGroup";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { appNav } from "./app-nav";
@@ -24,7 +25,6 @@ import {
   mustBeOnline,
   stepLabel,
 } from "./copy";
-import { ConfirmDialog } from "./dialogs";
 import { phoneReady, stepOnePhones } from "./mode";
 import { leaveTurnOff } from "./nav";
 import { loadMe, saveBackupNow, turnOffWith } from "./services";
@@ -220,6 +220,7 @@ function StepTwo({ home }: { home: string }) {
           title={C.step3Title}
           body={C.step3Body}
           confirm={C.turnOff}
+          cancel={C.cancel}
           destructive
           onConfirm={() => void turnOff()}
           onClose={() => setAsking(false)}

@@ -1,6 +1,10 @@
 "use client";
 
-import { settingsBundle, setupBundle } from "@pocket/shared";
+import {
+  monthInputWithRules,
+  settingsBundle,
+  setupBundle,
+} from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useLoadedBundle, useLocalToday } from "@/ui/plan/local-data";
@@ -15,6 +19,7 @@ import {
   skippedAnnouncement,
   skippedSteps,
   stepLabel,
+  stepRedirect,
 } from "./setup-steps";
 import { AccountsStep } from "./steps/accounts-step";
 import { BeginStep } from "./steps/begin-step";
@@ -31,11 +36,19 @@ import { StartDayStep } from "./steps/start-day-step";
 export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
   const today = useLocalToday();
   const data = useLoadedBundle(
-    (state) => ({
-      ...setupBundle(state, { today }),
-      restart: settingsBundle(state, { today }).restart !== null,
-    }),
-    [today],
+    (state) => {
+      const bundle = setupBundle(state, { today });
+      return {
+        ...bundle,
+        restart: settingsBundle(state, { today }).restart !== null,
+        // Step 5's editor is Plan's locked one, which reads the month.
+        input:
+          step === "lines"
+            ? monthInputWithRules(state, bundle.rules, bundle.current)
+            : null,
+      };
+    },
+    [today, step],
   );
   const router = useRouter();
 
@@ -45,10 +58,12 @@ export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
   const done = data !== null && data.settings.setupDoneAt !== null;
   const restart = done && step === "already" && data.restart;
   const away = done && !restart;
+  const elsewhere = data && !away ? stepRedirect(step, data.groups) : null;
   useEffect(() => {
     if (away) router.replace("/");
-  }, [away, router]);
-  if (!data || away) return <StepSkeleton />;
+    else if (elsewhere) router.replace(elsewhere);
+  }, [away, elsewhere, router]);
+  if (!data || away || elsewhere) return <StepSkeleton />;
 
   const skipped = restart ? [] : skippedSteps(step, data);
   const last = step === SETUP_PHASE_STEPS.at(-1);
@@ -112,9 +127,9 @@ export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
             <PotsStep {...common} />
           ) : step === "groups" ? (
             <GroupsStep {...common} />
-          ) : (
-            <LinesStep {...common} />
-          )}
+          ) : data.input ? (
+            <LinesStep {...common} input={data.input} />
+          ) : null}
         </div>
       )}
     </div>

@@ -13,7 +13,7 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("../../plan/pocket-store", () => ({ localApi: {} }));
-vi.mock("../../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("../../pocket/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../../plan/GroupEditorSheet", () => ({
   GroupEditorSheet: () => null,
 }));

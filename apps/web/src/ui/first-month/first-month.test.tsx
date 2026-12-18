@@ -18,8 +18,6 @@ import {
   reportsBundle,
   settingsResponseOf,
   type Transaction,
-  yearGrid,
-  yearGridColumns,
 } from "@pocket/shared";
 import {
   exampleIds,
@@ -36,10 +34,9 @@ import { spentByGroup } from "@/ui/activity/spent";
 import { addDataFrom } from "@/ui/add/add-local";
 import { addContext } from "@/ui/add/add-view";
 import { beforeNote, editLimits, newDraft } from "@/ui/add/draft";
-import { yearGridView } from "@/ui/ahead/year-grid-view";
 import { checkInDataOf, checkInFigureTitle } from "@/ui/checkin/checkin-view";
 import { closeTable } from "@/ui/close/close-view";
-import { rowText } from "@/ui/plan/line-meta";
+import { rowText } from "@/ui/plan/line-meta.testing";
 import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import { reportsPage } from "@/ui/reports/reports-view";
 import { firstMonthWorld } from "./first-month.testing";
@@ -270,24 +267,6 @@ describe("the close, Rapports, the check-in, the year grid", () => {
     expect(checkInFigureTitle("2027-01" as MonthKey, data.rules)).toBe(
       "Reste à dépenser en janvier",
     );
-  });
-
-  it("the year grid's column names it, seen and spoken", () => {
-    const year = {
-      year: 2026,
-      columns: yearGridColumns(input, 2026, TODAY),
-      rows: yearGrid(input, 2026, TODAY),
-    };
-    const view = yearGridView([year], {
-      groups: input.groups,
-      lines: input.lines,
-      closes: [],
-      rules: input.rules,
-    });
-    const dec = view.columns.find((c) => c.month === DEC);
-    expect(dec?.since).toBe("depuis le 15 décembre");
-    expect(dec?.spoken).toBe("Décembre, mois en cours, depuis le 15 décembre");
-    expect(view.columns.filter((c) => c.since !== null)).toHaveLength(1);
   });
 });
 

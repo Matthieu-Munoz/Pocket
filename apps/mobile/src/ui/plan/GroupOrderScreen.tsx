@@ -36,17 +36,18 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
+import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
 import { Pressable } from "../system/Pressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { CONTAINER_MARGIN } from "./amount-column";
-import { PLAN_COPY as C } from "./copy";
-import { GroupAvatar } from "./GroupAvatar";
+import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import {
   dropIndex,
   type GroupBand,
@@ -55,7 +56,6 @@ import {
   moved,
   rowShift,
 } from "./group-order";
-import { type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { localApi as api } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
 import { usePlan } from "./usePlan";
@@ -361,7 +361,7 @@ export function GroupOrderScreen() {
   };
   return (
     <GestureHandlerRootView style={styles.root}>
-      <Screen title="Groupes" onBack={goBack}>
+      <Screen title={PS.groups} onBack={goBack}>
         <Actions value={groupMenu}>
           {dialog}
           <ScreenScrollView contentContainerStyle={styles.content}>

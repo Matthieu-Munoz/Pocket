@@ -22,11 +22,10 @@ import {
   type TicketsView,
   type TicketView,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
-import { FormSheet } from "../plan/FormSheet";
 import { AddButton } from "../system/AddButton";
 import {
   SecondActionLayers,
@@ -34,6 +33,7 @@ import {
   useSecondAction,
 } from "../system/AddButtonSecond";
 import { Button } from "../system/Button";
+import { FormSheet } from "../system/FormSheet";
 import { InfoSheet } from "../system/InfoSheet";
 import { useTheme } from "../theme";
 import {
@@ -47,11 +47,13 @@ import {
   PaymentBody,
   Pocket,
   PocketAccountRows,
+  PocketFigure,
   PurchaseActions,
   PurchaseBody,
   RestBody,
   SlipStack,
   SpendingBars,
+  Ticket,
   Tickets,
 } from ".";
 import { SheetKeypad, useKeypadAmount } from "./SheetKeypad";
@@ -218,6 +220,39 @@ function PocketEntry() {
       <Pocket month="future" pages={one(FUTURE)} />
       <Pocket month="past" pages={one(PAST)} />
       <Pocket loading pages={[]} />
+      <Pocket
+        month="future"
+        pages={[
+          {
+            key: "figure",
+            name: "Marge prévue",
+            content: (
+              <View style={styles.figurePage}>
+                <PocketFigure cents={154137} kind="planned" />
+              </View>
+            ),
+          },
+        ]}
+      />
+      <Pocket
+        pages={[
+          {
+            key: "accounts",
+            name: "Comptes",
+            content: (
+              <PocketAccountRows
+                rows={ACCOUNTS}
+                header={false}
+                note={null}
+                onAccount={noop}
+              />
+            ),
+          },
+        ]}
+        foot={"1\u202f541,37\u00a0€ en tout"}
+        footAmount={"1\u202f541,37\u00a0€"}
+        footSpoken="1541 euros 37"
+      />
     </Entry>
   );
 }
@@ -457,6 +492,21 @@ function TicketsEntry() {
         onChoice={noop}
         onAll={noop}
       />
+      <View style={styles.changes}>
+        <Ticket
+          view={{
+            name: "Assurance auto",
+            icon: "directions_car",
+            color: "abricot",
+            amount: "1\u202f180\u00a0€",
+            spoken: "Assurance auto, 1180 euros, le 20 mars, hausse annuelle",
+          }}
+          date={{ number: "20", small: "mars" }}
+          reason="hausse annuelle"
+          onPress={noop}
+          onChoice={noop}
+        />
+      </View>
     </Entry>
   );
 }
@@ -787,4 +837,6 @@ const styles = StyleSheet.create({
   entry: { gap: space[3] },
   page: { height: 200 },
   sheets: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  figurePage: { paddingTop: space[3], paddingHorizontal: size.pocketInset },
+  changes: { flexDirection: "row" },
 });

@@ -16,6 +16,7 @@ import {
   type AccountKind,
   type AccountWithBalance,
   ApiError,
+  accountFormTitle,
   accountMonthSentence,
   accountStartChoice,
   accountStartDayOf,
@@ -28,6 +29,7 @@ import {
   type MonthKey,
   type MonthStartRule,
   newId,
+  potFormTitle,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -36,10 +38,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { createOrPatch } from "../plan/create-or-patch";
-import { FormError } from "../plan/FormError";
 import { IconGrid } from "../plan/IconGrid";
 import {
   emptyLineForm,
@@ -59,6 +59,8 @@ import { saveAccount } from "../setup/writes";
 import { AmountField } from "../system/AmountField";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { DiscardDialog } from "../system/ConfirmDialog";
+import { FormError } from "../system/FormError";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
@@ -367,9 +369,10 @@ function AccountForm({
   };
 
   const readOnly = saving;
+  const isTheDefault = account !== null && account.id === defaultAccountId;
   return (
     <FormFrame
-      title={account ? ACCOUNTS_COPY.edit : ACCOUNT_KIND_LOOK[kind].label}
+      title={accountFormTitle(kind, account !== null)}
       dirty={dirty}
       saving={saving}
       onSave={save}
@@ -458,9 +461,12 @@ function AccountForm({
       {!loan ? (
         <Switch
           label={C.defaultAccount}
+          flush
           checked={isDefault}
-          disabled={
-            readOnly || (account !== null && account.id === defaultAccountId)
+          disabled={readOnly || isTheDefault}
+          // Why it can't be turned off here (AM19).
+          supportingText={
+            isTheDefault ? ACCOUNTS_COPY.defaultAccountReason : undefined
           }
           onChange={setIsDefault}
         />
@@ -651,7 +657,7 @@ function PotForm({
   const readOnly = saving;
   return (
     <FormFrame
-      title={pot ? C.editPot : C.createPot}
+      title={potFormTitle(pot !== null)}
       dirty={dirty}
       saving={saving}
       onSave={save}

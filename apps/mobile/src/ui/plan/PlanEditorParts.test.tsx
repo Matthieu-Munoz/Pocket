@@ -55,3 +55,41 @@ it("selects an existing amount once per focus, never on a digit's layout", async
     await root.unmount();
   }
 });
+
+let cents: Cents | null = null;
+function Grouped() {
+  const [value, setValue] = useState<Cents | null>(240000 as Cents);
+  return (
+    <EditorAmount
+      value={value}
+      onChange={(next) => {
+        cents = next;
+        setValue(next);
+      }}
+      disabled={false}
+    />
+  );
+}
+
+// The big amount groups its thousands at rest, as read-only amounts do
+// (pocket-components § Amount entry, audit AP-19): _2 400_. While it has
+// the focus it is as typed (wave V, RC9): a grouping space under the caret
+// made a backspace in the middle of the number do nothing.
+it("groups the thousands at rest, edits the middle while typing, and reads them back", async () => {
+  const root = await mount(<Grouped />);
+  try {
+    expect(input.value).toBe("2\u00a0400");
+    await live(() => input.onFocus());
+    expect(input.value).toBe("2400");
+    // The 2 deleted in the middle of the number: a real edit.
+    await live(() => input.onChangeText("400"));
+    expect(input.value).toBe("400");
+    expect(cents).toBe(40000);
+    await live(() => input.onChangeText("24001,5"));
+    expect(cents).toBe(2400150);
+    await live(() => input.onBlur());
+    expect(input.value).toBe("24\u00a0001,5");
+  } finally {
+    await root.unmount();
+  }
+});

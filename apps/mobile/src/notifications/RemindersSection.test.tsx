@@ -1,8 +1,16 @@
 // _Réglages_' _Rappels_ block per state (Phase 6 plan, Task N2; settings.md
 // § Android layout, § States, § Accessibility; 09-content § Settings).
 import { DEFAULT_REMINDERS, type Reminders } from "@pocket/shared";
+import { size, space } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
-import { type HostNode, render, type Tree } from "@/test/native-host";
+import {
+  device,
+  flatten,
+  type HostNode,
+  render,
+  type Tree,
+} from "@/test/native-host";
+import { BUTTON_METRICS } from "@/ui/system/button-look";
 import type { NotificationPermission } from "./scheduler";
 
 vi.mock("react-native", () =>
@@ -36,13 +44,29 @@ vi.mock("@/ui/system/Switch", async () => {
 vi.mock("@/ui/system/Button", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {
-    Button: (p: { label: string; onPress: () => void; variant: string }) => (
-      <Pressable testID="button" onPress={p.onPress} variant={p.variant}>
+    Button: (p: {
+      label: string;
+      onPress: () => void;
+      variant: string;
+      style?: unknown;
+    }) => (
+      <Pressable
+        testID="button"
+        onPress={p.onPress}
+        variant={p.variant}
+        buttonStyle={p.style}
+      >
         <Text>{p.label}</Text>
       </Pressable>
     ),
   };
 });
+
+// Réglages' own frame, drawn for real (its busy row's indicator aside).
+vi.mock("@expo/ui/jetpack-compose", () => ({ LoadingIndicator: () => null }));
+vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({ size: () => null }));
+vi.mock("@/ui/system/PocketHost", () => ({ PocketHost: () => null }));
+vi.mock("@/ui/system/Icon", () => ({ Icon: () => null }));
 
 // The wiring's modules (the phone's data, Android, the sheet and pickers)
 // stay out: the content takes its state as props.
@@ -55,7 +79,7 @@ vi.mock("@/ui/home/store-data", () => ({
   useStoreData: () => ({ data: null }),
 }));
 vi.mock("@/ui/home/writes", () => ({ writes: { patchSettings: vi.fn() } }));
-vi.mock("@/ui/plan/FormSheet", () => ({
+vi.mock("@/ui/system/FormSheet", () => ({
   FormSheet: () => null,
   SheetButton: () => null,
 }));
@@ -208,6 +232,52 @@ describe("RemindersSectionContent", () => {
     expect(byTestId(tree, "reminder:daily").props.android_ripple).toEqual({
       color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
     });
+  });
+
+  it("sits in Réglages' own frame: one block, a divider between two rows (AM7)", () => {
+    expect(
+      section("granted").tree.nodes.filter(
+        (n) => n.props.testID === "settings-divider",
+      ),
+    ).toHaveLength(2);
+    expect(
+      section("denied").tree.nodes.filter(
+        (n) => n.props.testID === "settings-divider",
+      ),
+    ).toHaveLength(3);
+  });
+
+  it.each([1, 1.15, 1.3, 2])(
+    "lays the value's 48dp target under the switch's, never over it, at %s× (AM7, wave V)",
+    (scale) => {
+      device.fontScale = scale;
+      const { tree } = section("granted");
+      for (const kind of ["daily", "weekly"]) {
+        const target = byTestId(tree, `reminder:${kind}`);
+        const value = target.style;
+        // No pull into the switch row: its label line and its 48dp stay
+        // whole whatever the text size (D10 keeps two targets).
+        expect(value.marginTop ?? 0).toBeGreaterThanOrEqual(0);
+        expect(value.top ?? 0).toBeGreaterThanOrEqual(0);
+        expect(value.position).toBeUndefined();
+        // A full 48dp target of its own, its line on top.
+        expect(value.minHeight).toBe(size.touchTarget);
+        expect(value.paddingTop).toBe(0);
+        expect(value.paddingLeft ?? value.paddingHorizontal).toBe(space[4]);
+        // The switch comes first, then its value, as siblings.
+        const row = tree.parentOf(target);
+        const order = tree.nodes.filter((n) => n.parent === row.id);
+        expect(order.indexOf(target)).toBe(order.length - 1);
+      }
+      device.fontScale = 1;
+    },
+  );
+
+  it("sets Autoriser flush with the row's text, by its own padding (AM18)", () => {
+    const { tree } = section("undetermined");
+    expect(
+      flatten(byTestId(tree, "button").props.buttonStyle as never),
+    ).toMatchObject({ marginLeft: -BUTTON_METRICS.paddingHorizontal });
   });
 
   it("refused: Ouvrir les réglages", () => {

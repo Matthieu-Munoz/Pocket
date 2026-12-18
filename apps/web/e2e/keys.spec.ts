@@ -308,6 +308,38 @@ test.describe("the 12 words", () => {
     ).toBeVisible();
     // The printable kit (Phase 7, WA1: a screen no spec checked with axe).
     await expectAccessible(page, "the recovery kit");
+    // Black on white whatever the theme (recovery-phrase.md § The recovery
+    // kit; RW5): printed from a dark-themed browser, the words stay black.
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    const kit = page.locator(".pocket-kit");
+    const word = kit.getByRole("listitem").first();
+    const printed = await word.evaluate((li) => {
+      const kitBox = li.closest(".pocket-kit") as HTMLElement;
+      return {
+        word: getComputedStyle(li).color,
+        border: getComputedStyle(li).borderTopColor,
+        paper: getComputedStyle(kitBox).backgroundColor,
+        title: getComputedStyle(kitBox.querySelector("h1") as Element).color,
+        adjust: getComputedStyle(li).printColorAdjust,
+        shown: getComputedStyle(li).visibility,
+        shell: getComputedStyle(document.body.firstElementChild as Element)
+          .visibility,
+      };
+    });
+    expect(printed).toEqual({
+      word: "rgb(0, 0, 0)",
+      border: "rgb(0, 0, 0)",
+      paper: "rgb(255, 255, 255)",
+      title: "rgb(0, 0, 0)",
+      adjust: "exact",
+      shown: "visible",
+      shell: "hidden",
+    });
+    const shots = shotsDir("web-kit");
+    if (shots) {
+      await page.screenshot({ path: `${shots}/kit-print-dark.png` });
+    }
+    await page.emulateMedia({ media: "screen", colorScheme: null });
     // Headless Chromium opens no print dialog: its end is played here.
     const status = page
       .getByRole("main")
@@ -326,6 +358,56 @@ test.describe("the 12 words", () => {
       await expect(status).toContainText("Notés", { timeout: 2_000 });
       await expect(status).not.toContainText("Pas encore", { timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
+  });
+  test("the kit prints even when the account doesn't answer; Imprimer again and Retour (WX14)", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { prints: number };
+      w.prints = 0;
+      window.print = () => {
+        w.prints += 1;
+      };
+    });
+    await page.goto("/phrase");
+    await expect(page.getByRole("list", { name: "Tes 12 mots" })).toBeVisible();
+    await page.route("**/api/me", (route) =>
+      route.fulfill({ status: 500, body: "{}" }),
+    );
+    await page.goto("/phrase/kit");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Kit de récupération Pocket",
+      }),
+    ).toBeVisible();
+    const prints = () =>
+      page.evaluate(() => (window as unknown as { prints: number }).prints);
+    await expect.poll(prints).toBe(1);
+    const again = page.getByRole("button", {
+      name: "Imprimer le kit de récupération",
+    });
+    await again.click();
+    await expect.poll(prints).toBe(2);
+    // The row keeps to the kit's content: Imprimer ends on its right edge,
+    // only Retour's text button sits flush at the start (as reading-back).
+    const edges = await again.evaluate((button) => {
+      const kit = button.closest(".pocket-kit") as HTMLElement;
+      const box = kit.getBoundingClientRect();
+      const pad = Number.parseFloat(getComputedStyle(kit).paddingRight);
+      return {
+        right: box.right - pad - button.getBoundingClientRect().right,
+        width: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(Math.abs(edges.right)).toBeLessThanOrEqual(0.5);
+    expect(edges.width).toBeLessThanOrEqual(0);
+    // Neither is on the paper.
+    await page.emulateMedia({ media: "print" });
+    await expect(again).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+    await page.getByRole("link", { name: "Retour" }).click();
+    await expect(page).toHaveURL("/phrase");
   });
 });
 

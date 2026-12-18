@@ -1,33 +1,11 @@
 "use client";
 
-import {
-  type Cents,
-  type Id,
-  type MonthKey,
-  newId,
-  type PotWithBalance,
-  SCHEMA_MESSAGES,
-} from "@pocket/shared";
-import { useEffect, useId, useReducer, useRef, useState } from "react";
-import { apiErrorMessage } from "@/lib/api";
-import { createOrPatch } from "@/ui/plan/create-or-patch";
-import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { invalidFields } from "@/ui/plan/form-errors";
-import {
-  FormError,
-  useDialogGuard,
-  useInvalidSubmit,
-} from "@/ui/plan/form-feedback";
-import { IconPicker } from "@/ui/plan/icon-picker";
-import { targetMonthOptions } from "@/ui/plan/line-form";
-import { useStoreWriter } from "@/ui/plan/local-data";
+import type { PotWithBalance } from "@pocket/shared";
+import { useEffect, useId, useReducer, useState } from "react";
+import { PotForm } from "@/ui/accounts/dialogs";
 import { SavingsPots } from "@/ui/plan/pot-tile";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
-import type { IconName } from "@/ui/system/icon-names";
-import { MoneyField } from "@/ui/system/money-field";
-import { Select } from "@/ui/system/select";
-import { TextField } from "@/ui/system/text-field";
 import { potsCheck } from "../setup-steps";
 import { createOverAlert, overKey } from "./over-alert";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
@@ -107,11 +85,12 @@ export function PotsStep(props: StepData) {
       })}
 
       <Button
+        flush="start"
         variant="text"
         tone="muted"
         icon="add"
         aria-haspopup="dialog"
-        className="mt-2 -ms-3 self-start"
+        className="mt-2 self-start"
         onClick={() => setSheet({ pot: null })}
       >
         Créer une poche
@@ -125,9 +104,13 @@ export function PotsStep(props: StepData) {
         form
       >
         {sheet ? (
+          // Comptes' own pot form (WS-02), the balance editable: a pot's
+          // starting balance before the first month.
           <PotForm
             key={sheet.pot?.id ?? "new"}
             pot={sheet.pot}
+            accountId={sheet.pot?.accountId ?? savings[0]?.id ?? ""}
+            editBalance
             data={props}
             onDone={() => setSheet(null)}
           />
@@ -149,183 +132,5 @@ export function PotsStep(props: StepData) {
         }}
       />
     </>
-  );
-}
-
-function PotForm({
-  pot,
-  data,
-  onDone,
-}: {
-  pot: PotWithBalance | null;
-  data: StepData;
-  onDone: () => void;
-}) {
-  const { run, state } = useStoreWriter();
-  const uid = useId();
-  const formRef = useRef<HTMLFormElement>(null);
-  const invalid = useInvalidSubmit();
-  const savings = data.accounts.filter((a) => a.kind === "savings");
-  const [name, setName] = useState(pot?.name ?? "");
-  const [accountId, setAccountId] = useState<Id>(
-    pot?.accountId ?? savings[0]?.id ?? "",
-  );
-  const [balance, setBalance] = useState<Cents | null>(pot?.balance ?? 0);
-  const [balanceError, setBalanceError] = useState<string | null>(null);
-  const [target, setTarget] = useState<Cents | null>(pot?.targetAmount ?? null);
-  const [targetMonth, setTargetMonth] = useState<MonthKey | "">(
-    pot?.targetMonth ?? "",
-  );
-  const [icon, setIcon] = useState<IconName>(
-    (pot?.icon as IconName | undefined) ?? "savings",
-  );
-  const [submitted, setSubmitted] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [confirmLeave, setConfirmLeave] = useState(false);
-  // A new pot's id, chosen once per sheet: a retry never makes a second pot.
-  const [newPotId] = useState(newId);
-  const months = targetMonthOptions(data.current, pot?.targetMonth ?? null);
-
-  const dirty =
-    name !== (pot?.name ?? "") ||
-    accountId !== (pot?.accountId ?? savings[0]?.id ?? "") ||
-    balance !== (pot?.balance ?? 0) ||
-    target !== (pot?.targetAmount ?? null) ||
-    targetMonth !== (pot?.targetMonth ?? "") ||
-    icon !== ((pot?.icon as IconName | undefined) ?? "savings");
-  const close = () => (dirty ? setConfirmLeave(true) : onDone());
-  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
-
-  const errors = {
-    name: submitted && name.trim() === "" ? SCHEMA_MESSAGES.potName : null,
-    balance:
-      submitted && balance === null
-        ? (balanceError ?? SCHEMA_MESSAGES.amountMissing)
-        : null,
-  };
-
-  const save = async () => {
-    if (saving) return;
-    setSubmitted(true);
-    setFormError(null);
-    const wrong = invalidFields(["name", "balance"] as const, {
-      name: name.trim() === "" ? "x" : null,
-      balance: balance === null ? "x" : null,
-    });
-    if (wrong.length > 0 || balance === null) {
-      invalid.report(wrong.map((f) => `${uid}-${f}`));
-      return;
-    }
-    setSaving(true);
-    const fields = {
-      name: name.trim(),
-      icon,
-      startingBalance: balance,
-      targetAmount: target,
-      targetMonth: targetMonth === "" ? null : targetMonth,
-    };
-    try {
-      if (pot) {
-        await run({ type: "pot.patch", id: pot.id, body: fields });
-      } else {
-        const id = newPotId;
-        await createOrPatch({
-          id,
-          list: async () => state().all("pot"),
-          create: () =>
-            run({ type: "pot.create", body: { id, ...fields, accountId } }),
-          patch: () => run({ type: "pot.patch", id, body: fields }),
-        });
-      }
-      onDone();
-    } catch (error) {
-      setFormError(apiErrorMessage(error));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form
-      ref={formRef}
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <FormError message={formError} onRetry={() => void save()} />
-      {invalid.region}
-      <TextField
-        id={`${uid}-name`}
-        label="Nom"
-        value={name}
-        readOnly={saving}
-        errorText={errors.name}
-        onChange={(event) => setName(event.target.value)}
-      />
-      {pot === null && savings.length > 1 ? (
-        <Select
-          label="Dans le compte"
-          value={accountId}
-          options={savings.map((a) => ({ value: a.id, label: a.name }))}
-          onChange={(event) => {
-            if (!saving) setAccountId(event.target.value as Id);
-          }}
-        />
-      ) : null}
-      <MoneyField
-        id={`${uid}-balance`}
-        label="Solde aujourd’hui"
-        value={balance}
-        allowZero
-        readOnly={saving}
-        errorText={errors.balance}
-        onValueChange={(cents, error) => {
-          setBalance(cents);
-          setBalanceError(error);
-        }}
-      />
-      <MoneyField
-        label="Objectif (facultatif)"
-        value={target}
-        readOnly={saving}
-        onValueChange={(cents) => setTarget(cents)}
-      />
-      {target !== null ? (
-        <Select
-          label="Mois"
-          value={targetMonth}
-          options={[{ value: "", label: "" }, ...months]}
-          onChange={(event) => {
-            if (!saving) setTargetMonth(event.target.value as MonthKey | "");
-          }}
-        />
-      ) : null}
-      <IconPicker
-        legend="Icône"
-        value={icon}
-        onChange={setIcon}
-        disabled={saving}
-      />
-      <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <Button variant="text" onClick={close}>
-          Annuler
-        </Button>
-        <Button type="submit" loading={saving}>
-          Enregistrer
-        </Button>
-      </div>
-      <DiscardDialog
-        open={confirmLeave}
-        onContinue={() => setConfirmLeave(false)}
-        onDiscard={() => {
-          setConfirmLeave(false);
-          onDone();
-        }}
-      />
-    </form>
   );
 }

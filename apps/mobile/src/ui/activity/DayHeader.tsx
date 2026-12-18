@@ -7,7 +7,8 @@ import { activityHighlights } from "@pocket/shared";
 // (level 3) read as one sentence. Month headers (search) are one level up:
 // titleMedium, 48dp.
 import { size, space } from "@pocket/tokens";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
@@ -22,15 +23,21 @@ export function DayHeader({
 }) {
   const { colors, pocket } = useTheme();
   const amount = [amountTextStyle("small", "real"), { color: pocket.ink }];
+  // From 130 %, the total under the day, start-aligned (activity.md:48).
+  const stacked = stacksAt(useWindowDimensions().fontScale);
   return (
     <View
       accessible
       accessibilityRole="header"
       accessibilityLabel={header.spoken}
-      style={[styles.day, { backgroundColor: colors.surface }]}
+      style={[
+        styles.day,
+        stacked ? styles.dayStacked : null,
+        { backgroundColor: colors.surface },
+      ]}
     >
       <Text
-        numberOfLines={1}
+        numberOfLines={stacked ? undefined : 1}
         style={[
           textStyle("titleSmall"),
           styles.label,
@@ -39,7 +46,7 @@ export function DayHeader({
       >
         {label}
       </Text>
-      <View style={styles.figures}>
+      <View style={stacked ? styles.figuresStacked : styles.figures}>
         {header.total ? (
           <Text style={amount}>{widenSeparators(header.total, amount)}</Text>
         ) : null}
@@ -107,6 +114,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "flex-end",
+    columnGap: space[3],
+  },
+  dayStacked: { flexDirection: "column", alignItems: "flex-start" },
+  figuresStacked: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-start",
     columnGap: space[3],
   },
   month: {

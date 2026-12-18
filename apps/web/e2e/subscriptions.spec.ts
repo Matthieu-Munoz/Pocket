@@ -18,7 +18,7 @@ import {
 test.use({ seed: exampleWorld });
 
 async function shoot(page: Page, name: string) {
-  const dir = shotsDir("p3-subscriptions");
+  const dir = shotsDir("v-web-plan");
   if (!dir) return skipShots(page, { width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
@@ -39,6 +39,20 @@ async function shoot(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
+/** The phone's screen as it is (not the full page): a sticky part in place. */
+async function shootPhone(page: Page, name: string) {
+  const dir = shotsDir("v-web-plan");
+  if (!dir) return;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/${name}-390-${scheme}.png` });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
 test("read a month, trial, stop and resume", async ({ app: page }) => {
   await page.goto("/subscriptions");
   const reader = page.getByRole("slider", { name: "Mois par mois" });
@@ -55,7 +69,23 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   await page.getByRole("button", { name: "Tester sans" }).click();
   await expect(reader).toHaveAttribute("aria-valuetext", /18,49/);
   await expectAccessible(page, "Tester sans");
-  await page.getByRole("button", { name: "Arrêter Netflix" }).click();
+  // The trial's tray sticks to the foot of the phone's screen (RC10, WP-07).
+  const stop = page.getByRole("button", { name: "Arrêter Netflix" });
+  await expect(stop).toBeInViewport();
+  // On a phone it comes after the pocket and the list, held at the foot of
+  // the screen, not over the pocket.
+  const tray = page.locator(".obj-tray");
+  const trayBox = await tray.boundingBox();
+  const pocketBox = await page
+    .locator("main .obj-pocket")
+    .first()
+    .boundingBox();
+  expect(trayBox?.y ?? 0).toBeGreaterThan(pocketBox?.y ?? Infinity);
+  expect(
+    Math.abs((trayBox?.y ?? 0) + (trayBox?.height ?? 0) - 844),
+  ).toBeLessThanOrEqual(2);
+  await shootPhone(page, "trial-tray");
+  await stop.click();
   await expect(row).toHaveCount(0);
   await page.getByRole("button", { name: "Reprendre" }).click();
   await expect(row).toBeVisible();
@@ -93,7 +123,7 @@ for (const mode of ["no-preference", "reduce"] as const) {
   }) => {
     await page.emulateMedia({ reducedMotion: mode });
     await page.goto("/subscriptions");
-    const ink = page.locator(".plan-figure > [aria-hidden]").first();
+    const ink = page.locator(".obj-total > [aria-hidden]").first();
     await expect(ink).toContainText("31,98");
     await page.getByRole("button", { name: /^Netflix/ }).click();
     await ink.evaluate((node) => {
@@ -116,7 +146,13 @@ for (const mode of ["no-preference", "reduce"] as const) {
     await page.getByRole("button", { name: "Tester sans" }).click();
     await expect(ink).toContainText("2,50");
     await page.getByRole("radio", { name: "Après le prochain" }).click();
-    await expect(page.getByText(/29,48.*restent à payer/)).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: "Après le prochain" }),
+    ).toHaveAttribute("aria-checked", "true");
+    // The lock's tray: one reminder, no remaining-to-pay sentence (WP-06).
+    await expect(
+      page.getByText("Pense à les résilier de ton côté."),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Tout garder" }).click();
     await expect(ink).toContainText("31,98");
   });
@@ -144,4 +180,53 @@ test("the final payment can be kept and a trial can never stop it twice", async 
   await page.getByRole("button", { name: "Le garder" }).click();
   await expect(row).not.toContainText("dernier paiement");
   await expect(reader).toHaveAttribute("aria-valuetext", /31,98/);
+});
+
+test("the new sheet's pick rows, days from 1er, and a guarded Escape", async ({
+  app: page,
+}) => {
+  await page.goto("/subscriptions");
+  await page.getByRole("button", { name: "Nouveau" }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Nouvel abonnement" });
+  const day = sheet.getByLabel("Jour");
+  await expect(day.locator("option").first()).toHaveText("1er");
+  await expect(day.locator("option").last()).toHaveText("31");
+  await sheet.getByRole("radio", { name: "Tous les ans" }).click();
+  await expect(sheet.getByLabel("Mois")).toBeVisible();
+  // Nothing typed yet: the lock asks for what is missing.
+  await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Il manque le montant");
+  await sheet.getByLabel("Nom").fill("Cinéma");
+  await page.keyboard.press("Escape");
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toBeVisible();
+  await ask.getByRole("button", { name: "Abandonner" }).click();
+  await expect(sheet).toBeHidden();
+});
+
+// WT1: Plan's header on _Septembre_ (the longest name, closed: its check
+// too) keeps the name whole beside _+ Ligne_ on a 360 phone (seeded here,
+// the plan world has no closed month).
+test("Plan's header at 360 keeps Septembre whole beside + Ligne", async ({
+  app: page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/plan?month=2026-09");
+  const name = page.locator("header.month-header h1 .truncate").first();
+  await expect(name).toContainText("Septembre");
+  expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  // Septembre is closed: its check shows, on the name's row.
+  const check = page
+    .locator("header.month-header h1 .icon")
+    .filter({ hasText: "task_alt" });
+  await expect(check).toBeVisible();
+  const [c, n] = await Promise.all([check.boundingBox(), name.boundingBox()]);
+  expect(
+    Math.abs(
+      (c?.y ?? 0) + (c?.height ?? 0) / 2 - ((n?.y ?? 0) + (n?.height ?? 0) / 2),
+    ),
+  ).toBeLessThan(12);
+  await expect(
+    page.getByRole("button", { name: "Ajouter une ligne au plan" }),
+  ).toBeVisible();
 });

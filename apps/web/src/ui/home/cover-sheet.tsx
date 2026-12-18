@@ -4,6 +4,7 @@ import { type Id, newId } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { SheetError } from "@/ui/objects/sheet-error";
 import { Spoken } from "@/ui/objects/spoken";
 import { Icon } from "@/ui/system/icon";
 import type { CoverRow, CoverView } from "./home-view";
@@ -61,11 +62,11 @@ export function CoverSheet({
                 name={iconOf(row.icon)}
                 className="[--icon-size:1.375rem]!"
               />
-              <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-[17.5rem]/bars:flex-row @min-[17.5rem]/bars:items-center">
-                <span className="min-w-0 flex-1 text-[1rem]/[1.5rem] font-[550] wrap-anywhere">
+              <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-object-md/bars:flex-row @min-object-md/bars:items-center">
+                <span className="min-w-0 flex-1 text-body-large font-[550] wrap-anywhere">
                   {row.name}
                 </span>
-                <span className="text-[1.0625rem]/[1.5rem] font-semibold num-ink">
+                <span className="text-amount-pot font-semibold num-ink">
                   {row.amount}
                 </span>
               </span>
@@ -78,16 +79,15 @@ export function CoverSheet({
   return (
     <div className="text-on-surface">
       {view.note ? (
-        <p className="text-[1rem]/[1.5rem] text-pencil">{view.note}</p>
+        <p className="text-body-large text-pencil">{view.note}</p>
       ) : (
-        <p className="mb-3 text-[0.875rem]/[1.25rem] text-pencil">
-          {view.subtitle}
-        </p>
+        <p className="mb-3 text-body-medium text-pencil">{view.subtitle}</p>
       )}
       {error ? (
-        <p role="alert" className="mb-3 text-[0.9375rem]/[1.375rem]">
-          {error}
-        </p>
+        <div className="mb-3">
+          {/* A row pressed again retries. */}
+          <SheetError message={error} />
+        </div>
       ) : null}
       {list(view.spending)}
       {view.savings ? (

@@ -19,7 +19,7 @@ import {
   View,
 } from "react-native";
 import { stacksAt } from "../font-scale";
-import { textStyle } from "../fonts";
+import { textFamily, textStyle } from "../fonts";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
@@ -68,11 +68,12 @@ export function TransactionRow({
   const whole = board || wrap || stacked;
   const amount = (
     <View
-      style={
+      style={[
+        stacked ? styles.amountStacked : null,
         amountMatch
           ? [styles.amountMark, { backgroundColor: pocket.highlight }]
-          : null
-      }
+          : null,
+      ]}
     >
       <MoneyText
         cents={text.amount.cents}
@@ -105,7 +106,7 @@ export function TransactionRow({
               { color: colors.onSurface },
             ]}
           />
-          {!board || stacked ? amount : null}
+          {!board && !stacked ? amount : null}
         </View>
         {text.lines.map((parts, i) => (
           <MetaLine
@@ -116,6 +117,8 @@ export function TransactionRow({
             lines={whole ? undefined : META_LINES}
           />
         ))}
+        {/* activity.md:48: from 130 %, the amount below the texts. */}
+        {stacked ? amount : null}
       </View>
       {board && !stacked ? amount : null}
     </>
@@ -126,9 +129,9 @@ export function TransactionRow({
     { backgroundColor: colors.surface },
     board
       ? {
-          minHeight: 56,
-          paddingVertical: 6,
-          gap: 12,
+          minHeight: size.listOneLine,
+          paddingVertical: space["1half"],
+          gap: space[3],
           alignItems: "center" as const,
         }
       : null,
@@ -249,7 +252,7 @@ function Marked({
           backgroundColor: pocket.highlight,
           color: pocket.onHighlight,
           // Weight +100 on a match (pocket-components § Transaction row).
-          fontFamily: "PocketText-Medium",
+          fontFamily: textFamily(500),
         }}
       >
         {text.slice(start, end)}
@@ -278,6 +281,7 @@ const styles = StyleSheet.create({
   topStacked: { flexDirection: "column", alignItems: "flex-start" },
   primary: { flex: 1 },
   amountMark: { borderRadius: space.half },
+  amountStacked: { alignSelf: "flex-start" },
   meta: {
     flexDirection: "row",
     alignItems: "center",

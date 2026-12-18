@@ -73,7 +73,7 @@ export function SheetKeypad({ onKey }: { onKey: (key: Key) => void }) {
         <KeyButton key={key} className={look} onPress={() => onKey(key)}>
           <span
             aria-hidden={LABELS[key] ? true : undefined}
-            className="text-[1.375rem]/[1.75rem] font-medium"
+            className="text-title-large"
           >
             {key}
           </span>

@@ -28,7 +28,7 @@
   }
 
   .obj-front[data-look="future"] {
-    border: 1.5px dashed var(--color-pencil-line);
+    border: var(--spacing-stroke-object) dashed var(--color-pencil-line);
     background: none;
     color: var(--color-on-surface);
   }
@@ -174,12 +174,14 @@
   }
 
   [data-figure="short"] .obj-stroke {
-    border: 1.5px solid
+    border: var(--spacing-stroke-object) solid
       color-mix(in srgb, var(--color-on-brand) 50%, transparent);
     background: repeating-linear-gradient(
-      -52deg,
-      color-mix(in srgb, var(--color-on-brand) 19%, transparent) 0 1.5px,
-      transparent 1.5px 9px
+      var(--hatch-object-on-brand-angle),
+      color-mix(in srgb, var(--color-on-brand) 19%, transparent) 0
+        var(--hatch-object-on-brand-line),
+      transparent var(--hatch-object-on-brand-line)
+        var(--hatch-object-on-brand-period)
     );
   }
 
@@ -285,13 +287,13 @@
   }
 
   .obj-bar[data-outline] {
-    box-shadow: inset 0 0 0 1.5px
+    box-shadow: inset 0 0 0 var(--spacing-stroke-object)
       color-mix(in srgb, var(--color-on-surface) 33%, transparent);
   }
 
   @media (prefers-color-scheme: dark) {
     .obj-bar[data-outline] {
-      box-shadow: inset 0 0 0 1.5px
+      box-shadow: inset 0 0 0 var(--spacing-stroke-object)
         color-mix(in srgb, var(--color-on-surface) 40%, transparent);
     }
   }
@@ -302,9 +304,10 @@
     inset: 0;
     border-radius: inherit;
     background: repeating-linear-gradient(
-      -52deg,
-      color-mix(in srgb, var(--color-on-surface) 18%, transparent) 0 1.5px,
-      transparent 1.5px 8px
+      var(--hatch-object-angle),
+      color-mix(in srgb, var(--color-on-surface) 18%, transparent) 0
+        var(--hatch-object-line),
+      transparent var(--hatch-object-line) var(--hatch-object-period)
     );
     mask-image: linear-gradient(90deg, transparent 42%, black 80%);
   }
@@ -344,6 +347,18 @@
 
     @variant expanded {
       inline-size: var(--spacing-ticket-wrapped);
+    }
+  }
+
+  /* Between medium and expanded the ticket strip scrolls inside the column,
+     which cuts what a ticket draws outside its box: its focus ring goes
+     inside (WT7), for the strip's objects only (a pot's stays outside). Its
+     lift stays within the strip's own block padding. */
+  @variant medium {
+    @variant max-expanded {
+      .obj-ticket-strip .obj-object:focus-visible {
+        outline-offset: -2px;
+      }
     }
   }
 
@@ -613,16 +628,26 @@
 
   /* The price typed, in pencil: it isn't spent. */
   .obj-entry {
-    font-size: min(3.375rem, (100vw - 3rem) / (var(--chars) * 0.62));
-    font-weight: var(--text-amount-entry--font-weight);
-    line-height: 4rem;
-    font-variation-settings: var(--pencil-amount-entry-font-variation-settings);
-    font-feature-settings: var(--text-amount-entry--font-feature-settings);
+    font-size: min(
+      var(--text-amount-entry-sheet),
+      (100vw - 3rem) /
+      (var(--chars) * 0.62)
+    );
+    font-weight: var(--text-amount-entry-sheet--font-weight);
+    line-height: var(--text-amount-entry-sheet--line-height);
+    font-variation-settings: var(
+      --pencil-amount-entry-sheet-font-variation-settings
+    );
+    font-feature-settings: var(
+      --text-amount-entry-sheet--font-feature-settings
+    );
   }
 
   /* A bill's amount, in ink: it is. */
   [data-ink] .obj-entry {
-    font-variation-settings: var(--text-amount-entry--font-variation-settings);
+    font-variation-settings: var(
+      --text-amount-entry-sheet--font-variation-settings
+    );
   }
 
   /* What a month had (the dashes), and what would stay of it. */
@@ -630,22 +655,25 @@
     position: relative;
     display: block;
     block-size: 1.25rem;
-    border: 1.5px dashed var(--color-pencil-line);
+    border: var(--spacing-stroke-object) dashed var(--color-pencil-line);
     border-radius: var(--radius-extra-small);
 
     &[data-short] {
       background: repeating-linear-gradient(
-        -52deg,
-        var(--color-pencil-line) 0 1.5px,
-        transparent 1.5px 7px
+        var(--hatch-object-pencil-angle),
+        var(--color-pencil-line) 0 var(--hatch-object-pencil-line),
+        transparent var(--hatch-object-pencil-line)
+          var(--hatch-object-pencil-period)
       );
     }
   }
 
   .obj-month-level {
     position: absolute;
-    inset: -1.5px auto -1.5px -1.5px;
-    inline-size: calc(var(--level) * (100% + 3px));
+    inset: calc(-1 * var(--spacing-stroke-object)) auto
+      calc(-1 * var(--spacing-stroke-object))
+      calc(-1 * var(--spacing-stroke-object));
+    inline-size: calc(var(--level) * (100% + 2 * var(--spacing-stroke-object)));
     border-radius: inherit;
     background-color: color-mix(
       in srgb,
@@ -791,17 +819,151 @@
     }
   }
 
+  /* ---- A pocket's total (TotalFigure, WT20) ---- */
+  .obj-total {
+    container-type: inline-size;
+    margin-block-start: 0.125rem;
+    font-weight: var(--text-amount-pocket-figure--font-weight);
+    line-height: var(--text-amount-pocket-figure--line-height);
+    letter-spacing: var(--text-amount-pocket-figure--letter-spacing);
+    font-variation-settings: var(
+      --pencil-amount-pocket-figure-font-variation-settings
+    );
+    font-feature-settings: var(
+      --text-amount-pocket-figure--font-feature-settings
+    );
+    white-space: nowrap;
+    --total-size: var(--text-amount-pocket-figure);
+
+    &[data-long] {
+      --total-size: 2.75rem;
+    }
+    &[data-tone="ink"] {
+      font-variation-settings: var(
+        --text-amount-pocket-figure--font-variation-settings
+      );
+    }
+    &[data-tabular] {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum", "lnum";
+    }
+    /* It steps down rather than leave its pocket. */
+    > span[aria-hidden] {
+      font-size: min(
+        var(--total-size),
+        17cqi,
+        calc(100cqi / (var(--digits) * 0.73 + 1.7))
+      );
+    }
+    /* The cents: pocket-figure-cents over pocket-figure (28/52). */
+    small {
+      font-size: 0.54em;
+      font-weight: var(--text-amount-pocket-figure-cents--font-weight);
+      letter-spacing: var(--text-amount-pocket-figure-cents--letter-spacing);
+    }
+  }
+
+  /* ---- Pick rows (the locks' .pick and .picks, WS-03) ---- */
+  .obj-picks {
+    border-block-end: 1px solid var(--color-rule);
+  }
+  .obj-pick {
+    position: relative;
+    display: grid;
+    grid-template-columns: 7.25rem minmax(0, 1fr) 1.5rem;
+    align-items: center;
+    block-size: 3.125rem;
+    border-block-start: 1px solid var(--color-rule);
+
+    /* The lock's 100px name column under 350px (plan.css), the slim
+       breakpoint (D10). */
+    @variant max-slim {
+      grid-template-columns: 6.25rem minmax(0, 1fr) 1.5rem;
+    }
+    &[data-short] {
+      grid-template-columns: 3.375rem minmax(0, 1fr) 1.5rem;
+      block-size: 3.25rem;
+    }
+    > span:first-child {
+      color: var(--color-pencil);
+    }
+    > :is(input, select) {
+      grid-column: 2 / 4;
+      grid-row: 1;
+      inline-size: 100%;
+      block-size: 100%;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-weight: 500;
+      /* The row's underline is the focus; forced colours keep the ring. */
+      outline: 2px solid transparent;
+    }
+    > input::placeholder {
+      color: var(--color-pencil-line);
+      font-weight: 400;
+      opacity: 1;
+    }
+    > select {
+      appearance: none;
+      padding-inline-end: 1.625rem;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    option {
+      background-color: var(--color-surface);
+      color: var(--color-on-surface);
+    }
+    &:focus-within {
+      box-shadow: inset 0 -2px 0 var(--color-primary);
+    }
+  }
+  .obj-pick-icon {
+    grid-column: 3;
+    grid-row: 1;
+    pointer-events: none;
+    color: var(--color-pencil);
+  }
+
+  /* ---- The tray (the lock's .tray, RC10, WS-20) ---- */
+  .obj-tray {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 3;
+    margin: 1.125rem -1rem 0;
+    padding: 0.875rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+    border-radius: var(--radius-large-increased) var(--radius-large-increased) 0
+      0;
+    background-color: var(--color-object);
+    box-shadow: var(--elevation-shadow-tray);
+
+    @variant large {
+      inset-block-end: 1rem;
+      margin: 1.25rem 0 0;
+      padding: 1rem;
+      border-radius: var(--radius-large);
+      &[data-static-wide] {
+        position: static;
+      }
+    }
+    @media (max-height: 28rem) {
+      position: static;
+    }
+  }
+
   /* ---- High contrast (02-color § Object colors) ---- */
   @media (prefers-contrast: more) {
     .obj-pot-later {
-      box-shadow: inset 0 1.5px var(--color-on-surface);
+      box-shadow: inset 0 var(--spacing-stroke-object) var(--color-on-surface);
     }
     .obj-front[data-look="past"],
     .obj-slip-behind,
     .obj-path,
     .obj-bar[data-track],
     .obj-level-track {
-      box-shadow: inset 0 0 0 1.5px var(--color-outline);
+      box-shadow: inset 0 0 0 var(--spacing-stroke-object) var(--color-outline);
     }
 
     /* The level's end, in ink. */

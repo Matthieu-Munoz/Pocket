@@ -238,30 +238,6 @@ export function summaryWithPots(
   return { ...summary, amount: daySpent(txs, pending) };
 }
 
-/**
- * A day header's figures and spoken label (pocket-components § Day header).
- * `pending`: the pending transfers, for what pots cover.
- */
-export function dayHeader(
-  day: DaySection,
-  pending: readonly PendingTransfer[] = [],
-): DayHeaderText {
-  const live = day.transactions.filter((tx) => tx.deletedAt === null);
-  const spent = daySpent(live, pending);
-  let income = 0;
-  for (const tx of live) if (tx.type === "income") income += tx.amount;
-  const spends = live.some((tx) => spendsOf(tx, pending));
-  const parts = [day.label];
-  if (spends) parts.push(`${spokenMoney(spent)} ${C.spentSpoken}`);
-  if (income > 0) parts.push(`${spokenMoney(income)} ${C.incomeWord}`);
-  return {
-    total: spends ? formatMoney(spent, ALWAYS) : null,
-    income:
-      income > 0 ? `${formatMoney(income, ALWAYS)} ${C.incomeWord}` : null,
-    spoken: `${parts.join(", ")}.`,
-  };
-}
-
 // ---- rows ----
 
 /** What a row needs to name things. */
@@ -574,7 +550,12 @@ export function activityDay(
   );
   if (day.kind === "beforePocket" || live.length < 2)
     return { total: null, income: null, spoken: `${day.label}.` };
-  return dayHeader({ ...day, transactions: live }, pending);
+  const spent = daySpent(live, pending);
+  return {
+    total: formatMoney(spent, ALWAYS),
+    income: null,
+    spoken: `${day.label}, ${spokenMoney(spent)} ${C.spentSpoken}.`,
+  };
 }
 
 /** Purchase-first compact copy. Keep the account history's fuller captions
@@ -592,7 +573,7 @@ export function activityRow(
     tx.type === "expense" || tx.type === "refund" || tx.type === "income";
   const own = tx.name?.trim() || tx.description?.trim();
   const primary = transfer
-    ? `Vers ${potName(ctx, tx.toPotId) ?? accountName(ctx, tx.toAccountId) ?? "…"}`
+    ? `${C.toward} ${potName(ctx, tx.toPotId) ?? accountName(ctx, tx.toAccountId) ?? "…"}`
     : purchase && own
       ? own
       : row.primary;
@@ -618,8 +599,8 @@ export function activityRow(
   if (closedAt && Date.parse(tx.updatedAt) > Date.parse(closedAt))
     labels.push(
       Date.parse(tx.createdAt) > Date.parse(closedAt)
-        ? "ajoutée après la clôture"
-        : "modifiée après la clôture",
+        ? C.addedAfterClosing
+        : C.changedAfterClosing,
     );
   const subtitle = labels.join(", ");
   const amount = {

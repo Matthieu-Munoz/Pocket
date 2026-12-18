@@ -6,19 +6,37 @@ import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { PocketShape } from "@/ui/system/pocket-shape";
 
-export type EmptyStateProps = {
-  /** Screen variant only; decorative. */
-  icon?: IconName;
-  /** The pocket's color: Encre, or the context's group (screen variant). */
-  tone?: "brand" | GroupColor;
+type EmptyStateBase = {
   title: string;
-  body?: ReactNode;
   /** At most one button (tonal, or text). */
   action?: ReactNode;
-  /** `section`: one inline sentence, no icon. */
-  variant?: "screen" | "section";
   className?: string;
 };
+
+export type EmptyStateProps = EmptyStateBase &
+  (
+    | {
+        /** Screen variant only; decorative. */
+        icon?: IconName;
+        /** The pocket's color: Encre, or the context's group (screen variant). */
+        tone?: "brand" | GroupColor;
+        body?: ReactNode;
+        /** `section`: one inline sentence, no icon. */
+        variant?: "screen" | "section";
+      }
+    | {
+        /**
+         * `lock`: the locks' `.nil` (RC13), a centred sentence in pencil with
+         * at most one tonal button, no pocket (Activité's empty month,
+         * Abonnements' none yet). One sentence: no body, icon or tone, a type
+         * error rather than dropped without a word.
+         */
+        variant: "lock";
+        icon?: never;
+        tone?: never;
+        body?: never;
+      }
+  );
 
 /**
  * One pocket, one sentence, at most one action (pocket-components § Empty
@@ -34,6 +52,19 @@ export function EmptyState({
   variant = "screen",
   className,
 }: EmptyStateProps) {
+  if (variant === "lock") {
+    return (
+      <div
+        className={cx(
+          "grid justify-items-center gap-empty-state-lock-gap px-4 py-empty-state-lock-padding-block text-center text-pencil",
+          className,
+        )}
+      >
+        <p className="text-body-large">{title}</p>
+        {action}
+      </div>
+    );
+  }
   if (variant === "section") {
     return (
       <div className={cx("flex flex-col items-start gap-2", className)}>

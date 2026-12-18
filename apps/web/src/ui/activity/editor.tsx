@@ -1,6 +1,7 @@
 "use client";
 import {
   activityEditPreview,
+  addedText,
   type CommandInput,
   DESCRIPTION_MAX,
   EXPENSE_NAME_MAX,
@@ -11,13 +12,7 @@ import {
   newId,
   type Transaction,
 } from "@pocket/shared";
-import {
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useRecordRevision, useStoreActions } from "@/local/react";
 import { runOrThrow } from "@/local/run";
@@ -47,18 +42,20 @@ import { EmojiPicker } from "@/ui/add/emoji-picker";
 import { TagsField } from "@/ui/add/tags-field";
 import { AmountEntry, ObjectSheet } from "@/ui/objects";
 import { groupVars, iconOf } from "@/ui/objects/look";
+import { PickRow } from "@/ui/objects/pick-row";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { useConfirmLeave, useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ownChange } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
+import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import type { ActivityData } from "./activity-local";
 import { monthTitle } from "./days";
-import { addedText, pendingNote } from "./detail";
+import { pendingNote } from "./detail";
 import { rowView } from "./rows";
 import { TransactionDetail } from "./transaction-detail";
 
@@ -70,16 +67,17 @@ type Props = {
   onSaved: (repeat: boolean) => void;
   onDelete: () => void;
 };
+/**
+ * Under the narrow width (200 % zoom) a row puts its value under its name,
+ * as the editor's own rows did, until PickRow stacks by itself (WCAG
+ * 1.4.10; contract request to web-objects).
+ */
+const STACK_ROW =
+  "max-narrow:grid-cols-1 max-narrow:h-auto max-narrow:min-h-12 max-narrow:py-1 max-narrow:[&>.obj-pick-icon]:col-start-1 max-narrow:[&>.obj-pick-icon]:justify-self-end";
+/** A field's row: the field full width under the name, a select's chevron on it. */
+const STACK = `${STACK_ROW} max-narrow:[&>:is(input,select)]:col-span-full max-narrow:[&>:is(input,select)]:row-auto max-narrow:[&>:is(input,select)]:h-10 max-narrow:[&>.obj-pick-icon]:row-start-2`;
+
 type Action = Extract<CommandInput, { type: "transaction.activity" }>["action"];
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: children is a single nested native input or select
-    <label className="grid min-h-12 grid-cols-[32%_minmax(0,1fr)] items-center gap-x-1 border-t border-divider py-1 text-pencil max-[21rem]:grid-cols-1 [&_input]:min-w-0 [&_input]:text-on-surface [&_select]:min-w-0 [&_select]:text-on-surface [&_select]:min-h-10 [&_option]:bg-surface">
-      <span>{label}</span>
-      {children}
-    </label>
-  );
-}
 function LineChoices({
   data,
   selected,
@@ -94,7 +92,7 @@ function LineChoices({
   disabled: boolean;
 }) {
   return (
-    <div className="mt-3 grid gap-2 min-[22rem]:grid-cols-2">
+    <div className="mt-3 grid gap-2 slim:grid-cols-2">
       {lines.map((line) => {
         const group = data.groups.find((g) => g.id === line.groupId);
         return (
@@ -313,8 +311,9 @@ export function Editor({
     onSelect: () => leave(onDelete),
   });
   const bar = (
-    <div className="sticky top-0 z-10 flex min-h-14 items-center bg-surface large:static large:min-h-12">
-      <span className="-ms-3 large:hidden">
+    <div className="sticky top-0 z-(--z-sticky) flex min-h-14 items-center bg-surface large:static large:min-h-12">
+      {/* The back glyph on TopAppBar's (its row's 8px, RC19). */}
+      <span className="-ms-2 large:hidden">
         <IconButton
           icon="arrow_back"
           label="Retour à l’activité"
@@ -386,7 +385,8 @@ export function Editor({
         }}
       >
         <fieldset disabled={busy} className="min-w-0 pb-8">
-          <label className="num-ink flex items-baseline gap-1 font-semibold">
+          {/* The lock's .amtin: 54/64, the € the digits' size (WT9). */}
+          <label className="num-ink flex items-baseline gap-2 text-amount-entry-sheet [font-variation-settings:var(--text-amount-entry-sheet--font-variation-settings)]">
             <span className="sr-only">Montant en euros</span>
             <input
               inputMode="decimal"
@@ -394,15 +394,13 @@ export function Editor({
               placeholder="0"
               value={draft.amountText}
               size={Math.max(1, draft.amountText.length)}
-              className="min-w-0 max-w-[85%] [field-sizing:content] text-[clamp(1.75rem,12vw,3.25rem)] leading-[1.25] tracking-tight"
+              className="min-w-0 max-w-[85%] [field-sizing:content]"
               onChange={(e) => {
                 const step = typeAmount(e.target.value);
                 if ("raw" in step) update({ amountText: step.raw });
               }}
             />
-            <span aria-hidden className="text-[1.75rem]">
-              €
-            </span>
+            <span aria-hidden>€</span>
           </label>
           {stale && !busy ? (
             <div role="alert">
@@ -460,7 +458,7 @@ export function Editor({
           ) : null}
           <div className="mt-4">
             {!limited && !transfer ? (
-              <Field label="Nom">
+              <PickRow label="Nom" className={STACK}>
                 <input
                   type="text"
                   autoComplete="off"
@@ -469,10 +467,10 @@ export function Editor({
                   value={draft.name}
                   onChange={(e) => update({ name: e.target.value })}
                 />
-              </Field>
+              </PickRow>
             ) : null}
             {!suggest && !transfer ? (
-              <Field label="Ligne">
+              <PickRow label="Ligne" className={STACK}>
                 <select
                   value={draft.lineId ?? ""}
                   onChange={(e) =>
@@ -492,11 +490,11 @@ export function Editor({
                     </option>
                   ))}
                 </select>
-              </Field>
+              </PickRow>
             ) : null}
             {!limited ? (
               <>
-                <Field label="Date">
+                <PickRow label="Date" className={STACK}>
                   <input
                     type="date"
                     max={data.today}
@@ -508,8 +506,11 @@ export function Editor({
                         );
                     }}
                   />
-                </Field>
-                <Field label={transfer ? "Depuis" : "Compte"}>
+                </PickRow>
+                <PickRow
+                  label={transfer ? "Depuis" : "Compte"}
+                  className={STACK}
+                >
                   <select
                     value={
                       draft.fromPotId
@@ -523,9 +524,9 @@ export function Editor({
                     {accountOptions}
                     {transfer ? potOptions : null}
                   </select>
-                </Field>
+                </PickRow>
                 {transfer ? (
-                  <Field label="Vers">
+                  <PickRow label="Vers" className={STACK}>
                     <select
                       value={
                         draft.toPotId
@@ -539,15 +540,26 @@ export function Editor({
                       {accountOptions}
                       {potOptions}
                     </select>
-                  </Field>
+                  </PickRow>
                 ) : null}
                 <details className="border-t border-divider">
-                  <summary className="grid min-h-12 cursor-pointer grid-cols-[32%_minmax(0,1fr)_auto] items-center gap-x-1 max-[21rem]:grid-cols-[minmax(0,1fr)_auto] max-[21rem]:[&>span:first-child]:col-span-2">
-                    <span className="text-pencil">Étiquettes</span>
-                    <span className="wrap-anywhere">
+                  <summary
+                    className={cx(
+                      "obj-pick cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+                      // The chevron beside the name, the tags under it.
+                      STACK_ROW,
+                      "max-narrow:[&>.obj-pick-icon]:row-start-1",
+                    )}
+                  >
+                    <span>Étiquettes</span>
+                    <span className="truncate font-medium">
                       {draft.tags.join(", ") || "Aucune"}
                     </span>
-                    <Icon name="expand_more" size={20} />
+                    <Icon
+                      name="expand_more"
+                      size={20}
+                      className="obj-pick-icon"
+                    />
                   </summary>
                   <TagsField
                     id={`${id}tags`}
@@ -562,7 +574,7 @@ export function Editor({
                     <Icon name="expand_more" size={20} />
                   </summary>
                   {!transfer && !locked ? (
-                    <Field label="Type">
+                    <PickRow label="Type" className={STACK}>
                       <select
                         value={modeOf(draft)}
                         onChange={(e) => {
@@ -584,9 +596,9 @@ export function Editor({
                         <option value="refund">Remboursement</option>
                         <option value="income">Revenu</option>
                       </select>
-                    </Field>
+                    </PickRow>
                   ) : null}
-                  <Field label="Compte pour">
+                  <PickRow label="Compte pour" className={STACK}>
                     <select
                       value={month}
                       onChange={(e) =>
@@ -599,9 +611,9 @@ export function Editor({
                         </option>
                       ))}
                     </select>
-                  </Field>
+                  </PickRow>
                   {draft.type === "expense" && !draft.refund ? (
-                    <Field label="Payée avec">
+                    <PickRow label="Payée avec" className={STACK}>
                       <select
                         disabled={locked}
                         value={draft.paidFromPotId ?? ""}
@@ -623,16 +635,16 @@ export function Editor({
                           </option>
                         ))}
                       </select>
-                    </Field>
+                    </PickRow>
                   ) : null}
-                  <Field label="Description">
+                  <PickRow label="Description" className={STACK}>
                     <input
                       type="text"
                       maxLength={DESCRIPTION_MAX}
                       value={draft.description}
                       onChange={(e) => update({ description: e.target.value })}
                     />
-                  </Field>
+                  </PickRow>
                   {!transfer ? (
                     <div className="flex min-h-12 items-center justify-between text-pencil">
                       Émoji
@@ -654,10 +666,10 @@ export function Editor({
               </Button>
             </div>
           ) : null}
-          <p className="mt-5 text-sm text-pencil">{addedText(tx)}</p>
+          <p className="mt-5 text-body-medium text-pencil">{addedText(tx)}</p>
         </fieldset>
         {changed ? (
-          <div className="sticky bottom-0 z-10 -mx-4 mt-auto rounded-t-large bg-surface-container-lowest p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg large:mx-0">
+          <div className="sticky bottom-0 z-(--z-dock) -mx-4 mt-auto rounded-t-large bg-surface-container-lowest p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-tray large:mx-0">
             {!valid.ok ? (
               <p role="alert">{Object.values(valid.errors)[0]}</p>
             ) : null}
@@ -667,7 +679,7 @@ export function Editor({
                 className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2"
               >
                 {preview.forecast < 0 ? "Il manquerait" : "Reste à dépenser"}
-                <b className="num-ink text-xl">
+                <b className="num-ink text-amount-title">
                   <CrossFade
                     text={formatMoney(Math.abs(preview.forecast), {
                       centsMode: "always",

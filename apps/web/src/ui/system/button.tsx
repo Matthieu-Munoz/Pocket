@@ -71,9 +71,40 @@ export type ButtonProps = Omit<
   /** Destructive label in `error`: text buttons in dialogs only. */
   destructive?: boolean;
   fullWidth?: boolean;
+  /**
+   * A text button whose label sits on the column edge: its start (or end)
+   * margin is minus its own padding, at every width (RC19).
+   */
+  flush?: ButtonFlush;
   /** Renders a link styled as the button. */
   href?: string;
 };
+
+export type ButtonFlush = "start" | "end";
+
+const FLUSH: Record<
+  NonNullable<ButtonProps["size"]> | "objectPill",
+  Record<ButtonFlush, string>
+> = {
+  small: { start: "-ms-4 max-narrow:-ms-3", end: "-me-4 max-narrow:-me-3" },
+  medium: { start: "-ms-6 max-narrow:-ms-3", end: "-me-6 max-narrow:-me-3" },
+  object: { start: "-ms-2.5", end: "-me-2.5" },
+  objectPill: { start: "-ms-4.5", end: "-me-4.5" },
+};
+
+/**
+ * The margin that puts a button's label on the column edge: minus its
+ * inline padding (the same at a phone at 200 %, where it narrows). For a
+ * row of text buttons that wraps, put it on the row.
+ */
+export function flushClasses(
+  side: ButtonFlush,
+  size: NonNullable<ButtonProps["size"]> = "small",
+  variant: ButtonVariant = "text",
+): string {
+  const key = size === "object" && variant !== "text" ? "objectPill" : size;
+  return FLUSH[key][side];
+}
 
 /**
  * The classes of a button (or a link drawn as one). A disabled button is
@@ -85,6 +116,7 @@ export function buttonClasses({
   size = "small",
   destructive = false,
   fullWidth = false,
+  flush,
   disabled = false,
   pressed = false,
   className,
@@ -95,6 +127,7 @@ export function buttonClasses({
   | "size"
   | "destructive"
   | "fullWidth"
+  | "flush"
   | "disabled"
   | "className"
 > & {
@@ -117,9 +150,9 @@ export function buttonClasses({
     "in-[.pocket-dialog]:h-auto in-[.pocket-dialog]:max-w-full in-[.pocket-dialog]:py-2 in-[.pocket-dialog]:whitespace-normal",
     // A phone at 200 % (under 300px): the same, anywhere.
     size === "medium"
-      ? "max-[18.75rem]:min-h-button-medium"
-      : "max-[18.75rem]:min-h-button",
-    "max-[18.75rem]:h-auto max-[18.75rem]:max-w-full max-[18.75rem]:shrink max-[18.75rem]:px-3 max-[18.75rem]:py-1 max-[18.75rem]:whitespace-normal",
+      ? "max-narrow:min-h-button-medium"
+      : "max-narrow:min-h-button",
+    "max-narrow:h-auto max-narrow:max-w-full max-narrow:shrink max-narrow:px-3 max-narrow:py-1 max-narrow:whitespace-normal",
     variant === "text" && tone === "onBrand"
       ? ON_BRAND
       : variant === "text" && tone === "muted" && !destructive
@@ -138,6 +171,7 @@ export function buttonClasses({
     // The press base carries the 48px touch target; the rest get their own.
     press || "touch-target",
     fullWidth && "w-full",
+    flush && flushClasses(flush, size, variant),
     className,
   );
 }
@@ -157,6 +191,7 @@ export function Button({
   writes = false,
   destructive = false,
   fullWidth = false,
+  flush,
   href,
   className,
   disabled,
@@ -178,6 +213,7 @@ export function Button({
     size,
     destructive,
     fullWidth,
+    flush,
     disabled: href ? Boolean(disabled) : flat,
     pressed: !loading && keys.pressed,
     className,

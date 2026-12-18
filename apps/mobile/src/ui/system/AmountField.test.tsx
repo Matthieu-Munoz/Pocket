@@ -14,12 +14,15 @@ import { device, type HostNode, render, type Tree } from "@/test/native-host";
 
 /** Every input mounted, with the props it mounted with. */
 const inputs = vi.hoisted(() => [] as Record<string, unknown>[]);
+/** The input's props at its last render. */
+const latest = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,
     TextInput: (props: Record<string, unknown>) => {
       const { ref: _, ...rest } = props;
+      latest.props = rest;
       // biome-ignore lint/correctness/useExhaustiveDependencies: on mount
       useEffect(() => {
         inputs.push(rest);
@@ -200,4 +203,21 @@ describe("clearing an optional amount", () => {
       }
     },
   );
+});
+
+describe("the amount at rest (AS-25)", () => {
+  it("groups the thousands at rest and gives the plain text to type in", async () => {
+    inputs.length = 0;
+    const root = await mount(
+      <AmountField label="Montant" value={240000} onChange={() => {}} />,
+    );
+    try {
+      expect(inputs[0]?.value).toBe("2 400");
+      const focus = inputs[0]?.onFocus as () => void;
+      await live(() => focus());
+      expect(latest.props.value).toBe("2400");
+    } finally {
+      await root.unmount();
+    }
+  });
 });

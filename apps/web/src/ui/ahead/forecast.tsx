@@ -5,68 +5,22 @@ import {
   formatMonth,
   type MonthKey,
   monthWord,
+  OUTLOOK_COPY,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
+import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
+import { SheetError } from "@/ui/objects/sheet-error";
 import { TotalFigure } from "@/ui/objects/total-figure";
-import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { IconButton } from "@/ui/system/icon-button";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { TopAppBar } from "@/ui/system/top-app-bar";
-import "@/ui/plan/plan.css";
+import { AHEAD_WEB_COPY } from "./copy";
 
-export { pageWidth } from "./layout";
-export function ForecastHeader({
-  title,
-  action,
-  onClick,
-}: {
-  title: string;
-  action: string;
-  onClick?: () => void;
-}) {
-  return (
-    <TopAppBar
-      className="max-[22rem]:[&>div:first-child]:flex-wrap max-[22rem]:[&>div:first-child>div:nth-child(3)]:basis-24"
-      titleSlot={
-        <h1 className="text-title-large medium:text-headline-large wrap-anywhere">
-          {title}
-        </h1>
-      }
-      navigation={
-        <span className="medium:hidden">
-          <IconButton href="/plan" icon="arrow_back" label="Retour au plan" />
-        </span>
-      }
-      actions={
-        onClick ? (
-          <>
-            <span className="min-[22rem]:hidden">
-              <IconButton
-                variant="tonal"
-                label={action}
-                icon="add"
-                onClick={onClick}
-              />
-            </span>
-            <span className="max-[22rem]:hidden">
-              <Button
-                variant="tonal"
-                icon="add"
-                size="object"
-                onClick={onClick}
-              >
-                {action}
-              </Button>
-            </span>
-          </>
-        ) : null
-      }
-    />
-  );
-}
+// Its own module so a skeleton can draw it without the pocket's code
+// (e2e/first-load.spec.ts).
+export { ForecastHeader } from "./forecast-header";
 
 export function useFutureSave() {
   const run = useRun();
@@ -87,18 +41,16 @@ export function useFutureSave() {
       done?.();
       if (undo)
         snackbar.show(message, {
-          label: "Annuler",
+          label: AHEAD_WEB_COPY.undo,
           onAction: () => {
             void run<"future.save">({
               type: "future.save",
               action: undo,
-            }).catch((e) => snackbar.show(e.message));
+            }).catch((e) => snackbar.show(apiErrorMessage(e)));
           },
         });
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Impossible d’enregistrer. Réessaie.",
-      );
+      setError(apiErrorMessage(e));
     } finally {
       locked.current = false;
       setBusy(false);
@@ -108,11 +60,10 @@ export function useFutureSave() {
     save,
     busy,
     reset: () => setError(""),
-    error: error ? (
-      <p className="my-2 font-semibold" role="alert">
-        {error}
-      </p>
-    ) : null,
+    /** `apiErrorMessage` of the last failed save, or "". */
+    message: error,
+    /** The failure in the sheet's own look (RW4); the sheet's button retries. */
+    error: error ? <SheetError message={error} /> : null,
   };
 }
 
@@ -257,43 +208,37 @@ export function ForecastPocket({
     "block w-full motion-safe:transition-[height] motion-safe:duration-(--budget-plan) motion-safe:ease-out";
   return (
     <Pocket
-      className="plan-pocket [&_.plan-figure]:tabular"
       slips={slips}
       pages={[
         {
           name: label,
           id: "forecast",
           content: (
-            <div className="px-pocket-inset pt-4">
-              <div className="flex items-start justify-between">
-                <p className="text-[1rem] font-medium">{label}</p>
-                {index !== null ? (
-                  <button
-                    type="button"
-                    className="-my-3 -me-3 size-12 shrink-0 text-2xl"
-                    aria-label="Revenir à la vue d’ensemble"
-                    onClick={() => onRead(null)}
-                  >
-                    ×
-                  </button>
-                ) : null}
-              </div>
+            // The lock's year pocket closes 34px under its axis.
+            <div className="-mb-1.5 px-pocket-inset pt-4">
+              <p className="pe-10 text-object-name">{label}</p>
+              {index !== null ? (
+                <PocketClose
+                  label={OUTLOOK_COPY.backToAll}
+                  onClick={() => onRead(null)}
+                />
+              ) : null}
               <TotalFigure
                 amount={amount}
                 animate={animate && index === null}
               />
-              <p className="mt-2 min-h-6 text-[.9375rem] tabular">
+              <p className="mt-2 min-h-6 text-object-label-loose tabular">
                 {(ahead && columns.some((c) => c.value) && index !== 0) ||
                 (!ahead &&
                   (index === null
                     ? columns.some((c) => c.yellow)
                     : chart.selectedSaving)) ? (
-                  <span className="me-2 inline-block size-3 rounded-xs bg-hero-swipe" />
+                  <span className="me-2 inline-block size-3 rounded-extra-small bg-hero-swipe" />
                 ) : null}
                 {note}
               </p>
               <Reader
-                label="Mois par mois"
+                label={OUTLOOK_COPY.monthByMonth}
                 index={at}
                 value={[label, formatMoney(amount), note, caption]
                   .filter(Boolean)
@@ -313,13 +258,16 @@ export function ForecastPocket({
                       )}
                     >
                       <span
-                        className={cx(size, "rounded-t-sm bg-hero-swipe")}
+                        className={cx(
+                          size,
+                          "rounded-t-extra-small bg-hero-swipe",
+                        )}
                         style={{ height: `${(100 * c.yellow) / max}%` }}
                       />
                       <span
                         className={cx(
                           size,
-                          "rounded-xs bg-on-brand/85",
+                          "rounded-extra-small bg-on-brand/85",
                           c.yellow > 0 && "border-t-2 border-brand",
                         )}
                         style={{
@@ -329,9 +277,16 @@ export function ForecastPocket({
                     </div>
                   ))}
                 </div>
+                {/* The blank keeps À venir's two axis months apart at 195px;
+                    Abonnements' twelve initials share the row by flex-1
+                    alone (a gap made them 197px wide in 123px there). */}
                 <div
                   aria-hidden
-                  className="mt-1 flex justify-between text-[.8125rem] opacity-90"
+                  className={cx(
+                    "mt-1 flex justify-between",
+                    ahead && "gap-x-2",
+                    "text-object-caption opacity-90",
+                  )}
                 >
                   {ahead
                     ? caption || (

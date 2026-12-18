@@ -7,18 +7,11 @@
 // mois ?_ with the transition in its body, _Changer_ and _Annuler_ (Compose's
 // AlertDialog, its own text buttons). The sheet hides while it asks, and
 // _Annuler_ brings it back as it was.
-import {
-  AlertDialog,
-  Text as ComposeText,
-  TextButton,
-} from "@expo/ui/jetpack-compose";
-import { StyleSheet } from "react-native";
-import { FormSheet, SheetButton } from "../plan/FormSheet";
+import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { ResultStrip } from "../pocket/ResultStrip";
-import { PocketHost } from "../system/PocketHost";
+import { FormSheet, SheetButton } from "../system/FormSheet";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
-import { useTheme } from "../theme";
 import { SETTINGS_COPY as C } from "./copy";
 import type { StartDayChoice } from "./settings-model";
 
@@ -111,34 +104,14 @@ export function StartDayDialog({
   onChange: () => void;
   onCancel: () => void;
 }) {
-  const { colors } = useTheme();
   return (
-    <PocketHost style={styles.dialogHost}>
-      <AlertDialog
-        onDismissRequest={onCancel}
-        colors={{ containerColor: colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{C.startDayTitle}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.Text>
-          <ComposeText>{body}</ComposeText>
-        </AlertDialog.Text>
-        <AlertDialog.ConfirmButton>
-          <TextButton onClick={onChange}>
-            <ComposeText>{C.change}</ComposeText>
-          </TextButton>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onCancel}>
-            <ComposeText>{C.cancel}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
+    <ConfirmDialog
+      title={C.startDayTitle}
+      body={body}
+      confirm={C.change}
+      cancel={C.cancel}
+      onConfirm={onChange}
+      onClose={onCancel}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  dialogHost: { position: "absolute", width: 1, height: 1 },
-});

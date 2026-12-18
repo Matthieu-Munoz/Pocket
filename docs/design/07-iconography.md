@@ -158,7 +158,7 @@ Only _Maison_ is both a title and a name, on purpose: `cottage` is the Home them
 |                        |                       | `cleaning_services`   | _Ménage_         |
 |                        |                       | `home_repair_service` | _Travaux_        |
 | Food                   | _Alimentation_        | `shopping_cart`       | _Courses_        |
-|                        |                       | `local_grocery_store` | _Épicerie_       |
+|                        |                       | `shopping_basket`     | _Épicerie_       |
 |                        |                       | `restaurant`          | _Restaurant_     |
 |                        |                       | `local_cafe`          | _Café_           |
 |                        |                       | `local_bar`           | _Bar_            |

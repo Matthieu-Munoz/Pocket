@@ -15,11 +15,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { FormError } from "@/ui/plan/form-feedback";
 import { useRun } from "@/ui/plan/local-data";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { useKeyboardInset } from "@/ui/system/dialog";
+import { FormError } from "@/ui/system/form-feedback";
 import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
 
 /** What every step after the first reads (server-loaded by the page). */
@@ -128,7 +128,7 @@ export function StepButtons({
       data-pinned={pinned ? "" : undefined}
       className={
         pinned
-          ? "sticky bottom-[var(--keyboard-inset,0px)] z-10 -mx-4 mt-10 flex flex-col border-divider border-t bg-surface px-4 pb-4 medium:-mx-6 medium:px-6 expanded:-mx-8 expanded:px-8"
+          ? "sticky bottom-[var(--keyboard-inset,0px)] z-(--z-sticky) -mx-4 mt-10 flex flex-col border-divider border-t bg-surface px-4 pb-4 medium:-mx-6 medium:px-6 expanded:-mx-8 expanded:px-8"
           : "mt-10 flex flex-col gap-4"
       }
     >

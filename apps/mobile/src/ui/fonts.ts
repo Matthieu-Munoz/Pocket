@@ -2,7 +2,13 @@
 // Android uses static instances of Google Sans Flex, embedded by the expo-font
 // config plugin in app.json, so each family is its file name. The weight lives
 // in the instance: no `fontWeight` here, or Android would synthesize a bolder one.
-import { type AmountStyle, type TypeRole, type } from "@pocket/tokens";
+import {
+  type AmountStyle,
+  type ObjectTypeRole,
+  objectType,
+  type TypeRole,
+  type,
+} from "@pocket/tokens";
 
 export const FONT_FILES = [
   "PocketText-Regular",
@@ -55,6 +61,47 @@ export function textStyle(role: TypeRole): TextRoleStyle {
 }
 
 /** A role's planned words, slanted as the planned amounts are. */
+/** The text cut's static instance for a weight (`PocketText-Strong` is 550). */
+export function textFamily(weight: number): FontFile {
+  if (weight >= 600) return "PocketText-SemiBold";
+  if (weight >= 550) return "PocketText-Strong";
+  if (weight >= 500) return "PocketText-Medium";
+  return "PocketText-Regular";
+}
+
+/**
+ * A Pocket object's type role (`objectType`: names, labels, details,
+ * captions, section titles), in the text cut at its weight.
+ */
+export function objectTextStyle(role: ObjectTypeRole): TextRoleStyle {
+  const t = objectType[role];
+  return {
+    fontFamily: textFamily(t.fontWeight),
+    fontSize: t.fontSize,
+    lineHeight: t.lineHeight,
+    letterSpacing: t.letterSpacing,
+  };
+}
+
+/**
+ * An amount's cut at a weight, for an amount set inside a text role (a
+ * figure in a sentence, a total in a row): ink or pencil (03-typography §
+ * Pencil and ink), 600 (`strong`) or 500.
+ */
+export function amountFamily(kind: AmountKind, strong: boolean): FontFile {
+  if (kind === "planned")
+    return strong ? "PocketNum-PencilLarge" : "PocketNum-Pencil";
+  return strong ? "PocketNum-SemiBold" : "PocketNum-Medium";
+}
+
+/** The hero cut, for the large balances and figures. */
+export function heroFamily(kind: AmountKind): FontFile {
+  return kind === "planned" ? "PocketHero-Pencil" : "PocketHero-SemiBold";
+}
+
+/** The keypad's digits. */
+export const KEY_FAMILY: FontFile = "PocketKey-Medium";
+
 export const pencilTextStyle = (role: TypeRole): TextRoleStyle => ({
   ...textStyle(role),
   fontFamily: "PocketText-Pencil",

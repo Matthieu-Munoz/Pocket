@@ -134,11 +134,11 @@ export function Dock({
     <>
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 [body:has([data-plan-detail],[data-activity-full])_&]:hidden h-[calc(var(--spacing-scroll-edge-fade)+env(safe-area-inset-bottom))] bg-linear-to-b from-surface/0 to-surface to-62% medium:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-sticky) [body:has([data-plan-detail],[data-activity-full])_&]:hidden h-[calc(var(--spacing-scroll-edge-fade)+env(safe-area-inset-bottom))] bg-linear-to-b from-surface/0 to-surface to-62% medium:hidden"
       />
       {/* Under 284px (200 % text on a phone) the dock and Add can't share a
           row: Add wraps above the dock's end, and the dock takes the width. */}
-      <div className="fixed inset-x-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] z-30 [body:has([data-plan-detail],[data-activity-full])_&]:hidden flex flex-wrap-reverse items-center justify-end gap-x-2 gap-y-3 medium:hidden">
+      <div className="fixed inset-x-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] z-(--z-dock) [body:has([data-plan-detail],[data-activity-full])_&]:hidden flex flex-wrap-reverse items-center justify-end gap-x-2 gap-y-3 medium:hidden">
         <nav
           aria-label={DOCK_LABEL}
           className="pocket-dock @container h-dock min-w-0 flex-1 basis-47 rounded-full px-1"
@@ -157,9 +157,9 @@ export function Dock({
               // on top of the dock's 4px (spec § Dock, Inner padding).
               const edge =
                 index === 0
-                  ? "@min-[12rem]:ps-2"
+                  ? "@min-dock-sm:ps-2"
                   : index === items.length - 1
-                    ? "@min-[12rem]:pe-2"
+                    ? "@min-dock-sm:pe-2"
                     : undefined;
               return (
                 <li
@@ -170,7 +170,7 @@ export function Dock({
                       ? cx("flex-none", edge)
                       : // Under 12rem the icons share what's left; the
                         // touch target keeps each one 48px to the finger.
-                        "min-w-11 flex-1 basis-0 @max-[12rem]:min-w-0",
+                        "min-w-11 flex-1 basis-0 @max-dock-sm:min-w-0",
                   )}
                 >
                   <DockLink
@@ -249,13 +249,13 @@ function DockLink({
         href={item.href}
         aria-current="page"
         onNavigate={onNavigate}
-        className="state-layer touch-target flex h-dock-indicator items-center gap-1.5 rounded-full bg-nav-indicator ps-3 pe-4 text-on-nav-indicator focus-visible:outline-on-nav-indicator @max-[16rem]:px-3"
+        className="state-layer touch-target flex h-dock-indicator items-center gap-1.5 rounded-full bg-nav-indicator ps-3 pe-4 text-on-nav-indicator focus-visible:outline-on-nav-indicator @max-dock-md:px-3"
       >
         {icon(true)}
         {/* A dock narrower than the pill and three 48px tabs (a window
             under 360px, or zoomed) keeps the name for screen readers only;
             narrower still, it scrolls sideways rather than run under Add. */}
-        <span className="pocket-dock-label @max-[16rem]:sr-only">
+        <span className="pocket-dock-label @max-dock-md:sr-only">
           {item.label}
         </span>
         <BadgeSuffix badge={badge} label={item.label} />
@@ -270,7 +270,7 @@ function DockLink({
         TOOLTIP_TRIGGER,
         // 48px where the dock has it, never under 44px; touch-target keeps
         // the hit area at 48px past a narrower tab.
-        "state-layer touch-target flex h-12 w-full min-w-11 @max-[12rem]:min-w-0 items-center justify-center rounded-full text-on-surface-variant",
+        "state-layer touch-target flex h-12 w-full min-w-11 @max-dock-sm:min-w-0 items-center justify-center rounded-full text-on-surface-variant",
       )}
     >
       {icon(false)}

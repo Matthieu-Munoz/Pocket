@@ -11,10 +11,11 @@ import {
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
+import { size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { device, render } from "@/test/native-host";
+import { device, render, shown } from "@/test/native-host";
 import { type ComptesBar, ComptesSections } from "./ComptesSections";
 
 type Button = {
@@ -23,7 +24,11 @@ type Button = {
   onPress: () => void;
   children?: ReactNode;
 };
-type Menu = { open: boolean; groups: Button[][]; onClose: () => void };
+type Menu = {
+  open: boolean;
+  groups: (Button & { danger?: boolean })[][];
+  onClose: () => void;
+};
 type Choices = {
   value: string;
   options: { label: string; value: string }[];
@@ -80,7 +85,7 @@ vi.mock("../system/SegmentedButtons", () => ({
     return null;
   },
 }));
-vi.mock("../plan/OverflowMenu", () => ({
+vi.mock("../system/OverflowMenu", () => ({
   OverflowMenu: (p: Menu) => {
     ui.menu = p;
     return null;
@@ -147,8 +152,8 @@ beforeEach(() => {
 
 it("shows both exact totals once, opens the single account from the heading and dates each loan through the shared bar", () => {
   const tree = render(sections());
-  expect(tree.nodes.filter((n) => n.text === "6 200 €")).toHaveLength(1);
-  expect(tree.nodes.filter((n) => n.text === "4 475 €")).toHaveLength(1);
+  expect(tree.nodes.filter((n) => n.text === shown("6 200 €"))).toHaveLength(1);
+  expect(tree.nodes.filter((n) => n.text === shown("4 475 €"))).toHaveLength(1);
   expect(pots.map((p) => p.id)).toEqual(first.pots.map((p) => p.id));
   expect(bars.map((b) => b.row)).toEqual(view.debts?.rows);
   expect(bars.every((b) => !b.open)).toBe(true);
@@ -288,6 +293,10 @@ it("links payments and the three menu actions to the correct account or line", a
     "Modifier",
     "Supprimer",
   ]);
+  // Only _Supprimer_ destroys: in error, after the menu's divider.
+  expect(actions.filter((a) => a.danger).map((a) => a.label)).toEqual([
+    "Supprimer",
+  ]);
   for (const action of actions) action.onPress();
   expect(ui.line).toHaveBeenCalledWith(X.lines.pretAuto);
   expect(ui.ahead).toHaveBeenCalledWith(car);
@@ -384,4 +393,38 @@ it("renders a plan discrepancy once, alongside the computed payoff", () => {
     ),
   ).toHaveLength(1);
   expect(ui.result).toBe("Fini en mars 2028");
+});
+
+it("sets the Épargne chevron on the total's line, both centred in a touch target (AM12)", () => {
+  const tree = render(sections());
+  const total = tree.nodes.find((n) => n.text === shown("6\u202F200\u00A0€"));
+  if (!total) throw Error("no total");
+  const chevron = tree.nodes.find((n) => n.props.testID === "heading-chevron");
+  if (!chevron) throw Error("no chevron");
+  expect(chevron.style).toMatchObject({
+    height: size.touchTarget,
+    justifyContent: "center",
+  });
+  // The link (its pressable) is the row that holds both.
+  const link = ui.buttons.get(`Épargne, ${first.spoken}`) as unknown as {
+    style: object;
+  };
+  expect(link.style).toMatchObject({
+    flexDirection: "row",
+    alignItems: "center",
+  });
+  // The heading's wrapped lines sit in the middle of its 48 dp, not on top.
+  expect(tree.parentOf(total).style.alignContent).toBe("center");
+});
+
+it("keeps the stacked heading at the start at large text (AM12)", () => {
+  device.fontScale = 2;
+  const tree = render(sections());
+  const total = tree.nodes.find((n) => n.text === shown("6\u202F200\u00A0€"));
+  if (!total) throw Error("no total");
+  // A wrapping column would centre its one line across the row.
+  expect(tree.parentOf(total).style).toMatchObject({
+    flexDirection: "column",
+    alignContent: "flex-start",
+  });
 });

@@ -17,10 +17,10 @@ import {
   View,
 } from "react-native";
 import { textStyle } from "@/ui/fonts";
-import { FormError } from "@/ui/plan/FormError";
 import { SettingsBlock, SettingsRow } from "@/ui/settings/SettingsBlock";
 import { BottomBar } from "@/ui/system/BottomBar";
 import { Button } from "@/ui/system/Button";
+import { FormError } from "@/ui/system/FormError";
 import { ProgressFill } from "@/ui/system/ProgressFill";
 import { Screen, ScreenScrollView } from "@/ui/system/Screen";
 import { TextField } from "@/ui/system/TextField";

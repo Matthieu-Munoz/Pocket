@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { potItem } from "./accounts-view";
 import { NestedPotRow } from "./parts";
-import { seedAccountsData } from "./seed-data";
+import { seedAccountsData } from "./seed-data.testing";
 
 const TRACK = /h-progress-bar[^"]*/g;
 const tracks = (html: string) => html.match(TRACK) ?? [];

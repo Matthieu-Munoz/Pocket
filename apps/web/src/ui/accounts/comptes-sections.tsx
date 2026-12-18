@@ -299,9 +299,18 @@ function DebtPanel({
     return { label, icon: "edit", onSelect: () => onEditLoan(id) };
   });
   if (row.kind === "loan")
-    items.unshift({ label: copy.monthsAhead, href: `/ahead#loan-${row.id}` });
+    items.unshift({
+      label: copy.monthsAhead,
+      icon: "calendar_view_month",
+      href: `/ahead#loan-${row.id}`,
+    });
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-menu={row.menuLabel ? "" : undefined}>
+      {row.menuLabel && (
+        <div className={styles.rowMenu} data-row-menu="">
+          <Menu items={items} label={row.menuLabel} />
+        </div>
+      )}
       {row.remainingLabel && (
         <p className={styles.remaining}>
           <WithFigure text={row.remainingLabel} />
@@ -338,7 +347,6 @@ function DebtPanel({
             </Button>
           ),
         )}
-        {row.menuLabel && <Menu items={items} label={row.menuLabel} />}
       </div>
     </div>
   );

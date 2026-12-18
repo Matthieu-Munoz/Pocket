@@ -27,7 +27,7 @@ export function LevelCard({
       onClick={onOpen}
     >
       <Spoken name={card.spoken}>
-        <span className="flex items-center gap-1.75 text-[0.9375rem]/[1.25rem] font-medium">
+        <span className="flex items-center gap-1.75 text-object-label font-medium">
           <Icon name={iconOf(card.icon)} size={20} />
           <span className="min-w-0 wrap-anywhere">{card.name}</span>
         </span>
@@ -36,7 +36,7 @@ export function LevelCard({
             <CrossFade quiet text={card.planned} align="start" />
           </span>
           {card.until ? (
-            <span className="text-[0.8125rem]/[1rem] text-pencil">
+            <span className="text-object-caption text-pencil">
               {card.until}
             </span>
           ) : null}
@@ -67,13 +67,13 @@ export function LevelCards({
 }) {
   return (
     <div className="@container/cards">
-      <ul className="grid gap-object-gap @min-[17.5rem]/cards:grid-cols-2">
+      <ul className="grid gap-object-gap @min-object-md/cards:grid-cols-2">
         {cards.map((card) => (
           <li
             key={card.id}
             className={cx(
               "flex",
-              card.wide && "@min-[17.5rem]/cards:col-span-2",
+              card.wide && "@min-object-md/cards:col-span-2",
             )}
           >
             <LevelCard card={card} onOpen={() => onOpen(card.id)} />

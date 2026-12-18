@@ -12,10 +12,12 @@ import {
   MAX_HELPER_MS,
   pressKey,
 } from "../add/keypad-input";
+import { textStyle } from "../fonts";
 import { amountInputText } from "../system/amount";
 import { haptic } from "../system/haptics";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
+import { textCut } from "./object-type";
 
 const ROWS: readonly (readonly KeypadKey[])[] = [
   ["1", "2", "3"],
@@ -121,7 +123,7 @@ export function SheetKeypad({
 
 const styles = StyleSheet.create({
   panel: {
-    gap: 6,
+    gap: space["1half"],
     paddingTop: space[3],
     paddingHorizontal: 14,
   },
@@ -129,10 +131,10 @@ const styles = StyleSheet.create({
   cell: { flex: 1, height: KEY + size.pressDepth },
   back: { height: KEY + size.pressDepth },
   face: { height: KEY, alignItems: "center", justifyContent: "center" },
+  // `titleLarge`'s 22 / 28 at 500, the keys' own.
   glyph: {
-    fontFamily: "PocketText-Medium",
-    fontSize: 22,
-    lineHeight: 28,
+    ...textStyle("titleLarge"),
+    fontFamily: textCut(500),
     fontVariant: ["proportional-nums"],
   },
 });

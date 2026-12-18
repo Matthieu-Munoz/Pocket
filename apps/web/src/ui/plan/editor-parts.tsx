@@ -19,6 +19,7 @@ import {
   withDe,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { Tray } from "@/ui/objects/tray";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -182,9 +183,13 @@ type TrayProps = {
   only?: boolean;
   setOnly?: (only: boolean) => void;
   zero?: boolean;
+  /** The month's margin over the buttons; setup's step footer has its own. */
+  margin?: boolean;
   saving: boolean;
   add?: boolean;
   cancel: () => void;
+  /** _Enregistrer et ajouter_ (setup step 5): saves, then a fresh form. */
+  again?: () => void;
   disabled?: boolean;
 };
 
@@ -198,9 +203,11 @@ export function EditorTray({
   only,
   setOnly,
   zero,
+  margin = true,
   saving,
   add,
   cancel,
+  again,
   disabled,
 }: TrayProps) {
   // The pane can remain mounted after Save. Withdraw the projection when
@@ -220,28 +227,57 @@ export function EditorTray({
   }, [pocket, onPreview]);
   const name = monthName(parseMonthKey(month)[1], "long");
   return (
-    <div className={styles.tray}>
-      {setOnly ? (
-        <fieldset aria-label="À partir de quand">
-          <button
-            type="button"
-            disabled={saving || zero}
-            aria-pressed={!only}
-            onClick={() => setOnly(false)}
-          >
-            Dès {name}
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            aria-pressed={only}
-            onClick={() => setOnly(true)}
-          >
-            {capitalize(name)} seulement
-          </button>
-        </fieldset>
-      ) : null}
-      {pocket ? (
+    <Tray
+      className="max-large:mt-auto"
+      choice={
+        // Zero skips the month (plan.md § Fields): no scope to choose, and
+        // a segment is never disabled (pocket-controls § Segmented buttons).
+        setOnly && !zero
+          ? {
+              label: "À partir de quand",
+              value: only ? "only" : "from",
+              options: [
+                { value: "from", label: `Dès ${name}` },
+                { value: "only", label: `${capitalize(name)} seulement` },
+              ],
+              // patterns § Saving states: read-only while saving.
+              onChange: (v) => {
+                if (saving) return;
+                setOnly(v === "only");
+              },
+            }
+          : undefined
+      }
+      primary={
+        <Button
+          type="submit"
+          form={formId}
+          loading={saving}
+          disabled={disabled}
+        >
+          {add ? "Ajouter au plan" : "Enregistrer"}
+        </Button>
+      }
+      secondary={
+        again ? (
+          // Three actions: the primary keeps its row, the two text
+          // buttons share the next one (setup step 5).
+          <div className="flex basis-full flex-wrap justify-between gap-2">
+            <Button variant="text" disabled={saving} onClick={again}>
+              Enregistrer et ajouter
+            </Button>
+            <Button variant="text" disabled={saving} onClick={cancel}>
+              Annuler
+            </Button>
+          </div>
+        ) : (
+          <Button variant="text" disabled={saving} onClick={cancel}>
+            Annuler
+          </Button>
+        )
+      }
+    >
+      {pocket && margin ? (
         <ResultStrip
           kind="planned"
           className={cx(
@@ -252,21 +288,7 @@ export function EditorTray({
           label={`Marge ${withDe(monthWords(month, current))}`}
         />
       ) : null}
-      <div className="flex flex-wrap items-center gap-1">
-        <Button
-          type="submit"
-          form={formId}
-          className="max-large:flex-1"
-          loading={saving}
-          disabled={disabled}
-        >
-          {add ? "Ajouter au plan" : "Enregistrer"}
-        </Button>
-        <Button variant="text" disabled={saving} onClick={cancel}>
-          Annuler
-        </Button>
-      </div>
-    </div>
+    </Tray>
   );
 }
 

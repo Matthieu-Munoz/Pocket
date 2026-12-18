@@ -1,14 +1,17 @@
 "use client";
 import {
+  ACTIVITY_COPY,
   type ActivityDuplicate,
   type ActivityFilter,
   type ActivitySegment,
+  duplicateMeta,
   formatMoney,
   type Group,
   type Transaction,
 } from "@pocket/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { TotalFigure } from "@/ui/objects/total-figure";
@@ -18,10 +21,8 @@ import { Icon } from "@/ui/system/icon";
 import { useSnackbar } from "@/ui/system/snackbar";
 import type { ActivityData } from "./activity-local";
 import { relativeDay } from "./days";
-import { addedText } from "./detail";
 import type { ActivityQuery } from "./query";
 import { rowView } from "./rows";
-import "@/ui/plan/plan.css";
 
 const full = (n: number) => formatMoney(n, { centsMode: "always" });
 const vars = (group: Group | null) =>
@@ -61,19 +62,20 @@ function Comparison({
 }) {
   const [open, setOpen] = useState(false);
   const { first, second } = pair;
-  const title = "Noté deux fois ?";
+  const copy = ACTIVITY_COPY.duplicate;
+  const title = copy.title;
   return (
     <>
       <div className="obj-slip mx-2 flex items-center justify-between gap-2">
         <div className="min-w-0 wrap-anywhere">
           <p className="font-semibold">{title}</p>
-          <p className="text-[0.875rem]/[1.1875rem] text-pencil">
+          <p className="text-object-detail text-pencil">
             {rowView(first, data).primary}, {formatMoney(first.amount)}{" "}
             {relativeDay(first.date, data.today)}
           </p>
         </div>
         <Button variant="tonal" size="object" onClick={() => setOpen(true)}>
-          Voir
+          {copy.see}
         </Button>
       </div>
       <ObjectSheet open={open} title={title} onClose={() => setOpen(false)}>
@@ -84,9 +86,11 @@ function Comparison({
           >
             <div className="min-w-0 flex-1 wrap-anywhere">
               {rowView(tx, data).primary}
-              <p className="text-sm text-pencil">
-                {addedText(tx)},{" "}
-                {tx === first ? pair.firstDevice : pair.secondDevice}
+              <p className="text-body-medium text-pencil">
+                {duplicateMeta(
+                  tx.createdAt,
+                  tx === first ? pair.firstDevice : pair.secondDevice,
+                )}
               </p>
             </div>
             <b className="num-ink">{full(tx.amount)}</b>
@@ -99,7 +103,7 @@ function Comparison({
               remove(second);
             }}
           >
-            Supprimer le deuxième
+            {copy.removeSecond}
           </Button>
           <Button
             variant="text"
@@ -108,7 +112,7 @@ function Comparison({
               dismiss();
             }}
           >
-            Garder les deux
+            {copy.keepBoth}
           </Button>
         </div>
       </ObjectSheet>
@@ -157,7 +161,7 @@ function SegmentBar({
           {share > 0.09 ? (
             <Icon
               name={glyph(group)}
-              className="@max-[1.5rem]:hidden!"
+              className="@max-segment-icon:hidden!"
               size={20}
             />
           ) : null}
@@ -207,7 +211,7 @@ export function SpendingPocket({
     <div className="relative min-h-43.75 px-pocket-inset pt-3 pb-3.5">
       <p
         className={cx(
-          "flex flex-wrap items-baseline gap-x-2 text-[1rem]/[1.375rem] font-medium wrap-anywhere",
+          "flex flex-wrap items-baseline gap-x-2 text-object-name wrap-anywhere",
           close && "pe-9",
         )}
       >
@@ -218,18 +222,9 @@ export function SpendingPocket({
         ) : null}
       </p>
       {close ? (
-        <button
-          type="button"
-          className="absolute end-1 top-1 grid size-11 place-items-center rounded-full"
-          aria-label="Tout afficher"
-          onClick={() => filter()}
-        >
-          <Icon name="close" />
-        </button>
+        <PocketClose label="Tout afficher" onClick={() => filter()} />
       ) : null}
-      <div className="[&_.plan-figure]:[font-variation-settings:var(--text-amount-figure--font-variation-settings)]">
-        <TotalFigure amount={total} animate={animate} />
-      </div>
+      <TotalFigure amount={total} animate={animate} tone="ink" />
       {flow ? (
         <p className="obj-note">{hint}</p>
       ) : (
@@ -249,9 +244,7 @@ export function SpendingPocket({
       name: "Entrées et sorties",
       content: (
         <div className="px-pocket-inset pt-3">
-          <p className="mb-1 text-[1rem]/[1.375rem] font-medium">
-            Entrées et sorties
-          </p>
+          <p className="mb-1 text-object-name">Entrées et sorties</p>
           {flows.length ? (
             flows.map(({ name, key, amount }) => (
               <button
@@ -329,7 +322,7 @@ export function Breakdown({ data, query, filter }: Props) {
     if (!segments.length) return null;
     return (
       <>
-        <h3 className="mt-4 mb-2 font-semibold">{title}</h3>
+        <h3 className="mt-4 mb-2 text-object-pane-subhead">{title}</h3>
         <div className="grid gap-spending-bar-gap">
           {segments.map(({ key, name, amount, group }) => (
             <button
@@ -364,11 +357,11 @@ export function Breakdown({ data, query, filter }: Props) {
   }
   return (
     <div>
-      <h2 className="text-title-large">Où va l’argent</h2>
+      <h2 className="text-headline-small">Où va l’argent</h2>
       {section("Au fil du mois", data.pocket.segments)}
       {section("À date fixe", data.pocket.bills)}
       {!data.pocket.segments.length && !data.pocket.bills.length ? (
-        <p className="mt-4 text-pencil">Aucune dépense à répartir.</p>
+        <p className="mt-4 text-pencil">{ACTIVITY_COPY.breakdownEmpty}</p>
       ) : null}
     </div>
   );
@@ -398,11 +391,11 @@ export function SearchIdeas({
       ).map(([title, items]) =>
         items.length ? (
           <section key={title} className="mt-4">
-            <h2 className="mb-2 font-semibold">{title}</h2>
+            <h2 className="mb-2 text-object-pane-subhead">{title}</h2>
             <div
               className={cx(
                 "grid gap-2",
-                title !== "Étiquettes" && "min-[22rem]:grid-cols-2",
+                title !== "Étiquettes" && "slim:grid-cols-2",
               )}
             >
               {items.map((item) => {

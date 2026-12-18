@@ -23,23 +23,20 @@ import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useBundle, useLocalPhase } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
-import { AHEAD_COPY } from "../ahead/ahead-model";
 import { openProjection } from "../ahead/open-month";
 import { textStyle } from "../fonts";
-import { PLAN_COPY } from "../plan/copy";
-import { FormError } from "../plan/FormError";
-import { ConfirmDialog } from "../plan/PlanDialogs";
-import { retryOpen } from "../plan/pocket-store";
-import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
+import { ConfirmDialog } from "../system/ConfirmDialog";
+import { FormError } from "../system/FormError";
 import { IconButton } from "../system/IconButton";
+import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { AccountBalance } from "./AccountBalance";
-import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
 import { useAccountSave } from "./account-sheet-save";
-import { ComptesDetailMenu, type DetailMenuItem } from "./ComptesDetailMenu";
+import { type AccountSheetRequest, BalanceSheet } from "./BalanceSheet";
 import { type DetailAction, saveDetail } from "./comptes-detail-save";
 import { DatedRows, DetailHeading, DetailRow } from "./DatedRows";
 import { PotEditor, usePotTrial } from "./PotEditor";
@@ -146,15 +143,7 @@ function Page(props: Props) {
   if (!page || !detail || detail.kind === "gone") {
     return (
       <Screen onBack={goBack}>
-        {phase === "failed" ? (
-          <EmptyState
-            icon="error"
-            title={PLAN_COPY.storeFailed}
-            action={
-              <Button variant="text" label={copy.retry} onPress={retryOpen} />
-            }
-          />
-        ) : null}
+        {phase === "failed" ? <StoreFailed /> : null}
       </Screen>
     );
   }
@@ -162,7 +151,7 @@ function Page(props: Props) {
   const send = () => {
     if (transfer) setRequest({ kind: "transfer", draft: transfer });
   };
-  const items: DetailMenuItem[] = [];
+  const items: MenuItem[] = [];
   if (detail.kind === "account" && detail.visibility) {
     const { label, checked } = detail.visibility;
     items.push({
@@ -181,7 +170,7 @@ function Page(props: Props) {
         onPress: () => openLineEditor(editor.lineId),
       });
     items.push({
-      label: AHEAD_COPY.seeProjection,
+      label: copy.monthsAhead,
       onPress: () => openProjection(id),
     });
   }
@@ -221,10 +210,11 @@ function Page(props: Props) {
               disabled={busy}
               onPress={() => setMenu(true)}
             />
-            <ComptesDetailMenu
+            <OverflowMenu
               open={menu}
               onClose={() => setMenu(false)}
-              items={items}
+              groups={[items]}
+              anchor={styles.menuAnchor}
             />
           </View>
         }
@@ -303,7 +293,7 @@ function Page(props: Props) {
         />
       ) : null}
       {request ? (
-        <AccountSheet
+        <BalanceSheet
           request={request}
           onCorrected={setCorrection}
           onClose={() => setRequest(null)}
@@ -392,6 +382,8 @@ function AccountContent({
 }
 
 const styles = StyleSheet.create({
+  // Under the bar's `more_vert`, the bar's last 48dp button.
+  menuAnchor: { right: 0, top: size.touchTarget, width: size.touchTarget },
   screen: { flex: 1 },
   body: {
     width: "100%",

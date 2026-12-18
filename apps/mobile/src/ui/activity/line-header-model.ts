@@ -1,28 +1,22 @@
 // The header of Activity filtered by one line (activity.md § Filtered by a
-// line): the line's progress (a weekly line: this week, then the month),
-// its schedule summary in pencil, and whether _Prendre sur une autre ligne_
+// line): a weekly line's week, and whether _Prendre sur une autre ligne_
 // applies (the line is over). Figures from the engine's `lineProgress` on
 // the phone's month input, words from `@pocket/shared`. Pure.
 import {
   budgetMonthOf,
   type CalendarContext,
   type Cents,
-  countedRows,
   formatMoney,
   type Id,
   type IsoDate,
   type Line,
-  lineMeta,
   lineMonthOf,
   lineProgress,
   lineProgressView,
   type MonthInput,
   type MonthKey,
-  planFor,
-  type RowContext,
-  type Transaction,
 } from "@pocket/shared";
-import { monthTransactions } from "./days";
+import { ACTIVITY_COPY as C } from "./copy";
 
 export type HeaderProgress = {
   /** _Cette semaine_, _Ce mois-ci_. */
@@ -38,9 +32,6 @@ export type LineHeaderModel = {
   name: string;
   line: Line;
   week: HeaderProgress | null;
-  month: HeaderProgress;
-  /** The schedule summary: _35 € par semaine_. */
-  schedule: string;
   /** The overspend to prefill _Prendre sur une autre ligne_; null when not over. */
   move: Cents | null;
   /**
@@ -92,17 +83,8 @@ export function lineHeaderModel(
   const current = lineMonthOf(line, today, input);
   const week =
     progress.week && input.month === current
-      ? progressOf(
-          "Cette semaine",
-          progress.week.spent,
-          progress.week.planned,
-          0,
-        )
+      ? progressOf(C.thisWeek, progress.week.spent, progress.week.planned, 0)
       : null;
-  const planned = planFor(input.month, input).find((p) => p.line.id === lineId);
-  const schedule = planned
-    ? lineMeta(planned, { month: input.month, current }).text
-    : "";
   const over =
     week && week.bar.spent > week.bar.planned
       ? week.bar.spent - week.bar.planned
@@ -122,50 +104,7 @@ export function lineHeaderModel(
     name: line.name,
     line,
     week,
-    month: progressOf(
-      "Ce mois-ci",
-      progress.spent,
-      progress.planned,
-      progress.carried,
-    ),
-    schedule,
     move: over > 0 ? over : null,
     over: sentence?.tone === "over" ? sentence.text : null,
   };
-}
-
-/**
- * The rows `/line/[id]` lists for a month: those that count for it
- * (`countedMonthOf`), whatever their dates, and none from before the first
- * month's start (`countedRows`), so they add up to the figure
- * that opened the page (a line's on Home, in the check-in or the close).
- */
-export function lineTransactions(
-  data: { transactions: Transaction[]; lines: Pick<Line, "id">[] },
-  lineId: Id | "unplanned",
-  month: MonthKey,
-  ctx: RowContext,
-): Transaction[] {
-  const rows = monthTransactions(
-    countedRows(data.transactions, ctx),
-    month,
-    ctx,
-  );
-  return lineId === "unplanned"
-    ? unplannedTransactions(rows, data.lines)
-    : rows.filter((t) => t.lineId === lineId);
-}
-
-/** _Hors plan_: the live expenses and refunds on no line (or a line not in the plan). */
-export function unplannedTransactions(
-  txs: Transaction[],
-  lines: Pick<Line, "id">[],
-): Transaction[] {
-  const ids = new Set(lines.map((l) => l.id));
-  return txs.filter(
-    (t) =>
-      t.deletedAt === null &&
-      (t.type === "expense" || t.type === "refund") &&
-      (t.lineId === null || !ids.has(t.lineId)),
-  );
 }

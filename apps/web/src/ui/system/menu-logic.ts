@@ -70,3 +70,14 @@ export function menuTypeAhead(
     menuOrder(items).map((i) => i.label),
   );
 }
+
+/**
+ * Where focus goes as a menu opens (WC3; APG menu button): its first item,
+ * on every open, so a screen reader's activation (a click) lands in the
+ * menu too. The ring shows only when the keyboard opened it.
+ */
+export function focusOnOpen(byKeyboard: boolean): FocusOptions & {
+  focusVisible: boolean;
+} {
+  return { focusVisible: byKeyboard };
+}

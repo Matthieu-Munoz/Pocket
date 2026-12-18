@@ -42,7 +42,11 @@ import { activityHref, EMPTY_QUERY } from "@/ui/activity/query";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { LinePickerDialog } from "@/ui/add/line-picker";
-import { closeHref, returnAfterClose } from "@/ui/close/close-view";
+import {
+  closeHref,
+  previousEntryUrl,
+  returnAfterClose,
+} from "@/ui/close/close-view";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { planLineHref } from "@/ui/pocket/budget-rows";
@@ -83,24 +87,6 @@ export function CheckInPage({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
-}
-
-/**
- * The page the check-in was opened from, by the Navigation API's previous
- * entry (Chromium, Firefox, Safari 26); null where it is missing.
- */
-function previousEntryUrl(): string | null {
-  const nav = (
-    window as {
-      navigation?: {
-        currentEntry?: { index: number } | null;
-        entries?: () => { url: string | null }[];
-      };
-    }
-  ).navigation;
-  const index = nav?.currentEntry?.index;
-  if (!nav?.entries || index === undefined || index < 1) return null;
-  return nav.entries()[index - 1]?.url ?? null;
 }
 
 /** A row's chip assignment: shown with _Annuler_ for 2 s, then collapsed. */
@@ -320,7 +306,7 @@ export function CheckInScreen({ data }: { data: Data }) {
   return (
     <CheckInPage>
       <header className="flex min-w-0 items-start gap-1">
-        <span className="-ms-3 pt-1 medium:hidden">
+        <span className="-ms-2 pt-1 medium:hidden">
           <IconButton icon="close" label={CHECKIN_COPY.close} onClick={leave} />
         </span>
         <span className="flex min-w-0 flex-col gap-1">
@@ -405,7 +391,7 @@ export function CheckInScreen({ data }: { data: Data }) {
               {checkInShortText(monthReminder.forecast, monthReminder.month)}
             </p>
           ) : (
-            <p className="flex items-baseline justify-between gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-body-medium text-on-surface">
+            <p className="flex items-baseline justify-between gap-4 max-narrow:flex-wrap max-narrow:gap-y-0 text-body-medium text-on-surface">
               <span>{checkInFigureTitle(monthReminder.month, data.rules)}</span>
               <MoneyText cents={monthReminder.forecast} />
             </p>
@@ -630,24 +616,24 @@ function UnplannedRow({
           />
           <span
             aria-hidden
-            className="flex min-w-0 flex-1 basis-56 items-center gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0"
+            className="flex min-w-0 flex-1 basis-56 items-center gap-4 max-narrow:flex-wrap max-narrow:gap-y-0"
           >
             <RowAvatarView avatar={view.avatar} size="row" />
-            <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-3.5rem)]">
-              <span className="truncate text-body-large text-on-surface max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal">
+            <span className="flex min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-3.5rem)]">
+              <span className="truncate text-body-large text-on-surface max-compact-small:wrap-break-word max-compact-small:whitespace-normal">
                 {view.title}
               </span>
-              <span className="truncate text-body-medium text-on-surface-variant max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal">
+              <span className="truncate text-body-medium text-on-surface-variant max-compact-small:wrap-break-word max-compact-small:whitespace-normal">
                 {view.meta}
               </span>
             </span>
             <MoneyText
               cents={view.amount}
               inRow
-              className="text-amount-body max-[18.75rem]:ms-14"
+              className="text-amount-body max-narrow:ms-14"
             />
           </span>
-          <div className="relative z-10 flex min-h-touch-target w-full items-center ps-14 max-[18.75rem]:ps-0 expanded:w-auto expanded:ps-0">
+          <div className="relative z-10 flex min-h-touch-target w-full items-center ps-14 max-narrow:ps-0 expanded:w-auto expanded:ps-0">
             {assigned ? (
               <span className="flex items-center gap-2">
                 <span className="text-body-medium text-on-surface">
@@ -707,7 +693,7 @@ function NextWeekRow({
   const g = group;
   const dashed = view.ring === "dashed";
   return (
-    <li className="relative flex items-start gap-4 rounded-small px-4 py-3 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0">
+    <li className="relative flex items-start gap-4 rounded-small px-4 py-3 max-narrow:flex-wrap max-narrow:gap-y-0">
       <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
       <span className="relative shrink-0 p-0.5" aria-hidden>
         {g ? (
@@ -721,9 +707,9 @@ function NextWeekRow({
       </span>
       <span
         aria-hidden
-        className="flex min-w-0 flex-1 flex-col pt-1 max-[18.75rem]:basis-[calc(100%-3.75rem)]"
+        className="flex min-w-0 flex-1 flex-col pt-1 max-narrow:basis-[calc(100%-3.75rem)]"
       >
-        <span className="truncate text-body-large text-on-surface max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal">
+        <span className="truncate text-body-large text-on-surface max-compact-small:wrap-break-word max-compact-small:whitespace-normal">
           {line.name}
         </span>
         <span className="text-body-medium text-on-surface-variant">
@@ -740,7 +726,7 @@ function NextWeekRow({
       </span>
       <span
         aria-hidden
-        className="pt-1 max-[18.75rem]:ms-15 text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)"
+        className="pt-1 max-narrow:ms-15 text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)"
       >
         {view.amount}
       </span>
@@ -811,7 +797,7 @@ function BalanceSection({
         </p>
       ) : (
         <>
-          <p className="flex items-baseline justify-between gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-body-large text-on-surface expanded:justify-start">
+          <p className="flex items-baseline justify-between gap-4 max-narrow:flex-wrap max-narrow:gap-y-0 text-body-large text-on-surface">
             {CHECKIN_COPY.balanceInPocket}
             <MoneyText cents={balance} />
           </p>
@@ -839,25 +825,30 @@ function BalanceSection({
                 setError(cents === null && problem ? problem : null);
               }}
             />
-            {typed !== null ? (
+            {/* _C’est le bon_ beside _Corriger_, level with the field
+                (WX12); alone, flush on the page's edge. */}
+            <div className="flex flex-wrap items-center gap-2 expanded:mt-6 pointer-fine:expanded:mt-0">
+              {typed !== null ? (
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  loading={saving === "correct"}
+                >
+                  {CHECKIN_COPY.correct}
+                </Button>
+              ) : null}
               <Button
-                type="submit"
-                variant="secondary"
-                loading={saving === "correct"}
-                className="self-start expanded:mt-6 pointer-fine:expanded:mt-0"
+                flush={typed === null ? "start" : undefined}
+                // Beside the field at expanded: the row's gap, not the edge.
+                className={typed === null ? "expanded:ms-0" : undefined}
+                variant="text"
+                loading={saving === "same"}
+                onClick={() => void save("same")}
               >
-                {CHECKIN_COPY.correct}
+                {CHECKIN_COPY.sameBalance}
               </Button>
-            ) : null}
+            </div>
           </form>
-          <Button
-            variant="text"
-            loading={saving === "same"}
-            className="-ms-3 self-start"
-            onClick={() => void save("same")}
-          >
-            {CHECKIN_COPY.sameBalance}
-          </Button>
         </>
       )}
     </Section>

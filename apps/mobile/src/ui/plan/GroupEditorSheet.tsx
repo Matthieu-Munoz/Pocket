@@ -9,15 +9,15 @@ import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { textStyle } from "../fonts";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
+import { FormError } from "../system/FormError";
+import { FormSheet, SheetButton } from "../system/FormSheet";
 import { Icon } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { PLAN_COPY } from "./copy";
-import { FormError } from "./FormError";
-import { FormSheet, SheetButton } from "./FormSheet";
-import { GroupAvatar } from "./GroupAvatar";
 import {
   GROUP_COLOR_LABELS,
   GROUP_COLOR_ORDER,

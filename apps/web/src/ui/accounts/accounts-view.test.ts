@@ -2,7 +2,7 @@ import type { Cents, Id } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import { type AccountsData, pendingNames, unassignedOf } from "./accounts-view";
-import { seedAccountsData } from "./seed-data";
+import { seedAccountsData } from "./seed-data.testing";
 
 const data = seedAccountsData();
 describe("pendingNames", () => {

@@ -208,7 +208,7 @@ test.describe("setup's last step", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/ahead/year");
     await expect(
-      page.getByRole("slider", { name: "Mois des lignes" }),
+      page.getByRole("slider", { name: /^Mois (affiché|des lignes)$/ }),
     ).toBeVisible();
     await shoot(page, "year-grid");
   });
@@ -257,7 +257,14 @@ test.describe("setup's last step", () => {
     // The keypad first; the options are on the next screen.
     await page.getByLabel("Montant").first().fill("42");
     await page.getByRole("button", { name: "Suivant" }).click();
-    await date.selectOption({ label: "Hier" });
+    // On a phone the date is behind its chip, in a sheet (WT3).
+    await page.getByRole("button", { name: "Date : Aujourd’hui" }).click();
+    const sheet = page.getByRole("dialog", { name: "Date" });
+    await sheet
+      .getByLabel("Date", { exact: true })
+      .selectOption({ label: "Hier" });
+    await sheet.getByRole("button", { name: "OK" }).click();
+    await expect(sheet).toBeHidden();
     await note.scrollIntoViewIfNeeded();
     await expect(note).toBeInViewport({ ratio: 1 });
     await expectAccessible(page, "Add on a phone, a date before the start");

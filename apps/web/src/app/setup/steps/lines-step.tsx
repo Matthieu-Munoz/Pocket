@@ -5,7 +5,13 @@ import {
   formatMoney,
   type Group,
   type Line,
+  type MonthInput,
+  type MonthKey,
+  monthName,
   NBSP,
+  type PlanBar,
+  parseMonthKey,
+  planBoard,
   spokenMoney,
   startingKind,
 } from "@pocket/shared";
@@ -13,17 +19,117 @@ import { useMemo, useState } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
-import { LineRow } from "@/ui/plan/line-row";
+import { BudgetBar } from "@/ui/plan/plan-bars";
 import { NEW_LINE } from "@/ui/plan/plan-copy";
-import { buildPlanView, planContext } from "@/ui/plan/plan-view";
+import { buildPlanView, type PlanRow, planContext } from "@/ui/plan/plan-view";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
-type Editing =
+export type Editing =
   | { kind: "new"; group: Group; round: number }
   | { kind: "line"; line: Line };
+
+type LinesData = StepData & { input: MonthInput };
+
+/**
+ * One row of step 5 as Plan's bar (WP-10, RC16): the board's bar for the
+ * month (a payment the start balances hold already included, _avant
+ * Pocket_), or, counted nowhere, a yearly line not due, outlined with the
+ * month it falls in (S3), or one that starts later with its first month.
+ */
+export function setupBar(
+  row: PlanRow,
+  bar: PlanBar | undefined,
+  month: MonthKey,
+): Pick<PlanBar, "amount" | "hint" | "outline" | "ratio" | "spoken"> {
+  if (bar) return bar;
+  const spoken = (amount: Cents, hint: string) =>
+    [row.line.name, spokenMoney(amount, { planned: true }), hint]
+      .filter(Boolean)
+      .join(", ");
+  if (row.notDue) {
+    const [, m] = parseMonthKey(row.notDue.dueMonth);
+    const hint = `en ${monthName(m, "long")}`;
+    return {
+      amount: row.notDue.amount,
+      hint,
+      outline: true,
+      ratio: 0,
+      spoken: spoken(row.notDue.amount, hint),
+    };
+  }
+  // A line that starts in a later month says when: _dès mars_, a one-off
+  // _en mars_ (setup.md § Step 5).
+  const { line } = row;
+  const start =
+    line.frequency === "once"
+      ? (line.anchorMonth ?? line.startMonth)
+      : line.startMonth;
+  const hint =
+    start > month
+      ? `${line.frequency === "once" ? "en" : "dès"} ${monthName(parseMonthKey(start)[1], "long")}`
+      : "";
+  return {
+    amount: row.amount,
+    hint,
+    outline: true,
+    ratio: 0,
+    spoken: spoken(row.amount, hint),
+  };
+}
+
+/**
+ * Step 5's line editor: Plan's locked editor (amount first, its tray) in
+ * the step's dialog, which holds the title; a new line's tray adds
+ * _Enregistrer et ajouter_ (setup.md § Step 5).
+ */
+export function SetupLineEditor({
+  editing,
+  onClose,
+  onSaved,
+  ...data
+}: LinesData & {
+  editing: Editing;
+  onClose: () => void;
+  onSaved: (line: Line, again: boolean) => void;
+}) {
+  const common = {
+    groups: data.groups,
+    accounts: data.accounts,
+    pots: data.pots,
+    current: data.current,
+    input: data.input,
+    today: data.today,
+    hosted: true,
+    setup: true,
+    onClose,
+    onSaved,
+  };
+  return editing.kind === "new" ? (
+    <LineEditor
+      key={`new-${editing.group.id}-${editing.round}`}
+      {...common}
+      initial={emptyLineForm({
+        groupId: editing.group.id,
+        ...startingKind(editing.group),
+        startMonth: data.current,
+        defaultAccountId: data.defaultAccountId,
+      })}
+      saveAndAdd
+      autoFocus
+    />
+  ) : (
+    <LineEditor
+      key={`${editing.line.id}-${editing.line.updatedAt}`}
+      {...common}
+      lineId={editing.line.id}
+      initial={lineFormFromLine(editing.line)}
+      title={editing.line.name}
+    />
+  );
+}
 
 /**
  * The step's pinned margin (setup.md § Step 5, Result strip): the figure in
@@ -65,7 +171,7 @@ export function stepGroups(
  * the buttons, updating as lines go in. Optional, but without income the
  * note says what follows.
  */
-export function LinesStep(props: StepData) {
+export function LinesStep(props: LinesData) {
   const { current, groups, lines } = props;
   const { busy, advance, errorBox } = useSetupNav("lines");
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -89,47 +195,29 @@ export function LinesStep(props: StepData) {
   );
   const hasIncome = lines.some((l) => l.kind === "income");
 
+  const bars = useMemo(() => {
+    const board = planBoard(props.input, props.today);
+    return new Map(
+      board.sections.flatMap((section) =>
+        section.clusters.flatMap((c) =>
+          c.rows.map((bar) => [bar.line.id, bar] as const),
+        ),
+      ),
+    );
+  }, [props.input, props.today]);
+
   const editor =
-    editing === null ? null : editing.kind === "new" ? (
-      <LineEditor
-        key={`new-${editing.group.id}-${editing.round}`}
-        initial={emptyLineForm({
-          groupId: editing.group.id,
-          ...startingKind(editing.group),
-          startMonth: current,
-          defaultAccountId: props.defaultAccountId,
-        })}
-        groups={groups}
-        accounts={props.accounts}
-        pots={props.pots}
-        rules={props.rules}
-        month={current}
-        current={current}
-        saveAndAdd
-        autoFocus
+    editing === null ? null : (
+      <SetupLineEditor
+        {...props}
+        editing={editing}
         onClose={() => setEditing(null)}
         onSaved={(_line, again) => {
-          if (again) {
+          if (again && editing.kind === "new") {
             setEditing({ ...editing, round: editing.round + 1 });
           } else {
             setEditing(null);
           }
-        }}
-      />
-    ) : (
-      <LineEditor
-        key={`${editing.line.id}-${editing.line.updatedAt}`}
-        lineId={editing.line.id}
-        initial={lineFormFromLine(editing.line)}
-        groups={groups}
-        accounts={props.accounts}
-        pots={props.pots}
-        rules={props.rules}
-        month={current}
-        current={current}
-        onClose={() => setEditing(null)}
-        onSaved={() => {
-          setEditing(null);
         }}
       />
     );
@@ -148,17 +236,18 @@ export function LinesStep(props: StepData) {
               {group.name}
             </h2>
             {rows.length > 0 ? (
-              <ul className="flex flex-col">
+              <ul className="grid gap-spending-bar-gap">
                 {rows.map((row) => (
-                  <LineRow
-                    key={row.line.id}
-                    row={row}
-                    group={group}
-                    month={current}
-                    current={current}
-                    as="button"
-                    onClick={() => setEditing({ kind: "line", line: row.line })}
-                  />
+                  <li key={row.line.id}>
+                    <BudgetBar
+                      group={group}
+                      name={row.line.name}
+                      {...setupBar(row, bars.get(row.line.id), current)}
+                      onClick={() =>
+                        setEditing({ kind: "line", line: row.line })
+                      }
+                    />
+                  </li>
                 ))}
               </ul>
             ) : null}

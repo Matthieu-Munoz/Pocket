@@ -5,6 +5,7 @@
 import { type Cents, type IsoDate, parseIsoDate } from "../domain/primitives";
 import { formatDayMonth, monthName } from "../format/dates";
 import { formatMoney } from "../format/money";
+import { dayOrdinal, plural } from "../format/words";
 
 export const KEYS_COPY = {
   // The 12 words
@@ -37,10 +38,6 @@ export const KEYS_COPY = {
     "Les anciens n’ouvriront plus ton budget. Ils ouvrent encore les sauvegardes faites avant aujourd’hui.",
   change: "Changer",
   cancel: "Annuler",
-  // Home banner
-  bannerTitle: "Note tes 12 mots de récupération",
-  bannerBody: "Ils ouvrent ton budget sur un nouvel appareil.",
-  bannerAction: "Les noter",
   // Adding a device: the new one
   addTitle: "Ajoute cet appareil à ton Pocket",
   addSteps: [
@@ -156,7 +153,7 @@ export function addedMeta(day: IsoDate): { text: string; spoken: string } {
   const [, month, d] = parseIsoDate(day);
   return {
     text: `ajouté le ${formatDayMonth(day)}`,
-    spoken: `ajouté le ${d === 1 ? "1er" : d} ${monthName(month, "long")}`,
+    spoken: `ajouté le ${dayOrdinal(d)} ${monthName(month, "long")}`,
   };
 }
 /** _Mot n° 3_ (1-based). */
@@ -193,7 +190,7 @@ export function migrationPassed(forecast: Cents, until: IsoDate): string {
 /** _4 janvier_, _1er décembre_. */
 export function dayMonth(date: IsoDate): string {
   const [, month, day] = parseIsoDate(date);
-  return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  return `${dayOrdinal(day)} ${monthName(month, "long")}`;
 }
 
 /** _11 décembre 2026_ (the kit's _Créé le_). */
@@ -217,7 +214,7 @@ export function syncStatusMeta(state: string | null, unsent: number): string {
       : `${e2e} · hors ligne`;
   }
   if (state === "failed" && unsent > 0) {
-    return `${e2e} · ${unsent} ${unsent === 1 ? "non envoyée" : "non envoyées"}`;
+    return `${e2e} · ${unsent} ${plural(unsent, "non envoyée")}`;
   }
   return `${e2e} · à jour`;
 }

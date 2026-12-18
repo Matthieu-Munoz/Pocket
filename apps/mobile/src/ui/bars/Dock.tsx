@@ -30,6 +30,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { useBundle } from "@/data/local-store";
+import { textFamily } from "../fonts";
 import { springFor } from "../motion";
 import { RingPressable } from "../system/RingPressable";
 import { usePlainTooltip } from "../system/Tooltip";
@@ -56,7 +57,7 @@ const LABEL_IN = springFor(motion.expressive.effectsDefault);
 
 /** `labelMedium` in the semibold instance (weight 600). */
 const LABEL = {
-  fontFamily: "PocketText-SemiBold",
+  fontFamily: textFamily(600),
   fontSize: type.labelMedium.fontSize,
   lineHeight: type.labelMedium.lineHeight,
   letterSpacing: type.labelMedium.letterSpacing,

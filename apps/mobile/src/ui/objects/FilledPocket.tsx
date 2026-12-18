@@ -21,6 +21,7 @@ import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { objectTextStyle } from "./object-type";
 
 const W = size.potPocketWidth;
 const H = size.potPocketHeight;
@@ -107,10 +108,8 @@ export function FilledPocket({
       <Text style={[amount, styles.amount, { color: colors.onSurface }]}>
         {widenSeparators(view.amount, amount)}
       </Text>
-      <Text
-        style={[textStyle("bodyMedium"), styles.goal, { color: pocket.pencil }]}
-      >
-        {widenSeparators(view.goal, textStyle("bodyMedium"))}
+      <Text style={[GOAL, { color: pocket.pencil }]}>
+        {widenSeparators(view.goal, GOAL)}
       </Text>
     </RingPressable>
   );
@@ -331,5 +330,8 @@ const styles = StyleSheet.create({
   },
   name: { lineHeight: 18, textAlign: "center" },
   amount: { textAlign: "center" },
-  goal: { fontSize: 13, lineHeight: 17, textAlign: "center" },
+  goal: { ...objectTextStyle("captionLoose"), textAlign: "center" },
 });
+
+/** The locks' `.pot em`: what the pot is for, `captionLoose`. */
+const GOAL = styles.goal;

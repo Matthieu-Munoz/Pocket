@@ -33,7 +33,7 @@ import { SelectField } from "../system/SelectField";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { euros, monthLabel, noteSaved, usePlanInput } from "./board-data";
-import { PLAN_COPY as C } from "./copy";
+import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { invalidAnnouncement } from "./form-errors";
 import { groupBands } from "./group-order";
@@ -188,7 +188,7 @@ function SetAsideEditor({
       : null;
   return (
     <PlanFormScreen
-      title="Nouvelle provision"
+      title={PS.newSetAside}
       form={save}
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}
@@ -218,13 +218,13 @@ function SetAsideEditor({
             />
             <Meaning>
               {monthly && form.billMonth
-                ? `à payer en ${monthLabel(form.billMonth)}. Mets de côté ${euros(monthly)} par mois.`
-                : "la facture à préparer"}
+                ? PS.toPayInSetAside(monthLabel(form.billMonth), euros(monthly))
+                : PS.billToPrepare}
             </Meaning>
             <FieldAnchor name="billName">
               <TextField
-                label="Nom"
-                placeholder="Assurance auto"
+                label={C.name}
+                placeholder={PS.setAsidePlaceholder}
                 value={form.billName}
                 disabled={readOnly}
                 errorText={errors.billName ?? null}
@@ -234,7 +234,7 @@ function SetAsideEditor({
             <FieldAnchor name="billMonth">
               <SelectField<MonthKey>
                 monthAnchor={current}
-                label="À payer en"
+                label={PS.toPayIn}
                 value={form.billMonth}
                 options={billMonthOptions(
                   form.firstBillMonth,
@@ -353,7 +353,6 @@ function SetAsideEditor({
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: space[4] },
   short: { maxWidth: space[20] * 2 },
   summary: { gap: space.half },
 });

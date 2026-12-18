@@ -65,7 +65,7 @@ export function Ticket({
                 <span className="text-amount-ticket-date [font-variation-settings:var(--text-amount-ticket-date--font-variation-settings)]">
                   {day.number}
                 </span>
-                <span className="text-[0.875rem]/[1.125rem] font-medium">
+                <span className="text-object-detail/4.5 font-medium">
                   {day.month ?? day.weekday}
                 </span>
               </span>
@@ -76,13 +76,13 @@ export function Ticket({
             />
           </span>
           <span className="flex min-h-26 flex-1 flex-col p-3 text-on-surface">
-            <span className="line-clamp-3 flex-1 text-[0.9375rem]/[1.1875rem] wrap-anywhere">
+            <span className="line-clamp-3 flex-1 text-object-label-loose/4.75 wrap-anywhere">
               {ticket.name}
             </span>
             <span className={cx(PENCIL.ticket, "whitespace-normal")}>
               {ticket.amount}
             </span>
-            <span className="flex items-center gap-0.75 text-[0.8125rem]/[1.0625rem] text-pencil">
+            <span className="flex items-center gap-0.75 text-object-caption-loose text-pencil">
               <Icon
                 name={iconOf(ticket.statusIcon)}
                 size={16}
@@ -154,13 +154,13 @@ export function Tickets({
   return (
     <div>
       {view.nothing ? (
-        <p className="pb-3 text-[0.9375rem]/[1.375rem] text-pencil">
+        <p className="pb-3 text-object-label-loose text-pencil">
           {view.nothing}
         </p>
       ) : null}
       <ul
         ref={row}
-        className="-mx-4 flex snap-x snap-proximity scroll-px-4 gap-object-gap overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] expanded:mx-0 expanded:flex-wrap expanded:overflow-visible expanded:px-0"
+        className="obj-ticket-strip -mx-4 flex snap-x snap-proximity scroll-px-4 gap-object-gap overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] medium:mx-0 medium:scroll-px-0 medium:px-0 expanded:flex-wrap expanded:overflow-visible"
       >
         {view.days.map((day, i) => (
           <li
@@ -186,7 +186,7 @@ export function Tickets({
         {/* Not a day: two rows are measured without it. */}
         <li hidden={clipped} className="flex snap-start">
           <Link href={allHref} className="obj-object flex rounded-medium">
-            <span className="obj-lift state-layer flex min-h-40 w-ticket flex-col items-center justify-center gap-1.5 rounded-medium p-3 text-center text-[0.9375rem]/[1.25rem] font-[550] text-primary ring-[1.5px] ring-outline-variant ring-inset expanded:w-ticket-wrapped">
+            <span className="obj-lift state-layer flex min-h-40 w-ticket flex-col items-center justify-center gap-1.5 rounded-medium p-3 text-center text-object-label text-primary ring-(length:--spacing-stroke-object) ring-outline-variant ring-inset expanded:w-ticket-wrapped">
               <Icon name="calendar_view_month" />
               {OBJECTS_COPY.allMonths}
             </span>

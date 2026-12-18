@@ -28,7 +28,8 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { SpendingBars } = await import("./SpendingBar");
+const { SourceBar, SpendingBars } = await import("./SpendingBar");
+const { ScreenScrollContext } = await import("../system/screen-scroll");
 const { levelOffset } = await import("./SlantedLevel");
 
 const bar = (id: string, over: Partial<BarView> = {}): BarView => ({
@@ -114,6 +115,35 @@ describe("the spending bars", () => {
     await root.unmount();
   });
 
+  // `home.lines.open` is figures, months and actions opening under the bar,
+  // nothing more: the screen doesn't scroll (no approved motion does, and
+  // web doesn't). The tab's bottom padding leaves the dock's room, so a line
+  // opened near the bottom is reached by scrolling, as on web. Opening one
+  // while another closes above it used to scroll too far (wave W review).
+  it("opening a line, or another while it closes, never scrolls the screen", async () => {
+    const scrollTo = vi.fn();
+    const measureInWindow = (
+      done: (x: number, y: number, w: number, h: number) => void,
+    ) => done(0, 0, 400, 800);
+    const screen = {
+      scrollY: { get: () => 0, value: 0 },
+      bottomPadding: 120,
+      scroller: { current: { scrollTo, measureInWindow } },
+      bar: 0,
+      setBar: () => {},
+    } as unknown as import("../system/screen-scroll").ScreenScroll;
+    const root = await mount(
+      <ScreenScrollContext.Provider value={screen}>
+        {list()}
+      </ScreenScrollContext.Provider>,
+    );
+    await live(() => press(named(/^Courses, reste/)));
+    await live(() => press(named("Cadeaux, reste 105 euros")));
+    await live(() => press(named(/^Courses, reste/)));
+    expect(scrollTo).not.toHaveBeenCalled();
+    await root.unmount();
+  });
+
   it("the bar itself doesn't move or change when its panel opens", async () => {
     const root = await mount(list());
     const look = () => flatten(named(/^Courses, reste/).style);
@@ -182,5 +212,53 @@ describe("the spending bars", () => {
     expect(levelOffset(1, 300, 5)).toBe(0);
     expect(levelOffset(0.5, 300, 5)).toBe(-155);
     expect(levelOffset(0, 300, 5)).toBe(-305);
+  });
+
+  it("widen the thin gap in every amount of the panel (AS-01b, RC8)", async () => {
+    const thin = "\u202F";
+    const over = bar("Sorties", { spoken: "Sorties, ouvert" });
+    over.panel.sentence = [
+      { text: "20 €", look: "amount" },
+      { text: `, 1${thin}250 € sur`, look: "text" },
+      { text: `1${thin}230 €`, look: "planned" },
+    ];
+    over.panel.history = {
+      columns: [],
+      spoken: "",
+      usual: `D’habitude 1${thin}200 € par mois`,
+    };
+    const root = await mount(<SpendingBars bars={[over]} onAction={vi.fn()} />);
+    await live(() => press(named("Sorties, ouvert")));
+    const own = (children: unknown): string =>
+      Array.isArray(children)
+        ? children.map(own).join("")
+        : typeof children === "string"
+          ? children
+          : "";
+    const bare = drawn.filter(
+      (d) => d.type === "Text" && /\d\u202F\d/.test(own(d.props.children)),
+    );
+    expect(bare.map((d) => own(d.props.children))).toEqual([]);
+    await root.unmount();
+  });
+});
+
+// A source's amount at the bar's end is the choice: the name gives way, the
+// amount keeps its € on its line (wave V, amounts of 1 000 € and more).
+describe("a source bar's amount", () => {
+  it("never shrinks under the name at 1.0", () => {
+    const tree = render(
+      <SourceBar
+        name="Vacances d’été à la montagne"
+        icon="beach_access"
+        color="menthe"
+        level={0.5}
+        amount={"1\u202f240,00\u00a0€"}
+        spoken="Vacances, 1 240 euros"
+        onPress={() => {}}
+      />,
+    );
+    const amount = tree.text("1\u202f240,00\u00a0€");
+    expect(amount.style.flexShrink).toBe(0);
   });
 });

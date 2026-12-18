@@ -14,16 +14,26 @@ export function unplannedActivityHref(month: MonthKey): string {
   return `${countedIn(month)}&unplanned=1`;
 }
 
-/** A line's month (Home, the check-in, the close), with the line's header. */
+/**
+ * A line's month (Home, the check-in, the close; findings ledger WT2): the
+ * pocket's one-line state, as a press on the line's part of the bar opens
+ * it, its rows those that count for the month (keys in `activityHref`'s
+ * order).
+ */
 export function lineActivityHref(lineId: Id, month: MonthKey): string {
-  return linesActivityHref([lineId], month);
+  return `/activity?month=${month}&focus=${lineId}&period=counted`;
 }
 
-/** Several lines' month: a group (Rapports, the year). With none, the month. */
+/**
+ * Several lines' month: a group (Rapports, the year), a search on those
+ * lines. One line: its one-line state. None: the month.
+ */
 export function linesActivityHref(
   lineIds: readonly Id[],
   month: MonthKey,
 ): string {
-  if (lineIds.length === 0) return `/activity?month=${month}`;
+  const [only] = lineIds;
+  if (lineIds.length === 0 || !only) return `/activity?month=${month}`;
+  if (lineIds.length === 1) return lineActivityHref(only, month);
   return `${countedIn(month)}${lineIds.map((id) => `&line=${id}`).join("")}`;
 }

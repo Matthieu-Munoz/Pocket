@@ -14,6 +14,8 @@ const chrome = devices["Desktop Chrome"];
 // The screens on the browser's store read it from the relay (`seed`).
 const SEEDED = [
   "accounts.spec.ts",
+  "audit-tour.spec.ts",
+  "audit-clicks.spec.ts",
   "activity.spec.ts",
   "activity-pages.spec.ts",
   "add.spec.ts",

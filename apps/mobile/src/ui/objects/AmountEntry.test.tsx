@@ -1,5 +1,6 @@
 // The sheets' one amount: typed on Pocket's own keys, and never wider than
 // its sheet.
+import { type as tokenType } from "@pocket/tokens";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
@@ -84,10 +85,40 @@ it("is slanted while only tried, upright once real", () => {
   expect(font(true)).toBe("PocketHero-SemiBold");
 });
 
+it("sets the amount at amount.entrySheet, 54 / 64 (AS-15)", () => {
+  const style = render(<Sheet ink filled={6800} />).text("68").style;
+  expect(style).toMatchObject({
+    fontSize: tokenType.amount.entrySheet.fontSize,
+    lineHeight: tokenType.amount.entrySheet.lineHeight,
+  });
+});
+
 it("fits a narrow phone's sheet at 200 % text", () => {
   for (const chars of [1, 6, 9]) {
     const size = entrySize(chars, 328, 2);
     expect((chars + 1) * 0.74 * size * 2 + 8).toBeLessThanOrEqual(328);
   }
   expect(entrySize(6, 328, 1)).toBe(54);
+});
+
+it("widens the thin gap in its supporting text (AS-01b, RC8)", () => {
+  const thin = " ";
+  render(
+    <AmountEntry
+      label="Montant"
+      ink
+      text="2050"
+      supportingText={`1${thin}250 € de plus que prévu`}
+    />,
+  );
+  const own = (children: unknown): string =>
+    Array.isArray(children)
+      ? children.map(own).join("")
+      : typeof children === "string"
+        ? children
+        : "";
+  const bare = drawn.filter(
+    (d) => d.type === "Text" && /\d \d/.test(own(d.props.children)),
+  );
+  expect(bare.map((d) => own(d.props.children))).toEqual([]);
 });

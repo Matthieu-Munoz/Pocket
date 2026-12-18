@@ -27,7 +27,7 @@ import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
 import { drawn, motionOff, reactNative } from "../objects/testing";
-import type { AccountSheetRequest } from "./AccountSheet";
+import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDetail } from "./ComptesDetail";
 
 // Use the shared ledger and local commands, replacing the native controls only.
@@ -174,16 +174,18 @@ vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: ui.show }),
 }));
 vi.mock("../system/haptics", () => ({ haptic: ui.haptic }));
-vi.mock("../plan/FormError", () => ({ FormError: ui.record("error") }));
-vi.mock("../plan/PlanDialogs", () => ({ ConfirmDialog: ui.record("confirm") }));
+vi.mock("../system/FormError", () => ({ FormError: ui.record("error") }));
+vi.mock("../system/ConfirmDialog", () => ({
+  ConfirmDialog: ui.record("confirm"),
+}));
 vi.mock("../plan/useOnline", () => ({
   writeErrorMessage: (error: Error) => error.message,
 }));
 vi.mock("../pocket/EmptyState", () => ({ EmptyState: ui.record("empty") }));
-vi.mock("./AccountSheet", () => ({ AccountSheet: ui.record("sheet") }));
-vi.mock("./ComptesDetailMenu", () => ({
-  ComptesDetailMenu: ({ items }: { items: Control[] }) => {
-    for (const item of items) ui.record()(item);
+vi.mock("./BalanceSheet", () => ({ BalanceSheet: ui.record("sheet") }));
+vi.mock("../system/OverflowMenu", () => ({
+  OverflowMenu: ({ groups }: { groups: Control[][] }) => {
+    for (const item of groups.flat()) ui.record()(item);
     return null;
   },
 }));
@@ -469,7 +471,8 @@ it("opens a pot payment and prefilled transfer, edits the pot and offers archive
     params: { id: line },
   });
   await live(() => press("Plus d’actions"));
-  await live(() => press("Voir la projection"));
+  // The retired _Voir la projection_ reads as the loan menu does (AM6).
+  await live(() => press("Les mois à venir"));
   expect(ui.navigate).toHaveBeenCalledWith({
     pathname: "/plan",
     params: { view: "ahead", projection: voyage },

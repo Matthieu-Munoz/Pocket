@@ -18,7 +18,7 @@ it("every var is a token or one the parts set", () => {
   const set = new Set([
     // On the element, by the part (look.ts and each component).
     ...["euros", "cents", "fill", "on-fill", "track", "box", "edge"],
-    ...["chars", "level", "keyboard-inset"],
+    ...["chars", "level", "keyboard-inset", "digits"],
   ]);
   const declared = new Set(
     [...`${tokens}${css}`.matchAll(/--([\w-]+):/g)].map((m) => m[1]),
@@ -34,4 +34,41 @@ it("animates only the projected level when motion is allowed", () => {
   );
   expect(css).toContain("var(--spacing-pot-page)");
   expect(css).toContain("var(--spacing-pot-lid)");
+});
+
+it("draws the 1.5dp stroke from its token, never a literal (WS-19a, RC7)", () => {
+  expect(css).not.toMatch(/\b1\.5px\b|\b3px\b/);
+  expect(css).toContain("var(--spacing-stroke-object)");
+});
+
+it("draws every hatch from its named token (08-data-viz § Hatches, RC7)", () => {
+  const gradients = [
+    ...css.matchAll(/repeating-linear-gradient\(([^;]*?)\);/g),
+  ].map((m) => m[1] ?? "");
+  expect(gradients.length).toBeGreaterThan(0);
+  for (const g of gradients)
+    expect(g).toMatch(
+      /var\(--hatch-([\w-]+)-angle\)[\s\S]*var\(--hatch-\1-line\)[\s\S]*var\(--hatch-\1-period\)/,
+    );
+});
+
+it("the lock's one tray lives here; no screen draws its own (RC10, ratchet)", () => {
+  expect(css).toContain(".obj-tray {");
+  expect(css).toContain("var(--elevation-shadow-tray)");
+  const editor = readFileSync(
+    new URL("../plan/editor.module.css", import.meta.url),
+    "utf8",
+  );
+  const handMade = [
+    ...editor.matchAll(/\.tray (fieldset|\[aria-pressed)[^{]*\{/g),
+  ].map((m) => m[0].trim());
+  expect(handMade).toEqual([]);
+});
+
+it("puts the focus ring inside only for the ticket strip's objects, between medium and expanded (WT7)", () => {
+  const rule = css.match(
+    /@variant max-expanded \{\s*([^{]+)\{\s*outline-offset:/,
+  );
+  expect(rule?.[1]?.trim()).toBe(".obj-ticket-strip .obj-object:focus-visible");
+  expect(css).not.toContain(":has(> .obj-lift):focus-visible");
 });

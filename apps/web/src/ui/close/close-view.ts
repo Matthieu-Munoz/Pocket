@@ -27,6 +27,7 @@ import {
   NBSP,
   type PendingTransfer,
   partialCoverText,
+  plural,
   potAfterMoveText,
   type ReplacedOverride,
   rolloverCarryText,
@@ -37,7 +38,10 @@ import {
 } from "@pocket/shared";
 import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { afterCloseHref } from "@/ui/activity/query";
+import { appScreenOf } from "./app-screen";
 import { CLOSE_TEXT, monthWord } from "./close-copy";
+
+export { appScreenOf, previousEntryUrl } from "./app-screen";
 
 const ALWAYS = { centsMode: "always" } as const;
 
@@ -84,21 +88,6 @@ export function focusAfterDue(
 }
 
 /**
- * The app's own screens the close may return to (the (app) routes):
- * Home, Plan, Activity, Comptes, À venir, reports, subscriptions,
- * settings. Never the sign-in, the setup, a close or a form.
- */
-const RETURN_SCREENS = [
-  "/plan",
-  "/activity",
-  "/accounts",
-  "/ahead",
-  "/reports",
-  "/subscriptions",
-  "/settings",
-];
-
-/**
  * Where the screen goes after closing (month-close.md § Step 3: "returns
  * to where it was opened"): the previous history entry's path when it is
  * one of the app's own screens (RETURN_SCREENS or Home), else Home.
@@ -108,20 +97,19 @@ export function returnAfterClose(
   previous: string | null,
   origin: string,
 ): string {
-  if (!previous) return "/";
-  let url: URL;
-  try {
-    url = new URL(previous);
-  } catch {
-    return "/";
-  }
-  if (url.origin !== origin) return "/";
-  const path = url.pathname;
-  const screen =
-    path === "/" ||
-    RETURN_SCREENS.some((s) => path === s || path.startsWith(`${s}/`));
-  return screen ? `${path}${url.search}` : "/";
+  const screen = appScreenOf(previous, origin);
+  if (!screen) return "/";
+  // The screen, not what was open on it (RC22): an editor's `line`, `tx`
+  // or `panel` would reopen it over the screen.
+  const url = new URL(previous as string);
+  const query = new URLSearchParams(
+    [...url.searchParams].filter(([key]) => RETURN_QUERY.has(key)),
+  ).toString();
+  return query ? `${screen}?${query}` : screen;
 }
+
+/** The query a screen is returned to with: which month, period and range. */
+const RETURN_QUERY: ReadonlySet<string> = new Set(["month", "period", "range"]);
 
 // ---- the table ----
 
@@ -291,7 +279,7 @@ const KIND_ORDER = ["income", "bill", "spending", "savings"] as const;
 
 /** _6 dépenses_ (09-content § Screen copy, _[n] dépenses_). */
 function expensesCount(n: number): string {
-  return n === 1 ? "1 dépense" : `${n} dépenses`;
+  return `${n} ${plural(n, "dépense")}`;
 }
 
 /**

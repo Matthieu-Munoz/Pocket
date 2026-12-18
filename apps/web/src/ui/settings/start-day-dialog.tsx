@@ -12,16 +12,12 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import {
   SETTINGS_COPY as C,
   latestStartDay,
+  START_DAY_OPTIONS,
   startDayLabel,
   startDayPreview,
 } from "./settings-copy";
 
 type Choice = "1" | "5" | "other";
-
-const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
-  value: String(i + 1),
-  label: i === 0 ? C.firstOfMonth : startDayLabel(i + 1),
-}));
 
 const choiceOf = (day: number): Choice =>
   day === 1 ? "1" : day === 5 ? "5" : "other";
@@ -111,7 +107,7 @@ export function StartDayDialog({
               label={C.otherDay}
               className="mt-2 max-w-60"
               value={String(other)}
-              options={DAY_OPTIONS}
+              options={START_DAY_OPTIONS}
               onChange={(event) => setOther(Number(event.target.value))}
             />
           ) : null}

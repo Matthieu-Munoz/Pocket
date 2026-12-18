@@ -17,10 +17,10 @@ import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { TitleHeader } from "@/ui/bars/title-header";
 import { SpendingBar } from "@/ui/objects/spending-bar";
-import { useDialogGuard } from "@/ui/plan/form-feedback";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { useDialogGuard } from "@/ui/system/form-feedback";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useMedia } from "@/ui/system/use-compact";
@@ -215,9 +215,10 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
           />
           {view.archives ? (
             <Button
+              flush="start"
               variant="text"
               tone="muted"
-              className="-ms-3 mt-4"
+              className="mt-4"
               aria-haspopup="dialog"
               onClick={() => setArchived(true)}
             >

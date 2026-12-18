@@ -19,18 +19,21 @@ import { corner, size, space, type } from "@pocket/tokens";
 import { Redirect } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { textStyle } from "@/ui/fonts";
-import { GroupAvatar } from "@/ui/plan/GroupAvatar";
+import { KEY_FAMILY, textStyle } from "@/ui/fonts";
 import { EmptyState } from "@/ui/pocket/EmptyState";
+import { GroupAvatar } from "@/ui/pocket/GroupAvatar";
 import { AddButton } from "@/ui/system/AddButton";
 import { AmountField } from "@/ui/system/AmountField";
 import { Button } from "@/ui/system/Button";
 import { Checkbox } from "@/ui/system/Checkbox";
 import { Chip } from "@/ui/system/Chip";
 import { DateField } from "@/ui/system/DateField";
+import { EntryAmountField } from "@/ui/system/EntryAmountField";
 import { FieldFrame } from "@/ui/system/FieldFrame";
+import { FieldRow } from "@/ui/system/FieldRow";
 import { Icon } from "@/ui/system/Icon";
 import { IconButton } from "@/ui/system/IconButton";
+import { InlineTextField } from "@/ui/system/InlineTextField";
 import { NotesField } from "@/ui/system/NotesField";
 import { PocketShape } from "@/ui/system/PocketShape";
 import { PressBase } from "@/ui/system/PressBase";
@@ -123,6 +126,9 @@ function Gallery() {
   const [date, setDate] = useState("2026-12-10" as IsoDate);
   const [search, setSearch] = useState("");
   const [notes, setNotes] = useState("");
+  const [entry, setEntry] = useState("2400");
+  const [rowName, setRowName] = useState("");
+  const [rowNote, setRowNote] = useState("");
   const [day, setDay] = useState<"today" | "yesterday" | "other">("today");
   const [mode, setMode] = useState<"expense" | "income" | "transfer">(
     "expense",
@@ -142,6 +148,13 @@ function Gallery() {
         <Button variant="primary" label="Enregistrer" onPress={noop} />
         <Button variant="secondary" label="Exporter en CSV" onPress={noop} />
         <Button variant="tonal" icon="add" label="Ajouter" onPress={noop} />
+        <Button
+          variant="tonal"
+          icon="add"
+          label="Ajouter"
+          menu={{ expanded: false }}
+          onPress={noop}
+        />
         <Button variant="text" label="Annuler" onPress={noop} />
         <Button variant="primary" label="Enregistrer" loading onPress={noop} />
         <Button
@@ -268,6 +281,33 @@ function Gallery() {
           onChange={noop}
           errorText="Le montant doit être supérieur à 0"
         />
+      </Section>
+
+      <Section title="EntryAmountField, InlineTextField, FieldRow">
+        <EntryAmountField
+          label="Montant"
+          text={entry}
+          onChangeText={setEntry}
+        />
+        <View>
+          <FieldRow label="Nom">
+            <InlineTextField
+              label="Nom"
+              placeholder="Facultatif"
+              value={rowName}
+              onChangeText={setRowName}
+            />
+          </FieldRow>
+          <FieldRow label="Ligne" value="Courses" onPress={noop} />
+          <FieldRow label="Note">
+            <InlineTextField
+              label="Note"
+              multiline
+              value={rowNote}
+              onChangeText={setRowNote}
+            />
+          </FieldRow>
+        </View>
       </Section>
 
       <Section title="SelectField, DateField">
@@ -469,7 +509,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   keyDigit: {
-    fontFamily: "PocketKey-Medium",
+    fontFamily: KEY_FAMILY,
     fontSize: type.amount.key.fontSize,
     lineHeight: type.amount.key.lineHeight,
   },

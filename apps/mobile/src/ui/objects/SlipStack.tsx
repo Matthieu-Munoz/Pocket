@@ -51,12 +51,14 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { writeErrorMessage } from "../plan/useOnline";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { focusOn } from "./focus";
 import { HiddenHeading } from "./HiddenHeading";
+import { objectSize, objectTextStyle } from "./object-type";
 
 const RISE = springFor(motion.standard.spatialFast);
 const CLOSE = springFor(motion.standard.spatialDefault);
@@ -454,25 +456,17 @@ function Front({
   const travel = useAnimatedStyle(() => ({
     transform: [{ translateY: moving ? y.value : 0 }],
   }));
+  const titleStyle = [
+    textStyle("titleMedium"),
+    styles.title,
+    { color: colors.onSurface },
+  ];
+  const detailStyle = [objectTextStyle("detail"), { color: pocket.pencil }];
   const text = (
     <>
-      <Text
-        style={[
-          textStyle("titleMedium"),
-          styles.title,
-          { color: colors.onSurface },
-        ]}
-      >
-        {slip.title}
-      </Text>
-      <Text
-        style={[
-          textStyle("bodyMedium"),
-          styles.detail,
-          { color: pocket.pencil },
-        ]}
-      >
-        {slip.detail}
+      <Text style={titleStyle}>{widenSeparators(slip.title, titleStyle)}</Text>
+      <Text style={detailStyle}>
+        {widenSeparators(slip.detail, detailStyle)}
       </Text>
     </>
   );
@@ -520,7 +514,7 @@ function Front({
             accessibilityLiveRegion="polite"
             style={[
               textStyle("titleSmall"),
-              styles.detail,
+              objectSize("detail"),
               { color: colors.onSurface },
             ]}
           >
@@ -580,7 +574,7 @@ function Behind({
       ]}
     >
       <Text style={[textStyle("labelLarge"), { color: pocket.pencil }]}>
-        {title}
+        {widenSeparators(title, textStyle("labelLarge"))}
       </Text>
     </RingPressable>
   );
@@ -609,7 +603,6 @@ const styles = StyleSheet.create({
   words: { flexGrow: 1, flexShrink: 1 },
   more: { minHeight: 46, justifyContent: "center" },
   title: { lineHeight: 21 },
-  detail: { lineHeight: 19 },
   behind: {
     minHeight: size.slipBehind + space[10],
     marginBottom: -space[10],

@@ -35,6 +35,7 @@ import { addMonths } from "../engine/calendar";
 import type { MoveSources } from "../engine/types";
 import { capitalize, monthName } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
+import { dayOrdinal } from "../format/words";
 import { overTag } from "./overspend";
 import { withDe } from "./schedule";
 
@@ -82,7 +83,7 @@ function monthOnly(month: MonthKey): string {
 /** _4 janvier_, _1er janvier_: a date in running text. */
 export function dayWords(date: IsoDate): string {
   const [, month, day] = parseIsoDate(date);
-  return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  return `${dayOrdinal(day)} ${monthName(month, "long")}`;
 }
 
 /** _60_ from _60 euros_: an amount whose unit the sentence already said. */
@@ -410,7 +411,7 @@ export function upcomingView(
   const { name } = line;
   const month = otherMonth(item.month, shown);
   const [, , day] = parseIsoDate(item.dueDate);
-  const dayText = day === 1 ? "1er" : String(day);
+  const dayText = dayOrdinal(day);
   const relative =
     item.dueDate === today
       ? "Aujourd’hui"

@@ -155,7 +155,7 @@ describe("WhatList", () => {
       out.indexOf('role="listbox"'),
       out.indexOf("Toutes les lignes"),
     );
-    const options = list.slice(0, list.indexOf("col-start-2"));
+    const options = list.slice(0, list.indexOf("max-compact-small:flex-col"));
     expect(options).not.toContain("<button");
   });
 
@@ -190,5 +190,36 @@ describe("oneAtATime (a tap that lands twice saves once)", () => {
     await first;
     void once("d");
     expect(save).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("each row's trailing ends on the field's edge (WT6a)", () => {
+  const out = html();
+  const option = (key: string) => {
+    const i = ROWS.findIndex((r) => r.key === key);
+    const m = out.match(new RegExp(`<div id="w-row-${i}"[^>]*class="([^"]*)"`));
+    return m?.[1] ?? "";
+  };
+  it("a row with no button spans the buttons' columns too", () => {
+    expect(option("line:sorties")).toContain("col-span-3");
+    expect(option("none")).toContain("col-span-2");
+  });
+  it("a row with only its emoji leaves just the emoji's column; Créer leaves both", () => {
+    expect(option("name:carrefour")).toContain("col-span-2");
+    expect(option("create")).toContain("col-span-1");
+  });
+  it("the buttons sit in their own row, in the last columns", () => {
+    expect(out).toContain("grid-cols-[minmax(0,1fr)_auto_auto]");
+    expect(out).not.toContain("max-[25rem]");
+  });
+});
+
+describe("Toutes les lignes opens a dialog (WT14)", () => {
+  it("shows no in-place expand_more: it opens a dialog, as the other pickers' buttons", () => {
+    const out = html();
+    const button = out.slice(out.lastIndexOf("<button"));
+    expect(button).toContain("Toutes les lignes");
+    expect(button).toContain('aria-haspopup="dialog"');
+    expect(button).not.toContain("expand_more");
   });
 });

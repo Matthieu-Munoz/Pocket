@@ -106,7 +106,9 @@ export function SettingsScreen({
             >
               <DialogSelect
                 label={C.startDay}
-                className="expanded:w-72 expanded:[&>label]:sr-only"
+                // The row's title names it on screen (WX2); spoken, the
+                // select says it with its day.
+                className="expanded:w-72 [&>label]:sr-only"
                 aria-label={startDaySpoken(day)}
                 value={startDayLabel(day)}
                 onOpen={() => setStartDayOpen(true)}
@@ -165,7 +167,7 @@ function SettingsFrame({
 }) {
   return (
     <div className={SETTINGS_PAGE}>
-      <TopAppBar title={C.title} />
+      <TopAppBar title={C.title} back={{ href: "/", label: C.back }} />
       <div className="flex flex-col gap-8 pb-8">
         <Section title={C.sections.budget}>{budget}</Section>
 
@@ -189,7 +191,7 @@ function SettingsFrame({
 
         <div className="flex flex-col items-start gap-2">
           {/* The same words and button as on the sign-in card. */}
-          <Button variant="text" href="/confidentialite" className="-ms-4">
+          <Button variant="text" href="/confidentialite" flush="start">
             {C.privacy}
           </Button>
           {footer ? (
@@ -244,7 +246,7 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 py-2 expanded:grid expanded:grid-cols-[minmax(0,1fr)_auto] expanded:items-start expanded:gap-x-8">
+    <div className="flex flex-col gap-3 py-2 last:pb-0 expanded:grid expanded:grid-cols-[minmax(0,1fr)_auto] expanded:items-start expanded:gap-x-8">
       <div
         aria-hidden={titleHiddenBelowExpanded || undefined}
         className={cx(
@@ -326,13 +328,4 @@ export function SettingsRoute({ version }: { version: string }) {
     [today, version, syncedAt],
   );
   return <SettingsScreen data={data} version={version} />;
-}
-
-/**
- * Loading, or a store that can't open here (no device yet, no key in this
- * browser, a failed open): the store's rows as skeleton blocks, _Rappels_
- * and _Compte Google_ as they are.
- */
-export function SettingsSkeleton({ version }: { version: string }) {
-  return <SettingsScreen data={null} version={version} />;
 }

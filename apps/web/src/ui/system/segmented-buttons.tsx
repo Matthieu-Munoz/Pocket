@@ -100,7 +100,7 @@ export function SegmentedButtons<V extends string>({
       className={cx(
         // No overflow clip: it would cut each segment's 48px touch target.
         plain
-          ? "grid auto-cols-fr grid-flow-col ring-[1.5px] ring-outline-variant ring-inset"
+          ? "grid auto-cols-fr grid-flow-col ring-(length:--spacing-stroke-object) ring-outline-variant ring-inset"
           : "inline-flex min-h-button border-(length:--spacing-field-border) border-outline-variant bg-field",
         // Stacked in a column that scrolls (Add), it keeps its height.
         stacked ? "shrink-0 flex-col rounded-large" : "rounded-full",
@@ -132,7 +132,7 @@ export function SegmentedButtons<V extends string>({
             className={cx(
               "state-layer touch-target focus-inset inline-flex items-center justify-center",
               plain
-                ? "min-h-11 px-2 py-1 text-center text-[0.9375rem]/[1.25rem]"
+                ? "min-h-11 px-2 py-1 text-center text-object-label"
                 : "text-label-large font-medium whitespace-nowrap",
               plain && (checked ? "font-semibold" : "font-medium"),
               "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",

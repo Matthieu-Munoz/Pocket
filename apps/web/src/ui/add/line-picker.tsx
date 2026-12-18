@@ -6,7 +6,7 @@ import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { Dialog } from "@/ui/system/dialog";
 import { SearchField } from "@/ui/system/search-field";
 import type { AddData, PickerGroup } from "./add-view";
-import { pickerGroups } from "./add-view";
+import { linesFound, pickerGroups } from "./add-view";
 
 // React dispatches `onClose` on any element; this stops the picker's close
 // from reaching Add's own dialog (as DiscardDialog does).
@@ -65,7 +65,7 @@ export function LinePickerDialog({
             onClear={() => setQuery("")}
           />
           <p className="sr-only" aria-live="polite">
-            {query.trim() === "" ? "" : `${count} lignes`}
+            {query.trim() === "" ? "" : linesFound(count)}
           </p>
           <ul className="flex max-h-[60dvh] flex-col overflow-y-auto [@media(max-height:30rem)]:max-h-none">
             {query.trim() === "" && offerUnplanned ? (
@@ -121,9 +121,9 @@ function PickRow({
     <button
       type="button"
       onClick={onClick}
-      className="state-layer flex min-h-touch-target w-full items-center gap-3 rounded-small ps-11 pe-3 text-start max-[18rem]:flex-wrap max-[18rem]:gap-y-0 max-[18rem]:ps-3 text-body-large text-on-surface"
+      className="state-layer flex min-h-touch-target w-full items-center gap-3 rounded-small ps-11 pe-3 text-start max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:ps-3 text-body-large text-on-surface"
     >
-      <span className="min-w-0 flex-1 max-[18rem]:basis-full">{label}</span>
+      <span className="min-w-0 flex-1 max-narrow:basis-full">{label}</span>
       {planned !== null && planned > 0 ? (
         <span className="text-body-medium text-pencil">
           sur <span className="num-pencil">{formatMoney(planned)}</span>

@@ -75,7 +75,7 @@ vi.mock("@expo/ui/jetpack-compose", () => {
   };
 });
 // The sheet: one instance per opening (a remount would be a new one).
-vi.mock("../plan/FormSheet", () => ({
+vi.mock("../system/FormSheet", () => ({
   FormSheet: ({
     children,
     action,
@@ -133,8 +133,8 @@ vi.mock("../theme", async () => {
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 const nothing = () => null;
 vi.mock("../add/PotAvatar", () => ({ PotAvatar: nothing }));
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
-vi.mock("../plan/FormError", () => ({ FormError: nothing }));
+vi.mock("./GroupAvatar", () => ({ GroupAvatar: nothing }));
+vi.mock("../system/FormError", () => ({ FormError: nothing }));
 vi.mock("../system/DateField", () => ({ DateField: nothing }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../system/Icon", () => ({ Icon: nothing }));

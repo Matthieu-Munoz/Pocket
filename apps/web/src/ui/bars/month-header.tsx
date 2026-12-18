@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { afterCloseHref } from "@/ui/activity/query";
 import { cx } from "@/ui/system/cx";
-import { Icon } from "@/ui/system/icon";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { BackToNowAccessory, BackToNowButton } from "./back-to-now";
+import { ClosedMonthNote } from "./closed-month-note";
 import { MonthCapsule } from "./month-capsule";
 import {
   MonthHeading,
@@ -23,6 +22,25 @@ export type { MonthNav } from "./month-heading";
  * padding; from 600px it is the page header, in the page's column.
  */
 const BLEED = "-mx-4 medium:mx-0";
+
+/**
+ * The month header's row and its grid (bars spec § Header), shared with
+ * `MonthHeaderSkeleton` so the loading frame is the same row. Below the
+ * narrow container (300px: a 360 phone's 340px row splits only from 115 %
+ * text, WT1) the capsule and the actions go to a second row.
+ */
+export const HEADER_ROW = cx(
+  "month-header group/mh @container sticky top-0 z-(--z-sticky) flex min-h-month-header items-center bg-surface ps-4 pe-1 max-medium:data-compact:min-h-month-header-compact medium:static medium:bg-transparent medium:px-0 medium:pt-10 medium:pb-6",
+  BLEED,
+);
+export const HEADER_GRID =
+  "grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1.5 @max-narrow:grid-cols-[minmax(0,1fr)_auto] @max-narrow:gap-y-2 @max-narrow:py-1";
+export const HEADER_TITLE =
+  "col-start-1 row-start-1 flex min-w-0 @max-narrow:col-span-2";
+export const HEADER_CAPSULE =
+  "col-start-2 row-start-1 flex items-center gap-2 @max-narrow:col-start-1 @max-narrow:row-start-2 @max-narrow:justify-self-end";
+export const HEADER_ACTIONS =
+  "col-start-3 row-start-1 flex items-center @max-narrow:col-start-2 @max-narrow:row-start-2";
 
 /**
  * The line under the header, first in the content: _Mois à venir :
@@ -42,15 +60,11 @@ function MonthNote({ nav }: { nav: MonthNav }) {
     );
   }
   return (
-    <p className="flex pb-2 medium:-mt-4 medium:pb-4">
-      <Link
-        href={afterCloseHref(nav.month)}
-        className="state-layer -mx-1 flex min-h-6 items-center gap-1 rounded-small px-1 text-label-small text-on-surface-variant underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-      >
-        <Icon name="edit_calendar" size={18} />
-        {text.note}
-      </Link>
-    </p>
+    <ClosedMonthNote
+      href={afterCloseHref(nav.month)}
+      text={text.note}
+      className="pb-2 medium:-mt-4 medium:pb-4"
+    />
   );
 }
 
@@ -71,7 +85,8 @@ function Capsule({ nav, className }: { nav: MonthNav; className?: string }) {
  * capsule and the actions; once content is under it, it eases to 58px, the
  * name to 21/26 and the range hides, its sync state staying as an icon
  * beside the name. It keeps the page's colour, over a short fade. When
- * the text is large (the row narrower than 22rem), the capsule goes to a
+ * the text is large (the row narrower than the narrow container, 300px:
+ * from 115 % text on a 360 phone), the capsule goes to a
  * second row with the actions, so the name keeps the whole first row.
  * From 600px: the page header, name in headlineLarge, the
  * capsule at the end of the row before the actions, then _Revenir à
@@ -93,22 +108,17 @@ export function HomeHeader({
 }) {
   return (
     <>
-      <header
-        className={cx(
-          "month-header group/mh @container sticky top-0 z-30 flex min-h-month-header items-center bg-surface ps-4 pe-1 max-medium:data-compact:min-h-month-header-compact medium:static medium:bg-transparent medium:px-0 medium:pt-10 medium:pb-6",
-          BLEED,
-        )}
-      >
+      <header className={HEADER_ROW}>
         <ScrollFlags />
-        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1.5 @max-[22rem]:grid-cols-[minmax(0,1fr)_auto] @max-[22rem]:gap-y-2 @max-[22rem]:py-1">
-          <h1 className="col-start-1 row-start-1 flex min-w-0 @max-[22rem]:col-span-2">
+        <div className={HEADER_GRID}>
+          <h1 className={HEADER_TITLE}>
             {searching ? (
               <span className="text-headline-large">Tous les mois</span>
             ) : (
               <MonthHeading nav={nav} variant="home" />
             )}
           </h1>
-          <div className="col-start-2 row-start-1 flex items-center gap-2 @max-[22rem]:col-start-1 @max-[22rem]:row-start-2 @max-[22rem]:justify-self-end">
+          <div className={HEADER_CAPSULE}>
             {search}
             <Capsule
               nav={searching ? { ...nav, min: nav.month, max: nav.month } : nav}
@@ -116,82 +126,12 @@ export function HomeHeader({
             {!searching && <BackToNowButton nav={nav} />}
           </div>
           {actions ? (
-            <div
-              className={cx(
-                "col-start-3 row-start-1 flex items-center @max-[22rem]:col-start-2 @max-[22rem]:row-start-2",
-                TOOLTIPS_END,
-              )}
-            >
-              {actions}
-            </div>
+            <div className={cx(HEADER_ACTIONS, TOOLTIPS_END)}>{actions}</div>
           ) : null}
         </div>
       </header>
       {showMonthNote && !searching ? <MonthNote nav={nav} /> : null}
       {!searching && <BackToNowAccessory nav={nav} />}
-    </>
-  );
-}
-
-/**
- * Activité's header (bars spec § Header, Activité):
- * the 56px title row (headlineSmall, no swipe; headlineLarge from 600px),
- * which scrolls away and fades past 24px, then the sticky month strip (54px
- * minimum): the heading (titleMedium; titleLarge from 600px), which grows,
- * and the capsule, which wraps under the name only when they don't fit.
- * From 600px the row ends with _Revenir à décembre_ while away. Without
- * `nav` (Activité while searching) there is no strip.
- *
- * Both rows are children of the page's column (a fragment), so the strip
- * stays stuck the whole way down.
- */
-export function PageMonthHeader({
-  title,
-  actions,
-  nav,
-}: {
-  title: string;
-  actions?: ReactNode;
-  nav?: MonthNav;
-}) {
-  return (
-    <>
-      <div
-        className={cx(
-          "title-row flex h-top-app-bar-compact items-center gap-1 ps-4 pe-1 max-[18.75rem]:h-auto max-[18.75rem]:min-h-top-app-bar-compact max-[18.75rem]:flex-wrap medium:h-auto medium:px-0 medium:pt-10",
-          nav ? "medium:pb-2" : "medium:pb-6",
-          BLEED,
-        )}
-      >
-        <ScrollFlags />
-        <h1 className="min-w-0 flex-1 truncate max-[18.75rem]:flex-auto max-[18.75rem]:whitespace-normal text-headline-small text-on-surface medium:text-headline-large">
-          {title}
-        </h1>
-        {actions ? (
-          <div className={cx("flex shrink-0 items-center", TOOLTIPS_END)}>
-            {actions}
-          </div>
-        ) : null}
-      </div>
-      {nav ? (
-        <>
-          <div
-            className={cx(
-              "month-header group/mh sticky top-0 z-30 flex min-h-month-strip flex-wrap items-center gap-x-2 bg-surface ps-4 pe-4 pb-1.5 medium:static medium:bg-transparent medium:px-0 medium:pb-6",
-              BLEED,
-            )}
-          >
-            <ScrollFlags />
-            <div className="flex min-w-0 flex-[1_1_auto]">
-              <MonthHeading nav={nav} variant="strip" />
-            </div>
-            <Capsule nav={nav} className="ms-auto" />
-            <BackToNowButton nav={nav} />
-          </div>
-          <MonthNote nav={nav} />
-          <BackToNowAccessory nav={nav} />
-        </>
-      ) : null}
     </>
   );
 }

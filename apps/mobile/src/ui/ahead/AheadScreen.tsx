@@ -1,21 +1,27 @@
 import {
+  type Cents,
   capitalize,
-  formatDayMonth,
+  dayOrdinal,
+  endOfMonthParts,
   formatMoney,
   formatMonth,
   lookout,
   type MonthKey,
   monthDetails,
+  monthName,
   monthWord,
+  OUTLOOK_COPY,
   type Outlook,
   ofMonth,
   outlook,
+  parseIsoDate,
   projectionText,
   projectLimit,
   projectOptions,
+  spokenMoney,
   timelineLabel,
 } from "@pocket/shared";
-import { corner, motion, space } from "@pocket/tokens";
+import { corner, motion, objectType, size, space } from "@pocket/tokens";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -24,7 +30,6 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import Animated, {
@@ -33,25 +38,31 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { COPY } from "../copy";
-import { textStyle } from "../fonts";
-import { useTodayBundle } from "../home/store-data";
+import { objectTextStyle, textStyle } from "../fonts";
+import { useTodayStore } from "../home/store-data";
 import { springFor } from "../motion";
 import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
-import { FormSheet } from "../plan/FormSheet";
+import { Ticket } from "../objects/Ticket";
+import { boardStyle } from "../plan/board-style";
 import { EmptyState } from "../pocket/EmptyState";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
+import { FormSheet } from "../system/FormSheet";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { ScrollPress } from "../system/Pressable";
 import { Refreshable } from "../system/Refreshable";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreGate } from "../system/StoreGate";
+import { TextField } from "../system/TextField";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { AHEAD_COPY } from "./ahead-model";
+import { endOfMonthSpoken } from "./end-of-month";
 import {
   ForecastBar,
   ForecastPocket,
@@ -60,15 +71,15 @@ import {
   style,
   useFutureSave,
 } from "./Forecast";
+import { aheadToLines, backFromAhead } from "./open-month";
 
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
-const back = () => router.setParams({ view: "lines", projection: undefined });
 export function AheadScreen({ projection }: { projection?: string }) {
-  const view = useTodayBundle(outlook);
+  const { data: view, failed } = useTodayStore(outlook);
   useFocusEffect(
     useCallback(() => {
       const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-        back();
+        backFromAhead();
         return true;
       });
       return () => listener.remove();
@@ -78,56 +89,54 @@ export function AheadScreen({ projection }: { projection?: string }) {
   return (
     <Screen
       tab="plan"
-      title="À venir"
-      onBack={back}
-      onReselectAtTop={back}
+      title={OUTLOOK_COPY.title}
+      onBack={aheadToLines}
+      onReselectAtTop={aheadToLines}
       actions={
         view?.kind === "plan" ? (
           <Button
             object
             variant="tonal"
             icon="add"
-            label="Projet"
+            label={OUTLOOK_COPY.project}
+            accessibilityLabel={OUTLOOK_COPY.projectTitle}
             onPress={() => show("project")}
           />
         ) : null
       }
     >
-      {!view ? (
-        <AheadSkeleton />
-      ) : view.kind === "empty" ? (
-        <EmptyState
-          icon="calendar_view_month"
-          title={AHEAD_COPY.empty}
-          action={
-            <Button
-              variant="tonal"
-              label={AHEAD_COPY.addLine}
-              onPress={() =>
-                router.push({
-                  pathname: "/plan/line/[id]",
-                  params: { id: "new" },
-                })
+      <StoreGate data={view} failed={failed} skeleton={<AheadSkeleton />}>
+        {(view) =>
+          view.kind === "empty" ? (
+            <EmptyState
+              variant="lock"
+              title={OUTLOOK_COPY.empty}
+              action={
+                <Button
+                  variant="tonal"
+                  label={OUTLOOK_COPY.openPlan}
+                  onPress={aheadToLines}
+                />
               }
             />
-          }
-        />
-      ) : (
-        <>
-          <Year
-            view={view}
-            projection={projection}
-            spread={() => show("spread")}
-          />
-          {sheet ? (
-            <Project
-              view={view}
-              spread={sheet === "spread"}
-              close={() => show(null)}
-            />
-          ) : null}
-        </>
-      )}
+          ) : (
+            <>
+              <Year
+                view={view}
+                projection={projection}
+                spread={() => show("spread")}
+              />
+              {sheet ? (
+                <Project
+                  view={view}
+                  spread={sheet === "spread"}
+                  close={() => show(null)}
+                />
+              ) : null}
+            </>
+          )
+        }
+      </StoreGate>
     </Screen>
   );
 }
@@ -142,7 +151,7 @@ function Year({
 }) {
   const focus = view.projections.find((p) => p.id === projection);
   const initialScroll = useRef(!!focus);
-  const { pocket, group } = useTheme();
+  const { pocket } = useTheme();
   const { short, tight, months, timeline } = view;
   const [index, select] = useState<number | null>(null);
   const [open, setOpen] = useState<MonthKey | null>(focus ? view.from : null);
@@ -165,7 +174,10 @@ function Year({
       <ScreenScrollView
         ref={scroll}
         nestedScrollEnabled
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6 }}
+        contentContainerStyle={{
+          paddingHorizontal: space[4],
+          paddingTop: space["1half"],
+        }}
       >
         <ForecastPocket
           chart={lookout(view, index)}
@@ -179,16 +191,16 @@ function Year({
               <View style={[style.slip, { backgroundColor: pocket.slip }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[style.label, ink]}>
-                    {capitalize(monthWord(short.month))} est trop juste
+                    {OUTLOOK_COPY.tooTight(capitalize(monthWord(short.month)))}
                   </Text>
-                  <Text style={ink}>
-                    Il manque {formatMoney(-short.margin)}
-                  </Text>
+                  <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                    {OUTLOOK_COPY.missing(formatMoney(-short.margin))}
+                  </MoneyInText>
                 </View>
                 <Button
                   object
                   variant="tonal"
-                  label={view.spread ? "Préparer" : "Voir"}
+                  label={view.spread ? OUTLOOK_COPY.prepare : OUTLOOK_COPY.see}
                   onPress={() => (view.spread ? spread() : reveal(short.month))}
                 />
               </View>
@@ -199,56 +211,51 @@ function Year({
           <>
             <Text
               accessibilityRole="header"
-              style={[style.title, ink, { marginTop: 24, marginBottom: 12 }]}
+              style={[
+                style.title,
+                ink,
+                { marginTop: space[6], marginBottom: space[3] },
+              ]}
             >
-              Ce qui change
+              {OUTLOOK_COPY.changes}
             </Text>
             <ScrollPress>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8 }}
+                style={{ marginHorizontal: -space[4] }}
+                contentContainerStyle={{
+                  gap: size.objectGap,
+                  paddingHorizontal: space[4],
+                  paddingVertical: space.half,
+                }}
               >
-                {changes.map((t) => (
-                  <RingPressable
-                    key={t.line.id + t.month}
-                    ring={ring}
-                    accessibilityRole="button"
-                    onPress={() => reveal(t.month)}
-                    style={{
-                      width: 136,
-                      backgroundColor: pocket.slip,
-                      borderRadius: 12,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <View
-                      style={[
-                        style.row,
-                        {
-                          backgroundColor: group(t.color).fill,
-                          paddingHorizontal: 10,
-                        },
-                      ]}
-                    >
-                      <Text style={[textStyle("titleLarge"), ink, { flex: 1 }]}>
-                        {formatDayMonth(t.date)}
-                      </Text>
-                      <Icon
-                        name={t.icon as SymbolName}
-                        size={20}
-                        color={pocket.ink}
-                      />
-                    </View>
-                    <View style={{ padding: 12, minHeight: 104, flex: 1 }}>
-                      <Text style={[ink, { flex: 1 }]}>{t.line.name}</Text>
-                      <Text style={[style.money, ink]}>
-                        {formatMoney(t.amount)}
-                      </Text>
-                      <Text style={{ color: pocket.pencil }}>{t.reason}</Text>
-                    </View>
-                  </RingPressable>
-                ))}
+                {changes.map((t) => {
+                  const [, month, day] = parseIsoDate(t.date);
+                  return (
+                    <Ticket
+                      key={t.line.id + t.month}
+                      view={{
+                        name: t.line.name,
+                        icon: t.icon,
+                        color: t.color,
+                        amount: formatMoney(t.amount),
+                        spoken: [
+                          t.line.name,
+                          spokenMoney(t.amount as Cents, { planned: true }),
+                          `le ${dayOrdinal(day)} ${formatMonth(t.month, "long")}`,
+                          t.reason,
+                        ].join(", "),
+                      }}
+                      date={{
+                        number: dayOrdinal(day),
+                        small: monthName(month, "short"),
+                      }}
+                      reason={t.reason}
+                      onPress={() => reveal(t.month)}
+                    />
+                  );
+                })}
               </ScrollView>
             </ScrollPress>
           </>
@@ -257,18 +264,18 @@ function Year({
           style={[
             style.row,
             {
-              marginTop: 20,
+              marginTop: space[5],
               justifyContent: "space-between",
               flexWrap: "wrap",
             },
           ]}
         >
           <Text accessibilityRole="header" style={[style.title, ink]}>
-            Mois après mois
+            {OUTLOOK_COPY.months}
           </Text>
           {tight.margin >= 0 ? (
-            <Text style={{ color: pocket.pencil }}>
-              le plus serré : {monthWord(tight.month)}
+            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+              {OUTLOOK_COPY.tightest(monthWord(tight.month))}
             </Text>
           ) : null}
         </View>
@@ -288,10 +295,10 @@ function Year({
               name={capitalize(monthWord(m.month))}
               hint={
                 m.margin < 0
-                  ? "Il manque"
+                  ? OUTLOOK_COPY.missing("").trim()
                   : m.tickets.map((t) => t.description).join(", ")
               }
-              amount={formatMoney(Math.abs(m.margin))}
+              cents={Math.abs(m.margin)}
               short={m.margin < 0}
               ratio={Math.max(0, m.margin / max)}
               open={open === m.month}
@@ -310,31 +317,30 @@ function Year({
                     },
                   ]}
                 >
-                  <Text style={ink}>{r.label}</Text>
-                  <Text style={[style.money, ink]}>{r.value}</Text>
+                  <Text style={[textStyle("bodyLarge"), ink]}>{r.label}</Text>
+                  <MoneyInText style={[style.money, ink]}>
+                    {r.value}
+                  </MoneyInText>
                 </View>
               ))}
               {focus && (
                 <Text style={[style.label, ink]}>
-                  {projectionText(m, focus)}
+                  {widenSeparators(projectionText(m, focus) ?? "", style.label)}
                 </Text>
               )}
               {m.notes.map((n) => (
-                <Text key={n} style={ink}>
+                <Text key={n} style={[textStyle("bodyLarge"), ink]}>
                   {n}
                 </Text>
               ))}
-              <Text style={ink}>
-                À la fin du mois · {formatMoney(m.aside)} de côté,{" "}
-                {formatMoney(m.debt)} à rembourser.
-              </Text>
+              <EndOfMonth month={m} />
               <Button
                 object
                 variant="tonal"
-                label={`Ouvrir le plan ${ofMonth(m.month)}`}
+                label={OUTLOOK_COPY.openPlanOf(ofMonth(m.month))}
                 onPress={() => {
                   sharedMonth.set(m.month);
-                  back();
+                  aheadToLines();
                 }}
               />
             </ForecastBar>
@@ -343,6 +349,33 @@ function Year({
         <Timeline timeline={timeline} index={lineMonth} read={read} />
       </ScreenScrollView>
     </Refreshable>
+  );
+}
+
+/**
+ * _À la fin du mois : 6 833,36 € de côté, 3 447 € à rembourser._ (AP-12):
+ * the shared sentence, its amounts in the bold cut; none without either.
+ */
+function EndOfMonth({ month }: { month: Outlook["months"][number] }) {
+  const { pocket } = useTheme();
+  const parts = endOfMonthParts(month);
+  if (!parts) return null;
+  return (
+    <Text
+      accessibilityLabel={endOfMonthSpoken(month) ?? undefined}
+      style={[textStyle("bodyLarge"), { color: pocket.ink }]}
+    >
+      {parts.map((p, i) =>
+        p.strong ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the sentence's fixed order
+          <MoneyInText key={i} style={style.money}>
+            {p.text}
+          </MoneyInText>
+        ) : (
+          p.text
+        ),
+      )}
+    </Text>
   );
 }
 
@@ -379,7 +412,7 @@ function Timeline({
   }));
   const ink = { color: pocket.ink };
   return (
-    <View style={{ marginTop: 20, paddingBottom: 24 }}>
+    <View style={{ marginTop: space[5], paddingBottom: space[6] }}>
       <View
         style={[
           style.row,
@@ -387,7 +420,7 @@ function Timeline({
         ]}
       >
         <Text accessibilityRole="header" style={[style.title, ink]}>
-          Ligne par ligne
+          {OUTLOOK_COPY.byLine}
         </Text>
         <Text style={[style.label, ink]}>{label}</Text>
       </View>
@@ -404,8 +437,14 @@ function Timeline({
           const fill = group(r.color).fill;
           const name = (
             <>
-              <Icon name={r.icon as SymbolName} size={16} color={pocket.ink} />
-              <Text style={[ink, { flexShrink: 1 }]}>{r.name}</Text>
+              <Icon
+                name={r.icon as SymbolName}
+                size={size.iconInline}
+                color={pocket.ink}
+              />
+              <Text style={[objectTextStyle("detail"), ink, { flexShrink: 1 }]}>
+                {r.name}
+              </Text>
             </>
           );
           return (
@@ -425,7 +464,8 @@ function Timeline({
                   ring={ring}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: expanded.includes(r.id) }}
-                  style={[style.row, { width: "31%", gap: 2 }]}
+                  testID="ahead-line-name"
+                  style={[style.row, { width: NAME, gap: NAME_GAP }]}
                   onPress={() =>
                     toggle(
                       expanded.includes(r.id)
@@ -435,25 +475,30 @@ function Timeline({
                   }
                 >
                   {name}
-                  <Icon
-                    name={
-                      expanded.includes(r.id) ? "expand_less" : "expand_more"
-                    }
-                    size={14}
-                    color={pocket.ink}
-                  />
+                  <View style={{ marginStart: -space[1] }}>
+                    <Icon
+                      name={
+                        expanded.includes(r.id) ? "expand_less" : "expand_more"
+                      }
+                      size={size.iconInline}
+                      color={pocket.ink}
+                    />
+                  </View>
                 </RingPressable>
               ) : (
-                <View style={[style.row, { width: "31%", gap: 3 }]}>
+                <View
+                  testID="ahead-line-name"
+                  style={[style.row, { width: NAME, gap: NAME_GAP }]}
+                >
                   {name}
                 </View>
               )}
               <View
                 style={{
-                  width: "42%",
-                  height: 32,
+                  width: CELLS,
+                  height: cellHeight,
                   flexDirection: "row",
-                  gap: 1,
+                  gap: size.hairline,
                 }}
                 onLayout={(e) => measure(e.nativeEvent.layout.width)}
               >
@@ -468,7 +513,7 @@ function Timeline({
                           position: "absolute",
                           bottom: 0,
                           width: "100%",
-                          height: (32 * (p.planned ?? 0)) / peak,
+                          height: (cellHeight * (p.planned ?? 0)) / peak,
                           backgroundColor: withOpacity(fill, 0.42),
                         }}
                       />
@@ -476,7 +521,7 @@ function Timeline({
                     {i <= t.current ? (
                       <View
                         style={{
-                          height: (32 * Math.abs(p.actual ?? 0)) / peak,
+                          height: (cellHeight * Math.abs(p.actual ?? 0)) / peak,
                           backgroundColor: fill,
                         }}
                       />
@@ -484,35 +529,31 @@ function Timeline({
                   </View>
                 ))}
               </View>
-              <View style={{ width: "27%", alignItems: "flex-end" }}>
+              <View style={{ width: AMOUNT, alignItems: "flex-end" }}>
                 {index <= t.current && c?.actual != null ? (
-                  <Text style={[style.label, ink]}>
+                  <MoneyInText style={[style.label, ink]}>
                     {formatMoney(c.actual)}
-                  </Text>
+                  </MoneyInText>
                 ) : null}
                 {index >= t.current &&
                 c?.planned != null &&
                 c.actual !== c.planned ? (
-                  <Text
-                    style={[
-                      style.money,
-                      { color: pocket.pencil, fontSize: 13 },
-                    ]}
-                  >
-                    {index === t.current && c.actual != null ? "sur " : ""}
-                    {formatMoney(c.planned)}
-                  </Text>
+                  <MoneyInText style={[small, { color: pocket.pencil }]}>
+                    {index === t.current && c.actual != null
+                      ? OUTLOOK_COPY.planned(formatMoney(c.planned))
+                      : formatMoney(c.planned)}
+                  </MoneyInText>
                 ) : null}
                 {c?.actual == null &&
                 (index < t.current || c?.planned == null) ? (
-                  <Text style={ink}>—</Text>
+                  <Text style={[objectTextStyle("detail"), ink]}>—</Text>
                 ) : null}
               </View>
             </View>
           );
         })}
         <Reader
-          label="Mois des lignes"
+          label={OUTLOOK_COPY.linesMonth}
           value={label}
           count={t.months.length}
           index={index}
@@ -522,8 +563,8 @@ function Timeline({
             position: "absolute",
             top: 0,
             bottom: 0,
-            left: "31%",
-            width: "42%",
+            left: NAME,
+            width: CELLS,
           }}
         >
           <Animated.View
@@ -532,8 +573,8 @@ function Timeline({
               {
                 width: step,
                 height: "100%",
-                borderWidth: 1,
-                borderRadius: 3,
+                borderWidth: size.hairline,
+                borderRadius: corner.extraSmall,
                 borderColor: pocket.action,
               },
             ]}
@@ -542,8 +583,8 @@ function Timeline({
       </View>
       <View
         style={{
-          marginLeft: "31%",
-          width: "42%",
+          marginLeft: NAME,
+          width: CELLS,
           flexDirection: "row",
           flexWrap: "wrap",
           justifyContent: "space-between",
@@ -551,7 +592,10 @@ function Timeline({
       >
         {[t.months[0], t.months.at(-1)].map((m) =>
           m ? (
-            <Text key={m} style={{ color: pocket.pencil, fontSize: 12 }}>
+            <Text
+              key={m}
+              style={[objectTextStyle("caption"), { color: pocket.pencil }]}
+            >
               {formatMonth(m, "short")}
             </Text>
           ) : null,
@@ -588,7 +632,9 @@ function Project({
     <FormSheet
       cross
       dirty={!!name || !!keys.text}
-      title={spread ? `Préparer ${title}` : "Prévoir un projet"}
+      title={
+        spread ? OUTLOOK_COPY.prepareTitle(title) : OUTLOOK_COPY.projectTitle
+      }
       onClose={close}
       keypad={
         spread
@@ -602,7 +648,7 @@ function Project({
           {error}
           <Button
             variant="primary"
-            label={spread ? "Étaler" : "Ajouter au plan"}
+            label={spread ? OUTLOOK_COPY.spread : OUTLOOK_COPY.addToPlan}
             loading={busy}
             disabled={!account || !title || !option || (spread && !proposal)}
             onPress={() => {
@@ -621,15 +667,15 @@ function Project({
             }}
           />
           {spread ? (
-            <Button variant="text" label="Plus tard" onPress={done} />
+            <Button variant="text" label={OUTLOOK_COPY.later} onPress={done} />
           ) : null}
         </>
       )}
     >
-      <View style={{ paddingHorizontal: 12, gap: 8 }}>
+      <View style={{ paddingHorizontal: space[3], gap: space[2] }}>
         {!spread ? (
           <AmountEntry
-            label="Prix"
+            label={OUTLOOK_COPY.price}
             text={keys.text}
             supportingText={keys.helper}
           />
@@ -638,71 +684,77 @@ function Project({
           <View>
             {!spread ? (
               <View style={style.row}>
-                <Text style={[style.title, ink, { flex: 1 }]}>
-                  {i === 0 ? "Au plus tôt en " : "Pour "}
-                  {formatMonth(option.month, "long")}
-                </Text>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      objectTextStyle("caption"),
+                      { color: pocket.pencil },
+                    ]}
+                  >
+                    {i === 0 ? OUTLOOK_COPY.earliest : OUTLOOK_COPY.ready}
+                  </Text>
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[style.title, ink]}
+                  >
+                    {OUTLOOK_COPY.inMonth(formatMonth(option.month, "long"))}
+                  </Text>
+                </View>
                 <IconButton
                   icon="chevron_left"
-                  label="Mois précédent"
+                  label={OUTLOOK_COPY.sooner}
                   disabled={i <= 0}
                   onPress={() => setTarget(choices[i - 1]?.month ?? null)}
                 />
                 <IconButton
                   icon="chevron_right"
-                  label="Mois suivant"
+                  label={OUTLOOK_COPY.later}
                   disabled={i >= choices.length - 1}
                   onPress={() => setTarget(choices[i + 1]?.month ?? null)}
                 />
               </View>
             ) : null}
-            <Text style={[textStyle("bodyLarge"), ink]}>
-              {formatMoney(option.monthly)} par mois{" "}
+            <MoneyInText style={[textStyle("bodyLarge"), ink]}>
               {spread && proposal
-                ? "de " +
-                  monthWord(view.from) +
-                  " à " +
-                  monthWord(proposal.ticket.month)
-                : `dès ${monthWord(view.from)}`}
-              .{" "}
-              {spread
-                ? `Au lieu de ${formatMoney(amount)} d’un coup.`
-                : "Il te restera au moins " +
-                  formatMoney(option.minimum) +
-                  " de marge."}
-            </Text>
+                ? OUTLOOK_COPY.spreadLead(
+                    formatMoney(option.monthly),
+                    monthWord(view.from),
+                    monthWord(proposal.ticket.month),
+                    formatMoney(amount),
+                  )
+                : OUTLOOK_COPY.projectLead(
+                    formatMoney(option.monthly),
+                    monthWord(view.from),
+                    formatMoney(option.minimum),
+                  )}
+            </MoneyInText>
             {spread
               ? option.margins.map((m) => (
-                  <Text style={[style.money, ink]} key={m.month}>
-                    Marge {ofMonth(m.month)} · {formatMoney(m.margin)}
-                  </Text>
+                  <MoneyInText style={[style.money, ink]} key={m.month}>
+                    {OUTLOOK_COPY.marginOf(
+                      ofMonth(m.month),
+                      formatMoney(m.margin),
+                    )}
+                  </MoneyInText>
                 ))
               : null}
           </View>
         ) : amount > 0 ? (
-          <Text style={ink}>
-            Trop pour les douze prochains mois. Tes marges vont jusqu’à{" "}
-            {formatMoney(projectLimit(view.months))}.
-          </Text>
+          <MoneyInText style={[textStyle("bodyLarge"), ink]}>
+            {OUTLOOK_COPY.tooMuch(formatMoney(projectLimit(view.months)))}
+          </MoneyInText>
         ) : (
-          <Text style={ink}>
-            {spread
-              ? "Le plan a changé. Vérifie les montants."
-              : "Combien ça coûte ?"}
+          <Text style={[textStyle("bodyLarge"), ink]}>
+            {spread ? OUTLOOK_COPY.planChanged : OUTLOOK_COPY.howMuch}
           </Text>
         )}
         {!spread ? (
-          <View style={style.row}>
-            <Text style={ink}>Nom</Text>
-            <TextInput
-              accessibilityLabel="Nom"
-              style={[style.input, ink]}
-              placeholder="Canapé"
-              placeholderTextColor={pocket.pencil}
-              value={name}
-              onChangeText={setName}
-            />
-          </View>
+          <TextField
+            label={OUTLOOK_COPY.name}
+            placeholder={OUTLOOK_COPY.namePlaceholder}
+            value={name}
+            onChangeText={setName}
+          />
         ) : null}
         {view.accounts.length ? (
           view.accounts.map((a) => (
@@ -716,7 +768,7 @@ function Project({
           ))
         ) : (
           <Button
-            label="Ajouter un compte d’épargne"
+            label={OUTLOOK_COPY.addSavingsAccount}
             variant="tonal"
             onPress={() => {
               close();
@@ -728,8 +780,23 @@ function Project({
     </FormSheet>
   );
 }
+/** _sur 12 €_: this month's planned amount beside what is spent. */
+/** Ligne par ligne's columns: name, the months' cells, the amount. */
+const NAME = "31%";
+/** The icon to the name: the lock's `.yn` gap; its chevron sits closer (`-5px`). */
+const NAME_GAP = space["1half"];
+const CELLS = "42%";
+const AMOUNT = "27%";
+const cellHeight = space[8];
+/** A month's planned amount in the lines: the bars' amount at caption size. */
+const small = {
+  ...boardStyle.money,
+  fontSize: objectType.captionLoose.fontSize,
+  lineHeight: objectType.captionLoose.lineHeight,
+};
+
 /** 12 skeleton rows (ahead.md § States, Loading): static bars. */
-function AheadSkeleton() {
+export function AheadSkeleton() {
   const { colors } = useTheme();
   const bar = (width: number | `${number}%`, height: number) => (
     <View
@@ -746,11 +813,11 @@ function AheadSkeleton() {
       {SKELETON_ROWS.map((key) => (
         <View key={key} testID="skeleton-row" style={styles.skeletonRow}>
           <View style={styles.skeletonHead}>
-            {bar(112, 16)}
-            {bar(96, 16)}
+            {bar(size.levelCard - space["1half"], space[4])}
+            {bar(size.yearGridColumn, space[4])}
           </View>
-          {bar("100%", 6)}
-          {bar(200, 12)}
+          {bar("100%", size.progressBar)}
+          {bar(size.tooltipPlainMaxWidth, space[3])}
         </View>
       ))}
     </View>

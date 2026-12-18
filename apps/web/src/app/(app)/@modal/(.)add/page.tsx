@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AddSkeleton } from "@/ui/add/add-skeleton";
 import { OnlyOnAdd } from "@/ui/add/modal-slot";
 import { AddDialogRoute } from "../../add/add-dialog-route";
 
@@ -10,7 +11,7 @@ import { AddDialogRoute } from "../../add/add-dialog-route";
 export default function AddModal() {
   return (
     <OnlyOnAdd>
-      <Suspense fallback={null}>
+      <Suspense fallback={<AddSkeleton container="dialog" />}>
         <AddDialogRoute />
       </Suspense>
     </OnlyOnAdd>

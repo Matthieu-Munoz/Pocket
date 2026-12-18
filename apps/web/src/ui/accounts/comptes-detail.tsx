@@ -119,9 +119,10 @@ export function History({
       )}
       {history.more ? (
         <Button
+          flush="start"
           variant="text"
           href={accountActivity(subject)}
-          className="-ms-3 mt-1"
+          className="mt-1"
         >
           {copy.seeAll}
         </Button>
@@ -387,6 +388,7 @@ function PotBody({
           {editor?.aim ? (
             <Button
               variant="text"
+              flush="end"
               onClick={() => {
                 edit(editor.aim?.amount);
                 focusStep();
@@ -487,7 +489,11 @@ export function ComptesDetail(props: Props) {
         icon: "edit_note",
         href: `/plan?line=${detail.pot.editor.lineId}`,
       });
-    items.push({ label: copy.monthsAhead, href: `/ahead#pot-${item.id}` });
+    items.push({
+      label: copy.monthsAhead,
+      icon: "calendar_view_month",
+      href: `/ahead#pot-${item.id}`,
+    });
   }
   const choice = detail.kind === "account" && detail.visibility;
   if (choice)

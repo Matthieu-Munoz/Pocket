@@ -919,3 +919,37 @@ test("forced colors keep the pocket arc bare and the day reader visible", async 
     "0px",
   );
 });
+
+// WM10: at 360 the open loan's menu sits at its panel's top end, beside
+// _Il reste_, and its actions keep one line.
+test("an open loan at 360 keeps its menu beside Il reste", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/accounts");
+  const loans = debts(page);
+  await loans
+    .getByRole("button", {
+      name: "Prêt auto, reste 3240 euros à payer, fini en mars 2028",
+    })
+    .click();
+  const detail = loans.getByRole("group", { name: "Prêt auto" });
+  const remaining = await detail.getByText(/^Il reste/).boundingBox();
+  const menu = await detail
+    .getByRole("button", { name: "Plus d’actions pour Prêt auto" })
+    .boundingBox();
+  const pay = await detail
+    .getByRole("link", { name: "Paiements" })
+    .boundingBox();
+  if (!menu || !remaining || !pay) throw new Error("no loan panel");
+  expect(menu.y).toBeLessThan(remaining.y + remaining.height);
+  expect(menu.y).toBeLessThan(pay.y);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(360);
+  const dir = shotsDir("web-money");
+  if (!dir) return;
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await detail.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${dir}/loan-360-${scheme}.png` });
+  }
+});

@@ -28,13 +28,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
-import { useTodayBundle } from "../home/store-data";
+import { useTodayStore } from "../home/store-data";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { ScreenScrollView } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
+import { StoreFailed } from "../system/StoreGate";
 import { useTheme } from "../theme";
 import { Choices, lineItems } from "./ActivityChoices";
 import { ActivityPocketView } from "./ActivityPocketView";
@@ -115,7 +116,7 @@ export function SearchView({
         .filter(Boolean)
         .join(", ");
 
-  const model = useTodayBundle(
+  const { data: model, failed } = useTodayStore(
     useCallback(
       (state: LocalState) => {
         if (!searching) return null;
@@ -160,13 +161,19 @@ export function SearchView({
         accessibilityRole="header"
         style={[
           textStyle("titleMedium"),
-          { color: colors.onSurface, paddingHorizontal: 16, paddingBottom: 8 },
+          {
+            color: colors.onSurface,
+            paddingHorizontal: space[4],
+            paddingBottom: space[2],
+          },
         ]}
       >
         {context}
       </Text>,
     );
-  if (model && total > 0) {
+  if (failed) {
+    items.push(<StoreFailed key="failed" />);
+  } else if (model && total > 0) {
     const amountMatches = new Set<Id>();
     if (query) {
       for (const month of page)
@@ -193,7 +200,6 @@ export function SearchView({
       query,
       amountMatches,
       closes: data.closes,
-      board: true,
       returned,
     });
   } else if (searching) {
@@ -203,12 +209,12 @@ export function SearchView({
   } else {
     const groups = [
       {
-        label: "Étiquettes",
+        label: C.tags,
         items: data.tags.map((t) => ({ ...t, icon: "sell" as const })),
       },
-      { label: "Lignes", items: lineItems(data.lines, ctx) },
+      { label: C.linesHeading, items: lineItems(data.lines, ctx) },
       {
-        label: "Comptes",
+        label: C.accountsHeading,
         items: data.accounts
           .filter((a) => a.archivedAt === null && a.kind !== "loan")
           .map((a) => ({ ...a, icon: "payments" as const })),
@@ -219,7 +225,11 @@ export function SearchView({
         items.push(
           <View
             key={group.label}
-            style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10 }}
+            style={{
+              paddingHorizontal: space[4],
+              paddingTop: space[4],
+              gap: space[2] + space.half,
+            }}
           >
             <Text
               accessibilityRole="header"
@@ -229,7 +239,7 @@ export function SearchView({
             </Text>
             <Choices
               items={group.items}
-              single={group.label === "Étiquettes"}
+              single={group.label === C.tags}
               onPick={(item) => {
                 Keyboard.dismiss();
                 setTyped(item.name);
@@ -257,7 +267,7 @@ export function SearchView({
         <View style={styles.field}>
           <SearchField
             label={C.searchPlaceholder}
-            placeholder="Léa, 42, novembre…"
+            placeholder={C.searchExample}
             value={typed}
             onChange={(q) => {
               select(null);

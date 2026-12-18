@@ -127,18 +127,20 @@ vi.mock("../system/Icon", () => ({ Icon: nothing }));
 vi.mock("../system/IconButton", () => ({ IconButton: nothing }));
 vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("./PotAvatar", () => ({ PotAvatar: nothing }));
 vi.mock("./EmojiSheet", () => ({ EmojiSheet: nothing }));
 vi.mock("./AmountEntry", () => ({ AmountEntry: record("amount") }));
 vi.mock("./Keypad", () => ({ Keypad: record("keypad") }));
 vi.mock("./WhatStep", () => ({ WhatStep: record("what") }));
-vi.mock("./sheets", () => ({
-  AccountSheet: nothing,
-  DateSheet: record("date"),
+vi.mock("../system/ConfirmDialog", () => ({
   DiscardDialog: record("discard"),
+}));
+vi.mock("./sheets", () => ({
+  AccountPickerSheet: nothing,
+  DateSheet: record("date"),
   OptionsSheet: record("options"),
-  PotSheet: nothing,
+  PotPickerSheet: nothing,
   // One instance per opening: a remount would count a second one.
   LinePickerSheet: (p: Props) => {
     useState(() => {

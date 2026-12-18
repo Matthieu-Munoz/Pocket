@@ -11,6 +11,8 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ADD_COPY } from "../add/copy";
 import { typedAmountText } from "../add/keypad-input";
+import { heroFamily, KEY_FAMILY } from "../fonts";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { createSettler, SETTLE_MS } from "../pocket/result-strip";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -91,7 +93,7 @@ export function AccountSheetAmount({
         accessibilityLiveRegion="polite"
         style={[styles.label, { marginEnd }]}
       >
-        <Text
+        <MoneyInText
           importantForAccessibility="no"
           maxFontSizeMultiplier={limit / fontSize}
           style={[
@@ -105,7 +107,7 @@ export function AccountSheetAmount({
           ]}
         >
           {figure}
-        </Text>
+        </MoneyInText>
       </View>
     </View>
   );
@@ -167,7 +169,7 @@ const styles = StyleSheet.create({
   figureRow: { flexDirection: "row", alignItems: "center" },
   label: { flex: 1 },
   amount: {
-    fontFamily: "PocketHero-SemiBold",
+    fontFamily: heroFamily("real"),
     textAlign: "center",
     fontVariant: ["tabular-nums"],
   },
@@ -180,7 +182,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   digit: {
-    fontFamily: "PocketKey-Medium",
+    fontFamily: KEY_FAMILY,
     fontSize: typography.amount.title.fontSize,
     lineHeight: typography.amount.title.lineHeight,
   },

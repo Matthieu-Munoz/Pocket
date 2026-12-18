@@ -1,14 +1,7 @@
 // Line schedules and the plan (docs/spec/02-concepts.md#line, #weekly-lines,
 // #instalment-purchase, #plan). Implemented in Phase 1 (engine-schedule).
-import { DATED_LINE_KINDS, type Frequency, type Line } from "../domain/lines";
-import {
-  type Cents,
-  type IsoDate,
-  lastDayOfMonth,
-  type MonthKey,
-  makeIsoDate,
-  parseMonthKey,
-} from "../domain/primitives";
+import type { Frequency, Line } from "../domain/lines";
+import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
 import {
   type CalendarContext,
   lineMonthOf,
@@ -19,13 +12,16 @@ import {
   addMonths,
   type BudgetMonthRange,
   budgetMonthRange,
-  type MonthStartRule,
   monthsBetween,
   occurrencesOfWeekday,
   startDayFor,
 } from "./calendar";
+import { dayIn, dueDate, isDated } from "./due-date";
 import { countedRange, ignoredIn } from "./first-month";
 import { parisDayOf } from "./paris-day";
+
+export { dueDate };
+
 import type {
   MonthInput,
   PlanContext,
@@ -353,57 +349,6 @@ function nextHasDay(
     date === dayIn(line.dueDay, next, rules) &&
     !archivedBefore(line, next, ctx)
   );
-}
-
-/**
- * The line's day in the budget month, before any clamp to its end: in the
- * calendar month the budget month starts in, or in the next one when the day
- * comes before the start day; a day past that calendar month's end is its
- * last day.
- */
-function dayIn(
-  dueDay: number,
-  month: MonthKey,
-  rules: MonthStartRule[],
-): IsoDate {
-  const target =
-    dueDay < startDayFor(month, rules) ? addMonths(month, 1) : month;
-  const [y, m] = parseMonthKey(target);
-  return makeIsoDate(y, m, Math.min(dueDay, lastDayOfMonth(y, m)));
-}
-
-type DatedFields = Pick<Line, "kind" | "dueDay" | "defaultAccountId">;
-function isDated(line: DatedFields): line is DatedFields & { dueDay: number } {
-  return DATED_LINE_KINDS.includes(line.kind) && line.dueDay !== null;
-}
-
-/**
- * A dated line's due date in the budget month: its due day in the calendar
- * month the budget month starts in, or in the next one when that day comes
- * before the start day; a day past a month's end falls on its last day. Null
- * for spending lines.
- *
- * "The start day" is the setting (the rule's day), not the day a short month
- * clamps it to: with start day 31, budget month février runs 28 Feb → 30 Mar
- * and due day 30 falls on 30 March, not on 28 February. With start days 29–31
- * a budget month can hold no such day at all (31 Jan → 27 Feb has no 30th):
- * the date then falls on the budget month's last day, so it always lies
- * within `budgetMonthRange(month, rules)`, `rules` being the line's own
- * (`lineRules`).
- */
-export function dueDate(
-  line: DatedFields,
-  month: MonthKey,
-  ctx: CalendarContext,
-): IsoDate | null {
-  if (!isDated(line)) return null;
-  const rules = lineRules(line, ctx);
-  const date = dayIn(line.dueDay, month, rules);
-  // Never before the start (the start day is the rule's day, clamped the same
-  // way); past the end only when the budget month has no such day.
-  const { end } = budgetMonthRange(month, rules);
-  if (date > end) return end;
-  return date;
 }
 
 /**

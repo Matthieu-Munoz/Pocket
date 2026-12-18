@@ -72,9 +72,9 @@ describe("Dock (bars spec § Dock)", () => {
   it("insets a selected first or last pill 12px from the dock's edge: 8px more on that side", () => {
     // Spec § Dock, Inner padding: (64 − 40) ÷ 2 on every side.
     const [home] = cells(dock("/"));
-    expect(home).toMatch(/flex-none @min-\[12rem\]:ps-2"/);
+    expect(home).toMatch(/flex-none @min-dock-sm:ps-2"/);
     const accounts = cells(dock("/accounts"))[3];
-    expect(accounts).toMatch(/flex-none @min-\[12rem\]:pe-2"/);
+    expect(accounts).toMatch(/flex-none @min-dock-sm:pe-2"/);
     const activity = cells(dock("/activity"))[1];
     expect(activity).toMatch(/flex-none"/);
     for (const other of cells(dock("/")).slice(1))

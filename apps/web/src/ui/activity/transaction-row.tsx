@@ -45,7 +45,7 @@ function Tile({ avatar }: { avatar: RowAvatar }) {
     <span
       style={group ? groupVars(avatar.color) : undefined}
       className={cx(
-        "grid h-10 w-11 shrink-0 place-items-center rounded-s-small rounded-tr-sm",
+        "grid h-10 w-11 shrink-0 place-items-center rounded-s-small rounded-tr-extra-small",
         group
           ? "bg-(--fill) text-(--on-fill) [clip-path:polygon(0_0,100%_0,92%_100%,0_100%)]"
           : unplanned
@@ -184,7 +184,7 @@ export function TransactionRow({
         onLostPointerCapture={cancel}
         style={drag ? { transform: `translateX(${drag}px)` } : undefined}
         className={cx(
-          "state-layer relative flex min-h-touch-target touch-pan-y touch-pinch-zoom cursor-pointer items-center gap-x-3 rounded-small px-2 py-1.75 text-start outline-none select-none max-[21rem]:flex-wrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+          "state-layer relative flex min-h-touch-target touch-pan-y touch-pinch-zoom cursor-pointer items-center gap-x-3 rounded-small px-2 py-1.75 text-start select-none max-slim:flex-wrap focus-inset",
           !drag &&
             "motion-safe:transition-[background-color,transform] motion-safe:duration-(--duration-effects-slow) motion-safe:ease-effects-slow",
           filled
@@ -194,14 +194,14 @@ export function TransactionRow({
       >
         <span aria-hidden className="contents">
           <Tile avatar={view.avatar} />
-          <span className="min-w-0 flex-1 wrap-anywhere max-[21rem]:basis-[calc(100%-3.5rem)]">
-            <span className="block text-[1rem]/[1.3125rem] font-medium">
+          <span className="min-w-0 flex-1 wrap-anywhere max-slim:basis-[calc(100%-3.5rem)]">
+            <span className="block text-object-name">
               <Highlighted text={view.primary} query={query} />
             </span>
             {view.secondary.length ? (
               <span
                 className={cx(
-                  "block text-[0.875rem]/[1.125rem]",
+                  "block text-object-detail",
                   !filled && "text-pencil",
                 )}
                 data-meta=""
@@ -218,7 +218,7 @@ export function TransactionRow({
             sign={view.amount.sign}
             inRow
             className={cx(
-              "ms-auto max-w-full wrap-anywhere font-semibold!",
+              "ms-auto max-w-full max-narrow:whitespace-normal max-narrow:wrap-break-word font-semibold!",
               amountHit
                 ? MARK
                 : filled

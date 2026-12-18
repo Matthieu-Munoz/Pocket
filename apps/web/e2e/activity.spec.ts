@@ -80,14 +80,14 @@ test.describe("the spending pocket", () => {
     }) => {
       await page.emulateMedia({ reducedMotion: mode });
       await page.goto("/activity");
-      const ink = page.locator(".plan-figure > [aria-hidden]").first();
+      const ink = page.locator(".obj-total > [aria-hidden]").first();
       await expect(ink).toContainText("294");
       await page.evaluate(() => {
         const seen = new Set<string>();
         const record = () =>
           seen.add(
             document
-              .querySelector(".plan-figure > [aria-hidden]")
+              .querySelector(".obj-total > [aria-hidden]")
               ?.textContent?.replace(/\D/g, "") ?? "",
           );
         new MutationObserver(record).observe(document.body, {
@@ -111,6 +111,35 @@ test.describe("the spending pocket", () => {
       ).toBe(mode === "no-preference");
     });
   }
+
+  test("a line's link draws the month's whole bar, that line pressed and the others dimmed, as a press on its part does (WT2)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const courses = exampleIds.lines.courses;
+    await page.goto(`/activity?month=2026-12&focus=${courses}&period=counted`);
+    const bar = page.getByRole("group", { name: "Par ligne" }).first();
+    const parts = bar.getByRole("button");
+    // Every line of the month, as on /activity (6 parts), not one.
+    await expect(parts).toHaveCount(6);
+    await expect(bar.getByRole("button", { pressed: true })).toHaveCount(1);
+    await expect(
+      bar.getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/^Courses, /);
+    const dir = shotsDir("web-today");
+    if (dir) {
+      for (const scheme of ["light", "dark"] as const) {
+        await page.emulateMedia({
+          colorScheme: scheme,
+          reducedMotion: "reduce",
+        });
+        await page.waitForTimeout(300);
+        await page.screenshot({
+          path: `${dir}/activity-line-month-1440-${scheme}.png`,
+        });
+      }
+    }
+  });
 
   test("compact bar keeps its pastel fills and usable small targets in both themes", async ({
     page,

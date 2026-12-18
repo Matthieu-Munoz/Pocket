@@ -2,6 +2,7 @@
 // §1.4, §7): one store set up on its last step, read by Home, Plan, the
 // close, the check-in, the coming months, Activité and Add.
 import {
+  countedRows,
   homeBundle,
   homeObjects,
   type Id,
@@ -14,11 +15,14 @@ import {
 import { describe, expect, it } from "vitest";
 import { localWeekReview } from "@/data/checkin";
 import { upsertBody } from "@/data/test-fixtures";
-import { rowContext, rowText } from "../activity/days";
-import { lineTransactions } from "../activity/line-header-model";
+import {
+  monthTransactions,
+  type RowContext,
+  rowContext,
+  rowText,
+} from "../activity/days";
 import { editedRow, startNote } from "../add/start-note";
 import { savedLineLeft, savedMessage } from "../add/what-rows";
-import { buildAhead } from "../ahead/ahead-model";
 import { checkInView } from "../checkin/checkin-model";
 import { buildCloseState } from "../close/close-bundle";
 import {
@@ -27,11 +31,27 @@ import {
   stepLinesView,
 } from "../close/close-model";
 import { planContextOf, planView } from "../plan/plan-data";
-import { type FirstMonthStore, firstMonthStore } from "./first-month-store";
+import {
+  buildAhead,
+  type FirstMonthStore,
+  firstMonthStore,
+} from "./first-month-store";
 import { localDataOf } from "./local-data";
 
 const d = (date: string) => date as IsoDate;
 const DEC = "2026-12" as MonthKey;
+
+/** What a line's page counts in décembre: its counted rows on the line. */
+const lineRows = (
+  data: { transactions: Transaction[] },
+  lineId: string,
+  ctx: RowContext,
+) =>
+  monthTransactions(
+    countedRows(data.transactions, ctx.counted),
+    DEC,
+    ctx.counted,
+  ).filter((t) => t.lineId === lineId);
 const JAN = "2027-01" as MonthKey;
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
@@ -404,9 +424,7 @@ describe("a row from before the start", () => {
     const late = data.transactions.find((t) => t.id === LATE);
     if (!late) throw new Error("no row");
     expect(rowText(late, ctx).spoken).toMatch(/avant Pocket/i);
-    expect(
-      lineTransactions(data, s.ids.courses, DEC, ctx.counted).map((t) => t.id),
-    ).toEqual([ROW]);
+    expect(lineRows(data, s.ids.courses, ctx).map((t) => t.id)).toEqual([ROW]);
   });
 
   it("so does one typed before a restart, with its account's balance kept", async () => {
@@ -420,7 +438,7 @@ describe("a row from before the start", () => {
     if (!row) throw new Error("no row");
     expect(row.beforePocket).toBe(false);
     expect(rowText(row, ctx).spoken).toMatch(/avant Pocket/i);
-    expect(lineTransactions(data, s.ids.courses, DEC, ctx.counted)).toEqual([]);
+    expect(lineRows(data, s.ids.courses, ctx)).toEqual([]);
     // The restart's own corrections are from today, not before.
     for (const tx of data.transactions.filter((t) => t.type === "adjustment"))
       expect(rowText(tx, ctx).spoken).not.toMatch(/avant Pocket/i);

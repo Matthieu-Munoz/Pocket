@@ -46,6 +46,7 @@ import {
   closePreview,
   closeRequestSchema,
   closeSnapshot,
+  dayOrdinal,
   EMPTY_CLOSE_EFFECTS,
   ERROR_MESSAGES,
   type Id,
@@ -119,7 +120,7 @@ export function monthNotOverText(
 ): string {
   const [, m] = parseMonthKey(month);
   const [, endMonth, day] = parseIsoDate(budgetMonthRange(month, rules).end);
-  const date = `${day === 1 ? "1er" : day} ${monthName(endMonth, "long")}`;
+  const date = `${dayOrdinal(day)} ${monthName(endMonth, "long")}`;
   return `${capitalized(monthName(m, "long"))} se termine le ${date}.`;
 }
 

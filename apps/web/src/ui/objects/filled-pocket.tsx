@@ -84,15 +84,15 @@ export function FilledPocket({
   return (
     <Link
       href={href}
-      className="obj-object relative flex w-full flex-col items-center rounded-slip text-center text-[0.875rem]/[1.125rem] text-on-surface active:brightness-95"
+      className="obj-object relative flex w-full flex-col items-center rounded-slip text-center text-object-detail/4.5 text-on-surface active:brightness-95"
     >
       <Spoken name={pot.spoken}>
         <PocketDrawing pot={pot} lid={lid} />
         <span className="max-w-full wrap-anywhere">{pot.name}</span>
-        <span className="max-w-full text-amount-pot num-ink whitespace-normal wrap-anywhere">
+        <span className="max-w-full text-amount-pot num-ink max-narrow:break-words max-narrow:whitespace-normal">
           <CrossFade quiet text={pot.amount} align="center" />
         </span>
-        <span className="max-w-full text-[0.8125rem]/[1.0625rem] text-pencil wrap-anywhere">
+        <span className="max-w-full text-object-caption-loose text-pencil wrap-anywhere">
           <MoneyInText text={pot.goal} />
         </span>
       </Spoken>
@@ -117,7 +117,7 @@ export function FilledPockets({
 }) {
   return (
     <div className="@container/pots">
-      <ul className="grid grid-cols-2 gap-x-object-gap gap-y-4 @min-[14.5rem]/pots:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-object-gap gap-y-4 @min-object-sm/pots:grid-cols-3">
         {pots.map((pot) => (
           <li key={pot.id} className="flex min-w-0">
             <FilledPocket pot={pot} href={hrefOf(pot)} />

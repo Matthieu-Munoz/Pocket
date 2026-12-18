@@ -1,9 +1,15 @@
+@reference "../../app/globals.css";
+
 .editor {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   min-width: 0;
   color: var(--color-on-surface);
+}
+/* In setup's dialog: the dialog sizes it and holds the title. */
+.editor[data-hosted] {
+  min-height: 0;
 }
 .header {
   display: flex;
@@ -13,13 +19,13 @@
   background: var(--color-surface);
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: var(--z-sticky);
 }
 .header h2 {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 1.375rem;
+  font-size: var(--text-title-large);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -80,7 +86,7 @@
   font-feature-settings: "lnum", "pnum";
   font-weight: 600;
   padding: 0;
-  font-size: 1.875rem;
+  font-size: var(--text-amount-path);
   letter-spacing: 0;
 }
 .amount input {
@@ -97,7 +103,7 @@
   line-height: 3.75rem;
 }
 .amount[data-long="true"] input {
-  font-size: clamp(1rem, 6.5vw, 2rem);
+  font-size: clamp(var(--text-amount-body), 6.5vw, 2rem);
 }
 @supports (field-sizing: content) {
   .amount input {
@@ -113,7 +119,7 @@
   width: 2.875rem;
   min-height: 2.5rem;
   font-weight: 400;
-  font-size: 1.5rem;
+  font-size: var(--text-headline-small);
   border-radius: 0.75rem;
   background: var(--color-object);
 }
@@ -131,7 +137,7 @@
 .fields label:has(+ div) {
   margin: 0;
   padding-right: 0.25rem;
-  font-size: 1rem;
+  font-size: var(--text-body-large);
   line-height: 1.25;
   font-weight: 400;
   color: var(--color-on-surface-variant);
@@ -140,7 +146,7 @@
 .fields :is(select, input),
 .fields input[inputmode="decimal"] + span {
   padding-inline-start: 0;
-  font-size: 1rem;
+  font-size: var(--text-object-name);
   font-weight: 500;
   text-overflow: ellipsis;
 }
@@ -154,7 +160,7 @@
 }
 .fields select ~ [class~="pocket-select-icon"] {
   inset-inline-end: 0;
-  font-size: 1.25rem;
+  font-size: var(--spacing-icon-dense);
 }
 .fields label + div + div,
 .amount label + div + div {
@@ -183,65 +189,23 @@
       opacity var(--duration-effects-fast) var(--easing-effects-fast);
   }
 }
-.tray {
-  position: sticky;
-  bottom: 0;
-  z-index: 3;
-  margin: auto -1rem 0;
-  padding: 0.875rem 1rem max(1.25rem, env(safe-area-inset-bottom));
-  background: var(--color-object);
-  border-radius: 1.25rem 1.25rem 0 0;
-  box-shadow: 0 -8px 24px -12px
-    color-mix(in srgb, var(--color-primary) 25%, transparent);
-}
-.tray fieldset {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: 1.375rem;
-  box-shadow: inset 0 0 0 1px var(--color-divider);
-  margin-bottom: 0.75rem;
-}
-.tray [aria-pressed] {
-  border-radius: 1.375rem 0 0 1.375rem;
-  padding: 0.25rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  min-height: 2.75rem;
-  overflow-wrap: anywhere;
-}
-.tray [aria-pressed]:last-child {
-  border-radius: 0 1.375rem 1.375rem 0;
-}
-.tray [aria-pressed="true"] {
-  color: var(--color-on-primary-container);
-  background-color: var(--color-primary-container);
-  font-weight: 650;
-}
 .editor :is(input, select, button) {
   scroll-margin-block: 4rem 12rem;
 }
-@media (max-width: 18.75rem) {
+@variant max-narrow {
   .fields div:has(> label + div) {
     grid-template-columns: minmax(0, 1fr);
   }
   .fields label:has(+ div) {
     padding-top: 0.5rem;
   }
-  .tray fieldset {
-    grid-template-columns: 1fr;
-    border-radius: 0.75rem;
-  }
-  .tray fieldset button {
-    border-radius: 0.75rem;
-  }
 }
 @media (max-height: 28rem) {
-  .header,
-  .tray {
+  .header {
     position: static;
   }
 }
-@media (min-width: 75rem) {
+@variant large {
   .editor {
     min-height: auto;
   }
@@ -249,14 +213,9 @@
     min-height: 3rem;
   }
   .header h2 {
-    font-size: 1.5rem;
+    font-size: var(--text-headline-small);
   }
   .amount input {
-    font-size: 2.875rem;
-  }
-  .tray {
-    margin: 1.25rem 0 0;
-    padding: 1rem;
-    border-radius: 1rem;
+    font-size: var(--text-amount-entry-pane);
   }
 }

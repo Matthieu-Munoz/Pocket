@@ -34,12 +34,12 @@ function SetupPage({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-surface">
       <a
         href="#contenu"
-        className="sr-only z-50 rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+        className="sr-only z-(--z-gate) rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
       >
         Aller au contenu
       </a>
       <OfflineBanner />
-      <header className="mx-auto flex w-full max-w-180 items-center justify-between max-[18.75rem]:flex-wrap px-4 pt-4 medium:px-6 expanded:px-8">
+      <header className="mx-auto flex w-full max-w-180 items-center justify-between max-narrow:flex-wrap px-4 pt-4 medium:px-6 expanded:px-8">
         <span className="flex items-center gap-2">
           <PocketGlyph bar className="size-wordmark-sidebar" />
           <Wordmark tone="primary" />

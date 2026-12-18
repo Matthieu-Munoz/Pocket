@@ -7,6 +7,7 @@ import {
   ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
+  accountFormTitle,
   accountMonthSentence,
   accountStartChoice,
   accountStartDayOf,
@@ -19,14 +20,8 @@ import {
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { type RefObject, useId, useRef, useState } from "react";
+import type { SetupStore } from "@/app/setup/setup-writes";
 import { apiErrorMessage } from "@/lib/api";
-import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { invalidFields } from "@/ui/plan/form-errors";
-import {
-  FormError,
-  useDialogGuard,
-  useInvalidSubmit,
-} from "@/ui/plan/form-feedback";
 import { IconPicker } from "@/ui/plan/icon-picker";
 import {
   emptyLineForm,
@@ -38,13 +33,24 @@ import { useRun, useStoreWriter } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { invalidFields } from "@/ui/system/form-errors";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import type { IconName } from "@/ui/system/icon-names";
 import { MoneyField } from "@/ui/system/money-field";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
-import { saveAccountForm, savePotForm } from "./account-save";
+import {
+  type AccountFormSave,
+  saveAccountForm,
+  savePotForm,
+} from "./account-save";
 import { saveOnce } from "./account-sheet-model";
 import { type AccountsData, potColor } from "./accounts-view";
 import { archivedList } from "./archived";
@@ -173,10 +179,11 @@ export function AccountDialog({
     sheet === null
       ? ""
       : sheet.mode === "edit"
-        ? ACCOUNTS_COPY.edit
+        ? accountFormTitle(sheet.account.kind, true)
         : sheet.loan
-          ? ACCOUNTS_COPY.addLoan
-          : ACCOUNTS_COPY.addAccount;
+          ? accountFormTitle("loan", false)
+          : // The type is picked in the form: the title can't name it yet.
+            ACCOUNTS_COPY.addAccount;
   return (
     <Dialog open={sheet !== null} onClose={onClose} title={title} form>
       {sheet ? (
@@ -191,17 +198,47 @@ export function AccountDialog({
   );
 }
 
-function AccountForm({
+/** What the account and pot forms read: Comptes' bundle, or setup's step. */
+export type FormData = Pick<
+  AccountsData,
+  "accounts" | "defaultAccountId" | "current" | "groups" | "today" | "rules"
+> &
+  Partial<Pick<AccountsData, "closed">>;
+
+/** Stores the account form's save: Comptes' writer unless setup passes its own. */
+export type AccountWrite = (
+  store: SetupStore,
+  save: AccountFormSave,
+) => Promise<void>;
+
+/**
+ * Comptes' account form, also setup's step 2 sheet (WS-02): there the type
+ * comes from the chip (`preset`, no _Type_), the balance is a starting one
+ * and stays editable (`editBalance`), _Début du mois_ waits for Comptes
+ * (`monthStart`) and setup's writer stores it (`write`).
+ */
+export function AccountForm({
   sheet,
   data,
   onDone,
   onSavingsSaved,
+  preset,
+  editBalance = false,
+  monthStart: withMonthStart = true,
+  write: writeAccount = saveAccountForm,
 }: {
   sheet: AccountSheet;
-  data: AccountsData;
+  data: FormData;
   onDone: () => void;
   /** Only the first pot continues after a successful savings account save. */
   onSavingsSaved?: (id: Id) => void;
+  /** A new account's type, chosen before the form opened: no _Type_. */
+  preset?: AccountKind;
+  /** The balance is shown and saved when editing too (setup). */
+  editBalance?: boolean;
+  /** Shows _Début du mois_ (Comptes). */
+  monthStart?: boolean;
+  write?: AccountWrite;
 }) {
   const store = useStoreWriter();
   const uid = useId();
@@ -210,6 +247,7 @@ function AccountForm({
   const account = sheet.mode === "edit" ? sheet.account : null;
   const initialKind =
     account?.kind ??
+    preset ??
     (sheet.mode === "new" && sheet.loan
       ? "loan"
       : onSavingsSaved
@@ -238,10 +276,12 @@ function AccountForm({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submit] = useState(saveOnce);
+  const withBalance = account === null || editBalance;
   const dirty =
     kind !== initialKind ||
     name !== initialName ||
-    (account === null && (balance !== null || balanceError !== null)) ||
+    (withBalance &&
+      (balance !== (account?.balance ?? null) || balanceError !== null)) ||
     payment.dirty ||
     dueDay !== "" ||
     endMonth !== "" ||
@@ -282,7 +322,7 @@ function AccountForm({
     setFormError(null);
     const next: Record<string, string> = {};
     if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
-    if (account === null && balance === null)
+    if (withBalance && balance === null)
       next.balance = balanceError ?? SCHEMA_MESSAGES.amountMissing;
     if (loan && payment.error) next.monthly = payment.error;
     if (loan && monthly !== null) {
@@ -301,7 +341,7 @@ function AccountForm({
     }
     setSaving(true);
     try {
-      await saveAccountForm(store, {
+      await writeAccount(store, {
         ids,
         account,
         name: name.trim(),
@@ -343,7 +383,7 @@ function AccountForm({
     >
       <FormError message={formError} onRetry={() => void save()} />
       {invalid.region}
-      {account === null && !loan ? (
+      {account === null && !loan && preset === undefined ? (
         <Select
           label="Type"
           value={kind}
@@ -370,7 +410,7 @@ function AccountForm({
         errorText={errors.name ?? null}
         onChange={(event) => setName(event.target.value)}
       />
-      {account === null ? (
+      {withBalance ? (
         <MoneyField
           id={`${uid}-balance`}
           readOnly={saving}
@@ -417,7 +457,7 @@ function AccountForm({
           />
         </>
       ) : null}
-      {!loan ? (
+      {!loan && withMonthStart ? (
         <Select
           label={ACCOUNT_MONTH_COPY.label}
           value={start}
@@ -426,7 +466,7 @@ function AccountForm({
           supportingText={accountMonthSentence({
             monthStart,
             base: data.rules,
-            closed: new Set(data.closed),
+            closed: new Set(data.closed ?? []),
             today: data.today,
             startDay: accountStartDayOf(start),
           })}
@@ -513,16 +553,32 @@ export function PotDialog({
   );
 }
 
-function PotForm({
+/** Stores the pot form's save: Comptes' writer unless setup passes its own. */
+export type PotWrite = (
+  store: SetupStore,
+  save: Parameters<typeof savePotForm>[1],
+) => Promise<void>;
+
+/**
+ * Comptes' pot form, also setup's step 3 sheet (WS-02): there a pot's
+ * balance is a starting one and stays editable (`editBalance`) and setup's
+ * writer stores it (`write`).
+ */
+export function PotForm({
   pot,
   accountId: firstAccount,
   data,
   onDone,
+  editBalance = false,
+  write: writePot = savePotForm,
 }: {
   pot: PotWithBalance | null;
   accountId: Id;
-  data: AccountsData;
+  data: Pick<FormData, "accounts" | "current">;
   onDone: () => void;
+  /** The balance is shown and saved when editing too (setup). */
+  editBalance?: boolean;
+  write?: PotWrite;
 }) {
   const store = useStoreWriter();
   const uid = useId();
@@ -534,7 +590,9 @@ function PotForm({
   const [name, setName] = useState(pot?.name ?? "");
   const [accountId, setAccountId] = useState(firstAccount);
   const missingAccount = !savings.some((a) => a.id === accountId);
-  const [balance, setBalance] = useState<Cents | null>(0);
+  const withBalance = pot === null || editBalance;
+  const startBalance = pot && editBalance ? pot.balance : 0;
+  const [balance, setBalance] = useState<Cents | null>(startBalance);
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const goal = useOptionalAmount(pot?.targetAmount ?? null);
   const target = goal.input.value;
@@ -555,7 +613,7 @@ function PotForm({
   const dirty =
     name !== (pot?.name ?? "") ||
     accountId !== firstAccount ||
-    (pot === null && balance !== 0) ||
+    (withBalance && balance !== startBalance) ||
     goal.dirty ||
     targetMonth !== (pot?.targetMonth ?? "") ||
     icon !== ((pot?.icon as IconName | undefined) ?? "savings");
@@ -564,7 +622,7 @@ function PotForm({
   const errors = {
     name: submitted && name.trim() === "" ? SCHEMA_MESSAGES.potName : null,
     balance:
-      submitted && pot === null && balance === null
+      submitted && withBalance && balance === null
         ? (balanceError ?? SCHEMA_MESSAGES.amountMissing)
         : null,
   };
@@ -574,7 +632,7 @@ function PotForm({
     setFormError(null);
     const wrong = invalidFields(["name", "balance", "target"] as const, {
       name: name.trim() === "" ? "x" : null,
-      balance: pot === null && balance === null ? "x" : null,
+      balance: withBalance && balance === null ? "x" : null,
       target: goal.error,
     });
     if (wrong.length > 0) {
@@ -589,10 +647,10 @@ function PotForm({
       targetMonth: target === null || targetMonth === "" ? null : targetMonth,
     };
     try {
-      await savePotForm(store, {
+      await writePot(store, {
         id: pot?.id ?? newPotId,
         accountId,
-        startingBalance: pot ? null : balance,
+        startingBalance: withBalance ? balance : null,
         fields,
       });
       onDone();
@@ -647,7 +705,7 @@ function PotForm({
           }}
         />
       ) : null}
-      {pot === null ? (
+      {withBalance ? (
         <MoneyField
           id={`${uid}-balance`}
           label="Solde aujourd’hui"

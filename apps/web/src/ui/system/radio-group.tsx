@@ -57,7 +57,7 @@ export function RadioGroup<V extends string>({
         <label
           key={option.value}
           className={cx(
-            "state-layer flex min-h-list-one-line items-center gap-4 rounded-medium px-4 py-2 max-[18rem]:gap-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:-outline-offset-2",
+            "state-layer flex min-h-list-one-line items-center gap-4 rounded-medium px-4 py-2 max-narrow:gap-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:-outline-offset-2",
             option.disabled
               ? "cursor-default text-on-surface/38"
               : "cursor-pointer text-on-surface",
@@ -85,7 +85,7 @@ export function RadioGroup<V extends string>({
             <span className="text-body-large">{option.label}</span>
             {option.description ? (
               // A figure in it wraps too on a phone at 200 % zoom.
-              <span className="text-body-medium text-on-surface-variant max-[18rem]:**:whitespace-normal">
+              <span className="text-body-medium text-on-surface-variant max-narrow:**:whitespace-normal">
                 {option.description}
               </span>
             ) : null}

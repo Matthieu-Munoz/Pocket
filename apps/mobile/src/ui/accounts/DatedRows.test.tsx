@@ -7,7 +7,6 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { size } from "@pocket/tokens";
 import { afterEach, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
-import { ComptesDetailMenu } from "./ComptesDetailMenu";
 import { DatedRows, DetailRow } from "./DatedRows";
 
 vi.mock(
@@ -121,30 +120,12 @@ it.each([1, 1.3, 2])(
   },
 );
 
-it.each([true, false])(
-  "exposes the native checkbox state (%s) and dismisses before the action",
-  (checked) => {
-    const onClose = vi.fn();
-    const onPress = vi.fn();
-    const tree = render(
-      <ComptesDetailMenu
-        open
-        onClose={onClose}
-        items={[
-          { label: "Visible à l’accueil", checked, onPress },
-          { label: "Modifier", onPress },
-        ]}
-      />,
-    );
-    const buttons = tree.nodes.filter((n) => n.type === "Pressable");
-    expect(buttons[0]?.props.modifiers).toMatchObject([
-      { role: "checkbox", checked },
-    ]);
-    expect(buttons[1]?.props.modifiers).toBeUndefined();
-    expect(tree.nodes.filter((n) => n.props.value === checked)).toHaveLength(1);
-    const choose = buttons[0]?.props.onClick;
-    if (typeof choose !== "function") throw Error("Missing menu action");
-    choose();
-    expect(onClose).toHaveBeenCalledBefore(onPress);
-  },
-);
+it("widens the separators of an amount sentence set as the label (RC8)", () => {
+  // The savings' loose line, negative: _1 200,00 € de trop dans les poches_.
+  const label = `${formatMoney(-120000, { centsMode: "always" })} de trop`;
+  expect(label).toContain(" ");
+  const tree = render(<DetailRow label={label} spoken="spoken" />);
+  expect(
+    tree.nodes.some((n) => n.text === " " && Number(n.style.letterSpacing) > 0),
+  ).toBe(true);
+});

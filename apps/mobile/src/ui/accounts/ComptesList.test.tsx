@@ -25,6 +25,8 @@ const host = vi.hoisted(() => ({
   view: null as null | ComptesSectionsProps,
   menu: [] as { label: string; onPress: () => void }[],
   buttons: new Map<string, () => void>(),
+  menus: new Map<string, { expanded: boolean } | undefined>(),
+  flush: new Map<string, string | undefined>(),
   more: vi.fn(),
   create: vi.fn(),
   openArchive: vi.fn(),
@@ -60,6 +62,14 @@ vi.mock("@/data/local-store", () => ({
   useBundle: (read: (s: LocalState) => unknown) =>
     host.ready ? read(state) : null,
 }));
+vi.mock("../system/StoreGate", async () => {
+  const { Button } = await import("../system/Button");
+  return {
+    StoreFailed: () => (
+      <Button variant="text" label="Retry" onPress={host.retry} />
+    ),
+  };
+});
 vi.mock("../plan/pocket-store", () => ({
   usePocketData: () => ({ data: null, failed: host.failed }),
   retryOpen: host.retry,
@@ -70,14 +80,14 @@ vi.mock("../bars/Headers", () => ({
 vi.mock("../plan/copy", () => ({
   PLAN_COPY: { storeFailed: "Failed", retry: "Retry" },
 }));
-vi.mock("../plan/PlanDialogs", () => ({
+vi.mock("../system/ConfirmDialog", () => ({
   ConfirmDialog: (p: unknown) => {
     host.confirm(p);
     return null;
   },
 }));
-vi.mock("../plan/FormError", () => ({ FormError: () => null }));
-vi.mock("../plan/OverflowMenu", () => ({
+vi.mock("../system/FormError", () => ({ FormError: () => null }));
+vi.mock("../system/OverflowMenu", () => ({
   BAR_MENU_ANCHOR: {},
   OverflowMenu: ({
     open,
@@ -94,8 +104,20 @@ vi.mock("../pocket/EmptyState", () => ({
   EmptyState: ({ action }: { action: ReactNode }) => action,
 }));
 vi.mock("../system/Button", () => ({
-  Button: ({ label, onPress }: { label: string; onPress: () => void }) => {
+  Button: ({
+    label,
+    onPress,
+    menu,
+    flush,
+  }: {
+    label: string;
+    onPress: () => void;
+    menu?: { expanded: boolean };
+    flush?: string;
+  }) => {
     host.buttons.set(label, onPress);
+    host.flush.set(label, flush);
+    host.menus.set(label, menu);
     return null;
   },
 }));
@@ -129,8 +151,8 @@ vi.mock("./ComptesSections", () => ({
     return null;
   },
 }));
-vi.mock("./AccountSheet", () => ({
-  AccountSheet: (p: unknown) => {
+vi.mock("./BalanceSheet", () => ({
+  BalanceSheet: (p: unknown) => {
     host.sheet(p);
     return null;
   },
@@ -251,10 +273,28 @@ it("keeps a pending review open until native dismissal and tells the stack which
   expect(settled).toHaveBeenLastCalledWith(false);
 });
 
+it("lines _Comptes archivés_ up with the headings: a flush text button", async () => {
+  ledger = new TestStore({
+    ...W,
+    accounts: W.accounts.map((a) =>
+      a.id === X.accounts.livretA
+        ? { ...a, archivedAt: "2026-12-10T00:00:00.000Z" }
+        : a,
+    ),
+  });
+  state = ledger.state;
+  await render();
+  expect(host.buttons.has("Comptes archivés")).toBe(true);
+  expect(host.flush.get("Comptes archivés")).toBe("start");
+});
+
 it("offers the three creations and still reaches each everyday account type", async () => {
   await render();
   expect(host.buttons.has("Comptes archivés")).toBe(false);
+  // _+ Ajouter ▾_ (AM17): a menu button, open while its menu is.
+  expect(host.menus.get("Ajouter")).toEqual({ expanded: false });
   await live(() => host.buttons.get("Ajouter")?.());
+  expect(host.menus.get("Ajouter")).toEqual({ expanded: true });
   expect(host.menu.map((m) => m.label)).toEqual([
     "Un compte",
     "Une poche",
@@ -264,6 +304,17 @@ it("offers the three creations and still reaches each everyday account type", as
   expect(host.menu).toHaveLength(4);
   await live(() => host.menu[1]?.onPress());
   expect(host.create).toHaveBeenCalledWith("savings");
+});
+it("keeps _Ajouter_ collapsed when the account kinds open from the pocket's empty state", async () => {
+  await render();
+  await live(() => pocket.onCreateAccount?.());
+  expect(host.menu).toHaveLength(4);
+  expect(host.menus.get("Ajouter")).toEqual({ expanded: false });
+  // Opened from the bar, then on to the kinds: still the bar's menu.
+  await live(() => host.buttons.get("Ajouter")?.());
+  await live(() => host.menu[0]?.onPress());
+  expect(host.menu).toHaveLength(4);
+  expect(host.menus.get("Ajouter")).toEqual({ expanded: true });
 });
 it("asks before removing a loan, and uses the same sheets from the list", async () => {
   await render();

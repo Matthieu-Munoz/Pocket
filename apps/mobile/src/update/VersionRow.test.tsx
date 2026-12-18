@@ -33,9 +33,11 @@ vi.mock("@/ui/system/Button", async () => {
       disabled?: boolean;
       loading?: boolean;
       variant: string;
+      flush?: string;
     }) => (
       <Pressable
         testID="button"
+        flush={p.flush}
         onPress={p.onPress}
         disabled={p.disabled}
         loading={p.loading}
@@ -155,10 +157,17 @@ describe("VersionRowContent", () => {
   });
 
   it("never checked: the label and the action only", () => {
-    expect(texts(row([]))).toEqual([
+    const tree = row([]);
+    expect(texts(tree)).toEqual([
       "Pocket 0.1.0 (100)",
       "Rechercher une mise à jour",
     ]);
+    // Alone under the label, the text button's label starts on its edge.
+    expect(button(tree)?.props.flush).toBe("start");
+  });
+
+  it("beside a state, the action ends the line, not flush", () => {
+    expect(button(row([restored]))?.props.flush).toBeUndefined();
   });
 
   it("checking: the action shows its progress", () => {

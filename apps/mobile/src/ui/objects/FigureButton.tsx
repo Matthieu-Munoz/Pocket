@@ -10,7 +10,7 @@
 //   (`home.objects.press`); a scroll that begins on it lets go.
 // - The size is found while the figure is laid out, unseen, then drawn.
 import type { FigureView } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
+import { hatch, motion, size, space } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
 import {
   type Ref,
@@ -52,6 +52,7 @@ import { withOpacity } from "../theme-map";
 import { figureParts, figureType, fitFigure } from "./figure-fit";
 import { figureGlyphs } from "./figure-glyphs";
 import { type FigureStyle, Odometer, ROLL_MS } from "./Odometer";
+import { figureFont, objectTextStyle } from "./object-type";
 import { type HeroState, heroChange } from "./roll";
 import { usePocketInk } from "./tone";
 
@@ -172,6 +173,8 @@ function useFigureFit(view: FigureView) {
 
 /** The rolling cents' line, of their size: their digits with some room. */
 const CENTS_LINE = 1.2;
+/** A short figure's frame: `hatch.objectOnBrand` (08-data-viz § Hatches). */
+const ON_BRAND = hatch.objectOnBrand;
 
 export function FigureButton({
   view,
@@ -197,7 +200,7 @@ export function FigureButton({
   const typeAt = (at: number) => {
     const ratio = at / base.euros.fontSize;
     const euros = {
-      fontFamily: pencil ? "PocketHero-Pencil" : "PocketHero-SemiBold",
+      fontFamily: figureFont(pencil ? "planned" : "real", "whole"),
       fontSize: at,
       lineHeight: base.euros.lineHeight * ratio,
       letterSpacing: base.euros.letterSpacing * ratio,
@@ -206,7 +209,7 @@ export function FigureButton({
     };
     const cents = {
       ...euros,
-      fontFamily: pencil ? "PocketHero-PencilMedium" : "PocketHero-Medium",
+      fontFamily: figureFont(pencil ? "planned" : "real", "cents"),
       fontSize: base.cents.fontSize * ratio,
       letterSpacing: 0,
     };
@@ -294,7 +297,7 @@ export function FigureButton({
       <Text
         // TalkBack moves from heading to heading: this one is the figure's.
         accessibilityRole="header"
-        style={[textStyle("titleMedium"), styles.label, { color: ink.content }]}
+        style={[objectTextStyle("name"), styles.label, { color: ink.content }]}
       >
         {view.label}
       </Text>
@@ -422,15 +425,15 @@ function Stroke({ short, focused }: { short: boolean; focused: boolean }) {
               <Pattern
                 id={id}
                 patternUnits="userSpaceOnUse"
-                width={9}
-                height={9}
-                patternTransform="rotate(38)"
+                width={ON_BRAND.period}
+                height={ON_BRAND.period}
+                patternTransform={`rotate(${ON_BRAND.angle + 90})`}
               >
                 <Rect
-                  width={1.5}
-                  height={9}
-                  fill={pocket.onBrand}
-                  fillOpacity={0.19}
+                  width={ON_BRAND.line}
+                  height={ON_BRAND.period}
+                  fill={pocket[ON_BRAND.color]}
+                  fillOpacity={ON_BRAND.opacity}
                 />
               </Pattern>
             </Defs>
@@ -466,8 +469,6 @@ function Stroke({ short, focused }: { short: boolean; focused: boolean }) {
 
 const styles = StyleSheet.create({
   label: {
-    fontFamily: "PocketText-Medium",
-    lineHeight: 22,
     paddingTop: 13,
     paddingHorizontal: space[5],
   },

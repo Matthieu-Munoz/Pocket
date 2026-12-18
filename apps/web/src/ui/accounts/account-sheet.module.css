@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .dialog {
   max-inline-size: 430px;
   background: var(--color-surface);
@@ -6,8 +8,8 @@
 }
 .dialog > h1 {
   padding: 1.5rem 4rem 0.75rem var(--dialog-inline);
-  font-size: 1.3125rem;
-  line-height: 1.625rem;
+  font-size: var(--text-headline-small-compact);
+  line-height: var(--text-headline-small-compact--line-height);
 }
 .dialog [data-actions] {
   position: absolute;
@@ -45,7 +47,10 @@
 }
 .entry > input,
 .entry > span {
-  font-size: min(3.375rem, calc(100cqi / ((var(--amount-chars) + 2) * 0.7)));
+  font-size: min(
+    var(--text-amount-entry-sheet),
+    calc(100cqi / ((var(--amount-chars) + 2) * 0.7))
+  );
   line-height: 4rem;
 }
 .entry .sign,
@@ -73,49 +78,7 @@
   color: var(--color-group-mimosa-on-container);
 }
 
-.place {
-  display: grid;
-  grid-template-columns: min(3.375rem, 30%) minmax(0, 1fr) 1.5rem;
-  min-height: 3.25rem;
-  align-items: center;
-  border-top: 1px solid var(--color-outline-variant);
-  font-size: var(--text-body-large);
-}
-/* Let long names wrap. The native picker owns the whole row. */
-.place > span:first-child {
-  grid-column: 1;
-  grid-row: 1;
-}
-.placeName {
-  grid-column: 2;
-  grid-row: 1;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-  color: var(--color-on-surface);
-  padding-block: 0.5rem;
-}
-.place:has(select:focus-visible) {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-.place select {
-  grid-column: 1 / 4;
-  opacity: 0;
-  grid-row: 1;
-  background: transparent;
-  border: 0;
-  appearance: none;
-  padding-inline-end: 1.5rem;
-  inline-size: 100%;
-  block-size: 100%;
-  color: var(--color-on-surface);
-  font-weight: 500;
-  cursor: pointer;
-}
-.place option {
-  background: var(--color-surface);
-}
-@media (width < 37.5rem) {
+@variant max-medium {
   .dialog {
     --dialog-inline: 1rem;
     max-inline-size: 100%;
@@ -124,7 +87,7 @@
   .dialog > h1 {
     padding-block: 1.125rem 0.75rem;
     padding-inline-end: min(4rem, 76px);
-    font-size: min(1.3125rem, 10vw);
+    font-size: min(var(--text-headline-small-compact), 10vw);
     line-height: 1.25;
   }
   .dialog [data-actions] {
@@ -153,7 +116,7 @@
   .entry:has(.sign) > input,
   .entry:has(.sign) > span {
     font-size: min(
-      3.375rem,
+      var(--text-amount-entry-sheet),
       max(
         16px,
         calc(

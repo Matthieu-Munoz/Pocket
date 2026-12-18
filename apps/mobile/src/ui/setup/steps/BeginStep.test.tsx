@@ -75,7 +75,7 @@ vi.mock("../../system/AmountField", () => ({
     return null;
   },
 }));
-vi.mock("../../plan/FormSheet", () => ({
+vi.mock("../../system/FormSheet", () => ({
   FormSheet: (p: Props) => {
     seen.sheet = p;
     return (

@@ -23,10 +23,10 @@ import {
   spokenMoney,
   upcomingView,
 } from "@pocket/shared";
-import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { ClosedMonthNote } from "@/ui/bars/closed-month-note";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { validateCorrection } from "@/ui/pocket/budget-rows";
 import { MoneyInText } from "@/ui/pocket/money-text";
@@ -67,6 +67,7 @@ import {
   lateChangeHref,
   leftoverChoiceView,
   openSkipped,
+  previousEntryUrl,
   reopenedHref,
   returnAfterClose,
   stepsOf,
@@ -99,7 +100,9 @@ export function CloseBlocked({
 }) {
   return (
     <ClosePage>
-      <h1 className="text-headline-large text-on-surface">{title}</h1>
+      <h1 className="text-headline-small text-on-surface medium:text-headline-large">
+        {title}
+      </h1>
       <p className="text-body-large text-on-surface-variant">{text}</p>
       {action ? (
         <Button variant="primary" href={action.href} className="self-start">
@@ -122,24 +125,6 @@ export function closeFirstProps(month: OpenData["month"], first: string) {
 /** The page's h1: focus goes there after a reopen (the menu that opened it is gone). */
 const titleId = "close-title";
 
-/**
- * The page the close was opened from, by the Navigation API's previous
- * entry (Chromium, Firefox, Safari 26); null where it is missing.
- */
-function previousEntryUrl(): string | null {
-  const nav = (
-    window as {
-      navigation?: {
-        currentEntry?: { index: number } | null;
-        entries?: () => { url: string | null }[];
-      };
-    }
-  ).navigation;
-  const index = nav?.currentEntry?.index;
-  if (!nav?.entries || index === undefined || index < 1) return null;
-  return nav.entries()[index - 1]?.url ?? null;
-}
-
 function Header({
   title,
   sub,
@@ -156,7 +141,7 @@ function Header({
   return (
     <header className="flex min-w-0 items-start gap-1">
       {onBack ? (
-        <span className="-ms-3 medium:hidden">
+        <span className="-ms-2 medium:hidden">
           <IconButton icon="arrow_back" label="Retour" onClick={onBack} />
         </span>
       ) : null}
@@ -164,7 +149,7 @@ function Header({
         <h1
           id={titleId}
           tabIndex={-1}
-          className="flex flex-wrap items-center gap-x-2 text-headline-large text-on-surface focus:outline-none"
+          className="flex flex-wrap items-center gap-x-2 text-headline-small text-on-surface focus:outline-none medium:text-headline-large"
         >
           {title}
         </h1>
@@ -782,6 +767,7 @@ export function ClosedSummary({
               <Icon
                 name="task_alt"
                 filled
+                size={18}
                 className={cx(
                   "text-on-surface",
                   confirmedId === close.id && styles.closedMark,
@@ -798,15 +784,11 @@ export function ClosedSummary({
       </div>
       {late ? (
         // Opens Activity on what changed (_Ajoutée après clôture_, decision 1).
-        <p className="-mt-4 flex">
-          <Link
-            href={lateChangeHref(month)}
-            className="state-layer -mx-1 flex min-h-6 items-center gap-1 rounded-small px-1 text-label-small text-on-surface-variant underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            <Icon name="edit_calendar" size={18} />
-            {late}
-          </Link>
-        </p>
+        <ClosedMonthNote
+          href={lateChangeHref(month)}
+          text={late}
+          className="-mt-4"
+        />
       ) : null}
       {/* Step 3's block, the month's one big figure (audit C1). */}
       <div className="flex flex-col gap-1">

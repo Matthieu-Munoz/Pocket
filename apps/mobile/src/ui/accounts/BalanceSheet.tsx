@@ -1,0 +1,523 @@
+import {
+  type AccountCorrectResponse,
+  COMPTES_COPY as copy,
+  type Id,
+  type LocalState,
+  newId,
+} from "@pocket/shared";
+import { breakpoint, corner, motion, size, space } from "@pocket/tokens";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useBundle } from "@/data/local-store";
+import { deviceToday } from "@/data/today";
+import { useLatestState } from "../add/useLatestState";
+import { stacksAt } from "../font-scale";
+import { amountTextStyle, textStyle } from "../fonts";
+import { ResultStrip } from "../pocket/ResultStrip";
+import { Button } from "../system/Button";
+import { DiscardDialog } from "../system/ConfirmDialog";
+import { FormError } from "../system/FormError";
+import { haptic } from "../system/haptics";
+import { Icon, type SymbolName } from "../system/Icon";
+import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
+import { RingPressable } from "../system/RingPressable";
+import { SelectField } from "../system/SelectField";
+import { useSnackbar } from "../system/snackbar";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import { AccountSheetAmount, AccountSheetKeys } from "./AccountSheetKeys";
+import {
+  type AccountSheetRequest,
+  editAmount,
+  type SheetDraft,
+  type SheetKey,
+  type SheetView,
+  sheetRead,
+} from "./account-sheet-model";
+import {
+  type PendingSaved,
+  saveCorrection,
+  saveWithUndo,
+  useAccountSave,
+  usePendingTransfer,
+} from "./account-sheet-save";
+
+export type { AccountSheetRequest };
+
+type Props = {
+  request: AccountSheetRequest;
+  onClose: () => void;
+  onPendingSaved?: PendingSaved;
+  onCorrected?: (receipt: AccountCorrectResponse) => void;
+};
+
+export function BalanceSheet(props: Props) {
+  const { request } = props;
+  const key =
+    request.kind === "transfer"
+      ? request.kind
+      : `${request.kind}:${request.id}`;
+  return <Editor key={key} {...props} />;
+}
+
+function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
+  const correction = useRef<AccountCorrectResponse | null>(null);
+  const { colors } = useTheme();
+  const snackbar = useSnackbar();
+  const { height, fontScale } = useWindowDimensions();
+  const leaveAfterSave = useRef<CloseSheet | null>(null);
+  const leaving = useRef(false);
+  const [closing, setClosing] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [transactionId] = useState(newId);
+  const [draft, setDraft, latest] = useLatestState<
+    SheetDraft & { prefilled?: boolean }
+  >(() => ({
+    request,
+  }));
+  const today = deviceToday();
+  const read = useCallback(
+    (state: LocalState) => sheetRead(state, today, transactionId, draft),
+    [today, transactionId, draft],
+  );
+  const live = useBundle(read);
+  // A local write can notify subscribers before its promise resolves. Keep
+  // the submitted sheet on screen through the result and the native exit.
+  const [submitted, setSubmitted] = useState<SheetView | null>(null);
+  function close() {
+    if (leaving.current) return;
+    leaving.current = true;
+    setClosing(true);
+    leaveAfterSave.current?.(() => {
+      // The detail should settle only after the native sheet has left.
+      if (correction.current?.transaction) onCorrected?.(correction.current);
+      onClose();
+    });
+  }
+
+  const pending = usePendingTransfer((id, action) => {
+    onPendingSaved?.(id, action);
+    close();
+  });
+  const save = useAccountSave<{ potId: Id | null }>(
+    async (store, { potId }) => {
+      const attempt = latest();
+      const current = sheetRead(
+        store.state,
+        deviceToday(),
+        transactionId,
+        attempt,
+      );
+      if (!current) return null;
+      // Pressing a prefilled figure accepts what was actually shown. If
+      // sync changed it before the next paint, let the user see it first.
+      if (
+        attempt.text === undefined &&
+        (current.kind === "correct" || current.kind === "allocate") &&
+        live &&
+        "text" in live &&
+        current.text !== live.text
+      )
+        return null;
+      // A refused write must keep the figure the user accepted, even
+      // when the live balance changes. A first digit still replaces it.
+      function accept(view: SheetView) {
+        setSubmitted(view);
+        if (
+          attempt.text === undefined &&
+          (view.kind === "correct" || view.kind === "allocate")
+        )
+          setDraft({ ...attempt, text: view.text, prefilled: true });
+      }
+      if (current.kind === "correct") {
+        if (!current.command) return null;
+        accept(current);
+        const { result, receipt } = await saveCorrection(
+          store,
+          current.command,
+        );
+        correction.current = result;
+        return receipt;
+      }
+      const choice =
+        current.kind === "transfer"
+          ? current.valid
+          : current.kind === "allocate"
+            ? current.pots.find((p) => p.id === potId)
+            : null;
+      if (
+        !choice?.command ||
+        !choice.saved ||
+        store.state.record("transaction", transactionId)
+      )
+        return null;
+      accept(current);
+      return saveWithUndo(store, choice.command, {
+        message: choice.saved,
+        undo: choice.undo,
+      });
+    },
+    close,
+  );
+  const busy = closing || save.busy !== null || pending.busy !== null;
+  const view = busy && submitted ? submitted : live;
+  const dirty = draft.text !== undefined || draft.endpointEdited === true;
+  const locked = () => leaving.current || save.isBusy() || pending.isBusy();
+  useEffect(() => {
+    if (live || busy || leaving.current) return;
+    leaving.current = true;
+    onClose();
+    snackbar.show({
+      message:
+        request.kind === "pending"
+          ? copy.goneTransfer
+          : request.kind === "allocate"
+            ? copy.gonePot
+            : copy.goneAccount,
+    });
+  }, [live, busy, onClose, snackbar, request.kind]);
+  if (!view) return null;
+
+  const dismiss = () => {
+    if (locked()) return;
+    if (dirty) setAsking(true);
+    else onClose();
+  };
+  if (asking)
+    return (
+      <DiscardDialog onKeep={() => setAsking(false)} onDiscard={onClose} />
+    );
+
+  const onKey = (key: SheetKey) => {
+    if (view.kind === "pending" || locked()) return;
+    const { text: figure, prefilled } = latest();
+    const text = editAmount(
+      prefilled ? undefined : figure,
+      figure ?? view.text,
+      key,
+    );
+    if (text === null) {
+      haptic("reject");
+      return;
+    }
+    save.clearError();
+    setDraft((before) => ({ ...before, text, prefilled: false }));
+  };
+
+  const select = (source: boolean, value: string) => {
+    if (view.kind !== "transfer" || locked()) return;
+    const place = view.places.find((p) => p.value === value);
+    if (!place) return;
+    save.clearError();
+    setDraft((before) => {
+      if (before.request.kind !== "transfer") return before;
+      const chosen = source
+        ? { accountId: place.accountId, potId: place.potId }
+        : { toAccountId: place.accountId, toPotId: place.potId };
+      return {
+        ...before,
+        endpointEdited: true,
+        request: {
+          kind: "transfer",
+          draft: { ...before.request.draft, ...chosen },
+        },
+      };
+    });
+  };
+
+  const submit = (leave: CloseSheet, potId: Id | null = null) => {
+    if (locked()) return;
+    leaveAfterSave.current = leave;
+    void save.submit({ potId });
+  };
+  const submitPending = (leave: CloseSheet, action: "done" | "ignore") => {
+    if (view.kind !== "pending" || locked()) return;
+    leaveAfterSave.current = leave;
+    setSubmitted(view);
+    void pending.submit(view.id, action, {
+      title: view.title,
+      amount: view.amount,
+    });
+  };
+  // Keep the action in sight. On shorter windows or with enlarged type
+  // the keypad scrolls with the fields so it cannot consume their viewport.
+  const pinKeys = height >= breakpoint.medium && !stacksAt(fontScale);
+  const keys =
+    view.kind === "pending" ? null : (
+      <AccountSheetKeys disabled={busy} onKey={onKey} />
+    );
+  const footer = (leave: CloseSheet) => {
+    if (view.kind === "pending")
+      return (
+        <View style={styles.actions}>
+          <Button
+            variant="primary"
+            label={view.done.label}
+            disabled={busy}
+            onPress={() => submitPending(leave, "done")}
+          />
+          <Button
+            variant="text"
+            label={view.ignore.label}
+            disabled={busy}
+            onPress={() => submitPending(leave, "ignore")}
+          />
+        </View>
+      );
+    if (view.kind === "allocate") return pinKeys ? keys : null;
+    return (
+      <View style={styles.action}>
+        <Button
+          variant="primary"
+          fullWidth={view.kind === "transfer"}
+          style={view.kind === "correct" ? styles.correctionAction : undefined}
+          label={view.kind === "transfer" ? copy.saveTransfer : view.button}
+          disabled={
+            busy || (view.kind === "transfer" ? !view.valid : !view.command)
+          }
+          loading={busy && !closing}
+          onPress={() => submit(leave)}
+        />
+        {pinKeys ? keys : null}
+      </View>
+    );
+  };
+  return (
+    <InfoSheet
+      title={view.title}
+      closeLabel={copy.close}
+      locked={busy ? true : dirty ? "outside" : false}
+      onClose={dismiss}
+      footer={footer}
+    >
+      {(leave) => (
+        <View style={styles.body}>
+          <FormError
+            message={(save.error ?? pending.error)?.message ?? null}
+            onRetry={
+              pending.error
+                ? pending.retry
+                : () => {
+                    if (save.error) submit(leave, save.error.action.potId);
+                  }
+            }
+          />
+          {view.kind === "pending" ? (
+            <PendingDetails view={view} />
+          ) : (
+            <>
+              <AccountSheetAmount
+                text={view.text}
+                signed={view.kind === "correct" && view.signed}
+                onKey={onKey}
+                disabled={busy}
+              />
+              {view.kind === "transfer" ? (
+                <>
+                  <SelectField
+                    label={copy.from}
+                    options={view.places}
+                    value={view.from}
+                    onChange={(v) => select(true, v)}
+                    disabled={busy}
+                  />
+                  <SelectField
+                    label={copy.to}
+                    options={view.places}
+                    value={view.to}
+                    onChange={(v) => select(false, v)}
+                    disabled={busy}
+                  />
+                </>
+              ) : null}
+              {/* A cleared balance has no result. Reserve its lines so the
+                  sheet stays under the user's fingers on the next key. */}
+              {view.kind === "correct" ? (
+                <View
+                  style={{
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minHeight:
+                      space[1] +
+                      (stacksAt(fontScale) ? 3 : 2) *
+                        Math.ceil(
+                          textStyle("bodyMedium").lineHeight * fontScale,
+                        ),
+                  }}
+                >
+                  {view.hint ? (
+                    <ResultStrip kind="real" sentence={view.hint} />
+                  ) : null}
+                </View>
+              ) : view.hint ? (
+                <ResultStrip
+                  kind={
+                    view.kind === "transfer" && view.valid ? "planned" : "real"
+                  }
+                  sentence={view.hint}
+                />
+              ) : null}
+              {view.kind === "transfer" && view.warning ? (
+                <Text
+                  style={[
+                    textStyle("bodyMedium"),
+                    { color: colors.onSurfaceVariant },
+                  ]}
+                >
+                  {copy.bankReminder}
+                </Text>
+              ) : null}
+
+              {view.kind === "allocate" ? (
+                <PotChoices
+                  view={view}
+                  busy={busy}
+                  onChoose={(id) => submit(leave, id)}
+                />
+              ) : null}
+              {pinKeys ? null : keys}
+            </>
+          )}
+        </View>
+      )}
+    </InfoSheet>
+  );
+}
+
+function PotChoices({
+  view,
+  busy,
+  onChoose,
+}: {
+  view: Extract<SheetView, { kind: "allocate" }>;
+  busy: boolean;
+  onChoose: (id: Id) => void;
+}) {
+  const tone = useTheme().group("mimosa");
+  return (
+    <View style={styles.choices}>
+      {view.pots.map((pot) => {
+        const disabled = busy || !pot.command;
+        return (
+          <RingPressable
+            key={pot.id}
+            ring={{ radius: corner.small }}
+            accessibilityRole="button"
+            accessibilityLabel={pot.name}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={() => onChoose(pot.id)}
+            android_ripple={{
+              color: withOpacity(tone.onContainer, motion.stateLayer.pressed),
+            }}
+            style={[
+              styles.choice,
+              {
+                backgroundColor: tone.container,
+                opacity: disabled ? motion.stateLayer.disabledContent : 1,
+              },
+            ]}
+          >
+            <Icon name={pot.icon as SymbolName} color={tone.onContainer} />
+            <Text
+              style={[
+                textStyle("labelLarge"),
+                styles.title,
+                { color: tone.onContainer },
+              ]}
+            >
+              {pot.name}
+            </Text>
+          </RingPressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function PendingDetails({
+  view,
+}: {
+  view: Extract<SheetView, { kind: "pending" }>;
+}) {
+  const { colors, pocket } = useTheme();
+  const text = [textStyle("bodyLarge"), { color: colors.onSurface }];
+  const amount = [
+    amountTextStyle("title", "planned"),
+    { color: pocket.pencil },
+  ];
+  return (
+    <>
+      <View style={styles.row}>
+        <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+          {view.reason}
+        </Text>
+        <Text
+          style={
+            view.expenseAmount
+              ? [amountTextStyle("title", "real"), { color: pocket.ink }]
+              : amount
+          }
+          accessibilityLabel={view.expenseAmount ? undefined : view.spoken}
+        >
+          {view.expenseAmount ?? view.amount}
+        </Text>
+      </View>
+      <View
+        style={[
+          styles.row,
+          styles.under,
+          { borderTopColor: colors.outlineVariant },
+        ]}
+      >
+        {view.label ? <Text style={text}>{view.label}</Text> : null}
+        {view.expenseAmount ? (
+          <Text style={amount} accessibilityLabel={view.spoken}>
+            {view.amount}
+          </Text>
+        ) : null}
+        <Text
+          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+        >
+          {view.date}
+        </Text>
+      </View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: {
+    paddingHorizontal: space[4],
+    gap: space[3],
+  },
+  action: { gap: space[3] },
+  correctionAction: { alignSelf: "center", maxWidth: "100%" },
+  title: { flex: 1 },
+  under: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[2] },
+  row: {
+    minHeight: space[10],
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: space[2],
+  },
+  actions: {
+    justifyContent: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: space[2],
+  },
+  choices: { gap: space[2] },
+  choice: {
+    gap: space[3],
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.touchTarget,
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+    borderRadius: corner.small,
+    overflow: "hidden",
+  },
+});

@@ -254,3 +254,12 @@ it("keeps a paid loan full until it is archived and hides the try", () => {
   expect(html).not.toContain("Il reste");
   expect(html).not.toContain('role="radio"');
 });
+
+it("keeps an open loan's menu at the panel's top end, beside _Il reste_ (WM10, WM11)", () => {
+  const { html } = render(view(), auto);
+  expect(html).toMatch(/calendar_view_month<\/span>Les mois à venir/);
+  const menu = html.indexOf("data-row-menu");
+  expect(menu).toBeGreaterThan(-1);
+  // The menu comes before the actions row, not wrapped into it.
+  expect(menu).toBeLessThan(html.indexOf("Corriger le reste"));
+});

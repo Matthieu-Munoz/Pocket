@@ -1,13 +1,13 @@
 "use client";
 
-import { type Cents, type Group, spokenMoney } from "@pocket/shared";
+import { type Cents, type Group, plural, spokenMoney } from "@pocket/shared";
 import { CollapsingTotalRow } from "@/ui/pocket/total-row";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { GroupAvatar } from "./group-avatar";
 
 /** _Logement, 2 lignes, 848 euros prévus._ (pocket-components § Group header). */
 export function groupLabel(group: Group, lines: number, total: Cents): string {
-  const count = `${lines} ligne${lines > 1 ? "s" : ""}`;
+  const count = `${lines} ${plural(lines, "ligne")}`;
   return `${group.name}, ${count}, ${spokenMoney(total, { planned: true })}.`;
 }
 
@@ -53,7 +53,7 @@ export function GroupHeader({
         ) : undefined
       }
       // Sticky in the list (plan.md § Web layout), under the compact top app bar.
-      className="sticky top-top-app-bar-small z-10 rounded-t-large bg-surface-container-low medium:top-0"
+      className="sticky top-top-app-bar-small z-(--z-raised) rounded-t-large bg-surface-container-low medium:top-0"
     />
   );
 }

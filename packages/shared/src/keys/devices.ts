@@ -14,6 +14,7 @@ import {
   todayIn,
 } from "../domain/primitives";
 import { formatDayMonth, monthName } from "../format/dates";
+import { dayOrdinal } from "../format/words";
 import { addedMeta } from "./copy";
 
 // The design names the phone_android and laptop_mac symbols; both apps' icon
@@ -47,7 +48,7 @@ export function seenMeta(
   const [, month, d] = parseIsoDate(day);
   return {
     text: `Vu le ${formatDayMonth(day)}`,
-    spoken: `vu le ${d === 1 ? "1er" : d} ${monthName(month, "long")}`,
+    spoken: `vu le ${dayOrdinal(d)} ${monthName(month, "long")}`,
   };
 }
 

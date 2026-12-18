@@ -210,7 +210,12 @@ test("a phone shows the pocket and the first lines above the dock; from 840 two 
     const pocket = await at(homePocket(page));
     const beside = await at(upcoming);
     if (columns === 1) {
-      expect(pocket.width).toBeLessThanOrEqual(540);
+      // Below expanded the column's whole width, as the header (the lock
+      // caps .one at 540 only in .wide).
+      const header = await at(page.locator("header.month-header").first());
+      expect(
+        Math.abs(pocket.x + pocket.width - (header.x + header.width)),
+      ).toBeLessThanOrEqual(1);
       expect(beside.y).toBeGreaterThan(pocket.y + pocket.height);
     } else {
       expect(beside.x - (pocket.x + pocket.width)).toBeCloseTo(44, 0);
@@ -338,6 +343,185 @@ test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
     () => (window as unknown as { __cls: number }).__cls,
   );
   expect(cls).toBeLessThan(0.01);
+});
+
+// WS-11, WS-12 (findings ledger RC12): while Home loads, its skeleton is
+// the real header, with the month's name, and the real pocket, where the
+// page will put them (WS-11, WS-12; the header from the first frame).
+test("the skeleton's header and pocket are the page's own, in place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  // Measured at rest: no arrival in flight.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const releaseRelay = await holdTable("sync_records");
+  const at = async () => {
+    const h1 = page.locator("header.month-header h1").first();
+    const front = page.locator(".obj-front").first();
+    const name = await h1.boundingBox();
+    const pocket = await front.boundingBox();
+    if (!name || !pocket) throw new Error("no header or pocket");
+    return { text: ((await h1.textContent()) ?? "").trim(), name, pocket };
+  };
+  let loading: Awaited<ReturnType<typeof at>>;
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.getByText("Chargement…")).toBeAttached();
+    // The skeleton shows once the wait is long enough to see.
+    await expect(page.locator(".obj-front").first()).toBeVisible();
+    loading = await at();
+    const dir = shotsDir("web-objects");
+    if (dir) await page.screenshot({ path: `${dir}/home-375-skeleton.png` });
+  } finally {
+    await releaseRelay();
+  }
+  expect(loading.text).toMatch(/^Décembre/);
+  await expect(page.getByText("Chargement…")).toHaveCount(0);
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  const loaded = await at();
+  expect(loaded.text).toMatch(/^Décembre/);
+  expect(Math.abs(loaded.name.x - loading.name.x)).toBeLessThanOrEqual(1);
+  // The same row: the name centred on it (the range line, when the month
+  // isn't a calendar one, comes with the data).
+  const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+  expect(
+    Math.abs(middle(loaded.name) - middle(loading.name)),
+  ).toBeLessThanOrEqual(1);
+  // The pocket's own column; what waits in its mouth (slips) may push it
+  // down, which the skeleton can't know.
+  expect(Math.abs(loaded.pocket.x - loading.pocket.x)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(loaded.pocket.width - loading.pocket.width),
+  ).toBeLessThanOrEqual(1);
+});
+
+// WT7: from 600 the tickets stay in the page's column; the last one is never
+// cut at the column's edge.
+test("at 768 the tickets stay in the column", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  const strip = page.locator("ul:has(> li[data-day])").first();
+  await strip.scrollIntoViewIfNeeded();
+  const geometry = () =>
+    strip.evaluate((ul) => {
+      const pocket = document.querySelector(".obj-pocket") as HTMLElement;
+      const r = ul.getBoundingClientRect();
+      const p = pocket.getBoundingClientRect();
+      ul.scrollLeft = ul.scrollWidth;
+      const last = [...ul.querySelectorAll(":scope > li:not([hidden])")].at(-1);
+      const l = last?.getBoundingClientRect();
+      return {
+        left: r.left - p.left,
+        right: p.right - r.right,
+        lastRight: (l?.right ?? 0) - r.right,
+      };
+    });
+  const dir = shotsDir("web-objects");
+  if (dir)
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await strip.screenshot({ path: `${dir}/home-768-tickets-${scheme}.png` });
+    }
+  const g = await geometry();
+  expect(g.left).toBeGreaterThanOrEqual(-0.5);
+  expect(g.right).toBeGreaterThanOrEqual(-0.5);
+  expect(g.lastRight).toBeLessThanOrEqual(0.5);
+});
+
+// The lock caps Home's one column at 540px only from expanded (`.wide .one`):
+// below it the pocket and the bars end where the header does.
+for (const width of [600, 700, 839]) {
+  test(`at ${width} the pocket and the bars end with the header`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/");
+    await expect(homeForecast(page)).toContainText("507,85 €");
+    const header = await page
+      .locator("header.month-header")
+      .first()
+      .boundingBox();
+    const pocket = await page.locator(".obj-pocket").first().boundingBox();
+    const bars = await page.locator(".obj-bar").first().boundingBox();
+    if (!header || !pocket || !bars)
+      throw new Error("no header, pocket or bar");
+    expect(
+      Math.abs(pocket.x + pocket.width - (header.x + header.width)),
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(bars.x + bars.width - (header.x + header.width)),
+    ).toBeLessThanOrEqual(1);
+    const dir = shotsDir("v-web-polish");
+    if (dir)
+      for (const scheme of ["light", "dark"] as const) {
+        await page.emulateMedia({
+          colorScheme: scheme,
+          reducedMotion: "reduce",
+        });
+        await page.screenshot({ path: `${dir}/home-${width}-${scheme}.png` });
+      }
+  });
+}
+
+// WT7: between medium and expanded the strip's objects draw their focus
+// ring inside, the strip clipping what lies outside; a pot's stays outside.
+test("at 768 only the ticket strip draws its focus inside, and a lifted ticket stays in it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  // At rest: the ring's arrival would read its offset mid-way.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  const strip = page.locator(".obj-ticket-strip");
+  const ticket = strip.locator("[data-ticket]").first();
+  await ticket.scrollIntoViewIfNeeded();
+  await page.keyboard.press("Shift");
+  await ticket.focus();
+  expect(
+    await ticket.evaluate((el) => [
+      el.matches(":focus-visible"),
+      getComputedStyle(el).outlineOffset,
+    ]),
+  ).toEqual([true, "-2px"]);
+  const pot = page.locator('a.obj-object[href*="/accounts/pots/"]').first();
+  await pot.scrollIntoViewIfNeeded();
+  await pot.focus();
+  expect(
+    await pot.evaluate((el) => [
+      el.matches(":focus-visible"),
+      getComputedStyle(el).outlineOffset,
+    ]),
+  ).toEqual([true, "2px"]);
+  // Hovered, the ticket lifts 3px inside the strip's 4px block padding
+  // (home.objects.press: a lift only when motion is allowed).
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await ticket.scrollIntoViewIfNeeded();
+  await ticket.hover();
+  await expect
+    .poll(() =>
+      ticket.evaluate(
+        (el) =>
+          getComputedStyle(el.querySelector(".obj-lift") as Element).translate,
+      ),
+    )
+    .toBe("0px -3px");
+  const lift = await ticket.evaluate((el) => {
+    const s = el.closest(".obj-ticket-strip") as HTMLElement;
+    const t = (
+      el.querySelector(".obj-lift") as HTMLElement
+    ).getBoundingClientRect();
+    const r = s.getBoundingClientRect();
+    return {
+      top: t.top - r.top,
+      bottom: r.bottom - t.bottom,
+    };
+  });
+  expect(lift.top).toBeGreaterThanOrEqual(0);
+  expect(lift.bottom).toBeGreaterThanOrEqual(0);
+  const dir = shotsDir("v-web-polish");
+  if (dir) await strip.screenshot({ path: `${dir}/home-768-ticket-lift.png` });
 });
 
 /**
@@ -591,8 +775,9 @@ test("a bar opens on its sentence; Rattraper takes from one line, once, then Ann
   await panel(page, "Sorties")
     .getByRole("button", { name: "Opérations" })
     .click();
+  // The pocket's one-line state on the rows that count for the month (WT2).
   await expect(page).toHaveURL(
-    `/activity?month=2026-12&period=counted&line=${exampleIds.lines.sorties}`,
+    `/activity?month=2026-12&focus=${exampleIds.lines.sorties}&period=counted`,
   );
 });
 
@@ -910,11 +1095,14 @@ test.describe("Tester un achat", () => {
     await shoot(page, "sheet-purchase");
     await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
     const form = page.getByRole("dialog", { name: "Nouvelle ligne" });
-    await expect(form.getByLabel("Montant")).toHaveValue("120");
-    await expect(form.getByLabel("Fréquence")).toHaveValue("once");
+    // Plan's locked editor (WP-11): the amount first, _Quand_, the tray.
+    await expect(
+      form.getByRole("textbox", { name: "Montant", exact: true }),
+    ).toHaveValue("120");
+    await expect(form.getByLabel("Quand")).toHaveValue("once");
     await form.getByLabel("Nom").fill("Vélo");
     await shoot(page, "sheet-new-line");
-    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await form.getByRole("button", { name: "Ajouter au plan" }).click();
     await expect(form).toBeHidden();
     await expect(snackbar(page)).toContainText("Ajouté au plan de janvier");
     await expect(bar(page, "Vélo")).toBeVisible();
@@ -934,7 +1122,7 @@ test.describe("Tester un achat", () => {
     const form = page.getByRole("dialog", { name: "Nouvelle ligne" });
     await form.getByLabel("Nom").fill("Vélo");
     await form.getByLabel("Mois", { exact: true }).selectOption("2027-02");
-    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await form.getByRole("button", { name: "Ajouter au plan" }).click();
     await expect(form).toBeHidden();
     await expect(snackbar(page)).toContainText("Ajouté au plan de février");
     await expect(homeForecast(page)).toContainText("507,85 €");
@@ -968,7 +1156,7 @@ test.describe("Tester un achat", () => {
     }
   });
 
-  test("in three: Paiement en plusieurs fois, filled in", async ({ page }) => {
+  test("in three: Achat en plusieurs fois, filled in", async ({ page }) => {
     await page.goto("/");
     await expect(homeForecast(page)).toBeVisible();
     const sheet = await tryPrice(page, "600");
@@ -977,17 +1165,22 @@ test.describe("Tester un achat", () => {
       .getByRole("radio", { name: "En 3 fois" })
       .check({ force: true });
     await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
-    const form = page.getByRole("dialog", {
-      name: "Paiement en plusieurs fois",
-    });
-    await expect(form.getByLabel("Montant total")).toHaveValue("600");
+    // Plan's locked instalment pane in the dialog (WP-11).
+    const form = page.getByRole("dialog", { name: "Achat en plusieurs fois" });
     await expect(
-      form.getByRole("textbox", { name: "Nombre de mois" }),
-    ).toHaveValue("3");
-    await expect(form.getByLabel("Prélevé le")).toHaveValue("10");
-    await form.getByLabel("Nom", { exact: true }).fill("Canapé");
+      form.getByRole("textbox", { name: /^Montant total/ }),
+    ).toHaveValue("600");
+    await expect(form.getByRole("combobox", { name: "Payé en" })).toHaveValue(
+      "3",
+    );
+    await expect(
+      form.getByRole("combobox", { name: "Prélevé le" }),
+    ).toHaveValue("10");
+    await form
+      .getByRole("textbox", { name: "Nom", exact: true })
+      .fill("Canapé");
     await shoot(page, "sheet-instalments");
-    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await form.getByRole("button", { name: "Ajouter au plan" }).click();
     await expect(snackbar(page)).toContainText("Ajouté au plan");
     await expect(homeForecast(page)).toContainText("307,85 €");
   });
@@ -1206,4 +1399,61 @@ test("an offline expense survives a failed send and reconnect without a second r
   await expect.poll(copies, { timeout: 15000 }).toBe(1);
   await expect(homeForecast(page)).toContainText("503,41 €");
   expect((await played()).rolled).toBe(rolls);
+});
+
+test("WT18: at 1440 the month's title keeps one x on Home and Activité", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const titleX = async (path: string) => {
+    await page.goto(path);
+    const title = page
+      .locator("header h1")
+      .filter({ hasText: "Décembre", visible: true })
+      .first();
+    await expect(title).toContainText("Décembre");
+    return Math.round((await title.boundingBox())?.x ?? -1);
+  };
+  const home = await titleX("/");
+  const activity = await titleX("/activity");
+  expect(activity).toBe(home);
+  // The pocket starts there too.
+  const pocketX = async (path: string) => {
+    await page.goto(path);
+    const pocket = page
+      .locator(".obj-pocket")
+      .filter({ visible: true })
+      .first();
+    await expect(pocket).toBeVisible();
+    return Math.round((await pocket.boundingBox())?.x ?? -1);
+  };
+  expect(await pocketX("/activity")).toBe(await pocketX("/"));
+  const dir = shotsDir("web-today");
+  if (dir) {
+    for (const path of ["/", "/activity"]) {
+      await page.goto(path);
+      await page.waitForTimeout(300);
+      await page.screenshot({
+        path: `${dir}/column-1440${path === "/" ? "-home" : "-activity"}.png`,
+      });
+    }
+  }
+});
+
+test("WT7: at 768 a ticket's focus ring stays inside the strip", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1000 });
+  // The ring's grow animation off: its resting offset is read.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const ticket = page.locator(".obj-object:has(> .obj-lift)").first();
+  await expect(ticket).toBeVisible();
+  await ticket.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(ticket).toBeFocused();
+  await expect
+    .poll(() => ticket.evaluate((el) => getComputedStyle(el).outlineOffset))
+    .toBe("-2px");
 });

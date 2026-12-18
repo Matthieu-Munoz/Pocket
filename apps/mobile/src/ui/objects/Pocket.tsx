@@ -33,8 +33,9 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
-import { textStyle } from "../fonts";
+import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
+import { widenSeparators } from "../pocket/MoneyText";
 import type { ViewInstance } from "../splash/target";
 import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
@@ -65,6 +66,8 @@ export type PocketProps = {
   foot?: string | null;
   /** The real amount at the start of the conclusion, if it has one. */
   footAmount?: string;
+  /** `footAmount` in words, for TalkBack (`total.spoken`). */
+  footSpoken?: string;
   /** The blue itself, for the splash to fly into (`useSplashTarget`). */
   bodyRef?: Ref<ViewInstance>;
   testID?: string;
@@ -88,6 +91,7 @@ export function Pocket({
   slips,
   foot,
   footAmount,
+  footSpoken,
   bodyRef,
   testID,
 }: PocketProps) {
@@ -105,7 +109,7 @@ export function Pocket({
               {/* The figure's stroke starts outside the pocket. */}
               <View style={styles.page}>{pages[0]?.content}</View>
               {foot ? (
-                <Foot text={foot} amount={footAmount} />
+                <Foot text={foot} amount={footAmount} spoken={footSpoken} />
               ) : (
                 <View style={styles.noDots} />
               )}
@@ -319,28 +323,34 @@ function Dot({
   );
 }
 
-function Foot({ text, amount }: { text: string; amount?: string }) {
+function Foot({
+  text,
+  amount,
+  spoken,
+}: {
+  text: string;
+  amount?: string;
+  spoken?: string;
+}) {
   const ink = usePocketInk();
   const figure = amount && text.startsWith(amount) ? amount : "";
+  const rest = text.slice(figure.length);
+  const money = amountTextStyle("small", "real", true);
   return (
     <View style={[styles.dots, styles.foot]}>
       <Text
+        accessibilityLabel={figure && spoken ? `${spoken}${rest}` : undefined}
         style={[
           textStyle("bodyMedium"),
           { color: ink.pencil, textAlign: "center" },
         ]}
       >
         {figure ? (
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              { color: ink.content, fontFamily: "PocketNum-SemiBold" },
-            ]}
-          >
-            {figure}
+          <Text style={[money, { color: ink.content }]}>
+            {widenSeparators(figure, money)}
           </Text>
         ) : null}
-        {text.slice(figure.length)}
+        {rest}
       </Text>
     </View>
   );
@@ -380,10 +390,10 @@ const styles = StyleSheet.create({
     marginBottom: -38,
   },
   // What the dots take under the last row: one page or two, the same height.
-  noDots: { height: 6 },
+  noDots: { height: space["1half"] },
   foot: { alignItems: "center", paddingHorizontal: space[10] },
   dotTarget: {
-    width: 40,
+    width: space[10],
     height: 44,
     alignItems: "center",
     justifyContent: "center",

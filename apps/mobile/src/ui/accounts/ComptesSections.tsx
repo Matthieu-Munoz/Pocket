@@ -4,16 +4,17 @@ import {
   COMPTES_COPY as copy,
   type Id,
 } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, motion, objectType, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountTextStyle, objectTextStyle, textStyle } from "../fonts";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import type { AccountSheetRequest } from "./AccountSheet";
+import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDebts } from "./ComptesDebts";
 import { ComptesSavings } from "./ComptesSavings";
 import { openAccount } from "./routes";
@@ -66,7 +67,9 @@ function TotalHeading({
         ) : null}
       </View>
       {total ? (
-        <Text style={[styles.total, { color: pocket.ink }]}>{total.text}</Text>
+        <MoneyInText style={[styles.total, { color: pocket.ink }]}>
+          {total.text}
+        </MoneyInText>
       ) : null}
     </>
   );
@@ -94,7 +97,14 @@ function TotalHeading({
       style={styles.link}
     >
       <View style={[style, styles.grow]}>{content}</View>
-      <Icon name="chevron_right" size={size.iconDense} color={pocket.pencil} />
+      {/* On the total's line: both centred in the 48 dp (AM12). */}
+      <View testID="heading-chevron" style={styles.chevron}>
+        <Icon
+          name="chevron_right"
+          size={size.iconDense}
+          color={pocket.pencil}
+        />
+      </View>
     </RingPressable>
   );
 }
@@ -137,12 +147,15 @@ const styles = StyleSheet.create({
   section: { marginTop: space[5] },
   grow: { flex: 1 },
   heading: {
-    minHeight: 44,
+    minHeight: size.touchTarget,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: space[2],
     flexWrap: "wrap",
+    // Wrapped lines default to the top of the 48 dp; the chevron beside
+    // sits in its middle (AM12).
+    alignContent: "center",
   },
   names: {
     flexDirection: "row",
@@ -151,15 +164,21 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     columnGap: space[2],
   },
-  title: { ...textStyle("titleMedium"), fontSize: 18 },
-  name: { ...textStyle("bodyMedium"), fontSize: 15, flexShrink: 1 },
+  title: objectTextStyle("sectionTitle"),
+  name: {
+    ...textStyle("bodyMedium"),
+    fontSize: objectType.labelLoose.fontSize,
+    flexShrink: 1,
+  },
   total: amountTextStyle("ticket", "real"),
   stacked: {
     flexDirection: "column",
     alignItems: "flex-start",
+    alignContent: "flex-start",
     gap: 0,
     paddingVertical: space[2],
   },
+  chevron: { height: size.touchTarget, justifyContent: "center" },
   link: {
     minHeight: size.touchTarget,
     flexDirection: "row",

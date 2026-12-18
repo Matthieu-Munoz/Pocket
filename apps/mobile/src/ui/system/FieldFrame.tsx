@@ -21,6 +21,7 @@ import {
   type StyleProp,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
@@ -31,8 +32,10 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { COPY } from "../copy";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { useTheme } from "../theme";
 import { type FieldColors, fieldColors, fieldPadding } from "./field-colors";
 import { Icon } from "./Icon";
@@ -73,6 +76,8 @@ export type FieldFrameProps = FieldState & {
 
 /** Inline settings rows still use the same controls, menu, validation and focus targets. */
 export const InlineFields = createContext(false);
+/** An inline row's label share, beside its value. */
+const INLINE_LABEL = "32%";
 export function FieldFrame({
   label,
   optional = false,
@@ -93,6 +98,8 @@ export function FieldFrame({
 }: FieldFrameProps) {
   const theme = useTheme();
   const inline = useContext(InlineFields);
+  // From 130 % an inline row's label sits over its value (as FieldRow).
+  const stacked = stacksAt(useWindowDimensions().fontScale);
   const look = fieldLook({ focused, error, disabled });
   const c = fieldColors(look, theme);
   const radius = shape === "pill" ? corner.full : corner.medium;
@@ -133,42 +140,49 @@ export function FieldFrame({
   const labelStyle = textStyle("labelLarge");
   const small = textStyle("bodySmall");
 
-  if (inline)
+  if (inline) {
+    const value = (
+      <>
+        {leading}
+        <View style={styles.content}>
+          {children({ ...c, fill: theme.colors.surface })}
+        </View>
+        {trailing}
+      </>
+    );
     return (
       <View>
         <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            minHeight: size.textField,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderColor: theme.pocket.divider,
-            borderBottomWidth: focused || error ? space.half : 0,
-            borderBottomColor: error ? theme.colors.error : theme.pocket.action,
-          }}
+          style={[
+            styles.inline,
+            {
+              borderColor: theme.pocket.divider,
+              borderBottomWidth: focused || error ? space.half : 0,
+              borderBottomColor: error
+                ? theme.colors.error
+                : theme.pocket.action,
+            },
+            stacked && styles.inlineStacked,
+          ]}
         >
           <Text
             accessible={false}
             importantForAccessibility="no-hide-descendants"
             style={[
               textStyle("bodyLarge"),
+              styles.inlineLabel,
               {
-                width: "32%",
-                paddingEnd: space["1half"],
+                width: stacked ? "100%" : INLINE_LABEL,
                 color: theme.pocket.pencil,
               },
             ]}
           >
             {label}
           </Text>
-          {leading}
-          <View style={styles.content}>
-            {children({ ...c, fill: theme.colors.surface })}
-          </View>
-          {trailing}
+          {stacked ? <View style={styles.inlineValue}>{value}</View> : value}
         </View>
         {below ? (
-          <Text
+          <MoneyInText
             accessibilityLiveRegion={errorText ? errorLiveRegion : "none"}
             style={[
               small,
@@ -176,10 +190,11 @@ export function FieldFrame({
             ]}
           >
             {below}
-          </Text>
+          </MoneyInText>
         ) : null}
       </View>
     );
+  }
   return (
     <View style={styles.root}>
       {hideLabel ? null : (
@@ -248,7 +263,7 @@ export function FieldFrame({
               color={theme.colors.error}
             />
           ) : null}
-          <Text
+          <MoneyInText
             style={[
               small,
               styles.belowText,
@@ -260,7 +275,7 @@ export function FieldFrame({
             ]}
           >
             {below}
-          </Text>
+          </MoneyInText>
         </View>
       ) : null}
     </View>
@@ -269,6 +284,19 @@ export function FieldFrame({
 
 const styles = StyleSheet.create({
   root: { alignSelf: "stretch" },
+  inline: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.textField,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  inlineStacked: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    paddingVertical: space[2],
+  },
+  inlineLabel: { paddingEnd: space["1half"] },
+  inlineValue: { flexDirection: "row", alignItems: "center" },
   label: { marginBottom: space[2] },
   halo: {
     position: "absolute",
