@@ -360,10 +360,10 @@
   "apps/mobile/src/notifications/RemindersSection.tsx": {
     "decision": "unchanged",
     "ids": ["settings.step.repartir-de-tes-soldes-daujourdhui"],
-    "reason": "AM7/AM18: Rappels in SettingsSection, one 60 dp row height, text button flush; ripple and switch motion unchanged",
-    "evidence": "RemindersSection.test AM7 AM18; android-money/05-settings-rappels.png, 11-settings-dark.png",
+    "reason": "AM7 fix round: the reminder value is a 48dp target in the switch's text column, the track column keeps the switch row's 48dp; ripple and switch motion unchanged",
+    "evidence": "RemindersSection.test (48dp value, track column clear); emulator API 37 uiautomator bounds value 48dp, track column 84x48dp, bottom-edge tap opens the time picker: /private/tmp/pocket-shots/android-money/13-14; reduced motion not re-checked on device",
     "area": "settings",
-    "digest": "2eb014569b3cc5475c7bc0d1f96d2342e41a4a7af5bf3bcbe48e9108382b0ecb"
+    "digest": "67a201a92691c7301c720a0e0b645a2347ff022a6abd83907bc05c442cdaf7be"
   },
   "apps/mobile/src/notifications/TimeDialog.tsx": {
     "area": "settings",
