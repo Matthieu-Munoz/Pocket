@@ -196,7 +196,7 @@ a.row {
     font-size: var(--text-amount-balance-pane-cents);
   }
 }
-@media (max-width: 349px) {
+@variant max-slim {
   .balance {
     font-size: min(var(--text-amount-balance-narrow), 15cqi);
   }

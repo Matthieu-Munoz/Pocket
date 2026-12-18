@@ -64,3 +64,11 @@ it("the lock's one tray lives here; no screen draws its own (RC10, ratchet)", ()
   ].map((m) => m[0].trim());
   expect(handMade).toEqual([]);
 });
+
+it("puts the focus ring inside only for the ticket strip's objects, between medium and expanded (WT7)", () => {
+  const rule = css.match(
+    /@variant max-expanded \{\s*([^{]+)\{\s*outline-offset:/,
+  );
+  expect(rule?.[1]?.trim()).toBe(".obj-ticket-strip .obj-object:focus-visible");
+  expect(css).not.toContain(":has(> .obj-lift):focus-visible");
+});

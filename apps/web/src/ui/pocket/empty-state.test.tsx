@@ -59,6 +59,20 @@ describe("EmptyState lock variant (RC13: the locks' .nil)", () => {
     expect(html).toContain("Ajouter</button>");
   });
 
+  // A body, icon or tone the lock would drop without a word is a type error
+  // (typecheck fails on an unused @ts-expect-error if the props loosen).
+  it("takes no body, icon or tone: the lock is one sentence", () => {
+    const refused = [
+      // @ts-expect-error: the lock has no body
+      <EmptyState key="b" variant="lock" title="Rien." body="Un détail" />,
+      // @ts-expect-error: the lock draws no pocket, so no symbol
+      <EmptyState key="i" variant="lock" title="Rien." icon="savings" />,
+      // @ts-expect-error: nor a pocket colour
+      <EmptyState key="t" variant="lock" title="Rien." tone="mimosa" />,
+    ];
+    expect(refused).toHaveLength(3);
+  });
+
   it("matches the lock's numbers through the tokens", () => {
     expect(size.emptyStateLockGap).toBe(14);
     expect(size.emptyStateLockPaddingBlock).toBe(56);

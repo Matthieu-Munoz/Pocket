@@ -160,7 +160,7 @@ export function Tickets({
       ) : null}
       <ul
         ref={row}
-        className="-mx-4 flex snap-x snap-proximity scroll-px-4 gap-object-gap overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] medium:mx-0 medium:scroll-px-0 medium:px-0 expanded:flex-wrap expanded:overflow-visible"
+        className="obj-ticket-strip -mx-4 flex snap-x snap-proximity scroll-px-4 gap-object-gap overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] medium:mx-0 medium:scroll-px-0 medium:px-0 expanded:flex-wrap expanded:overflow-visible"
       >
         {view.days.map((day, i) => (
           <li

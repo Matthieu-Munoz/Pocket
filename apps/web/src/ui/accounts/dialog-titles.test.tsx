@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { AccountDialog, type AccountSheet } from "./dialogs";
-import { seedAccountsData } from "./seed-data";
+import { seedAccountsData } from "./seed-data.testing";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh() {}, push() {} }),

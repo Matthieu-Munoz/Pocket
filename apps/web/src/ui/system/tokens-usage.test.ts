@@ -507,10 +507,6 @@ describe("RC17: every ui module is used by the app, not only by its test", () =>
       .sort();
     // Ratchet (Wave A): what Wave B deletes in its own folders.
     expect(unused).toEqual([
-      // The accounts tests' fixture: a test helper, to become *.testing.ts.
-      "ui/accounts/seed-data.ts",
-      // web-today: the search highlight left by the Activit√© redesign.
-      "ui/activity/highlight.ts",
       // web-plan: GroupHeader, still the motion catalogue's web owner of
       // GroupHeader (docs/design/motion/components.json), and the
       // pre-redesign plan summary, still rendered by
@@ -577,10 +573,7 @@ describe("RC5: widths are the token breakpoints (narrow, compact-small, medium‚Ä
         whole,
         /@media[^{]*\b(?:max-width|min-width|width\s*[<>]=?)\s*:?\s*[\d.]+(?:px|rem)/g,
       ),
-    ).toEqual({
-      // Comptes' narrow balance at 349px: WM's check (Wave B).
-      "ui/accounts/comptes-detail.module.css": 1,
-    });
+    ).toEqual({});
   });
 });
 

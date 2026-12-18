@@ -350,12 +350,13 @@
     }
   }
 
-  /* Between medium and expanded the strip scrolls inside the column, which
-     cuts what a ticket draws outside its box: its focus ring goes inside
-     (WT7). Its lift stays within the strip's own block padding. */
+  /* Between medium and expanded the ticket strip scrolls inside the column,
+     which cuts what a ticket draws outside its box: its focus ring goes
+     inside (WT7), for the strip's objects only (a pot's stays outside). Its
+     lift stays within the strip's own block padding. */
   @variant medium {
     @variant max-expanded {
-      .obj-object:has(> .obj-lift):focus-visible {
+      .obj-ticket-strip .obj-object:focus-visible {
         outline-offset: -2px;
       }
     }

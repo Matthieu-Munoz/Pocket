@@ -364,11 +364,12 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
       <div
         className={cx(
-          // One column keeps Home's own measure (the lock's .one), at the
-          // column's start; two from expanded.
+          // Below expanded the column's whole width, as the header (the
+          // lock caps .one at 540px only in .wide); from expanded one column
+          // keeps Home's own measure at the column's start, or two.
           aside
-            ? "max-w-135 expanded:grid expanded:max-w-none expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11"
-            : "max-w-135",
+            ? "expanded:grid expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11"
+            : "expanded:max-w-135",
         )}
       >
         <div className="min-w-0">

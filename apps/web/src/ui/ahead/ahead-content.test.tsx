@@ -3,10 +3,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import {
   endOfMonthText,
+  formatMonth,
   type IsoDate,
   type LocalState,
+  type MonthKey,
   OUTLOOK_COPY,
   outlook,
+  spokenMoney,
 } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
@@ -34,6 +37,7 @@ vi.mock("@/ui/system/snackbar", () => ({
 }));
 
 const { ComingContent } = await import("./ahead-content");
+const { ForecastPocket } = await import("./forecast");
 const html = () => renderToStaticMarkup(<ComingContent />);
 
 beforeEach(() => {
@@ -97,6 +101,104 @@ describe("the year (WM1, WM4, WM7, WM14, WM15, AP-12)", () => {
   });
 });
 
+describe("wave V (v-web-polish)", () => {
+  it("narrows Ligne par ligne below 350px as the lock does: 96px name, 84px amount, no first icon", () => {
+    const out = html();
+    expect(out).toContain(
+      "max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)]",
+    );
+    // The lock's amount column has no inner padding: 84px for the amount.
+    expect(out).toMatch(/data-amount="" class="[^"]*max-slim:ps-0/);
+    const line = out.slice(out.indexOf('data-line=""'));
+    expect(line).toMatch(
+      /^[\s\S]*?<span class="[^"]*max-slim:hidden[^"]*"[^>]*>/,
+    );
+    // The first icon of the row, not the expand chevron.
+    expect(line.indexOf("max-slim:hidden")).toBeLessThan(
+      line.indexOf("line-clamp-2"),
+    );
+  });
+
+  it("titles its sections in a text role, without an amount role's axes", () => {
+    const headings = [...html().matchAll(/<h2 class="([^"]*)"/g)].map(
+      (m) => m[1],
+    );
+    expect(headings.length).toBeGreaterThan(1);
+    for (const c of headings) {
+      expect(c).toContain("text-object-section-title");
+      expect(c).not.toContain("amount");
+    }
+  });
+
+  it("names each Mois après mois bar: month, then the planned margin or what's missing", () => {
+    const view = outlook(store.state, today);
+    if (view.kind !== "plan") throw Error("empty");
+    const out = html();
+    for (const m of view.months) {
+      const said =
+        m.margin < 0
+          ? OUTLOOK_COPY.missingSpoken(spokenMoney(-m.margin))
+          : OUTLOOK_COPY.plannedMargin(spokenMoney(m.margin));
+      // Said as a person would (10-accessibility § Money), never the drawn
+      // string: no euro sign, no grouping space, no comma.
+      expect(said).not.toMatch(/€|,\d\d/);
+      // Spoken from its own words (no aria-label: the drawn ones are hidden).
+      const button = out.slice(out.indexOf(`id="month-${m.month}"`));
+      expect(button).toMatch(
+        new RegExp(
+          `^[^>]*>\\s*<span class="sr-only">${formatMonth(m.month, "long")}, ${said}[,<]`,
+        ),
+      );
+      expect(button.slice(0, button.indexOf("</button>"))).not.toContain(
+        "aria-label",
+      );
+    }
+  });
+
+  it("sits in the locks' page: the month column, 1.3fr and 1fr columns 44px apart", () => {
+    const out = html();
+    expect(out).toContain("expanded:max-w-264");
+    expect(out).not.toContain("max-w-324");
+    expect(out).toContain(
+      "expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11",
+    );
+    expect(out).not.toContain("gap-x-[6%]");
+  });
+});
+
+describe("the forecast pocket's × (WM6, RC11)", () => {
+  const chart = {
+    columns: [{ month: "2026-12" as MonthKey, value: 100, yellow: 0 }],
+    amount: 100,
+    label: "Fin décembre",
+    note: "",
+  };
+  const pocket = (index: number | null) =>
+    renderToStaticMarkup(
+      <ForecastPocket chart={chart} index={index} onRead={() => {}} />,
+    );
+
+  it("leaves a reading with the kit's button named Revenir à tous les mois", () => {
+    const out = pocket(0);
+    expect(out).toContain(`aria-label="${OUTLOOK_COPY.backToAll}"`);
+    expect(pocket(null)).not.toContain(OUTLOOK_COPY.backToAll);
+  });
+
+  it("sits at the top end, beside the label, which leaves it room", () => {
+    const out = pocket(0);
+    const label = out.indexOf(`>${chart.label}</p>`);
+    const close = out.indexOf(`aria-label="${OUTLOOK_COPY.backToAll}"`);
+    expect(label).toBeGreaterThan(-1);
+    expect(close).toBeGreaterThan(label);
+    expect(out).toMatch(/<p class="[^"]*\bpe-10\b[^"]*">Fin décembre<\/p>/);
+    const start = out.lastIndexOf("<button", close);
+    const button = out.slice(start, out.indexOf(">", close));
+    expect(button).toMatch(/absolute! end-1 top-1/);
+    // The kit's state layer (controls.state.layer), no motion of its own.
+    expect(button).toMatch(/\bstate-layer\b/);
+  });
+});
+
 describe("the folder (WM6, WM7, RC9, RC14)", () => {
   const dir = new URL(".", import.meta.url);
   const sources = readdirSync(dir)
@@ -109,6 +211,11 @@ describe("the folder (WM6, WM7, RC9, RC14)", () => {
       const picked = text.match(/<PickRow\b[^>]*>\s*<(input|select)\b/g) ?? [];
       expect(fields.length, f).toBe(picked.length);
     }
+  });
+
+  it("takes the shared words from OUTLOOK_COPY, keeping only the web's own", async () => {
+    const { AHEAD_WEB_COPY } = await import("./copy");
+    expect(Object.keys(AHEAD_WEB_COPY).sort()).toEqual(["loading", "undo"]);
   });
 
   it("writes no French text inline in JSX or string props", () => {

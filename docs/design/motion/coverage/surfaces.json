@@ -2317,15 +2317,15 @@
     "digest": "261380c7b613299fd4a7bfb68b8426b6136e5025587bb41869e922c1caf65f43"
   },
   "apps/web/src/keys/phrase.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "recovery.download.imprimer-le-kit-de-recuperation",
       "controls.button.press"
     ],
-    "reason": "print and shield icons; the kit's on-screen Imprimer and Retour are plain Pocket buttons with the shared press",
-    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
+    "reason": "Layout only: the action row drops its -mx-4 so Imprimer ends on the kit's content edge; Retour is a flush-start text button as in reading-back; the buttons' press is the kit's, untouched",
+    "evidence": "e2e keys.spec 'the kit prints even when the account doesn't answer' (Imprimer right edge = content edge, no sideways scroll; pass)",
     "area": "recovery",
-    "digest": "986676ab6e836c0288d7eacbc2593ab301fe8df75c05a9f59708a385cfd2dc91"
+    "digest": "aff128c98c484d144cc1acfa816923a56f8e134cbd088f9cfddb9eb124366f96"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -2606,10 +2606,10 @@
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Resting layout to the À venir lock (grid columns, rule and month-level colours, caption sizes, PickRow, SheetError, PocketSkeleton); the scrubber's left transition, Reveal panel, ticket and bar behaviour and the TotalFigure count are untouched; the pocket's × is the kit PocketClose (its own state layer, no new motion)",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "Only the Mois après mois bars' screen-reader name changes (spoken cents); no motion, resting UI or focus change",
+    "evidence": "ahead-content.test.tsx 16/16 and e2e ahead.spec.ts 15/15 pass",
     "area": "ahead",
-    "digest": "d2114118a476e26445699c4a8d8d287b3845596217b1dafd74177f576050f962"
+    "digest": "a21f09defbd46fc4f6ddc058b8a34ebe7873f05a64462170dd18847f00654437"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -2862,18 +2862,18 @@
   "apps/web/src/ui/home/home-screen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy and markup only (month column, pick rows, SheetError, euro at digit size, dead prop removed); no transition, timing or haptic changed",
-    "evidence": "unit tests of the files' folders and e2e add, activity, activity-pages, home, home-pages, objects, press, early-click specs (pass)",
+    "reason": "Resting layout: below expanded Home's content takes the column's whole width as the header does (the lock caps .one at 540 only in .wide); no motion touched",
+    "evidence": "e2e home.spec 'at 600/700/839 the pocket and the bars end with the header' and the 768 column case (pass); shots /private/tmp/pocket-shots/v-web-polish/home-{600,700,839}-{light,dark}.png",
     "area": "home",
-    "digest": "5b41695242f9a7bed464e2bd59ff6691c5f70063e82307a415a0996959927297"
+    "digest": "a9573e3ed524defc420192f652a60745f2aa39e2587ee035cc91cb44f6184e04"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
-    "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
+    "reason": "The still skeleton's first column follows Home's new width below expanded; it stays still",
+    "evidence": "e2e home.spec 'the skeleton's header and pocket are the page's own, in place' (pass)",
     "area": "home",
-    "digest": "3a9c1de4c3c75c2aa9dd668d8d310980e530ec9eb508e8290d82948e4a02c291"
+    "digest": "487ba74ede14cebc03f791d7361035028421159ea69bcc1e5593b5fd91d33d9f"
   },
   "apps/web/src/ui/pocket/line-bar.tsx": {
     "decision": "unchanged",
@@ -3035,10 +3035,10 @@
   "apps/web/src/ui/pocket/empty-state.tsx": {
     "decision": "unchanged",
     "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
-    "reason": "Adds the still lock variant (.nil); no motion added or changed, the empty-state motion stays unapproved-for-build as before (D4)",
-    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest, 6 passed)",
+    "reason": "Props only: the lock variant refuses body, icon and tone by type; resting UI and the still lock unchanged (D4)",
+    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest 7 passed, @ts-expect-error checked by tsc)",
     "area": "controls",
-    "digest": "7659fada91100685547b7335027c5ce6b52895832e36aef87a94710aba8fb00a"
+    "digest": "7277020a35c2c3aab95999e78a927deee2d4fc23f7780d228399d79445c53d6a"
   },
   "apps/web/src/ui/pocket/leave-guard.tsx": {
     "area": "controls",
@@ -3592,10 +3592,10 @@
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "The narrow balance's literal 349px query becomes the slim breakpoint (@variant max-slim, same width); no transition added or removed",
+    "evidence": "tokens-usage RC5 ratchet emptied (vitest pass); ui/accounts tests pass",
     "area": "accounts",
-    "digest": "17ffb7402ab844c9c1199cfdd841fc9d50ff90f6dc2e42c96b8990da7b3d5648"
+    "digest": "bb0ea5c15f66e33ddb8ae0beb70dd8a359c11b4ecc879c62c357f533fe279b90"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
     "decision": "unchanged",
@@ -3871,15 +3871,15 @@
     "digest": "e867145eacda30b7d2384ac94285428f9cd2d419a3003c8d1a958f37c1275297"
   },
   "apps/web/src/ui/objects/objects.css": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.objects.press",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "PickRow's narrow column moves to the lock's 350px breakpoint; no motion change",
-    "evidence": "vitest pick-row.test.ts, objects-css.test.ts",
+    "reason": "WT7's inside focus ring scoped to the ticket strip (.obj-ticket-strip .obj-object), which it now reaches (the :has(> .obj-lift) form missed tickets and hit other lifted objects); the lift and its transition are untouched",
+    "evidence": "objects-css.test.ts, objects.test.tsx (vitest pass); e2e home.spec 'at 768 only the ticket strip draws its focus inside' (ticket -2px, pot 2px, hovered lift 0 -3px inside the strip; pass); /private/tmp/pocket-shots/v-web-polish/home-768-ticket-lift.png",
     "area": "controls",
-    "digest": "418709d53c1539540dbfc8d7de34fc5e949014de42bb3ac307ae84b42b08b40c"
+    "digest": "04546184155ba11cd1f43e36268d7ac63e1109dcb86137d693a2232b5be93c3f"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4289,11 +4289,14 @@
   },
   "apps/web/src/ui/objects/ticket.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "ids": [
+      "home.objects.press",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "WT7's inside focus ring scoped to the ticket strip (.obj-ticket-strip .obj-object), which it now reaches (the :has(> .obj-lift) form missed tickets and hit other lifted objects); the lift and its transition are untouched",
+    "evidence": "objects-css.test.ts, objects.test.tsx (vitest pass); e2e home.spec 'at 768 only the ticket strip draws its focus inside' (ticket -2px, pot 2px, hovered lift 0 -3px inside the strip; pass); /private/tmp/pocket-shots/v-web-polish/home-768-ticket-lift.png",
     "area": "controls",
-    "digest": "613baefcb88a680d734cccb01dd765725cdd05dd7598d73e87d53054dbd9c1e0"
+    "digest": "d141aa2a740f9f45fd38d533dbbb018777d9380db93eaaa623d03892362b7816"
   },
   "apps/web/src/ui/system/add-button-second.tsx": {
     "decision": "unchanged",
@@ -4510,12 +4513,15 @@
     "digest": "6b8500bd66658cc389d1a54618b9105d84d40cd367a73d8a7cc7b9a2c80eb92b"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Resting layout to the À venir lock (grid columns, rule and month-level colours, caption sizes, PickRow, SheetError, PocketSkeleton); the scrubber's left transition, Reveal panel, ticket and bar behaviour and the TotalFigure count are untouched; the pocket's × is the kit PocketClose (its own state layer, no new motion)",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "decision": "reuse",
+    "ids": [
+      "controls.state.layer",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "The pocket's × is the kit PocketClose: it carries the kit's state layer (controls.state.layer) on a still target, no motion of its own; the page width export moved out, nothing else changed",
+    "evidence": "ui/ahead/ahead-content.test.tsx 'the forecast pocket's ×' (name, top-end placement, state-layer class; vitest pass); e2e ahead.spec 'a read month's × sits at the pocket's top end'",
     "area": "ahead",
-    "digest": "973f2b5d78c431d3ea44927f45a05a2fffcfe68629f5861b0d6f47219931f6eb"
+    "digest": "c9f6ba8c92427a7fcf1391d49e428779e20d8173a5e2371f9708cfba1b06d910"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -4591,11 +4597,11 @@
   },
   "apps/web/src/ui/objects/pocket-close.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press"],
-    "reason": "PocketClose is the kit IconButton: its state layer and press feedback, nothing new",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "ids": ["controls.state.layer", "controls.button.press"],
+    "reason": "The × now really sits at the pocket's top end (absolute! over the kit button's own relative); the kit's state layer on a still target, no motion of its own",
+    "evidence": "parts.test.tsx PocketClose, ahead-content.test.tsx (vitest pass); e2e ahead.spec 'a read month's × sits at the pocket's top end', activity.spec, activity-pages.spec (pass)",
     "area": "controls",
-    "digest": "9f9fdb2dc7e5a61672475cabbd65fb0fc1ab1bd0559ab312137c1f9ab32e1f7b"
+    "digest": "149345ed443163cb43366943b89924edda681bc6097faae87b8972f6477d361e"
   },
   "apps/web/src/app/kit/parts.tsx": {
     "decision": "unchanged",

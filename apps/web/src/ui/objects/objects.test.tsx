@@ -181,7 +181,9 @@ describe("Tickets", () => {
     expect(out).not.toMatch(/<a [^>]*data-ticket/);
   });
   it("bleeds to the window only on a phone; from 600 it stays in the column (WT7)", () => {
-    expect(out).toMatch(/class="-mx-4 [^"]*medium:mx-0[^"]*medium:px-0/);
+    expect(out).toMatch(/class="[^"]*-mx-4 [^"]*medium:mx-0[^"]*medium:px-0/);
+    // The strip names itself for its inside focus ring (objects.css).
+    expect(out).toMatch(/<ul class="obj-ticket-strip /);
   });
 });
 
