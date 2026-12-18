@@ -319,16 +319,44 @@ describe("Ce qui n’était pas prévu", () => {
   });
 });
 
-/** The example world with lines and overrides of its own. */
+/**
+ * The example world with lines and overrides of its own; `frozen`: what
+ * novembre's close froze for those lines (by id), as it does for a line
+ * in the plan when the month closes.
+ */
 function plannedOf(
   lines: (typeof W.lines)[number][],
   overrides: (typeof W.overrides)[number][] = [],
+  frozen: Record<string, number> = {},
 ) {
+  const closes = W.closes.map((c) =>
+    c.month === "2026-11"
+      ? {
+          ...c,
+          snapshot: {
+            ...c.snapshot,
+            lines: [
+              ...c.snapshot.lines,
+              ...lines
+                .filter((l) => frozen[l.id] !== undefined)
+                .map((l) => ({
+                  lineId: l.id,
+                  kind: l.kind,
+                  planned: frozen[l.id] ?? 0,
+                  actual: 0,
+                  rolloverCarry: 0,
+                })),
+            ],
+          },
+        }
+      : c,
+  );
   const d = reportsData(
     stateFromWorld({
       ...W,
       lines: [...W.lines, ...lines],
       overrides: [...W.overrides, ...overrides],
+      closes,
     }),
     TODAY,
   );
@@ -387,6 +415,30 @@ describe("_dès_: only for a lasting change, at what the plan gives every month 
     expect(sp(row?.plan ?? "")).toBe("Prévoir 440 € par mois");
   });
 
+  it("an old line with décembre alone overridden (_Ce mois-ci seulement_): a one-month change, no _dès_", () => {
+    const line = {
+      ...newLine("Imprévus", 20000, "2026-07"),
+      catchesUnplanned: true,
+    };
+    // Novembre closed at its own amount: the line was not raised.
+    const d = plannedOf([line], [override(line.id, "2026-12", 30000)], {
+      [line.id]: 20000,
+    });
+    const row = rowOf(d, "oneOff");
+    expect(row?.inPlan).toBeNull();
+    expect(sp(row?.plan ?? "")).toBe("Prévoir 440 € par mois");
+  });
+
+  it("a habit's line with décembre alone overridden: no _dès_, no second line", () => {
+    const line = newLine("Pharmacie", 2500, "2026-07");
+    const d = plannedOf([line], [override(line.id, "2026-12", 4000)], {
+      [line.id]: 2500,
+    });
+    const row = rowOf(d, "pharmacie");
+    expect(row?.plan).toBeNull();
+    expect(row?.inPlan).toBeNull();
+  });
+
   it("raised from janvier with janvier alone overridden: _dès février_ at the new amount", () => {
     const line = {
       ...newLine("Imprévus", 44000, "2026-07"),
@@ -398,6 +450,7 @@ describe("_dès_: only for a lasting change, at what the plan gives every month 
         override(line.id, "2026-12", 20000),
         override(line.id, "2027-01", 50000),
       ],
+      { [line.id]: 20000 },
     );
     const row = rowOf(d, "oneOff");
     expect(row?.plan).toBeNull();
@@ -427,8 +480,11 @@ describe("_dès_: only for a lasting change, at what the plan gives every month 
       ...newLine("Imprévus", 44000, "2026-07"),
       catchesUnplanned: true,
     };
-    // The patch keeps décembre at its old amount with an override.
-    const d = plannedOf([line], [override(line.id, "2026-12", 20000)]);
+    // The patch keeps décembre at its old amount with an override;
+    // novembre closed at it.
+    const d = plannedOf([line], [override(line.id, "2026-12", 20000)], {
+      [line.id]: 20000,
+    });
     const row = rowOf(d, "oneOff");
     expect(row?.plan).toBeNull();
     expect(sp(row?.inPlan ?? "")).toBe(

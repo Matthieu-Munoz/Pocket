@@ -88,18 +88,30 @@ export function reportsData(
       if (amountIn(l, at) === l.amount) return at;
     return null;
   };
+  // What the month before this one planned for each line, as Rapports
+  // reads it (a closed month's frozen amount, else the plan's).
+  const before = new Map(
+    bundle.months
+      .find((m) => m.month === addMonths(current, -1))
+      ?.lines.map((r) => [r.lineId, r.planned]) ?? [],
+  );
   const planned = new Map<string, PlannedHabit>();
   for (const l of state.all("line")) {
     if (l.archivedAt !== null || l.kind !== "spending") continue;
     // _dès_ only for a lasting change, at the amount every month gets from
     // then (D14 XV2): a line new to the plan, from its first month, or one
-    // whose own amount differs from this month's (Prévoir raising the
-    // surprises line keeps this month's as it was), from the first month
-    // it holds. A one-month override is not a new monthly amount.
+    // whose own amount changed from the next month, from the first month it
+    // holds. Such a change (Prévoir raising the surprises line, Plan's
+    // _À partir de janvier_) keeps this month and the month before at the
+    // old amount; a one-month override (_Ce mois-ci seulement_) leaves the
+    // month before at the line's own amount and is not a new monthly amount.
+    // A line the month before didn't plan can't tell them apart: lasting.
+    const wasBefore = before.get(l.id);
     const from =
       l.startMonth > current
         ? l.startMonth
-        : amountIn(l, current) !== l.amount
+        : amountIn(l, current) !== l.amount &&
+            (wasBefore === undefined || wasBefore !== l.amount)
           ? lastingFrom(l, next)
           : null;
     const at = { amount: from ? l.amount : amountIn(l, next), from };
