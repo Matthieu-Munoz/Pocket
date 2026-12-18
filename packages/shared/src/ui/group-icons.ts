@@ -23,7 +23,8 @@ export const GROUP_ICON_THEMES = [
     label: "Alimentation",
     icons: [
       "shopping_cart",
-      "local_grocery_store",
+      // Not local_grocery_store: Material Symbols draws it as shopping_cart (AM16).
+      "shopping_basket",
       "restaurant",
       "local_cafe",
       "local_bar",
@@ -119,7 +120,7 @@ const LABELS: Record<GroupIcon, string> = {
   cleaning_services: "Ménage",
   home_repair_service: "Travaux",
   shopping_cart: "Courses",
-  local_grocery_store: "Épicerie",
+  shopping_basket: "Épicerie",
   restaurant: "Restaurant",
   local_cafe: "Café",
   local_bar: "Bar",
@@ -171,9 +172,18 @@ export function isGroupIcon(icon: string): icon is GroupIcon {
   return ICONS.has(icon);
 }
 
+/**
+ * Names the curated list no longer offers, for groups saved with them:
+ * `local_grocery_store` left for `shopping_basket` (AM16).
+ */
+const RETIRED_LABELS: Readonly<Record<string, string>> = {
+  local_grocery_store: "Épicerie",
+};
+
 /** _Maison_ for `cottage`; _Icône_ for a name outside the curated list. */
 export function groupIconLabel(icon: string): string {
-  return isGroupIcon(icon) ? LABELS[icon] : "Icône";
+  if (isGroupIcon(icon)) return LABELS[icon];
+  return RETIRED_LABELS[icon] ?? "Icône";
 }
 
 /** The ten group colors' French names (02-color § Group colors): the group editor's swatches and the export. */

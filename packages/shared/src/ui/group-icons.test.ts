@@ -40,6 +40,22 @@ describe("group icons (07-iconography § Group icons, R15)", () => {
     for (const label of labels) expect(label).toMatch(/^\p{Lu}/u);
   });
 
+  it("draws every curated icon with its own glyph (AM16)", () => {
+    // shopping_cart and local_grocery_store are one glyph in Material Symbols.
+    expect(GROUP_ICONS).not.toContain("local_grocery_store");
+    expect(GROUP_ICON_THEMES[1].icons).toEqual([
+      "shopping_cart",
+      "shopping_basket",
+      "restaurant",
+      "local_cafe",
+      "local_bar",
+      "bakery_dining",
+    ]);
+    expect(groupIconLabel("shopping_basket")).toBe("Épicerie");
+    // A group saved with the old name keeps its French name.
+    expect(groupIconLabel("local_grocery_store")).toBe("Épicerie");
+  });
+
   it("falls back to Icône for an icon outside the list", () => {
     expect(isGroupIcon("home")).toBe(false);
     expect(groupIconLabel("home")).toBe("Icône");
