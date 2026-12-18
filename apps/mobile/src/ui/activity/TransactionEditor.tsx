@@ -739,22 +739,31 @@ function ChoiceRow<V extends string>({
   disabled?: boolean;
   onChange: (value: V) => void;
 }) {
+  const { pocket } = useTheme();
   const [open, show] = useState(false);
+  const chosen = options.find((o) => o.value === value)?.label;
   return (
-    <View>
-      <FieldRow
-        label={label}
-        value={options.find((o) => o.value === value)?.label}
-        onPress={disabled ? undefined : () => show(true)}
-      />
-      <SelectMenu
-        open={open}
-        value={value}
-        options={options}
-        onChange={onChange}
-        onClose={() => show(false)}
-      />
-    </View>
+    <FieldRow
+      label={label}
+      value={chosen}
+      accessibilityLabel={[label, chosen].filter(Boolean).join(", ")}
+      onPress={disabled ? undefined : () => show(true)}
+    >
+      {/* The menu inside the row, as the select field has it: anchored
+          to the value, the row still taking the touch. */}
+      <View style={styles.choice}>
+        <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+          {chosen ?? ""}
+        </Text>
+        <SelectMenu
+          open={open && !disabled}
+          value={value}
+          options={options}
+          onChange={onChange}
+          onClose={() => show(false)}
+        />
+      </View>
+    </FieldRow>
   );
 }
 
@@ -849,4 +858,5 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   note: { marginBottom: space[3] },
+  choice: { flex: 1, alignSelf: "stretch", justifyContent: "center" },
 });
