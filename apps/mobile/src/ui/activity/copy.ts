@@ -81,6 +81,10 @@ export const ACTIVITY_COPY = {
   addedOn: "Ajoutée le",
   /** The filter a closed month's _Modifié après clôture_ opens (wave 5d). */
   addedAfterClose: "Ajoutée après clôture",
+  /** Search's choices before typing (activity.md § Search and filters). */
+  linesHeading: "Lignes",
+  accountsHeading: "Comptes",
+  searchExample: "Léa, 42, novembre…",
   /** The pocket's pages (activity.md § Pocket). */
   spentThisMonth: "Dépensé au fil du mois",
   flows: "Entrées et sorties",
@@ -182,3 +186,7 @@ export function summaryText(s: {
   const tail = s.form === "spending" ? "de dépenses" : "au total";
   return `${operationsCount(s.count)}, ${amount} ${tail}`;
 }
+
+/** A bar's part, spoken: _Courses, 45 euros 20, 12 %_, _… moins de 1 %_. */
+export const segmentSpoken = (name: string, money: string, share: number) =>
+  `${name}, ${money}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`;

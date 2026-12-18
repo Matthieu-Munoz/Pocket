@@ -7,6 +7,7 @@ import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { ACTIVITY_COPY as C } from "./copy";
 import type { RowContext } from "./days";
 
 type Choice = { id: string; name: string; group?: Group; icon?: SymbolName };
@@ -100,7 +101,7 @@ export function LineChoices({
   onPick: (id: Id | null) => void;
 }) {
   const items: Choice[] = lineItems(lines, ctx).filter((l) => l.id !== except);
-  if (except) items.push({ id: "unplanned", name: "Hors plan" });
+  if (except) items.push({ id: "unplanned", name: C.unplanned });
   return (
     <Choices
       items={items}

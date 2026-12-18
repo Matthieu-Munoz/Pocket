@@ -28,7 +28,7 @@ import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { ACTIVITY_COPY as C } from "./copy";
+import { ACTIVITY_COPY as C, segmentSpoken } from "./copy";
 import { activityRow, type RowContext, spokenDay } from "./days";
 
 type Props = {
@@ -118,7 +118,11 @@ function Segment({
         ring={{ ...ring, color: ink.content }}
         accessibilityRole="button"
         accessibilityState={{ selected }}
-        accessibilityLabel={`${part.name}, ${spokenMoney(part.amount)}, ${part.share < 0.005 ? "moins de 1" : Math.round(part.share * 100)} %`}
+        accessibilityLabel={segmentSpoken(
+          part.name,
+          spokenMoney(part.amount),
+          part.share,
+        )}
         onPress={() => onFilter(selected ? null : part.key)}
         style={[
           styles.center,
