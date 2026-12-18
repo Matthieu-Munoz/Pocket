@@ -874,9 +874,9 @@
     block-size: 3.125rem;
     border-block-start: 1px solid var(--color-rule);
 
-    /* The lock's 100px name column under 350px (plan.css); compact-small is
-       the token breakpoint nearest it. */
-    @variant max-compact-small {
+    /* The lock's 100px name column under 350px (plan.css), the slim
+       breakpoint (D10). */
+    @variant max-slim {
       grid-template-columns: 6.25rem minmax(0, 1fr) 1.5rem;
     }
     &[data-short] {
