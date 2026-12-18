@@ -96,8 +96,8 @@ export function Unplanned({
                 </li>
               ))}
             </ul>
-            <div className="mt-3">
-              {h.plan ? (
+            {h.plan ? (
+              <div className="mt-3">
                 <Button
                   variant="tonal"
                   size="object"
@@ -106,12 +106,12 @@ export function Unplanned({
                 >
                   {h.plan}
                 </Button>
-              ) : (
-                <p className="text-object-label-loose text-pencil">
-                  {h.inPlan}
-                </p>
-              )}
-            </div>
+              </div>
+            ) : h.inPlan ? (
+              <p className="mt-3 text-object-label-loose text-pencil">
+                {h.inPlan}
+              </p>
+            ) : null}
           </ReportBar>
         ))}
       </ul>
