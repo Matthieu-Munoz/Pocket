@@ -363,6 +363,9 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
       rowRefs.current.get(before)?.focus({ preventScroll: true });
   }, [selectedId]);
   const empty = !all.length;
+  // A line's month keeps its pocket with nothing spent: the line's 0 and
+  // what's left (WT2).
+  const lineMonth = isLineMonth(query);
   const future = data.month > data.current;
   const none = noResults(query);
   const mobileFull = !!selected || searching;
@@ -444,7 +447,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
               }}
             />
           ) : null}
-          {!ideas && !empty ? (
+          {!ideas && (!empty || lineMonth) ? (
             <SpendingPocket
               data={data}
               query={query}
@@ -452,7 +455,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
               remove={(tx) => confirmLeave(() => void remove(tx))}
             />
           ) : null}
-          {!ideas && empty ? (
+          {!ideas && empty && !lineMonth ? (
             // The sentence is announced as it comes (patterns § No results).
             <div role="status" className="contents">
               <EmptyState

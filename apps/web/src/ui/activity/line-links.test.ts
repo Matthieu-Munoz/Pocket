@@ -194,3 +194,19 @@ describe("the links' shape", () => {
     expect(linesActivityHref([], DEC)).toBe("/activity?month=2026-12");
   });
 });
+
+describe("an old line link (line=, one line, the counted month)", () => {
+  it("opens the same one-line state as the new one (WT2)", () => {
+    const old = parseActivityQuery({
+      month: DEC,
+      period: "counted",
+      line: COURSES,
+    });
+    const now = parseActivityQuery(
+      Object.fromEntries(
+        new URLSearchParams(lineActivityHref(COURSES, DEC).split("?")[1]),
+      ),
+    );
+    expect(old).toEqual(now);
+  });
+});

@@ -947,10 +947,13 @@ test.describe("Add's options and its dialog (polish round)", () => {
     await page.keyboard.type("8");
     const rows = dialog.locator(".obj-pick");
     await expect(rows).toHaveCount(4);
-    for (const box of await rows.evaluateAll((all) =>
-      all.map((el) => el.getBoundingClientRect().height),
-    ))
-      expect(box).toBe(50);
+    // The lock's .pick: 50 high, each row the same (offsetHeight: the
+    // dialog's opening scale doesn't count).
+    expect(
+      await rows.evaluateAll((all) =>
+        all.map((el) => (el as HTMLElement).offsetHeight),
+      ),
+    ).toEqual([50, 50, 50, 50]);
     await expect(dialog.getByRole("combobox", { name: "Compte" })).toHaveValue(
       exampleIds.accounts.compteCourant,
     );

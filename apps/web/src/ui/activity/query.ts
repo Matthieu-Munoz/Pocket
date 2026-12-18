@@ -124,14 +124,30 @@ export function parseActivityQuery(params: Params): ActivityQuery {
     asked === "counted" && month.success
       ? "counted"
       : (oneOf(PERIODS, asked) ?? (from || to ? "custom" : null));
+  // A line's link before the pocket's one-line state (`line=`, one line,
+  // the counted month) opens that state (WT2).
+  const lines = ids(params.line);
+  const [oldLine] = lines;
+  const oldLink =
+    !focus &&
+    period === "counted" &&
+    lines.length === 1 &&
+    oldLine !== undefined &&
+    all(params.q).length === 0 &&
+    first(params.unplanned) !== "1" &&
+    ids(params.tag).length === 0 &&
+    ids(params.account).length === 0 &&
+    ids(params.pot).length === 0 &&
+    all(params.type).length === 0 &&
+    first(params.afterClose) !== "1";
   return {
-    ...(focus ? { focus } : {}),
+    ...(focus ? { focus } : oldLink ? { focus: oldLine } : {}),
     month: month.success ? month.data : null,
     q: (first(params.q) ?? "").trim(),
     period,
     from: period === "custom" ? from : null,
     to: period === "custom" ? to : null,
-    lines: ids(params.line),
+    lines: oldLink ? [] : lines,
     unplanned: first(params.unplanned) === "1",
     tags: ids(params.tag),
     accounts: ids(params.account),

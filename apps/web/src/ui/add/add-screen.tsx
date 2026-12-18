@@ -40,7 +40,7 @@ import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
-import { DateField } from "@/ui/system/date-field";
+import { DateField, stepDate } from "@/ui/system/date-field";
 import { useModalDialog, useShortDialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { FormError } from "@/ui/system/form-feedback";
@@ -267,6 +267,10 @@ function AddForm({
   // The sheet a phone's option chip opened (WT3).
   const [sheet, setSheet] = useState<EntrySheet | null>(null);
   const [focusTags, setFocusTags] = useState(false);
+  // The date row's own input (from medium): a refused day stays in it with
+  // its error, as DateField keeps it (`stepDate`).
+  const [dateDraft, setDateDraft] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
   // A pot set when Add opens (`?pot=`, an edit) shows among the set extras,
   // after the date; otherwise the option waits in _Plus d’options_.
   const [potInline] = useState(() => start.paidFromPotId !== null);
@@ -964,6 +968,8 @@ function AddForm({
         {draft.type !== "transfer" ? (
           <PickRow label="Compte">
             <select
+              // Its name alone, not the chosen option with it.
+              aria-label="Compte"
               value={draft.accountId ?? ""}
               aria-readonly={saving || undefined}
               onChange={(event) => {
@@ -983,22 +989,37 @@ function AddForm({
           <PickRow label="Date">
             <input
               id={fieldId("date")}
+              aria-label="Date"
               type="date"
               max={data.today}
-              value={draft.date}
+              value={dateDraft ?? draft.date}
               readOnly={saving}
-              {...invalid("date", errors.date)}
+              {...invalid("date", errors.date ?? dateError)}
               onChange={(event) => {
-                const value = event.target.value;
-                setDateRefused(value === "");
-                if (value) update(setDate(draft, value as IsoDate, ctx));
+                const step = stepDate(
+                  dateDraft,
+                  { type: "input", value: event.target.value },
+                  data.today,
+                );
+                setDateDraft(step.draft);
+                if (step.invalid !== undefined) {
+                  setDateError(step.invalid);
+                  setDateRefused(step.invalid !== null);
+                }
+                if (step.day) update(setDate(draft, step.day, ctx));
               }}
+              onBlur={() =>
+                setDateDraft(
+                  stepDate(dateDraft, { type: "blur" }, data.today).draft,
+                )
+              }
             />
           </PickRow>
         ) : (
           <PickRow label="Date">
             <select
               id={fieldId("date")}
+              aria-label="Date"
               value={draft.date}
               aria-readonly={saving || undefined}
               {...invalid("date", errors.date)}
@@ -1039,7 +1060,7 @@ function AddForm({
           onChange={(tags) => update(setTags(draft, tags))}
         />
       </PickRows>
-      {rowError("date", errors.date)}
+      {rowError("date", errors.date ?? (customDate ? dateError : null))}
       {rowError("description", errors.description)}
       {startLine}
       {countsForShown(draft, ctx) ? countsForSelect : null}

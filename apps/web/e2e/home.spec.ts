@@ -1299,15 +1299,27 @@ test("WT18: at 1440 the month's title keeps one x on Home and Activité", async 
   await page.setViewportSize({ width: 1440, height: 900 });
   const titleX = async (path: string) => {
     await page.goto(path);
-    const title = page.locator("header h1").first();
+    const title = page
+      .locator("header h1")
+      .filter({ hasText: "Décembre", visible: true })
+      .first();
     await expect(title).toContainText("Décembre");
     return Math.round((await title.boundingBox())?.x ?? -1);
   };
   const home = await titleX("/");
   const activity = await titleX("/activity");
   expect(activity).toBe(home);
-  // The locks' page: 1056px, 32px gutters, centred.
-  expect(home).toBe((1440 - 1056) / 2 + 32);
+  // The pocket starts there too.
+  const pocketX = async (path: string) => {
+    await page.goto(path);
+    const pocket = page
+      .locator(".obj-pocket")
+      .filter({ visible: true })
+      .first();
+    await expect(pocket).toBeVisible();
+    return Math.round((await pocket.boundingBox())?.x ?? -1);
+  };
+  expect(await pocketX("/activity")).toBe(await pocketX("/"));
   const dir = shotsDir("web-today");
   if (dir) {
     for (const path of ["/", "/activity"]) {
@@ -1324,6 +1336,8 @@ test("WT7: at 768 a ticket's focus ring stays inside the strip", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 1000 });
+  // The ring's grow animation off: its resting offset is read.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const ticket = page.locator(".obj-object:has(> .obj-lift)").first();
   await expect(ticket).toBeVisible();
@@ -1331,7 +1345,7 @@ test("WT7: at 768 a ticket's focus ring stays inside the strip", async ({
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(ticket).toBeFocused();
-  expect(
-    await ticket.evaluate((el) => getComputedStyle(el).outlineOffset),
-  ).toBe("-2px");
+  await expect
+    .poll(() => ticket.evaluate((el) => getComputedStyle(el).outlineOffset))
+    .toBe("-2px");
 });

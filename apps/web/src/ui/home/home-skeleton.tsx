@@ -8,7 +8,8 @@ import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 
 // As wide as the first column, where the page lands.
-const FIRST = "expanded:w-[calc((100%-2.75rem)*1.3/2.3)]";
+const FIRST =
+  "max-w-135 expanded:w-[calc((100%-2.75rem)*1.3/2.3)] expanded:max-w-none";
 
 /**
  * Loading: the real header with the month's name, the pocket with blocks
