@@ -4213,10 +4213,10 @@
   "apps/web/src/ui/objects/pace-row.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "RC24: the pace amounts keep their nowrap and wrap only under the narrow breakpoint (200 % zoom); layout only, no motion change",
-    "evidence": "vitest tokens-usage RC24 + ui/objects 130 pass",
+    "reason": "RC24: pace amounts keep nowrap; side by side they share the row 1:1.2 as the lock and the week drops under the day where both figures don't fit; layout only, no motion change",
+    "evidence": "e2e compact-width 'pace amounts never run into each other' (320-1024, a lot left) pass; vitest ui/objects pass; shots /private/tmp/pocket-shots/w-web-system",
     "area": "controls",
-    "digest": "38e07e6751648a99f83afc658ecf6165921607d3a83989aa8f336be4769d46f9"
+    "digest": "8effd4bd1af8843e9d4875239540e47265349412f39c4b5da5d7eff20630a275"
   },
   "apps/web/src/ui/objects/pocket-pager.tsx": {
     "decision": "unchanged",
