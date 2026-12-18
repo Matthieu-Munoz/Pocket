@@ -106,7 +106,9 @@
 .row {
   display: grid;
   grid-template-columns: var(--spacing-day-column) minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  /* 12px at least between _aujourd’hui_, the widest day, and its row's
+     label (FZ-05). */
+  gap: 0.5rem 0.75rem;
   align-items: baseline;
   align-content: center;
   min-height: var(--spacing-dated-row);
