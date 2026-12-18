@@ -17,6 +17,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
 } from "vitest";
 import { resetGoogleKeys } from "@/server/auth/google";
@@ -580,6 +581,12 @@ describe("POST /api/me/delete", () => {
 describe("the per-user limit in withViewer", () => {
   it("answers 429 once the user's 300 requests a minute are spent", async () => {
     const a = await createTestAccount(t.db);
+    // The bucket refills a token every 200 ms: on a loaded machine the two
+    // requests below can take that long, so the clock stands still here.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     for (let i = 0; i < 299; i++) takeToken(a.userId);
     const last = await session(
       new Request(`${BASE}/api/auth/session`, { headers: a.bearer }),
