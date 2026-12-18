@@ -12,6 +12,7 @@ import {
   dueItems,
   leftToSpend,
   lineProgress,
+  monthParts,
   moveMoney,
   moveSources,
   subscriptionTotals,
@@ -1756,6 +1757,31 @@ describe("month: the surprises line (D14, catchesUnplanned)", () => {
     );
     expect(refund.forecast).toBe(base.forecast - (20000 - unplanned));
     expect(refund.leftToSpend).toBe(base.leftToSpend + 300);
+  });
+
+  it("refunds beyond the hors plan expenses don't add to the line's remaining", () => {
+    const refund = tx({ type: "refund", amount: unplanned + 5000 });
+    const flagged = withData({ transactions: [refund] }, surprises(10000));
+    const plain = surprises(10000);
+    const unflagged = withData(
+      { transactions: [refund] },
+      {
+        ...plain,
+        lines: plain.lines.map((l) =>
+          l.catchesUnplanned ? { ...l, catchesUnplanned: false } : l,
+        ),
+      },
+    );
+    // Net hors plan is −50 €: nothing spent, so the line keeps its plan and
+    // the refund still raises the forecast, as without the flag.
+    expect(leftToSpend(flagged, today).forecast).toBe(
+      leftToSpend(unflagged, today).forecast,
+    );
+    const part = monthParts(flagged).lines.find((p) => p.line.catchesUnplanned);
+    expect(part?.remaining).toBe(10000);
+    expect(
+      (part?.planned ?? 0) - (part?.counted ?? 0) - (part?.remaining ?? 0),
+    ).toBe(0);
   });
 
   it("the line's own rows count with the hors plan", () => {

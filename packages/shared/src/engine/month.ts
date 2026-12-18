@@ -271,7 +271,9 @@ export function monthParts(input: MonthInput): MonthParts {
           line,
           planned: total,
           counted,
-          remaining: Math.max(0, total - counted - unplanned),
+          // Only hors plan already spent comes off the line: net refunds
+          // (unplanned < 0) never push its remaining above the plan.
+          remaining: Math.max(0, total - counted - Math.max(0, unplanned)),
           unplanned,
         });
         continue;
