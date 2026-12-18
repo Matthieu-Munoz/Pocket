@@ -12,14 +12,21 @@ import type {
 } from "@pocket/shared";
 import { NBSP } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
-import { type ReactNode, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { type ReactNode, useRef, useState } from "react";
+import {
+  type HostInstance,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { type Measurable, useRevealAboveDock } from "../system/screen-scroll";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FadedHatch } from "./FadedHatch";
@@ -44,14 +51,49 @@ export type SpendingBarsProps = {
   bars: readonly BarView[];
   unplanned?: UnplannedBarView | null;
   onAction: (bar: BarView, action: BarAction) => void;
+  /**
+   * Home's (`home.lines.reveal-above-the-dock`, D14.4): a line opened near
+   * the bottom scrolls the screen until its panel clears the dock. Comptes'
+   * loans, À venir and the sheets keep their scroll.
+   */
+  reveal?: boolean;
 };
 
 const UNPLANNED = "unplanned";
 
+/** What a bar tells once per opening: its node, its height, its panel's. */
+type Opened = (node: Measurable | null, bar: number, panel: number) => void;
+
 /** The month's lines, in the plan's order, then _Hors plan_. */
-export function SpendingBars({ bars, unplanned, onAction }: SpendingBarsProps) {
+export function SpendingBars({
+  bars,
+  unplanned,
+  onAction,
+  reveal = false,
+}: SpendingBarsProps) {
   const [open, setOpen] = useState<string | null>(null);
-  const toggle = (id: string) => setOpen((was) => (was === id ? null : id));
+  const revealAboveDock = useRevealAboveDock();
+  // Each panel's height as it last opened, and the line closing as another
+  // opens: when it is above, its panel is still there to leave (D14.4's
+  // interruption: measure the settled layout, not the collapsing one).
+  const panels = useRef(new Map<string, number>());
+  const leaving = useRef<string | null>(null);
+  const order = [...bars.map((b) => b.id as string), UNPLANNED];
+  const toggle = (id: string) => {
+    leaving.current = open !== null && open !== id ? open : null;
+    setOpen(open === id ? null : id);
+  };
+  const opened =
+    (id: string): Opened =>
+    (node, bar, panel) => {
+      const was = leaving.current;
+      const above =
+        was !== null && order.indexOf(was) < order.indexOf(id)
+          ? (panels.current.get(was) ?? 0)
+          : 0;
+      panels.current.set(id, panel);
+      if (reveal) revealAboveDock(node, bar + panel, above);
+    };
   return (
     <View style={styles.list}>
       {bars.map((bar) => (
@@ -60,6 +102,7 @@ export function SpendingBars({ bars, unplanned, onAction }: SpendingBarsProps) {
           view={bar}
           open={open === bar.id}
           onToggle={() => toggle(bar.id)}
+          onOpened={opened(bar.id)}
           onAction={(action) => onAction(bar, action)}
         />
       ))}
@@ -68,6 +111,7 @@ export function SpendingBars({ bars, unplanned, onAction }: SpendingBarsProps) {
           view={unplanned}
           open={open === UNPLANNED}
           onToggle={() => toggle(UNPLANNED)}
+          onOpened={opened(UNPLANNED)}
         />
       ) : null}
     </View>
@@ -79,6 +123,8 @@ export type SpendingBarProps = {
   open: boolean;
   onToggle: () => void;
   onAction: (action: BarAction) => void;
+  /** Once per opening by a tap (`SpendingBars`' reveal). */
+  onOpened?: Opened;
   /** Another content under the bar than the line's own panel. */
   children?: ReactNode;
 };
@@ -88,6 +134,7 @@ export function SpendingBar({
   open,
   onToggle,
   onAction,
+  onOpened,
   children,
 }: SpendingBarProps) {
   const theme = useTheme();
@@ -105,6 +152,7 @@ export function SpendingBar({
       track={view.level === null ? undefined : group.track}
       open={open}
       onToggle={onToggle}
+      onOpened={onOpened}
       fill={
         view.over ? (
           <FadedHatch ground={theme.colors.surface} />
@@ -193,10 +241,12 @@ function UnplannedBar({
   view,
   open,
   onToggle,
+  onOpened,
 }: {
   view: UnplannedBarView;
   open: boolean;
   onToggle: () => void;
+  onOpened?: Opened;
 }) {
   const { colors } = useTheme();
   const amount = amountTextStyle("body", "real");
@@ -208,6 +258,7 @@ function UnplannedBar({
       spoken={view.spoken}
       open={open}
       onToggle={onToggle}
+      onOpened={onOpened}
     >
       <Sentence parts={view.sentence} />
       <View style={styles.rows}>
@@ -243,6 +294,7 @@ function Bar({
   spoken,
   open,
   onToggle,
+  onOpened,
   disabled,
   money = false,
   track,
@@ -258,6 +310,7 @@ function Bar({
   /** Absent: the bar is only pressed, nothing opens under it. */
   open?: boolean;
   onToggle: () => void;
+  onOpened?: Opened;
   disabled?: boolean;
   /** `end` is an amount. */
   money?: boolean;
@@ -270,9 +323,16 @@ function Bar({
   const { colors, pocket, dark, highContrast } = useTheme();
   const large = stacksAt(useWindowDimensions().fontScale);
   const [pressed, setPressed] = useState(false);
+  // Measured for the reveal above the dock (D14.4): the line's place and
+  // the bar's own height, the panel's comes with its opening.
+  const line = useRef<HostInstance>(null);
+  const barHeight = useRef(0);
   return (
-    <View>
+    <View ref={line}>
       <RingPressable
+        onLayout={(e) => {
+          barHeight.current = e.nativeEvent.layout.height;
+        }}
         ring={{ radius: corner.small, inside: true }}
         accessibilityRole="button"
         accessibilityLabel={spoken}
@@ -349,7 +409,14 @@ function Bar({
       </RingPressable>
       {open === undefined ? null : (
         <View style={styles.under}>
-          <Unfold open={open}>
+          <Unfold
+            open={open}
+            onOpened={
+              onOpened
+                ? (panel) => onOpened(line.current, barHeight.current, panel)
+                : undefined
+            }
+          >
             <View style={[styles.panel, { backgroundColor: pocket.slip }]}>
               {children}
             </View>

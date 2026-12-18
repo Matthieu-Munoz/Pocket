@@ -148,6 +148,8 @@ export function HomeContent({
       <Section title={OBJECTS_COPY.lines}>
         {lines.bars.length > 0 || lines.unplanned.visible ? (
           <SpendingBars
+            // An opened line clears the dock (home.lines.reveal-above-the-dock).
+            reveal
             bars={lines.bars}
             unplanned={lines.unplanned}
             onAction={actions.onBar}

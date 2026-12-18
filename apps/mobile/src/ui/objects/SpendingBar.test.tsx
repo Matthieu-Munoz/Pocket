@@ -23,13 +23,38 @@ vi.mock("../system/Button", async () => {
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => motionOff.current,
 }));
+const reveal = vi.hoisted(() => vi.fn());
+vi.mock("../system/screen-scroll", () => ({
+  useRevealAboveDock: () => reveal,
+}));
+// The panel's height is known once it has laid out: PANEL here, told once
+// per opening.
+const PANEL = 200;
+vi.mock("./Unfold", async () => {
+  const { useEffect } = await import("react");
+  return {
+    Unfold: ({
+      open,
+      onOpened,
+      children,
+    }: {
+      open: boolean;
+      onOpened?: (height: number) => void;
+      children: import("react").ReactNode;
+    }) => {
+      useEffect(() => {
+        if (open) onOpened?.(200);
+      }, [open]);
+      return open ? children : null;
+    },
+  };
+});
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
 
 const { SourceBar, SpendingBars } = await import("./SpendingBar");
-const { ScreenScrollContext } = await import("../system/screen-scroll");
 const { levelOffset } = await import("./SlantedLevel");
 
 const bar = (id: string, over: Partial<BarView> = {}): BarView => ({
@@ -76,8 +101,9 @@ const unplanned: UnplannedBarView = {
   ],
   rows: [{ id: "q" as Id, name: "Quincaillerie", amount: "21,10 €" }],
 };
-const list = (onAction = vi.fn()) => (
+const list = (onAction = vi.fn(), home = false) => (
   <SpendingBars
+    reveal={home}
     bars={[
       bar("Courses"),
       bar("Cadeaux", { spoken: "Cadeaux, reste 105 euros" }),
@@ -115,32 +141,37 @@ describe("the spending bars", () => {
     await root.unmount();
   });
 
-  // `home.lines.open` is figures, months and actions opening under the bar,
-  // nothing more: the screen doesn't scroll (no approved motion does, and
-  // web doesn't). The tab's bottom padding leaves the dock's room, so a line
-  // opened near the bottom is reached by scrolling, as on web. Opening one
-  // while another closes above it used to scroll too far (wave W review).
-  it("opening a line, or another while it closes, never scrolls the screen", async () => {
-    const scrollTo = vi.fn();
-    const measureInWindow = (
-      done: (x: number, y: number, w: number, h: number) => void,
-    ) => done(0, 0, 400, 800);
-    const screen = {
-      scrollY: { get: () => 0, value: 0 },
-      bottomPadding: 120,
-      scroller: { current: { scrollTo, measureInWindow } },
-      bar: 0,
-      setBar: () => {},
-    } as unknown as import("../system/screen-scroll").ScreenScroll;
-    const root = await mount(
-      <ScreenScrollContext.Provider value={screen}>
-        {list()}
-      </ScreenScrollContext.Provider>,
-    );
+  // `home.lines.reveal-above-the-dock` (D14.4): on Home only (`reveal`),
+  // a line opened by a tap asks the screen to bring its bar and panel out
+  // from under the dock, once per opening, never on closing; when the line
+  // open above it is still closing, that panel's height is what will leave.
+  it("on Home, an opened line asks to clear the dock, once, with the panel closing above", async () => {
+    reveal.mockClear();
+    const root = await mount(list(vi.fn(), true));
+    expect(reveal).not.toHaveBeenCalled();
     await live(() => press(named(/^Courses, reste/)));
+    expect(reveal).toHaveBeenCalledTimes(1);
+    expect(reveal.mock.calls[0]?.slice(1)).toEqual([PANEL, 0]);
+    // Cadeaux opens while Courses, above it, closes.
+    await live(() => press(named("Cadeaux, reste 105 euros")));
+    expect(reveal).toHaveBeenCalledTimes(2);
+    expect(reveal.mock.calls[1]?.slice(1)).toEqual([PANEL, PANEL]);
+    // Closing doesn't scroll.
+    await live(() => press(named("Cadeaux, reste 105 euros")));
+    expect(reveal).toHaveBeenCalledTimes(2);
+    // Courses again, with Cadeaux below closed: nothing above leaves.
     await live(() => press(named("Cadeaux, reste 105 euros")));
     await live(() => press(named(/^Courses, reste/)));
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(reveal.mock.calls.at(-1)?.slice(1)).toEqual([PANEL, 0]);
+    await root.unmount();
+  });
+
+  it("elsewhere (Comptes' loans, À venir, sheets) an opened line never scrolls", async () => {
+    reveal.mockClear();
+    const root = await mount(list());
+    await live(() => press(named(/^Courses, reste/)));
+    await live(() => press(named("Cadeaux, reste 105 euros")));
+    expect(reveal).not.toHaveBeenCalled();
     await root.unmount();
   });
 

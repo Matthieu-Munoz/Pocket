@@ -3941,19 +3941,12 @@
     "digest": "64f9290e86d0908ad051b51cc47f0d3ee56ab0f10b19956eef6ef89216c742c4"
   },
   "apps/mobile/src/ui/home/HomeContent.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "home.arrival",
-      "home.pocket.turn-the-page",
-      "home.slips.put-away",
-      "home.slips.bring-forward",
-      "home.lines.open",
-      "home.objects.press"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "extend",
+    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit",
     "area": "home",
-    "digest": "3c6770bf75767d11baae7c1b301bf8c9423b32f01a61fb370379ca68793df232"
+    "digest": "83c12dc8c709d57b78b3aa975565efbef9f687255e8d9881d701564b8c940286"
   },
   "apps/mobile/src/ui/home/PurchaseSheet.tsx": {
     "decision": "unchanged",
@@ -4069,12 +4062,12 @@
     "digest": "d1cf0949f3873b99bf90704004c15a93c815567525f89fefd4d72a7bc9736491"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.lines.open"],
-    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
-    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
+    "decision": "extend",
+    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit",
     "area": "controls",
-    "digest": "2a8657e5134a8ce88763e1028ff4164f141dbff853e7e27c4294dc22744e858b"
+    "digest": "7d0c862d5e9ec7efdc07d3e5ceeb7739a973485c1da9c5c40a3dfc97d5c3ab74"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
@@ -4086,11 +4079,11 @@
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
-    "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
-    "reason": "The approved opening under its bar; the level keeps its spring",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit",
     "area": "controls",
-    "digest": "77af5c4752d896cc017b5c59511ea4bed29532552ab20dfea80488df346fc013"
+    "digest": "9b8de65860273c4edc29693b97c92fea1a5c04e465b483b19426d82486e95129"
   },
   "apps/mobile/src/ui/objects/testing.tsx": {
     "decision": "unchanged",
@@ -4832,12 +4825,12 @@
     "digest": "8988c2f0665ab57f620a1600d4698b4344a94daace2408948901f4d3d9a321a8"
   },
   "apps/mobile/src/ui/system/screen-scroll.ts": {
-    "decision": "unchanged",
-    "ids": ["home.lines.open"],
-    "reason": "Refactor only: the screen's scroll context, moved out of Screen.tsx; it moves nothing. Wave W review: the reveal scroll above the dock is removed, home.lines.open stays as approved (no scroll; the tab's bottom padding keeps the dock's room, as on web)",
-    "evidence": "SpendingBar test: opening a line, or another while it closes, never scrolls the screen; mobile vitest",
+    "decision": "extend",
+    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit",
     "area": "controls",
-    "digest": "removed"
+    "digest": "e96be80fb7e64220bf6f99b1a76fd7aa027837ad5e53a810e548697cee415872"
   },
   "apps/web/src/ui/ahead/forecast-header.tsx": {
     "decision": "unchanged",
