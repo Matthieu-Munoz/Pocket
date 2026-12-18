@@ -791,7 +791,7 @@ function Underneath({
           <>
             <Tickets
               view={tickets}
-              allHref="/ahead"
+              datesEach
               onOpen={() => router.push("/ahead")}
             />
             {left ? (

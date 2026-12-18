@@ -6,6 +6,7 @@ import {
   type TicketsView,
   type TicketView,
 } from "@pocket/shared";
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -104,11 +105,14 @@ export function Ticket({
 export function Tickets({
   view,
   allHref,
+  datesEach = false,
   onOpen,
 }: {
   view: TicketsView;
-  /** _Voir les mois à venir_: the À venir screen. */
-  allHref: string;
+  /** _Voir les mois à venir_: the À venir screen (Home). Point's lock has no such tile. */
+  allHref?: string;
+  /** Every stub prints its date (Point's lock); Home's day shares one. */
+  datesEach?: boolean;
   onOpen: (ticket: TicketView) => void;
 }) {
   const row = useRef<HTMLUListElement>(null);
@@ -173,7 +177,7 @@ export function Tickets({
                 <li key={ticket.id} className="flex">
                   <Ticket
                     ticket={ticket}
-                    day={day}
+                    day={datesEach || at === 0 ? day : null}
                     joined={placeOf(at, day.tickets.length)}
                     onOpen={() => onOpen(ticket)}
                   />
@@ -182,18 +186,27 @@ export function Tickets({
             </ul>
           </li>
         ))}
-      </ul>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {clipped ? (
-          <Button variant="text" onClick={() => setEverything(true)}>
-            {view.all}
-          </Button>
+        {/* Not a day: two rows are measured without it. */}
+        {allHref ? (
+          <li hidden={clipped} className="flex snap-start">
+            <Link href={allHref} className="obj-object flex rounded-medium">
+              <span className="obj-lift state-layer flex min-h-40 w-ticket flex-col items-center justify-center gap-1.5 rounded-medium p-3 text-center text-object-label text-primary ring-(length:--spacing-stroke-object) ring-outline-variant ring-inset expanded:w-ticket-wrapped">
+                <Icon name="calendar_view_month" />
+                {OBJECTS_COPY.allMonths}
+              </span>
+            </Link>
+          </li>
         ) : null}
-        {/* The lock's tonal text button, no outlined tile (FO-08). */}
-        <Button variant="tonal" size="object" href={allHref}>
-          {OBJECTS_COPY.allMonths}
+      </ul>
+      {clipped ? (
+        <Button
+          variant="text"
+          className="-ms-4 mt-2"
+          onClick={() => setEverything(true)}
+        >
+          {view.all}
         </Button>
-      </div>
+      ) : null}
     </div>
   );
 }
