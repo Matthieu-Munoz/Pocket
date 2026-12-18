@@ -32,7 +32,7 @@ const eur = (s: string) =>
 describe("the check-in's words", () => {
   it("the fixed strings", () => {
     expect(CHECKIN_COPY).toMatchObject({
-      title: "Le point de la semaine",
+      title: "Point de la semaine",
       open: "Faire le point",
       sections: {
         week: "Cette semaine",

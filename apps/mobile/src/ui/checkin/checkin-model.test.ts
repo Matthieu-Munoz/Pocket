@@ -286,7 +286,7 @@ describe("checkInView (the example week, Sunday 13 December 19:05)", () => {
   const view = checkInView(review, data, SUNDAY);
 
   it("the title and the week", () => {
-    expect(view.title).toBe("Le point de la semaine");
+    expect(view.title).toBe("Point de la semaine");
     expect(view.subtitle).toBe("Semaine du 7 déc.");
     expect(view.doneText).toBeNull();
     expect(view.button).toBe("Terminer");

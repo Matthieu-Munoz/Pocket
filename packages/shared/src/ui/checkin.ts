@@ -36,7 +36,7 @@ import { accountPhrase } from "./accounts";
 /** The check-in's fixed strings (09-content § Weekly check-in, § Screen copy). */
 export const CHECKIN_COPY = {
   /** Title (top app bar, h1), notification and banner headline. */
-  title: "Le point de la semaine",
+  title: "Point de la semaine",
   /** _Point de la semaine_: the Réglages row and the screen's short name. */
   shortTitle: "Point de la semaine",
   /** The banner's action, Activité's menu item and the web page header button. */
