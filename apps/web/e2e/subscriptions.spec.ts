@@ -93,7 +93,7 @@ for (const mode of ["no-preference", "reduce"] as const) {
   }) => {
     await page.emulateMedia({ reducedMotion: mode });
     await page.goto("/subscriptions");
-    const ink = page.locator(".plan-figure > [aria-hidden]").first();
+    const ink = page.locator(".obj-total > [aria-hidden]").first();
     await expect(ink).toContainText("31,98");
     await page.getByRole("button", { name: /^Netflix/ }).click();
     await ink.evaluate((node) => {

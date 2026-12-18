@@ -886,8 +886,8 @@ test.describe
       const editor = page.getByRole("region", { name: "Détail" });
       await editor.getByLabel("Montant", { exact: true }).fill("0");
       await expect(
-        editor.getByRole("button", { name: "Janvier seulement" }),
-      ).toHaveAttribute("aria-pressed", "true");
+        editor.getByRole("radio", { name: "Janvier seulement" }),
+      ).toHaveAttribute("aria-checked", "true");
       await expectAccessible(page, "monthly amount");
       await shoot(page, "override-loyer", [390, 1280]);
       await editor.getByRole("button", { name: "Enregistrer" }).click();

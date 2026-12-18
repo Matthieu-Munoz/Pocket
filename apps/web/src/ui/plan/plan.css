@@ -10,34 +10,6 @@
   .plan-pocket .obj-front {
     padding-block-end: 1.625rem;
   }
-  .plan-figure {
-    container-type: inline-size;
-    font-variation-settings: var(
-      --pencil-amount-figure-font-variation-settings
-    );
-    font-weight: 600;
-    line-height: 3.625rem;
-    letter-spacing: -0.02em;
-    font-feature-settings: "lnum", "pnum";
-    white-space: nowrap;
-    margin-top: 0.125rem;
-    --plan-size: 3.25rem;
-    &[data-long] {
-      --plan-size: 2.75rem;
-    }
-    > span[aria-hidden] {
-      font-size: min(
-        var(--plan-size),
-        17cqi,
-        calc(100cqi / (var(--digits) * 0.73 + 1.7))
-      );
-    }
-    small {
-      font-size: 0.54em;
-      letter-spacing: normal;
-      font-weight: 550;
-    }
-  }
   .plan-part {
     display: block;
     block-size: 2.75rem;

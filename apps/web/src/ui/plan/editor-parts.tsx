@@ -19,6 +19,7 @@ import {
   withDe,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { Tray } from "@/ui/objects/tray";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -220,27 +221,41 @@ export function EditorTray({
   }, [pocket, onPreview]);
   const name = monthName(parseMonthKey(month)[1], "long");
   return (
-    <div className={styles.tray}>
-      {setOnly ? (
-        <fieldset aria-label="À partir de quand">
-          <button
-            type="button"
-            disabled={saving || zero}
-            aria-pressed={!only}
-            onClick={() => setOnly(false)}
-          >
-            Dès {name}
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            aria-pressed={only}
-            onClick={() => setOnly(true)}
-          >
-            {capitalize(name)} seulement
-          </button>
-        </fieldset>
-      ) : null}
+    <Tray
+      className="max-large:mt-auto"
+      choice={
+        setOnly
+          ? {
+              label: "À partir de quand",
+              value: only ? "only" : "from",
+              options: [
+                { value: "from", label: `Dès ${name}` },
+                { value: "only", label: `${capitalize(name)} seulement` },
+              ],
+              // A zero amount is for this month only; nothing moves mid-save.
+              onChange: (v) => {
+                if (saving || (v === "from" && zero)) return;
+                setOnly(v === "only");
+              },
+            }
+          : undefined
+      }
+      primary={
+        <Button
+          type="submit"
+          form={formId}
+          loading={saving}
+          disabled={disabled}
+        >
+          {add ? "Ajouter au plan" : "Enregistrer"}
+        </Button>
+      }
+      secondary={
+        <Button variant="text" disabled={saving} onClick={cancel}>
+          Annuler
+        </Button>
+      }
+    >
       {pocket ? (
         <ResultStrip
           kind="planned"
@@ -252,21 +267,7 @@ export function EditorTray({
           label={`Marge ${withDe(monthWords(month, current))}`}
         />
       ) : null}
-      <div className="flex flex-wrap items-center gap-1">
-        <Button
-          type="submit"
-          form={formId}
-          className="max-large:flex-1"
-          loading={saving}
-          disabled={disabled}
-        >
-          {add ? "Ajouter au plan" : "Enregistrer"}
-        </Button>
-        <Button variant="text" disabled={saving} onClick={cancel}>
-          Annuler
-        </Button>
-      </div>
-    </div>
+    </Tray>
   );
 }
 
