@@ -8,7 +8,6 @@ import {
   type Id,
   type IsoDate,
   type MonthKey,
-  NBSP,
   type Transaction,
 } from "@pocket/shared";
 import {
@@ -25,17 +24,13 @@ import {
   assignUpsert,
   checkInBannerTarget,
   checkInDataOf,
-  chipLines,
   monthEndedInWeek,
-  unplannedRows,
-  unplannedRowView,
-  weeklyLineView,
 } from "./checkin-view";
 
 const today = "2026-12-13" as IsoDate;
-const plain = (s: string) => s.replace(/[  ]/g, " ");
+const _plain = (s: string) => s.replace(/[  ]/g, " ");
 
-const world: ActivityWorld = {
+const _world: ActivityWorld = {
   today,
   rules: W.rules,
   lines: W.lines,
@@ -59,51 +54,6 @@ const boulangerie: Transaction = {
   emoji: "🥖",
 };
 
-describe("chipLines", () => {
-  it("offers the two most used spending lines, never a bill or the description's guess", () => {
-    const chips = chipLines(
-      {
-        rules: W.rules,
-        groups: W.groups,
-        lines: W.lines,
-        overrides: W.overrides,
-        transactions: W.transactions,
-        carried: [],
-        pendingTransfers: W.pendingTransfers,
-        pots: W.pots.map((p) => ({ ...p, balance: 0, owedBack: 0 })),
-        accounts: W.accounts,
-        closes: [],
-      },
-      today,
-    );
-    expect(chips).toHaveLength(2);
-    expect(chips.map((c) => c.name)).toEqual(["Sorties", "Courses"]);
-    for (const chip of chips) {
-      expect(W.lines.find((l) => l.id === chip.id)?.kind).toBe("spending");
-    }
-  });
-});
-
-describe("unplannedRowView", () => {
-  it("Pharmacie on the default account: its description, the day, no account", () => {
-    const row = unplannedRowView(pharmacie, world, ["Courses", "Sorties"]);
-    expect(row.title).toBe("Pharmacie");
-    expect(row.meta).toBe("Mercredi 9 décembre");
-    expect(row.amount).toBe(740);
-    expect(row.avatar).toEqual({ kind: "unplanned" });
-    expect(plain(row.spoken)).toBe(
-      "Pharmacie, 7 euros 40, mercredi 9 décembre, hors plan. Ranger dans : Courses, Sorties, Autre.",
-    );
-  });
-
-  it("a named expense paid in Espèces: its name and emoji, then the account", () => {
-    const row = unplannedRowView(boulangerie, world, ["Courses", "Sorties"]);
-    expect(row.title).toBe("Boulangerie");
-    expect(row.meta).toBe("Samedi 12 décembre, Espèces");
-    expect(row.avatar).toEqual({ kind: "unplanned", emoji: "🥖" });
-  });
-});
-
 describe("assignUpsert", () => {
   it("gives the line and keeps everything else, the name and emoji included", () => {
     const body = assignUpsert(boulangerie, X.lines.courses as Id);
@@ -119,63 +69,6 @@ describe("assignUpsert", () => {
       tags: boulangerie.tags,
     });
     expect(assignUpsert(boulangerie, null).lineId).toBeNull();
-  });
-});
-
-describe("weeklyLineView", () => {
-  const week = { start: "2026-12-07" as IsoDate, end: "2026-12-13" as IsoDate };
-  const courses = { name: "Courses" };
-
-  it("Courses 34,50 € sur 35 €: the week only, no month line", () => {
-    const view = weeklyLineView(
-      {
-        lineId: X.lines.courses as Id,
-        planned: 3500 as Cents,
-        spent: 3450 as Cents,
-      },
-      courses,
-      week,
-      "2026-12" as MonthKey,
-    );
-    expect(plain(view.trailing.text)).toBe("34,50 €");
-    expect(plain(view.plan ?? "")).toBe("sur 35 €");
-    expect(view.monthLine).toBeNull();
-    expect(view.weekLabel).toBeNull();
-    expect(view.sentence).toBeNull();
-    expect(view.overTag).toBeNull();
-    expect(view.move).toBeNull();
-    expect(view.bar).toEqual({ spent: 3450, planned: 3500, carried: 0 });
-    expect(view.spoken.startsWith("Courses, cette semaine")).toBe(true);
-    expect(view.spoken).not.toContain("mois");
-  });
-
-  it("over its week: 8 € de plus cette semaine and the +8 € tag", () => {
-    const view = weeklyLineView(
-      {
-        lineId: X.lines.courses as Id,
-        planned: 3500 as Cents,
-        spent: 4300 as Cents,
-      },
-      courses,
-      week,
-      "2026-12" as MonthKey,
-    );
-    expect(view.sentence).toEqual({
-      text: `8${NBSP}€ de plus cette semaine`,
-      tone: "over",
-    });
-    expect(plain(view.overTag ?? "")).toBe("+8 €");
-    expect(view.move).toBeNull();
-  });
-
-  it("nothing spent: Rien dépensé", () => {
-    const view = weeklyLineView(
-      { lineId: X.lines.courses as Id, planned: 3500 as Cents, spent: 0 },
-      courses,
-      week,
-      "2026-12" as MonthKey,
-    );
-    expect(view.trailing).toEqual({ text: "Rien dépensé", kind: "words" });
   });
 });
 
@@ -295,7 +188,10 @@ describe("checkInDataOf (the check-in on the browser's store)", () => {
     expect(data.review.balanceCheck?.accountId).toBe(X.accounts.compteCourant);
     expect(data.defaultAccountId).toBe(X.accounts.compteCourant);
     expect(data.current).toBe("2026-12");
-    expect(data.chips).toHaveLength(2);
+    expect(data.point.slips.map((x) => x.kind)).toEqual([
+      "purchase",
+      "balance",
+    ]);
     expect(data.monthEnded).toBeNull();
   });
 
@@ -332,28 +228,3 @@ describe("checkInDataOf (the check-in on the browser's store)", () => {
 
 // A row filed for good collapses in place, then leaves (Phase 6 web-checkin
 // nit: it left at once, so the list jumped instead of closing up).
-describe("unplannedRows", () => {
-  const a = { ...pharmacie, id: "a" as Id, date: "2026-12-08" as IsoDate };
-  const b = { ...pharmacie, id: "b" as Id, date: "2026-12-09" as IsoDate };
-  const known = new Map([
-    ["a", a],
-    ["b", b],
-  ]);
-
-  it("keeps an assigned row in its window and while it collapses, by date", () => {
-    expect(
-      unplannedRows([b], { a: { phase: "shown" } }, known).map((t) => t.id),
-    ).toEqual(["a", "b"]);
-    expect(
-      unplannedRows([b], { a: { phase: "collapsing" } }, known).map(
-        (t) => t.id,
-      ),
-    ).toEqual(["a", "b"]);
-  });
-
-  it("drops it once collapsed", () => {
-    expect(
-      unplannedRows([b], { a: { phase: "gone" } }, known).map((t) => t.id),
-    ).toEqual(["b"]);
-  });
-});

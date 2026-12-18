@@ -28,7 +28,13 @@ const dueWhen = (date: string) => {
 };
 
 /** The figure big on a slip: euros, then the cents smaller. */
-function SlipFigure({ cents, pencil }: { cents: Cents; pencil: boolean }) {
+export function SlipFigure({
+  cents,
+  pencil,
+}: {
+  cents: Cents;
+  pencil: boolean;
+}) {
   const text = formatMoney(cents, { centsMode: "always" });
   const at = text.lastIndexOf(",");
   return (
