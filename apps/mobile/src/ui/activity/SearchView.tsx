@@ -200,7 +200,6 @@ export function SearchView({
       query,
       amountMatches,
       closes: data.closes,
-      board: true,
       returned,
     });
   } else if (searching) {

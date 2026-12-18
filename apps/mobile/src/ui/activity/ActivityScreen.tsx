@@ -171,18 +171,24 @@ export function ActivityScreen() {
   );
 }
 
-function MonthView({
+/**
+ * The month's board: its note, the pocket, the days. `focus` opens it in a
+ * line's state (a line's operations, pushed from Home).
+ */
+export function MonthView({
   data,
   today,
   rules,
   bounds,
   month,
+  focus = null,
 }: {
   data: LocalData;
   today: IsoDate;
   rules: MonthStartRule[];
   bounds: MonthBounds;
   month: MonthKey;
+  focus?: ActivityFilter | null;
 }) {
   const ctx = useMemo(
     () => searchContext({ ...data, rules }, today),
@@ -204,7 +210,7 @@ function MonthView({
       }),
     [month, bounds, ctx, data],
   );
-  const [filter, setFilter] = useState<ActivityFilter | null>(null);
+  const [filter, setFilter] = useState<ActivityFilter | null>(focus);
   const [comparing, compare] = useState<ActivityDuplicate | null>(null);
   const kept = useSessionSet(keptDuplicates);
   const returned = useActivityReturn();
@@ -249,8 +255,10 @@ function MonthView({
     }
   }, [returned]);
   useEffect(() => {
-    if (model && filter && !model.rows.length) setFilter(null);
-  }, [filter, model]);
+    // A line's own page stays on its line, even with nothing on it yet.
+    if (model && filter && filter !== focus && !model.rows.length)
+      setFilter(null);
+  }, [filter, focus, model]);
   const sticky: number[] = [];
   if (rows === null) {
     items.push(<ActivitySkeleton key="older" />);
@@ -268,7 +276,6 @@ function MonthView({
       ctx,
       delivery: data.delivery,
       onDelete: remove,
-      board: true,
       closedAt: model?.closedAt,
       returned,
     });

@@ -1,7 +1,7 @@
 // The scroll view's children for a list of days (Activity's month and the
 // search results): each day header, sticky, then its rows. Sticky headers
 // must be the scroll view's direct children, so the list is built flat and
-// the headers' indices collected. Every row of the month is mounted, so each
+// the headers' indices collected. Every list is the Activité board's. Every row of the month is mounted, so each
 // renders again only when its own words change (`ListRow`, G-34).
 import type { Id, Transaction } from "@pocket/shared";
 import { memo, type ReactElement } from "react";
@@ -13,18 +13,15 @@ import {
   activityDay,
   activityRow,
   type DaySection,
-  dayHeader,
   type MonthSection,
   type RowContext,
   type RowText,
-  rowText,
 } from "./days";
 import { highlightRanges } from "./filters";
 import { openTransaction } from "./routes";
 import { SwipeRow } from "./SwipeRow";
 
 export type ListOptions = {
-  board?: boolean;
   closedAt?: string | null;
   closes?: LocalData["closes"];
   monthTitle?: string;
@@ -101,11 +98,7 @@ export function pushDays(
       <DayHeader
         key={`h-${keyPrefix}${day.key}`}
         label={day.label}
-        header={
-          o.board
-            ? activityDay(day, o.ctx.pending)
-            : dayHeader(day, o.ctx.pending)
-        }
+        header={activityDay(day, o.ctx.pending)}
       />
     );
     // Android pins one scroll child at a time. Pair the first date and its
@@ -125,13 +118,9 @@ export function pushDays(
         <ListRow
           key={tx.id}
           tx={tx}
-          board={o.board}
+          board
           returned={o.returned?.id === tx.id ? o.returned : null}
-          text={
-            o.board
-              ? activityRow(tx, o.ctx, o.delivery[tx.id], o.closedAt)
-              : rowText(tx, o.ctx, o.delivery[tx.id])
-          }
+          text={activityRow(tx, o.ctx, o.delivery[tx.id], o.closedAt)}
           query={query}
           amountMatch={o.amountMatches?.has(tx.id) ?? false}
           onDelete={o.onDelete}
