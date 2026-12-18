@@ -179,17 +179,18 @@ test.describe("compact (375 px)", () => {
   }) => {
     await page.goto("/");
     await settle(page);
-    // Home streams its sections: wait for the last one before the end.
+    // Home streams its sections: wait for the last one before the end
+    // (the APK link no longer closes the page on a phone, D16.4).
     await expect(
-      page.getByRole("link", { name: "Télécharger l’appli Android" }),
+      page.getByRole("region", { name: "Comptes", exact: true }),
     ).toBeVisible();
     await page.waitForLoadState("networkidle");
     await expect
       .poll(() =>
         page.evaluate(() => {
           window.scrollTo({ top: 1e6, behavior: "instant" });
-          const last = document
-            .querySelector("main > p:last-child")
+          const last = [...document.querySelectorAll("main section")]
+            .at(-1)
             ?.getBoundingClientRect();
           const dock = document
             .querySelector("nav.pocket-dock")

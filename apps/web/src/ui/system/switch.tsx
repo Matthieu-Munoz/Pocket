@@ -41,7 +41,8 @@ export function Switch({
       <label
         htmlFor={id}
         className={cx(
-          "flex flex-1 flex-col",
+          // Its words wrap; the switch keeps its room (200 % zoom).
+          "flex min-w-0 flex-1 flex-col wrap-break-word",
           disabled ? "cursor-default" : "cursor-pointer",
         )}
       >

@@ -215,51 +215,6 @@
 }
 
 .remaining b {
-  color: var(--color-ink);
-  font-weight: 600;
-}
-
-.loose b {
-  font-size: var(--text-amount-body);
-}
-
-.bars
-  button[aria-expanded]:is([data-track], [data-outline])
-  > span:last-child
-  > span
-  + span {
-  color: var(--color-on-surface);
-  line-height: 1.25rem;
-}
-
-.bars {
-  display: grid;
-  gap: var(--spacing-spending-bar-gap);
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.bars button[data-landed]:focus-visible {
-  outline: 0;
-}
-
-.panel {
-  position: relative;
-  overflow-wrap: anywhere;
-}
-
-/* The open loan's menu at the panel's top end, beside _Il reste_ (WM10):
-   the actions row keeps its buttons on one line at 360. */
-.rowMenu {
-  position: absolute;
-  inset-block-start: -0.25rem;
-  inset-inline-end: -0.5rem;
-}
-
-.panel[data-menu] > :nth-child(2) {
-  padding-inline-end: 2.75rem;
-}
-
-.remaining b {
   font-size: var(--text-amount-opened);
   line-height: var(--text-amount-opened--line-height);
   margin-inline: 0.125rem;

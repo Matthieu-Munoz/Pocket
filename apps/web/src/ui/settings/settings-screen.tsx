@@ -240,7 +240,9 @@ function Section({
       </h2>
       <div
         className={cx(
-          "flex flex-col overflow-hidden rounded-large bg-surface-container-low",
+          // Rounded without a clip (nothing is cut at 200 % zoom): the
+          // first row follows the card's corners itself.
+          "flex flex-col rounded-large bg-surface-container-low *:first:rounded-t-large",
           list ? "pb-1" : "px-4 py-2",
         )}
       >

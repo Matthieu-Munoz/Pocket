@@ -275,7 +275,9 @@ describe("a closed month as locked", () => {
     expect(html).toContain("Mis dans ta poche Voyage");
     expect(html).toMatch(/126,40 € à virer dans la poche/);
     expect(html).toContain(">C’est fait<");
-    expect(html).toContain("Voyage, sur 3 000 €");
+    // The goal's separator widened in running text (MoneyInText).
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Voyage, sur 3 000 €");
+    expect(html).toContain('<span class="money-sep">');
     expect(html).toContain("Novembre en détail");
   });
 

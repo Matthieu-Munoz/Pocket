@@ -345,9 +345,9 @@ function Timeline({
           size={18}
           className="shrink-0 max-slim:hidden"
         />
-        <span className="min-w-0 truncate" title={r.name}>
-          {r.name}
-        </span>
+        {/* Wraps by words on up to two lines (a third only past any
+            name the app writes; nothing is cut at 200 % zoom). */}
+        <span className="line-clamp-2 min-w-0 break-words">{r.name}</span>
       </>
     );
     // Under 300px the name has the row above its strip and amount.
@@ -396,7 +396,7 @@ function Timeline({
       </div>
       <div>
         <div
-          className="grid grid-cols-[minmax(0,8.25rem)_minmax(0,1fr)_max-content] grid-rows-[repeat(var(--rows),auto)] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)] max-narrow:grid-cols-[minmax(0,1fr)_max-content] max-narrow:grid-rows-[auto_auto_repeat(var(--stacked-rows),auto)]"
+          className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] grid-rows-[repeat(var(--rows),auto)] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)] max-narrow:grid-cols-[minmax(0,1fr)_max-content] max-narrow:grid-rows-[auto_auto_repeat(var(--stacked-rows),auto)]"
           style={
             {
               "--rows": rows.length,
@@ -512,12 +512,27 @@ function Timeline({
           </Reader>
           <div
             aria-hidden
-            className="col-start-2 mt-1 flex justify-between gap-x-1 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
-            style={{ "--axis": rows.length + 1 } as CSSProperties}
+            className="col-start-2 mt-1 flex flex-wrap justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
+            style={
+              {
+                "--axis": rows.length + 1,
+                // As wide as the strips' whole-pixel cells, not the column.
+                inlineSize: `calc(round(down, 100% / ${t.months.length}, 1px) * ${t.months.length})`,
+              } as CSSProperties
+            }
           >
-            {[t.months[0], t.months.at(-1)].map((m) =>
+            {/* The first month pinned to the strip's start, the last to its
+                end, both inside the column: too narrow for both on one
+                line, the last steps under, still at the end (FV-05). */}
+            {[t.months[0], t.months.at(-1)].map((m, i) =>
               m ? (
-                <span key={m} className="whitespace-nowrap">
+                <span
+                  key={m}
+                  className={cx(
+                    "max-w-full whitespace-nowrap",
+                    i > 0 && "ms-auto",
+                  )}
+                >
                   {formatMonth(m, "short")}
                 </span>
               ) : null,

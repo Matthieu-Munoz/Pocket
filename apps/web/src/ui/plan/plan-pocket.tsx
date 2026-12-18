@@ -13,7 +13,7 @@ import {
   type PlanSlice,
   parseMonthKey,
 } from "@pocket/shared";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ObjectSheet, Pocket } from "@/ui/objects";
 import { percent } from "@/ui/objects/look";
 import { TotalFigure as MarginFigure } from "@/ui/objects/total-figure";
@@ -22,6 +22,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 
 import { BudgetBar } from "./plan-bars";
+import { type LabelPlace, placeLabels } from "./split-labels";
 
 export { MarginFigure };
 
@@ -36,76 +37,171 @@ function jump(kind: PlanSlice["kind"]) {
   });
 }
 
+const LABEL =
+  "obj-note text-object-caption-loose [text-wrap:balance] [overflow-wrap:normal]";
+
+/**
+ * The names' places under the bar (FV-01), measured: each part's box and
+ * its name's longest word and one-line widths, again whenever the bar or a
+ * part changes size. `null` until measured: every name under its part.
+ */
+function useLabelPlaces(count: number) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [places, setPlaces] = useState<LabelPlace[] | null>(null);
+  useLayoutEffect(() => {
+    const root = bar.current;
+    if (!root || !count) return;
+    const measure = () => {
+      const box = root.getBoundingClientRect();
+      const slices = [...root.querySelectorAll<HTMLElement>(".plan-slice")];
+      const parts = slices.map((slice) => {
+        const r = slice.getBoundingClientRect();
+        const width = (kind: string) =>
+          slice.querySelector<HTMLElement>(`[data-measure="${kind}"]`)
+            ?.offsetWidth ?? 0;
+        return {
+          start: r.left - box.left,
+          width: r.width,
+          min: width("min"),
+          max: width("max"),
+        };
+      });
+      const next = placeLabels(parts, box.width);
+      setPlaces((was) =>
+        JSON.stringify(was) === JSON.stringify(next) ? was : next,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    for (const slice of root.querySelectorAll(".plan-slice"))
+      observer.observe(slice);
+    void document.fonts?.ready.then(measure);
+    return () => observer.disconnect();
+  }, [count]);
+  return { bar, places };
+}
+
 function Split({ pocket }: { pocket: PlanPocket }) {
   const { slices, marker } = pocket;
+  const { bar, places } = useLabelPlaces(slices.length);
   if (!slices.length)
     return (
       <p className="obj-note pt-1.5 pb-2.5">Commence par ce que tu gagnes.</p>
     );
+  const stagger = Math.max(0, ...(places ?? []).map((p) => p.row));
   return (
-    <div
-      className={cx(
-        "relative flex gap-0.75",
-        marker === null ? "mt-4" : "mt-9.5",
-      )}
-    >
-      {slices.map(({ kind, ratio, spoken, label }) => {
-        const style = { inlineSize: percent(ratio) };
-        const content = (
-          <>
-            <span className="plan-part" />
+    <div className={cx("plan-split", marker === null ? "mt-4" : "mt-9.5")}>
+      <div ref={bar} className="relative flex gap-0.75">
+        {slices.map(({ kind, ratio, spoken, label }, i) => {
+          const style = { inlineSize: percent(ratio) };
+          const place = places?.[i];
+          const content = (
+            <>
+              <span className="plan-part" />
+              {/* What the name needs: its longest word, and one line. */}
+              <span
+                aria-hidden
+                data-measure="min"
+                className={cx(LABEL, "invisible absolute w-min")}
+              >
+                {label}
+              </span>
+              <span
+                aria-hidden
+                data-measure="max"
+                className={cx(
+                  LABEL,
+                  "invisible absolute w-max whitespace-nowrap",
+                )}
+              >
+                {label}
+              </span>
+              <span
+                className={cx(
+                  LABEL,
+                  "mt-1.75 block",
+                  // Two lines' room under the bar, unless a name steps down.
+                  stagger === 0 && "min-h-9",
+                  // The last part's name ends at the bar's end.
+                  i === slices.length - 1 && "text-end",
+                )}
+              >
+                {place && !place.inPart ? (
+                  place.row === 0 ? (
+                    // Wider than its part, the last name overhangs to the
+                    // left, on one line, never onto its neighbour's.
+                    <span className="flex justify-end whitespace-nowrap">
+                      {label}
+                    </span>
+                  ) : null
+                ) : (
+                  label
+                )}
+              </span>
+            </>
+          );
+          return kind === "margin" ? (
             <span
-              className={cx(
-                "obj-note mt-1.75 min-h-9 text-object-caption-loose [text-wrap:balance]",
-                // The last part's name ends at the bar's end: too long, it
-                // overhangs to the left, never onto its neighbour.
-                kind === "margin" ? "flex justify-end text-end" : "block",
-                ratio < 0.13 &&
-                  kind !== "savings" &&
-                  kind !== "margin" &&
-                  "invisible",
-              )}
+              key={kind}
+              className="plan-slice text-end"
+              data-kind={kind}
+              style={style}
             >
-              {label}
+              {content}
             </span>
-          </>
-        );
-        return kind === "margin" ? (
+          ) : (
+            <button
+              key={kind}
+              type="button"
+              aria-label={spoken}
+              onClick={() => jump(kind)}
+              className="plan-slice text-start"
+              data-kind={kind}
+              style={style}
+            >
+              {content}
+            </button>
+          );
+        })}
+        {marker === null ? null : (
           <span
-            key={kind}
-            className="plan-slice text-end"
-            data-kind={kind}
-            style={style}
+            className="pointer-events-none absolute -top-2 h-15 border-s-2 border-hero-swipe"
+            style={{ left: percent(marker) }}
           >
-            {content}
+            <b
+              className="absolute -end-0.5 -top-4 rounded-extra-small bg-hero-swipe px-1.75 py-px text-object-caption-loose font-[550] whitespace-nowrap text-on-hero-swipe"
+              style={{ translate: marker < 0.4 ? "90% 0" : undefined }}
+            >
+              {pocket.opening ? "ton budget" : "tes revenus"}
+            </b>
           </span>
-        ) : (
-          <button
-            key={kind}
-            type="button"
-            aria-label={spoken}
-            onClick={() => jump(kind)}
-            className="plan-slice text-start"
-            data-kind={kind}
-            style={style}
-          >
-            {content}
-          </button>
-        );
-      })}
-      {marker === null ? null : (
-        <span
-          className="pointer-events-none absolute -top-2 h-15 border-s-2 border-hero-swipe"
-          style={{ left: percent(marker) }}
+        )}
+      </div>
+      {/* The names that step down: one row each, under their parts, no
+          tick (FV-01). */}
+      {Array.from({ length: stagger }, (_, r) => r + 1).map((row) => (
+        <div
+          key={row}
+          aria-hidden
+          data-label-row={row}
+          className={cx(LABEL, "relative")}
         >
-          <b
-            className="absolute -end-0.5 -top-4 rounded-extra-small bg-hero-swipe px-1.75 py-px text-object-caption-loose font-[550] whitespace-nowrap text-on-hero-swipe"
-            style={{ translate: marker < 0.4 ? "90% 0" : undefined }}
-          >
-            {pocket.opening ? "ton budget" : "tes revenus"}
-          </b>
-        </span>
-      )}
+          {"\u00a0"}
+          {slices.map(({ kind, label }, i) => {
+            const place = places?.[i];
+            return place?.row === row ? (
+              <span
+                key={kind}
+                className="absolute top-0 whitespace-nowrap"
+                style={{ left: place.x }}
+              >
+                {label}
+              </span>
+            ) : null;
+          })}
+        </div>
+      ))}
     </div>
   );
 }

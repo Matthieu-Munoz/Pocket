@@ -39,9 +39,12 @@ export const figureClass =
 export function AmountLayer({
   edit,
   finish,
+  fit = "",
 }: {
   edit: NonNullable<ReturnType<typeof amountEdit>>;
   finish: () => void;
+  /** The field's own step-down, so the layer draws at the field's size. */
+  fit?: string;
 }) {
   const { prefix, glyphs, leaving } = edit;
   return (
@@ -51,7 +54,7 @@ export function AmountLayer({
       style={
         { "--amount-chars": prefix.length + glyphs.length } as CSSProperties
       }
-      className={`absolute top-0 pointer-events-none select-none flex items-baseline whitespace-nowrap tabular text-on-surface ${figureClass}`}
+      className={`absolute top-0 pointer-events-none select-none flex items-baseline whitespace-nowrap tabular text-on-surface ${figureClass} ${fit}`}
     >
       <span>
         <span className={leaving ? "invisible" : undefined}>{prefix}</span>

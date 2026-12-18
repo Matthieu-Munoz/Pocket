@@ -116,7 +116,7 @@ describe("the pocket's bar (D16.1, FA-01 to FA-04)", () => {
   it("puts Hors plan last, after the lines largest first", () => {
     expect(order([line("a", 30), rest, line("b", 50)])).toEqual([
       ["b", "end", "slant"],
-      ["a", "slant", "straight"],
+      ["a", "slant", "slant"],
       ["unplanned", "straight", "end"],
     ]);
   });
@@ -150,12 +150,27 @@ describe("the pocket's bar (D16.1, FA-01 to FA-04)", () => {
     expect(out).toContain("--fill:var(--color-group-menthe-fill)");
     expect(out).not.toContain("--segment-");
     expect(out).toContain("inset-ring-(length:--spacing-stroke-object)");
-    // Both sides slanted on the inner line; straight before Hors plan.
+    // Every line part slanted on its end, the one before Hors plan too
+    // (FV-13); Hors plan's tile starts straight and holds its "…" (FV-02).
     expect(out).toContain(
-      "clip-path:polygon(4px 0, 100% 0, 100% 100%, 0 100%)",
+      "clip-path:polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)",
     );
+    expect(out).toContain("min-w-8");
     expect(out).toContain(
       "clip-path:polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%)",
     );
+  });
+
+  it("holds an empty track in the bar's slot when nothing is spent", () => {
+    const out = renderToStaticMarkup(
+      <SegmentBar
+        data={pocket([])}
+        query={EMPTY_QUERY}
+        filter={none}
+        animate={false}
+      />,
+    );
+    expect(out).toContain("data-empty-track");
+    expect(out).toContain("rounded-small bg-current/24");
   });
 });

@@ -42,10 +42,12 @@ export function BudgetBar({
         name={iconOf(icon ?? group.icon)}
         className="[--icon-size:1.375rem]!"
       />
-      <span className="flex min-w-0 flex-1 basis-20 items-baseline gap-x-2 text-object-name font-[550]">
-        <span className="min-w-0 truncate">{name}</span>
+      {/* The name wraps by words, whole, its hint after it (nothing is
+          cut at 200 % zoom). */}
+      <span className="flex min-w-0 flex-1 basis-20 flex-wrap items-baseline gap-x-2 text-object-name font-[550]">
+        <span className="min-w-0 wrap-break-word">{name}</span>
         {hint ? (
-          <small className="shrink-0 text-object-detail font-normal text-pencil">
+          <small className="text-object-detail font-normal text-pencil">
             {hint}
           </small>
         ) : null}

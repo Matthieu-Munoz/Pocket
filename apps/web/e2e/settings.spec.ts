@@ -99,9 +99,13 @@ test("Réglages: the sections, the footer, axe", async ({ page }) => {
   await expect(
     page.getByText("Les rappels se règlent dans l’appli Android."),
   ).toBeVisible();
-  await expect(page.getByText("Exporter toutes tes données")).toBeVisible();
+  // The exports are the card's own rows now (FO-17), without a sentence.
   await expect(
-    page.getByText(/^Pocket \d+\.\d+\.\d+, synchronisé à \d\d:\d\d$/),
+    page.getByRole("button", { name: "Exporter en CSV" }),
+  ).toBeVisible();
+  // French clock times (FW-16): _14 h 32_.
+  await expect(
+    page.getByText(/^Pocket \d+\.\d+\.\d+, synchronisé à \d{1,2}\sh(\s\d\d)?$/),
   ).toBeVisible();
   // The sidebar's _Réglages_ is the current destination.
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -122,7 +126,7 @@ test("Réglages: the sections, the footer, axe", async ({ page }) => {
   await page.getByRole("link", { name: "Réglages" }).click();
   await expect(page).toHaveURL("/settings");
   await expect(
-    page.getByText(/^Pocket \d+\.\d+\.\d+, synchronisé à \d\d:\d\d$/),
+    page.getByText(/^Pocket \d+\.\d+\.\d+, synchronisé à \d{1,2}\sh(\s\d\d)?$/),
   ).toBeVisible();
   expect(await storeTab(page)).toBe(tab);
 });
