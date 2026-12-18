@@ -92,8 +92,9 @@ describe("splitCaptions", () => {
   });
 });
 
-// A caption that would touch its neighbour or run past the bar's end is moved
-// along the bar, never overlapped, never dropped.
+// FV-01: a caption stays under its part. One that doesn't fit its part goes
+// to a row under, still under its part; the last aligns to the bar's end.
+// Two captions on one row never touch; nothing is dropped or run together.
 describe("placeCaptions", () => {
   const GAP = 3;
   const cap = (
@@ -102,8 +103,26 @@ describe("placeCaptions", () => {
     end: number,
     align: "left" | "right" = "left",
   ): SplitCaption => ({ kind, lines: [kind], start, end, align });
+  /** No two captions on a row share an x, a gap apart. */
+  const apart = (
+    at: { left: number; row: number }[],
+    widths: number[],
+    width: number,
+  ) => {
+    at.forEach((a, i) => {
+      expect(a.left).toBeGreaterThanOrEqual(0);
+      expect(a.left + (widths[i] ?? 0)).toBeLessThanOrEqual(width);
+      at.forEach((b, j) => {
+        if (j <= i || a.row !== b.row) return;
+        const [l, r] = a.left < b.left ? [i, j] : [j, i];
+        expect((at[l]?.left ?? 0) + (widths[l] ?? 0) + GAP).toBeLessThanOrEqual(
+          at[r]?.left ?? 0,
+        );
+      });
+    });
+  };
 
-  it("captions that each fit stay at their part's start, Marge at the end", () => {
+  it("captions that each fit stay at their part's start on one row, Marge at the end", () => {
     const captions = [
       cap("bill", 0, 0.38),
       cap("spending", 0.38, 0.69),
@@ -111,35 +130,80 @@ describe("placeCaptions", () => {
     ];
     expect(
       placeCaptions(captions, 320, { bill: 60, spending: 70, margin: 40 }, GAP),
-    ).toEqual([0, 121.6, 280]);
+    ).toEqual([
+      { left: 0, row: 0 },
+      { left: 121.6, row: 0 },
+      { left: 280, row: 0 },
+    ]);
   });
 
-  it("a caption wider than its part aligns to the end of its room", () => {
-    const captions = [cap("bill", 0, 0.9), cap("margin", 0.9, 1, "right")];
-    const at = placeCaptions(captions, 200, { bill: 40, margin: 60 }, GAP);
-    expect(at).toEqual([0, 140]);
-    const crowded = [
-      cap("spending", 0.7, 0.95),
-      cap("margin", 0.95, 1, "right"),
+  it("a thin Épargne goes under its part on a second row, never into Marge (FV-01)", () => {
+    const captions = [
+      cap("bill", 0, 0.44),
+      cap("spending", 0.44, 0.78),
+      cap("savings", 0.78, 0.91),
+      cap("margin", 0.91, 1, "right"),
     ];
-    const [a, b] = placeCaptions(
-      crowded,
+    const widths = { bill: 75, spending: 75, savings: 50, margin: 40 };
+    const at = placeCaptions(captions, 296, widths, GAP);
+    expect(at.map((a) => a.row)).toEqual([0, 0, 1, 0]);
+    expect(at[2]?.left).toBeCloseTo(0.78 * 296);
+    expect(at[3]?.left).toBe(256);
+    apart(at, Object.values(widths), 296);
+  });
+
+  it("a caption wider than its part moves to the next row, under its part, inside the bar", () => {
+    const at = placeCaptions(
+      [cap("spending", 0.7, 0.95), cap("margin", 0.95, 1, "right")],
       200,
       { spending: 80, margin: 50 },
       GAP,
     );
-    expect(b).toBe(150);
-    expect(a).toBe(150 - GAP - 80);
+    expect(at).toEqual([
+      { left: 120, row: 1 },
+      { left: 150, row: 0 },
+    ]);
   });
 
-  it("the last caption without a margin ends inside the bar", () => {
-    const captions = [cap("bill", 0, 0.5), cap("savings", 0.89, 1)];
+  it("the last caption aligns to the bar's end, on the first row it doesn't touch", () => {
+    expect(
+      placeCaptions(
+        [cap("bill", 0, 0.9), cap("margin", 0.9, 1, "right")],
+        200,
+        { bill: 40, margin: 60 },
+        GAP,
+      ),
+    ).toEqual([
+      { left: 0, row: 0 },
+      { left: 140, row: 0 },
+    ]);
     const [, last] = placeCaptions(
-      captions,
+      [cap("bill", 0, 0.5), cap("savings", 0.89, 1)],
       288,
       { bill: 80, savings: 60 },
       GAP,
     );
-    expect(last).toBe(228);
+    expect(last).toEqual({ left: 228, row: 0 });
+    const [, end] = placeCaptions(
+      [cap("bill", 0, 0.9), cap("margin", 0.9, 1, "right")],
+      200,
+      { bill: 170, margin: 60 },
+      GAP,
+    );
+    expect(end).toEqual({ left: 140, row: 1 });
+  });
+
+  it("slivers at the end each keep a place of their own", () => {
+    const captions = [
+      cap("bill", 0, 0.7),
+      cap("spending", 0.7, 0.8),
+      cap("savings", 0.8, 0.9),
+      cap("margin", 0.9, 1, "right"),
+    ];
+    const widths = { bill: 60, spending: 70, savings: 50, margin: 40 };
+    const at = placeCaptions(captions, 300, widths, GAP);
+    apart(at, Object.values(widths), 300);
+    expect(at[0]).toEqual({ left: 0, row: 0 });
+    expect(at[3]).toEqual({ left: 260, row: 0 });
   });
 });
