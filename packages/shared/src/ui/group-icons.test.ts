@@ -88,4 +88,9 @@ describe("lineIcon (D14)", () => {
     expect(lineIcon({ icon: null }, group)).toBe("cottage");
     expect(lineIcon({}, group)).toBe("cottage");
   });
+  it("no line at all: the group's", () => {
+    const group = { icon: "cottage" };
+    expect(lineIcon(undefined, group)).toBe("cottage");
+    expect(lineIcon(null, group)).toBe("cottage");
+  });
 });

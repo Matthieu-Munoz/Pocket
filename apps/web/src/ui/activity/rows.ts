@@ -13,6 +13,7 @@ import {
   type IsoDate,
   isCounted,
   type Line,
+  lineIcon,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -24,7 +25,6 @@ import {
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
-import { lineIcon } from "@/ui/plan/line-icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { relativeDay } from "./days";
 

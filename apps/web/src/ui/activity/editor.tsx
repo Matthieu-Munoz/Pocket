@@ -8,6 +8,7 @@ import {
   formatMoney,
   type Id,
   type IsoDate,
+  lineIcon,
   type MonthKey,
   newId,
   type Transaction,
@@ -44,7 +45,6 @@ import { AmountEntry, ObjectSheet } from "@/ui/objects";
 import { groupVars, iconOf } from "@/ui/objects/look";
 import { PickRow } from "@/ui/objects/pick-row";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
-import { lineIcon } from "@/ui/plan/line-icon";
 import { useConfirmLeave, useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ownChange } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";

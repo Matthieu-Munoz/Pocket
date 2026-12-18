@@ -185,10 +185,10 @@ const RETIRED_LABELS: Readonly<Record<string, string>> = {
  * draws a line's icon reads it here.
  */
 export function lineIcon(
-  line: { icon?: string | null },
+  line: { icon?: string | null } | null | undefined,
   group: { icon: string },
 ): string {
-  return line.icon ?? group.icon;
+  return line?.icon ?? group.icon;
 }
 
 /** _Maison_ for `cottage`; _Icône_ for a name outside the curated list. */

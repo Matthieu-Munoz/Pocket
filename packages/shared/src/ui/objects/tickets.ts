@@ -13,7 +13,7 @@ import {
 import { monthName } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
 import { waitsToday } from "./slips";
-import { dayNumber, dayWords, groupLook, sameMonth, weekDay } from "./words";
+import { dayNumber, dayWords, lineLook, sameMonth, weekDay } from "./words";
 
 export type TicketChoice = {
   kind: "validate" | "edit" | "skip";
@@ -130,7 +130,7 @@ function ticketOf(item: DueItem, line: Line, input: TicketsInput): TicketView {
     lineId: line.id,
     month,
     name: line.name,
-    ...groupLook(input.groups, line.groupId),
+    ...lineLook(input.groups, line),
     amount: formatMoney(planned, { sign }),
     status,
     statusIcon: automatic ? "bolt" : "schedule",

@@ -17,6 +17,7 @@ export {
   type GroupIcon,
   groupIconLabel,
   isGroupIcon,
+  lineIcon,
 } from "./group-icons";
 export {
   breakdownView,

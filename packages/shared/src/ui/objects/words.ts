@@ -12,6 +12,7 @@ import {
 import { monthName, weekDayName } from "../../format/dates";
 import { formatMoney } from "../../format/money";
 import { dayOrdinal, plural } from "../../format/words";
+import { lineIcon } from "../group-icons";
 
 /** Whether an amount takes the singular (_1 €_, _0 €_, _1 centime_). */
 const singular = (cents: Cents) => [0, 1, 100].includes(Math.abs(cents));
@@ -58,4 +59,13 @@ export function groupLook(
     icon: group?.icon ?? "more_horiz",
     color: group?.color ?? "ardoise",
   };
+}
+
+/** A line's look (D14.6): its own icon, else its group's, and its group's color. */
+export function lineLook(
+  groups: readonly Pick<Group, "id" | "icon" | "color">[],
+  line: { groupId?: Id; icon?: string | null },
+): Pick<Group, "icon" | "color"> {
+  const look = groupLook(groups, line.groupId);
+  return { ...look, icon: lineIcon(line, look) };
 }
