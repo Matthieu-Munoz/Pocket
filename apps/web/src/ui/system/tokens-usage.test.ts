@@ -216,8 +216,15 @@ function classGroups({ file, text }: Source): string[] {
         ts.isIdentifier(node.expression) &&
         node.expression.text === "cx") ||
       (ts.isJsxAttribute(node) && node.name.getText() === "className")
-    )
-      out.push(parts(node).join(" "));
+    ) {
+      // MoneyText draws an amount: its classes are an amount's.
+      const amount =
+        ts.isJsxAttribute(node) &&
+        (ts.isJsxOpeningElement(node.parent.parent) ||
+          ts.isJsxSelfClosingElement(node.parent.parent)) &&
+        node.parent.parent.tagName.getText() === "MoneyText";
+      out.push(`${amount ? "num-money " : ""}${parts(node).join(" ")}`);
+    }
     ts.forEachChild(node, visit);
   };
   visit(
@@ -348,5 +355,33 @@ describe("RC19: flush text buttons use Button's flush prop", () => {
       );
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("RC24: amounts keep their nowrap at every width", () => {
+  // `num-*` sets nowrap so a figure never splits; `wrap-anywhere` or a bare
+  // `whitespace-normal` on the same element split it (and ignore the NBSP).
+  // Wrapping is for 200 % zoom only: `max-narrow:whitespace-normal
+  // max-narrow:break-words`.
+  it("never forces an amount to wrap unconditionally", () => {
+    const forced = (group: string) => {
+      const tokens = group.split(/\s+/);
+      return (
+        tokens.some((t) => /^(num-|text-amount-|tabular$)/.test(t)) &&
+        tokens.some((t) => /^!?(wrap-anywhere|whitespace-normal)!?$/.test(t))
+      );
+    };
+    const offenders = appSources()
+      .filter((s) => classGroups(s).some(forced))
+      .map((s) => s.file)
+      .sort();
+    // web-objects removes its own (Wave A, RW13).
+    expect(offenders).toEqual([
+      // À venir's page container, not an amount: its wrap goes with WM1
+      // (web-money, Wave B).
+      "ui/ahead/layout.ts",
+      "ui/objects/filled-pocket.tsx",
+      "ui/objects/pace-row.tsx",
+    ]);
   });
 });

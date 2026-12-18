@@ -50,7 +50,7 @@ export function BudgetBar({
           </small>
         ) : null}
       </span>
-      <span className="num-pencil ms-auto text-[1rem]/[1.5rem] font-semibold wrap-anywhere">
+      <span className="num-pencil ms-auto text-[1rem]/[1.5rem] font-semibold max-narrow:whitespace-normal max-narrow:wrap-break-word">
         {ownChangeNow() ? (
           formatMoney(amount)
         ) : (

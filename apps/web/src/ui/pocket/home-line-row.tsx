@@ -34,18 +34,18 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
         <span
           data-testid="line-remaining"
           className={cx(
-            "text-title-medium tabular wrap-anywhere",
+            "text-title-medium tabular max-narrow:wrap-break-word",
             remaining.tone === "over" ? "text-over" : "text-ink",
           )}
         >
           <CrossFade text={remaining.text} scope={scope} />
         </span>
         <span className="flex flex-wrap items-center justify-end gap-x-1 text-body-medium text-on-surface-variant @max-[17.5rem]/row:justify-start">
-          <span data-testid="line-spent" className="tabular wrap-anywhere">
+          <span data-testid="line-spent" className="tabular max-narrow:wrap-break-word">
             <CrossFade text={trailing.text} scope={scope} />
           </span>
           {view.plan ? (
-            <span className="num-pencil text-pencil wrap-anywhere whitespace-normal">
+            <span className="num-pencil text-pencil max-narrow:whitespace-normal max-narrow:wrap-break-word">
               <CrossFade text={view.plan} scope={scope} />
             </span>
           ) : null}

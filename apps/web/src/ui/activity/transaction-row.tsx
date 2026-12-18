@@ -218,7 +218,7 @@ export function TransactionRow({
             sign={view.amount.sign}
             inRow
             className={cx(
-              "ms-auto max-w-full wrap-anywhere font-semibold!",
+              "ms-auto max-w-full max-narrow:whitespace-normal max-narrow:wrap-break-word font-semibold!",
               amountHit
                 ? MARK
                 : filled

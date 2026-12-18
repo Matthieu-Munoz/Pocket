@@ -351,7 +351,7 @@ function Timeline({
                 {index >= t.current &&
                 c?.planned != null &&
                 c.actual !== c.planned ? (
-                  <span className="num-pencil block text-pencil whitespace-normal! wrap-anywhere">
+                  <span className="num-pencil block text-pencil max-narrow:whitespace-normal! max-narrow:wrap-break-word">
                     {index === t.current && c.actual != null ? "sur " : ""}
                     {formatMoney(c.planned)}
                   </span>
