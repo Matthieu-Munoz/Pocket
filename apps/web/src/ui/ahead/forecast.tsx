@@ -8,6 +8,7 @@ import {
   OUTLOOK_COPY,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { TotalFigure } from "@/ui/objects/total-figure";
@@ -85,13 +86,11 @@ export function useFutureSave() {
             void run<"future.save">({
               type: "future.save",
               action: undo,
-            }).catch((e) => snackbar.show(e.message));
+            }).catch((e) => snackbar.show(apiErrorMessage(e)));
           },
         });
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Impossible d’enregistrer. Réessaie.",
-      );
+      setError(apiErrorMessage(e));
     } finally {
       locked.current = false;
       setBusy(false);

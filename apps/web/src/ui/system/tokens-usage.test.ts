@@ -470,3 +470,20 @@ describe("RC11: screens use a part's props, not its insides", () => {
     ]);
   });
 });
+
+describe("RC20: a failed write shows apiErrorMessage, never an error's own text", () => {
+  // The store's errors are English (`local store: no leader tab…`); the
+  // French sentence for any failure is lib/api.ts's apiErrorMessage.
+  it("renders or snackbars no caught error's .message in a screen", () => {
+    const offenders = appSources()
+      .filter((s) => /^(ui|app|keys|sync-mode)\//.test(s.file))
+      .filter((s) => !s.file.startsWith("app/api/"))
+      .filter((s) =>
+        /\b(e|err|error|cause|reason)\.message\b/.test(
+          s.text.replace(/\/\/.*$/gm, ""),
+        ),
+      )
+      .map((s) => s.file);
+    expect(offenders).toEqual([]);
+  });
+});
