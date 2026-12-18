@@ -124,7 +124,7 @@ storeTest.describe("on the browser's store", () => {
         ["/subscriptions", "Abonnements", "Retour au plan"],
         ["/ahead", "À venir", "Retour au plan"],
         ["/settings", "Réglages", "Retour"],
-        ["/reports", "Rapports", null],
+        ["/reports", "Rapports", "Retour au plan"],
       ] as const) {
         await settled(page, url);
         await synced(page);

@@ -126,7 +126,9 @@ export function Dock({
   badge?: ComptesBadge | null;
 } & DockAdd) {
   const selectedTab =
-    active === "/ahead" || active === "/subscriptions" ? "/plan" : active;
+    active === "/ahead" || active === "/subscriptions" || active === "/reports"
+      ? "/plan"
+      : active;
   const marker = useDockMarker(selectedTab);
   const pathname = usePathname();
   const items = NAV_ITEMS.filter((i) => i.primary);
