@@ -5,6 +5,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   account_balance_wallet: 0xe850,
   account_circle: 0xe853,
   add: 0xe145,
+  add_reaction: 0xe1d3,
   android: 0xe859,
   archive: 0xe149,
   arrow_back: 0xe5c4,

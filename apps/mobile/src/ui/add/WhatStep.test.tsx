@@ -288,17 +288,49 @@ describe("WhatStep (add.md § Screen 2)", () => {
     const { tree, calls } = screen({
       rows: [carrefour, create, none, sorties],
     });
-    for (const r of [carrefour, create, none]) {
+    for (const r of [carrefour, create]) {
       call(
         tree.nodes.find((n) => n.props.testID === `what-emoji-${r.key}`),
         "onPress",
       );
       expect(calls.long).toHaveBeenLastCalledWith(r);
     }
+    call(
+      tree.nodes.find((n) => n.props.testID === "what-avatar-none"),
+      "onPress",
+    );
+    expect(calls.long).toHaveBeenLastCalledWith(none);
     expect(calls.row).not.toHaveBeenCalled();
     expect(
       tree.nodes.some((n) => n.props.testID === "what-emoji-line:sorties"),
     ).toBe(false);
+  });
+
+  // D14.7: _Sans nom_'s avatar is the emoji button (add.md § Sans nom).
+  it("_Sans nom_: its avatar is the emoji button, with TalkBack's _Choisir l’émoji_; no text button", () => {
+    const { tree, calls } = screen({ rows: [carrefour, none] });
+    expect(tree.nodes.some((n) => n.props.testID === "what-emoji-none")).toBe(
+      false,
+    );
+    const avatar = tree.nodes.find(
+      (n) => n.props.testID === "what-avatar-none",
+    );
+    expect(avatar?.props.accessibilityLabel).toBe(
+      "Émoji de cette dépense, Sans nom, hors plan",
+    );
+    expect(avatar?.props.accessibilityRole).toBe("button");
+    const main = rowNode(tree, "none");
+    expect(main.props.accessibilityActions).toEqual([
+      { name: "activate" },
+      { name: "emoji", label: "Choisir l’émoji" },
+    ]);
+    (
+      main.props.onAccessibilityAction as (e: {
+        nativeEvent: { actionName: string };
+      }) => void
+    )({ nativeEvent: { actionName: "emoji" } });
+    expect(calls.long).toHaveBeenLastCalledWith(none);
+    expect(calls.row).not.toHaveBeenCalled();
   });
 
   it("long-press on a named row opens the emoji sheet; a bare line row has none", () => {

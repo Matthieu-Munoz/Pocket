@@ -12,6 +12,7 @@
 // _Abandonner les modifications ?_ once an amount is typed (an edit: on any
 // change).
 import {
+  ADD_NONAME_COPY,
   addDays,
   budgetMonthOf,
   formatMoney,
@@ -1219,6 +1220,13 @@ export function AddScreen({ params }: { params: AddParams }) {
                 ? null
                 : (sheet.row.avatar.emoji ?? null),
             recent,
+            // _Sans nom_'s emoji marks this one expense (D14.7).
+            ...(sheet.row.key === "none"
+              ? {
+                  title: ADD_NONAME_COPY.emojiTitle,
+                  supporting: ADD_NONAME_COPY.emojiSupporting,
+                }
+              : {}),
             onPick: (emoji: string | null) => {
               const row = sheet.row;
               setEmojis((all) => ({

@@ -574,10 +574,10 @@
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
     "decision": "unchanged",
     "ids": ["activity.detail.inspect-a-transaction"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Only an optional glyph for the empty unplanned circle (Add's Sans nom); Activité still draws more_horiz",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below",
     "area": "activity",
-    "digest": "93dc4d8ca5333c378eaf6a98ebef4b7dbdbff5f2b2f4df1299bb7680ecbb272c"
+    "digest": "e5f0020c76b58494d06fedb62490a2d5f197c6ee02a07089efe688e992cc67c5"
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
     "decision": "reuse",
@@ -681,15 +681,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/AddScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "Only the chip avatar's icon source changes (lineIcon, D14.6)",
-    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
+    "reason": "D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below",
     "area": "add",
-    "digest": "611f57461735422ca59ee55ef684ea65d82a14f2265cf945caef4d07e9f2eaf6"
+    "digest": "394d973eb4d2b6dd00d4998f9f3ebcece36fa2f10dfbe3cc39a9aaeb7e69acde"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -705,9 +705,15 @@
     "digest": "8a661a0e43e0a59faf3468d1a014e43bbf10380c488e51170114d554f874e02a"
   },
   "apps/mobile/src/ui/add/EmojiSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji"
+    ],
+    "reason": "D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below",
     "area": "add",
-    "digest": "dd1f378563f593ee19ef6114ca8756f24ccd9d7b700c41b6cbe7d735a7923cc8",
-    "baseline": true
+    "digest": "fa029e4da6e268b1961ed091de66713004bce581036c0bd955237b0a2fa07a8b"
   },
   "apps/mobile/src/ui/add/Keypad.tsx": {
     "decision": "unchanged",
@@ -735,15 +741,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/WhatStep.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
-    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
+    "reason": "D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below",
     "area": "add",
-    "digest": "25e4d11963da4f4c6a8151f8b72ee4bbc6fb5ac11b74fd05c13311efee13ee58"
+    "digest": "18dd28d1c506ef1de4e5d84dadbd95cedbfbdd5c54df61c4b29a87ad252c23e5"
   },
   "apps/mobile/src/ui/add/sheets.tsx": {
     "decision": "unchanged",

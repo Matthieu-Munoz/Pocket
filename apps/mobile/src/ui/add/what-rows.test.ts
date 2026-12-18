@@ -266,6 +266,19 @@ describe("withEmoji (long-press, Changer l’émoji)", () => {
     expect(picked.pick).toEqual({ kind: "none", emoji: "🧺" });
     expect(withEmoji(picked, null).pick).toEqual({ kind: "none", emoji: null });
   });
+  it("_Sans nom_ says its emoji under the title, and drops it when cleared (D14.7)", () => {
+    expect(noneRow(opts).subtitle).toBeNull();
+    const picked = withEmoji(noneRow(opts), "🍕");
+    expect(picked.subtitle).toBe("Hors plan · avec 🍕");
+    expect(picked.spoken).toBe(
+      "Sans nom, hors plan, Hors plan, avec 🍕, enregistrer",
+    );
+    const cleared = withEmoji(picked, null);
+    expect(cleared.subtitle).toBeNull();
+    expect(cleared.spoken).toBe("Sans nom, hors plan, enregistrer");
+    // A mark for this one expense: no name, no memory.
+    expect(picked.pick).toEqual({ kind: "none", emoji: "🍕" });
+  });
   it("a named row shows and saves the emoji picked; a bare line row is left alone", () => {
     const [named, bare] = whatRows(
       [carrefour(null), courses],

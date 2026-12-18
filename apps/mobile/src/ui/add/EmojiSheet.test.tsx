@@ -115,6 +115,26 @@ describe("EmojiSheet", () => {
     expect(() => tree.text("Récents")).toThrow();
   });
 
+  it("_Sans nom_'s: its own title and the line that says it isn't kept (D14.7)", () => {
+    const tree = render(
+      <EmojiSheet
+        selected={null}
+        title="Émoji de cette dépense"
+        supporting="Il s’affiche dans Activité. Il n’est pas retenu."
+        onPick={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(
+      tree.nodes.some((n) => n.props.testID === "sheet:Émoji de cette dépense"),
+    ).toBe(true);
+    expect(
+      tree.nodes.some(
+        (n) => n.text === "Il s’affiche dans Activité. Il n’est pas retenu.",
+      ),
+    ).toBe(true);
+  });
+
   it("draws every cell with the Fluent Emoji, at the icon's size", () => {
     const tree = render(
       <EmojiSheet
