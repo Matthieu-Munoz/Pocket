@@ -18,7 +18,7 @@ it("every var is a token or one the parts set", () => {
   const set = new Set([
     // On the element, by the part (look.ts and each component).
     ...["euros", "cents", "fill", "on-fill", "track", "box", "edge"],
-    ...["chars", "level", "keyboard-inset"],
+    ...["chars", "level", "keyboard-inset", "digits"],
   ]);
   const declared = new Set(
     [...`${tokens}${css}`.matchAll(/--([\w-]+):/g)].map((m) => m[1]),

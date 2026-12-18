@@ -1,5 +1,6 @@
 // The object parts the screens share (findings ledger RC9–RC12, RC20, RC25):
 // what each draws, measured against the locks' CSS (`.pick`, `.tray`).
+import { readFileSync } from "node:fs";
 import { FAILURE_COPY } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -8,6 +9,7 @@ import { PickRow, PickRows } from "./pick-row";
 import { PocketClose } from "./pocket-close";
 import { PocketSkeleton } from "./pocket-skeleton";
 import { SheetError } from "./sheet-error";
+import { TotalFigure } from "./total-figure";
 import { Tray } from "./tray";
 
 const none = () => {};
@@ -167,4 +169,39 @@ describe("PocketSkeleton (WS-12, RC12)", () => {
     expect(own.match(/bg-on-brand\/12/g)).toHaveLength(2);
     expect(own).toContain("w-2/5");
   });
+});
+
+describe("TotalFigure (WT20, RC11)", () => {
+  it("is drawn by objects.css, in pencil by default, with proportional figures", () => {
+    const out = renderToStaticMarkup(<TotalFigure amount={123456} />);
+    expect(out).toMatch(/^<p class="obj-total[^"]*"/);
+    expect(out).not.toContain("data-tone");
+    expect(out).not.toContain("data-tabular");
+  });
+  it("ink and tabular are its own props, not a screen's override", () => {
+    const out = renderToStaticMarkup(
+      <TotalFigure amount={123456} tone="ink" tabular />,
+    );
+    expect(out).toContain('data-tone="ink"');
+    expect(out).toContain("data-tabular");
+  });
+});
+
+it("objects.css draws TotalFigure from the pocket-figure roles (WT20)", () => {
+  const css = readFileSync(new URL("./objects.css", import.meta.url), "utf8");
+  const at = css.indexOf(".obj-total {");
+  const rule = css
+    .slice(at, at + 1600)
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")");
+  expect(rule).toContain("var(--text-amount-pocket-figure)");
+  expect(rule).toContain(
+    "var(--pencil-amount-pocket-figure-font-variation-settings)",
+  );
+  expect(rule).toContain(
+    "var(--text-amount-pocket-figure--font-variation-settings)",
+  );
+  expect(rule).toContain(
+    "var(--text-amount-pocket-figure--font-feature-settings)",
+  );
 });

@@ -29,9 +29,7 @@ export function PaceRow({
       >
         <CrossFade text={amount} quiet align="start" />
       </span>
-      <span className="obj-note block text-[0.875rem]/[1.1875rem]">
-        {label}
-      </span>
+      <span className="obj-note block text-object-detail">{label}</span>
     </span>
   );
   const row =

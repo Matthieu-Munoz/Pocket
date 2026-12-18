@@ -84,7 +84,7 @@ export function SpendingBar({
           <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-[17.5rem]/bars:flex-row @min-[17.5rem]/bars:items-center">
             <span
               className={cx(
-                "min-w-0 flex-1 text-[1rem]/[1.5rem] wrap-anywhere",
+                "min-w-0 flex-1 text-body-large wrap-anywhere",
                 planned
                   ? "font-[450] [font-variation-settings:var(--pencil-font-variation-settings)]"
                   : "font-[550]",
@@ -93,7 +93,7 @@ export function SpendingBar({
               {bar.name}
             </span>
             {bar.end ? (
-              <span className="text-[0.9375rem]/[1.5rem] font-[450] text-pencil">
+              <span className="text-object-label-loose/6 font-[450] text-pencil">
                 {bar.end}
               </span>
             ) : null}
@@ -159,7 +159,7 @@ function History({ view }: { view: BarHistory }) {
       <div
         role="img"
         aria-label={view.spoken}
-        className="mt-3 grid grid-cols-3 items-end gap-1.75 text-center @min-[15.5rem]/bars:grid-cols-6 text-[0.8125rem]/[1rem] text-pencil"
+        className="mt-3 grid grid-cols-3 items-end gap-1.75 text-center @min-[15.5rem]/bars:grid-cols-6 text-object-caption text-pencil"
       >
         {view.columns.map(({ label, amount, level, current }) => (
           <span
@@ -186,7 +186,7 @@ function History({ view }: { view: BarHistory }) {
         ))}
       </div>
       {view.usual ? (
-        <p className="mt-2 text-[0.875rem]/[1.25rem] text-pencil">
+        <p className="mt-2 text-object-detail/5 text-pencil">
           <MoneyInText text={view.usual} />
         </p>
       ) : null}
@@ -204,11 +204,11 @@ export function BarPanel({
 }) {
   return (
     <>
-      <p className="text-[0.9375rem]/[1.375rem] text-pencil wrap-anywhere">
+      <p className="text-object-label-loose text-pencil wrap-anywhere">
         <BarSentence parts={view.sentence} />
       </p>
       {view.second ? (
-        <p className="text-[0.875rem]/[1.25rem] text-pencil">
+        <p className="text-object-detail/5 text-pencil">
           <BarSentence parts={view.second} />
         </p>
       ) : null}
@@ -325,7 +325,7 @@ export function SpendingBars({
             still={still === UNPLANNED}
             onToggle={() => toggle(UNPLANNED)}
           >
-            <p className="text-[0.9375rem]/[1.375rem] text-pencil">
+            <p className="text-object-label-loose text-pencil">
               <BarSentence parts={unplanned.sentence} />
             </p>
             {unplanned.rows.length > 0 ? (
@@ -333,7 +333,7 @@ export function SpendingBars({
                 {unplanned.rows.map((row) => (
                   <li
                     key={row.id}
-                    className="flex min-h-8.5 items-center justify-between gap-3 text-[1rem]/[1.5rem] text-on-surface"
+                    className="flex min-h-8.5 items-center justify-between gap-3 text-body-large text-on-surface"
                   >
                     <span className="min-w-0 wrap-anywhere">{row.name}</span>
                     <span className="num-ink">{row.amount}</span>

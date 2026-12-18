@@ -53,7 +53,9 @@ describe("EmptyState lock variant (RC13: the locks' .nil)", () => {
   });
 
   it("writes the sentence in the body size and keeps its one action", () => {
-    expect(html).toMatch(/<p class="[^"]*text-body-large[^"]*">Rien ce mois-ci\.<\/p>/);
+    expect(html).toMatch(
+      /<p class="[^"]*text-body-large[^"]*">Rien ce mois-ci\.<\/p>/,
+    );
     expect(html).toContain("Ajouter</button>");
   });
 

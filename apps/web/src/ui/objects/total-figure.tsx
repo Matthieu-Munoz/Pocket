@@ -4,12 +4,22 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { clockValue } from "@/ui/system/motion-clock";
 import { figureParts } from "./figure";
+/**
+ * A pocket's total (Plan, Activité, the months ahead; findings ledger WT20):
+ * the pocket-figure roles, euros and smaller cents, shrinking to its pocket.
+ * In pencil (planned) unless `tone="ink"` (what happened); proportional
+ * figures unless `tabular` (a reading that steps through months).
+ */
 export function TotalFigure({
   amount,
   animate = false,
+  tone = "pencil",
+  tabular = false,
 }: {
   amount: number;
   animate?: boolean;
+  tone?: "pencil" | "ink";
+  tabular?: boolean;
 }) {
   // One owner for the drawn number. A new draft starts at the last painted
   // cent. The accessible value is always the final amount.
@@ -53,7 +63,10 @@ export function TotalFigure({
   const { euros, cents } = figureParts(full(animate ? shown : amount));
   return (
     <p
-      className="plan-figure"
+      // `plan-figure` until Wave B drops the screens' old overrides of it.
+      className="obj-total plan-figure"
+      data-tone={tone === "ink" ? "ink" : undefined}
+      data-tabular={tabular || undefined}
       data-long={(animate ? shown : amount) >= 1000000 || undefined}
       style={{ "--digits": euros.length } as React.CSSProperties}
     >

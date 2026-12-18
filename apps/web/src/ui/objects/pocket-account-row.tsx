@@ -36,10 +36,10 @@ export function PocketAccountRows({
   return (
     <div>
       {title || note ? (
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3 ps-pocket-inset pe-8 pt-3.25 text-[1rem]/[1.375rem] font-medium">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 ps-pocket-inset pe-8 pt-3.25 text-object-name">
           {title}
           {note ? (
-            <span className="obj-note text-[0.8125rem]/[1.375rem] font-normal">
+            <span className="obj-note text-object-caption/5.5 font-normal">
               {note}
             </span>
           ) : null}
@@ -54,7 +54,7 @@ export function PocketAccountRows({
                 className="[--icon-size:1.375rem]!"
               />
               <span className="flex min-w-0 flex-1 flex-col @min-[17.5rem]/pocket:flex-row @min-[17.5rem]/pocket:items-center @min-[17.5rem]/pocket:gap-2">
-                <span className="min-w-0 flex-1 text-[1rem]/[1.3125rem] font-medium wrap-anywhere">
+                <span className="min-w-0 flex-1 text-object-name/5.25 wrap-anywhere">
                   {row.name}
                 </span>
                 <span className="min-w-0 @min-[17.5rem]/pocket:text-end">
@@ -62,7 +62,7 @@ export function PocketAccountRows({
                     <CrossFade quiet text={row.today} align="end" />
                   </span>
                   {row.planned !== null ? (
-                    <span className="obj-note block text-[0.875rem]/[1.125rem]">
+                    <span className="obj-note block text-object-detail/4.5">
                       {row.until ? `${row.until} ` : null}
                       <span className="num-pencil">
                         <CrossFade quiet text={row.planned} align="end" />

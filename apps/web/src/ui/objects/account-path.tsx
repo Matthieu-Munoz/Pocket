@@ -36,7 +36,7 @@ export function AccountPath({
   const card = (
     <>
       <span className="flex flex-wrap items-start justify-between gap-x-3 px-3.5 pt-3.25">
-        <span className="flex min-w-0 items-center gap-1.75 text-[0.9375rem]/[1.25rem] font-medium wrap-anywhere">
+        <span className="flex min-w-0 items-center gap-1.75 text-object-label font-medium wrap-anywhere">
           <Icon name={iconOf(view.icon)} size={20} />
           {view.name}
         </span>
@@ -51,7 +51,7 @@ export function AccountPath({
         </span>
       </span>
       {view.belowZero ? (
-        <span className="block px-3.5 pt-0.5 text-[0.875rem]/[1.25rem] font-medium">
+        <span className="block px-3.5 pt-0.5 text-object-detail/5 font-medium">
           {view.belowZero}
         </span>
       ) : null}
@@ -85,7 +85,7 @@ export function AccountPath({
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <span className="absolute inset-x-3.5 bottom-2.25 flex justify-between gap-3 num-ink text-[0.8125rem]/[1rem] font-medium text-pencil">
+      <span className="absolute inset-x-3.5 bottom-2.25 flex justify-between gap-3 num-ink text-object-caption font-medium text-pencil">
         <span>{view.from}</span>
         <span>{view.to}</span>
       </span>

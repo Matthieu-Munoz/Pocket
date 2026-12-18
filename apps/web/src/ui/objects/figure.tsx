@@ -205,9 +205,7 @@ export function FigureButton({
 
   return (
     <div>
-      <h2 className="px-pocket-inset pt-3.25 text-[1rem]/[1.375rem] font-medium">
-        {label}
-      </h2>
+      <h2 className="px-pocket-inset pt-3.25 text-object-name">{label}</h2>
       <div className="mt-2" data-figure={look}>
         {pressable ? (
           <button
@@ -231,7 +229,7 @@ export function FigureButton({
         <p
           key={sentence}
           aria-hidden={said || undefined}
-          className="obj-note px-pocket-inset pt-2.5 text-[0.9375rem]/[1.3125rem] wrap-anywhere"
+          className="obj-note px-pocket-inset pt-2.5 text-object-label-loose/5.25 wrap-anywhere"
         >
           {sentence}
         </p>

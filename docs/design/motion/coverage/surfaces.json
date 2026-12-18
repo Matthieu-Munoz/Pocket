@@ -3831,20 +3831,20 @@
     "digest": "38b46b2444445696ed06532a0c2f0b49a4457eacaaf4e472eabc719dbf0df0cf"
   },
   "apps/web/src/ui/objects/filled-pocket.tsx": {
-    "decision": "reuse",
-    "ids": ["home.objects.press", "accounts.pot.change-the-monthly-amount"],
-    "reason": "Use the shared pocket drawing for Home and Comptes. The yellow lid is static and opt-in. Only a higher projected level shows.",
-    "evidence": "FilledPocket and object tests passed. Group separators in the goal use standard running-text spacing.",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "699909d4501301321b5cc1fe0c15b74617221b7812db3e25a17ecb7e74b9e1cc"
+    "digest": "e867145eacda30b7d2384ac94285428f9cd2d419a3003c8d1a958f37c1275297"
   },
   "apps/web/src/ui/objects/objects.css": {
     "decision": "unchanged",
-    "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Kit gallery entries for the new parts; no motion",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "75622201d5f88fa30c61b0ffdc5de85721f3cdebdbca896d7749e51c4e2b676e"
+    "digest": "f1ea45c326a330c7db318d0b58e7b34b8bcbd6735075f7902650b5c167466d1e"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "reuse",
@@ -3890,24 +3890,20 @@
     "digest": "0189ff718d4e8e825ca9c3e57f6400cdb5ec8c97d56db5f878129681aef9c928"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
-    "decision": "reuse",
-    "ids": ["home.slips.put-away"],
-    "reason": "A failed slip says it with SheetError; the slip's own retry and motion are unchanged",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "dc7d067d2346b66200e0dbcbd89676218fcba81cdb9e41240b212a6b13192768"
+    "digest": "f8dcad20ae5485544111dcb089470ed10dd95409120bb97fec10c7105d872c6a"
   },
   "apps/web/src/ui/objects/pocket-account-row.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "home.objects.press",
-      "controls.state.layer",
-      "accounts.detail.open-an-account-savings-pocket-or-loan"
-    ],
-    "reason": "The action is separate from the account link and reuses its native state treatment.",
-    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "f8b739ec885d6718e204cfe6deb16e82a028f9ac9687a2d8a3ff8f42e822105c"
+    "digest": "52744fa70c8a2664e5f0e036271dfae486146a07c46709a30916d5beda67a0ba"
   },
   "apps/mobile/src/ui/home/HomeContent.tsx": {
     "decision": "reuse",
@@ -4181,45 +4177,42 @@
   "apps/web/src/ui/objects/account-path.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "WA8: the unused range-input branch is removed; the button press is untouched",
-    "evidence": "vitest src/ui/objects src/ui/pocket: 175 passed; web typecheck clean",
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "21672621bbe313ee72eb3d602131d96fe9bc76e66b4a1975156ef9196256e7e2"
+    "digest": "c75b47e23385d5ee0c5ff94656b2d1da27bc55b5337dc0ea9413a65ebaaf56c4"
   },
   "apps/web/src/ui/objects/amount-entry.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "controls.field.focus-type-in-or-clear-a-text-field",
-      "controls.validate.submit-missing-or-invalid-values"
-    ],
-    "reason": "A text field without a box: the focus line shows at once, typing is still",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "14254cd2f65fdba9f8438827effbdcdce54baa4736acef04f8b20f78684032e9"
+    "digest": "2aeba31a35b40d966be986ecd633354575d4d895998891abe3b256760c595d33"
   },
   "apps/web/src/ui/objects/figure.tsx": {
-    "decision": "extend",
-    "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "The approved count and highlighter, moved to the shared figure; sizes and masks follow the new figure",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "2b36e9a6a873096d355bd7c3d9213dc97bc19e340d784fc90320eacf028bf603"
+    "digest": "76b21ed4807caf5d913686646c7932e8bb215db2e39061fd86c36e86b935662c"
   },
   "apps/web/src/ui/objects/level-card.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "97678a0d091e928e73b9597ee6eca2aa1f6f1b6603d6e567862c0f4d7ab448f7"
+    "digest": "1a1c542ae527227e325ffbdf5b9c5d8e1f7c21b41ae6ab5658a2957668c03db0"
   },
   "apps/web/src/ui/objects/pace-row.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "26a5f95031611e4f578f89c87f5cdffd4f54c4af77a7ab975d15710e2cce3f50"
+    "digest": "a911fdb106b4dd41beac24c74357f57f4ec5f88160aa07627e40af357d29697c"
   },
   "apps/web/src/ui/objects/pocket-pager.tsx": {
     "decision": "unchanged",
@@ -4230,26 +4223,20 @@
     "digest": "6e1f6b053013d2006fc291d58c3261da6876a42a1bc066039a153df64c76ea79"
   },
   "apps/web/src/ui/objects/purchase-sheet.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.result.update"
-    ],
-    "reason": "The approved sheet; its rows disclose and its results cross-fade as elsewhere",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "34bbcad30b24a47d6a47568386da65598c661f32e4152aff82bceafb9305eb4c"
+    "digest": "e35caf6759c7e21bc6f828081615d6937a32c40219142e768f82ef87546aa7b0"
   },
   "apps/web/src/ui/objects/sheet-rows.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.result.update"
-    ],
-    "reason": "The approved sheet; its rows disclose and its results cross-fade as elsewhere",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "75ba9ebbaec23b371996d9330f27765fd82ebe9ffa9b33e31bb7cec75b13c896"
+    "digest": "3a5dbf92f11fee18fce616822321b7fcf8f55d4f816701a0f92486ba0d98dc9c"
   },
   "apps/web/src/ui/objects/sheet.tsx": {
     "decision": "reuse",
@@ -4264,11 +4251,11 @@
   },
   "apps/web/src/ui/objects/spending-bar.tsx": {
     "decision": "unchanged",
-    "ids": ["home.bar.record-spending-against-a-line"],
-    "reason": "Stroke width from the token; the bar motion is untouched",
-    "evidence": "vitest src/ui/objects src/ui/pocket: 175 passed; web typecheck clean",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "80a5175a831f4367548a994bb712428f8ec5d3d24879aad65d5412f99ab1d61a"
+    "digest": "9d5775c28e1663ee460f7de9cd3769ce407504081ce3b9fc5dc20b93f86827f2"
   },
   "apps/web/src/ui/objects/spoken.tsx": {
     "decision": "unchanged",
@@ -4281,10 +4268,10 @@
   "apps/web/src/ui/objects/ticket.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "WT7 strip stays in the column from 600; ring stroke from --spacing-stroke-object; press motion untouched",
-    "evidence": "vitest src/ui/objects src/ui/pocket: 175 passed; web typecheck clean",
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "6810373658dcda100aebd63d085a8faa143299c90b8f0d8829baff10f03db792"
+    "digest": "613baefcb88a680d734cccb01dd765725cdd05dd7598d73e87d53054dbd9c1e0"
   },
   "apps/web/src/ui/system/add-button-second.tsx": {
     "decision": "extend",
@@ -4328,11 +4315,11 @@
   },
   "apps/web/src/ui/objects/sheet-keypad.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "e211403f1aae9f22f41415a00a8056c82f0fd9210d5f7a459183ae1bf9a5a98a"
+    "digest": "97402cc90992e97fba2536297d9a8e6b0732cf67d2516876b6b3f3210268a9af"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "reuse",
@@ -4538,12 +4525,12 @@
     "digest": "d469872f8f66513bbd69f71e44011a779c413924875b745a575392cc634370eb"
   },
   "apps/web/src/ui/objects/total-figure.tsx": {
-    "decision": "reuse",
-    "ids": ["activity.pocket.filter", "plan.margin.preview"],
-    "reason": "Use one token-driven count for both screens. Announce the final value only.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
+    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
     "area": "controls",
-    "digest": "6b59b0a1a1a60845bf752154b3d9cf1f5bc0bde4e99907e7c3b7dee20f1665b9"
+    "digest": "c10511deb3b45f19383101b1f9fa5c412c6527f394fe70267a7114c68f397df4"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "extend",

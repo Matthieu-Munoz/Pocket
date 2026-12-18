@@ -616,16 +616,26 @@
 
   /* The price typed, in pencil: it isn't spent. */
   .obj-entry {
-    font-size: min(3.375rem, (100vw - 3rem) / (var(--chars) * 0.62));
-    font-weight: var(--text-amount-entry--font-weight);
-    line-height: 4rem;
-    font-variation-settings: var(--pencil-amount-entry-font-variation-settings);
-    font-feature-settings: var(--text-amount-entry--font-feature-settings);
+    font-size: min(
+      var(--text-amount-entry-sheet),
+      (100vw - 3rem) /
+      (var(--chars) * 0.62)
+    );
+    font-weight: var(--text-amount-entry-sheet--font-weight);
+    line-height: var(--text-amount-entry-sheet--line-height);
+    font-variation-settings: var(
+      --pencil-amount-entry-sheet-font-variation-settings
+    );
+    font-feature-settings: var(
+      --text-amount-entry-sheet--font-feature-settings
+    );
   }
 
   /* A bill's amount, in ink: it is. */
   [data-ink] .obj-entry {
-    font-variation-settings: var(--text-amount-entry--font-variation-settings);
+    font-variation-settings: var(
+      --text-amount-entry-sheet--font-variation-settings
+    );
   }
 
   /* What a month had (the dashes), and what would stay of it. */
@@ -794,6 +804,50 @@
     .obj-veil {
       transition: opacity var(--duration-effects-default)
         var(--easing-effects-default);
+    }
+  }
+
+  /* ---- A pocket's total (TotalFigure, WT20) ---- */
+  .obj-total {
+    container-type: inline-size;
+    margin-block-start: 0.125rem;
+    font-weight: var(--text-amount-pocket-figure--font-weight);
+    line-height: var(--text-amount-pocket-figure--line-height);
+    letter-spacing: var(--text-amount-pocket-figure--letter-spacing);
+    font-variation-settings: var(
+      --pencil-amount-pocket-figure-font-variation-settings
+    );
+    font-feature-settings: var(
+      --text-amount-pocket-figure--font-feature-settings
+    );
+    white-space: nowrap;
+    --total-size: var(--text-amount-pocket-figure);
+
+    &[data-long] {
+      --total-size: 2.75rem;
+    }
+    &[data-tone="ink"] {
+      font-variation-settings: var(
+        --text-amount-pocket-figure--font-variation-settings
+      );
+    }
+    &[data-tabular] {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum", "lnum";
+    }
+    /* It steps down rather than leave its pocket. */
+    > span[aria-hidden] {
+      font-size: min(
+        var(--total-size),
+        17cqi,
+        calc(100cqi / (var(--digits) * 0.73 + 1.7))
+      );
+    }
+    /* The cents: pocket-figure-cents over pocket-figure (28/52). */
+    small {
+      font-size: 0.54em;
+      font-weight: var(--text-amount-pocket-figure-cents--font-weight);
+      letter-spacing: var(--text-amount-pocket-figure-cents--letter-spacing);
     }
   }
 

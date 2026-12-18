@@ -65,7 +65,7 @@ export function Ticket({
                 <span className="text-amount-ticket-date [font-variation-settings:var(--text-amount-ticket-date--font-variation-settings)]">
                   {day.number}
                 </span>
-                <span className="text-[0.875rem]/[1.125rem] font-medium">
+                <span className="text-object-detail/4.5 font-medium">
                   {day.month ?? day.weekday}
                 </span>
               </span>
@@ -76,13 +76,13 @@ export function Ticket({
             />
           </span>
           <span className="flex min-h-26 flex-1 flex-col p-3 text-on-surface">
-            <span className="line-clamp-3 flex-1 text-[0.9375rem]/[1.1875rem] wrap-anywhere">
+            <span className="line-clamp-3 flex-1 text-object-label-loose/4.75 wrap-anywhere">
               {ticket.name}
             </span>
             <span className={cx(PENCIL.ticket, "whitespace-normal")}>
               {ticket.amount}
             </span>
-            <span className="flex items-center gap-0.75 text-[0.8125rem]/[1.0625rem] text-pencil">
+            <span className="flex items-center gap-0.75 text-object-caption-loose text-pencil">
               <Icon
                 name={iconOf(ticket.statusIcon)}
                 size={16}
@@ -154,7 +154,7 @@ export function Tickets({
   return (
     <div>
       {view.nothing ? (
-        <p className="pb-3 text-[0.9375rem]/[1.375rem] text-pencil">
+        <p className="pb-3 text-object-label-loose text-pencil">
           {view.nothing}
         </p>
       ) : null}
