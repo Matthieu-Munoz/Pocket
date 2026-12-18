@@ -1,12 +1,11 @@
-// How Plan's pocket names the parts of its bar (RC29, AP-04, AP-11, FP-01;
-// Plan lock `plan.css` `.sg > span`): each caption under its part, from the
-// part's start (Marge at the bar's end), at the lock's caption size, a part
-// up to a third of the bar on two lines (_À date_ / _fixe_, _Au fil_ / _du
-// mois_), a wider one on one, never cut inside a word. There is no dot
-// legend (D16.13): a caption that doesn't fit its part goes to a row under,
-// still under its part, and the last aligns to the bar's end
-// (`placeCaptions`, FV-01), at any value and any text size. Every non-zero
-// part is named once. Pure.
+// How Plan's pocket names the parts of its bar (FZ-01; Plan lock `app.js`
+// and `plan.css` `.sg > span`): ONE row under the bar, each caption under its
+// part from the part's start (Marge at the bar's end), at most two lines: a
+// part over 34 % shows the long name on one line, a narrower one the
+// two-line short form (_À date_ / _fixe_, _Au fil_ / _du mois_). A line part
+// under 13 % hides its caption (Épargne never), Marge shows over 14 %. If
+// two visible captions would still overlap, the lower priority is hidden.
+// Never a second row, never a dot legend (`placeCaptions`). Pure.
 import type { PlanSlice } from "@pocket/shared";
 
 export type SplitCaption = {
@@ -18,6 +17,8 @@ export type SplitCaption = {
   /** Where the next part starts, 0..1: the caption's room. */
   end: number;
   align: "left" | "right";
+  /** The lock hides it: a line part under 13 % (not Épargne), Marge up to 14 %. */
+  hidden?: boolean;
 };
 
 export type SplitNames = { kind: "captions"; captions: SplitCaption[] };
@@ -55,6 +56,10 @@ export function splitCaptions(slices: PlanSlice[]): SplitNames {
       start,
       end: start + s.ratio,
       align: s.kind === "margin" ? "right" : "left",
+      hidden:
+        s.kind === "margin"
+          ? s.ratio <= 0.14
+          : s.kind !== "savings" && s.ratio < 0.13,
     };
     start += s.ratio;
     return caption;
@@ -65,17 +70,22 @@ export function splitCaptions(slices: PlanSlice[]): SplitNames {
 export type PlacedCaption = {
   /** The caption's left edge, px from the bar's start. */
   left: number;
-  /** Its row under the bar: 0 under the parts, 1 and on a stagger under. */
-  row: number;
+  /** Always the one row under the bar (FZ-01). */
+  row: 0;
+  /** Hidden (kept in the row so its height holds): too narrow a part, or
+   * it would run into a caption of higher priority. */
+  hidden: boolean;
 };
 
+/** Who wins when two visible captions would overlap. */
+const PRIORITY: PlanSlice["kind"][] = ["margin", "bill", "spending", "savings"];
+
 /**
- * Where each caption goes (FV-01), from its drawn width: under its part,
- * from the part's start, on the first row it doesn't touch a gap apart.
- * A caption that doesn't fit its part goes to a row under (still under its
- * part, never moved along); the last one aligns to the bar's end instead
- * (Marge always). Every caption stays inside the bar; two on one row never
- * share an x, so none runs into another.
+ * Where each caption goes (FZ-01, the lock's one row): under its part from
+ * the part's start, Marge at the bar's end, inside the bar. A caption the
+ * lock hides stays hidden; if two visible ones would still overlap (a gap
+ * apart), the lower priority is hidden (Marge, À date fixe, Au fil du mois,
+ * Épargne). Never a second row.
  */
 export function placeCaptions(
   captions: SplitCaption[],
@@ -83,18 +93,38 @@ export function placeCaptions(
   drawn: Partial<Record<PlanSlice["kind"], number>>,
   gap: number,
 ): PlacedCaption[] {
-  /** Each row's right edge so far. */
-  const rows: number[] = [];
-  return captions.map((c, i) => {
+  const out: PlacedCaption[] = captions.map((c) => {
     const w = drawn[c.kind] ?? 0;
-    const last = i === captions.length - 1;
     const start = c.align === "right" ? width - w : c.start * width;
-    const left = Math.max(0, Math.min(start, width - w));
-    const fits = last || start + w <= c.end * width;
-    let row = fits ? 0 : 1;
-    while ((rows[row] ?? Number.NEGATIVE_INFINITY) + gap > left) row++;
-    for (let r = rows.length; r < row; r++) rows[r] = Number.NEGATIVE_INFINITY;
-    rows[row] = left + w;
-    return { left, row };
+    return {
+      left: Math.max(0, Math.min(start, width - w)),
+      row: 0,
+      hidden: c.hidden === true,
+    };
   });
+  const rank = (k: PlanSlice["kind"]) => {
+    const r = PRIORITY.indexOf(k);
+    return r < 0 ? PRIORITY.length : r;
+  };
+  const kept: number[] = [];
+  captions
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => rank(a.c.kind) - rank(b.c.kind))
+    .forEach(({ c, i }) => {
+      const at = out[i];
+      if (!at || at.hidden) return;
+      const w = drawn[c.kind] ?? 0;
+      const clash = kept.some((j) => {
+        const o = out[j];
+        const ow = drawn[captions[j]?.kind as PlanSlice["kind"]] ?? 0;
+        return (
+          o !== undefined &&
+          at.left < o.left + ow + gap &&
+          o.left < at.left + w + gap
+        );
+      });
+      if (clash) at.hidden = true;
+      else kept.push(i);
+    });
+  return out;
 }

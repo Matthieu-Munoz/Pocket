@@ -2,10 +2,9 @@
 // what is planned, in parts (_À date fixe_, _Au fil du mois_, _Épargne_), and
 // the margin left, each part as wide as its share. A part is a button that
 // scrolls to its band. Under the bar, each part's caption at the lock's size
-// and lines; one that doesn't fit its part goes a row under it, the last
-// aligns to the bar's end (`splitCaptions`, `placeCaptions`; no dot legend,
-// D16.13, FV-01): every part is named once, never cut in a word, never two
-// on one x.
+// and lines, in one row (`splitCaptions`, `placeCaptions`; FZ-01): a narrow
+// part's caption is hidden as in the lock, an overlapping one yields by
+// priority; the part keeps its full name for accessibility. No dot legend.
 // Over the plan, the limit _tes revenus_ (or _ton budget_) on the bar.
 //
 // Colours (02-color § Plan's split): the parts take `planSegment*` on the
@@ -112,8 +111,7 @@ function Slice({
   );
 }
 
-/** The captions under the parts; one that doesn't fit its part goes a row
- * under it (FV-01), the rows stacked without ticks. */
+/** The captions under the parts: one row, a hidden one keeps its room (FZ-01). */
 function Names({ names, month }: { names: SplitNames; month: SplitMonth }) {
   const { pocket } = useTheme();
   const color = month === "future" ? pocket.pencil : pocket.brandPencil;
@@ -126,18 +124,9 @@ function Names({ names, month }: { names: SplitNames; month: SplitMonth }) {
     ? placeCaptions(captions, width, drawn, sliceGap)
     : null;
   const lineHeight = boardStyle.caption.lineHeight;
-  // Each row as tall as its tallest caption; a row sits under the one above.
-  const rowLines: number[] = [];
-  captions.forEach((c, i) => {
-    const row = placed?.[i]?.row ?? 0;
-    rowLines[row] = Math.max(rowLines[row] ?? 0, c.lines.length);
-  });
-  const tops: number[] = [];
-  let height = 0;
-  for (let r = 0; r < rowLines.length; r++) {
-    tops[r] = height;
-    height += (rowLines[r] ?? 0) * lineHeight;
-  }
+  // One row, as tall as its tallest caption (hidden ones keep the height).
+  const height =
+    Math.max(0, ...captions.map((c) => c.lines.length)) * lineHeight;
   return (
     <View
       testID="split-captions"
@@ -162,7 +151,8 @@ function Names({ names, month }: { names: SplitNames; month: SplitMonth }) {
                 ? { left: 0, opacity: 0 }
                 : {
                     left: at.left,
-                    top: tops[at.row] ?? 0,
+                    top: 0,
+                    opacity: at.hidden ? 0 : 1,
                     width: drawn[c.kind],
                   },
             ]}
