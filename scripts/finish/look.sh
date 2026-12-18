@@ -25,7 +25,13 @@ for f in "$ROOT"/*.png; do
   w="$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')"
   if [[ "$w" -le 800 ]]; then
     # 390 px at 2×: frames of 844 CSS px.
-    magick "$f" -crop 780x1688 +repage -resize x800 -quality 82 "$OUT/$g/web-$base-%d.jpg"
+    # A remainder under 200 px joins the frame before it.
+    h="$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')"
+    n=$(( (h + 1688 - 200) / 1688 )); (( n < 1 )) && n=1
+    for ((i = 0; i < n; i++)); do
+      y=$(( i * 1688 )); ch=1688; (( i == n - 1 )) && ch=$(( h - y ))
+      magick "$f" -crop "780x${ch}+0+${y}" +repage -resize x800 -quality 82 "$OUT/$g/web-$base-$i.jpg"
+    done
   else
     magick "$f" -resize 1200x -quality 82 "$OUT/$g/web-$base.jpg"
   fi

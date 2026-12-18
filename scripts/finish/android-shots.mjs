@@ -186,6 +186,17 @@ async function walk() {
   await tap(/^Prêt auto/, { after: 1500 });
   await shot("loan", { frames: 2 });
   await back();
+  // The reminders' links: Point de la semaine and Clôture.
+  for (const [slug, link] of [
+    ["check-in", "pocket://point"],
+    ["close", "pocket://cloture"],
+  ]) {
+    if (ONLY && !ONLY.includes(slug)) continue;
+    sh(`am start -W -a android.intent.action.VIEW -d '${link}'`);
+    await sleep(3500);
+    await shot(slug, { frames: 3 });
+    await back();
+  }
   await tab("Accueil");
 }
 

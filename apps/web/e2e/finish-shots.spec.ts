@@ -98,7 +98,7 @@ const APP: Shot[] = [
     phoneOnly: true,
     act: async (page) => {
       await page
-        .getByRole("button", { name: /^Ligne/ })
+        .getByRole("button", { name: /^(add )?Ligne$/ })
         .first()
         .click();
     },
