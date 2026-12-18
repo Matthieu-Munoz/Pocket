@@ -14,6 +14,7 @@
 // budget-month` (the stroke). Reduced: everything at once.
 import { LoadingIndicator } from "@expo/ui/jetpack-compose";
 import {
+  ApiError,
   addMonths,
   budgetMonthRange,
   CLOTURE_COPY as C,
@@ -21,6 +22,7 @@ import {
   CLOSE_COPY,
   CLOSE_SHARE_START,
   type CloseShareState,
+  COMPTES_COPY,
   closeShareChoose,
   closeShareStep,
   closeShareView,
@@ -310,10 +312,16 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     null;
   const nameOf = (lineId: Id) =>
     data.lines.find((l) => l.id === lineId)?.name ?? "";
+  /** Where a bill is paid from; none left to pay from is said, not skipped. */
+  const payerOf = (lineId: Id): Id => {
+    const accountId = payer(lineId);
+    if (!accountId)
+      throw new ApiError(404, "not_found", COMPTES_COPY.goneAccount);
+    return accountId;
+  };
   const validate = (lineId: Id, m: MonthKey, amount: Cents, date: IsoDate) =>
     answer(async () => {
-      const accountId = payer(lineId);
-      if (!accountId) throw new Error(ERROR_MESSAGES.network);
+      const accountId = payerOf(lineId);
       const { transactionId } = await writes.validateDue({
         lineId,
         month: m,
@@ -361,33 +369,35 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
           previous: Cents | null;
         }[];
       } = { tx: [], skips: [] };
-      for (const v of plan.validate) {
-        const accountId = payer(v.lineId);
-        if (!accountId) continue;
-        const item = items.items.find((i) => i.lineId === v.lineId);
-        const r = await writes.validateDue({
-          ...v,
-          accountId,
-          date: item?.dueDate ?? today,
-        });
-        done.tx.push(r.transactionId);
-      }
-      for (const body of plan.skip) {
-        const r = await writes.skipDue(body);
-        done.skips.push({ body, previous: r.previous });
+      const undo = async () => {
+        for (const id of done.tx) await writes.undoValidate(id);
+        for (const s of done.skips) await writes.undoSkip(s.body, s.previous);
+      };
+      // Every bill's account first: nothing is written if one has none.
+      const paying = plan.validate.map((v) => ({
+        ...v,
+        accountId: payerOf(v.lineId),
+        date: items.items.find((i) => i.lineId === v.lineId)?.dueDate ?? today,
+      }));
+      try {
+        for (const v of paying) {
+          const r = await writes.validateDue(v);
+          done.tx.push(r.transactionId);
+        }
+        for (const body of plan.skip) {
+          const r = await writes.skipDue(body);
+          done.skips.push({ body, previous: r.previous });
+        }
+      } catch (e) {
+        // Refused partway: what was written goes back, the slip stays.
+        await undo().catch(() => {});
+        throw e;
       }
       snackbar.show({
         message: C.validateBills(plan.validate.length, items.items.length),
         action: {
           label: C.cancel,
-          onPress: () =>
-            settle(
-              (async () => {
-                for (const id of done.tx) await writes.undoValidate(id);
-                for (const s of done.skips)
-                  await writes.undoSkip(s.body, s.previous);
-              })(),
-            ),
+          onPress: () => settle(undo()),
         },
       });
     }).catch(failed);
@@ -399,10 +409,12 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   if (open && lastOpen !== state) setLastOpen(state);
   const asked = open ? state : held !== null ? lastOpen : null;
   const potsOf = useCallback(
-    (list: PageState["pots"]) =>
+    (list: PageState["pots"], { archived = false } = {}) =>
       (list ?? [])
-        .filter((p) =>
-          data.pots.some((d) => d.id === p.id && d.archivedAt === null),
+        .filter(
+          (p) =>
+            archived ||
+            data.pots.some((d) => d.id === p.id && d.archivedAt === null),
         )
         .map((p) => {
           const pot = data.pots.find((d) => d.id === p.id);
@@ -491,10 +503,13 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState(false);
   const reopening = useRef(false);
+  // The pot the closed month's leftover went to, archived since or not
+  // (a closed month's bundle lists the archived pots too).
+  const choice = !open ? state.close.leftoverChoice : null;
   const closedPot =
-    !open && state.close.leftoverChoice?.kind === "pot"
-      ? (pots.find(
-          (p) => p.id === (state.close.leftoverChoice as { potId: Id }).potId,
+    choice?.kind === "pot"
+      ? (potsOf(state.pots, { archived: true }).find(
+          (p) => p.id === choice.potId,
         ) ?? null)
       : null;
   const split = !open

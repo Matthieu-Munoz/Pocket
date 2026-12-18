@@ -326,10 +326,10 @@ function closed() {
   };
 }
 
-async function page(state: unknown) {
+async function page(state: unknown, data: LocalData = DATA) {
   let now = state;
   const el = () => (
-    <CloseStateView state={now as never} data={DATA} param={NOV} />
+    <CloseStateView state={now as never} data={data} param={NOV} />
   );
   const root = await mount(el());
   const look = async () => {
@@ -506,6 +506,76 @@ describe("several bills", () => {
       { lineId: b.id, month: NOV },
       null,
     );
+    await p.unmount();
+  });
+});
+
+describe("several bills, a write refused partway", () => {
+  it("undoes what was already paid, keeps the slip and says why", async () => {
+    const [a, b] = BILLS;
+    if (!a || !b) throw new Error("two bills needed");
+    vi.mocked(writes.validateDue)
+      .mockResolvedValueOnce({ transactionId: "tx-first" } as never)
+      .mockRejectedValueOnce(new Error("refusé"));
+    const p = await page(open([due(a.id, 6800), due(b.id, 2999)]));
+    await p.press("close-bills-validate");
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.validateDue).toHaveBeenCalledTimes(2);
+    expect(writes.undoValidate).toHaveBeenCalledWith("tx-first");
+    expect(snack()?.message).toBe("Error: refusé");
+    expect(timed(DROP_MS)).toHaveLength(0);
+    await p.unmount();
+  });
+});
+
+describe("a bill with no account to pay from", () => {
+  const [a, b] = BILLS;
+  if (!a || !b) throw new Error("two bills needed");
+  // Every account archived or a loan, no default, no line's own account.
+  const none: LocalData = {
+    ...DATA,
+    settings: DATA.settings && { ...DATA.settings, defaultAccountId: null },
+    lines: DATA.lines.map((l) => ({ ...l, defaultAccountId: null })),
+    accounts: DATA.accounts.map((x) => ({
+      ...x,
+      archivedAt: x.archivedAt ?? "2026-12-01T09:00:00.000Z",
+    })),
+  } as LocalData;
+
+  it("one bill: says why, writes nothing, the slip stays", async () => {
+    const p = await page(open([due(a.id, 6800)]), none);
+    await p.press("slip-primary");
+    expect(writes.validateDue).not.toHaveBeenCalled();
+    expect(snack()?.message).toMatch(/Ce compte n’existe plus/);
+    expect(timed(DROP_MS)).toHaveLength(0);
+    await p.unmount();
+  });
+
+  it("several bills: says why before writing any, nothing half done", async () => {
+    const p = await page(open([due(a.id, 6800), due(b.id, 2999)]), none);
+    await p.press("close-bills-validate");
+    expect(writes.validateDue).not.toHaveBeenCalled();
+    expect(writes.skipDue).not.toHaveBeenCalled();
+    expect(snack()?.message).toMatch(/Ce compte n’existe plus/);
+    expect(timed(DROP_MS)).toHaveLength(0);
+    await p.unmount();
+  });
+});
+
+describe("a closed month's pot, archived since", () => {
+  it("still names the pot the leftover went to", async () => {
+    const pot = DATA.pots[0];
+    if (!pot) throw new Error("no pot");
+    const archived = {
+      ...DATA,
+      pots: DATA.pots.map((x) =>
+        x.id === pot.id ? { ...x, archivedAt: "2026-12-09T09:00:00.000Z" } : x,
+      ),
+    } as LocalData;
+    const p = await page(closed(), archived);
+    const words = (await p.text()).join(" ");
+    expect(words).toContain(`ta poche ${pot.name}`);
+    expect(words).not.toContain("Gardé pour");
     await p.unmount();
   });
 });
