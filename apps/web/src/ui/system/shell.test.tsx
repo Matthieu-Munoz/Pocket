@@ -68,7 +68,7 @@ describe("NavigationShell", () => {
     expect(html.indexOf('href="/pocket.apk"')).toBeLessThan(
       html.indexOf('href="/settings"'),
     );
-    expect(html).not.toContain("Télécharger l’app Android");
+    expect(html).not.toContain("Télécharger l’appli Android");
   });
 
   it("has no bottom bar and no extended FAB any more (bars spec § Web)", () => {

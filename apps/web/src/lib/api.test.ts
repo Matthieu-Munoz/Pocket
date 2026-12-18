@@ -31,7 +31,7 @@ describe("apiErrorMessage", () => {
 
   it("says the server doesn't answer for anything else", () => {
     expect(apiErrorMessage(new TypeError("boom"))).toBe(
-      "Le serveur ne répond pas. Réessaie dans un moment.",
+      "Pocket ne répond pas. Réessaie dans un moment.",
     );
   });
 });

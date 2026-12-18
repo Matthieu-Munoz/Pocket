@@ -13,7 +13,7 @@ describe("SIGN_IN_COPY (09-content § Sign-in)", () => {
       closed: "Pocket n’accepte pas encore de nouveaux comptes.",
       full: "Pocket est complet pour le moment. Réessaie plus tard.",
       expired:
-        "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+        "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
       deletionCancelled: "Ta demande de suppression est annulée.",
     });
   });

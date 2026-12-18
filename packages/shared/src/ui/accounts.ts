@@ -204,7 +204,7 @@ export type PotTileView = {
   balance: string;
   /** Balance − owed back: what the pot can still cover. */
   available: Cents;
-  /** Pickers (_Payé avec la poche…_): _1 620,00 €_. */
+  /** Pickers (_Payé avec une poche…_): _1 620,00 €_. */
   availableText: string;
   /** Nothing available: _Payer avec cette poche_ disabled with `ACCOUNTS_COPY.potEmpty`. */
   empty: boolean;

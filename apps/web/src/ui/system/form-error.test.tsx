@@ -16,7 +16,9 @@ describe("FormError (patterns § Saving states, 4)", () => {
 
   it("puts the error colour on the icon only; the text stays onSurface", () => {
     expect(html).toMatch(/class="icon text-error"[^>]*>error</);
-    expect(html).toMatch(/<p class="[^"]*text-on-surface[^"]*">Le serveur/);
+    expect(html).toMatch(
+      /<p class="[^"]*text-on-surface[^"]*">Pocket ne répond/,
+    );
   });
 });
 

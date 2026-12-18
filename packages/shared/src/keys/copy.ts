@@ -173,7 +173,7 @@ export const revokeTitle = (label: string): string => `Retirer « ${label} �
 /** _Pixel 6 retiré_, _Pixel 6 retiré, nouvelle clé en place_ */
 export const deviceRevoked = (label: string, rotated: boolean): string =>
   rotated ? `${label} retiré, nouvelle clé en place` : `${label} retiré`;
-/** _Nouvelle clé : rechiffrement de ton budget… 42 %_ */
+/** _Nouvelle clé : ton budget est chiffré à nouveau… 42 %_ */
 export const rotationProgress = (percent: number): string =>
   `Nouvelle clé : rechiffrement de ton budget… ${percent} %`;
 /** _42 %_ */
@@ -201,8 +201,8 @@ export function dayMonthYear(date: IsoDate): string {
 /**
  * _Réglages › Synchronisation_'s meta line (sync.md § The section in
  * Réglages), in the range line's words: _Chiffrée de bout en bout · à
- * jour_, _… · envoi…_, _… · hors ligne · 3 en attente_, _… · 3 non
- * envoyées_ (one: _1 non envoyée_).
+ * jour_, _… · envoi…_, _… · hors ligne · 3 pas encore envoyées_, _… · 3 non
+ * envoyées_ (one: _1 pas envoyée_).
  */
 export function syncStatusMeta(state: string | null, unsent: number): string {
   const e2e = "Chiffrée de bout en bout";
@@ -210,11 +210,11 @@ export function syncStatusMeta(state: string | null, unsent: number): string {
   if (state === "syncing" || state === "sending") return `${e2e} · envoi…`;
   if (state === "offline") {
     return unsent > 0
-      ? `${e2e} · hors ligne · ${unsent} en attente`
+      ? `${e2e} · hors ligne · ${unsent} pas encore ${plural(unsent, "envoyée")}`
       : `${e2e} · hors ligne`;
   }
   if (state === "failed" && unsent > 0) {
-    return `${e2e} · ${unsent} ${plural(unsent, "non envoyée")}`;
+    return `${e2e} · ${unsent} ${plural(unsent, "pas envoyée")}`;
   }
   return `${e2e} · à jour`;
 }

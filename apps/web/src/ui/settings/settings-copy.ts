@@ -11,6 +11,7 @@ import {
   type DateRange,
   dayOrdinal,
   formatRange,
+  frenchClock,
   type IsoDate,
   type MonthKey,
   type MonthStartRule,
@@ -147,5 +148,5 @@ export function parisClock(at: Date): string {
 
 /** The web's footer: _Pocket 0.1.0, synchronisé à 14:32_ (settings.md § App update). */
 export function footerText(version: string, syncedAt: Date): string {
-  return `Pocket ${version}, synchronisé à ${parisClock(syncedAt)}`;
+  return `Pocket ${version}, synchronisé à ${frenchClock(parisClock(syncedAt))}`;
 }

@@ -36,7 +36,7 @@ export const OUTLOOK_COPY = {
   /** The bold head of the project sheet's lead: _75 € par mois_. */
   perMonth: (amount: string) => `${amount} par mois`,
   /** The project sheet's pot account (the lock has one account only). */
-  savingsAccount: "Compte d’épargne",
+  savingsAccount: "Compte épargne",
   /** The Plan tab's segment back to its lines (Lignes | À venir). */
   lines: "Lignes",
   monthByMonth: "Mois par mois",
@@ -46,7 +46,7 @@ export const OUTLOOK_COPY = {
   /** Ligne par ligne's month scrubber. */
   linesMonth: "Mois affiché",
   /** Without a pot: where the aside would be. */
-  addSavingsAccount: "Ajouter un compte d’épargne",
+  addSavingsAccount: "Ajouter un compte épargne",
 
   // The short-month slip
   /** _Mars est trop juste_. */
@@ -83,7 +83,7 @@ export const OUTLOOK_COPY = {
   addToPlan: "Ajouter au plan",
   /** A write the plan refused because it changed meanwhile. */
   planChanged: "Le plan a changé. Vérifie les montants.",
-  saveFailed: "Impossible d’enregistrer. Réessaie.",
+  saveFailed: "Ce n’est pas enregistré. Réessaie.",
 
   // Ce qui change, Mois après mois, Ligne par ligne
   changes: "Ce qui change",
@@ -102,12 +102,12 @@ export const OUTLOOK_COPY = {
 
   // A month's detail
   /** The row labels are Plan's band titles (`PLAN_BAND_TITLES`). */
-  /** _Taxe foncière, 520 €, est payé par sa poche._ */
+  /** _Taxe foncière, 520 €, est payée par sa poche._ */
   potPays: (name: string, amount: string) =>
-    `${name}, ${amount}, est payé par sa poche.`,
-  /** _Taxe foncière : 120 € restent à payer après la provision._ */
+    `${name}, ${amount}, est payée par sa poche.`,
+  /** _Taxe foncière : sa poche ne couvre pas 120 €._ */
   potShort: (name: string, amount: string) =>
-    `${name}${NBSP}: ${amount} restent à payer après la provision.`,
+    `${name}${NBSP}: sa poche ne couvre pas ${amount}.`,
   /** _Voyage atteint son objectif._ */
   potTarget: (pot: string) => `${pot} atteint son objectif.`,
   endOfMonth: "À la fin du mois",

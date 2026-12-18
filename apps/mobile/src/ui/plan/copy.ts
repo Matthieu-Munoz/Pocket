@@ -23,7 +23,7 @@ export const PLAN_COPY = {
   // § Buttons and actions; § Controls (icon buttons); § Pickers and months
   retry: "Réessayer",
   /** The local store couldn't open (09-content: Section failed to load). */
-  storeFailed: "Impossible de charger cette partie.",
+  storeFailed: "Cette partie n’a pas pu s’afficher. Réessaie.",
   previousMonth: "Mois précédent",
   nextMonth: "Mois suivant",
   thisMonth: "Ce mois-ci",

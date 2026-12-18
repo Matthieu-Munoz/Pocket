@@ -256,7 +256,7 @@
       "createdAt": "2026-07-05T19:00:00.000Z",
       "updatedAt": "2026-07-05T19:00:00.000Z",
       "name": "Prêts",
-      "icon": "request_quote",
+      "icon": "account_balance",
       "color": "ardoise",
       "sortOrder": 10,
       "archivedAt": null
@@ -391,7 +391,8 @@
       "instalmentTotal": null,
       "instalmentCount": null,
       "sortOrder": 0,
-      "archivedAt": null
+      "archivedAt": null,
+      "icon": "content_cut"
     },
     {
       "id": "01939a00-0000-7000-8000-00000000040b",
@@ -651,7 +652,8 @@
       "instalmentTotal": null,
       "instalmentCount": null,
       "sortOrder": 1,
-      "archivedAt": null
+      "archivedAt": null,
+      "icon": "restaurant"
     },
     {
       "id": "01939a00-0000-7000-8000-000000000413",
@@ -677,7 +679,8 @@
       "instalmentTotal": null,
       "instalmentCount": null,
       "sortOrder": 1,
-      "archivedAt": null
+      "archivedAt": null,
+      "icon": "directions_car"
     },
     {
       "id": "01939a00-0000-7000-8000-000000000408",
@@ -729,7 +732,8 @@
       "instalmentTotal": null,
       "instalmentCount": null,
       "sortOrder": 2,
-      "archivedAt": null
+      "archivedAt": null,
+      "icon": "school"
     },
     {
       "id": "01939a00-0000-7000-8000-00000000040f",
@@ -1089,7 +1093,9 @@
       "name": null,
       "emoji": null,
       "paidFromPotId": null,
-      "tags": ["Anniversaire Léa"],
+      "tags": [
+        "Anniversaire Léa"
+      ],
       "beforePocket": false,
       "source": "manual",
       "occurrenceMonth": null,

@@ -25,7 +25,7 @@ describe("starter groups (02-color § Group colors, setup.md § Step 4)", () => 
     expect(LOANS_GROUP).toEqual({
       name: "Prêts",
       color: "ardoise",
-      icon: "request_quote",
+      icon: "account_balance",
     });
   });
 

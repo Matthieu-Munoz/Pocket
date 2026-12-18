@@ -23,6 +23,7 @@ import {
   type RowContext as CountedContext,
   capitalize,
   countedMonthOf,
+  dayOrdinal,
   formatMoney,
   type Group,
   type Id,
@@ -66,7 +67,7 @@ const WEEKDAYS = [
 function dayWords(date: IsoDate, today: IsoDate): string {
   const [year, month, day] = parseIsoDate(date);
   const [thisYear] = parseIsoDate(today);
-  const words = `${WEEKDAYS[isoWeekday(date) - 1]} ${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  const words = `${WEEKDAYS[isoWeekday(date) - 1]} ${dayOrdinal(day)} ${monthName(month, "long")}`;
   return year === thisYear ? words : `${words} ${year}`;
 }
 

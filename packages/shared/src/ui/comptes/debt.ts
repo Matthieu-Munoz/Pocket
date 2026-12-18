@@ -86,7 +86,7 @@ function debtView(row: DebtRow, input: MonthInput) {
     id: row.id,
     name,
     spoken,
-    icon: group?.icon ?? "request_quote",
+    icon: group?.icon ?? "account_balance",
     color: group?.color ?? "ardoise",
     end: endLabel,
     level: row.level,

@@ -82,7 +82,7 @@ describe("exportOutcomeView", () => {
       exportOutcomeView({ kind: "saved", saved, mimeType: "application/zip" }),
     ).toEqual({
       snackbar: { message: "Export prêt", action: "open" },
-      unsent: "2 opérations pas encore envoyées ne sont pas dans l’export.",
+      unsent: "2 modifications pas encore envoyées ne sont pas dans l’export.",
     });
     expect(
       exportOutcomeView({

@@ -243,14 +243,14 @@ describe("the words of each slip", () => {
 
   it("operations not sent", () => {
     expect(only({ sync: { ...sync, unsent: 3 } })).toMatchObject({
-      title: "3 opérations pas envoyées",
+      title: "3 modifications pas envoyées",
       detail: "Elles sont gardées ici",
       button: "Réessayer",
       more: { opens: "unsent" },
       action: { kind: "retry" },
     });
     expect(only({ sync: { ...sync, unsent: 1 } })).toMatchObject({
-      title: "1 opération pas envoyée",
+      title: "1 modification pas envoyée",
       detail: "Elle est gardée ici",
     });
   });
@@ -323,7 +323,9 @@ describe("the words of each slip", () => {
       action: { kind: "tip", tip: "figure" },
     });
     const last = { tipsSeen: ["figure", "colour"] as const };
-    expect(only(last).detail).toBe("Garde + appuyé pour le tester avant.");
+    expect(only(last).detail).toBe(
+      "Appuie longuement sur + pour le tester avant.",
+    );
     expect(only({ ...last, mouse: true }).detail).toBe(
       "Survole Ajouter pour le tester avant.",
     );

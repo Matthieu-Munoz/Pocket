@@ -102,7 +102,7 @@ export const CLOSE_COPY = {
   reopenBody:
     "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
   cancel: "Annuler",
-  serverDown: "Le serveur ne répond pas. Réessaie dans un moment.",
+  serverDown: "Pocket ne répond pas. Réessaie dans un moment.",
   retry: "Réessayer",
   seeClose: "Voir la clôture",
   /** Activity's filter: the closed month's operations added or edited after its close (wave 5d, decision 1). */
@@ -218,7 +218,7 @@ export function leftoverExplanation(
     const amount = formatMoney(Math.abs(total));
     return total > 0
       ? `moins ${amount} reportés sur ${target}`
-      : `plus ${amount} en moins sur ${target}`;
+      : `plus ${amount} à rattraper sur ${target}`;
   });
   return `${head}, ${parts.join(", ")}.`;
 }
@@ -540,7 +540,7 @@ export type MilestoneNames = {
  * A projection chip or note (09-content § Months, sync, ahead, grid;
  * ahead.md § States): potTarget _Voyage atteint 3 000 €_ (amount = the
  * target); loanEnd _Prêt étudiant terminé_ (a loan account or an instalment
- * line); potPaysBill _Assurance auto payée par la provision_; potShort _La
+ * line); potPaysBill _Assurance auto payée par la poche_; potShort _La
  * provision ne couvre que 320,87 € d’Assurance auto. Les 29,13 € restants
  * comptent dans juillet._ (amount = the shortfall, the line's `planned` the
  * bill); overPlanned _Le plan dépasse les revenus de 120 €._ (amount = the
@@ -566,12 +566,12 @@ export function milestoneText(
       return named ? `${named.name} terminé` : null;
     }
     case "potPaysBill":
-      return line ? `${line.name} payée par la provision` : null;
+      return line ? `${line.name} payée par la poche` : null;
     case "potShort": {
       if (!line || line.planned === undefined || m.amount === null) return null;
       const short = Math.abs(m.amount);
       const covered = Math.max(0, line.planned - short);
-      return `La provision ne couvre que ${formatMoney(covered)} ${withDe(line.name)}. Les ${formatMoney(short)} restants comptent dans ${monthOnly(m.month)}.`;
+      return `La poche ne couvre que ${formatMoney(covered)} ${withDe(line.name)}. Les ${formatMoney(short)} restants comptent dans ${monthOnly(m.month)}.`;
     }
     case "overPlanned":
       if (m.amount === null) return null;

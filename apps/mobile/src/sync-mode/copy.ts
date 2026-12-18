@@ -127,7 +127,7 @@ export function unsentDeleteTitle(n: number): string {
 }
 
 export const dataHomeBody = (label: string, seen: string): string =>
-  `Ton Pocket est sur ton téléphone ${label} (${seen}). La synchronisation est désactivée, donc cet appareil ne peut pas les voir.`;
+  `Tes données sont sur ${label ? `ton téléphone ${label}${seen ? ` (${seen})` : ""}` : "ton autre téléphone"}. La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.`;
 
 export const stillOff = (label: string): string =>
   `La synchronisation est toujours désactivée sur ${label}.`;

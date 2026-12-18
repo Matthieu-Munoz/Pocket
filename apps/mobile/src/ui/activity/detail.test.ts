@@ -78,7 +78,7 @@ describe("transactionDetail", () => {
         value: "Anniversaire Léa",
       },
     ]);
-    expect(detail.footer).toBe("Ajoutée le 8 déc. à 21:14");
+    expect(detail.footer).toBe("Ajoutée le 8 déc. à 21 h 14");
   });
 
   it("says when an automatic entry logged itself, in the lock's words (RA-06)", () => {
@@ -184,7 +184,7 @@ describe("a named expense's detail (activity.md § Transaction detail)", () => {
 
   it("an unnamed one is unchanged: Hors plan, Dépense", () => {
     const detail = transactionDetail(named({ name: null, emoji: null }), ctx);
-    expect(detail.title).toBe("Hors plan");
+    expect(detail.title).toBe("Dépense hors plan");
     expect(detail.kind).toBe("Dépense, mardi 8 décembre");
     const emojiOnly = transactionDetail(named({ name: null }), ctx);
     expect(emojiOnly.avatar).toEqual({ kind: "unplanned", emoji: "💊" });

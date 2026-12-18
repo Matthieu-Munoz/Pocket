@@ -13,7 +13,7 @@ describe("OUTLOOK_COPY (À venir lock)", () => {
     expect(OUTLOOK_COPY.projectTitle).toBe("Prévoir un projet");
     expect(OUTLOOK_COPY.tightest("mars")).toBe(`le plus serré${NBSP}: mars`);
     expect(OUTLOOK_COPY.potPays("Taxe foncière", "520 €")).toBe(
-      "Taxe foncière, 520 €, est payé par sa poche.",
+      "Taxe foncière, 520 €, est payée par sa poche.",
     );
     expect(OUTLOOK_COPY.openPlanOf("d’avril")).toBe("Ouvrir le plan d’avril");
   });
@@ -60,13 +60,13 @@ describe("ACTIVITY_COPY: Noté deux fois ? and when it was added (RA-06, WT10)",
       keepBoth: "Garder les deux",
     });
     expect(duplicateMeta("2026-12-08T08:40:00.000Z", "le téléphone")).toBe(
-      "à 09:40, sur le téléphone",
+      "à 9 h 40, sur le téléphone",
     );
   });
 
   it("says when an expense was added, in Paris time, and an automatic one as the lock does", () => {
     expect(addedText(tx("manual", "2026-12-08T20:14:00.000Z"))).toBe(
-      "Ajoutée le 8 déc. à 21:14",
+      "Ajoutée le 8 déc. à 21 h 14",
     );
     expect(addedText(tx("automatic", "2026-12-05T06:00:00.000Z"))).toBe(
       "Notée toute seule le 5 déc.",
@@ -85,7 +85,7 @@ describe("FAILURE_COPY (RC21)", () => {
     expect(FAILURE_COPY.sentence).not.toMatch(/serveur/);
     expect(FAILURE_COPY.retry).toBe("Réessayer");
     expect(FAILURE_COPY.server).toBe(
-      "Le serveur ne répond pas. Réessaie dans un moment.",
+      "Pocket ne répond pas. Réessaie dans un moment.",
     );
   });
 });

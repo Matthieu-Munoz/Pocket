@@ -10,7 +10,7 @@ export function useOnline(): boolean {
   return isOnline(useNetworkState());
 }
 
-/** A failed write's message: the server's own words, or _Le serveur ne répond pas…_. */
+/** A failed write's message: the server's own words, or _Pocket ne répond pas…_. */
 export function writeErrorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : ERROR_MESSAGES.network;
 }

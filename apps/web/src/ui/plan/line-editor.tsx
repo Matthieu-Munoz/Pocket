@@ -655,7 +655,7 @@ export function LineEditor({
       {form.frequency !== "once" ? (
         <div className="flex flex-col">
           <Select
-            label="Début"
+            label="À partir de"
             options={months}
             value={form.startMonth}
             onChange={(event) =>
@@ -664,7 +664,7 @@ export function LineEditor({
           />
           <Select
             id={fieldId("endMonth")}
-            label="Fin"
+            label="Jusqu’à"
             options={[{ value: "", label: "Sans fin" }, ...months]}
             value={form.endMonth ?? ""}
             errorText={errors.endMonth}
@@ -684,7 +684,7 @@ export function LineEditor({
       <>
         <Select
           id={fieldId("potId")}
-          label="Dans la poche"
+          label="Vers la poche"
           value={form.potId ?? ""}
           options={[
             ...(form.potId ? [] : [{ value: "", label: "Choisir" }]),
@@ -824,13 +824,13 @@ export function LineEditor({
                     </Button>
                   )}
                   <Select
-                    label="Payée par"
+                    label="Payé avec une poche"
                     value={form.paidFromPotId ?? ""}
                     options={[
-                      { value: "", label: "Le compte" },
+                      { value: "", label: "Aucune" },
                       ...usablePots.map((p) => ({
                         value: p.id,
-                        label: `La poche ${p.name}`,
+                        label: p.name,
                       })),
                     ]}
                     onChange={(e) =>
@@ -841,7 +841,7 @@ export function LineEditor({
               ) : null}
               {form.kind === "spending" ? (
                 <Select
-                  label="Reporter le reste"
+                  label="Reporter le reste au mois suivant"
                   value={form.rollover ? "yes" : "no"}
                   options={[
                     { value: "no", label: "Non" },

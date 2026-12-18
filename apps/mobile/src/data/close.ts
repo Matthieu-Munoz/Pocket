@@ -60,13 +60,13 @@ function skipId(month: MonthKey, lineId: Id): Id {
 
 /**
  * Close and reopen refused while ops are still unsent after the sync (a 5xx,
- * a rejected op): _[n] opérations pas encore envoyées seront comptées à
+ * a rejected op): _[n] modifications pas encore envoyées seront comptées à
  * l’envoi._ (09-content § Month close; the singular follows its plurals).
  */
 export function queuedAtCloseText(n: number): string {
   return n === 1
-    ? "1 opération pas encore envoyée sera comptée à l’envoi."
-    : `${n} opérations pas encore envoyées seront comptées à l’envoi.`;
+    ? "1 modification pas encore envoyée sera comptée à l’envoi."
+    : `${n} modifications pas encore envoyées seront comptées à l’envoi.`;
 }
 
 /**
@@ -76,8 +76,8 @@ export function queuedAtCloseText(n: number): string {
  */
 export function queuedAtReopenText(n: number): string {
   return n === 1
-    ? "1 opération pas encore envoyée : envoie-la avant de rouvrir."
-    : `${n} opérations pas encore envoyées : envoie-les avant de rouvrir.`;
+    ? "1 modification pas encore envoyée : envoie-la avant de rouvrir."
+    : `${n} modifications pas encore envoyées : envoie-les avant de rouvrir.`;
 }
 
 /** The `ApiError` code of either refusal. */

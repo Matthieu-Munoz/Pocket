@@ -118,8 +118,7 @@ function show(over: Partial<Props> = {}): Tree {
     },
     exporting: null,
     unsent: null,
-    server: "Serveur : pocket.exemple.fr",
-    synced: "Synchronisé à 14:32",
+    synced: "Synchronisé à 14 h 32",
     restart: null,
     onRestart: () => {},
     onStartDay: () => {},
@@ -176,10 +175,7 @@ describe("SettingsContent", () => {
     const tree = show();
     const order = tree.nodes
       .map((n) =>
-        n.type === "Text" &&
-        ["Budget", "Mes données", "Serveur : pocket.exemple.fr"].includes(
-          n.text,
-        )
+        n.type === "Text" && ["Budget", "Mes données"].includes(n.text)
           ? n.text
           : [
                 "reminders",
@@ -198,9 +194,8 @@ describe("SettingsContent", () => {
       "security-section",
       "Mes données",
       "version-row",
-      "Serveur : pocket.exemple.fr",
     ]);
-    expect(tree.text("Synchronisé à 14:32")).toBeTruthy();
+    expect(tree.text("Synchronisé à 14 h 32")).toBeTruthy();
   });
 
   it("reads each budget row's value under its label, the section titles as headers", () => {
@@ -301,7 +296,8 @@ describe("SettingsContent", () => {
   });
 
   it("notes the operations left out of the export", () => {
-    const note = "2 opérations pas encore envoyées ne sont pas dans l’export.";
+    const note =
+      "2 modifications pas encore envoyées ne sont pas dans l’export.";
     const tree = show({ unsent: note });
     expect(tree.text(note)).toBeTruthy();
   });

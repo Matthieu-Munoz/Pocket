@@ -44,12 +44,12 @@ describe("NavigationShell's sync status: the range line's states (patterns D14)"
 
   it("failed: sync_problem in error, in the sidebar and on the rail", () => {
     net.sync = { state: "failed", unsent: 3 };
-    const name = "Synchronisation, 3 opérations n’ont pas pu être envoyées.";
+    const name = "Synchronisation, 3 modifications n’ont pas pu être envoyées.";
     const { sidebar, rail } = navs();
     expect(sidebar).toContain(`aria-label="${name}"`);
     expect(sidebar).toMatch(/text-error[^>]*>sync_problem</);
     expect(rail).toContain(`aria-label="${name}"`);
-    expect(rail).toMatch(/data-tooltip[^>]*>Synchronisation, 3 opérations/);
+    expect(rail).toMatch(/data-tooltip[^>]*>Synchronisation, 3 modifications/);
     expect(rail).toMatch(/text-error[^>]*>sync_problem</);
   });
 
@@ -57,7 +57,7 @@ describe("NavigationShell's sync status: the range line's states (patterns D14)"
     net.sync = { state: "offline", unsent: 2 };
     const { sidebar } = navs();
     expect(sidebar).toContain(
-      'aria-label="Synchronisation, pas de connexion, 2 opérations pas encore envoyées"',
+      'aria-label="Synchronisation, hors ligne, 2 modifications pas encore envoyées"',
     );
     expect(sidebar).toContain(">cloud_off<");
   });

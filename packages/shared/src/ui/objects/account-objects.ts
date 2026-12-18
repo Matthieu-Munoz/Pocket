@@ -34,7 +34,7 @@ const LOOK: Record<AccountKind, { icon: string; color: GroupColor }> = {
   savings: { icon: "savings", color: "mimosa" },
   mealVoucher: { icon: "restaurant", color: "menthe" },
   cash: { icon: "payments", color: "olive" },
-  loan: { icon: "request_quote", color: "ardoise" },
+  loan: { icon: "account_balance", color: "ardoise" },
 };
 
 export type PocketAccountRow = {

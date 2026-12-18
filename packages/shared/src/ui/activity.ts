@@ -4,7 +4,7 @@ import type { Transaction } from "../domain/transactions";
 import { parisDayOf } from "../engine/paris-day";
 import { formatDayMonth } from "../format/dates";
 import { NARROW_NBSP } from "../format/money";
-import { parisTime } from "../format/time";
+import { frenchClock, parisTime } from "../format/time";
 
 export const ACTIVITY_COPY = {
   /** The slip and sheet for two entries that look the same (activite `index.html:514`). */
@@ -21,7 +21,7 @@ export const ACTIVITY_COPY = {
 
 /** A row of the duplicate sheet, under the name: _à 09:40, sur le téléphone_. */
 export function duplicateMeta(createdAt: string, device: string): string {
-  return `à ${parisTime(createdAt)}, sur ${device}`;
+  return `à ${frenchClock(parisTime(createdAt))}, sur ${device}`;
 }
 
 /**
@@ -34,5 +34,5 @@ export function addedText(
   const day = formatDayMonth(parisDayOf(tx.createdAt));
   return tx.source === "automatic"
     ? `Notée toute seule le ${day}`
-    : `Ajoutée le ${day} à ${parisTime(tx.createdAt)}`;
+    : `Ajoutée le ${day} à ${frenchClock(parisTime(tx.createdAt))}`;
 }

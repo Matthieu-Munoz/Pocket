@@ -57,7 +57,7 @@ describe("storeGate", () => {
 describe("StoreFailed", () => {
   it("says the section couldn't load and offers Réessayer", () => {
     const html = renderToStaticMarkup(<StoreFailed onRetry={() => {}} />);
-    expect(html).toContain("Impossible de charger cette partie.");
+    expect(html).toContain("Cette partie n’a pas pu s’afficher. Réessaie.");
     expect(html).toContain("Réessayer");
     expect(html).toMatch(/<button[^>]*>/);
   });

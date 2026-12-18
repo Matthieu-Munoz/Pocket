@@ -83,18 +83,18 @@ describe("moving money", () => {
     t.actions.onMenu({ kind: "move" });
     // MoveSheet's contract: it hides itself (onClose once hidden), then onUncertain.
     t.actions.closeSheet();
-    t.actions.onUncertain("Le serveur ne répond pas.");
+    t.actions.onUncertain("Pocket ne répond pas.");
     expect(t.sheet()).toBeNull();
     expect(t.deps.refresh).toHaveBeenCalledTimes(1);
     expect(t.deps.show).toHaveBeenCalledWith({
-      message: "Le serveur ne répond pas.",
+      message: "Pocket ne répond pas.",
     });
   });
 
   it("a failed refresh after an uncertain move is swallowed", async () => {
     const t = setup();
     t.deps.refresh.mockRejectedValueOnce(new Error("offline"));
-    t.actions.onUncertain("Le serveur ne répond pas.");
+    t.actions.onUncertain("Pocket ne répond pas.");
     await Promise.resolve();
     expect(t.deps.show).toHaveBeenCalledTimes(1);
   });

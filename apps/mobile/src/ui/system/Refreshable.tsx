@@ -2,7 +2,7 @@
 // refresh): Expo UI's `PullToRefreshBox` with the contained indicator on
 // `surfaceContainerHigh`, centred under the bar. Pulling syncs the local
 // store through the relay (sends the outbox, pulls); a relay out of reach is
-// the snackbar _Le serveur ne répond pas. Réessaie dans un moment._ and the
+// the snackbar _Pocket ne répond pas. Réessaie dans un moment._ and the
 // figures stay. The scroll view right
 // inside must pass `nestedScrollEnabled` (Compose only sees the pull
 // through nested scrolling; refreshable.test.ts checks it).

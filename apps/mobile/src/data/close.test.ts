@@ -342,8 +342,8 @@ describe("closeMonth (Task D1)", () => {
         code: "queued",
         message:
           n === 1
-            ? "1 opération pas encore envoyée sera comptée à l’envoi."
-            : "2 opérations pas encore envoyées seront comptées à l’envoi.",
+            ? "1 modification pas encore envoyée sera comptée à l’envoi."
+            : "2 modifications pas encore envoyées seront comptées à l’envoi.",
       });
       expect(server.api.closeMonth).not.toHaveBeenCalled();
       expect(
@@ -354,8 +354,8 @@ describe("closeMonth (Task D1)", () => {
         code: "queued",
         message:
           n === 1
-            ? "1 opération pas encore envoyée : envoie-la avant de rouvrir."
-            : "2 opérations pas encore envoyées : envoie-les avant de rouvrir.",
+            ? "1 modification pas encore envoyée : envoie-la avant de rouvrir."
+            : "2 modifications pas encore envoyées : envoie-les avant de rouvrir.",
       });
       expect(server.api.reopenMonth).not.toHaveBeenCalled();
     },

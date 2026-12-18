@@ -45,7 +45,7 @@ export type ExportOutcomeView = {
     /** _Ouvrir_ (the saved file), _Réessayer_, or none. */
     action: "open" | "retry" | null;
   } | null;
-  /** _2 opérations pas encore envoyées ne sont pas dans l’export._ after a save. */
+  /** _2 modifications pas encore envoyées ne sont pas dans l’export._ after a save. */
   unsent: string | null;
 };
 

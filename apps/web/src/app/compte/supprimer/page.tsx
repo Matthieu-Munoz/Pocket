@@ -25,13 +25,13 @@ export default function DeleteAccountPage() {
       intro={
         <p>
           Tu peux supprimer ton compte Pocket à tout moment, sur le web ou dans
-          l’app Android.
+          l’appli Android.
         </p>
       }
     >
       <ReadingSection title="Comment faire">
         <ol className="flex list-decimal flex-col gap-2 ps-6">
-          <li>Connecte-toi à Pocket, sur le web ou dans l’app Android.</li>
+          <li>Connecte-toi à Pocket, sur le web ou dans l’appli Android.</li>
           <li>Ouvre Réglages, puis la section Compte Google.</li>
           <li>
             Choisis Supprimer mon compte, puis écris SUPPRIMER pour confirmer.

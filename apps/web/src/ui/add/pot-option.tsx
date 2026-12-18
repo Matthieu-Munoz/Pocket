@@ -12,7 +12,7 @@ import { type PotChoice, potOptionLabel } from "./draft";
 const POT_TONE = "mimosa" as const;
 
 /**
- * Add's _Payé avec la poche…_ (add.md § Entry options; patterns § Paid from
+ * Add's _Payé avec une poche…_ (add.md § Entry options; patterns § Paid from
  * a pot): a switch, then the pot select listing each pot with what it can
  * still cover, an empty one disabled with _La poche est vide_. Set, the
  * switch reads _Payé avec la poche Voyage_ beside the pot's pocket avatar.

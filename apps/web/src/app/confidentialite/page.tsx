@@ -150,7 +150,7 @@ export function PrivacyContent({
           aucun outil de mesure d’audience ni de suivi des erreurs.
         </p>
         <p>
-          Si tu désactives la synchronisation dans l’app Android, ton budget
+          Si tu désactives la synchronisation dans l’appli Android, ton budget
           reste sur ton téléphone{N}: rien n’en part sur le serveur, à part ton
           compte et tes appareils. La copie chiffrée qui était sur le serveur
           est alors supprimée.

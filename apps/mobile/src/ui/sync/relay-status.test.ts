@@ -29,7 +29,7 @@ describe("the relay's sync status, as the range line says it", () => {
   it("offline, with and without changes waiting", () => {
     expect(relayRangeView(status({ state: "offline", outbox: 3 }))).toEqual({
       icon: "cloud_off",
-      text: "hors ligne · 3 en attente",
+      text: "hors ligne · 3 pas encore envoyées",
       error: false,
       opensSheet: true,
     });
@@ -53,7 +53,7 @@ describe("the relay's sync status, as the range line says it", () => {
   it("failed: the unsent count in error, or the component's name with none", () => {
     expect(relayRangeView(status({ state: "failed", outbox: 1 }))).toEqual({
       icon: "sync_problem",
-      text: "1 non envoyée",
+      text: "1 pas envoyée",
       error: true,
       opensSheet: true,
     });
@@ -73,10 +73,10 @@ describe("the relay's sync status, as the range line says it", () => {
 describe("the words", () => {
   it("speaks offline and failed in full", () => {
     expect(relayStatusWords(status({ state: "offline", outbox: 2 }))).toBe(
-      "Pas de connexion, 2 opérations pas encore envoyées",
+      "Hors ligne, 2 modifications pas encore envoyées",
     );
     expect(relayStatusWords(status({ state: "failed", outbox: 1 }))).toBe(
-      "1 opération n’a pas pu être envoyée.",
+      "1 modification n’a pas pu être envoyée.",
     );
     expect(relayStatusWords(status({}))).toBeNull();
   });
@@ -84,7 +84,7 @@ describe("the words", () => {
   it("Synchronisé à, in Paris time", () => {
     expect(syncedAtLine(null)).toBeNull();
     expect(syncedAtLine("2026-12-13T13:32:10.000Z")).toBe(
-      "Synchronisé à 14:32",
+      "Synchronisé à 14 h 32",
     );
   });
 });
@@ -98,7 +98,7 @@ describe("the sheet Pas encore envoyées", () => {
       lines: [
         {
           icon: "sync_problem",
-          text: "3 opérations n’ont pas pu être envoyées.",
+          text: "3 modifications n’ont pas pu être envoyées.",
         },
         {
           icon: "info",
@@ -116,7 +116,7 @@ describe("the sheet Pas encore envoyées", () => {
     ]);
     expect(relaySheetView(status({ state: "offline", outbox: 1 }))).toEqual({
       title: "Pas encore envoyées",
-      lines: [{ icon: "sync", text: "1 opération pas encore envoyée" }],
+      lines: [{ icon: "sync", text: "1 modification pas encore envoyée" }],
       retry: false,
     });
   });

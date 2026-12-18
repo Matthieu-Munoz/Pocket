@@ -101,7 +101,7 @@ describe("leftoverExplanation", () => {
   it("adds an overspent carry back, unsigned (no double negative)", () => {
     const snap = withLines(novembre.snapshot, [[X.lines.cadeaux, -1250]]);
     expect(leftoverExplanation(snap, lines)).toBe(
-      `156,40${NB}€ restaient le 4 décembre, plus 12,50${NB}€ en moins sur Cadeaux.`,
+      `156,40${NB}€ restaient le 4 décembre, plus 12,50${NB}€ à rattraper sur Cadeaux.`,
     );
   });
 
@@ -111,7 +111,7 @@ describe("leftoverExplanation", () => {
       [X.lines.courses, -1000],
     ]);
     expect(leftoverExplanation(snap, lines)).toBe(
-      `156,40${NB}€ restaient le 4 décembre, moins 30${NB}€ reportés sur Cadeaux, plus 10${NB}€ en moins sur Courses.`,
+      `156,40${NB}€ restaient le 4 décembre, moins 30${NB}€ reportés sur Cadeaux, plus 10${NB}€ à rattraper sur Courses.`,
     );
   });
 
@@ -121,14 +121,14 @@ describe("leftoverExplanation", () => {
       [X.lines.courses, -500],
     ]);
     expect(leftoverExplanation(snap, lines)).toBe(
-      `156,40${NB}€ restaient le 4 décembre, plus 15${NB}€ en moins sur 2 lignes.`,
+      `156,40${NB}€ restaient le 4 décembre, plus 15${NB}€ à rattraper sur 2 lignes.`,
     );
   });
 
   it("names the next month for a totals-only overspent carry", () => {
     const snap = { ...novembre.snapshot, rolloverCarried: -1250, lines: [] };
     expect(leftoverExplanation(snap, lines)).toBe(
-      `156,40${NB}€ restaient le 4 décembre, plus 12,50${NB}€ en moins sur décembre.`,
+      `156,40${NB}€ restaient le 4 décembre, plus 12,50${NB}€ à rattraper sur décembre.`,
     );
   });
 });
@@ -253,7 +253,7 @@ describe("milestoneText", () => {
         { ...base, kind: "potPaysBill", lineId: X.lines.assuranceAuto },
         names,
       ),
-    ).toBe("Assurance auto payée par la provision");
+    ).toBe("Assurance auto payée par la poche");
   });
   it("potShort: what the provision covers and what the margin takes", () => {
     expect(
@@ -267,7 +267,7 @@ describe("milestoneText", () => {
         names,
       ),
     ).toBe(
-      `La provision ne couvre que 320,87${NB}€ d’Assurance auto. Les 29,13${NB}€ restants comptent dans juillet.`,
+      `La poche ne couvre que 320,87${NB}€ d’Assurance auto. Les 29,13${NB}€ restants comptent dans juillet.`,
     );
   });
   it("overPlanned: by how much", () => {

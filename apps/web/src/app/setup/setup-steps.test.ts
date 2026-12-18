@@ -119,7 +119,7 @@ describe("initialGroupItems (setup.md § Step 4)", () => {
     ({
       id: `g-${name}`,
       name,
-      icon: "request_quote",
+      icon: "account_balance",
       color: "ardoise",
       sortOrder,
       archivedAt: null,

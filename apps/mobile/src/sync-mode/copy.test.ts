@@ -23,7 +23,7 @@ describe("the sync mode's words on Android", () => {
       "La synchronisation sera activée ici. Le budget commencé sur Pixel 9 sera supprimé.",
     );
     expect(dataHomeBody("Pixel 8", "vu il y a 2 jours")).toBe(
-      "Ton Pocket est sur ton téléphone Pixel 8 (vu il y a 2 jours). La synchronisation est désactivée, donc cet appareil ne peut pas les voir.",
+      "Tes données sont sur ton téléphone Pixel 8 (vu il y a 2 jours). La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.",
     );
   });
 

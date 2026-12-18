@@ -102,7 +102,7 @@ export const ACTIVITY_COPY = {
   /** _Garder les deux_'s snackbar. */
   keptBoth: "Les deux sont gardés",
   // § Errors
-  sectionFailed: "Impossible de charger cette partie.",
+  sectionFailed: "Cette partie n’a pas pu s’afficher. Réessaie.",
   /** The transaction editor (activite lock, phone 2; 09-content § Field labels). */
   editor: {
     amount: "Montant en euros",

@@ -91,10 +91,10 @@ describe("the reminders' words", () => {
 describe("Réglages' reminder rows", () => {
   it("their subtitles", () => {
     expect(reminderRowText("daily", DEFAULT_REMINDERS)).toBe(
-      "À 20:30, si rien n’est noté",
+      "À 20 h 30, si rien n’est noté",
     );
     expect(reminderRowText("weekly", DEFAULT_REMINDERS)).toBe(
-      "Dimanche à 19:00",
+      "Dimanche à 19 h",
     );
     expect(
       reminderRowText("weekly", {
@@ -102,7 +102,7 @@ describe("Réglages' reminder rows", () => {
         weeklyDay: 1,
         weeklyTime: "08:15",
       }),
-    ).toBe("Lundi à 08:15");
+    ).toBe("Lundi à 8 h 15");
     expect(reminderRowText("close", DEFAULT_REMINDERS)).toBe(
       "Le lendemain de la fin du mois",
     );

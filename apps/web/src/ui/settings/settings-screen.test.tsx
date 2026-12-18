@@ -36,7 +36,7 @@ const data: SettingsData = {
   restartUntil: null,
   defaultAccountId: exampleIds.accounts.compteCourant,
   accounts: settingsAccounts(W.accounts as Account[]),
-  footer: "Pocket 0.1.0, synchronisé à 14:32",
+  footer: "Pocket 0.1.0, synchronisé à 14 h 32",
 };
 
 function render(d: SettingsData = data) {
@@ -189,7 +189,7 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
   });
 
   it("ends with the footer", () => {
-    expect(t).toContain("Pocket 0.1.0, synchronisé à 14:32");
+    expect(t).toContain("Pocket 0.1.0, synchronisé à 14 h 32");
   });
 
   it("the start day dialog: the three choices, the live sentence above _Annuler_ and _Enregistrer_", () => {

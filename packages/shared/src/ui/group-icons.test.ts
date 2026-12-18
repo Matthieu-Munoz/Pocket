@@ -28,14 +28,14 @@ describe("group icons (07-iconography § Group icons, R15)", () => {
       "cleaning_services",
       "home_repair_service",
     ]);
-    expect(GROUP_ICONS).toHaveLength(52);
+    expect(GROUP_ICONS).toHaveLength(51);
   });
 
   it("names each icon in French, every name different", () => {
     expect(groupIconLabel("cottage")).toBe("Maison");
     expect(groupIconLabel("shopping_cart")).toBe("Courses");
     expect(groupIconLabel("redeem")).toBe("Cadeaux");
-    expect(groupIconLabel("request_quote")).toBe("Prêts");
+    expect(groupIconLabel("account_balance")).toBe("Banque");
     const labels = GROUP_ICONS.map(groupIconLabel);
     expect(new Set(labels).size).toBe(labels.length);
     for (const label of labels) expect(label).toMatch(/^\p{Lu}/u);
@@ -75,7 +75,6 @@ describe("group icons (07-iconography § Group icons, R15)", () => {
       "redeem",
       "savings",
       "payments",
-      "request_quote",
     ])
       expect(isGroupIcon(icon), icon).toBe(true);
   });

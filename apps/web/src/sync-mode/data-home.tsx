@@ -3,7 +3,7 @@
 // The data-home screen; design §8.4): a calm full screen in place of the app,
 // never over figures. The pocket shape with a phone, what happened, the one
 // thing to do (_J’ai activé la synchronisation_, which asks the server
-// again), and the web's way out: _Installer l’app Android_, _Se déconnecter_
+// again), and the web's way out: _Installer l’appli Android_, _Se déconnecter_
 // (Réglages' own dialog, `SignOutDialog`: it counts the unsent changes, asks
 // SUPPRIMER and offers the plain export when some would go, and deletes this
 // browser's copy and its key; design §8.5).

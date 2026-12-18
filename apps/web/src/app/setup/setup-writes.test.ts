@@ -80,7 +80,7 @@ const loans: Group = {
   ...rowFields,
   id: newId(),
   name: "Prêts",
-  icon: "request_quote",
+  icon: "account_balance",
   color: "ardoise",
   sortOrder: 0,
 };

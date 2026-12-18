@@ -7,5 +7,5 @@ export const FAILURE_COPY = {
   sentence: "Cette page n’a pas pu s’afficher. Réessaie.",
   retry: "Réessayer",
   /** Only when a request reached no server. */
-  server: "Le serveur ne répond pas. Réessaie dans un moment.",
+  server: "Pocket ne répond pas. Réessaie dans un moment.",
 } as const;

@@ -52,7 +52,7 @@ for (const refused of [true, false]) {
     await expect(page).toHaveTitle("Pocket");
     await expect(
       page.getByRole("heading", {
-        name: "Le serveur ne répond pas. Réessaie dans un moment.",
+        name: "Pocket ne répond pas. Réessaie dans un moment.",
       }),
     ).toBeVisible();
     // Pocket's own styles and fonts are there: the pill, the icon's glyph.

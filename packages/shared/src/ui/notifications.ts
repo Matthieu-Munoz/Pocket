@@ -7,6 +7,7 @@ import {
 import type { Reminders } from "../domain/settings";
 import { capitalize, monthName, weekDayName } from "../format/dates";
 import { NARROW_NBSP } from "../format/money";
+import { frenchClock } from "../format/time";
 import { dayOrdinal, plural } from "../format/words";
 
 /** A notification's two lines. */
@@ -95,9 +96,9 @@ export function reminderRowText(
 ): string {
   switch (kind) {
     case "daily":
-      return `À ${reminders.dailyTime}, si rien n’est noté`;
+      return `À ${frenchClock(reminders.dailyTime)}, si rien n’est noté`;
     case "weekly":
-      return `${capitalize(weekDayName(reminders.weeklyDay))} à ${reminders.weeklyTime}`;
+      return `${capitalize(weekDayName(reminders.weeklyDay))} à ${frenchClock(reminders.weeklyTime)}`;
     case "close":
       return "Le lendemain de la fin du mois";
   }

@@ -32,9 +32,7 @@ describe("NavigationShell offline", () => {
     const rail =
       html.split('aria-label="Navigation principale"')[2]?.split("</nav>")[0] ??
       "";
-    expect(rail).toMatch(
-      /data-tooltip[^>]*>Synchronisation, pas de connexion</,
-    );
+    expect(rail).toMatch(/data-tooltip[^>]*>Synchronisation, hors ligne</);
   });
 
   it("puts the sync status directly above App Android, in the sidebar and on the rail", () => {
@@ -42,7 +40,7 @@ describe("NavigationShell offline", () => {
       .split('aria-label="Navigation principale"')
       .slice(1);
     for (const nav of [sidebar, rail]) {
-      const sync = nav.indexOf("Synchronisation, pas de connexion");
+      const sync = nav.indexOf("Synchronisation, hors ligne");
       expect(sync).toBeGreaterThan(-1);
       expect(sync).toBeLessThan(nav.indexOf('href="/pocket.apk"'));
       expect(nav.indexOf('href="/pocket.apk"')).toBeLessThan(

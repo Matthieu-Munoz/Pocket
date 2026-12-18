@@ -449,7 +449,7 @@ describe("example world: plan shape", () => {
       ["Cadeaux", "pivoine", "redeem"],
       ["Épargne", "mimosa", "savings"],
       ["Revenus", "olive", "payments"],
-      ["Prêts", "ardoise", "request_quote"],
+      ["Prêts", "ardoise", "account_balance"],
     ]);
   });
 

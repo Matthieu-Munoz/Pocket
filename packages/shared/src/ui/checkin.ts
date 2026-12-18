@@ -29,7 +29,7 @@ import {
   weekDayName,
 } from "../format/dates";
 import { formatMoney, NBSP, spokenMoney } from "../format/money";
-import { parisTime } from "../format/time";
+import { frenchClock, parisTime } from "../format/time";
 import { dayOrdinal } from "../format/words";
 import { accountPhrase } from "./accounts";
 
@@ -175,7 +175,7 @@ export function checkInDoneText(doneAt: string | null): string | null {
   if (doneAt === null) return null;
   const at = new Date(doneAt);
   const day = todayIn(POCKET_TIME_ZONE, at);
-  return `Fait ${weekDayName(isoWeekday(day))} à ${parisTime(at)}`;
+  return `Fait ${weekDayName(isoWeekday(day))} à ${frenchClock(parisTime(at))}`;
 }
 
 /** A chip tapped: _Rangée dans Courses_ inline (with _Annuler_), announced politely with its period. */

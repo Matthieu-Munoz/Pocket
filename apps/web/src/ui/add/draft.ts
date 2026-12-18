@@ -93,7 +93,7 @@ export type AddDraft = {
   tags: string[];
   /** A counts-for month chosen by hand; null follows the rule. */
   countsFor: MonthKey | null;
-  /** _Payé avec la poche…_ (expense only): the pot that covers it. */
+  /** _Payé avec une poche…_ (expense only): the pot that covers it. */
   paidFromPotId: Id | null;
 };
 
@@ -245,14 +245,14 @@ export function setRefund(
 
 // ---- paying from a pot (patterns § Paid from a pot) ----
 
-/** _Payé avec la poche…_ off; set: _Payé avec la poche Voyage_ (09-content § Add). */
+/** _Payé avec une poche…_ off; set: _Payé avec la poche Voyage_ (09-content § Add). */
 export function potOptionLabel(potName: string | null): string {
   return potName === null
-    ? "Payé avec la poche…"
+    ? "Payé avec une poche…"
     : `Payé avec la poche ${potName}`;
 }
 
-/** A pot in _Payé avec la poche…_'s menu. */
+/** A pot in _Payé avec une poche…_'s menu. */
 export type PotChoice = {
   pot: PotWithBalance;
   /** What it can still cover for this expense. */
@@ -308,7 +308,7 @@ export function potChoices(
     });
 }
 
-/** _Payé avec la poche…_: a pot, or none. */
+/** _Payé avec une poche…_: a pot, or none. */
 export function setPaidFromPot(draft: AddDraft, potId: Id | null): AddDraft {
   if (draft.type !== "expense" || draft.refund) return draft;
   return { ...draft, paidFromPotId: potId };

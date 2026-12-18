@@ -9,6 +9,13 @@ import type { Transaction } from "../domain/transactions";
 /** 09-content: an expense with no line. */
 const UNPLANNED = "Hors plan";
 
+/** A row with no name and no line: _Dépense hors plan_, _Remboursement hors plan_ (once, never again in its subtitle). */
+function unplannedTitle(type: string | undefined): string {
+  if (type === "expense") return "Dépense hors plan";
+  if (type === "refund") return "Remboursement hors plan";
+  return UNPLANNED;
+}
+
 export type RowName = {
   /** The row's title: the name, else the line's name, else _Hors plan_. */
   primary: string;
@@ -29,7 +36,7 @@ export type RowName = {
  * plan_ with the row's emoji, as before quick add.
  */
 export function rowName(
-  tx: Pick<Transaction, "lineId" | "name" | "emoji">,
+  tx: Pick<Transaction, "lineId" | "name" | "emoji"> & { type?: string },
   lineName: string | null,
 ): RowName {
   const name = tx.name?.trim() ?? "";
@@ -48,7 +55,7 @@ export function rowName(
     };
   }
   return {
-    primary: UNPLANNED,
+    primary: unplannedTitle(tx.type),
     emoji: tx.emoji ?? null,
     lead: null,
   };

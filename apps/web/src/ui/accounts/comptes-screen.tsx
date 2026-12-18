@@ -168,7 +168,7 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
     { label: copy.newPot, icon: "savings", onSelect: () => newPot() },
     {
       label: copy.newLoan,
-      icon: "request_quote",
+      icon: "account_balance",
       onSelect: () => setAccount({ mode: "new", loan: true }),
     },
   ];

@@ -37,7 +37,7 @@ describe("SignInForm (sign-in.md § States)", () => {
       devSignIn: false,
     });
     expect(html).toContain(
-      "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+      "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
     );
     expect(html).not.toContain("text-error");
   });

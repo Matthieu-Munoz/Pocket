@@ -46,7 +46,7 @@ describe("signOutAndWipe", () => {
 
   it("a refused or unanswered sign-out keeps the copy and says why", async () => {
     const wipe = vi.fn(async () => {});
-    const error = new ApiError(0, "network", "Le serveur ne répond pas.");
+    const error = new ApiError(0, "network", "Pocket ne répond pas.");
     await expect(
       signOutAndWipe({
         unsent: noUnsent,

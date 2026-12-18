@@ -37,7 +37,7 @@ export function deleteConfirmed(typed: string): boolean {
 export function signOutUnsentLine(unsent: number): string | null {
   if (unsent <= 0) return null;
   if (unsent === 1) {
-    return "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue.";
+    return "1 modification n’est pas encore envoyée. Attends d’être en ligne pour l’envoyer, sinon elle sera effacée avec le reste.";
   }
-  return `${unsent} modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues.`;
+  return `${unsent} modifications ne sont pas encore envoyées. Attends d’être en ligne pour les envoyer, sinon elles seront effacées avec le reste.`;
 }

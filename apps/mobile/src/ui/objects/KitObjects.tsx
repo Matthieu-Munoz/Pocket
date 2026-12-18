@@ -463,7 +463,7 @@ const TICKETS: TicketsView = {
     ]),
     day("15", "mar.", [
       ticket("Netflix", "subscriptions", "lilas", "13,49 €"),
-      ticket("Prêt étudiant", "request_quote", "ardoise", "95 €"),
+      ticket("Prêt étudiant", "account_balance", "ardoise", "95 €"),
     ]),
     day("28", "lun.", [ticket("Salaire", "payments", "menthe", "+2 400 €")]),
     day(

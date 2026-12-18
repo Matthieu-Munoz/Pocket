@@ -14,3 +14,11 @@ export function parisTime(at: Date | string): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value;
   return `${get("hour")}:${get("minute")}`;
 }
+
+/** _19 h 05_, _21 h_: a 24-hour _HH:mm_ in French typography (no-break spaces). */
+export function frenchClock(hhmm: string): string {
+  const [h, m] = hhmm.split(":");
+  if (h === undefined || m === undefined) return hhmm;
+  const hour = String(Number(h));
+  return m === "00" ? `${hour} h` : `${hour} h ${m}`;
+}

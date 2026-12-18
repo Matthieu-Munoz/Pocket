@@ -737,7 +737,7 @@ describe("correct balance", () => {
       store.correctBalance({ accountId: CC, balance: 123235, today: TODAY }),
     ).rejects.toMatchObject({
       code: "server",
-      message: "Le serveur ne répond pas. Réessaie dans un moment.",
+      message: "Pocket ne répond pas. Réessaie dans un moment.",
     });
     expect(server.api.accountsCorrect).not.toHaveBeenCalled();
     const after = await storage.loadQueue();
@@ -759,7 +759,7 @@ describe("correct balance", () => {
     await expect(
       store.correctBalance({ accountId: CC, balance: 123235, today: TODAY }),
     ).rejects.toMatchObject({
-      message: "Le serveur ne répond pas. Réessaie dans un moment.",
+      message: "Pocket ne répond pas. Réessaie dans un moment.",
     });
     expect(server.api.accountsCorrect).not.toHaveBeenCalled();
     expect((await storage.loadQueue()).pending).toHaveLength(1);

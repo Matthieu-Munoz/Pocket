@@ -58,7 +58,7 @@ export const HOME_COPY = {
   undo: "Annuler",
   backToToday: "Revenir à ce mois-ci",
   amountRequired: "Indique un montant",
-  serverDown: "Le serveur ne répond pas. Réessaie dans un moment.",
+  serverDown: "Pocket ne répond pas. Réessaie dans un moment.",
   retry: "Réessayer",
   // The _Valider_ and move-money forms (09-content § Field labels, § Plan
   // and lines: _Montant réel_, _Prévu : [montant]_; glossary: _Compte pour_).

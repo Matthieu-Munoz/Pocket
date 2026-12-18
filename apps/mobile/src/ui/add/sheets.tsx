@@ -443,7 +443,7 @@ function PotRows({
   );
 }
 
-/** _Payé avec la poche…_: the pots with what they can still cover; closes on a choice. */
+/** _Payé avec une poche…_: the pots with what they can still cover; closes on a choice. */
 export function PotPickerSheet({
   pots,
   selectedId,
@@ -673,7 +673,7 @@ export function OptionsSheet({
   refund: boolean | null;
   onRefund: () => void;
   /**
-   * _Payé avec la poche…_ (expense mode, at least one pot): the switch, then
+   * _Payé avec une poche…_ (expense mode, at least one pot): the switch, then
    * the pots. `locked`: its repay is done, the pot can't change.
    */
   pot: {

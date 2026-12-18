@@ -92,7 +92,7 @@ function relayApi(relay: FakeRelay) {
   return { api, calls, hooks };
 }
 
-const offline = () => new ApiError(0, "network", "Le serveur ne répond pas.");
+const offline = () => new ApiError(0, "network", "Pocket ne répond pas.");
 
 function runner(
   d: Device,
@@ -233,7 +233,7 @@ describe("the sync runner", () => {
     const relay = new FakeRelay();
     const { api, calls, hooks } = relayApi(relay);
     hooks.beforePush = () => {
-      throw new ApiError(500, "server", "Le serveur ne répond pas.");
+      throw new ApiError(500, "server", "Pocket ne répond pas.");
     };
     const a = await device();
     await a.store.run(account("Compte courant"));

@@ -134,7 +134,7 @@ export function apiErrorMessage(error: unknown): string {
 /**
  * A write the browser's store didn't take (no leader tab, the store not
  * ready or not pulled yet, the leader gone mid-write): it never went to the
- * server, so not _Le serveur ne répond pas_ (09-content § Errors, the web's
+ * server, so not _Pocket ne répond pas_ (09-content § Errors, the web's
  * line beside the phone's _Le téléphone n’a pas pu l’enregistrer._).
  */
 export const LOCAL_WRITE_FAILED =

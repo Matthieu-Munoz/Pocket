@@ -22,7 +22,7 @@ export const ACCOUNT_ICONS: Record<AccountKind, IconName> = {
   savings: "savings",
   mealVoucher: "restaurant",
   cash: "payments",
-  loan: "request_quote",
+  loan: "account_balance",
 };
 
 /** Lengths move on the standard spring (06 § Other changes); reduced motion: instant. */

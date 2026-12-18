@@ -32,7 +32,7 @@ describe("transferHistoryText", () => {
       transferHistoryText(tx(id), livret, names, leftovers);
     expect(text(T.virementResteNovembre)).toEqual({
       primary: "Virement depuis Compte courant",
-      secondary: ["reste de novembre"],
+      secondary: ["Reste de novembre"],
     });
     expect(text(T.virementVoyage)).toEqual({
       primary: "Virement depuis Compte courant",
@@ -61,14 +61,14 @@ describe("transferHistoryText", () => {
         names,
         leftovers,
       ).secondary,
-    ).toEqual(["reste de novembre"]);
+    ).toEqual(["Reste de novembre"]);
   });
 
   it("on the pot itself: the leftover, not its own name again", () => {
     expect(
       transferHistoryText(tx(T.virementResteNovembre), voyage, names, leftovers)
         .secondary,
-    ).toEqual(["reste de novembre"]);
+    ).toEqual(["Reste de novembre"]);
     expect(
       transferHistoryText(tx(T.virementVoyage), voyage, names, leftovers),
     ).toEqual({ primary: "Virement depuis Compte courant", secondary: [] });

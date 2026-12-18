@@ -296,7 +296,7 @@ describe("rowText", () => {
 
   it("writes Hors plan with the dashed avatar for an expense without a line", () => {
     const r = row(T.pharmacie);
-    expect(r.primary).toBe("Hors plan");
+    expect(r.primary).toBe("Dépense hors plan");
     expect(r.lines.map(joinParts)).toEqual(["Pharmacie"]);
     expect(r.avatar).toEqual({ kind: "unplanned", emoji: null });
   });
@@ -344,7 +344,7 @@ describe("rowText", () => {
         emoji: null,
       });
       const r = named({ name: null });
-      expect(r.primary).toBe("Hors plan");
+      expect(r.primary).toBe("Dépense hors plan");
       expect(r.lines.map(joinParts)).toEqual(["Compte courant"]);
       expect(r.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
     });
@@ -562,7 +562,7 @@ describe("rowText", () => {
       "Animaux, 12 euros 90, Croquettes, compte courant, aujourd’hui, pas encore envoyée.",
     );
     expect(row(T.billetsDeTrain).spoken).toBe(
-      "Hors plan, 180 euros, Billets de train, compte courant, mardi 1er décembre, payée avec la poche Voyage.",
+      "Dépense hors plan, 180 euros, Billets de train, compte courant, mardi 1er décembre, payée avec la poche Voyage.",
     );
   });
 });

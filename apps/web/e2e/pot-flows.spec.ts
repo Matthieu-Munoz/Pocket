@@ -1,6 +1,6 @@
 // Paying from a pot on the example world (Phase 4, Tasks W1 and W2), the
 // clock pinned to Thursday 10 December 2026 (the seeded project): Add's
-// _Payé avec la poche…_ with its shortfall, a pot-paid bill on
+// _Payé avec une poche…_ with its shortfall, a pot-paid bill on
 // Home and its _Valider_, the pending transfer slips, axe on each state
 // and the screenshots.
 import type { Locator, Page } from "@playwright/test";

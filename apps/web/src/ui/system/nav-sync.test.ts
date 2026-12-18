@@ -12,17 +12,15 @@ describe("navSyncView (patterns § Sync status, Decision 14)", () => {
   it("offline: cloud_off, with the queue in the spoken name", () => {
     expect(navSyncView({ online: false, sync: null })).toEqual({
       icon: "cloud_off",
-      label: "Synchronisation, pas de connexion",
+      label: "Synchronisation, hors ligne",
       error: false,
       turning: false,
     });
     expect(
       navSyncView({ online: true, sync: status("offline", 2) })?.label,
-    ).toBe(
-      "Synchronisation, pas de connexion, 2 opérations pas encore envoyées",
-    );
+    ).toBe("Synchronisation, hors ligne, 2 modifications pas encore envoyées");
     expect(navSyncView({ online: false, sync: status("idle", 1) })?.label).toBe(
-      "Synchronisation, pas de connexion, 1 opération pas encore envoyée",
+      "Synchronisation, hors ligne, 1 modification pas encore envoyée",
     );
   });
 
@@ -43,13 +41,13 @@ describe("navSyncView (patterns § Sync status, Decision 14)", () => {
   it("failed: sync_problem in error, with how many couldn't go", () => {
     expect(navSyncView({ online: true, sync: status("failed", 3) })).toEqual({
       icon: "sync_problem",
-      label: "Synchronisation, 3 opérations n’ont pas pu être envoyées.",
+      label: "Synchronisation, 3 modifications n’ont pas pu être envoyées.",
       error: true,
       turning: false,
     });
     expect(
       navSyncView({ online: true, sync: status("failed", 1) })?.label,
-    ).toBe("Synchronisation, 1 opération n’a pas pu être envoyée.");
+    ).toBe("Synchronisation, 1 modification n’a pas pu être envoyée.");
     expect(
       navSyncView({ online: true, sync: status("failed", 0) })?.label,
     ).toBe("Synchronisation, en échec");

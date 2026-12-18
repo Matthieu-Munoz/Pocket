@@ -248,7 +248,7 @@ export const SYNC_MODE_COPY = {
   howToPath: "Réglages › Synchronisation",
   howToAfter: " et active-la. Puis reviens ici.",
   turnedOn: "J’ai activé la synchronisation",
-  installApp: "Installer l’app Android",
+  installApp: "Installer l’appli Android",
   signOut: "Se déconnecter",
   // The changes this browser couldn't send.
   exportChanges: "Exporter ces modifications",
@@ -285,7 +285,7 @@ export const stillOff = (label: string): string =>
 
 /** The data-home screen's body; `seen` is the spoken meta (_vu il y a 2 jours_). */
 export const dataHomeBody = (label: string, seen: string): string =>
-  `Ton Pocket est sur ton téléphone ${label} (${seen}). La synchronisation est désactivée, donc cet appareil ne peut pas les voir.`;
+  `Tes données sont sur ${label ? `ton téléphone ${label}${seen ? ` (${seen})` : ""}` : "ton autre téléphone"}. La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.`;
 
 /**
  * The card for changes this device couldn't send; the singular follows its

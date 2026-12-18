@@ -939,7 +939,7 @@ describe("cache and refresh", () => {
     const error = new ApiError(
       0,
       "network",
-      "Le serveur ne répond pas. Réessaie dans un moment.",
+      "Pocket ne répond pas. Réessaie dans un moment.",
     );
     server.failBootstrap(error);
     await expect(store.refresh()).rejects.toBe(error);

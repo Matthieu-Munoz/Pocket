@@ -12,6 +12,7 @@ import {
   type CloseShareView,
   capitalize,
   type DueItem,
+  dayOrdinal,
   type FilledPocketView,
   filledPocket,
   formatMoney,
@@ -251,7 +252,7 @@ export function closeSlips(
 /** _Prévue le 10 novembre, à confirmer_. */
 export function dueText(item: Pick<DueItem, "dueDate">): string {
   return C.due(
-    `le ${dayOf(item.dueDate) === 1 ? "1er" : dayOf(item.dueDate)} ${monthOfDate(item.dueDate)}`,
+    `le ${dayOrdinal(dayOf(item.dueDate))} ${monthOfDate(item.dueDate)}`,
   );
 }
 
@@ -503,7 +504,7 @@ export function lateLines(
 ): { key: string; text: string; spoken: string }[] {
   const word = monthWord(into);
   return late.map((t) => {
-    const date = `${dayOf(t.createdOn) === 1 ? "1er" : dayOf(t.createdOn)} ${monthOfDate(t.createdOn)}`;
+    const date = `${dayOrdinal(dayOf(t.createdOn))} ${monthOfDate(t.createdOn)}`;
     return {
       key: t.id,
       text: C.late(t.name, formatMoney(Math.abs(t.amount)), date, word),

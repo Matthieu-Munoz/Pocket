@@ -13,7 +13,7 @@ export const ACCOUNT_COPY = {
   noGoogleAccount:
     "Aucun compte Google sur ce téléphone. Ajoute-en un dans les réglages d’Android, puis réessaie.",
   expired:
-    "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+    "Ta connexion a expiré. Reconnecte-toi pour envoyer tes modifications.",
   deletionCancelled: "Ta demande de suppression est annulée.",
   /**
    * Proposed, not in 09-content yet (the lane's report asks for it): one
@@ -67,7 +67,7 @@ export const ACCOUNT_COPY = {
  * server keeps no copy: the phone that does is named instead.
  */
 export const signOutBodyKept = (label: string): string =>
-  `Ton budget sera effacé de cet appareil. Ton budget est gardé sur ${label}.`;
+  `Ton budget sera effacé de cet appareil. Il reste sur ${label}.`;
 
 /**
  * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne
@@ -76,6 +76,6 @@ export const signOutBodyKept = (label: string): string =>
  */
 export function unsentParagraph(n: number): string {
   return n === 1
-    ? "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue."
-    : `${n} modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues.`;
+    ? "1 modification n’est pas encore envoyée. Attends d’être en ligne pour l’envoyer, sinon elle sera effacée avec le reste."
+    : `${n} modifications ne sont pas encore envoyées. Attends d’être en ligne pour les envoyer, sinon elles seront effacées avec le reste.`;
 }
