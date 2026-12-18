@@ -2798,12 +2798,13 @@
     "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
-      "close.close.cloturer-the-budget-month"
+      "close.close.cloturer-the-budget-month",
+      "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "D15: CloseRoute keeps the open month on the page while the close writes and the leftover's slip falls, then swaps to the closed summary whose stroke draws in; Valider les N rolls back on a failure (no motion change). Same tokens, reduced motion unchanged (no fall, stroke at once).",
-    "evidence": "e2e close.spec.ts asserts the fall > 250 ms on Clôturer (failed at 21 ms before the fix), data-shut new after; close-view.test.ts allOrNothing; shots /private/tmp/pocket-shots/xv-web-close closed/share/slips at 320-1440 light and dark. Android missing (xv-android); device review pending.",
+    "reason": "XV2: CloseRoute keeps the open month from the close event (onClosing), never written during render; with reduced motion nothing is held and the closed summary replaces the page at once (no fall). Valider les N names the bills a failed undo leaves (snackbar, no motion change). Restores close.detail.inspect-a-line-or-hors-plan from the earlier receipt: Novembre en détail still opens a row in place here. Same tokens.",
+    "evidence": "vitest close-view.test.ts (closeHold: held with motion, nothing held reduced, HalfUndone and rollbackText); e2e close.spec.ts, close-january.spec.ts, reports.spec.ts, check-in.spec.ts: 27 passed, incl. the fall over 250 ms at full motion and, on the keyboard close with reduced motion, the front slip never animated and Novembre at once. No new captures: resting UI unchanged. Android owned by xv2-android; device review pending.",
     "area": "close",
-    "digest": "1d29aedf56f277bf129c165c0995daec0a4e69c9226023fb718aa7c93d78a9a1"
+    "digest": "7729b653fd76cc9322399eb64d9921d16a621f1144a62e4badc6eb2636c681f7"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -5073,15 +5074,15 @@
     "digest": "7ac3aba0b5484f130cbae896eadc7a07204afd4d28fad4a53f784346c1ae5849"
   },
   "apps/web/src/ui/close/slip-pocket.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month"
     ],
-    "reason": "The lock's slip drop (exit easing): the pocket holds what it drew before the answer until the fall ends, then the pocket moves up (FLIP) and the next slip rises 1.75rem, once per answer; the shut stroke; the 450 ms count (useCountTo, shared with check-in.chip.assign-a-line-to-an-unplanned-transaction) retargeting from the painted value",
-    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
+    "reason": "XV2: still (the reduced-motion test) is exported for CloseRoute's hold; no motion change in this file.",
+    "evidence": "vitest src/ui/close passes; e2e close.spec.ts passes (27 passed with the lane's specs).",
     "area": "close",
-    "digest": "b582b61a2f87319477e93355ce020731e7f3cd453f2597d6c497fc418d30c2c1"
+    "digest": "2d845e3a1cd1124fdea160c01bdebfcdb91b7f37b325cf51a70d38396058833a"
   },
   "apps/web/src/ui/close/lock.css": {
     "decision": "extend",
