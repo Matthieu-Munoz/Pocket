@@ -892,26 +892,29 @@
     "digest": "836b8de5fea0c8acc7606400ef3d011fcf6f4096eef485e9fcae0f4c8913e1de"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
-      "close.detail.inspect-a-line-or-hors-plan",
-      "close.close.cloturer-the-budget-month"
+      "close.radio.choose-what-happens-to-the-leftover",
+      "controls.total.disclose",
+      "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Pots' later level via FilledPocketArt Projection (450 ms lock), bar parts ease to their share over motion.budget.plan, figure counts 450 ms; detail rows disclose with the amount still; reduced at once",
+    "evidence": "close-page.test.ts (12), CloseScreen.test.tsx (10, static states incl. reduced mock false), close-actions.test.ts (17); emulator evidence in the lane report (/private/tmp/pocket-shots/x-android-close-point)",
     "area": "close",
-    "digest": "1951b5fd183b53990cd17748c63b051870083159a6a849ff9803bcd7d7b7df67"
+    "digest": "d2004f7d2084d50211d4f8cefdf4eedf7047e2d4e8236cd297a2b086c91244b8"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
-      "close.detail.inspect-a-line-or-hors-plan",
-      "close.close.cloturer-the-budget-month"
+      "close.step.continue-or-return-through-the-review",
+      "close.radio.choose-what-happens-to-the-leftover",
+      "close.close.cloturer-the-budget-month",
+      "close.dialog.rouvrir-a-closed-month"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Clôture to the lock: answers held while the slip falls, CONFIRM on Clôturer only, stroke after the last slip, Rouvrir via ConfirmDialog (native); reduced at once",
+    "evidence": "close-page.test.ts (12), CloseScreen.test.tsx (10, static states incl. reduced mock false), close-actions.test.ts (17); emulator evidence in the lane report (/private/tmp/pocket-shots/x-android-close-point)",
     "area": "close",
-    "digest": "bff135a0cd9f8630f2afc602ab9f744df311e0f80db04f1a05dd029d228c90fa"
+    "digest": "530666dddfc340b8cd6cf395360c3dde04fc027302feb75a80678ae8f03aa334"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -4837,5 +4840,24 @@
     "evidence": "tsc and biome clean; subscriptions-screen.test.tsx and ahead-content.test.tsx (31 passed); e2e first-load and subscriptions.spec.ts",
     "area": "ahead",
     "digest": "c6073d1d2dbfb1592a7232916466e552e770173647929d40892f1b159388d1ee"
+  },
+  "apps/mobile/src/ui/close/AmountSheet.tsx": {
+    "decision": "native",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "Compose FormSheet with Pocket keys; no own motion",
+    "evidence": "AmountSheet mocked in CloseScreen.test.tsx; device check in lane report",
+    "area": "close",
+    "digest": "8d1c710f19fd841f2ef9fd5454afe1bc0bc4250b74ba48e6ff547557eec6eefd"
+  },
+  "apps/mobile/src/ui/close/PocketSlips.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "close.step.continue-or-return-through-the-review",
+      "close.close.cloturer-the-budget-month"
+    ],
+    "reason": "Tall slips (also hosted by the check-in), drop 260 ms exit curve, pocket lift 350 ms FLIP, next slip rises 28 dp in 300 ms, the stroke of + scaleX from the left 300 ms after 250 ms; reduced: final state at once; undo puts a slip back still",
+    "evidence": "close-page.test.ts (12), CloseScreen.test.tsx (10), CheckInScreen.test.tsx; emulator in the lane report",
+    "area": "close",
+    "digest": "49ee3fbc4a937f0c3916da49792a41770457a1cc9ba726874e33ebe295490698"
   }
 }

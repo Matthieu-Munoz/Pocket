@@ -43,6 +43,9 @@ export function buildCloseState(
         close: bundle.close,
         firstMonth: month === first,
         lateChange: bundle.lateChange,
+        ...(bundle.split ? { split: bundle.split } : {}),
+        pots: bundle.pots,
+        transfers: bundle.transfers,
       };
     case "open":
       return {
@@ -50,6 +53,7 @@ export function buildCloseState(
         preview: bundle.preview,
         firstMonth: bundle.firstMonth,
         overrides: bundle.overrides,
+        pots: bundle.pots,
       };
   }
 }

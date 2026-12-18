@@ -21,6 +21,7 @@ import {
   type CarriedEntry,
   type Cents,
   CLOSE_COPY,
+  type ClosePot,
   type ClosePreview,
   capitalize,
   closedOnText,
@@ -35,6 +36,7 @@ import {
   type IsoDate,
   ignoredCloseTransferText,
   type LeftoverChoice,
+  type LeftoverSplit,
   type Line,
   type LineKind,
   type LineOverride,
@@ -110,6 +112,12 @@ export type CloseScreenState =
       firstMonth: boolean;
       /** _Modifié après clôture_ (the store's, derived); absent: from the carries. */
       lateChange?: Cents | null;
+      /** The close's two amounts (D14, `leftoverSplitOf`); absent: from its choice. */
+      split?: LeftoverSplit;
+      /** The pots, with their balance now. */
+      pots?: ClosePot[];
+      /** Its leftover transfer, to mark _C’est fait_. */
+      transfers?: PendingTransfer[];
     }
   | {
       kind: "open";
@@ -118,6 +126,8 @@ export type CloseScreenState =
       firstMonth: boolean;
       /** The month's overrides (the store's); absent: the cache's. */
       overrides?: readonly MonthOverride[];
+      /** The pots the leftover can go to, with their balance. */
+      pots?: ClosePot[];
     };
 
 /** An override as the close reads it: the usual amount a skip replaces. */
