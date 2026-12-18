@@ -3073,16 +3073,16 @@
     "digest": "74c62406cb05c790edfbe652e5080bba30f109947329745523a1f82afe86e909"
   },
   "apps/web/src/ui/reports/reports.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "reports.chart.open-the-report",
       "reports.chart.hover-or-focus-a-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "Layout fixes only (WX5-WX8, RW9, WS-10): bar growth, tooltips and cross-fades unchanged",
-    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
+    "reason": "Copy only: a figureless compact row reads à clôturer for a past unclosed month instead of en cours; no element, timing or motion changed",
+    "evidence": "reports.test.tsx WX7 cases (10 passed); check-in.spec.ts 7 passed on the production build",
     "area": "reports",
-    "digest": "9f8d7ef275131f319b32cb852935011cf0432a5e290e8f8b7b50aa000baea3d7"
+    "digest": "6a3ffb55636a74b530bb1c700062253b93d3f64614f200a9e0b67fb6801747eb"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
     "area": "settings",
