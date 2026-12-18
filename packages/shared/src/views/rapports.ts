@@ -59,6 +59,7 @@ function rapportsBundleOnce(
   const current = budgetMonthOf(today, rules);
   const first = firstBudgetMonth(rules);
   const earliest = addMonths(current, 1 - RAPPORTS_MONTHS);
+  // biome-ignore lint/complexity/useMathMinMax: ISO month keys compare as strings.
   const from = earliest < first ? first : earliest;
   const ctx = monthInputWithRules(state, rules, current);
   const next = addMonths(current, 1);
@@ -263,7 +264,7 @@ export function rapportsView(
   const kept = sum((m) => m.kept, scope);
   const last = scope.at(-1);
   const before = read
-    ? months[months.findIndex((m) => m === read) - 1]
+    ? months[months.indexOf(read) - 1]
     : undefined;
   const foot: RapportsView["foot"] = {
     spent: read

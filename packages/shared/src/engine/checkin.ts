@@ -76,31 +76,10 @@ export function weekReview(
   today: IsoDate,
   ...others: (MonthInput | undefined)[]
 ): WeekReview {
-  const months = [input];
-  for (const m of others) {
-    if (m && !months.some((x) => x.month === m.month)) months.push(m);
-  }
-  // Today's month, then the others in order.
-  months.sort((a, b) =>
-    a === input ? -1 : b === input ? 1 : a.month < b.month ? -1 : 1,
-  );
-  const rows = uniqueById(months.flatMap((m) => m.transactions));
-  const pending = uniqueById(months.flatMap((m) => m.pendingTransfers));
-  const lines = new Map<string, Line>();
-  for (const m of months) for (const l of m.lines) lines.set(l.id, l);
-
-  const setupDay = setupDayOf(input);
-  const firstWeek =
-    setupDay !== null && setupDay >= week.start && setupDay <= week.end
-      ? setupDay
-      : null;
-  const inWeek = rows.filter(
-    (tx) =>
-      tx.deletedAt === null &&
-      !tx.beforePocket &&
-      tx.date >= week.start &&
-      tx.date <= week.end &&
-      (firstWeek === null || tx.date >= firstWeek),
+  const { months, rows, pending, lines, inWeek, firstWeek } = weekRows(
+    input,
+    week,
+    others,
   );
 
   let spent = 0;
@@ -153,6 +132,77 @@ export function weekReview(
  * the next one reaches it, and every other month an account with a month of
  * its own is in between the week's Monday and the next week's Sunday.
  */
+/** The months a week reaches and its rows (`weekReview`'s reading). */
+function weekRows(
+  input: MonthInput,
+  week: DateRange,
+  others: (MonthInput | undefined)[],
+) {
+  const months = [input];
+  for (const m of others) {
+    if (m && !months.some((x) => x.month === m.month)) months.push(m);
+  }
+  // Today's month, then the others in order.
+  months.sort((a, b) =>
+    a === input ? -1 : b === input ? 1 : a.month < b.month ? -1 : 1,
+  );
+  const rows = uniqueById(months.flatMap((m) => m.transactions));
+  const pending = uniqueById(months.flatMap((m) => m.pendingTransfers));
+  const lines = new Map<string, Line>();
+  for (const m of months) for (const l of m.lines) lines.set(l.id, l);
+
+  const setupDay = setupDayOf(input);
+  const firstWeek =
+    setupDay !== null && setupDay >= week.start && setupDay <= week.end
+      ? setupDay
+      : null;
+  const inWeek = rows.filter(
+    (tx) =>
+      tx.deletedAt === null &&
+      !tx.beforePocket &&
+      tx.date >= week.start &&
+      tx.date <= week.end &&
+      (firstWeek === null || tx.date >= firstWeek),
+  );
+  return { months, rows, pending, lines, inWeek, firstWeek };
+}
+
+/** One day of the week, as Point's columns draw it (D14). */
+export type WeekDay = {
+  date: IsoDate;
+  /** Expenses − refunds on spending lines and with no line, less a pot's part (as `spent`). */
+  spent: Cents;
+  /** The part with no line yet (yellow), expenses only, those kept out included. */
+  unfiled: Cents;
+  /** The day's purchases, listed under the pocket when the day is read. */
+  transactionIds: Id[];
+};
+
+/** The week's seven days, Monday first: `weekReview`'s `spent` day by day. */
+export function weekDays(
+  input: MonthInput,
+  week: DateRange,
+  ...others: (MonthInput | undefined)[]
+): WeekDay[] {
+  const { pending, lines, inWeek } = weekRows(input, week, others);
+  const days: WeekDay[] = [];
+  for (let date = week.start; date <= week.end; date = addDays(date, 1)) {
+    days.push({ date, spent: 0, unfiled: 0, transactionIds: [] });
+  }
+  for (const tx of [...inWeek].sort(byDateThenCreation)) {
+    const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
+    if (line && line.kind !== "spending") continue;
+    const day = days.find((d) => d.date === tx.date);
+    if (!day) continue;
+    const amount = spendingOf(tx, pending);
+    day.spent += amount;
+    if (tx.type === "expense" && tx.lineId === null) day.unfiled += amount;
+    if (tx.type === "expense" || tx.type === "refund")
+      day.transactionIds.push(tx.id);
+  }
+  return days;
+}
+
 export function checkInMonths(
   week: DateRange,
   today: IsoDate,

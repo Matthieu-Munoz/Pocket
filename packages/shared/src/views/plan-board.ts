@@ -228,6 +228,13 @@ function hintFor(p: PlannedLine, input: MonthInput) {
   return date ? dayLabel(Number(date.slice(-2))) : "";
 }
 
+/** The hint as said: an amount from its cents (D9), the rest as shown. */
+function spokenHintFor(p: PlannedLine, input: MonthInput) {
+  if (!paid(p.line) && p.carried)
+    return `dont ${spokenMoney(p.carried)} reportés`;
+  return hintFor(p, input);
+}
+
 function sectionsFor(
   input: MonthInput,
   { rows, totals, closed }: ReturnType<typeof ledger>,
@@ -259,7 +266,7 @@ function sectionsFor(
         const spoken = [
           line.name,
           spokenMoney(amount, { planned: true }),
-          hint,
+          p ? spokenHintFor(p, input) : hint,
           line.archivedAt ? "archivée" : "",
         ]
           .filter(Boolean)
