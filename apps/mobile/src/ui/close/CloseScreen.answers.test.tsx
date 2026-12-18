@@ -686,6 +686,25 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.unmount();
   });
 
+  it("the relay unreachable: _Disponible en ligne_ in a snackbar, the spinner stops, no LogBox", async () => {
+    vi.mocked(writes.caughtUp).mockResolvedValueOnce(false);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
+    const p = await page(open());
+    await p.press("close-next-month");
+    await p.press("close-submit");
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.closeMonth).not.toHaveBeenCalled();
+    expect(snack()?.message).toBe("Disponible en ligne");
+    expect(snack()?.action).toBeUndefined();
+    expect(errors).not.toHaveBeenCalled();
+    expect((await p.byId("close-submit"))?.loading).toBeFalsy();
+    expect(await p.byId("slip-front")).toBeDefined();
+    errors.mockRestore();
+    logs.mockRestore();
+    await p.unmount();
+  });
+
   it("the falling slip keeps its words and pots while the store already says closed", async () => {
     const p = await page(open());
     const pots = await p.look();
