@@ -7,7 +7,6 @@ import {
   activityMonthTotals,
   activityPocket,
   backToNowLabel,
-  formatMoney,
   type Id,
   type IsoDate,
   type LocalState,
@@ -15,9 +14,7 @@ import {
   type MonthStartRule,
   monthSwitcherText,
   monthWords,
-  POCKET_TIME_ZONE,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
 import {
   type ReactElement,
   useCallback,
@@ -26,7 +23,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
+import { type ScrollViewInstance, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
@@ -35,31 +32,30 @@ import { HomeHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
-import { textStyle } from "../fonts";
 import { useStoreData, useTodayBundle } from "../home/store-data";
 import {
   type MonthBounds,
   monthBounds,
   rulesOrDefault,
 } from "../plan/plan-data";
-import { MoneyInText } from "../pocket/MoneyInText";
+import { EmptyState } from "../pocket/EmptyState";
 import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
-import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
-import { InfoSheet } from "../system/InfoSheet";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { Delayed, StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
-import { useTheme } from "../theme";
 import { ActivityPocketView } from "./ActivityPocketView";
 import { ActivitySkeleton } from "./ActivitySkeleton";
 import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
-import { activityRow, groupByDay } from "./days";
+import { DuplicateSheet } from "./DuplicateSheet";
+import { groupByDay } from "./days";
 import { EmptyMonth } from "./EmptyMonth";
 import { isSearching, NO_FILTERS, searchContext } from "./filters";
+import type { HeaderProgress } from "./line-header-model";
 import { pushDays } from "./list-items";
+import { boardParts } from "./month-board";
 import { activityNote, monthRows } from "./month-rows";
 import { useActivityReturn } from "./ReturnTint";
 import { SearchView } from "./SearchView";
@@ -178,18 +174,27 @@ export function ActivityScreen() {
   );
 }
 
-function MonthView({
+/**
+ * The month's board: its note, the pocket, the days. `focus` opens it in a
+ * line's state (a line's operations, pushed from Home), with the line's
+ * `week` when it is a weekly line in its month.
+ */
+export function MonthView({
   data,
   today,
   rules,
   bounds,
   month,
+  focus = null,
+  week = null,
 }: {
   data: LocalData;
   today: IsoDate;
   rules: MonthStartRule[];
   bounds: MonthBounds;
   month: MonthKey;
+  focus?: ActivityFilter | null;
+  week?: HeaderProgress | null;
 }) {
   const ctx = useMemo(
     () => searchContext({ ...data, rules }, today),
@@ -211,9 +216,8 @@ function MonthView({
       }),
     [month, bounds, ctx, data],
   );
-  const [filter, setFilter] = useState<ActivityFilter | null>(null);
+  const [filter, setFilter] = useState<ActivityFilter | null>(focus);
   const [comparing, compare] = useState<ActivityDuplicate | null>(null);
-  const { colors } = useTheme();
   const kept = useSessionSet(keptDuplicates);
   const returned = useActivityReturn();
   const scroll = useRef<ScrollViewInstance>(null);
@@ -236,8 +240,14 @@ function MonthView({
   const items: ReactElement[] = [];
   const text = monthSwitcherText(month, today, rules, { menu: false });
   const note = activityNote(text.note, future, rows?.length ?? 0);
+  const parts = boardParts({
+    monthRows: rows === null ? null : rows.length,
+    days: days.length,
+    focus,
+    filter,
+  });
   if (note && rows?.length) items.push(<MonthNote key="note" note={note} />);
-  if (model && rows?.length)
+  if (model && parts.pocket)
     items.push(
       <ActivityPocketView
         key="board"
@@ -245,6 +255,7 @@ function MonthView({
         ctx={ctx}
         filter={filter}
         onFilter={setFilter}
+        week={filter !== null && filter === focus ? week : null}
         month={future ? "future" : month < bounds.current ? "past" : "current"}
         duplicate={duplicate}
         compare={compare}
@@ -257,12 +268,18 @@ function MonthView({
     }
   }, [returned]);
   useEffect(() => {
-    if (model && filter && !model.rows.length) setFilter(null);
-  }, [filter, model]);
+    // A line's own page stays on its line, even with nothing on it yet.
+    if (model && filter && filter !== focus && !model.rows.length)
+      setFilter(null);
+  }, [filter, focus, model]);
   const sticky: number[] = [];
   if (rows === null) {
     items.push(<ActivitySkeleton key="older" />);
-  } else if (days.length === 0) {
+  } else if (parts.empty === "filtered") {
+    items.push(
+      <EmptyState key="empty" variant="section" title={C.noResultsFilters} />,
+    );
+  } else if (parts.empty === "month") {
     items.push(
       <EmptyMonth
         key="empty"
@@ -276,7 +293,6 @@ function MonthView({
       ctx,
       delivery: data.delivery,
       onDelete: remove,
-      board: true,
       closedAt: model?.closedAt,
       returned,
     });
@@ -294,71 +310,22 @@ function MonthView({
         </ScreenScrollView>
       </Refreshable>
       {selected ? (
-        <InfoSheet title="Noté deux fois ?" cross onClose={() => compare(null)}>
-          {(close) => (
-            <View style={{ gap: space[3], paddingHorizontal: space[4] }}>
-              {[selected.first, selected.second].map((t, index) => (
-                <View key={t.id} style={{ gap: space[1] }}>
-                  <Text
-                    style={[
-                      textStyle("titleMedium"),
-                      { color: colors.onSurface },
-                    ]}
-                  >
-                    {activityRow(t, ctx).primary} ·{" "}
-                    <MoneyInText widenWith={textStyle("titleMedium")}>
-                      {formatMoney(t.amount, { centsMode: "always" })}
-                    </MoneyInText>
-                  </Text>
-                  <Text
-                    style={[
-                      textStyle("bodyMedium"),
-                      { color: colors.onSurfaceVariant },
-                    ]}
-                  >
-                    {index ? selected.secondDevice : selected.firstDevice} ·{" "}
-                    {new Date(t.createdAt).toLocaleTimeString("fr-FR", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: POCKET_TIME_ZONE,
-                    })}
-                  </Text>
-                </View>
-              ))}
-              <Button
-                variant="primary"
-                label="Supprimer le deuxième"
-                onPress={() => {
-                  close();
-                  remove(selected.second);
-                }}
-              />
-              <Button
-                variant="text"
-                label="Supprimer le premier"
-                onPress={() => {
-                  close();
-                  remove(selected.first);
-                }}
-              />
-              <Button
-                variant="text"
-                label="Garder les deux"
-                onPress={() => {
-                  close();
-                  keptDuplicates.add(selected.key);
-                  snackbar.show({
-                    message: "Les deux sont gardés",
-                    action: {
-                      label: C.undo,
-                      onPress: () => keptDuplicates.remove(selected.key),
-                    },
-                  });
-                }}
-              />
-            </View>
-          )}
-        </InfoSheet>
+        <DuplicateSheet
+          pair={selected}
+          ctx={ctx}
+          onClose={() => compare(null)}
+          onRemove={remove}
+          onKeep={(key) => {
+            keptDuplicates.add(key);
+            snackbar.show({
+              message: C.keptBoth,
+              action: {
+                label: C.undo,
+                onPress: () => keptDuplicates.remove(key),
+              },
+            });
+          }}
+        />
       ) : null}
     </>
   );

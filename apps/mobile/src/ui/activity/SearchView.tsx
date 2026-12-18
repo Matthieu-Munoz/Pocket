@@ -200,7 +200,6 @@ export function SearchView({
       query,
       amountMatches,
       closes: data.closes,
-      board: true,
       returned,
     });
   } else if (searching) {
@@ -210,12 +209,12 @@ export function SearchView({
   } else {
     const groups = [
       {
-        label: "Étiquettes",
+        label: C.tags,
         items: data.tags.map((t) => ({ ...t, icon: "sell" as const })),
       },
-      { label: "Lignes", items: lineItems(data.lines, ctx) },
+      { label: C.linesHeading, items: lineItems(data.lines, ctx) },
       {
-        label: "Comptes",
+        label: C.accountsHeading,
         items: data.accounts
           .filter((a) => a.archivedAt === null && a.kind !== "loan")
           .map((a) => ({ ...a, icon: "payments" as const })),
@@ -240,7 +239,7 @@ export function SearchView({
             </Text>
             <Choices
               items={group.items}
-              single={group.label === "Étiquettes"}
+              single={group.label === C.tags}
               onPick={(item) => {
                 Keyboard.dismiss();
                 setTyped(item.name);
@@ -268,7 +267,7 @@ export function SearchView({
         <View style={styles.field}>
           <SearchField
             label={C.searchPlaceholder}
-            placeholder="Léa, 42, novembre…"
+            placeholder={C.searchExample}
             value={typed}
             onChange={(q) => {
               select(null);
