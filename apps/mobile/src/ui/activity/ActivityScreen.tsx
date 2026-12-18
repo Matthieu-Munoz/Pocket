@@ -38,12 +38,12 @@ import {
   monthBounds,
   rulesOrDefault,
 } from "../plan/plan-data";
+import { EmptyState } from "../pocket/EmptyState";
 import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
 import { IconButton } from "../system/IconButton";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
-import { EmptyState } from "../pocket/EmptyState";
 import { Delayed, StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { ActivityPocketView } from "./ActivityPocketView";
@@ -52,8 +52,8 @@ import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
 import { DuplicateSheet } from "./DuplicateSheet";
 import { groupByDay } from "./days";
 import { EmptyMonth } from "./EmptyMonth";
-import type { HeaderProgress } from "./line-header-model";
 import { isSearching, NO_FILTERS, searchContext } from "./filters";
+import type { HeaderProgress } from "./line-header-model";
 import { pushDays } from "./list-items";
 import { boardParts } from "./month-board";
 import { activityNote, monthRows } from "./month-rows";

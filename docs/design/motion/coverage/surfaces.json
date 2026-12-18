@@ -573,7 +573,7 @@
     "reason": "A line's page keeps its pocket when nothing is on the line and lists Aucune opération avec ces filtres (no new motion); duplicate compare unchanged (InfoSheet, Pocket buttons, snackbar keep)",
     "evidence": "month-board.test.ts, DuplicateSheet.test.tsx; device /private/tmp/pocket-shots/android-today/52b-line-empty.png, 52-line-courses.png; duplicate slip unreachable on one device (needs two devices' writes)",
     "area": "activity",
-    "digest": "b1da16136a034a96e09cc9414281a775db9aa6778afaca5d75cdefd0008d0416"
+    "digest": "5585a8ccd37752f5ad42012344b3362c6dc45a919bf73477a9e9dab9ab755bbc"
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
     "decision": "unchanged",
