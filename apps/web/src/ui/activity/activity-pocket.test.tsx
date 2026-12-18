@@ -160,4 +160,17 @@ describe("the pocket's bar (D16.1, FA-01 to FA-04)", () => {
       "clip-path:polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%)",
     );
   });
+
+  it("holds an empty track in the bar's slot when nothing is spent", () => {
+    const out = renderToStaticMarkup(
+      <SegmentBar
+        data={pocket([])}
+        query={EMPTY_QUERY}
+        filter={none}
+        animate={false}
+      />,
+    );
+    expect(out).toContain("data-empty-track");
+    expect(out).toContain("rounded-small bg-current/24");
+  });
 });

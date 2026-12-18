@@ -176,7 +176,15 @@ export function SegmentBar({
   animate,
 }: Props & { animate: boolean }) {
   const parts = barParts(data.pocket.segments);
-  if (!parts.length) return null;
+  // Nothing spent yet: the bar's slot holds its empty track (FV-04).
+  if (!parts.length)
+    return (
+      <div
+        aria-hidden
+        data-empty-track
+        className="mt-2.75 h-11 rounded-small bg-current/24"
+      />
+    );
   return (
     // biome-ignore lint/a11y/useSemanticElements: group of filtering buttons
     <div
@@ -267,6 +275,7 @@ export function SpendingPocket({
   const close = focused || (data.searching && !query.q);
   const flow = flows.some((f) => f.key === query.focus);
   const pager = !data.searching && !focused;
+  const ahead = !data.searching && data.month > data.current;
   const content = (
     <div className="relative min-h-43.75 px-pocket-inset pt-3 pb-3.5">
       <p
@@ -284,7 +293,14 @@ export function SpendingPocket({
       {close ? (
         <PocketClose label="Tout afficher" onClick={() => filter()} />
       ) : null}
-      <TotalFigure amount={total} animate={animate} tone="ink" />
+      {ahead ? (
+        // A month to come is in pencil, as its title (FV-04).
+        <div className="obj-note">
+          <TotalFigure amount={total} animate={animate} />
+        </div>
+      ) : (
+        <TotalFigure amount={total} animate={animate} tone="ink" />
+      )}
       {flow ? (
         <p className="obj-note">{hint}</p>
       ) : (
@@ -345,15 +361,9 @@ export function SpendingPocket({
       <Pocket
         dynamic
         pages={pages}
-        look={
-          data.searching
-            ? "current"
-            : data.month < data.current
-              ? "past"
-              : data.month > data.current
-                ? "future"
-                : "current"
-        }
+        // A month to come keeps the filled pocket, never a dashed outline
+        // (nothing drawn at its bottom; FV-04): its pencil says it.
+        look={!data.searching && data.month < data.current ? "past" : "current"}
         slips={
           pair ? (
             <Comparison
