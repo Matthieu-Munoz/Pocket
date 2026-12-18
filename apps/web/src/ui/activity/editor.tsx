@@ -12,13 +12,7 @@ import {
   newId,
   type Transaction,
 } from "@pocket/shared";
-import {
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useRecordRevision, useStoreActions } from "@/local/react";
 import { runOrThrow } from "@/local/run";
@@ -48,6 +42,7 @@ import { EmojiPicker } from "@/ui/add/emoji-picker";
 import { TagsField } from "@/ui/add/tags-field";
 import { AmountEntry, ObjectSheet } from "@/ui/objects";
 import { groupVars, iconOf } from "@/ui/objects/look";
+import { PickRow } from "@/ui/objects/pick-row";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { useConfirmLeave, useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ownChange } from "@/ui/pocket/own-change";
@@ -72,15 +67,6 @@ type Props = {
   onDelete: () => void;
 };
 type Action = Extract<CommandInput, { type: "transaction.activity" }>["action"];
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: children is a single nested native input or select
-    <label className="grid min-h-12 grid-cols-[32%_minmax(0,1fr)] items-center gap-x-1 border-t border-divider py-1 text-pencil max-[21rem]:grid-cols-1 [&_input]:min-w-0 [&_input]:text-on-surface [&_select]:min-w-0 [&_select]:text-on-surface [&_select]:min-h-10 [&_option]:bg-surface">
-      <span>{label}</span>
-      {children}
-    </label>
-  );
-}
 function LineChoices({
   data,
   selected,
@@ -461,7 +447,7 @@ export function Editor({
           ) : null}
           <div className="mt-4">
             {!limited && !transfer ? (
-              <Field label="Nom">
+              <PickRow label="Nom">
                 <input
                   type="text"
                   autoComplete="off"
@@ -470,10 +456,10 @@ export function Editor({
                   value={draft.name}
                   onChange={(e) => update({ name: e.target.value })}
                 />
-              </Field>
+              </PickRow>
             ) : null}
             {!suggest && !transfer ? (
-              <Field label="Ligne">
+              <PickRow label="Ligne">
                 <select
                   value={draft.lineId ?? ""}
                   onChange={(e) =>
@@ -493,11 +479,11 @@ export function Editor({
                     </option>
                   ))}
                 </select>
-              </Field>
+              </PickRow>
             ) : null}
             {!limited ? (
               <>
-                <Field label="Date">
+                <PickRow label="Date">
                   <input
                     type="date"
                     max={data.today}
@@ -509,8 +495,8 @@ export function Editor({
                         );
                     }}
                   />
-                </Field>
-                <Field label={transfer ? "Depuis" : "Compte"}>
+                </PickRow>
+                <PickRow label={transfer ? "Depuis" : "Compte"}>
                   <select
                     value={
                       draft.fromPotId
@@ -524,9 +510,9 @@ export function Editor({
                     {accountOptions}
                     {transfer ? potOptions : null}
                   </select>
-                </Field>
+                </PickRow>
                 {transfer ? (
-                  <Field label="Vers">
+                  <PickRow label="Vers">
                     <select
                       value={
                         draft.toPotId
@@ -540,15 +526,19 @@ export function Editor({
                       {accountOptions}
                       {potOptions}
                     </select>
-                  </Field>
+                  </PickRow>
                 ) : null}
                 <details className="border-t border-divider">
-                  <summary className="grid min-h-12 cursor-pointer grid-cols-[32%_minmax(0,1fr)_auto] items-center gap-x-1 max-[21rem]:grid-cols-[minmax(0,1fr)_auto] max-[21rem]:[&>span:first-child]:col-span-2">
-                    <span className="text-pencil">Étiquettes</span>
-                    <span className="wrap-anywhere">
+                  <summary className="obj-pick cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                    <span>Étiquettes</span>
+                    <span className="truncate font-medium">
                       {draft.tags.join(", ") || "Aucune"}
                     </span>
-                    <Icon name="expand_more" size={20} />
+                    <Icon
+                      name="expand_more"
+                      size={20}
+                      className="obj-pick-icon"
+                    />
                   </summary>
                   <TagsField
                     id={`${id}tags`}
@@ -563,7 +553,7 @@ export function Editor({
                     <Icon name="expand_more" size={20} />
                   </summary>
                   {!transfer && !locked ? (
-                    <Field label="Type">
+                    <PickRow label="Type">
                       <select
                         value={modeOf(draft)}
                         onChange={(e) => {
@@ -585,9 +575,9 @@ export function Editor({
                         <option value="refund">Remboursement</option>
                         <option value="income">Revenu</option>
                       </select>
-                    </Field>
+                    </PickRow>
                   ) : null}
-                  <Field label="Compte pour">
+                  <PickRow label="Compte pour">
                     <select
                       value={month}
                       onChange={(e) =>
@@ -600,9 +590,9 @@ export function Editor({
                         </option>
                       ))}
                     </select>
-                  </Field>
+                  </PickRow>
                   {draft.type === "expense" && !draft.refund ? (
-                    <Field label="Payée avec">
+                    <PickRow label="Payée avec">
                       <select
                         disabled={locked}
                         value={draft.paidFromPotId ?? ""}
@@ -624,16 +614,16 @@ export function Editor({
                           </option>
                         ))}
                       </select>
-                    </Field>
+                    </PickRow>
                   ) : null}
-                  <Field label="Description">
+                  <PickRow label="Description">
                     <input
                       type="text"
                       maxLength={DESCRIPTION_MAX}
                       value={draft.description}
                       onChange={(e) => update({ description: e.target.value })}
                     />
-                  </Field>
+                  </PickRow>
                   {!transfer ? (
                     <div className="flex min-h-12 items-center justify-between text-pencil">
                       Émoji
