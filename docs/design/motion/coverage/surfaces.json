@@ -111,10 +111,10 @@
   "apps/mobile/src/app/kit.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Kit gallery entries for the new fields and the menu button; the gallery's object presses unchanged",
-    "evidence": "typecheck pass",
+    "reason": "Token only: the keypad digit's family from KEY_FAMILY (RA-03), same font; no motion change",
+    "evidence": "kit-literals.test (now over all of src) passes; tsc clean",
     "area": "controls",
-    "digest": "af329c86c2f6446ed2c8d2a2a85efb4cac7df30378d9dd6b329faf16c0f80b68"
+    "digest": "e954ad426b2fdfa5e09d4ba5781b7392e0f2e8f317208e380960dcfceddc0e31"
   },
   "apps/mobile/src/app/line/[id].tsx": {
     "area": "controls",
@@ -410,12 +410,12 @@
     "baseline": true
   },
   "apps/mobile/src/sync-mode/ElsewhereScreen.tsx": {
-    "decision": "native",
+    "decision": "unchanged",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
-    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "reason": "Tokens only: the path's family from textFamily(600) and the card border from size.hairline (RA-03); same values, no motion change",
+    "evidence": "kit-literals.test (now over all of src) and src/sync-mode tests pass; tsc clean",
     "area": "sync",
-    "digest": "761cfd4f2198b20b66dbfd0546d4ecca4e6577cea615cd944cc7024d161a0641"
+    "digest": "2493484cc5f4412530dc27bbd83dc75aedde09e1d36c59973a9c5dab302f8ac8"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "decision": "unchanged",

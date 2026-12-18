@@ -1,6 +1,8 @@
 // The app's styles take their numbers from @pocket/tokens (Phase 2's
 // leftover "raw literals in mobile styles", Phase 7 MK2, audit AS-10a): this
-// reads every file under `ui/` and fails on a colour written out, a style
+// reads every file under `ui/`, and the rest of `src/` (RA-03: sync-mode,
+// safety, keys, notifications, update, app…; `src/test/` is the harness, not
+// the app) under a `src/` name, and fails on a colour written out, a style
 // property or a JSX size prop given a raw number, a numeric constant in
 // capitals, or a font family named outside fonts.ts (RA-03: the families go
 // through `textStyle`, `amountTextStyle` and fonts.ts' helpers, which keep
@@ -11,6 +13,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const UI = decodeURIComponent(new URL("./", import.meta.url).pathname);
+const SRC = join(UI, "..");
 
 /**
  * Ratchet: folders a Wave B lane (or the parallel objects lane) still
@@ -152,6 +155,35 @@ const ALLOWED: Record<string, string> = {
   "font-scale.ts: const ONE_COLUMN_AT_FONT_SCALE = 1.7": "a font scale",
   "splash/exit.ts: const EXIT_FADE_FROM = 0.95": "a timeline fraction",
 };
+/** Outside `ui/` (RA-03): what stays a number there, and why. */
+const OUTSIDE_UI: Record<string, string> = {
+  "src/sync-mode/dialogs.tsx: width: 1": "the native dialog's invisible host",
+  "src/sync-mode/dialogs.tsx: height: 1": "the native dialog's invisible host",
+  "src/notifications/TimeDialog.tsx: width: 1":
+    "the native picker's invisible host",
+  "src/notifications/TimeDialog.tsx: height: 1":
+    "the native picker's invisible host",
+  "src/safety/LockParts.tsx: const MARK = 96":
+    "the lock screen's brand mark, as sign-in's",
+  "src/keys/parts.tsx: const QUIET = 3": "the QR code's quiet zone, in modules",
+  "src/keys/kit.ts: height: 1.5": "the printed kit's CSS line height, not dp",
+  // Counts, versions and sizes: not style values.
+  "src/data/local-store/data-port.ts: const UNREADABLE_OLD_QUEUE = 1":
+    "a queue version",
+  "src/data/local-store/sqlite-adapter.ts: const STORE_SCHEMA_VERSION = 2":
+    "a schema version",
+  "src/data/local-store/sqlite-adapter.ts: const CHUNK = 100": "rows a write",
+  "src/data/local-store/sync-runner.ts: const MAX_PUSH_ROUNDS = 50": "rounds",
+  "src/data/sqlite-storage.ts: const CACHE_VERSION = 1": "a cache version",
+  "src/data/sqlite-storage.ts: const LOCAL_SCHEMA_VERSION = 1":
+    "a schema version",
+  "src/data/store.ts: const SERVER_ERRORS_BEFORE_FAILING = 3": "errors",
+  "src/notifications/scheduler.ts: const REMINDER_HORIZON_DAYS = 60": "days",
+  "src/safety/backup-file.ts: const BODY_VERSION = 1": "a file version",
+  "src/safety/backup-file.ts: const SLOT_BYTES = 16": "bytes",
+  "src/safety/restore.ts: const RESTORE_PAGE = 200": "rows a page",
+};
+Object.assign(ALLOWED, OUTSIDE_UI);
 const TIMES = /_(MS|TRIES)$|^(CLOSED_FROM|CLOSED_TO|WIPE_END)$/;
 
 function walk(dir: string): string[] {
@@ -163,8 +195,13 @@ function walk(dir: string): string[] {
 }
 
 function kitFiles(): { name: string; source: string }[] {
-  return walk(UI).map((path) => ({
-    name: relative(UI, path),
+  const outside = walk(SRC).filter(
+    (path) => !path.startsWith(UI) && !path.startsWith(join(SRC, "test")),
+  );
+  return [...walk(UI), ...outside].map((path) => ({
+    name: path.startsWith(UI)
+      ? relative(UI, path)
+      : `src/${relative(SRC, path)}`,
     source: readFileSync(path, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/.*$/gm, ""),

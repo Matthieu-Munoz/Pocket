@@ -28,7 +28,7 @@ import { AppState, BackHandler, StyleSheet, Text, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import { Page, Para } from "@/keys/parts";
 import { TypedConfirmSheet } from "@/ui/account/AccountDialogs";
-import { textStyle } from "@/ui/fonts";
+import { textFamily, textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { Icon, type SymbolName } from "@/ui/system/Icon";
@@ -435,13 +435,13 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: space[4],
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderRadius: corner.medium,
   },
   cardRow: { flexDirection: "row", gap: space[3] },
   cardText: { flex: 1, gap: space[3] },
   // The path: a place, not a link, weight 600 (sync.md).
-  path: { fontFamily: "PocketText-SemiBold" },
+  path: { fontFamily: textFamily(600) },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   stack: { gap: space[2], alignItems: "flex-start" },
   start: { alignItems: "flex-start" },
