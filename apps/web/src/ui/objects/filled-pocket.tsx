@@ -89,7 +89,9 @@ export function FilledPocket({
     >
       <Spoken name={pot.spoken}>
         <PocketDrawing pot={pot} lid={lid} />
-        <span className="line-clamp-2 max-w-full self-start wrap-anywhere">
+        {/* Its name wraps by words, whole (200 % zoom: nothing is cut;
+            FV-08); the subgrid keeps the amounts on one line. */}
+        <span className="max-w-full self-start wrap-break-word">
           {pot.name}
         </span>
         <span className="max-w-full text-amount-pot num-ink max-narrow:break-words max-narrow:whitespace-normal">

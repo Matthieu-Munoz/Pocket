@@ -345,9 +345,9 @@ function Timeline({
           size={18}
           className="shrink-0 max-slim:hidden"
         />
-        <span className="min-w-0 truncate" title={r.name}>
-          {r.name}
-        </span>
+        {/* Wraps by words on up to two lines (a third only past any
+            name the app writes; nothing is cut at 200 % zoom). */}
+        <span className="line-clamp-2 min-w-0 break-words">{r.name}</span>
       </>
     );
     // Under 300px the name has the row above its strip and amount.
