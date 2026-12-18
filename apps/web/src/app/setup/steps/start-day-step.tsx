@@ -46,7 +46,7 @@ export function StartDayStep({
       {errorBox}
       <RadioGroup<Choice>
         legend={ACCOUNT_MONTH_COPY.label}
-        className="[&>legend]:sr-only"
+        className="-mx-4 [&>legend]:sr-only"
         value={choice}
         onChange={setChoice}
         options={[
@@ -58,7 +58,7 @@ export function StartDayStep({
       {choice === "other" ? (
         <Select
           label="Un autre jour"
-          className="mt-2 ms-4 max-w-60"
+          className="mt-2 max-w-60"
           value={String(other)}
           options={DAY_OPTIONS}
           onChange={(event) => setOther(Number(event.target.value))}

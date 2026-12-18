@@ -137,7 +137,10 @@ export function StepButtons({
         className={cx(pinned && "mt-2", "flex flex-wrap items-center gap-2")}
       >
         {back ? (
-          <Link href={back} className={buttonClasses({ variant: "text" })}>
+          <Link
+            href={back}
+            className={buttonClasses({ variant: "text", flush: "start" })}
+          >
             Retour
           </Link>
         ) : null}

@@ -47,7 +47,7 @@ describe("AccountView (settings.md § Compte Google)", () => {
       ["Supprimer mon compte", "person_remove"],
     ]) {
       expect(html).toContain(`>${label}<`);
-      expect(html).toContain(`>${icon}<`);
+      expect(html).toContain(`>${icon}</span>`);
     }
     expect(html.match(/data-writes="true"/g)).toHaveLength(3);
   });

@@ -140,20 +140,6 @@ export function NavigationShell({
             className="group/main has-[[data-plan-detail]]:pb-0 has-[[data-activity-full]]:pb-0 flex-1 pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+var(--dock-lift))] outline-none has-[[data-back-to-now]]:pb-[calc(env(safe-area-inset-bottom)+--spacing(4)+var(--spacing-dock)+--spacing(6)+--spacing(3)+var(--spacing-month-capsule)+var(--dock-lift))] medium:pb-0 medium:has-[[data-back-to-now]]:pb-0"
           >
             {children}
-            {/* Below 600px there is no sidebar or rail, so the APK link closes
-              every page: the phone's browser is where it gets installed. It
-              waits for the page: under a loading skeleton (`data-skeleton`)
-              it would jump down when the content lands (CLS); appearing with
-              the content, it never moves. */}
-            <p className="px-4 pt-8 text-center group-has-[[data-plan-detail]]/main:hidden group-has-[[data-activity-full]]/main:hidden group-has-[[data-skeleton]]/main:hidden medium:hidden">
-              <a
-                href={APP_DOWNLOAD.href}
-                download
-                className="text-body-medium text-on-surface-variant underline underline-offset-4"
-              >
-                Télécharger l’app Android
-              </a>
-            </p>
           </main>
         </div>
 

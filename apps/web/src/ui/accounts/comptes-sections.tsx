@@ -305,18 +305,13 @@ function DebtPanel({
       href: `/ahead#loan-${row.id}`,
     });
   return (
-    <div className={styles.panel} data-menu={row.menuLabel ? "" : undefined}>
-      {row.menuLabel && (
-        <div className={styles.rowMenu} data-row-menu="">
-          <Menu items={items} label={row.menuLabel} />
-        </div>
-      )}
+    <div className={styles.panel}>
       {row.remainingLabel && (
         <p className={styles.remaining}>
           <WithFigure text={row.remainingLabel} />
         </p>
       )}
-      {row.countLabel && <p>{row.countLabel}</p>}
+      {row.countLabel && <p>{boldEnd(row.countLabel)}</p>}
       {row.kind === "loan" && (
         <LoanTrial row={row} selected={selected} onChange={setSelected} />
       )}
@@ -347,8 +342,27 @@ function DebtPanel({
             </Button>
           ),
         )}
+        {/* The menu ends the action row, as on Android (FC-10). */}
+        {row.menuLabel && (
+          <div className={styles.rowMenu} data-row-menu="">
+            <Menu items={items} label={row.menuLabel} />
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+/** _Fini en **mars 2028**_: the date in bold, as the lock sets it. */
+function boldEnd(text: string): ReactNode {
+  const m = /^(Fini en )(.+)$/.exec(text);
+  return m ? (
+    <>
+      {m[1]}
+      <b className={styles.date}>{m[2]}</b>
+    </>
+  ) : (
+    text
   );
 }
 
@@ -373,6 +387,14 @@ export function ComptesSections(props: ComptesSectionsProps) {
       "button[aria-expanded=true]",
     );
     bar?.focus({ preventScroll: true });
+    // A link that lands here is not a keyboard press: the open tile stays the
+    // card's header, no ring, until a key is pressed (FC-01).
+    if (bar) {
+      bar.dataset.landed = "";
+      bar.addEventListener("keydown", () => delete bar.dataset.landed, {
+        once: true,
+      });
+    }
     bar?.scrollIntoView({ block: "center", behavior: "instant" });
   }, [target]);
   return (

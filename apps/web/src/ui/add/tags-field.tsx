@@ -4,6 +4,7 @@ import type { Tag } from "@pocket/shared";
 import { useState } from "react";
 import { PickRow } from "@/ui/objects/pick-row";
 import { Chip } from "@/ui/system/chip";
+import { cx } from "@/ui/system/cx";
 import { TextField } from "@/ui/system/text-field";
 
 /** Recent tags offered as suggestion chips. */
@@ -110,7 +111,13 @@ export function TagsField({
         />
       )}
       {tags.length > 0 || suggestions.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
+        <div
+          className={cx(
+            "flex flex-wrap gap-2",
+            // Under the row's value column, with the room the row ends on (FH-13).
+            row && "pb-3 ps-29 max-slim:ps-25",
+          )}
+        >
           {tags.map((t) => (
             <Chip
               key={`tag-${t}`}

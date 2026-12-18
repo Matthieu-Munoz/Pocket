@@ -61,7 +61,7 @@ export function DatedRows({
 }) {
   return (
     <ul className={styles.dated}>
-      {rows.map((row) => {
+      {rows.map((row, at) => {
         const same = row.day !== null && row.dayLabel === null;
         // A grouped row still needs its day in speech. Read the amount with
         // its sign in French, while keeping only one copy exposed to AT.
@@ -84,7 +84,10 @@ export function DatedRows({
         );
         const classes = cx(styles.row, same && styles.same);
         return (
-          <li key={row.id} className={same ? undefined : styles.rule}>
+          <li
+            key={row.id}
+            className={same || at === 0 ? undefined : styles.rule}
+          >
             {subject && "beforePocket" in row ? (
               <Link
                 href={accountActivity(subject, row.id)}
@@ -197,8 +200,8 @@ function AccountBody({
         <>
           <h3 className={styles.section}>{copy.inAccount}</h3>
           <ul>
-            {savings.pots.map((p) => (
-              <li key={p.id} className={styles.rule}>
+            {savings.pots.map((p, at) => (
+              <li key={p.id} className={at === 0 ? undefined : styles.rule}>
                 <Link
                   href={potHref(p.id)}
                   className={cx(styles.link, "state-layer")}
@@ -381,7 +384,7 @@ function PotBody({
       {result ? (
         <div className={styles.estimate}>
           <ResultStrip
-            kind="planned"
+            kind="real"
             sentence={result.text}
             spoken={result.spoken}
           />

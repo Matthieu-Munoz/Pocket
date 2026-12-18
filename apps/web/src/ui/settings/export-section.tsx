@@ -3,10 +3,10 @@
 import { exportDataFrom, type IsoDate } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { useStoreSelect } from "@/local";
-import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { type ExportKind, exportFile, runExport, saveFile } from "./export-run";
+import { ListRow } from "./list-row";
 import { SETTINGS_COPY as C } from "./settings-copy";
 
 /** The next frame: the button shows its saving state before the build. */
@@ -58,41 +58,34 @@ export function ExportButtons({ today }: { today: IsoDate }) {
   };
 
   return (
-    <div className="flex flex-col items-start gap-2 expanded:items-end">
-      {/* One row that wraps (WX4), end-aligned at expanded like Compte
-          Google's; the warning under it. */}
-      <div className="flex flex-wrap gap-2 expanded:justify-end">
-        <Button
-          variant="secondary"
-          icon="download"
-          loading={busy === "csv"}
-          disabled={busy === "json"}
-          onClick={() => void run("csv")}
-        >
-          {C.exportCsv}
-        </Button>
-        <Button
-          variant="secondary"
-          icon="download"
-          loading={busy === "json"}
-          disabled={busy === "csv"}
-          onClick={() => void run("json")}
-        >
-          {C.exportJson}
-        </Button>
-      </div>
-      <p className="flex items-center gap-2 text-body-small text-on-surface-variant">
+    <>
+      <ListRow
+        icon="download"
+        loading={busy === "csv"}
+        disabled={busy === "json"}
+        onClick={() => void run("csv")}
+      >
+        {C.exportCsv}
+      </ListRow>
+      <ListRow
+        icon="download"
+        loading={busy === "json"}
+        disabled={busy === "csv"}
+        onClick={() => void run("json")}
+      >
+        {C.exportJson}
+      </ListRow>
+      <p className="flex items-center gap-2 px-4 py-3 text-body-small text-on-surface-variant">
         <Icon name="visibility" size={18} />
         {C.plainWarning}
       </p>
-      {/* Empty, it takes no room (WX3): the frame's gap alone separates
-          the sections. */}
+      {/* Empty, it takes no room: the card's rows alone set the height. */}
       <p
         aria-live="polite"
-        className="-mt-2 text-body-small text-on-surface-variant not-empty:mt-0"
+        className="px-4 pb-3 text-body-small text-on-surface-variant empty:hidden"
       >
         {slow ? C.preparing : null}
       </p>
-    </div>
+    </>
   );
 }

@@ -9,8 +9,8 @@ const BACK = "Retour";
 
 /**
  * Opened from the app (Réglages' _Confidentialité_, WC6): _Retour_ goes back
- * to it, and focus starts on the page's title, not on `body`. Signed out
- * (from the sign-in, or typed), the page stays as it is: nothing shows.
+ * to it, and focus starts on the page's title, not on `body`. Otherwise
+ * (from the sign-in, or typed) it links to the start page.
  */
 export function ReadingBack({ titleId }: { titleId: string }) {
   const [inApp, setInApp] = useState(false);
@@ -21,7 +21,20 @@ export function ReadingBack({ titleId }: { titleId: string }) {
     setInApp(true);
     document.getElementById(titleId)?.focus();
   }, [titleId]);
-  if (!inApp) return null;
+  // Not from the app (the sign-in, or typed): _Retour_ is the way home, so
+  // the page is never a dead end on a phone (FO-28).
+  if (!inApp)
+    return (
+      <Button
+        variant="text"
+        icon="arrow_back"
+        flush="start"
+        className="self-start"
+        href="/"
+      >
+        {BACK}
+      </Button>
+    );
   return (
     <Button
       variant="text"

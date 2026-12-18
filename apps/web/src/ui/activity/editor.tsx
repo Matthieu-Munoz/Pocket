@@ -7,9 +7,9 @@ import {
   EXPENSE_NAME_MAX,
   formatMoney,
   type Id,
-  type IsoDate,
   lineIcon,
   type MonthKey,
+  NBSP,
   newId,
   type Transaction,
 } from "@pocket/shared";
@@ -55,6 +55,7 @@ import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import type { ActivityData } from "./activity-local";
+import { DatePickRow } from "./date-pick-row";
 import { monthTitle } from "./days";
 import { pendingNote } from "./detail";
 import { rowView } from "./rows";
@@ -389,7 +390,7 @@ export function Editor({
       >
         <fieldset disabled={busy} className="min-w-0 pb-8">
           {/* The lock's .amtin: 54/64, the € the digits' size (WT9). */}
-          <label className="num-ink flex items-baseline gap-2 text-amount-entry-sheet [font-variation-settings:var(--text-amount-entry-sheet--font-variation-settings)]">
+          <label className="num-ink flex items-baseline gap-1 text-amount-entry-sheet [font-variation-settings:var(--text-amount-entry-sheet--font-variation-settings)]">
             <span className="sr-only">Montant en euros</span>
             <input
               inputMode="decimal"
@@ -403,7 +404,10 @@ export function Editor({
                 if ("raw" in step) update({ amountText: step.raw });
               }}
             />
-            <span aria-hidden>€</span>
+            {/* The pocket figure's unit: smaller than the euros (FA-13). */}
+            <span aria-hidden className="text-[0.54em]">
+              {NBSP}€
+            </span>
           </label>
           {stale && !busy ? (
             <div role="alert">
@@ -497,19 +501,13 @@ export function Editor({
             ) : null}
             {!limited ? (
               <>
-                <PickRow label="Date" className={STACK}>
-                  <input
-                    type="date"
-                    max={data.today}
-                    value={draft.date}
-                    onChange={(e) => {
-                      if (e.target.value)
-                        setDraft(
-                          setDate(draft, e.target.value as IsoDate, ctx),
-                        );
-                    }}
-                  />
-                </PickRow>
+                <DatePickRow
+                  className={STACK}
+                  value={draft.date}
+                  max={data.today}
+                  today={data.today}
+                  onChange={(day) => setDraft(setDate(draft, day, ctx))}
+                />
                 <PickRow
                   label={transfer ? "Depuis" : "Compte"}
                   className={STACK}
@@ -545,7 +543,7 @@ export function Editor({
                     </select>
                   </PickRow>
                 ) : null}
-                <details className="border-t border-divider">
+                <details className="border-t border-rule">
                   <summary
                     className={cx(
                       "obj-pick cursor-pointer list-none [&::-webkit-details-marker]:hidden",
@@ -554,7 +552,7 @@ export function Editor({
                       "max-narrow:[&>.obj-pick-icon]:row-start-1",
                     )}
                   >
-                    <span>Étiquettes</span>
+                    <span>Étiquette</span>
                     <span className="truncate font-medium">
                       {draft.tags.join(", ") || "Aucune"}
                     </span>
@@ -571,7 +569,7 @@ export function Editor({
                     onChange={(tags) => update({ tags })}
                   />
                 </details>
-                <details className="border-t border-divider">
+                <details className="border-t border-rule">
                   <summary className="flex min-h-12 cursor-pointer items-center justify-between font-semibold text-primary">
                     Plus d’options
                     <Icon name="expand_more" size={20} />

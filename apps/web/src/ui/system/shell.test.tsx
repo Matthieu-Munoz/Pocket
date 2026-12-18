@@ -59,18 +59,16 @@ describe("NavigationShell", () => {
     expect(skip).toContain("text-on-primary-container");
   });
 
-  it("offers the Android APK: sidebar, rail, and a page footer below 600px", () => {
+  it("offers the Android APK: sidebar and rail (the phone has it in Réglages)", () => {
     // Plain download links (not client routes); none in the bottom bar.
     const links = html.match(/<a [^>]*href="\/pocket\.apk"[^>]*>/g) ?? [];
-    expect(links).toHaveLength(3);
+    expect(links).toHaveLength(2);
     for (const link of links) expect(link).toContain('download=""');
     expect(html).toContain("App Android");
     expect(html.indexOf('href="/pocket.apk"')).toBeLessThan(
       html.indexOf('href="/settings"'),
     );
-    expect(html).toMatch(
-      /<p class="[^"]*medium:hidden[^"]*"><a[^>]*href="\/pocket\.apk"[^>]*>Télécharger l’app Android<\/a>/,
-    );
+    expect(html).not.toContain("Télécharger l’app Android");
   });
 
   it("has no bottom bar and no extended FAB any more (bars spec § Web)", () => {
