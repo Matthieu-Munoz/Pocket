@@ -884,10 +884,16 @@ test.describe
       await page.goto("/plan?month=2027-01");
       await rowOf(page, "Loyer").click();
       const editor = page.getByRole("region", { name: "Détail" });
-      await editor.getByLabel("Montant", { exact: true }).fill("0");
       await expect(
-        editor.getByRole("radio", { name: "Janvier seulement" }),
-      ).toHaveAttribute("aria-checked", "true");
+        editor.getByRole("radio", { name: "Dès janvier" }),
+      ).toHaveCount(0);
+      await editor.getByLabel("Montant", { exact: true }).fill("700");
+      await expect(
+        editor.getByRole("radio", { name: "Dès janvier" }),
+      ).toBeVisible();
+      // Zero skips the month: no scope to choose, none that would do nothing.
+      await editor.getByLabel("Montant", { exact: true }).fill("0");
+      await expect(editor.getByRole("radiogroup")).toHaveCount(0);
       await expectAccessible(page, "monthly amount");
       await shoot(page, "override-loyer", [390, 1280]);
       await editor.getByRole("button", { name: "Enregistrer" }).click();

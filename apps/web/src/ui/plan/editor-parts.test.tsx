@@ -10,7 +10,7 @@ import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { TestStore } from "@pocket/shared/views/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { previewCreation, steppedAmount } from "./editor-parts";
+import { EditorTray, previewCreation, steppedAmount } from "./editor-parts";
 import { LineEditor } from "./line-editor";
 import { lineFormFromLine } from "./line-form";
 import { previewLine } from "./line-preview";
@@ -138,5 +138,37 @@ describe("Plan amount-first editors", () => {
     expect(preview?.displayPocket?.margin).toBe(
       planPocket(monthInputFor(local.state, JAN)).margin - 12000,
     );
+  });
+});
+
+describe("EditorTray scope choice", () => {
+  const tray = (zero: boolean) =>
+    renderToStaticMarkup(
+      <EditorTray
+        formId="f"
+        month={JAN}
+        current={DEC}
+        pocket={null}
+        only={zero}
+        setOnly={() => {}}
+        zero={zero}
+        saving={false}
+        cancel={() => {}}
+      />,
+    );
+
+  it("offers Dès janvier and Janvier seulement for a changed amount", () => {
+    const html = tray(false);
+    expect(html).toContain('role="radiogroup"');
+    expect(html).toContain(">Dès janvier<");
+    expect(html).toContain(">Janvier seulement<");
+  });
+
+  // plan.md § Fields: zero skips the month, so there is nothing to choose,
+  // and a segment is never disabled (pocket-controls § Segmented buttons).
+  it("at 0 offers no choice that would do nothing", () => {
+    const html = tray(true);
+    expect(html).not.toContain('role="radiogroup"');
+    expect(html).not.toContain("Dès janvier");
   });
 });

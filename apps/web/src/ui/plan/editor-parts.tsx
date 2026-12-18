@@ -224,7 +224,9 @@ export function EditorTray({
     <Tray
       className="max-large:mt-auto"
       choice={
-        setOnly
+        // Zero skips the month (plan.md § Fields): no scope to choose, and
+        // a segment is never disabled (pocket-controls § Segmented buttons).
+        setOnly && !zero
           ? {
               label: "À partir de quand",
               value: only ? "only" : "from",
@@ -232,9 +234,9 @@ export function EditorTray({
                 { value: "from", label: `Dès ${name}` },
                 { value: "only", label: `${capitalize(name)} seulement` },
               ],
-              // A zero amount is for this month only; nothing moves mid-save.
+              // patterns § Saving states: read-only while saving.
               onChange: (v) => {
-                if (saving || (v === "from" && zero)) return;
+                if (saving) return;
                 setOnly(v === "only");
               },
             }
