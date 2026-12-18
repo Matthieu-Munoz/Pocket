@@ -72,3 +72,10 @@ Wave A0 turned the colours the locks draw outside the palette (Plan's bar segmen
 - **`SUBSCRIPTIONS_COPY.inPlan` takes `day: number | null`.** A bill with no due day is no longer announced _le 1er_.
 - **KEYS_COPY's banner strings are removed.** The Home slip takes its 09-content wording from `SLIPS`.
 - **Wave W** closes what the verifiers left open (`AUDIT/wave-w.md`). Lane v-e2e fixes the 17 E2E failures of the Wave V verify at the same time.
+
+## D12: The 200 % zoom calls from lane v-e2e (18 Dec)
+
+- **Ligne par ligne under 300 px (200 % zoom).** The chart keeps its 320 px layout and scrolls sideways inside its section. The page itself does not scroll sideways. WCAG 1.4.10 exempts charts from reflow. Stacking each name above its strip would mean rebuilding the scrubber overlay, so that option goes to the owner.
+- **The anchored month list has no _Fermer_ from medium up (WS-16).** Escape, a click outside and Back close it, as they do for menus. Below medium it is a sheet and keeps _Fermer_.
+- **Compact titles break inside a word only under 300 px** (`max-narrow:wrap-break-word`), and only when the word alone is wider than its room.
+- **The forecast total widens its thousands separator** (`wideSeparators`), so _8 245_ doesn't read as _8245_ in proportional figures.
