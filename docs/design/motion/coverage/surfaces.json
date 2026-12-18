@@ -1528,10 +1528,10 @@
   "apps/mobile/src/ui/system/Button.tsx": {
     "decision": "unchanged",
     "ids": ["controls.button.press", "controls.button.cancel"],
-    "reason": "Label text only: an amount's U+202F in a label is widened as MoneyInText does (RC8, pot's Viser 3 000 €); the press face, base and target are untouched",
-    "evidence": "Button.test 6 passed (native-host U+202F guard); full mobile vitest 3691 passed; emulator shot of the pot page in lane report",
+    "reason": "Merge of the two wave W Android lanes: flush=start for a text button under a column of text (AM18), and an amount in a label widened like the amounts beside it (RC8); press layer and timing unchanged",
+    "evidence": "Button.test.tsx 7 passed; emulator shots /private/tmp/pocket-shots/w-android-layout and w-android-copy",
     "area": "controls",
-    "digest": "75ad44ac64448736d8540641869d926be86050161d0791e0fd446d57cbfdc646"
+    "digest": "d4cb748e605f78bf4d86bf840028685f512b2734d53ad67405f4e8f9c4c67831"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "area": "controls",
@@ -3724,10 +3724,10 @@
   "apps/mobile/src/ui/accounts/ComptesList.tsx": {
     "decision": "reuse",
     "ids": ["accounts.menu.choose-account-pocket-or-loan-from-ajouter"],
-    "reason": "State fix only: Ajouter reports expanded only for a menu it opened; the empty state's kinds menu opens with the same native menu motion",
-    "evidence": "ComptesList.test new case and src/ui/accounts 226 passed",
+    "reason": "Merge of the two wave W Android lanes: Comptes archivés is a flush text button on the heading's edge; the Ajouter menu's expanded state follows the menu that opened, not the empty state's; menu motion unchanged",
+    "evidence": "ComptesList.test.tsx; emulator shots /private/tmp/pocket-shots/w-android-layout and w-android-copy",
     "area": "accounts",
-    "digest": "86072756173fc05f75088b4d5887e53ffd41aae7045dc327e06176c12e5b8a2e"
+    "digest": "8b56fab7e24416178fd2b3fc13173377db24f2673a1e64fdae928467c451b9d5"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "unchanged",
@@ -4489,12 +4489,16 @@
     "digest": "d469872f8f66513bbd69f71e44011a779c413924875b745a575392cc634370eb"
   },
   "apps/web/src/ui/objects/total-figure.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Item 7: TotalFigure drops the stale plan-figure class; obj-total is its own hook for objects.css and the E2E; no motion change",
-    "evidence": "vitest objects/parts 19 pass; e2e activity.spec figure test on .obj-total",
+    "decision": "reuse",
+    "ids": [
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.total.static",
+      "home.objects.press"
+    ],
+    "reason": "Merge of v-e2e and w-web-system: the total widens its thousands separator in its still and cross-faded values (wideSeparators, CrossFade draw), the stale plan-figure class is gone (obj-total is the hook); the cross-fade keeps its timing and reduced-motion behaviour",
+    "evidence": "parts.test.tsx; e2e separator.spec, activity.spec; shots /private/tmp/pocket-shots/v-e2e",
     "area": "controls",
-    "digest": "290cee32958844aaf8f07dbba474e42193a6f9fa82cc4e11fe2da7b32d44ba04"
+    "digest": "ede97d13869dab609500044fa9cede9163447aa9f4d94155cda3850d97766c08"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",
