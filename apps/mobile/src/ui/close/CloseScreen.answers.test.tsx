@@ -563,6 +563,49 @@ describe("a bill with no account to pay from", () => {
   });
 });
 
+describe("a bill whose account is archived", () => {
+  const [a] = BILLS;
+  if (!a) throw new Error("a bill needed");
+  // The line's own account and the default are both archived; one current
+  // account is still open: the bill is paid from it, never the archived one.
+  const gone = DATA.accounts.find((x) => x.kind === "current");
+  const other = DATA.accounts.find(
+    (x) => x.kind !== "loan" && x.id !== gone?.id && x.archivedAt === null,
+  );
+  if (!gone || !other) throw new Error("two accounts needed");
+  const data = {
+    ...DATA,
+    settings: DATA.settings && { ...DATA.settings, defaultAccountId: gone.id },
+    lines: DATA.lines.map((l) => ({ ...l, defaultAccountId: gone.id })),
+    accounts: DATA.accounts.map((x) =>
+      x.id === gone.id ? { ...x, archivedAt: "2026-12-01T09:00:00.000Z" } : x,
+    ),
+  } as LocalData;
+
+  it("is paid from an open account, not the archived one", async () => {
+    const p = await page(open([due(a.id, 6800)]), data);
+    await p.press("slip-primary");
+    expect(writes.validateDue).toHaveBeenCalledWith(
+      expect.objectContaining({ lineId: a.id, accountId: other.id }),
+    );
+    await p.unmount();
+  });
+
+  it("with no open account left: says why, writes nothing", async () => {
+    const p = await page(open([due(a.id, 6800)]), {
+      ...data,
+      accounts: data.accounts.map((x) => ({
+        ...x,
+        archivedAt: x.archivedAt ?? "2026-12-01T09:00:00.000Z",
+      })),
+    } as LocalData);
+    await p.press("slip-primary");
+    expect(writes.validateDue).not.toHaveBeenCalled();
+    expect(snack()?.message).toMatch(/Ce compte n’existe plus/);
+    await p.unmount();
+  });
+});
+
 describe("a closed month's pot, archived since", () => {
   it("still names the pot the leftover went to", async () => {
     const pot = DATA.pots[0];

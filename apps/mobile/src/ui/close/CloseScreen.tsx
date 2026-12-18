@@ -305,9 +305,16 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   };
 
   // ---- one bill ----
+  // Only an open account pays: an archived one is never offered.
+  const payable = (id: Id | null | undefined): Id | null =>
+    data.accounts.some(
+      (a) => a.id === id && a.archivedAt === null && a.kind !== "loan",
+    )
+      ? (id as Id)
+      : null;
   const payer = (lineId: Id): Id | null =>
-    data.lines.find((l) => l.id === lineId)?.defaultAccountId ??
-    data.settings?.defaultAccountId ??
+    payable(data.lines.find((l) => l.id === lineId)?.defaultAccountId) ??
+    payable(data.settings?.defaultAccountId) ??
     data.accounts.find((a) => a.archivedAt === null && a.kind !== "loan")?.id ??
     null;
   const nameOf = (lineId: Id) =>
