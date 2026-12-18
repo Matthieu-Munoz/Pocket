@@ -785,7 +785,7 @@ describe("a purchase added after the close", () => {
       name: "  ",
       description: null,
       type: "expense" as const,
-      amount: 1200 as Cents,
+      amount: 1200,
       date: date("2026-11-20"),
       countsFor: null,
       deletedAt: null,
