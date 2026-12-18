@@ -22,11 +22,7 @@ import { syncLocalNow } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import { textStyle } from "@/ui/fonts";
-import {
-  SettingsBlock,
-  SettingsRow,
-  SettingsSection,
-} from "@/ui/settings/SettingsBlock";
+import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
 import { InfoSheet } from "@/ui/system/InfoSheet";
 import { ProgressFill } from "@/ui/system/ProgressFill";
@@ -133,25 +129,24 @@ export function DevicesScreen() {
   return (
     <Page title={C.devicesTitle} onBack={goBack}>
       {progress !== null ? <RotationProgress fraction={progress} /> : null}
+      {/* The section is the block: no second one inside (AM3). */}
       <SettingsSection>
-        <SettingsBlock>
-          {rows.map((row) => (
-            <SettingsRow
-              key={row.id}
-              icon={row.icon}
-              label={row.label}
-              value={row.meta}
-              spoken={row.spoken}
-              onPress={() => setOpen({ kind: "sheet", row })}
-            />
-          ))}
+        {rows.map((row) => (
           <SettingsRow
-            icon="add"
-            label={C.addDevice}
-            disabled={progress !== null}
-            onPress={() => router.push("/pair/scan")}
+            key={row.id}
+            icon={row.icon}
+            label={row.label}
+            value={row.meta}
+            spoken={row.spoken}
+            onPress={() => setOpen({ kind: "sheet", row })}
           />
-        </SettingsBlock>
+        ))}
+        <SettingsRow
+          icon="add"
+          label={C.addDevice}
+          disabled={progress !== null}
+          onPress={() => router.push("/pair/scan")}
+        />
       </SettingsSection>
       {note ? <Para live>{note}</Para> : null}
       {open?.kind === "sheet" ? (

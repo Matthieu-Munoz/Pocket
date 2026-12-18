@@ -126,8 +126,6 @@ it("widens the separators of an amount sentence set as the label (RC8)", () => {
   expect(label).toContain(" ");
   const tree = render(<DetailRow label={label} spoken="spoken" />);
   expect(
-    tree.nodes.some(
-      (n) => n.text === " " && Number(n.style.letterSpacing) > 0,
-    ),
+    tree.nodes.some((n) => n.text === " " && Number(n.style.letterSpacing) > 0),
   ).toBe(true);
 });
