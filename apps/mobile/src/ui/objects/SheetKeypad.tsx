@@ -1,7 +1,7 @@
 // The keys of a sheet that asks for an amount (pocket-objects § Amount entry):
 // Add's, with no tall key, since the sheet has its own button. They sit on
 // the sheet's bottom edge, their ground under the navigation bar.
-import { size, space } from "@pocket/tokens";
+import { lock, size, space } from "@pocket/tokens";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ADD_COPY } from "../add/copy";
@@ -25,8 +25,8 @@ const ROWS: readonly (readonly KeypadKey[])[] = [
   ["7", "8", "9"],
   [",", "0", "back"],
 ];
-const KEY = 46;
-const CORNER = 13;
+const KEY = lock.size.sheetKey;
+const CORNER = lock.corner.key;
 
 /**
  * What the keys type, as on Add. An amount filled in is replaced by the first
@@ -125,9 +125,9 @@ const styles = StyleSheet.create({
   panel: {
     gap: space["1half"],
     paddingTop: space[3],
-    paddingHorizontal: 14,
+    paddingHorizontal: lock.space.card,
   },
-  row: { flexDirection: "row", gap: 7 },
+  row: { flexDirection: "row", gap: lock.space.gap },
   cell: { flex: 1, height: KEY + size.pressDepth },
   back: { height: KEY + size.pressDepth },
   face: { height: KEY, alignItems: "center", justifyContent: "center" },

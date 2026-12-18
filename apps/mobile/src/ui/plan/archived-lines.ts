@@ -3,6 +3,7 @@
 // group's avatar, the meta _Archivée_ and _Désarchiver_. A line of an
 // archived group brings its group back first, as the web does.
 import type { Group, Line } from "@pocket/shared";
+import { lineIcon } from "../line-icon";
 
 export const ARCHIVED_LINES_COPY = {
   title: "Lignes archivées",
@@ -14,6 +15,8 @@ export const ARCHIVED_LINES_COPY = {
 export type ArchivedLineItem = {
   line: Line;
   group: Group | null;
+  /** The tile: the line's own icon, else its group's (D14.6), on the group's colour. */
+  avatar: Pick<Group, "icon" | "color"> | null;
   meta: string;
   spoken: string;
   /** _Désarchiver Box_: the button's label for the screen reader. */
@@ -39,9 +42,16 @@ export function archivedLineItems(
         (order.get(a.line.groupId) ?? Number.MAX_SAFE_INTEGER) -
           (order.get(b.line.groupId) ?? Number.MAX_SAFE_INTEGER) || a.i - b.i,
     )
-    .map(({ line }) => ({
+    .map(({ line }) => {
+      const group = byId.get(line.groupId) ?? null;
+      return { line, group };
+    })
+    .map(({ line, group }) => ({
       line,
-      group: byId.get(line.groupId) ?? null,
+      group,
+      avatar: group
+        ? { icon: lineIcon(line, group), color: group.color }
+        : null,
       meta: ARCHIVED_LINES_COPY.meta,
       spoken: `${line.name}, ${ARCHIVED_LINES_COPY.meta.toLocaleLowerCase("fr-FR")}.`,
       unarchiveLabel: `${ARCHIVED_LINES_COPY.unarchive} ${line.name}`,

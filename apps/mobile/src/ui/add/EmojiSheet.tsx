@@ -56,10 +56,16 @@ export function emojiSections(p: { query: string; recent: string[] }): {
 export function EmojiSheet({
   selected,
   recent = [],
+  title = ADD_COPY.emojiTitle,
+  supporting,
   onPick,
   onClose,
 }: {
   selected: string | null;
+  /** _Émoji_; _Sans nom_'s is _Émoji de cette dépense_ (D14.7). */
+  title?: string;
+  /** A line under the title: _Sans nom_'s says the emoji isn't kept. */
+  supporting?: string;
   /**
    * The last distinct emojis used, newest first (`recentEmojis`); none, no
    * _Récents_.
@@ -69,14 +75,26 @@ export function EmojiSheet({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const { colors } = useTheme();
   return (
     <AddSheet
-      title={ADD_COPY.emojiTitle}
+      title={title}
       onClose={onClose}
       long
       reveal={false}
       header={
         <View style={styles.field}>
+          {supporting ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                styles.supporting,
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {supporting}
+            </Text>
+          ) : null}
           <SearchField
             label={EMOJI_SHEET_COPY.search}
             value={query}
@@ -237,6 +255,7 @@ export function EmojiPicker({
 
 const styles = StyleSheet.create({
   field: { paddingHorizontal: space[4], paddingBottom: space[2] },
+  supporting: { paddingBottom: space[3] },
   none: {
     minHeight: size.listOneLine,
     paddingHorizontal: space[6],

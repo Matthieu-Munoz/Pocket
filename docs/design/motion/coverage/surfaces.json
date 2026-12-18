@@ -14,7 +14,7 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Compose the approved list, route transitions and still skeleton with the shared drawings.",
-    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
+    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending. | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): accounts.ink.cest-fait, accounts.loan.open-in-place, accounts.line.read-a-day, accounts.detail open: /private/tmp/pocket-shots/x-android-misc/accounts-ink-cest-fait.mp4, accounts-loan-open.mp4, accounts-read-a-day.mp4, accounts-pot-open.mp4, accounts-strips.png, comptes-light-1x.png. TalkBack and a physical phone not checked.",
     "area": "accounts",
     "digest": "c1cc0aa984d7f62d224c6a484945602b6e0ba03453f613e2dc3add2bc4f8afdd"
   },
@@ -186,7 +186,7 @@
     "decision": "reuse",
     "ids": ["plan.detail.select-a-line-or-single-line-group"],
     "reason": "Plan details use the approved transition at their route boundary. Preserve native back and immediate reduced motion.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence. | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.detail.select-a-line-or-single-line-group (Électricité): /private/tmp/pocket-shots/x-android-misc/plan-detail-select.mp4, plan-detail.png, plan-subs-ahead-strips.png. TalkBack and a physical phone not checked.",
     "area": "plan",
     "digest": "2c85c43173fbff4decdd25c6280d2e561f99f9ea254a0c0f044f4d2f22534004"
   },
@@ -207,7 +207,7 @@
       "accounts.pot.change-the-monthly-amount"
     ],
     "reason": "Show the same approved detail and projected level when a plan exists.",
-    "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending.",
+    "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending. | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): accounts.pot.change-the-monthly-amount (+10 then back), pot opened from Comptes: /private/tmp/pocket-shots/x-android-misc/accounts-pot-change.mp4, accounts-pot-open.mp4, comptes-pot-changed.png. TalkBack and a physical phone not checked.",
     "area": "accounts",
     "digest": "30f0a80a4b70216e2ab2306fb98fbb64849b2c847335b6eb89e7d676c967cb3c"
   },
@@ -574,16 +574,16 @@
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
     "decision": "unchanged",
     "ids": ["activity.detail.inspect-a-transaction"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Only an optional glyph for the empty unplanned circle (Add's Sans nom); Activité still draws more_horiz",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below",
     "area": "activity",
-    "digest": "93dc4d8ca5333c378eaf6a98ebef4b7dbdbff5f2b2f4df1299bb7680ecbb272c"
+    "digest": "e5f0020c76b58494d06fedb62490a2d5f197c6ee02a07089efe688e992cc67c5"
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
     "decision": "reuse",
     "ids": ["activity.pocket.filter"],
     "reason": "Outcome fix only: clearing a filter the line's page moved to returns to the line with the same filter motion; clearing the line itself still closes the page as Back",
-    "evidence": "month-board.test (3 new cases) and src/ui/activity 218 passed",
+    "evidence": "month-board.test (3 new cases) and src/ui/activity 218 passed | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): activity.pocket.filter by tapping a pocket segment twice: /private/tmp/pocket-shots/x-android-misc/activity-filter.mp4, activity-light-1x.png. TalkBack and a physical phone not checked.",
     "area": "activity",
     "digest": "ae9de382a6031a8c6cd56026fee33168c5b226788e1c347d93fe5bf3627e22f0"
   },
@@ -663,7 +663,7 @@
     "decision": "unchanged",
     "ids": ["activity.detail.inspect-a-transaction"],
     "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): activity.detail.inspect-a-transaction (Croquettes) and back: /private/tmp/pocket-shots/x-android-misc/activity-detail.mp4, activity-detail-strip.png. TalkBack and a physical phone not checked.",
     "area": "activity",
     "digest": "2f6c9864293bfba046a7e26539b91657f562d6f06ad0c5b33a2a38874ee124b0"
   },
@@ -681,15 +681,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/AddScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "AT-12: stacked type row leaves top air at large text; resting layout only, picker motions untouched",
-    "evidence": "type-row.test.ts; /private/tmp/pocket-shots/android-today/146-add-font2.png, /private/tmp/pocket-shots/android-today/64-add-step2.png",
+    "reason": "D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below",
     "area": "add",
-    "digest": "4863c2202903a0d59529536e185d0e659895726ee126ad9fa83e168e2b8a50af"
+    "digest": "394d973eb4d2b6dd00d4998f9f3ebcece36fa2f10dfbe3cc39a9aaeb7e69acde"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -705,9 +705,15 @@
     "digest": "8a661a0e43e0a59faf3468d1a014e43bbf10380c488e51170114d554f874e02a"
   },
   "apps/mobile/src/ui/add/EmojiSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji"
+    ],
+    "reason": "D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): Sans nom title and supporting text: /private/tmp/pocket-shots/x-android-misc/add-sansnom-sheet.png. TalkBack and a physical phone not checked.",
     "area": "add",
-    "digest": "dd1f378563f593ee19ef6114ca8756f24ccd9d7b700c41b6cbe7d735a7923cc8",
-    "baseline": true
+    "digest": "fa029e4da6e268b1961ed091de66713004bce581036c0bd955237b0a2fa07a8b"
   },
   "apps/mobile/src/ui/add/Keypad.tsx": {
     "decision": "unchanged",
@@ -740,10 +746,10 @@
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
-    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
+    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate. Then: D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
+    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): Sans nom avatar button opens the emoji sheet, pick shows on avatar and subtitle: /private/tmp/pocket-shots/x-android-misc/add-sansnom-light-1x.png, add-sansnom-sheet.png, add-sansnom-picked.png, add-sansnom-dark-2x.png, activity-light-1x.png. TalkBack and a physical phone not checked. | Decision restored to extend (fix round): the file still extends the picker; D14.7 adds no motion.",
     "area": "add",
-    "digest": "25e4d11963da4f4c6a8151f8b72ee4bbc6fb5ac11b74fd05c13311efee13ee58"
+    "digest": "18dd28d1c506ef1de4e5d84dadbd95cedbfbdd5c54df61c4b29a87ad252c23e5"
   },
   "apps/mobile/src/ui/add/sheets.tsx": {
     "decision": "unchanged",
@@ -757,12 +763,17 @@
     "digest": "9697949841693e359f347be9efee791e62fcd56fe3f9061a6d03601cedd01394"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["ahead.project.preview", "ahead.lines.read"],
-    "reason": "Resting layout only: Ligne par ligne's icon sits the lock's 6 dp (.yn gap) from its name, the chevron pulled back as the lock's -5px; expand and reader motions untouched",
-    "evidence": "AheadScreen.test gap case; src/ui/ahead 34 passed; emulator shot in lane report",
+    "decision": "reuse",
+    "ids": [
+      "ahead.project.preview",
+      "ahead.lines.read",
+      "ahead.pocket.read",
+      "ahead.detail.open-a-coming-month"
+    ],
+    "reason": "D14.5 at 130 %+ font: each line stacks name and amount over a full-width strip; the same adjustable Reader becomes its own track above the lines and each strip carries a still outline driven by the same marker shared value (spring, reduced = at once); 100 % layout untouched",
+    "evidence": "AheadScreen.test.tsx large text cases (100 % keeps columns and overlay; 200 % stacks, reader not absolute, one non-interactive marker per strip); vitest src/ui/ahead 41 passed; device capture pending | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): ahead.pocket.read, ahead.detail.open-a-coming-month (Janvier), ahead.lines.read stacked at 2.0 with the track reader: /private/tmp/pocket-shots/x-android-misc/ahead-pocket-read.mp4, ahead-open-month.mp4, ahead-month-open.png, lines-light-2x.png, lines-dark-2x.png, lines-reader-2x.mp4, plan-subs-ahead-strips.png. TalkBack and a physical phone not checked. | ID restored after a re-record dropped it (fix round): ahead.project.preview, unchanged, not re-captured on device in this lane.",
     "area": "ahead",
-    "digest": "4aed8cee95cf04cbbcc43e4439fcb328f23186ad9d91a98e54fcdb6602686f2c"
+    "digest": "0cbe24a5ceb243ea0e5b3cde893d9fad6b49e6e4b046860b31e895d019c616b7"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -1027,11 +1038,15 @@
   },
   "apps/mobile/src/ui/plan/ArchivedLinesScreen.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.menu.open-group-or-line-actions"],
-    "reason": "Imports moved kit parts (ConfirmDialog, GroupAvatar, FormSheet); no motion change",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "ids": [
+      "plan.menu.open-group-or-line-actions",
+      "plan.detail.view-archived-lines",
+      "plan.insert.restore-an-archived-line"
+    ],
+    "reason": "Only the avatar's icon source changes (lineIcon, D14.6)",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane | ID restored after a re-record dropped it (fix round): plan.menu.open-group-or-line-actions, unchanged.",
     "area": "plan",
-    "digest": "b669281a27aabee9fd904d78a9ea0c1cf26f88ddd6d92a130cbc355f36c26e64"
+    "digest": "5c72864cef69eaec0083ed9949bc65cbc131a5858122f388f0e07976be2df751"
   },
   "apps/mobile/src/ui/plan/Arrival.tsx": {
     "decision": "unchanged",
@@ -1130,9 +1145,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/IconGrid.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.picker.choose-an-icon-or-group-color",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "D14.6 line icon picker reuses the group icon grid (selected cell on secondaryContainer, no new motion) in a FormSheet; Celle du groupe is one more radio cell",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
     "area": "plan",
-    "digest": "7aedecd596f90ffd0c4c94e9b86af5ba1d92b68a56bd123ef6e547e9964d7f33",
-    "baseline": true
+    "digest": "6f723aeed7b166158e794dcef27ac3f98dc2ca194185a43252e68cc758cf8ed8"
   },
   "apps/mobile/src/ui/plan/InstalmentProgress.tsx": {
     "decision": "unchanged",
@@ -1158,23 +1179,25 @@
     "decision": "unchanged",
     "ids": ["plan.save.save-a-line-or-group"],
     "reason": "RC26: Voir tous les abonnements dismisses the editor down to the Plan tab instead of pushing a second tab navigator; no transition, timing or outcome of the editor changed",
-    "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V",
+    "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.save.save-a-line-or-group bar with Dès décembre / Décembre seulement: /private/tmp/pocket-shots/x-android-misc/plan-save-outline.mp4, plan-detail-changed.png; line icon picker: line-editor-icon-row.png, icon-sheet-light-1x.png, plan-loyer-own-icon.png. TalkBack and a physical phone not checked.",
     "area": "plan",
     "digest": "a5d26df1be2c4921f4af0b29cfa30d6e1fc0c1a8a079090cd8e7365c71d86d35"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
       "plan.history.apply",
       "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
+      "plan.save.save-a-line-or-group",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.picker.choose-an-icon-or-group-color"
     ],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; Genre is FieldRow in the editor, inheriting its press layer",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Adds the static Icône field row under Plus d'options; no motion of its own, the row opens the picker sheet",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane | IDs restored after a re-record dropped them (fix round): plan.radio.change-this-month-or-all-months (device: plan-radio.mp4, plan-radio-sheet.png), plan.save.save-a-line-or-group (plan-save-outline.mp4), both in /private/tmp/pocket-shots/x-android-misc; plan.history.read, plan.history.apply and plan.tray.reveal unchanged here and not re-captured on device in this lane.",
     "area": "plan",
-    "digest": "c7315c1b0ac97ee65279be97872410303251118a10688c39009e808a30a91dd2"
+    "digest": "1e66e7de29fac58ac8ccffffc26dccfed4936dda9b15d07d6cca3a3fedd62caa"
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
     "decision": "unchanged",
@@ -1210,7 +1233,7 @@
       "plan.save.save-a-line-or-group"
     ],
     "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.radio.change-this-month-or-all-months as the two buttons of the save bar: /private/tmp/pocket-shots/x-android-misc/plan-save-outline.mp4, plan-detail-changed.png. TalkBack and a physical phone not checked.",
     "area": "plan",
     "digest": "e0667b9e0eecfd47c10862888a91450e5ca970a8b1a47bd9c5bb5f7d097b4a68"
   },
@@ -1476,10 +1499,12 @@
       "ahead.subscription.form",
       "ahead.amount.change-a-subscription",
       "controls.field.focus-type-in-or-clear-a-text-field",
-      "controls.validate.submit-missing-or-invalid-values"
+      "controls.validate.submit-missing-or-invalid-values",
+      "ahead.pocket.read",
+      "ahead.detail.open-a-subscription"
     ],
     "reason": "Cumulative against polish-round: lock layout, TextField sheets, Ticket in Ce qui change, Back to Plan's lines (RC26, dismissTo from the editor), AP-02's submit rule tested; approved preview and form motions unchanged",
-    "evidence": "SubscriptionForm and row-tap tests; emulator /private/tmp/pocket-shots/v-android/01-05 (editor → Abonnements → Back on Plan's lines with one dock → editor again)",
+    "evidence": "SubscriptionForm and row-tap tests; emulator /private/tmp/pocket-shots/v-android/01-05 (editor → Abonnements → Back on Plan's lines with one dock → editor again) | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): ahead.pocket.read, ahead.detail.open-a-subscription (Netflix), ahead.amount.change-a-subscription (Autre prix sheet): /private/tmp/pocket-shots/x-android-misc/subs-pocket-read.mp4, subs-open-one.mp4, subs-change-amount.mp4, subs-light-1x.png, subs-other-price.png. TalkBack and a physical phone not checked.",
     "area": "ahead",
     "digest": "adb9a276a0fe7001137afee48fa53bf44be26331b95e8606739cf31aca3dbba6"
   },
@@ -1502,7 +1527,7 @@
     "decision": "extend",
     "ids": ["add.open", "navigation.add.second-action"],
     "reason": "Add keeps its press; holding it shows the second action over a faded page",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked. | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): navigation.add.second-action (hold +, Tester un achat): /private/tmp/pocket-shots/x-android-misc/home-add-second-action.mp4, home-b-strips.png. TalkBack and a physical phone not checked.",
     "area": "controls",
     "digest": "e2587098acbfc9b725f9dcc0619ff9c3268fcbcab5eab9264d4389d03b1151e2"
   },
@@ -3553,7 +3578,7 @@
     "decision": "reuse",
     "ids": ["navigation.header.keep-the-page-colour"],
     "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
-    "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
+    "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): navigation.header.keep-the-page-colour while scrolling Home: /private/tmp/pocket-shots/x-android-misc/home-header-scroll.mp4, home-themes.png. TalkBack and a physical phone not checked.",
     "area": "navigation",
     "digest": "fc2f217c4927f140f613ae6b0671be3071257fb9abe3cfcdc3c0318dc4e95225"
   },
@@ -3878,10 +3903,10 @@
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press", "accounts.pot.change-the-monthly-amount"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "05c7423524356a57297a27cae743c8278389b60687a3dc7f78ace4897938f4d1"
+    "digest": "19cf54a1f13d5fcaec3643cf52489586ecf1e6d8a167cd226291f96280474bf5"
   },
   "apps/mobile/src/ui/objects/SlipStack.tsx": {
     "decision": "unchanged",
@@ -3893,18 +3918,18 @@
       "accounts.sheet.review-a-pending-transfer",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Static (AS-01b, RC8): slip titles, details and behind-slip titles widen the U+202F in their amounts; resting layout, motion, reduced motion and accessibility labels unchanged",
-    "evidence": "SlipStack + SpendingBar vitest (new guards: no text node with a bare U+202F between digits, widened span present), objects suite 117/117; no emulator capture for this text-only fix round; no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): home.slips put-away/bring-forward: /private/tmp/pocket-shots/x-android-misc/home-slips.mp4, home-a-strips.png; accounts.ink.cest-fait slip: accounts-ink-cest-fait.mp4, accounts-strips.png. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "74da2e034b83e68b267a0b732e2bc84a5b6523884e64807739c47d3a939fdf89"
+    "digest": "279221f07f9bb1613c8bf796b25ae888124c3e625e7328116bd69554514eb75e"
   },
   "apps/mobile/src/ui/objects/Pocket.tsx": {
     "decision": "unchanged",
     "ids": ["home.pocket.turn-the-page"],
-    "reason": "Static (AS-01b): the foot's total widened and spoken; the pager and its dots unchanged. Wave W (AS-10b): the dots' room and target from space tokens, same values",
-    "evidence": "Pocket tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): home.pocket.turn-the-page swiped both ways: /private/tmp/pocket-shots/x-android-misc/home-turn-the-page.mp4, home-page2.png, home-b-strips.png. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "628fc751bd9835c6be2a853d910c4804fa0305e6712c3bde66ad250608562b24"
+    "digest": "a487fb09e994c439137a683267351c257d53ec2e0c56b2323f8407cf9e3207da"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
     "decision": "unchanged",
@@ -3913,10 +3938,10 @@
       "controls.state.layer",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "cb5933eeae61c65e6a594485da3e569b74ff37995678ee5a4766853c39df2a43"
+    "digest": "73de4a1b5343b7fe522c7d67e91df76727a633722fca8bae2e0d2e13f0c8532c"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "unchanged",
@@ -3935,19 +3960,20 @@
     "digest": "64f9290e86d0908ad051b51cc47f0d3ee56ab0f10b19956eef6ef89216c742c4"
   },
   "apps/mobile/src/ui/home/HomeContent.tsx": {
-    "decision": "unchanged",
+    "decision": "extend",
     "ids": [
       "home.arrival",
       "home.pocket.turn-the-page",
       "home.slips.put-away",
       "home.slips.bring-forward",
       "home.lines.open",
-      "home.objects.press"
+      "home.objects.press",
+      "home.lines.reveal-above-the-dock"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): home.lines.open and reveal above the dock, interrupt and reduced motion: /private/tmp/pocket-shots/x-android-misc/home-lines-reveal.mp4, home-lines-reveal-interrupt.mp4, home-lines-reveal-reduced.mp4, reveal-after.png, home-themes.png. TalkBack and a physical phone not checked. | IDs restored after a re-record dropped them (fix round): home.arrival, home.pocket.turn-the-page, home.slips.put-away, home.slips.bring-forward and home.objects.press are composed here, unchanged; their device clips are on the owners (Pocket.tsx: home-turn-the-page.mp4; SlipStack.tsx: home-slips.mp4; FigureButton.tsx: home-objects-press.mp4, all in /private/tmp/pocket-shots/x-android-misc). home.arrival not re-captured on device in this lane.",
     "area": "home",
-    "digest": "3c6770bf75767d11baae7c1b301bf8c9423b32f01a61fb370379ca68793df232"
+    "digest": "83c12dc8c709d57b78b3aa975565efbef9f687255e8d9881d701564b8c940286"
   },
   "apps/mobile/src/ui/home/PurchaseSheet.tsx": {
     "decision": "unchanged",
@@ -3977,34 +4003,34 @@
   "apps/mobile/src/ui/objects/AccountPath.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed. Wave W: more literals to tokens (space, size, breakpoint, font helpers), same values",
-    "evidence": "objects tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "2f7e8630c31f7565b988efe8cb564ffec31a237461c419e17f354ed4c284665f"
+    "digest": "6ffe76f5cc38c44f92b4bd75fc846f13970e6f1ed75077fc0523bf9800a7d342"
   },
   "apps/mobile/src/ui/objects/AmountEntry.tsx": {
     "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
-    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "1adc41fdac618f2812b1f49f335fe10ff32f641e2d6a2b056e87771e0060b0e8"
+    "digest": "c4836d7c56dbd2fbb5ff284eee23b6465f3b26a1ceeb72d6ed8146d4d9f8bcf7"
   },
   "apps/mobile/src/ui/objects/FadedHatch.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "0c2a27b612c0d055a7b89317439a1531a9d76b1d83285886fe3f7284098ad8e2"
+    "digest": "634934d4ad36036b63845f500aaecb57dcd42fc7894917fe938f56f45b301d30"
   },
   "apps/mobile/src/ui/objects/FigureButton.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): home.objects.press opens D'où vient ton reste: /private/tmp/pocket-shots/x-android-misc/home-objects-press.mp4, home-figure-sheet.png. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "bf4d17307809922911fa839797535c9c219b4b7348d8cc9e60f27ebbfef1e6a6"
+    "digest": "a108863859db889fdf5515379f2b3fa2ca623841d45d26226264a39d7cfe9674"
   },
   "apps/mobile/src/ui/objects/HiddenHeading.tsx": {
     "decision": "unchanged",
@@ -4017,42 +4043,42 @@
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Merge of android-kit and android-objects: kit homes and imports moved, MoneyInText widening, type roles, hatch tokens; no trigger, timing, press or outcome changed",
-    "evidence": "Both lanes' vitest suites and emulator shots (/private/tmp/pocket-shots/android-kit, /private/tmp/pocket-shots/android-objects); merged tree mobile tests in check.sh",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "f9bddaafad76e97001b4bf8f841a973b26cb15ed6b169e9d905eb2507288d6de"
+    "digest": "4a9d6823b7464a9fe3b30f30f9e292af97735bcac85af8479a21a353b4fd7a72"
   },
   "apps/mobile/src/ui/objects/LevelCard.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "41f5121c8274a2272fb0a8c8132b6351410faf0033f317fda437675e3eb301d4"
+    "digest": "8e9c69ea7a4804d48f0c50c667ed63d2e5eb73e67fe7a07f82f06cb383e16122"
   },
   "apps/mobile/src/ui/objects/Odometer.tsx": {
     "decision": "extend",
     "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "Use the same approved roll with the glyph spacing of each resting amount. Only Home pulls in the decimal comma.",
-    "evidence": "The Android detail and digit spacing tests and typecheck passed. Device inspection of the latest spacing remains open.",
+    "reason": "Use the same approved roll with the glyph spacing of each resting amount. Only Home pulls in the decimal comma. Then: AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean | Decision restored to extend (fix round): the roll keeps its spacing extension; AS-10b only swaps literals for lock tokens.",
     "area": "controls",
-    "digest": "a75fe59034688c32a6623328fc2393e0c58db1421d20760dfb48289725e467ac"
+    "digest": "986f782b965f332e2edd30f7e86cebce5818ba1371e14436d2e3ba20ac71942e"
   },
   "apps/mobile/src/ui/objects/PaceRow.tsx": {
     "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
-    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "d565b111e0288bce76451669cf075bdd0f6112ea9db1b4815f9b42ccd62e7ba4"
+    "digest": "c4b3b576e8327a8468fefb8d450dced0cd5c15002ae62aca39c06d22d0b61357"
   },
   "apps/mobile/src/ui/objects/SheetRows.tsx": {
     "decision": "unchanged",
     "ids": ["controls.result.update"],
-    "reason": "Layout only: the month amount column gets a floor instead of a fixed width; the result cross-fade is untouched. Wave W: the total row's 64 is space[16]",
-    "evidence": "SheetRows tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "3550aafecd146661668326109f287703ff229ec2c1ab955d10b3c84221fa52fd"
+    "digest": "32e175cfb201b504943fc84d64dc716e444419db035f52ea56969d3a10f275d6"
   },
   "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
     "decision": "reuse",
@@ -4063,28 +4089,32 @@
     "digest": "d1cf0949f3873b99bf90704004c15a93c815567525f89fefd4d72a7bc9736491"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.lines.open"],
-    "reason": "Layout only: a source bar's amount no longer shrinks; the bar's open and press unchanged",
-    "evidence": "SpendingBar.test.tsx pass (unit only)",
+    "decision": "extend",
+    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top. Interruption: the line closing above is handed over and measured in the same pass as the opened one, so only what its panel still shows is subtracted (none under reduced motion, where it closed at once), never the height it opened to; reduced = scrollTo animated false",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (5: smooth, reduced, fits or a still-closing panel above makes room, an already-closed panel above subtracts nothing, off screen), SpendingBar.test.tsx (Home hands over the line closing above; elsewhere never); vitest src/ui/system src/ui/objects 580 passed | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0, before the interruption fix): home.lines.open and reveal above the dock, interrupt and reduced motion: /private/tmp/pocket-shots/x-android-misc/home-lines-reveal.mp4, home-lines-reveal-interrupt.mp4, home-lines-reveal-reduced.mp4, reveal-after.png. Reduced motion with an interruption not re-captured on device after the fix. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "ef993a7b91716758b172606ad7f5a03a46f413ec3463b6a2e23687dbd8840be4"
+    "digest": "dcf76e4fa549d45e595c2995d521825c70c446aa78d99f427fbb7034b2db5251"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed. Wave W: more literals to tokens (space, size, breakpoint, font helpers), same values",
-    "evidence": "objects tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "0a3d9abfbe59f5856e0529160af999280bc17ad5bee6d9362931634860a15080"
+    "digest": "6c132c9aa3a5fece586dc56730a00068796eb7fd5701a47e942ff30cee6935b4"
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
-    "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
-    "reason": "The approved opening under its bar; the level keeps its spring",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "ids": [
+      "home.lines.open",
+      "home.bar.record-spending-against-a-line",
+      "home.lines.reveal-above-the-dock"
+    ],
+    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit | ID restored after a re-record dropped it (fix round): home.bar.record-spending-against-a-line, unchanged by the reveal, not re-captured on device in this lane.",
     "area": "controls",
-    "digest": "77af5c4752d896cc017b5c59511ea4bed29532552ab20dfea80488df346fc013"
+    "digest": "9b8de65860273c4edc29693b97c92fea1a5c04e465b483b19426d82486e95129"
   },
   "apps/mobile/src/ui/objects/testing.tsx": {
     "decision": "unchanged",
@@ -4109,10 +4139,10 @@
       "home.amount.confirm-a-move-between-two-lines",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Only the line tiles' icon source changes (lineIcon, D14.6): the take sheet's look and the give/receive sheet's line options",
+    "evidence": "MoveSheet.sync.test.tsx (the line options draw a line's own icon); vitest src/ui; mobile typecheck clean; device: the take sheet in /private/tmp/pocket-shots/x-android-misc (earlier run); the line options not re-captured on device",
     "area": "controls",
-    "digest": "6429804bb2b696ff768f6e93cc05a85d62a4959051de3b61364cb16a2d1f30f5"
+    "digest": "686849b23e8961cd63ce4fa87c43c02db8b9310af42660ac411cf7b24272bde4"
   },
   "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
     "decision": "unchanged",
@@ -4300,10 +4330,10 @@
   "apps/mobile/src/ui/objects/SheetKeypad.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money. Wave W: the panel's gap is space.1half, same 6",
-    "evidence": "objects tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "675cf01526ec67d7becf71a689698f5cb373ea4a4cddd246c1d648169cc213d8"
+    "digest": "4bacb5192b73459d3dd3fe8964ed739ded84d912cc506682b1d830042878a68a"
   },
   "apps/mobile/src/ui/objects/Dashes.tsx": {
     "decision": "unchanged",
@@ -4324,10 +4354,10 @@
   "apps/mobile/src/ui/objects/ChoiceStrip.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "52553b27e4e23adefa96d4cf0327e171bb4b2a53312fcb51c5fa6a136ed57d10"
+    "digest": "a1bd27005c5025b0f4855c30c64c13e30aaccdbb3f63672b9dafd3a86d301571"
   },
   "apps/web/src/ui/objects/sheet-keypad.tsx": {
     "decision": "unchanged",
@@ -4363,11 +4393,15 @@
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
-    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Only the bar's icon source changes (lineIcon, D14.6)",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane | ID restored after a re-record dropped it (fix round): controls.field.focus-type-in-or-clear-a-text-field, unchanged.",
     "area": "plan",
-    "digest": "3796ed4b1b6fb37557a2ad748eea7a768b6b1440b1cbe1ebf728d2a4b132c06f"
+    "digest": "5b2a25ea8eb516bb86c0511b67d1fb52881a47aeabe03df861036d85f0e95028"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4454,7 +4488,7 @@
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
     "reason": "Cumulative: FieldRow rows, InlineTextField for Nom and Note and EntryAmountField for the amount (RC9/AS-09); the locked .amtl/.pick focus line shows while focused, no new animation",
-    "evidence": "EntryAmountField, InlineTextField, FieldRow, TransactionEditor tests; emulator /private/tmp/pocket-shots/v-android/10-14 (1.0, 2.0, focused, dark)",
+    "evidence": "EntryAmountField, InlineTextField, FieldRow, TransactionEditor tests; emulator /private/tmp/pocket-shots/v-android/10-14 (1.0, 2.0, focused, dark) | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): activity.transaction.edit fields shown in the opened transaction: /private/tmp/pocket-shots/x-android-misc/activity-detail.mp4, activity-detail-strip.png. TalkBack and a physical phone not checked.",
     "area": "activity",
     "digest": "59f7e80b45aa866e501d3464968359166d903b58e84c567f936af079308fb832"
   },
@@ -4472,10 +4506,10 @@
       "activity.search.suggest",
       "activity.search.open-search-and-enter-a-query"
     ],
-    "reason": "AS-12a: strings moved to copy; no motion change",
-    "evidence": "copy-only.test.ts; /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
+    "reason": "AS-12a: strings moved to copy; D14.6: a line choice tile draws the line's own icon (lineIcon) on its group's colour; no motion change",
+    "evidence": "copy-only.test.ts; ActivityChoices.test.ts (lineItems carries the line's own icon, else the group's); /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
     "area": "activity",
-    "digest": "06f664599fbdd8699e617b0c04a22d135fbd46093c0df1c57bd9f8b6ac586706"
+    "digest": "57e8ae7c6a6fbf3076727cbba75cbb2f039f718d4f921393a3a98961ff2b5a06"
   },
   "apps/mobile/src/ui/activity/ReturnTint.tsx": {
     "decision": "reuse",
@@ -4823,12 +4857,12 @@
     "digest": "8988c2f0665ab57f620a1600d4698b4344a94daace2408948901f4d3d9a321a8"
   },
   "apps/mobile/src/ui/system/screen-scroll.ts": {
-    "decision": "unchanged",
-    "ids": ["home.lines.open"],
-    "reason": "Refactor only: the screen's scroll context, moved out of Screen.tsx; it moves nothing. Wave W review: the reveal scroll above the dock is removed, home.lines.open stays as approved (no scroll; the tab's bottom padding keeps the dock's room, as on web)",
-    "evidence": "SpendingBar test: opening a line, or another while it closes, never scrolls the screen; mobile vitest",
+    "decision": "extend",
+    "ids": ["home.lines.reveal-above-the-dock", "home.lines.open"],
+    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top. Interruption: the line closing above is handed over and measured in the same pass as the opened one, so only what its panel still shows is subtracted (none under reduced motion, where it closed at once), never the height it opened to; reduced = scrollTo animated false",
+    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (5: smooth, reduced, fits or a still-closing panel above makes room, an already-closed panel above subtracts nothing, off screen), SpendingBar.test.tsx (Home hands over the line closing above; elsewhere never); vitest src/ui/system src/ui/objects 580 passed | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0, before the interruption fix): home.lines.open and reveal above the dock, interrupt and reduced motion: /private/tmp/pocket-shots/x-android-misc/home-lines-reveal.mp4, home-lines-reveal-interrupt.mp4, home-lines-reveal-reduced.mp4, reveal-after.png. Reduced motion with an interruption not re-captured on device after the fix. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "removed"
+    "digest": "51b904b35493c51f10e369688cc34e935d5bec7332e574bc559f6ae13b04bcb4"
   },
   "apps/web/src/ui/ahead/forecast-header.tsx": {
     "decision": "unchanged",
@@ -4837,5 +4871,16 @@
     "evidence": "tsc and biome clean; subscriptions-screen.test.tsx and ahead-content.test.tsx (31 passed); e2e first-load and subscriptions.spec.ts",
     "area": "ahead",
     "digest": "c6073d1d2dbfb1592a7232916466e552e770173647929d40892f1b159388d1ee"
+  },
+  "apps/mobile/src/ui/plan/LineIconField.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.picker.choose-an-icon-or-group-color",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "D14.6 line icon picker reuses the group icon grid (selected cell on secondaryContainer, no new motion) in a FormSheet; Celle du groupe is one more radio cell. The Icône row is drawn as the editor's SelectField rows (Pressable on the system FieldFrame, focus line while the sheet is open, still expand_more trailing: the sheet covers the row, so no chevron turn), so its value and chevron share their columns",
+    "evidence": "LineIconField.test.tsx (row on FieldFrame with a trailing chevron, combobox with its value, disabled when read only; sheet), LineFields.test.tsx; mobile typecheck | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0, before the row fix): sheet with Celle du groupe, pick saved: /private/tmp/pocket-shots/x-android-misc/icon-sheet-light-1x.png, line-editor-icon-picked.png, plan-loyer-own-icon.png; line-editor-icon-row.png shows the old misaligned FieldRow. The aligned row not re-captured on device. TalkBack and a physical phone not checked.",
+    "area": "plan",
+    "digest": "ce0096877d8a86f654ee3fd27e2002fd74ea2a4c4614bad5663d672f31bf840f"
   }
 }

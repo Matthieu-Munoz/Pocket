@@ -12,6 +12,7 @@
 // _Abandonner les modifications ?_ once an amount is typed (an edit: on any
 // change).
 import {
+  ADD_NONAME_COPY,
   addDays,
   budgetMonthOf,
   formatMoney,
@@ -68,6 +69,7 @@ import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
+import { lineIcon } from "../line-icon";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -593,6 +595,11 @@ export function AddScreen({ params }: { params: AddParams }) {
   };
 
   const groupOf = (groupId: Id) => data?.groups.find((g) => g.id === groupId);
+  /** A line's tile: its own icon, else its group's (D14.6), on the group's colour. */
+  const lookOf = (line: LikelyLine["line"]) => {
+    const group = groupOf(line.groupId);
+    return group ? { ...group, icon: lineIcon(line, group) } : undefined;
+  };
 
   /** Saves `toSave`; whether it did (the gate stays shut once it has). */
   const doSave = async (toSave0: Draft, from: Step): Promise<boolean> => {
@@ -981,7 +988,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           <TransferLineChip
             chip={transferChip}
             selected={draft.lineId === transferChip.line.id}
-            group={groupOf(transferChip.line.groupId)}
+            group={lookOf(transferChip.line)}
             onPress={() =>
               setDraft((d) =>
                 d.lineId === transferChip.line.id
@@ -1213,6 +1220,13 @@ export function AddScreen({ params }: { params: AddParams }) {
                 ? null
                 : (sheet.row.avatar.emoji ?? null),
             recent,
+            // _Sans nom_'s emoji marks this one expense (D14.7).
+            ...(sheet.row.key === "none"
+              ? {
+                  title: ADD_NONAME_COPY.emojiTitle,
+                  supporting: ADD_NONAME_COPY.emojiSupporting,
+                }
+              : {}),
             onPick: (emoji: string | null) => {
               const row = sheet.row;
               setEmojis((all) => ({

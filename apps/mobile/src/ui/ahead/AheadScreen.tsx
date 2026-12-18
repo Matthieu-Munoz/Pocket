@@ -30,6 +30,7 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
@@ -38,6 +39,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { COPY } from "../copy";
+import { stacksAt } from "../font-scale";
 import { objectTextStyle, textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { springFor } from "../motion";
@@ -411,6 +413,68 @@ function Timeline({
     transform: [{ translateX: left.value }],
   }));
   const ink = { color: pocket.ink };
+  // From 130 % font (D14.5) the three columns crushed the names and the
+  // amounts: each line is then its name and amount over a full-width strip,
+  // and the month reader is its own track above the lines, a still outline
+  // marking the month on each strip.
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const outline = {
+    width: step,
+    height: "100%",
+    borderWidth: size.hairline,
+    borderRadius: corner.extraSmall,
+    borderColor: pocket.action,
+  } as const;
+  const axis = (
+    <View
+      style={{
+        marginLeft: stacked ? 0 : NAME,
+        width: stacked ? "100%" : CELLS,
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+      }}
+    >
+      {[t.months[0], t.months.at(-1)].map((m) =>
+        m ? (
+          <Text
+            key={m}
+            style={[objectTextStyle("caption"), { color: pocket.pencil }]}
+          >
+            {formatMonth(m, "short")}
+          </Text>
+        ) : null,
+      )}
+    </View>
+  );
+  const reader = (
+    <Reader
+      label={OUTLOOK_COPY.linesMonth}
+      value={label}
+      count={t.months.length}
+      index={index}
+      read={read}
+      clear={() => read(t.current)}
+      box={
+        stacked
+          ? {
+              width: "100%",
+              height: cellHeight,
+              borderBottomWidth: StyleSheet.hairlineWidth,
+              borderColor: pocket.divider,
+            }
+          : {
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: NAME,
+              width: CELLS,
+            }
+      }
+    >
+      <Animated.View style={[marker, outline]} />
+    </Reader>
+  );
   return (
     <View style={{ marginTop: space[5], paddingBottom: space[6] }}>
       <View
@@ -424,6 +488,12 @@ function Timeline({
         </Text>
         <Text style={[style.label, ink]}>{label}</Text>
       </View>
+      {stacked ? (
+        <View style={{ marginTop: space[2] }}>
+          {reader}
+          {axis}
+        </View>
+      ) : null}
       <View>
         {rows.map((r) => {
           const c = r.cells[index];
@@ -447,160 +517,149 @@ function Timeline({
               </Text>
             </>
           );
-          return (
+          const nameBox = stacked
+            ? { flex: 1, gap: NAME_GAP }
+            : { width: NAME, gap: NAME_GAP };
+          const nameCell = r.children ? (
+            <RingPressable
+              key="name"
+              ring={ring}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: expanded.includes(r.id) }}
+              testID="ahead-line-name"
+              style={[style.row, nameBox]}
+              onPress={() =>
+                toggle(
+                  expanded.includes(r.id)
+                    ? expanded.filter((x) => x !== r.id)
+                    : [...expanded, r.id],
+                )
+              }
+            >
+              {name}
+              <View style={{ marginStart: -space[1] }}>
+                <Icon
+                  name={expanded.includes(r.id) ? "expand_less" : "expand_more"}
+                  size={size.iconInline}
+                  color={pocket.ink}
+                />
+              </View>
+            </RingPressable>
+          ) : (
+            <View
+              key="name"
+              testID="ahead-line-name"
+              style={[style.row, nameBox]}
+            >
+              {name}
+            </View>
+          );
+          const strip = (
+            <View
+              key="strip"
+              testID={stacked ? "ahead-line-strip" : undefined}
+              style={{
+                width: stacked ? "100%" : CELLS,
+                height: cellHeight,
+                flexDirection: "row",
+                gap: size.hairline,
+              }}
+              onLayout={(e) => measure(e.nativeEvent.layout.width)}
+            >
+              {r.cells.map((p, i) => (
+                <View
+                  key={p.month}
+                  style={{ flex: 1, justifyContent: "flex-end" }}
+                >
+                  {i >= t.current ? (
+                    <View
+                      style={{
+                        position: "absolute",
+                        bottom: 0,
+                        width: "100%",
+                        height: (cellHeight * (p.planned ?? 0)) / peak,
+                        backgroundColor: withOpacity(fill, 0.42),
+                      }}
+                    />
+                  ) : null}
+                  {i <= t.current ? (
+                    <View
+                      style={{
+                        height: (cellHeight * Math.abs(p.actual ?? 0)) / peak,
+                        backgroundColor: fill,
+                      }}
+                    />
+                  ) : null}
+                </View>
+              ))}
+              {stacked ? (
+                <Animated.View
+                  testID="ahead-line-marker"
+                  pointerEvents="none"
+                  style={[
+                    marker,
+                    outline,
+                    { position: "absolute", top: 0, left: 0 },
+                  ]}
+                />
+              ) : null}
+            </View>
+          );
+          const amount = (
+            <View
+              key="amount"
+              style={
+                stacked
+                  ? { alignItems: "flex-end", flexShrink: 0 }
+                  : { width: AMOUNT, alignItems: "flex-end" }
+              }
+            >
+              {index <= t.current && c?.actual != null ? (
+                <MoneyInText style={[style.label, ink]}>
+                  {formatMoney(c.actual)}
+                </MoneyInText>
+              ) : null}
+              {index >= t.current &&
+              c?.planned != null &&
+              c.actual !== c.planned ? (
+                <MoneyInText style={[small, { color: pocket.pencil }]}>
+                  {index === t.current && c.actual != null
+                    ? OUTLOOK_COPY.planned(formatMoney(c.planned))
+                    : formatMoney(c.planned)}
+                </MoneyInText>
+              ) : null}
+              {c?.actual == null &&
+              (index < t.current || c?.planned == null) ? (
+                <Text style={[objectTextStyle("detail"), ink]}>—</Text>
+              ) : null}
+            </View>
+          );
+          const rule = {
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderColor: pocket.divider,
+          };
+          return stacked ? (
             <View
               key={r.id}
-              style={[
-                style.row,
-                {
-                  gap: 0,
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                  borderColor: pocket.divider,
-                },
-              ]}
+              style={[rule, { paddingVertical: space[2], gap: space[1] }]}
             >
-              {r.children ? (
-                <RingPressable
-                  ring={ring}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: expanded.includes(r.id) }}
-                  testID="ahead-line-name"
-                  style={[style.row, { width: NAME, gap: NAME_GAP }]}
-                  onPress={() =>
-                    toggle(
-                      expanded.includes(r.id)
-                        ? expanded.filter((x) => x !== r.id)
-                        : [...expanded, r.id],
-                    )
-                  }
-                >
-                  {name}
-                  <View style={{ marginStart: -space[1] }}>
-                    <Icon
-                      name={
-                        expanded.includes(r.id) ? "expand_less" : "expand_more"
-                      }
-                      size={size.iconInline}
-                      color={pocket.ink}
-                    />
-                  </View>
-                </RingPressable>
-              ) : (
-                <View
-                  testID="ahead-line-name"
-                  style={[style.row, { width: NAME, gap: NAME_GAP }]}
-                >
-                  {name}
-                </View>
-              )}
-              <View
-                style={{
-                  width: CELLS,
-                  height: cellHeight,
-                  flexDirection: "row",
-                  gap: size.hairline,
-                }}
-                onLayout={(e) => measure(e.nativeEvent.layout.width)}
-              >
-                {r.cells.map((p, i) => (
-                  <View
-                    key={p.month}
-                    style={{ flex: 1, justifyContent: "flex-end" }}
-                  >
-                    {i >= t.current ? (
-                      <View
-                        style={{
-                          position: "absolute",
-                          bottom: 0,
-                          width: "100%",
-                          height: (cellHeight * (p.planned ?? 0)) / peak,
-                          backgroundColor: withOpacity(fill, 0.42),
-                        }}
-                      />
-                    ) : null}
-                    {i <= t.current ? (
-                      <View
-                        style={{
-                          height: (cellHeight * Math.abs(p.actual ?? 0)) / peak,
-                          backgroundColor: fill,
-                        }}
-                      />
-                    ) : null}
-                  </View>
-                ))}
+              <View style={[style.row, { gap: space[2] }]}>
+                {nameCell}
+                {amount}
               </View>
-              <View style={{ width: AMOUNT, alignItems: "flex-end" }}>
-                {index <= t.current && c?.actual != null ? (
-                  <MoneyInText style={[style.label, ink]}>
-                    {formatMoney(c.actual)}
-                  </MoneyInText>
-                ) : null}
-                {index >= t.current &&
-                c?.planned != null &&
-                c.actual !== c.planned ? (
-                  <MoneyInText style={[small, { color: pocket.pencil }]}>
-                    {index === t.current && c.actual != null
-                      ? OUTLOOK_COPY.planned(formatMoney(c.planned))
-                      : formatMoney(c.planned)}
-                  </MoneyInText>
-                ) : null}
-                {c?.actual == null &&
-                (index < t.current || c?.planned == null) ? (
-                  <Text style={[objectTextStyle("detail"), ink]}>—</Text>
-                ) : null}
-              </View>
+              {strip}
+            </View>
+          ) : (
+            <View key={r.id} style={[style.row, { gap: 0 }, rule]}>
+              {nameCell}
+              {strip}
+              {amount}
             </View>
           );
         })}
-        <Reader
-          label={OUTLOOK_COPY.linesMonth}
-          value={label}
-          count={t.months.length}
-          index={index}
-          read={read}
-          clear={() => read(t.current)}
-          box={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            left: NAME,
-            width: CELLS,
-          }}
-        >
-          <Animated.View
-            style={[
-              marker,
-              {
-                width: step,
-                height: "100%",
-                borderWidth: size.hairline,
-                borderRadius: corner.extraSmall,
-                borderColor: pocket.action,
-              },
-            ]}
-          />
-        </Reader>
+        {stacked ? null : reader}
       </View>
-      <View
-        style={{
-          marginLeft: NAME,
-          width: CELLS,
-          flexDirection: "row",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-        }}
-      >
-        {[t.months[0], t.months.at(-1)].map((m) =>
-          m ? (
-            <Text
-              key={m}
-              style={[objectTextStyle("caption"), { color: pocket.pencil }]}
-            >
-              {formatMonth(m, "short")}
-            </Text>
-          ) : null,
-        )}
-      </View>
+      {stacked ? null : axis}
     </View>
   );
 }

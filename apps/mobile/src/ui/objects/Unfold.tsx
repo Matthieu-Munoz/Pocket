@@ -23,9 +23,15 @@ const OUT_MS = motion.webStandard.spatialDefault.duration;
 
 export function Unfold({
   open,
+  onOpened,
   children,
 }: {
   open: boolean;
+  /**
+   * Once per opening by a tap, with the height it opens to (Home's reveal
+   * above the dock, D14.4); never for content drawn open.
+   */
+  onOpened?: (height: number) => void;
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();
@@ -33,6 +39,8 @@ export function Unfold({
   // Open when it first draws: there is nothing to unfold from.
   const still = useRef(open);
   const tall = useRef(0);
+  // Told once per opening: a later relayout while open is not an opening.
+  const told = useRef(false);
   const height = useSharedValue(0);
   const opacity = useSharedValue(open ? 1 : 0);
   const goTo = (to: number) => {
@@ -45,9 +53,16 @@ export function Unfold({
     if (open) {
       setKept(true);
       // Closed and open again: the content's height is known.
-      if (tall.current > 0) goTo(tall.current);
+      if (tall.current > 0) {
+        goTo(tall.current);
+        if (!still.current && !told.current) {
+          told.current = true;
+          onOpened?.(tall.current);
+        }
+      }
       return;
     }
+    told.current = false;
     still.current = false;
     if (!kept) return;
     goTo(0);
@@ -79,6 +94,11 @@ export function Unfold({
           if (!open || next === tall.current) return;
           tall.current = next;
           goTo(next);
+          // Opened by a tap (not drawn open): say how tall it goes.
+          if (!told.current) {
+            told.current = true;
+            if (!still.current) onOpened?.(next);
+          }
           still.current = false;
         }}
       >

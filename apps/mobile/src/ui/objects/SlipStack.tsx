@@ -24,7 +24,7 @@ import {
   stackSlips,
   toDoLabel,
 } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
 import {
   type RefObject,
@@ -68,10 +68,10 @@ const LEAVE = {
   easing: Easing.bezier(0.3, 0, 0.8, 0.15),
 };
 /** The part of a slip the pocket hides. */
-const HIDDEN = 38;
+const HIDDEN = lock.size.slipHidden;
 /** Where the next slip, and a chosen one, come from. */
 const NEXT_FROM = -space["1half"];
-const CHOSEN_FROM = 18;
+const CHOSEN_FROM = lock.size.slipChosenFrom;
 
 export type SlipStackProps = {
   slips: Slips<SlipView>;
@@ -590,10 +590,10 @@ const styles = StyleSheet.create({
     minHeight: size.slip + HIDDEN,
     marginBottom: -HIDDEN,
     // Round the button's 48dp target: 62 in all.
-    paddingTop: 7,
+    paddingTop: lock.space.gap,
     paddingBottom: HIDDEN + 7,
     paddingLeft: space[3],
-    paddingRight: 10,
+    paddingRight: lock.space.inner,
     borderTopLeftRadius: corner.slip,
     borderTopRightRadius: corner.slip,
   },
@@ -601,12 +601,12 @@ const styles = StyleSheet.create({
   tall: { flexDirection: "column", alignItems: "stretch", gap: space[1] },
   outlined: { borderWidth: size.fieldBorder },
   words: { flexGrow: 1, flexShrink: 1 },
-  more: { minHeight: 46, justifyContent: "center" },
-  title: { lineHeight: 21 },
+  more: { minHeight: lock.size.slipMore, justifyContent: "center" },
+  title: { lineHeight: lock.lineHeight.slipTitle },
   behind: {
     minHeight: size.slipBehind + space[10],
     marginBottom: -space[10],
-    paddingTop: 5,
+    paddingTop: lock.space.rowPadV,
     paddingBottom: space[10] + 5,
     paddingRight: space[3],
     borderTopLeftRadius: corner.medium,

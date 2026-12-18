@@ -256,6 +256,27 @@ describe("Home's move sheet under a sync (Y11)", () => {
   });
 });
 
+describe("the move sheet's line options (D14.6)", () => {
+  it("draw a line's own icon, not its group's", async () => {
+    const { before } = stores();
+    const data: LocalData = {
+      ...before,
+      lines: before.lines.map((l) =>
+        l.id === ids.lines.cadeaux ? { ...l, icon: "bolt" } : l,
+      ),
+    };
+    const root = await mount(<Sheet data={data} />);
+    const leading = (
+      spending().options as {
+        value: string;
+        leading?: { props: { group: { icon: string } } };
+      }[]
+    ).find((o) => o.value === ids.lines.cadeaux)?.leading;
+    expect(leading?.props.group.icon).toBe("bolt");
+    await root.unmount();
+  });
+});
+
 /** Home with the move sheet open: its context and the sheet follow the store. */
 const buildCtx = (state: LocalState) =>
   homeContext(

@@ -2,7 +2,7 @@
 // to three accounts, today's balance over the planned one. Each row opens its
 // account's sheet. From 130 % text the amounts go under the name.
 import { type Id, OBJECTS_COPY, type PocketAccountRow } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { lock, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
@@ -33,7 +33,10 @@ export function PocketAccountRows({
   const under = stacksAt(fontScale);
   // Under no header, a row's balance is a pot's: 17 / 23.
   const today = amountTextStyle(header ? "account" : "pot", "real");
-  const planned = { ...amountTextStyle("small", "planned"), lineHeight: 18 };
+  const planned = {
+    ...amountTextStyle("small", "planned"),
+    lineHeight: lock.lineHeight.tight,
+  };
   return (
     <View>
       {header ? (
@@ -121,7 +124,7 @@ export function PocketAccountRows({
   );
 }
 
-const ICON = 22;
+const ICON = lock.size.objectIcon;
 
 const styles = StyleSheet.create({
   header: {
@@ -130,18 +133,18 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     justifyContent: "space-between",
     columnGap: space[3],
-    paddingTop: 13,
+    paddingTop: lock.space.cardTop,
     paddingLeft: space[5],
     paddingRight: space[8],
   },
-  note: { fontSize: 13, lineHeight: 18 },
-  rows: { paddingTop: 3, paddingHorizontal: space[2] },
+  note: { fontSize: lock.fontSize.note, lineHeight: lock.lineHeight.note },
+  rows: { paddingTop: lock.space.tight, paddingHorizontal: space[2] },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
+    gap: lock.space.rowGap,
     minHeight: size.pocketRow,
-    paddingVertical: 5,
+    paddingVertical: lock.space.rowPadV,
     paddingLeft: space[3],
     paddingRight: space[2],
     borderRadius: ROW_CORNER,
@@ -159,5 +162,5 @@ const styles = StyleSheet.create({
   under: { flexDirection: "column", alignItems: "flex-start" },
   grows: { flex: 1 },
   end: { textAlign: "right" },
-  chevron: { marginLeft: -space[1], opacity: 0.75 },
+  chevron: { marginLeft: -space[1], opacity: lock.opacity.chevron },
 });

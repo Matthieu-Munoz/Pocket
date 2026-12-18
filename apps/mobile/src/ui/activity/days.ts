@@ -46,6 +46,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import type { Delivery } from "@/data/view";
+import { lineIcon } from "../line-icon";
 import { ACTIVITY_COPY as C } from "./copy";
 
 /** Real amounts always show their cents (03-typography § Money; audit V2). */
@@ -375,7 +376,13 @@ function avatarOf(
   if (tx.type === "transfer") return { kind: "transfer" };
   if (tx.type === "adjustment") return { kind: "adjustment" };
   const group = line ? ctx.groups.get(line.groupId) : undefined;
-  if (group) return { kind: "group", group, emoji: named?.emoji ?? null };
+  // The line's own icon on its group's colour (D14.6).
+  if (line && group)
+    return {
+      kind: "group",
+      group: { ...group, icon: lineIcon(line, group) },
+      emoji: named?.emoji ?? null,
+    };
   return tx.beforePocket
     ? { kind: "beforePocket" }
     : { kind: "unplanned", emoji: named?.emoji ?? null };

@@ -128,6 +128,20 @@ describe("whatRows (add.md § Screen 2)", () => {
     );
   });
 
+  it("a line with its own icon: drawn on its group's colour (D14.6)", () => {
+    const own = {
+      ...opts,
+      lines: opts.lines.map((l) =>
+        l.id === L.courses ? { ...l, icon: "local_cafe" } : l,
+      ),
+    };
+    const [row] = whatRows([courses], progress, W.groups, own);
+    expect(row?.avatar).toMatchObject({
+      kind: "group",
+      group: { icon: "local_cafe", color: groupOf(L.courses).color },
+    });
+  });
+
   it("a line over its plan: the tag _20 € de plus_ (round 2, item 7), spoken as before", () => {
     const [row] = whatRows([sorties], progress, W.groups, opts);
     expect(row?.trailing).toEqual({ text: `20${NBSP}€ de plus`, over: true });
@@ -251,6 +265,19 @@ describe("withEmoji (long-press, Changer l’émoji)", () => {
     expect(picked.avatar).toEqual({ kind: "unplanned", emoji: "🧺" });
     expect(picked.pick).toEqual({ kind: "none", emoji: "🧺" });
     expect(withEmoji(picked, null).pick).toEqual({ kind: "none", emoji: null });
+  });
+  it("_Sans nom_ says its emoji under the title, and drops it when cleared (D14.7)", () => {
+    expect(noneRow(opts).subtitle).toBeNull();
+    const picked = withEmoji(noneRow(opts), "🍕");
+    expect(picked.subtitle).toBe("Hors plan · avec 🍕");
+    expect(picked.spoken).toBe(
+      "Sans nom, hors plan, Hors plan, avec 🍕, enregistrer",
+    );
+    const cleared = withEmoji(picked, null);
+    expect(cleared.subtitle).toBeNull();
+    expect(cleared.spoken).toBe("Sans nom, hors plan, enregistrer");
+    // A mark for this one expense: no name, no memory.
+    expect(picked.pick).toEqual({ kind: "none", emoji: "🍕" });
   });
   it("a named row shows and saves the emoji picked; a bare line row is left alone", () => {
     const [named, bare] = whatRows(

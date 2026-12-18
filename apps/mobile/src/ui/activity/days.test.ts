@@ -273,6 +273,27 @@ describe("rowText", () => {
     expect(r.lines[0]?.[1]).toMatchObject({ icon: "sell", iconFirst: true });
   });
 
+  it("draws the line's own icon on its group's colour (D14.6)", () => {
+    const tx = byId(T.croquettes);
+    const own = rowContext({
+      ...b,
+      lines: b.lines.map((l) =>
+        l.id === tx.lineId ? { ...l, icon: "bolt" } : l,
+      ),
+    });
+    const r = rowText(tx, own);
+    const group = b.groups.find(
+      (g) => g.id === b.lines.find((l) => l.id === tx.lineId)?.groupId,
+    );
+    expect(r.avatar).toMatchObject({
+      kind: "group",
+      group: { icon: "bolt", color: group?.color },
+    });
+    expect(rowText(tx, ctx).avatar).toMatchObject({
+      group: { icon: group?.icon },
+    });
+  });
+
   it("writes Hors plan with the dashed avatar for an expense without a line", () => {
     const r = row(T.pharmacie);
     expect(r.primary).toBe("Hors plan");

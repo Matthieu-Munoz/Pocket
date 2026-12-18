@@ -1,7 +1,7 @@
 // One choice among three in an object's sheet (home.md § Testing a purchase):
 // a plain strip in one outline, the chosen one filled, no check and nothing
 // between them. From 130 % text they go one under the other.
-import { motion, size, space } from "@pocket/tokens";
+import { lock, motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import {
   StyleSheet,
@@ -24,7 +24,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { objectSize } from "./object-type";
 
-const HEIGHT = 44;
+const HEIGHT = lock.size.objectRow;
 /** To a 48dp target, over and under what is drawn. */
 const ROOM = (size.touchTarget - HEIGHT) / 2;
 const FILL = {

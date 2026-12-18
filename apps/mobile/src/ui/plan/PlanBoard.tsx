@@ -37,6 +37,7 @@ import Animated, {
 import { aheadOrigin } from "../ahead/open-month";
 import { noteViewSwitch } from "../ahead/view-switch";
 import { textStyle } from "../fonts";
+import { lineIcon } from "../line-icon";
 import { springLayout } from "../motion";
 import { Pocket } from "../objects/Pocket";
 import { PocketFigure } from "../objects/PocketFigure";
@@ -281,7 +282,8 @@ function Bar({
     <View>
       <PlanBar
         focusTarget={focusTarget}
-        group={group}
+        // A line's own icon on its group's colour (D14.6).
+        group={row ? { ...group, icon: lineIcon(row.line, group) } : group}
         name={name}
         hint={hint}
         amount={euros(amount)}
@@ -734,7 +736,7 @@ export function Board({
               <SourceBar
                 key={row.line.id}
                 name={row.line.name}
-                icon={group.icon}
+                icon={lineIcon(row.line, group)}
                 color={group.color}
                 level={row.amount / Math.max(1, board.cover[0]?.amount ?? 0)}
                 amount={euros(row.amount)}

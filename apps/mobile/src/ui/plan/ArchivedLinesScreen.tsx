@@ -49,7 +49,9 @@ export function ArchivedLinesList({
       {items.map((item) => (
         <View key={item.line.id} style={styles.row}>
           <View accessible accessibilityLabel={item.spoken} style={styles.main}>
-            {item.group ? <GroupAvatar group={item.group} size="row" /> : null}
+            {item.avatar ? (
+              <GroupAvatar group={item.avatar} size="row" />
+            ) : null}
             <View style={styles.text}>
               <Text
                 style={[

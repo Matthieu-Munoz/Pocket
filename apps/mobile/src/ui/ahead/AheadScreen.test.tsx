@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
 import type { LocalData } from "@/data/view";
-import { render, type Tree } from "@/test/native-host";
+import { device, render, type Tree } from "@/test/native-host";
 
 const local = vi.hoisted(() => ({
   data: null as unknown,
@@ -14,6 +14,7 @@ const local = vi.hoisted(() => ({
   back: [] as (() => boolean)[],
   tickets: [] as Record<string, unknown>[],
   reader: [] as string[],
+  boxes: [] as Record<string, unknown>[],
 }));
 
 vi.mock("react-native", () =>
@@ -163,8 +164,15 @@ vi.mock("./Forecast", async () => {
   return {
     ring: {},
     style: {},
-    Reader: ({ label }: { label: string }) => {
+    Reader: ({
+      label,
+      box,
+    }: {
+      label: string;
+      box?: Record<string, unknown>;
+    }) => {
       local.reader.push(label);
+      local.boxes.push(box ?? {});
       return null;
     },
     ForecastPocket: ({ chart }: { chart: { label: string } }) => (
@@ -341,6 +349,56 @@ describe("Plan, À venir", () => {
     local.reader = [];
     render(<AheadScreen />);
     expect(local.reader).toContain(OUTLOOK_COPY.linesMonth);
+  });
+
+  // D14.5 on Android: at 200 % font the three columns crushed the names and
+  // amounts. From `stacksAt` each line is its name and amount over a
+  // full-width strip, and the month reader is its own track above them, a
+  // still outline marking the month on each strip.
+  describe("Ligne par ligne at large text (D14.5)", () => {
+    const lines = (scale: number) => {
+      device.fontScale = scale;
+      local.data = bootstrapFixture() as LocalData;
+      local.reader = [];
+      local.boxes = [];
+      const tree = render(<AheadScreen />);
+      device.fontScale = 1;
+      const box = local.boxes[local.reader.indexOf(OUTLOOK_COPY.linesMonth)];
+      return { tree, box };
+    };
+
+    it("keeps the three columns and the reader over the strips at 100 %", () => {
+      const { tree, box } = lines(1);
+      expect(box?.position).toBe("absolute");
+      const names = tree.nodes.filter(
+        (n) => n.props.testID === "ahead-line-name",
+      );
+      for (const n of names) expect(n.style.width).toBe("31%");
+      expect(has(tree, "ahead-line-marker")).toBe(false);
+    });
+
+    it("stacks name and amount over a full-width strip at 200 %", () => {
+      const { tree, box } = lines(2);
+      expect(box?.position).toBeUndefined();
+      const names = tree.nodes.filter(
+        (n) => n.props.testID === "ahead-line-name",
+      );
+      expect(names.length).toBeGreaterThan(0);
+      for (const n of names) {
+        expect(n.style.width).toBeUndefined();
+        expect(n.style.flex).toBe(1);
+      }
+      const strips = tree.nodes.filter(
+        (n) => n.props.testID === "ahead-line-strip",
+      );
+      expect(strips).toHaveLength(names.length);
+      for (const st of strips) expect(st.style.width).toBe("100%");
+      const markers = tree.nodes.filter(
+        (n) => n.props.testID === "ahead-line-marker",
+      );
+      expect(markers).toHaveLength(names.length);
+      for (const m of markers) expect(m.props.pointerEvents).toBe("none");
+    });
   });
 
   it("widens the projection line's amount (Voyage : 1 800 € de côté)", async () => {

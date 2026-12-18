@@ -10,7 +10,7 @@ import {
   type TicketsView,
   type TicketView,
 } from "@pocket/shared";
-import { corner, motion, size, space, type } from "@pocket/tokens";
+import { corner, lock, motion, size, space, type } from "@pocket/tokens";
 import { useState } from "react";
 import {
   ScrollView,
@@ -29,8 +29,8 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { objectTextStyle } from "./object-type";
 
-const ICON = 22;
-const STATUS_ICON = 15;
+const ICON = lock.size.objectIcon;
+const STATUS_ICON = lock.size.ticketStatusIcon;
 const HOLE = size.ticketPerforation;
 
 export type TicketsProps = {
@@ -307,7 +307,7 @@ function Tear({ color }: { color: string }) {
           x2={0}
           y2="100%"
           stroke={color}
-          strokeWidth={4}
+          strokeWidth={lock.size.ticketHole}
           strokeDasharray={[4, 4]}
         />
       </Svg>
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
   stub: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
+    gap: lock.space.gap,
     minHeight: size.ticketStub,
     paddingHorizontal: space[3],
   },
@@ -344,23 +344,23 @@ const styles = StyleSheet.create({
   small: {
     ...textStyle("labelLarge"),
     alignSelf: "flex-end",
-    marginBottom: 13,
-    lineHeight: 18,
+    marginBottom: lock.space.ticketGap,
+    lineHeight: lock.lineHeight.tight,
   },
-  icon: { marginLeft: "auto", opacity: 0.8 },
+  icon: { marginLeft: "auto", opacity: lock.opacity.ticketIcon },
   body: {
     flexGrow: 1,
-    minHeight: 104,
+    minHeight: lock.size.ticketBody,
     padding: space[3],
   },
   // The lock's `.tkb > span`: 15 / 19, between the object roles.
   name: {
     ...textStyle("bodyLarge"),
     flexGrow: 1,
-    fontSize: 15,
-    lineHeight: 19,
+    fontSize: lock.fontSize.ticketName,
+    lineHeight: lock.lineHeight.ticketName,
   },
-  status: { flexDirection: "row", alignItems: "center", gap: 3 },
+  status: { flexDirection: "row", alignItems: "center", gap: lock.space.tight },
   statusText: { ...objectTextStyle("captionLoose"), flexShrink: 1 },
   hole: {
     position: "absolute",
@@ -371,12 +371,12 @@ const styles = StyleSheet.create({
   tear: {
     position: "absolute",
     left: 0,
-    top: 10,
-    bottom: 10,
+    top: lock.space.inner,
+    bottom: lock.space.inner,
     width: space.half,
   },
   all: {
-    minHeight: 160,
+    minHeight: lock.size.ticketTall,
     borderWidth: size.fieldBorder,
     alignItems: "center",
     justifyContent: "center",

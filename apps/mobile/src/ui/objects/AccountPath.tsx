@@ -4,7 +4,7 @@
 // hidden, the name says it. With `onReadDay` (Comptes) the line also says
 // which day is under the finger; without it there is nothing to read there.
 import { type AccountPathView, pathScale } from "@pocket/shared";
-import { corner, motion, opacity, size, space } from "@pocket/tokens";
+import { corner, lock, motion, opacity, size, space } from "@pocket/tokens";
 import { useState } from "react";
 import {
   type GestureResponderEvent,
@@ -21,7 +21,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { objectSize, textCut } from "./object-type";
 
-const LINE = 2.5;
+const LINE = lock.size.pathStroke;
 /** Kept clear over the highest balance, and under the lowest for the words. */
 const TOP = space["1half"];
 const BOTTOM = space[10];
@@ -177,14 +177,14 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     columnGap: space[3],
-    paddingTop: 13,
-    paddingHorizontal: 14,
+    paddingTop: lock.space.cardTop,
+    paddingHorizontal: lock.space.card,
   },
   name: {
     flexDirection: "row",
     alignItems: "center",
     flexShrink: 1,
-    gap: 7,
+    gap: lock.space.gap,
   },
   // The label's size at the name's weight, as the lock sets it.
   nameText: {
@@ -192,14 +192,14 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: textCut(500),
   },
-  planned: { marginTop: 3 },
-  below: { paddingHorizontal: 14 },
+  planned: { marginTop: lock.space.tight },
+  below: { paddingHorizontal: lock.space.card },
   drawing: { minHeight: size.pathLine, justifyContent: "flex-end" },
   ends: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingBottom: 9,
+    paddingHorizontal: lock.space.card,
+    paddingBottom: lock.space.pathBottom,
   },
   word: objectSize("caption"),
 });

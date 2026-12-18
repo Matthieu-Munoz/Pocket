@@ -4,9 +4,11 @@
 // options row at the bottom. A row tap is the answer: it saves a new
 // operation, it selects in an edit (the screen decides). Rows are two-line
 // list items with separate emoji and save actions. Named rows also have the
-// long-press _Changer l’émoji_, and _Créer « … »_ a trailing _Ligne…_.
+// long-press _Changer l’émoji_, and _Créer « … »_ a trailing _Ligne…_;
+// _Sans nom_'s avatar is its emoji button (D14.7).
 // A transfer shows its ends instead of the search, and a full-width
 // _Enregistrer_; an edit ends with _Enregistrer les modifications_.
+import { ADD_NONAME_COPY } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import {
@@ -198,6 +200,10 @@ function Row({
   const theme = useTheme();
   const { colors, pocket } = theme;
   const onLongPress = row.named ? onEmoji : undefined;
+  // _Sans nom_'s avatar is its emoji button (D14.7, add.md § Sans nom):
+  // its own 48dp target, and TalkBack's _Choisir l’émoji_ on the row.
+  const avatarButton = row.key === "none" ? onEmoji : undefined;
+  const textButton = avatarButton ? undefined : onEmoji;
   const pencil = row.trailing?.planned === true;
   // From 130 % font, what's left goes under the texts and nothing is cut
   // (font-scale.ts, as Plan's rows do).
@@ -227,6 +233,22 @@ function Row({
         row.selected ? { backgroundColor: colors.secondaryContainer } : null,
       ]}
     >
+      {avatarButton ? (
+        <Pressable
+          onPress={disabled ? undefined : avatarButton}
+          accessibilityRole="button"
+          accessibilityLabel={ADD_NONAME_COPY.emojiButton}
+          accessibilityState={{ disabled }}
+          android_ripple={{
+            color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+            borderless: true,
+          }}
+          style={styles.avatarButton}
+          testID={`what-avatar-${row.key}`}
+        >
+          <ActivityAvatar avatar={row.avatar} glyph="add_reaction" />
+        </Pressable>
+      ) : null}
       <Pressable
         onPress={disabled ? undefined : onPress}
         onLongPress={disabled ? undefined : onLongPress}
@@ -240,20 +262,27 @@ function Row({
                 { name: "activate" },
                 { name: "longpress", label: ADD_COPY.changeEmoji },
               ]
-            : undefined
+            : avatarButton
+              ? [
+                  { name: "activate" },
+                  { name: "emoji", label: ADD_NONAME_COPY.chooseAction },
+                ]
+              : undefined
         }
         onAccessibilityAction={(e) => {
           if (disabled) return;
-          if (e.nativeEvent.actionName === "longpress") onLongPress?.();
+          const action = e.nativeEvent.actionName;
+          if (action === "longpress") onLongPress?.();
+          else if (action === "emoji") avatarButton?.();
           else onPress();
         }}
         android_ripple={{
           color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
         }}
-        style={styles.rowMain}
+        style={[styles.rowMain, avatarButton ? styles.afterAvatar : null]}
         testID={`what-row-${row.key}`}
       >
-        <ActivityAvatar avatar={row.avatar} />
+        {avatarButton ? null : <ActivityAvatar avatar={row.avatar} />}
         <View style={styles.texts}>
           <Text
             numberOfLines={stacked ? undefined : 1}
@@ -290,13 +319,13 @@ function Row({
           />
         ) : null}
       </Pressable>
-      {onEmoji ? (
+      {textButton ? (
         <View style={[styles.line, !stacked && styles.actions]}>
           <Button
             variant="text"
             label={ADD_COPY.emojiTitle}
             accessibilityLabel={`${ADD_COPY.emojiTitle}, ${row.title}`}
-            onPress={onEmoji}
+            onPress={textButton}
             disabled={disabled}
             testID={`what-emoji-${row.key}`}
           />
@@ -351,6 +380,18 @@ const styles = StyleSheet.create({
   // Under the texts at 130 % font and up: the tag keeps its own width.
   tagStacked: { alignItems: "flex-start", marginTop: space.half },
   actions: { flexDirection: "row" },
+  // _Sans nom_'s avatar button: 48dp, the 40dp circle where the row draws
+  // it (space.4 in), the texts where they always start.
+  avatarButton: {
+    width: size.touchTarget,
+    height: size.touchTarget,
+    marginStart: space[4] - (size.touchTarget - size.avatar) / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  afterAvatar: {
+    paddingStart: space[4] - (size.touchTarget - size.avatar) / 2,
+  },
   line: { paddingEnd: space[2] },
   allLines: { paddingHorizontal: space[2], paddingVertical: space[1] },
   bottom: { paddingTop: space[2] },
