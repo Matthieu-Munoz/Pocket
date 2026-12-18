@@ -82,18 +82,14 @@ test("3 January: Courses and Titres-restaurant are janvier's, Home is décembre'
 
   // Its operations are janvier's, the rows that count for it.
   await courses.getByRole("button", { name: "Opérations" }).click();
+  // The pocket's one-line state on janvier's counted rows (WT2).
   await expect(page).toHaveURL(
-    `/activity?month=2027-01&period=counted&line=${X.lines.courses}`,
+    `/activity?month=2027-01&focus=${X.lines.courses}&period=counted`,
   );
-  await page.getByText(/^Détail de la ligne/).click();
-  await expect(
-    main(page).getByRole("heading", { name: "Courses", exact: true }),
-  ).toBeAttached();
-  await expect(
-    main(page)
-      .getByText("Cette semaine · janvier", { exact: true })
-      .filter({ visible: true }),
-  ).toHaveCount(1);
+  const pocket = main(page).locator(".obj-pocket").filter({ visible: true });
+  await expect(pocket.first()).toContainText("Courses");
+  await expect(pocket.first()).toContainText(/il reste|de trop/);
+  await expect(page.getByText(/^Détail de la ligne/)).toHaveCount(0);
   await shoot(page, "line");
 });
 

@@ -2,7 +2,7 @@ import type { MonthKey } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import { instalmentViews, withInstalmentMeta } from "./instalment-meta";
-import { rowText } from "./line-meta";
+import { rowText } from "./line-meta.testing";
 
 const DEC = "2026-12" as MonthKey;
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");

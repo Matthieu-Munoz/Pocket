@@ -264,20 +264,21 @@ test("Plan: a sync's lines and amounts cross-fade, an own change moves; coming b
 test("other figures are not a change: a header's other line, and a dialog's total as it is typed", async ({
   page,
 }) => {
-  await page.goto(`/activity?line=${exampleIds.lines.sorties}&month=2026-12`);
-  await page.getByText(/^Détail de la ligne/).click();
-  const header = page.getByRole("region", { name: "Sorties" });
-  await expect(header).toBeVisible();
+  // A line's one-line state (WT2), then another line's, no page load between.
+  const lineMonth = (id: string) =>
+    `/activity?month=2026-12&focus=${id}&period=counted`;
+  await page.goto(lineMonth(exampleIds.lines.sorties));
+  const pocket = page.locator(".obj-pocket").filter({ visible: true }).first();
+  await expect(pocket).toContainText("Sorties");
   await page.waitForTimeout(800);
   let seen = await watch(page);
-  // Another line in the same header, with no page load between them.
   await page.evaluate((href) => {
     const { next } = window as unknown as {
       next: { router: { push(href: string): void } };
     };
     next.router.push(href);
-  }, `/activity?line=${exampleIds.lines.courses}&month=2026-12`);
-  await expect(page.getByRole("region", { name: "Courses" })).toBeVisible();
+  }, lineMonth(exampleIds.lines.courses));
+  await expect(pocket).toContainText("Courses");
   await page.waitForTimeout(500);
   expect(on(await seen(), "pocket-fade-out")).toEqual([]);
 

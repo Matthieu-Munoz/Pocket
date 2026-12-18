@@ -2973,14 +2973,6 @@
     "area": "plan",
     "digest": "229495ad76b1b0f3b90f75ea740d06d26474c94fcb2836ded24cc37414a95ced"
   },
-  "apps/web/src/ui/plan/line-row.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
-    "area": "plan",
-    "digest": "b6eeee734bd04563ecf06e880542586265107aec5dbfae57830eaf8cfd3b9c2e"
-  },
   "apps/web/src/ui/plan/local-data.tsx": {
     "decision": "extend",
     "ids": [
@@ -3137,14 +3129,14 @@
     "digest": "74c62406cb05c790edfbe652e5080bba30f109947329745523a1f82afe86e909"
   },
   "apps/web/src/ui/reports/reports.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "reports.chart.open-the-report",
       "reports.chart.hover-or-focus-a-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "Copy only: a figureless compact row reads à clôturer for a past unclosed month instead of en cours; no element, timing or motion changed",
-    "evidence": "reports.test.tsx WX7 cases (10 passed); check-in.spec.ts 7 passed on the production build",
+    "reason": "Cumulative against polish-round: layout fixes (WX5-WX8, RW9, WS-10), each month link widened to flex-1 so the hover and focus target is the whole column, and a figureless compact row reads à clôturer for a past unclosed month; bar growth, tooltips and cross-fades unchanged",
+    "evidence": "vitest reports (WX7 cases) and close, checkin, settings, keys; E2E reports, close*, check-in, settings, keys, auth with shots in /private/tmp/pocket-shots/web-months; web only",
     "area": "reports",
     "digest": "6a3ffb55636a74b530bb1c700062253b93d3f64614f200a9e0b67fb6801747eb"
   },
@@ -3876,12 +3868,15 @@
     "digest": "e867145eacda30b7d2384ac94285428f9cd2d419a3003c8d1a958f37c1275297"
   },
   "apps/web/src/ui/objects/objects.css": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
-    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Wave B merge of web-today and web-plan: between medium and expanded a lifted object's focus ring sits inside its scrolling strip (WT7); PickRow, Tray and page-column rules for Plan and Abonnements; lift and press unchanged, no motion added or retimed",
+    "evidence": "e2e home.spec WT7 at 768 (outline-offset -2px, reduced motion); subscriptions.spec, plan.spec; shots /private/tmp/pocket-shots/web-today and web-plan",
     "area": "controls",
-    "digest": "2608e0d8b5aaec8d67f7834fa06bea3cfaddd93ba8d6334df41a8a0c92f48c8a"
+    "digest": "b6ebe788e288a8a8a5a778386ed679f9c8cd815e83f4ac8cfc46f7d2089a50bb"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",

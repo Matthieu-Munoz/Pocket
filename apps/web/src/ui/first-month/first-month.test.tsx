@@ -36,7 +36,7 @@ import { addContext } from "@/ui/add/add-view";
 import { beforeNote, editLimits, newDraft } from "@/ui/add/draft";
 import { checkInDataOf, checkInFigureTitle } from "@/ui/checkin/checkin-view";
 import { closeTable } from "@/ui/close/close-view";
-import { rowText } from "@/ui/plan/line-meta";
+import { rowText } from "@/ui/plan/line-meta.testing";
 import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import { reportsPage } from "@/ui/reports/reports-view";
 import { firstMonthWorld } from "./first-month.testing";

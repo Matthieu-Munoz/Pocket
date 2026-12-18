@@ -125,7 +125,7 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
     if (url === "/ahead") {
       await page.goto("/ahead/year");
       await expect(
-        page.getByRole("slider", { name: "Mois des lignes" }),
+        page.getByRole("slider", { name: "Mois affiché" }),
       ).toBeVisible();
       led.push("/ahead/year");
     }

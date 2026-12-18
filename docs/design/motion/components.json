@@ -242,7 +242,7 @@
   "LineRow": {
     "guide": "components/pocket-components.md#line-row",
     "owners": {
-      "web": "apps/web/src/ui/plan/line-row.tsx",
+      "web": "apps/web/src/ui/plan/plan-bars.tsx",
       "android": "apps/mobile/src/ui/plan/PlanBar.tsx"
     },
     "rules": "[Progress bars](#other-changes), [other amounts](#other-changes), [arrival](#screen-arrival)"

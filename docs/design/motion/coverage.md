@@ -2645,7 +2645,7 @@ Content becomes available immediately
 
 Rows rise 8 px at 20 ms intervals, capped at eight. The longest entrance ends at 333 ms.
 
-- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
 - android — custom · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
 - Reduced — One 150 ms content fade. Final bars and swipe from frame one.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -2679,7 +2679,7 @@ The hero and progress bars appear with the rows
 
 Rows rise 8 px at 20 ms intervals, capped at eight. The longest entrance ends at 333 ms.
 
-- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
+- web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
 - android — custom · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
 - Reduced — One 150 ms content fade. Final bars and swipe from frame one.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3098,7 +3098,7 @@ The related activity or plan appears
 
 Retain weekly review progress behind the line or bill.
 
-- web — custom · unverified · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [ticket.tsx](<../../../apps/web/src/ui/objects/ticket.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- web — custom · unverified · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [ticket.tsx](<../../../apps/web/src/ui/objects/ticket.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
 - android — native · unverified · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [Ticket.tsx](<../../../apps/mobile/src/ui/objects/Ticket.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -4622,7 +4622,7 @@ The fill changes up to the plan mark
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
@@ -4641,7 +4641,7 @@ Monthly progress is displayed
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
 - android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
