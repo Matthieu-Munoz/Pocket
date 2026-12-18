@@ -489,7 +489,11 @@ export function ComptesDetail(props: Props) {
         icon: "edit_note",
         href: `/plan?line=${detail.pot.editor.lineId}`,
       });
-    items.push({ label: copy.monthsAhead, href: `/ahead#pot-${item.id}` });
+    items.push({
+      label: copy.monthsAhead,
+      icon: "calendar_view_month",
+      href: `/ahead#pot-${item.id}`,
+    });
   }
   const choice = detail.kind === "account" && detail.visibility;
   if (choice)

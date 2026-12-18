@@ -72,3 +72,7 @@ it("keeps the real fill, the projection, the amount due and the live stepper sep
   expect(html).not.toContain("Garder ");
   expect(html).toContain(`period=all&amp;pot=${X.pots.voyage}`);
 });
+it("gives _Les mois à venir_ its icon like every other menu item (WM11)", () => {
+  const html = render({ kind: "pot", id: X.pots.voyage });
+  expect(html).toMatch(/calendar_view_month<\/span>Les mois à venir/);
+});

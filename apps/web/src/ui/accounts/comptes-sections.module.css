@@ -200,6 +200,18 @@
   overflow-wrap: anywhere;
 }
 
+/* The open loan's menu at the panel's top end, beside _Il reste_ (WM10):
+   the actions row keeps its buttons on one line at 360. */
+.rowMenu {
+  position: absolute;
+  inset-block-start: -0.25rem;
+  inset-inline-end: -0.5rem;
+}
+
+.panel[data-menu] > :nth-child(2) {
+  padding-inline-end: 2.75rem;
+}
+
 .remaining b {
   font-size: var(--text-amount-opened);
   line-height: var(--text-amount-opened--line-height);
