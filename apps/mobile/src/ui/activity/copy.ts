@@ -81,6 +81,8 @@ export const ACTIVITY_COPY = {
   addedOn: "Ajoutée le",
   /** The filter a closed month's _Modifié après clôture_ opens (wave 5d). */
   addedAfterClose: "Ajoutée après clôture",
+  /** _Garder les deux_'s snackbar. */
+  keptBoth: "Les deux sont gardés",
   // § Errors
   sectionFailed: "Impossible de charger cette partie.",
   /** The transaction editor (activite lock, phone 2; 09-content § Field labels). */

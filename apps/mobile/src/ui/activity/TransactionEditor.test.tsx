@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs";
 import { formatMoney, type Id, type Transaction } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LocalData } from "@/data/view";
 import { bootstrapFixture, ids } from "@/data/test-fixtures";
+import type { LocalData } from "@/data/view";
 import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
 

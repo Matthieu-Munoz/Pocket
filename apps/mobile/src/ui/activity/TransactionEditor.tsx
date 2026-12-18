@@ -16,13 +16,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { motion, size, space, type } from "@pocket/tokens";
-import {
-  type ReactNode,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import {
   Keyboard,
   StyleSheet,
@@ -72,9 +66,9 @@ import { sharedMonth } from "../shared-month";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
+import { FieldRow } from "../system/FieldRow";
 import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
-import { FieldRow } from "../system/FieldRow";
 import { IconButton } from "../system/IconButton";
 import { InfoSheet } from "../system/InfoSheet";
 import {
@@ -83,8 +77,8 @@ import {
   OverflowMenu,
 } from "../system/OverflowMenu";
 import { Screen, ScreenScrollView } from "../system/Screen";
-import { SelectMenu } from "../system/SelectMenu";
 import type { SelectOption } from "../system/SelectField";
+import { SelectMenu } from "../system/SelectMenu";
 import { useSnackbar } from "../system/snackbar";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
