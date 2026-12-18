@@ -45,7 +45,7 @@ vi.mock("../theme", async () => {
 
 const { ForecastBar } = await import("./Forecast");
 
-function bar(cents: number, suffix?: string) {
+function bar(cents: number, suffix?: string, spokenSuffix?: string) {
   return render(
     <ForecastBar
       name="Mars"
@@ -53,6 +53,7 @@ function bar(cents: number, suffix?: string) {
       ratio={0.5}
       cents={cents}
       suffix={suffix}
+      spokenSuffix={spokenSuffix}
       open={false}
       onPress={() => {}}
     >
@@ -76,12 +77,22 @@ describe("ForecastBar's amount", () => {
     expect(label).not.toMatch(/ |€/);
   });
 
-  it("keeps a frequency after the amount, shown and spoken", () => {
-    const tree = bar(129900, " / an");
+  it("keeps a frequency after the amount, shown with its slash, spoken in words", () => {
+    const tree = bar(129900, " / an", "par an");
     expect(tree.text(`${formatMoney(129900)} / an`)).toBeDefined();
     const row = tree.nodes.find((n) => n.props.testID === "forecast-row");
     expect(row?.props.accessibilityLabel).toBe(
-      "Mars, Vacances, 1299 euros prévus / an",
+      "Mars, Vacances, 1299 euros prévus par an",
     );
+  });
+
+  it("never reads the visual suffix's slash", () => {
+    const row = bar(4500, " / 3 mois", "tous les 3 mois").nodes.find(
+      (n) => n.props.testID === "forecast-row",
+    );
+    expect(row?.props.accessibilityLabel).toBe(
+      "Mars, Vacances, 45 euros prévus tous les 3 mois",
+    );
+    expect(String(row?.props.accessibilityLabel)).not.toMatch(/\//);
   });
 });

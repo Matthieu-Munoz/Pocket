@@ -15,9 +15,40 @@ export function openComingMonth(month: MonthKey): void {
   router.navigate("/");
 }
 
-/** Carry the selected pot or loan through every forecast month. */
-export function openProjection(projection?: string): void {
+/** The tab that opened À venir, for Android Back (RC26, AP-14). */
+export type AheadOrigin = "/" | "/accounts";
+
+/** Where Back from À venir returns; null when Plan opened it itself. */
+export const aheadOrigin = sessionStore<AheadOrigin | null>(null);
+
+/**
+ * Carry the selected pot or loan through every forecast month. À venir is a
+ * view of the Plan tab (ahead.md:7), opened from Home (no projection) or
+ * from Comptes' _Voir la projection_ (a pot or a loan): Back returns there.
+ */
+export function openProjection(
+  projection?: string,
+  from: AheadOrigin = projection ? "/accounts" : "/",
+): void {
+  aheadOrigin.set(from);
   router.navigate({ pathname: "/plan", params: { view: "ahead", projection } });
+}
+
+/**
+ * Android Back on À venir: the Plan tab goes back to its lines, then, when
+ * another tab opened À venir, that tab shows again. The header arrow is
+ * Plan's lines only (`aheadToLines`).
+ */
+export function backFromAhead(): void {
+  const from = aheadOrigin.get();
+  aheadToLines();
+  if (from) router.navigate(from);
+}
+
+/** The header arrow, _Ouvrir le plan_: Plan's lines, the origin forgotten. */
+export function aheadToLines(): void {
+  aheadOrigin.set(null);
+  router.setParams({ view: "lines", projection: undefined });
 }
 
 /** Hands the pending request to `onOpen` once, then clears it. */

@@ -1,12 +1,15 @@
 import {
+  type Cents,
   type FutureAction,
   formatMoney,
   formatMonth,
   type MonthKey,
   monthWord,
+  OUTLOOK_COPY,
+  SUBSCRIPTIONS_COPY,
   spokenMoney,
 } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Animated, {
@@ -17,15 +20,17 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { localController } from "@/data/local-store/device";
-import { amountTextStyle, textStyle } from "../fonts";
+import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { FadedHatch } from "../objects/FadedHatch";
 import { Pocket } from "../objects/Pocket";
+import { PocketFigure } from "../objects/PocketFigure";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { Unfold } from "../objects/Unfold";
+import { boardRing, boardStyle } from "../plan/board-style";
+import { PLAN_COPY } from "../plan/copy";
 import { runOn } from "../plan/local-api";
 import { MoneyInText } from "../pocket/MoneyInText";
-import { widenSeparators } from "../pocket/MoneyText";
 import { spokenAmount } from "../pocket/spoken";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -35,24 +40,27 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 
-export const ring = { radius: 8, inside: true };
-export const style = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 48 },
-  title: { ...textStyle("titleMedium"), fontSize: 18, lineHeight: 24 },
-  money: { ...amountTextStyle("pot", "planned"), fontSize: 16, lineHeight: 22 },
-  label: { ...textStyle("titleMedium"), fontSize: 16, flexShrink: 1 },
-  slip: {
-    marginHorizontal: 8,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 24,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  input: { ...textStyle("bodyLarge"), minHeight: 48, flex: 1 },
-});
+export const ring = boardRing;
+/** À venir's and Abonnements' rows, with Plan's shared look (AS-10c). */
+export const style = {
+  ...boardStyle,
+  ...StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space["1half"],
+      minHeight: size.touchTarget,
+    },
+  }),
+};
+
+/**
+ * The pocket's month chart (the lock's 110 dp, its columns 106): no token
+ * yet, built from `space` until one lands (contract request).
+ */
+const chartHeight = space[20] + space[8] - space.half;
+const columnHeight = chartHeight - space[1];
+const columnGap = space.half + size.hairline;
 
 export function useFutureSave() {
   const snackbar = useSnackbar();
@@ -77,7 +85,7 @@ export function useFutureSave() {
         snackbar.show({
           message,
           action: {
-            label: "Annuler",
+            label: PLAN_COPY.undo,
             onPress: () => {
               void runOn<"future.save">(store, {
                 type: "future.save",
@@ -87,9 +95,7 @@ export function useFutureSave() {
           },
         });
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Impossible d’enregistrer. Réessaie.",
-      );
+      setError(e instanceof Error ? e.message : OUTLOOK_COPY.saveFailed);
     } finally {
       locked.current = false;
       setBusy(false);
@@ -99,7 +105,10 @@ export function useFutureSave() {
     save,
     busy,
     error: error ? (
-      <Text accessibilityRole="alert" style={{ color: pocket.ink }}>
+      <Text
+        accessibilityRole="alert"
+        style={[textStyle("bodyMedium"), { color: pocket.ink }]}
+      >
         {error}
       </Text>
     ) : null,
@@ -144,9 +153,9 @@ export function Reader({
       accessibilityRole="adjustable"
       accessibilityValue={{ min: 0, max: count - 1, now: index, text: value }}
       accessibilityActions={[
-        { name: "increment", label: "Mois suivant" },
-        { name: "decrement", label: "Mois précédent" },
-        { name: "activate", label: "Revenir" },
+        { name: "increment", label: OUTLOOK_COPY.nextMonth },
+        { name: "decrement", label: OUTLOOK_COPY.previousMonth },
+        { name: "activate", label: OUTLOOK_COPY.backToAll },
       ]}
       onAccessibilityAction={(e) => {
         const action = e.nativeEvent.actionName;
@@ -227,15 +236,18 @@ function Column({
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
     <Animated.View
-      style={[fade, { flex: 1, justifyContent: "flex-end", gap: 1 }]}
+      style={[
+        fade,
+        { flex: 1, justifyContent: "flex-end", gap: size.hairline },
+      ]}
     >
       <Animated.View
         style={[
           kept,
           {
             backgroundColor: pocket.heroSwipe,
-            borderTopLeftRadius: 4,
-            borderTopRightRadius: 4,
+            borderTopLeftRadius: corner.extraSmall,
+            borderTopRightRadius: corner.extraSmall,
           },
         ]}
       />
@@ -244,7 +256,7 @@ function Column({
           white,
           {
             backgroundColor: withOpacity(pocket.onBrand, 0.86),
-            borderRadius: 3,
+            borderRadius: corner.extraSmall,
           },
         ]}
       />
@@ -274,24 +286,15 @@ function Figure({ amount, animate }: { amount: number; animate: boolean }) {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [amount, reduced, animate]);
-  const [whole, cents] = formatMoney(animate && !reduced ? shown : amount, {
-    centsMode: "always",
-  }).split(",");
   return (
-    <Text
-      numberOfLines={1}
-      adjustsFontSizeToFit
-      accessibilityLabel={spokenMoney(amount)}
-      style={{
-        fontFamily: "PocketNum-PencilSemiBold",
-        fontSize: 52,
-        lineHeight: 64,
-        color: pocket.onBrand,
-      }}
-    >
-      {widenSeparators(whole ?? "", { fontSize: 52 })}
-      <Text style={{ fontSize: 28 }}>,{cents}</Text>
-    </Text>
+    <PocketFigure
+      cents={(animate && !reduced ? shown : amount) as Cents}
+      kind="planned"
+      color={pocket.onBrand}
+      accessibilityLabel={spokenAmount(amount as Cents, "planned", {
+        centsMode: "always",
+      })}
+    />
   );
 }
 type Chart = {
@@ -331,17 +334,22 @@ export function ForecastPocket({
           name: label,
           key: "forecast",
           content: (
-            <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
+            <View style={boardStyle.inside}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Text style={[textStyle("titleMedium"), { flex: 1, color }]}>
                   {label}
                 </Text>
                 {index !== null ? (
-                  <View style={{ marginVertical: -12, marginRight: -12 }}>
+                  <View
+                    style={{
+                      marginVertical: -space[3],
+                      marginRight: -space[3],
+                    }}
+                  >
                     <IconButton
                       icon="close"
                       color={color}
-                      label="Revenir à la vue d’ensemble"
+                      label={OUTLOOK_COPY.backToAll}
                       onPress={() => read(null)}
                     />
                   </View>
@@ -351,7 +359,7 @@ export function ForecastPocket({
               <Text
                 style={[
                   textStyle("bodyMedium"),
-                  { color, minHeight: 24, marginVertical: 8 },
+                  { color, minHeight: space[6], marginVertical: space[2] },
                 ]}
               >
                 {(ahead && columns.some((c) => c.value) && index !== 0) ||
@@ -365,21 +373,21 @@ export function ForecastPocket({
               </Text>
               <Reader
                 count={columns.length}
-                label="Mois par mois"
+                label={OUTLOOK_COPY.monthByMonth}
                 value={[label, spokenMoney(amount), note, caption]
                   .filter(Boolean)
                   .join(", ")}
                 index={index ?? (ahead ? 12 : 0)}
                 read={read}
                 clear={index === null ? undefined : () => read(null)}
-                box={{ height: 110 }}
+                box={{ height: chartHeight }}
               >
-                <View style={{ flexDirection: "row", gap: 3, flex: 1 }}>
+                <View style={{ flexDirection: "row", gap: columnGap, flex: 1 }}>
                   {columns.map((c, i) => (
                     <Column
                       key={c.month}
-                      value={(106 * Math.max(0, c.value)) / max}
-                      yellow={(106 * c.yellow) / max}
+                      value={(columnHeight * Math.max(0, c.value)) / max}
+                      yellow={(columnHeight * c.yellow) / max}
                       dim={index !== null && index !== i}
                     />
                   ))}
@@ -389,18 +397,20 @@ export function ForecastPocket({
                 style={{
                   flexDirection: "row",
                   justifyContent: "space-between",
-                  marginTop: 4,
+                  marginTop: space[1],
                 }}
               >
                 {ahead ? (
                   caption ? (
-                    <Text style={{ color }}>{caption}</Text>
+                    <Text style={[boardStyle.caption, { color }]}>
+                      {caption}
+                    </Text>
                   ) : (
                     <>
-                      <Text style={{ color }}>
+                      <Text style={[boardStyle.caption, { color }]}>
                         {columns[0] && monthWord(columns[0].month)}
                       </Text>
-                      <Text style={{ color }}>
+                      <Text style={[boardStyle.caption, { color }]}>
                         {columns[12] && formatMonth(columns[12].month, "long")}
                       </Text>
                     </>
@@ -409,7 +419,10 @@ export function ForecastPocket({
                   columns.map((c) => (
                     <Text
                       key={c.month}
-                      style={{ color, flex: 1, textAlign: "center" }}
+                      style={[
+                        boardStyle.caption,
+                        { color, flex: 1, textAlign: "center" },
+                      ]}
                     >
                       {monthWord(c.month)[0]?.toUpperCase()}
                     </Text>
@@ -430,6 +443,7 @@ export function ForecastBar({
   ratio,
   cents,
   suffix = "",
+  spokenSuffix = "",
   open,
   onPress,
   children,
@@ -442,8 +456,10 @@ export function ForecastBar({
   ratio: number;
   /** The amount, set through MoneyInText and spoken from the cents. */
   cents: number;
-  /** Words after the amount (a renewal's ` / an`). */
+  /** Shown after the amount (a renewal's ` / an`, `/an`). */
   suffix?: string;
+  /** The same, as TalkBack says it: _par an_, _tous les 3 mois_. */
+  spokenSuffix?: string;
   open: boolean;
   onPress: () => void;
   children: ReactNode;
@@ -456,9 +472,9 @@ export function ForecastBar({
   return (
     <View
       style={{
-        marginBottom: 8,
+        marginBottom: space[2],
         backgroundColor: open ? pocket.slip : undefined,
-        borderRadius: 8,
+        borderRadius: corner.small,
       }}
     >
       <RingPressable
@@ -469,8 +485,10 @@ export function ForecastBar({
         accessibilityLabel={[
           name,
           hint,
-          spokenAmount(cents, "planned") + suffix,
-          outline ? "mis de côté" : "",
+          [spokenAmount(cents as Cents, "planned"), spokenSuffix]
+            .filter(Boolean)
+            .join(" "),
+          outline ? SUBSCRIPTIONS_COPY.setAside : "",
         ]
           .filter(Boolean)
           .join(", ")}
@@ -480,11 +498,11 @@ export function ForecastBar({
           {
             backgroundColor: outline ? undefined : track,
             overflow: "hidden",
-            borderRadius: 8,
-            borderWidth: open || outline ? 1.5 : 0,
+            borderRadius: corner.small,
+            borderWidth: open || outline ? size.strokeObject : 0,
             borderColor: open ? colors.primary : pocket.pencil,
-            paddingHorizontal: 12,
-            paddingVertical: 6,
+            paddingHorizontal: space[3],
+            paddingVertical: space["1half"],
           },
         ]}
       >
@@ -494,7 +512,11 @@ export function ForecastBar({
           <SlantedLevel level={ratio} color={fill} />
         )}
         {icon ? (
-          <Icon name={icon as SymbolName} size={20} color={pocket.ink} />
+          <Icon
+            name={icon as SymbolName}
+            size={size.iconDense}
+            color={pocket.ink}
+          />
         ) : null}
         <View
           style={{
@@ -502,7 +524,7 @@ export function ForecastBar({
             flexDirection: "row",
             alignItems: "baseline",
             flexWrap: "wrap",
-            columnGap: 6,
+            columnGap: space["1half"],
           }}
         >
           <Text style={[style.label, { color: pocket.ink }]}>{name}</Text>
@@ -526,7 +548,7 @@ export function ForecastBar({
         </MoneyInText>
       </RingPressable>
       <Unfold open={open}>
-        <View style={{ padding: 12, gap: 8 }}>{children}</View>
+        <View style={{ padding: space[3], gap: space[2] }}>{children}</View>
       </Unfold>
     </View>
   );

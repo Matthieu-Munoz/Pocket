@@ -11,6 +11,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it, vi } from "vitest";
 import { type HostNode, render } from "@/test/native-host";
+import { InlineFields } from "../system/FieldFrame";
 import { LineFields } from "./LineFields";
 import { emptyLineForm, type LineForm, lineBody } from "./line-form";
 
@@ -65,6 +66,17 @@ vi.mock("../system/AmountField", async () => {
     ),
   };
 });
+vi.mock("../system/FieldFrame", async () => ({
+  InlineFields: (await import("react")).createContext(false),
+}));
+vi.mock("../system/FieldRow", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    FieldRow: (p: Record<string, unknown>) => (
+      <View testID={`field-row:${p.label as string}`} {...p} />
+    ),
+  };
+});
 vi.mock("../system/Switch", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -109,21 +121,24 @@ function fields(
   update = vi.fn(),
   order: "existing" | "new" = "new",
   moreOpen = false,
+  inline = false,
 ) {
   const tree = render(
-    <LineFields
-      order={order}
-      form={form}
-      update={update}
-      errors={{}}
-      readOnly={false}
-      groups={exampleWorld.groups}
-      accounts={[]}
-      pots={[]}
-      current={DEC}
-      moreOpen={moreOpen}
-      onMoreOpen={() => {}}
-    />,
+    <InlineFields value={inline}>
+      <LineFields
+        order={order}
+        form={form}
+        update={update}
+        errors={{}}
+        readOnly={false}
+        groups={exampleWorld.groups}
+        accounts={[]}
+        pots={[]}
+        current={DEC}
+        moreOpen={moreOpen}
+        onMoreOpen={() => {}}
+      />
+    </InlineFields>,
   );
   const find = (testID: string): HostNode | undefined =>
     tree.nodes.find((n) => n.props.testID === testID);
@@ -375,5 +390,36 @@ describe("LineFields: one _Dépense_, then _Quand ?_ (owner round 3)", () => {
     } finally {
       kind.open = false;
     }
+  });
+});
+
+// In the line editor the fields are the lock's inline rows (`.pick`): each
+// on the one before, a hairline apart, no gap (RC28, AP-07); _Genre_ is a
+// field row like the others (FieldRow, AS-09).
+describe("LineFields as the line editor's inline rows", () => {
+  const loyer: LineForm = {
+    ...emptyLineForm({
+      groupId: exampleIds.groups.logement,
+      kind: "bill",
+      startMonth: DEC,
+    }),
+    name: "Loyer",
+    amount: 78000,
+    dueDay: "5",
+  };
+
+  it("leaves no gap between inline rows; a sheet's fields keep theirs", () => {
+    const inline = fields(loyer, vi.fn(), "existing", false, true);
+    expect(inline.get("line-fields").style.gap).toBe(0);
+    const sheet = fields(loyer, vi.fn(), "existing");
+    expect(sheet.get("line-fields").style.gap).toBe(16);
+  });
+
+  it("draws Genre as a field row that opens the kinds", () => {
+    const f = fields(loyer, vi.fn(), "existing", false, true);
+    const row = f.get("field-row:Genre");
+    expect(row.props.value).toBe("Dépense à date fixe");
+    expect(row.props.onPress).toBeTypeOf("function");
+    expect(f.find("button:Changer")).toBeUndefined();
   });
 });

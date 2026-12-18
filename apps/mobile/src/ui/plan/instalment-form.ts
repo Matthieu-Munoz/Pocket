@@ -86,7 +86,7 @@ export function readWhole(text: string): number | null {
 }
 
 /** The most payment fields _Chaque paiement_ shows (the API's bound). */
-export const MAX_PAYMENTS = 120;
+export const MAX_PAYMENTS = 10 * 12;
 
 /**
  * Switches mode. Into _Chaque paiement_: one field per month of the count,
