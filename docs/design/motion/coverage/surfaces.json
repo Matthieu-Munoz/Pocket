@@ -4434,15 +4434,12 @@
     "digest": "5196866781e98a0747fef780f13b08727a29f66672a39cb369086525efeac331"
   },
   "apps/web/src/ui/bars/title-header.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "navigation.header.keep-the-page-colour",
-      "sync.sync.inspect-the-sync-label"
-    ],
-    "reason": "Keep the title and sync feedback unchanged while separating the Comptes header from the month picker.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
+    "decision": "unchanged",
+    "ids": ["navigation.header.tap-the-selected-tab-again"],
+    "reason": "Breakpoints by name (max-narrow, max-compact-small), same widths; no motion touched",
+    "evidence": "vitest ui/bars pass",
     "area": "navigation",
-    "digest": "aa597584ee4acbbbbe562ee574f3fc1fb764302d471efff4c3591313341d3b2e"
+    "digest": "1b93876b68797236cb157240b26191c8749af4648d39c36659e44479d4f6707e"
   },
   "apps/mobile/src/ui/activity/ActivityPocketView.tsx": {
     "decision": "reuse",
