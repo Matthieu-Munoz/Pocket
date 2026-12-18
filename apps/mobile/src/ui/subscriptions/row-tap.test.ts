@@ -4,16 +4,21 @@ import { subscriptionRowTap, subscriptionsRoute } from "./row-tap";
 // Abonnements pushed from a line editor's _Voir tous les abonnements_: that
 // line's row goes back to the editor already open, never a second editor on
 // top of it. Any other row pushes its editor, as from Plan.
+// Abonnements is a view of the Plan tab (RC26, AP-18): the editor's link
+// opens it there, with the dock, never a second stack route.
 describe("subscriptionsRoute (the editor's link)", () => {
   it("names the line whose editor opened the page", () => {
     expect(subscriptionsRoute("l1")).toEqual({
-      pathname: "/subscriptions",
-      params: { from: "l1" },
+      pathname: "/plan",
+      params: { view: "subscriptions", from: "l1" },
     });
   });
 
   it("a new line (no id yet) opens the page as Plan does", () => {
-    expect(subscriptionsRoute(null)).toEqual({ pathname: "/subscriptions" });
+    expect(subscriptionsRoute(null)).toEqual({
+      pathname: "/plan",
+      params: { view: "subscriptions" },
+    });
   });
 });
 

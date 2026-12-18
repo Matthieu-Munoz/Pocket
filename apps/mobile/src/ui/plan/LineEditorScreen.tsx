@@ -629,7 +629,7 @@ function LineEditor({
                 moreOpen={moreOpen}
                 onMoreOpen={setMoreOpen}
                 onShowSubscriptions={() =>
-                  router.push(subscriptionsRoute(line?.id ?? null))
+                  router.navigate(subscriptionsRoute(line?.id ?? null))
                 }
                 editor={{
                   placeholder: KINDS[form.kind].placeholder,

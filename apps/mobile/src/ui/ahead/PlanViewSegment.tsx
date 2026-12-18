@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { AHEAD_COPY } from "./ahead-model";
+import { aheadOrigin } from "./open-month";
 import { noteViewSwitch } from "./view-switch";
 
 export type PlanViewName = "lines" | "ahead";
@@ -28,6 +29,8 @@ export function PlanViewSegment({ value }: { value: PlanViewName }) {
         value={value}
         onChange={(next) => {
           noteViewSwitch(value, next);
+          // Opened from Plan itself: Back from À venir stays on the tab.
+          aheadOrigin.set(null);
           router.setParams({ view: next });
         }}
         testID="plan-view"

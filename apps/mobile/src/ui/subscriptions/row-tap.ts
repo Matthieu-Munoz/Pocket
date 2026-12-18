@@ -1,16 +1,18 @@
 // Abonnements and the line editor that opened it (subscriptions.md § Routes):
-// the editor's _Voir tous les abonnements_ names its line (`from`), so that
-// line's row goes back to the editor already open instead of stacking a
-// second one; any other row pushes its editor. Pure.
+// Abonnements is a view of the Plan tab (`/plan?view=subscriptions`, with
+// the dock; audit AP-18). The editor's _Voir tous les abonnements_ names its
+// line (`from`), so that line's row goes back to the editor when it is still
+// below instead of stacking a second one; any other row pushes its editor.
+// Pure.
 
 export function subscriptionsRoute(
   fromLineId: string | null,
 ):
-  | { pathname: "/subscriptions" }
-  | { pathname: "/subscriptions"; params: { from: string } } {
+  | { pathname: "/plan"; params: { view: "subscriptions" } }
+  | { pathname: "/plan"; params: { view: "subscriptions"; from: string } } {
   return fromLineId
-    ? { pathname: "/subscriptions", params: { from: fromLineId } }
-    : { pathname: "/subscriptions" };
+    ? { pathname: "/plan", params: { view: "subscriptions", from: fromLineId } }
+    : { pathname: "/plan", params: { view: "subscriptions" } };
 }
 
 export type RowTap = { kind: "back" } | { kind: "push"; id: string };

@@ -1,6 +1,7 @@
 import {
   addMonths,
   type Cents,
+  dayOrdinal,
   formatMoney,
   type IsoDate,
   type Line,
@@ -35,20 +36,27 @@ import { useAmountText } from "../system/useAmountText";
 import { useTheme } from "../theme";
 import { euros, monthLabel, stepAmount } from "./board-data";
 import { Chevron } from "./Chevron";
+import { PLAN_COPY } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
+
+/** _le 1er_ … _le 31_ (RW7, 09-content: day 1 is _1er_). */
+const dayOption = (day: number) => `le ${dayOrdinal(day)}`;
 
 export function DayPicker({
   value,
   disabled,
   error,
   onChange,
-  label = "Prélevé le",
+  label = PLAN_COPY.debitedOn,
+  option = dayOption,
 }: {
   value: string;
   disabled: boolean;
   error?: string;
   onChange: (day: string) => void;
   label?: string;
+  /** An option's words: Plan's _le 1er_, Abonnements' _Le 1er_. */
+  option?: (day: number) => string;
 }) {
   return (
     <SelectField
@@ -57,7 +65,7 @@ export function DayPicker({
       disabled={disabled}
       errorText={error}
       options={Array.from({ length: 31 }, (_, i) => ({
-        label: `le ${i === 0 ? "1er" : i + 1}`,
+        label: option(i + 1),
         value: String(i + 1),
       }))}
       onChange={onChange}

@@ -144,8 +144,23 @@ export type TicketFace = Pick<
 /** On the stub: _20_ large, _mars_ (or _mar._) small under it. */
 export type TicketDate = { number: string; small: string };
 
-export type TicketProps = {
-  view: TicketFace;
+/**
+ * A ticket with a sheet (Home's) answers TalkBack's _Valider_ through
+ * `onChoice`, required; one without (À venir's _Ce qui change_) has no
+ * choice to make and needs none (audit RA-04).
+ */
+type TicketChoices =
+  | {
+      view: TicketFace & Pick<TicketView, "sheet">;
+      /** What TalkBack's menu chose: _Valider_, on a ticket that waits. */
+      onChoice: (choice: TicketChoice) => void;
+    }
+  | {
+      view: TicketFace & { sheet?: undefined };
+      onChoice?: (choice: TicketChoice) => void;
+    };
+
+export type TicketProps = TicketChoices & {
   /** On the stub; null on a day's next tickets. */
   date: TicketDate | null;
   /**
@@ -157,8 +172,6 @@ export type TicketProps = {
   first?: boolean;
   last?: boolean;
   onPress: () => void;
-  /** What TalkBack's menu chose: _Valider_, on a ticket that waits. */
-  onChoice: (choice: TicketChoice) => void;
 };
 
 export function Ticket({
@@ -187,7 +200,7 @@ export function Ticket({
       }
       onAccessibilityAction={(e) => {
         if (validate && e.nativeEvent.actionName === validate.kind)
-          onChoice(validate);
+          onChoice?.(validate);
       }}
       android_ripple={ripple(colors.onSurface)}
       onPress={onPress}

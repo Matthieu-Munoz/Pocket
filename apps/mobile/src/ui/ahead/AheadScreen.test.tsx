@@ -1,4 +1,4 @@
-import { FAILURE_COPY } from "@pocket/shared";
+import { FAILURE_COPY, OUTLOOK_COPY } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
@@ -10,10 +10,21 @@ const local = vi.hoisted(() => ({
   online: true,
   failed: false,
   open: vi.fn(),
+  back: [] as (() => boolean)[],
+  tickets: [] as Record<string, unknown>[],
+  reader: [] as string[],
 }));
 
 vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
+  import("@/test/native-host").then((m) => ({
+    ...m.reactNative,
+    BackHandler: {
+      addEventListener: (_: string, listener: () => boolean) => {
+        local.back.push(listener);
+        return { remove() {} };
+      },
+    },
+  })),
 );
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -35,9 +46,22 @@ vi.mock("./view-switch", () => ({
   viewEntering: () => undefined,
 }));
 vi.mock("expo-router", () => ({
-  useFocusEffect: vi.fn(),
-  router: { push: vi.fn(), setParams: vi.fn() },
+  useFocusEffect: (effect: () => void) => effect(),
+  router: { push: vi.fn(), setParams: vi.fn(), navigate: vi.fn() },
 }));
+const nav = (await import("expo-router")).router as unknown as {
+  setParams: ReturnType<typeof vi.fn>;
+  navigate: ReturnType<typeof vi.fn>;
+};
+vi.mock("../objects/Ticket", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    Ticket: (p: Record<string, unknown>) => {
+      local.tickets.push(p);
+      return <View testID="ticket" />;
+    },
+  };
+});
 // The local store holds the example world; `local.data` stands for what the
 // screen has read (null: not open yet; no lines: no plan).
 vi.mock("../home/store-data", async () => {
@@ -106,8 +130,8 @@ vi.mock("../system/Button", async () => {
 vi.mock("../pocket/EmptyState", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
-    EmptyState: (p: { icon: string; title: string; action: ReactNode }) => (
-      <View testID={`empty-${p.icon}`}>
+    EmptyState: (p: { variant: string; title: string; action: ReactNode }) => (
+      <View testID={`empty-${p.variant}`}>
         <Text>{p.title}</Text>
         {p.action}
       </View>
@@ -125,6 +149,7 @@ vi.mock("../objects/SheetKeypad", () => ({
   useKeypadAmount: () => null,
 }));
 vi.mock("../system/FormSheet", () => ({ FormSheet: () => null }));
+vi.mock("../system/TextField", () => ({ TextField: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/Pressable", async () => ({
   ScrollPress: (await import("@/test/native-host")).View,
@@ -137,7 +162,10 @@ vi.mock("./Forecast", async () => {
   return {
     ring: {},
     style: {},
-    Reader: () => null,
+    Reader: ({ label }: { label: string }) => {
+      local.reader.push(label);
+      return null;
+    },
     ForecastPocket: ({ chart }: { chart: { label: string } }) => (
       <Text>{chart.label}</Text>
     ),
@@ -161,6 +189,29 @@ vi.mock("./Forecast", async () => {
 });
 vi.mock("../shared-month", () => ({ sharedMonth: { set: local.open } }));
 const { AheadScreen, AheadSkeleton } = await import("./AheadScreen");
+
+// A ticket with a sheet (Home's) still has to answer _Valider_; one without
+// needs no `onChoice` (RA-04). Checked by the type checker.
+type TicketProps = import("../objects/Ticket").TicketProps;
+const face = {
+  name: "Taxe",
+  icon: "home",
+  color: "lilas",
+  amount: "520 €",
+  spoken: "Taxe",
+} as const;
+const typeChecks: TicketProps[] = [
+  { view: face, date: null, onPress() {} },
+  // @ts-expect-error a ticket with a sheet needs its onChoice
+  {
+    view: {
+      ...face,
+      sheet: { title: "", day: "", account: null, choices: [] },
+    },
+    date: null,
+    onPress() {},
+  },
+];
 const rows = (tree: Tree) =>
   tree.nodes.filter((n) => n.props.testID === "forecast-row");
 const has = (tree: Tree, id: string) =>
@@ -219,12 +270,74 @@ describe("Plan, À venir", () => {
     );
   });
 
-  it("with no plan: Rien de prévu pour l’instant and Ajouter une ligne", () => {
+  it("with no plan: the lock's sentence and Ouvrir le plan (RC13)", () => {
     local.data = { ...(bootstrapFixture() as LocalData), lines: [] };
     const tree = render(<AheadScreen />);
-    expect(has(tree, "empty-calendar_view_month")).toBe(true);
-    expect(tree.text("Rien de prévu pour l’instant")).toBeDefined();
-    expect(tree.text("Ajouter une ligne")).toBeDefined();
+    expect(has(tree, "empty-lock")).toBe(true);
+    expect(tree.text(OUTLOOK_COPY.empty)).toBeDefined();
     expect(rows(tree)).toHaveLength(0);
+    nav.setParams.mockClear();
+    const open = tree.parentOf(tree.text(OUTLOOK_COPY.openPlan));
+    (open.props.onPress as () => void)();
+    expect(nav.setParams).toHaveBeenCalledWith({
+      view: "lines",
+      projection: undefined,
+    });
+  });
+
+  it("draws Ce qui change with Home's tickets: day large, month small, why (RA-04)", () => {
+    local.data = bootstrapFixture() as LocalData;
+    local.tickets = [];
+    render(<AheadScreen />);
+    expect(local.tickets.length).toBeGreaterThan(0);
+    const reasons = Object.values(OUTLOOK_COPY.reasons) as string[];
+    for (const t of local.tickets) {
+      const date = t.date as { number: string; small: string };
+      expect(date.number).toMatch(/^(1er|\d{1,2})$/);
+      expect(date.small).not.toMatch(/\d/);
+      expect(reasons).toContain(t.reason);
+      expect(t.onChoice).toBeUndefined();
+      expect(String((t.view as { spoken: string }).spoken)).toMatch(/euros/);
+    }
+  });
+
+  it("ends each month with the shared sentence, a zero part left out (AP-12)", () => {
+    local.data = bootstrapFixture() as LocalData;
+    const tree = render(<AheadScreen />);
+    const ends = tree.nodes.filter(
+      (n) =>
+        n.type === "Text" &&
+        String(n.props.accessibilityLabel ?? "").startsWith(
+          `${OUTLOOK_COPY.endOfMonth}\u00a0: `,
+        ),
+    );
+    expect(ends.length).toBeGreaterThan(0);
+    expect(
+      tree.nodes.some((n) =>
+        /À la fin du mois ·/.test(String(n.props.children)),
+      ),
+    ).toBe(false);
+  });
+
+  it("lets À venir's tickets go without onChoice, Home's not (types)", () => {
+    expect(typeChecks).toHaveLength(2);
+  });
+
+  it("names the lines' month reader as the lock does", () => {
+    local.data = bootstrapFixture() as LocalData;
+    local.reader = [];
+    render(<AheadScreen />);
+    expect(local.reader).toContain(OUTLOOK_COPY.linesMonth);
+  });
+
+  it("Android Back from a projection opened on Comptes returns to Comptes (AP-14)", async () => {
+    const { openProjection } = await import("./open-month");
+    local.data = bootstrapFixture() as LocalData;
+    openProjection("pot-1");
+    local.back = [];
+    render(<AheadScreen projection="pot-1" />);
+    nav.navigate.mockClear();
+    expect(local.back.at(-1)?.()).toBe(true);
+    expect(nav.navigate).toHaveBeenCalledWith("/accounts");
   });
 });
