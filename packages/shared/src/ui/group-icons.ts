@@ -180,6 +180,17 @@ const RETIRED_LABELS: Readonly<Record<string, string>> = {
   local_grocery_store: "Épicerie",
 };
 
+/**
+ * The icon a line shows (D14): its own, else its group's. Every tile that
+ * draws a line's icon reads it here.
+ */
+export function lineIcon(
+  line: { icon?: string | null },
+  group: { icon: string },
+): string {
+  return line.icon ?? group.icon;
+}
+
 /** _Maison_ for `cottage`; _Icône_ for a name outside the curated list. */
 export function groupIconLabel(icon: string): string {
   if (isGroupIcon(icon)) return LABELS[icon];

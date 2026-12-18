@@ -80,6 +80,23 @@ export const lineFields = {
   sortOrder: sortOrderSchema,
 };
 
+/**
+ * D14's two line fields, outside `lineFields` (the legacy table has no
+ * column). Optional rather than defaulted, as `renewalReminder`, so a line
+ * built by hand before D14 still type-checks: absent reads as null / false.
+ *
+ * - `icon`: a Material Symbols name from the group icons, or null for the
+ *   group's (`lineIcon`). The commands check it against the curated list.
+ * - `catchesUnplanned`: the surprises line. Purchases outside the plan count
+ *   against it, so _Reste à dépenser_ starts lower and they are never counted
+ *   twice. Only on a monthly spending line with no rollover, and at most one
+ *   live line has it (the commands' rules, `surprisesLineRefusal`).
+ */
+export const lineExtraFields = {
+  icon: z.string().refine(hasNoNul, NO_NUL).min(1).nullable().optional(),
+  catchesUnplanned: z.boolean().optional(),
+};
+
 type LineRuleInput = {
   kind?: LineKind;
   frequency?: Frequency;
@@ -149,6 +166,7 @@ export const lineSchema = z
     stoppedDebit: z
       .object({ month: monthKeySchema, amount: centsSchema.nullable() })
       .optional(),
+    ...lineExtraFields,
     // A line stored before the owner round has no day (a cached bootstrap).
     weekDay: lineFields.weekDay.default(null),
     archivedAt: timestampSchema.nullable(),
@@ -161,6 +179,7 @@ export const lineCreateSchema = z
   .object({
     id: idSchema.optional(),
     ...lineFields,
+    ...lineExtraFields,
     weekDay: lineFields.weekDay.default(null),
     anchorMonth: lineFields.anchorMonth.default(null),
     dueDay: lineFields.dueDay.default(null),
@@ -183,7 +202,9 @@ export type LineCreate = z.infer<typeof lineCreateSchema>;
  * PATCH /api/lines/:id. Field rules only: the server merges the patch into the
  * stored line and validates the result with `lineSchema`.
  */
-export const linePatchSchema = z.object(lineFields).partial();
+export const linePatchSchema = z
+  .object({ ...lineFields, ...lineExtraFields })
+  .partial();
 export type LinePatch = z.infer<typeof linePatchSchema>;
 
 /**
