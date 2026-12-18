@@ -37,6 +37,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { BAR_BUTTON_END } from "@/ui/system/header-end";
 import "@/ui/plan/plan.css";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
@@ -668,7 +669,10 @@ export function PlanScreen(props: PlanScreenProps) {
               icon="add"
               // WT1: under compact-small the lock's spacing, tightened so
               // _Septembre_ and its check stay whole on a 360 phone.
-              className="gap-0.5! ps-1.5! pe-1.5! compact-small:me-2 compact-small:gap-1! compact-small:ps-2! compact-small:pe-3! medium:me-0"
+              className={cx(
+                BAR_BUTTON_END,
+                "gap-0.5! ps-1.5! pe-1.5! compact-small:gap-1! compact-small:ps-2! compact-small:pe-3!",
+              )}
               items={adds}
               sections={[{ items: places }]}
             />

@@ -24,6 +24,7 @@ import { Tray } from "@/ui/objects/tray";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { ICON_END } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuSection } from "@/ui/system/menu";
@@ -61,12 +62,14 @@ export function EditorHeader({
         className="-ms-2 large:hidden"
       />
       <h2 tabIndex={-1}>{title}</h2>
-      {menu?.some((s) => s.items.length > 0) ? <Menu sections={menu} /> : null}
+      {menu?.some((s) => s.items.length > 0) ? (
+        <Menu sections={menu} className="max-large:-me-2" />
+      ) : null}
       <IconButton
         icon="close"
         label="Fermer"
         onClick={close}
-        className="max-large:hidden"
+        className={cx(ICON_END, "max-large:hidden")}
       />
     </div>
   );
