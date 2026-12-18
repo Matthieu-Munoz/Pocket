@@ -137,7 +137,7 @@ export function PotBar({
         <span
           data-owed=""
           className={cx(
-            "absolute inset-y-0 rounded-full border-[1.5px] border-dashed border-pencil-line",
+            "absolute inset-y-0 rounded-full border-(length:--spacing-stroke-object) border-dashed border-pencil-line",
             MOVES,
           )}
           style={{

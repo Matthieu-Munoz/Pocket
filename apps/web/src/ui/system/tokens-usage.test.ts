@@ -603,3 +603,29 @@ describe("RC5: widths are the token breakpoints (narrow, compact-small, mediumâ€
     });
   });
 });
+
+describe("colours and the object stroke come from the tokens (RC6, RC7, WS-19b)", () => {
+  it("writes no raw hex colour outside web-objects' folders", () => {
+    const offenders = appSources(/\.(tsx?|css)$/)
+      .filter((s) => !/^(ui\/objects|ui\/bars|app\/kit)\//.test(s.file))
+      .filter((s) =>
+        /#[0-9a-fA-F]{3,8}\b(?![\w-])/.test(
+          s.text.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ""),
+        ),
+      )
+      .map((s) => s.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("draws no 1.5px stroke by hand in a border, ring or outline", () => {
+    const offenders = appSources(/\.(tsx?|css)$/)
+      .filter((s) => !/^(ui\/objects|ui\/bars|app\/kit)\//.test(s.file))
+      .filter((s) =>
+        /(border|ring|outline)(-[a-z]+)?-\[1\.5px\]|border:\s*1\.5px|- 1\.5px\)/.test(
+          s.text,
+        ),
+      )
+      .map((s) => s.file);
+    expect(offenders).toEqual([]);
+  });
+});
