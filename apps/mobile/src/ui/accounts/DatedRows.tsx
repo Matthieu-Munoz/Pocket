@@ -8,6 +8,7 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { RingPressable } from "../system/RingPressable";
@@ -52,7 +53,8 @@ export function DetailRow({
           {date}
         </Text>
       ) : null}
-      <Text
+      {/* The label can be an amount sentence (the savings' loose line). */}
+      <MoneyInText
         numberOfLines={stacked ? undefined : 2}
         style={[
           textStyle("bodyLarge"),
@@ -61,7 +63,7 @@ export function DetailRow({
         ]}
       >
         {label}
-      </Text>
+      </MoneyInText>
       {amount ? (
         <Text
           style={[
