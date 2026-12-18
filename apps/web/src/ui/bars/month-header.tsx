@@ -38,10 +38,13 @@ export const HEADER_GRID =
 export const HEADER_TITLE =
   "col-start-1 row-start-1 flex min-w-0 @max-narrow:col-span-2";
 export const HEADER_CAPSULE =
-  "col-start-2 row-start-1 ms-1.5 flex items-center gap-2 @max-narrow:col-start-1 @max-narrow:row-start-2 @max-narrow:justify-self-end";
-/** 6px before each action drawn: one hidden at this width leaves none, so the capsule ends on the column (FX-04). */
+  "col-start-2 row-start-1 ms-1 flex items-center gap-2 compact-small:ms-1.5 @max-narrow:col-start-1 @max-narrow:row-start-2 @max-narrow:justify-self-end";
+/**
+ * 6px before the action (4 under 390px, where _Novembre_ needs the room): one
+ * hidden at this width leaves none, so the capsule ends on the column (FX-04).
+ */
 export const HEADER_ACTIONS =
-  "col-start-3 row-start-1 flex items-center *:first:ms-1.5 @max-narrow:col-start-2 @max-narrow:row-start-2";
+  "col-start-3 row-start-1 flex items-center *:first:ms-1 compact-small:*:first:ms-1.5 @max-narrow:col-start-2 @max-narrow:row-start-2";
 
 /**
  * The line under the header, first in the content: _Mois à venir :

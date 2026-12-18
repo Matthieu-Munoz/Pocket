@@ -49,7 +49,7 @@ import { ownChange } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
-import { ICON_END } from "@/ui/system/header-end";
+import { ICON_END, ICON_END_BELOW_LARGE } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -334,7 +334,7 @@ export function Editor({
       >
         {rowView(tx, data).primary}
       </h2>
-      {!busy ? <Menu items={menu} className="max-large:-me-2" /> : null}
+      {!busy ? <Menu items={menu} className={ICON_END_BELOW_LARGE} /> : null}
       <span className={cx(ICON_END, "hidden large:block")}>
         <IconButton icon="close" label="Fermer" onClick={onClose} />
       </span>
