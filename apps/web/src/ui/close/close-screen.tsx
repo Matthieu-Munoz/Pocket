@@ -25,7 +25,7 @@ import { notFound, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
-import { MoneyInText } from "@/ui/pocket/money-text";
+import { MoneyInText, wideSeparators } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -693,8 +693,8 @@ export function ClosedSummary({
               <div className="grid grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)] items-center gap-4.5 max-narrow:grid-cols-1">
                 <PocketDrawing pot={tile} size="detail" />
                 <div className="min-w-0">
-                  <b className="block text-headline-medium font-semibold num-ink">
-                    {tile.amount}
+                  <b className="block text-headline-medium font-semibold num-ink [font-feature-settings:'lnum','pnum']!">
+                    {wideSeparators(tile.amount)}
                   </b>
                   <span className="block text-body-large text-on-surface-variant">
                     {potNow?.goal ? (

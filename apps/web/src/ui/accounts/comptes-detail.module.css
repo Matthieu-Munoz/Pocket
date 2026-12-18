@@ -25,7 +25,8 @@
   z-index: var(--z-sticky);
   min-height: 3.75rem;
   background: var(--color-surface);
-  gap: 0.5rem;
+  /* The arrow, the title and the ⋮ on one centre line (FX-09). */
+  align-items: center;
 }
 .header h2 {
   /* The destination heading receives reading focus, never a press. */
@@ -48,6 +49,8 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variation-settings: var(--text-amount-balance--font-variation-settings);
+  /* A figure alone: each digit its own width (the lock's `.dbig`, FX-08). */
+  font-feature-settings: "lnum", "pnum";
 }
 .balance small {
   font-size: min(var(--text-amount-balance-cents), 0.55em);
@@ -74,8 +77,8 @@
   justify-content: space-between;
 }
 .section {
-  margin-block-start: var(--spacing-section-gap);
-  min-height: 2.75rem;
+  /* The lock's h5 over its rows: 26px above, 2px under (FX-14). */
+  margin-block: 1.625rem 0.125rem;
   font-weight: 600;
   line-height: 1.5rem;
 }
@@ -112,16 +115,19 @@
   gap: 0.5rem 0.75rem;
   align-items: baseline;
   align-content: center;
-  min-height: var(--spacing-dated-row);
-  padding-block: 0.3125rem;
+  /* The air of a one-line row (the lock's 42px, 34 the same day, 44 for a
+     link), kept when the label wraps (FX-14). */
+  --row: var(--spacing-dated-row);
+  min-height: var(--row);
+  padding-block: calc((var(--row) - 1.3125rem) / 2);
   font-size: var(--text-object-label-loose);
   line-height: 1.3125rem;
 }
-.same {
-  min-height: var(--spacing-dated-row-same-day);
-}
 a.row {
-  min-height: max(var(--spacing-dated-row), 2.75rem);
+  --row: max(var(--spacing-dated-row), 2.75rem);
+}
+.same {
+  --row: var(--spacing-dated-row-same-day);
 }
 .date {
   font-size: var(--text-object-detail);
@@ -149,6 +155,7 @@ a.row {
   line-height: var(--text-amount-pot-goal--line-height);
   font-weight: var(--text-amount-pot-goal--font-weight);
   font-variation-settings: var(--text-amount-pot-goal--font-variation-settings);
+  font-feature-settings: "lnum", "pnum";
   white-space: normal;
 }
 .step {

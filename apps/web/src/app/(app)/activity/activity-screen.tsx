@@ -47,6 +47,7 @@ import { useConfirmLeave } from "@/ui/pocket/leave-guard";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { BAR_ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { SearchField } from "@/ui/system/search-field";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -384,7 +385,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
             searching={!!query.q}
             showMonthNote={!future}
             actions={
-              <span className="large:hidden">
+              <span className={cx(BAR_ICON_END, "large:hidden")}>
                 <IconButton
                   icon="search"
                   label="Rechercher une opération"

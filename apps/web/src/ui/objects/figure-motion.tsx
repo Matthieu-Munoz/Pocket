@@ -154,8 +154,11 @@ export function RollingDigits({
   columns,
   last,
   handoff,
+  wide = false,
 }: {
   columns: readonly RollColumn[];
+  /** Its thousands separator is widened at rest (`wideSeparators`). */
+  wide?: boolean;
   handoff?: (node: HTMLSpanElement | null) => void;
   last: number;
 }) {
@@ -184,7 +187,13 @@ export function RollingDigits({
         {columns.map((column, index) => (
           <span
             key={keyOf(column, index)}
-            className={column.from === null ? undefined : "opacity-0"}
+            className={
+              column.from !== null
+                ? "opacity-0"
+                : wide && column.char === "\u202f"
+                  ? "money-sep"
+                  : undefined
+            }
           >
             {column.char}
           </span>

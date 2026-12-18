@@ -91,7 +91,7 @@ describe("Où sont passés tes 2 580 €", () => {
     expect(html).toContain("Courses");
     expect(html).toContain("sur 153 €");
     expect(html).toContain("Voir les opérations");
-    expect(html).toContain(
+    expect(html.replace(/<[^>]+>/g, "")).toContain(
       "2 135 € dépensés par mois, 18 € gardés pour décembre.",
     );
   });

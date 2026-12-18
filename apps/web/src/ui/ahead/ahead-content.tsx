@@ -32,7 +32,9 @@ import { ObjectSheet } from "@/ui/objects/sheet";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
 import { Spoken } from "@/ui/objects/spoken";
+import { TICKET_DATE, TICKET_STRIP } from "@/ui/objects/ticket-strip";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -49,7 +51,7 @@ import {
 /** A section's title (the locks' `.shd h4`), in its text role as is. */
 const HEADING = "text-object-section-title text-on-surface";
 /** The locks' page (`.wide .page`): the month screens' column, 40px under it, 48 from expanded. */
-const PAGE = cx(MONTH_COLUMN, "pb-10 expanded:pb-12 tabular");
+const PAGE = cx(MONTH_COLUMN, "pb-10 expanded:pb-12");
 /** The two columns from expanded (the lock's `.wide .cols`): the pocket and its months, the rest. */
 const COLUMNS =
   "grid items-start gap-y-7 expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11";
@@ -158,7 +160,9 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 <strong>
                   {C.tooTight(capitalize(monthWord(short.month)))}
                 </strong>
-                <p>{C.missing(formatMoney(-short.margin))}</p>
+                <p>
+                  <MoneyInText text={C.missing(formatMoney(-short.margin))} />
+                </p>
               </div>
               <Button
                 variant="tonal"
@@ -175,19 +179,21 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
         {changes.length > 0 ? (
           <section className="min-w-0">
             <h2 className={cx(HEADING, "mb-3")}>{C.changes}</h2>
-            <div className="flex gap-2 overflow-x-auto p-1 expanded:grid expanded:grid-cols-2">
+            <div
+              className={cx(TICKET_STRIP, "expanded:grid expanded:grid-cols-2")}
+            >
               {changes.map((t) => {
                 const [day, word] = formatDayMonth(t.date).split(" ");
                 return (
                   <button
                     type="button"
                     key={t.line.id + t.month}
-                    className="obj-ticket flex shrink-0 flex-col text-start expanded:w-full"
+                    className="obj-ticket flex shrink-0 snap-start flex-col text-start expanded:w-full"
                     style={groupVars(t.color)}
                     onClick={() => reveal(t.month)}
                   >
                     <span className="obj-stub flex w-full items-center gap-1 px-3">
-                      <strong className="text-amount-ticket-date">{day}</strong>
+                      <strong className={TICKET_DATE}>{day}</strong>
                       {word}
                       <Icon
                         name={iconOf(t.icon)}
@@ -269,7 +275,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                     </span>
                     {shown ? (
                       <span className="min-w-0 break-words text-object-detail">
-                        {what}
+                        <MoneyInText text={what} />
                       </span>
                     ) : null}
                   </span>
@@ -290,18 +296,27 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                     <span className="num-pencil">{r.value}</span>
                   </p>
                 ))}
-                {projected && <p className="my-2 font-semibold">{projected}</p>}
+                {projected && (
+                  <p className="my-2 font-semibold">
+                    <MoneyInText text={projected} />
+                  </p>
+                )}
                 {m.notes.map((n) => (
-                  <p key={n}>{n}</p>
+                  <p key={n}>
+                    <MoneyInText text={n} />
+                  </p>
                 ))}
                 {end ? (
                   <p className="my-3 text-body-medium">
                     {end.map((part, i) =>
                       part.strong ? (
                         // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sentence
-                        <b key={i}>{part.text}</b>
+                        <b key={i}>
+                          <MoneyInText text={part.text} />
+                        </b>
                       ) : (
-                        part.text
+                        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sentence
+                        <MoneyInText key={i} text={part.text} />
                       ),
                     )}
                   </p>
@@ -471,13 +486,13 @@ function Timeline({
                 >
                   {actual != null ? (
                     <b className="block text-object-label font-semibold whitespace-nowrap">
-                      {formatMoney(actual)}
+                      <MoneyInText text={formatMoney(actual)} />
                     </b>
                   ) : null}
                   {planned != null ? (
                     actual != null ? (
                       <span className="block text-object-caption text-pencil italic whitespace-nowrap">
-                        {C.planned(formatMoney(planned))}
+                        <MoneyInText text={C.planned(formatMoney(planned))} />
                       </span>
                     ) : (
                       <b className="num-pencil block text-object-label font-semibold text-pencil">
@@ -597,7 +612,7 @@ function Project({
       onClose={close}
       title={spread ? C.prepareTitle(title) : C.projectTitle}
     >
-      <div className="grid gap-3 tabular">
+      <div className="grid gap-3">
         {!spread ? <AmountEntry raw={raw} onRaw={onRaw} /> : null}
         {option ? (
           <div aria-live="polite">
@@ -628,11 +643,13 @@ function Project({
             <p className="mt-2 text-object-name text-pencil">
               {lead.startsWith(head) ? (
                 <>
-                  <b className="text-on-surface">{head}</b>
-                  {lead.slice(head.length)}
+                  <b className="text-on-surface">
+                    <MoneyInText text={head} />
+                  </b>
+                  <MoneyInText text={lead.slice(head.length)} />
                 </>
               ) : (
-                lead
+                <MoneyInText text={lead} />
               )}
             </p>
             {spread
@@ -646,7 +663,9 @@ function Project({
           </div>
         ) : amount > 0 ? (
           <p role="status">
-            {C.tooMuch(formatMoney(projectLimit(view.months)))}
+            <MoneyInText
+              text={C.tooMuch(formatMoney(projectLimit(view.months)))}
+            />
           </p>
         ) : spread ? (
           C.planChanged

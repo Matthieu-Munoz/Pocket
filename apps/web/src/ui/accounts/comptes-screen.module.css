@@ -41,6 +41,12 @@
 .detail {
   min-width: 0;
 }
+/* From 600px the header stands in the page's column (FX-04). */
+@variant medium {
+  .head > header {
+    padding-inline-end: 0;
+  }
+}
 @variant max-large {
   .page[data-detail] .head,
   .page[data-detail] .list,
@@ -55,6 +61,10 @@
   }
   .head {
     position: relative;
+  }
+  /* _Ajouter_ ends on the detail's column, 4px inside its pane (FX-04). */
+  .head > header {
+    padding-inline-end: 0.25rem;
   }
   .grid {
     display: grid;

@@ -11,6 +11,7 @@ import {
 import { useSyncExternalStore } from "react";
 import { usePinnedToday } from "@/local/react";
 import { cx } from "@/ui/system/cx";
+import { BAR_BUTTON_END, BAR_ICON_END } from "@/ui/system/header-end";
 import {
   HEADER_ACTIONS,
   HEADER_CAPSULE,
@@ -95,8 +96,8 @@ export function MonthHeaderSkeleton({
                 className={cx(
                   "rounded-full bg-surface-container-high",
                   action.wide
-                    ? "me-2 h-button w-24 medium:me-0"
-                    : "size-button",
+                    ? cx(BAR_BUTTON_END, "h-button w-24")
+                    : cx(BAR_ICON_END, "size-button"),
                   action.className,
                 )}
               />

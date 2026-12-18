@@ -14,6 +14,7 @@ import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, PENCIL } from "./look";
 import { Spoken } from "./spoken";
 import { daysInTwoRows } from "./ticket-rows";
+import { TICKET_DATE, TICKET_STRIP } from "./ticket-strip";
 
 /** Its place in a strip of one day's tickets; alone: none. */
 type Joined = "first" | "middle" | "last" | undefined;
@@ -62,9 +63,7 @@ export function Ticket({
           <span className="obj-stub flex items-center gap-1.75 px-3 text-on-surface">
             {day ? (
               <span className="flex min-w-0 items-baseline gap-1.75">
-                <span className="text-amount-ticket-date [font-variation-settings:var(--text-amount-ticket-date--font-variation-settings)]">
-                  {day.number}
-                </span>
+                <span className={TICKET_DATE}>{day.number}</span>
                 <span className="text-object-detail/4.5 font-medium">
                   {day.month ?? day.weekday}
                 </span>
@@ -161,10 +160,7 @@ export function Tickets({
           {view.nothing}
         </p>
       ) : null}
-      <ul
-        ref={row}
-        className="obj-ticket-strip -mx-4 flex snap-x snap-proximity scroll-px-4 gap-object-gap overflow-x-auto px-4 pt-1 pb-1 [scrollbar-width:none] medium:mx-0 medium:scroll-px-0 medium:px-0 expanded:flex-wrap expanded:overflow-visible"
-      >
+      <ul ref={row} className={cx(TICKET_STRIP, "expanded:flex-wrap")}>
         {view.days.map((day, i) => (
           <li
             key={day.day}

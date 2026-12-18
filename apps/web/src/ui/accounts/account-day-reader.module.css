@@ -44,6 +44,8 @@
   font-weight: 600;
   font-stretch: 108%;
   letter-spacing: -0.02em;
+  /* A figure alone: each digit its own width (the lock's `.bal`, FX-08). */
+  font-feature-settings: "lnum", "pnum";
   overflow-wrap: anywhere;
 }
 .balance small {

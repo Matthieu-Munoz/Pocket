@@ -5,6 +5,7 @@ import { percent } from "@/ui/objects/look";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
+import { ICON_END } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { CloseDetailView, ClosePocketView } from "./close-lock";
@@ -92,7 +93,9 @@ export function LockHeader({
           {sub}
         </p>
       </div>
-      {menu ? <span className="ms-auto shrink-0">{menu}</span> : null}
+      {menu ? (
+        <span className={cx("ms-auto shrink-0", ICON_END)}>{menu}</span>
+      ) : null}
     </header>
   );
 }

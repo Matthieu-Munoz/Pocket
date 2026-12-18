@@ -49,6 +49,7 @@ export function PocketDrawing({
       {pot.level > 0 ? (
         <span
           className="obj-pot-level"
+          data-full={pot.level >= 1 || undefined}
           style={{ blockSize: percent(pot.level) }}
         />
       ) : null}

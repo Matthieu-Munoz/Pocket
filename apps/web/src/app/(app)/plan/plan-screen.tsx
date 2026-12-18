@@ -666,9 +666,10 @@ export function PlanScreen(props: PlanScreenProps) {
               compactLabel
               label="Ajouter une ligne au plan"
               icon="add"
-              // WT1: under compact-small the lock's spacing, tightened so
-              // _Septembre_ and its check stay whole on a 360 phone.
-              className="gap-0.5! ps-1.5! pe-1.5! compact-small:me-2 compact-small:gap-1! compact-small:ps-2! compact-small:pe-3! medium:me-0"
+              // On the column's end (FX-04). WT1: under compact-small the lock's
+              // spacing, tightened and 8px past the column, so _Septembre_ and
+              // its check stay whole on a 360 phone.
+              className="me-1 gap-0.5! ps-1.5! pe-1.5! compact-small:me-3 compact-small:gap-1! compact-small:ps-2! compact-small:pe-3! medium:me-0"
               items={adds}
               sections={[{ items: places }]}
             />

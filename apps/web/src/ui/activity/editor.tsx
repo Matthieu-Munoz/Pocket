@@ -9,7 +9,6 @@ import {
   type Id,
   lineIcon,
   type MonthKey,
-  NBSP,
   newId,
   type Transaction,
 } from "@pocket/shared";
@@ -50,6 +49,7 @@ import { ownChange } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
+import { ICON_END, ICON_END_BELOW_LARGE } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -334,8 +334,8 @@ export function Editor({
       >
         {rowView(tx, data).primary}
       </h2>
-      {!busy ? <Menu items={menu} /> : null}
-      <span className="hidden large:block">
+      {!busy ? <Menu items={menu} className={ICON_END_BELOW_LARGE} /> : null}
+      <span className={cx(ICON_END, "hidden large:block")}>
         <IconButton icon="close" label="Fermer" onClick={onClose} />
       </span>
     </div>
@@ -392,8 +392,8 @@ export function Editor({
         }}
       >
         <fieldset disabled={busy} className="min-w-0 pb-8">
-          {/* The lock's .amtin: 54/64, the € the digits' size (WT9). */}
-          <label className="num-ink flex items-baseline gap-1 text-amount-entry-sheet [font-variation-settings:var(--text-amount-entry-sheet--font-variation-settings)]">
+          {/* The lock's .amtl: 52px, tight, its € 30px, 8px after (FX-08). */}
+          <label className="flex items-baseline gap-2 text-amount-pocket-figure [font-feature-settings:var(--text-amount-pocket-figure--font-feature-settings)] [font-variation-settings:var(--text-amount-pocket-figure--font-variation-settings)]">
             <span className="sr-only">Montant en euros</span>
             <input
               inputMode="decimal"
@@ -407,9 +407,11 @@ export function Editor({
                 if ("raw" in step) update({ amountText: step.raw });
               }}
             />
-            {/* The pocket figure's unit: smaller than the euros (FA-13). */}
-            <span aria-hidden className="text-[0.54em]">
-              {NBSP}€
+            <span
+              aria-hidden
+              className="text-(length:--text-amount-path) tracking-normal"
+            >
+              €
             </span>
           </label>
           {stale && !busy ? (

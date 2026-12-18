@@ -1,6 +1,8 @@
 "use client";
 import { OUTLOOK_COPY } from "@pocket/shared";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { BAR_BUTTON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { TopAppBar } from "@/ui/system/top-app-bar";
 
@@ -26,7 +28,7 @@ export function ForecastHeader({
         onClick ? (
           <>
             {/* Icon only on a phone narrower than compact-small (390px). */}
-            <span className="max-medium:me-3 compact-small:hidden">
+            <span className={cx(BAR_BUTTON_END, "compact-small:hidden")}>
               <IconButton
                 variant="tonal"
                 label={action}
@@ -34,7 +36,7 @@ export function ForecastHeader({
                 onClick={onClick}
               />
             </span>
-            <span className="max-medium:me-3 max-compact-small:hidden">
+            <span className={cx(BAR_BUTTON_END, "max-compact-small:hidden")}>
               <Button
                 variant="tonal"
                 icon="add"

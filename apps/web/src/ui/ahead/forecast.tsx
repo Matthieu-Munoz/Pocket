@@ -14,6 +14,7 @@ import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { TotalFigure } from "@/ui/objects/total-figure";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { AHEAD_WEB_COPY } from "./copy";
@@ -143,7 +144,7 @@ export function ForecastPocket({
                     : chart.selectedSaving)) ? (
                   <span className="me-2 inline-block size-3 rounded-extra-small bg-hero-swipe" />
                 ) : null}
-                {note}
+                <MoneyInText text={note} />
               </p>
               <Reader
                 label={OUTLOOK_COPY.monthByMonth}

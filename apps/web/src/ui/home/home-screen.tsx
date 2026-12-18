@@ -46,6 +46,7 @@ import { ownChangeNow } from "@/ui/pocket/own-change";
 import { takeRestarted } from "@/ui/pocket/restarted";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { BAR_ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import type { HomeMonth } from "./home-data";
 import { useHomeDevice } from "./home-device";
@@ -357,7 +358,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             icon="settings"
             label="Réglages"
             href="/settings"
-            className="medium:hidden"
+            className={cx(BAR_ICON_END, "medium:hidden")}
           />
         }
       />

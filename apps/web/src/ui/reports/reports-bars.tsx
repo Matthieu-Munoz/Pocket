@@ -11,6 +11,7 @@ import { type CSSProperties, type ReactNode, useId } from "react";
 import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -53,7 +54,7 @@ export function SectionHead({
           "whitespace-nowrap max-narrow:whitespace-normal",
         )}
       >
-        {title}
+        <MoneyInText text={title} />
       </h2>
       {perMonth ? (
         <span className="ms-auto text-object-label-loose whitespace-nowrap text-pencil max-slim:text-object-caption">
@@ -129,7 +130,7 @@ export function ReportBar({
               </span>
               {small ? (
                 <small className="text-object-caption text-pencil">
-                  {small}
+                  <MoneyInText text={small} />
                 </small>
               ) : null}
             </span>
@@ -267,7 +268,7 @@ export function WhereBars({
         ))}
       </ul>
       <p className="mt-2.5 text-object-label-loose text-pencil">
-        {footText(view)}
+        <MoneyInText text={footText(view)} />
       </p>
     </section>
   );

@@ -45,6 +45,7 @@ import { DateField, stepDate } from "@/ui/system/date-field";
 import { useModalDialog, useShortDialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { FormError } from "@/ui/system/form-feedback";
+import { ICON_END } from "@/ui/system/header-end";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import {
@@ -1235,7 +1236,12 @@ function AddForm({
   const options = amountOnly ? null : compact ? optionChips : optionRows;
 
   const closeButton = (
-    <IconButton icon="close" label="Fermer" onClick={askToLeave} />
+    <IconButton
+      icon="close"
+      label="Fermer"
+      onClick={askToLeave}
+      className={ICON_END}
+    />
   );
   const titleRow = (
     <div className="flex items-center gap-2 pb-2">
