@@ -625,6 +625,23 @@ describe("a closed month's pot, archived since", () => {
 });
 
 describe("where the leftover goes, and _Clôturer_", () => {
+  it("a paid bill moves the pocket's parts over the level's own timing (LEVEL_MS), at once reduced", async () => {
+    const { LEVEL_MS } = await import("./CloseParts");
+    const bill = BILLS[0];
+    if (!bill) throw new Error("no bill");
+    const p = await page(open([due(bill.id, 6800)]));
+    local.moves.length = 0;
+    await p.becomes(open());
+    expect(timed(LEVEL_MS).length).toBeGreaterThan(0);
+    await p.unmount();
+    local.reduced = true;
+    const q = await page(open([due(bill.id, 6800)]));
+    local.moves.length = 0;
+    await q.becomes(open());
+    expect(timed(LEVEL_MS)).toHaveLength(0);
+    await q.unmount();
+  });
+
   it("without a choice: _Choisis d’abord une poche ou décembre_, said, and TalkBack on the first pot", async () => {
     const p = await page(open());
     await p.press("close-submit");

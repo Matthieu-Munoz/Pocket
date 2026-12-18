@@ -24,6 +24,8 @@ Token names are defined in the foundations: colors in [../02-color.md](../02-col
 | [Chips](#chips)                           | `Chip`                                                                              | `Chip`                                                                                          | Add (lines, options, tags), Activity filters                              |
 | [Segmented buttons](#segmented-buttons)   | `SegmentedButtons`                                                                  | `SegmentedButtons`                                                                              | Add (type), Plan / À venir, Reports, instalment form                      |
 | [Selection controls](#selection-controls) | `Checkbox`, `RadioGroup`, `Switch`                                                  | `Checkbox`, `RadioGroup`, `Switch`                                                              | Setup, month close, line editor, settings                                 |
+| [Choice card](#choice-card)               | `ChoiceCard` (`ChoiceParts`)                                                        | The leftover choice's tiles (`ui/close/leftover-choice.tsx`)                                    | Clôture: the pots and _En [mois suivant]_                                 |
+| [Tone tile](#tone-tile)                   | `ToneTile` (`ChoiceParts`)                                                          | Point's _Ranger dans_ tiles (`ui/checkin/checkin-screen.tsx`)                                   | Point de la semaine: _Ranger dans_                                        |
 
 The keypad is a Pocket component of the Add screen built on the same press base ([Keypad](pocket-components.md#keypad)). The empty-state pocket composition is in [Empty state](pocket-components.md#empty-state).
 
@@ -538,6 +540,30 @@ Switches apply immediately in Settings (no save button); in the line editor they
 | Switch for on/off flags and settings                                                      | Checkbox for a setting that applies immediately |
 | Radio for one choice among 4 or more listed options, or when each option needs a sentence | Segmented buttons for the four line kinds       |
 | Make the whole row the target                                                             | Make users hit the 20dp control                 |
+
+### Choice card
+
+A radio drawn as a card, for a choice the cloture-point lock draws with a picture rather than a ring (`close.radio.choose-what-happens-to-the-leftover`).
+
+|            |                                                                                                                                                                                                                                                                                                                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Where**  | Clôture's _Où vont les [montant] ?_ / _Comment couvrir ces [montant] ?_: each pot (Comptes' filled pot, its name, its balance after) and _En [mois suivant]_. Nothing is chosen in advance.                                                                                                                         |
+| **Build**  | Android `ChoiceCard` in `ui/system/ChoiceParts.tsx`, on `RingPressable`; the screen lays the cards out and owns what is inside. Web: the leftover choice's tiles in `ui/close/leftover-choice.tsx`, `role="radio"` buttons in a `role="radiogroup"`.                                                                     |
+| **Tokens** | Resting border transparent unless the lock draws one (`size.fieldBorder`). Chosen: `primary` border at the focused field's width (`size.fieldBorderFocus`). Corner from the caller (`corner.slip` on Clôture). Pressed: the platform ripple in `onSurface` at `motion.stateLayer.pressed`.                             |
+| **States** | No press-down and no motion of its own: the chosen pot's level and the balance move (their screen owns that motion, `LEVEL_MS` in `ui/close/CloseParts.tsx`), so a tap never waits on the card. Focus: Pocket's ring inside the card.                                                                                |
+| **A11y**   | `accessibilityRole="radio"` with `accessibilityState.checked`, inside a `radiogroup` named by the question (_Où vont les [montant] ?_). Each card says its name and its balance after. Clôturer with no choice moves focus to the first card.                                                                          |
+
+### Tone tile
+
+A button in a line's group colour (`check-in.chip.assign-a-line-to-an-unplanned-transaction`).
+
+|            |                                                                                                                                                                                                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Where**  | Point de la semaine's _Ranger dans_: every everyday line, with what it has left this month. Two a row; one a row from `lock.ratio.twoARowAt` (1.6) font scale, as Clôture's cards.                                                                                         |
+| **Build**  | Android `ToneTile` in `ui/system/ChoiceParts.tsx`, on `RingPressable`; the line's icon, its name and _reste [montant]_ inside. Web: the _Ranger dans_ tiles in `ui/checkin/checkin-screen.tsx`.                                                                                |
+| **Tokens** | The group's `container` fill, its content in `onContainer` (02-color § Group colors). `corner.medium`; at least `size.touchTarget` + `space["1half"]` tall; `space[2]` between icon and words. Pressed: the platform ripple in `onContainer` at `motion.stateLayer.pressed`. |
+| **States** | No press-down: the purchase's slip falls into the pocket and the figure counts (the screen owns that motion). Focus: Pocket's ring inside the tile.                                                                                                                        |
+| **A11y**   | `accessibilityRole="button"`, labelled with the line and what it has left (_Courses, reste 78 euros 20_), in a group named _Ranger dans_.                                                                                                                                    |
 
 ## Strings
 
