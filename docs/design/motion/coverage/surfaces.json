@@ -3035,10 +3035,10 @@
   "apps/web/src/ui/pocket/empty-state.tsx": {
     "decision": "unchanged",
     "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
-    "reason": "Adds the still lock variant (.nil); no motion added or changed, the empty-state motion stays unapproved-for-build as before (D4)",
-    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest, 6 passed)",
+    "reason": "Props only: the lock variant refuses body, icon and tone by type; resting UI and the still lock unchanged (D4)",
+    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest 7 passed, @ts-expect-error checked by tsc)",
     "area": "controls",
-    "digest": "7659fada91100685547b7335027c5ce6b52895832e36aef87a94710aba8fb00a"
+    "digest": "7277020a35c2c3aab95999e78a927deee2d4fc23f7780d228399d79445c53d6a"
   },
   "apps/web/src/ui/pocket/leave-guard.tsx": {
     "area": "controls",
@@ -3589,10 +3589,10 @@
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "The narrow balance's literal 349px query becomes the slim breakpoint (@variant max-slim, same width); no transition added or removed",
+    "evidence": "tokens-usage RC5 ratchet emptied (vitest pass); ui/accounts tests pass",
     "area": "accounts",
-    "digest": "17ffb7402ab844c9c1199cfdd841fc9d50ff90f6dc2e42c96b8990da7b3d5648"
+    "digest": "bb0ea5c15f66e33ddb8ae0beb70dd8a359c11b4ecc879c62c357f533fe279b90"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
     "decision": "unchanged",
