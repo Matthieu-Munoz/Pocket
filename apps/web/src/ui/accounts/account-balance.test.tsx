@@ -25,7 +25,9 @@ it("draws the exact still amount when mounted, even with a prior receipt", () =>
   const html = renderToStaticMarkup(
     <AccountAmount month={month} text={to} confirmed={to} editing={false} />,
   );
-  expect(html).toContain("1 481<small>,35 €</small>");
+  expect(html).toContain(
+    `1<span class="money-sep">\u202f</span>481<small>,35\u00a0€</small>`,
+  );
   expect(html).not.toContain("m-hero-digit");
 });
 it("uses the quiet change for corrections crossing zero, even when digits change", () => {

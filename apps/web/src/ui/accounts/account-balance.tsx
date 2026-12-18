@@ -9,6 +9,7 @@ import {
   lastToRest,
   rollColumns,
 } from "@/ui/objects/figure-motion-logic";
+import { wideSeparators } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import styles from "./comptes-detail.module.css";
 
@@ -50,11 +51,12 @@ function Amount({ text, from }: { text: string; from?: string }) {
       {columns ? (
         <RollingDigits
           columns={columns.slice(0, euros.length)}
+          wide
           handoff={handoff}
           last={last}
         />
       ) : (
-        euros
+        wideSeparators(euros)
       )}
       {cents ? (
         <small>

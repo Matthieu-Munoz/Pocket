@@ -15,6 +15,7 @@ import {
   useState,
 } from "react";
 import { zeroLabel } from "@/ui/objects/account-path";
+import { wideSeparators } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import styles from "./account-day-reader.module.css";
@@ -216,10 +217,10 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
           style={size}
         >
           {split < 0 ? (
-            amount
+            wideSeparators(amount)
           ) : (
             <>
-              {amount.slice(0, split)}
+              {wideSeparators(amount.slice(0, split))}
               <small>{amount.slice(split)}</small>
             </>
           )}

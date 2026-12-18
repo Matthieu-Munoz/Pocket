@@ -14,6 +14,7 @@ import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { AmountEntry } from "@/ui/objects/amount-entry";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { wideSeparators } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { cx } from "@/ui/system/cx";
@@ -40,9 +41,12 @@ export function SlipFigure({
   return (
     <p
       aria-hidden
-      className={cx("cl-big", pencil ? "num-pencil text-pencil" : "num-ink")}
+      className={cx(
+        "cl-big [font-feature-settings:'lnum','pnum']!",
+        pencil ? "num-pencil text-pencil" : "num-ink",
+      )}
     >
-      {text.slice(0, at)}
+      {wideSeparators(text.slice(0, at))}
       <small>{text.slice(at)}</small>
     </p>
   );

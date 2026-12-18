@@ -18,10 +18,11 @@ import { type ReactNode, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { useStoreWriter } from "@/ui/plan/local-data";
-import { MoneyInText } from "@/ui/pocket/money-text";
+import { MoneyInText, wideSeparators } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { pressClasses } from "@/ui/system/press";
@@ -151,7 +152,7 @@ function DetailHeader({
       <h2 id={headingId} tabIndex={-1}>
         {title}
       </h2>
-      <Menu label={copy.actions} items={items} className="-me-2" />
+      <Menu label={copy.actions} items={items} className={ICON_END} />
     </header>
   );
 }
@@ -356,7 +357,7 @@ function PotBody({
       <div className={styles.pot}>
         <div aria-hidden>{drawPot(pot)}</div>
         <div>
-          <b className="num-ink">{pot.balance}</b>
+          <b className="num-ink">{wideSeparators(pot.balance)}</b>
           {[pot.goal, pot.owed, pot.bill].map((t) =>
             t ? (
               <p key={t} className={styles.note}>

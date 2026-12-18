@@ -20,6 +20,9 @@
 .row {
   width: 100%;
   min-height: 2.75rem;
+  /* A name that wraps keeps the air a one-line row has in its 44px
+     (FX-03). */
+  padding-block: 0.625rem;
   border-radius: 0.75rem;
   row-gap: 0;
 }
@@ -144,6 +147,12 @@
   font-size: var(--text-object-label-loose);
   line-height: 1.3125rem;
   color: var(--color-pencil);
+}
+
+/* Under its account's row, as far as the pots are (`.pots`): 16px from the
+   name (FX-03). */
+.group > .empty {
+  margin-block-start: 0.375rem;
 }
 
 .dashed {
