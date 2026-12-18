@@ -162,7 +162,7 @@ async function oneLineAmounts(page: Page) {
   );
 }
 
-for (const width of [1024, 375, 360]) {
+for (const width of [1440, 1024, 375, 360, 320]) {
   test(`Ligne par ligne keeps its amounts on one line at ${width}`, async ({
     page,
   }) => {

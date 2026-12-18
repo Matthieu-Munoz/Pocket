@@ -349,22 +349,23 @@ function Timeline({
       <span className="flex min-w-0 items-center gap-1 pe-1.5">{content}</span>
     );
   }
-  // One grid for every row (the lock's `.yl`): the name gives way first, the
-  // strip keeps 44 %, the amount is as wide as its longest and never wraps.
-  // The scrubber covers the strips' column; the axis sits under it.
+  // One grid for every row (the lock's `.yb`/`.yl`): the name in the lock's
+  // 118px, 150px once the section itself is 390 wide; the amount as wide as
+  // its longest, never wrapping; the strip takes the rest. The scrubber
+  // covers the strips' column; the axis sits under it.
   return (
-    <section id="lines" className="order-last min-w-0 scroll-mt-20">
+    <section id="lines" className="@container order-last min-w-0 scroll-mt-20">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2">
         <h2 className={HEADING}>{C.byLine}</h2>
         <b>{label}</b>
       </div>
       <div
-        className="grid grid-cols-[minmax(0,1fr)_minmax(0,44%)_max-content] text-object-detail"
+        className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content]"
         style={
           { gridTemplateRows: `repeat(${rows.length}, auto)` } as CSSProperties
         }
       >
-        {rows.map((r) => {
+        {rows.map((r, row) => {
           const c = r.cells[index];
           const peak = Math.max(
             1,
@@ -383,8 +384,9 @@ function Timeline({
             <div
               key={r.id}
               data-line=""
-              className="col-span-3 grid min-h-12 grid-cols-subgrid items-center border-t border-rule first:border-t-0"
-              style={groupVars(r.color)}
+              className="col-span-full grid min-h-12 grid-cols-subgrid items-center border-t border-rule first:border-t-0"
+              // Placed, so the scrubber's rows are the lines' rows.
+              style={{ ...groupVars(r.color), gridRow: row + 1 }}
             >
               {name(r)}
               <div className="flex h-8 items-end" aria-hidden>
