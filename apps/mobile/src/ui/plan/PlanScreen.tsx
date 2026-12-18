@@ -12,7 +12,13 @@ import {
 } from "@pocket/shared";
 import { motion, size } from "@pocket/tokens";
 import { router, useIsFocused } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   type ScrollViewInstance,
   useWindowDimensions,
@@ -208,11 +214,15 @@ const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
  * made, 0 before any (the first content doesn't slide in). Reduced motion:
  * the fade alone.
  */
-function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
+function sharedAxis(
+  axis: SharedValue<number>,
+  direction: number,
+  reduced: boolean,
+) {
   const distance = motion.offset.sharedAxis;
   const entering = (_values: EntryAnimationsValues) => {
     "worklet";
-    if (axis.value === 0) return { initialValues: {}, animations: {} };
+    if (direction === 0) return { initialValues: {}, animations: {} };
     if (reduced)
       return {
         initialValues: { opacity: 0 },
@@ -221,7 +231,7 @@ function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
     return {
       initialValues: {
         opacity: 0,
-        transform: [{ translateX: axis.value * distance }],
+        transform: [{ translateX: direction * distance }],
       },
       animations: {
         opacity: withSpring(1, EFFECTS),
@@ -303,17 +313,25 @@ function PlanContent({
     count: number;
   } | null>(null);
   const axis = useSharedValue(0);
-  const slide = sharedAxis(axis, reduced);
   // The first content mounts with no entering animation at all: an empty
   // custom one left Plan's first content laid out but invisible on Android.
   // A month change while Plan shows (the header, the accessory) slides.
   const shown = useRef(month);
   const slides = useRef(false);
+  const direction = useRef(0);
   if (shown.current !== month) {
-    axis.value = monthDirection(shown.current, month);
+    direction.current = monthDirection(shown.current, month);
     slides.current = true;
     shown.current = month;
   }
+  // The new content's entrance takes the direction with it; the leaving
+  // content's exit reads it from the shared value, written after the render
+  // (never during it: Reanimated's warning, AS-16).
+  const slide = sharedAxis(axis, direction.current, reduced);
+  const step = direction.current;
+  useLayoutEffect(() => {
+    axis.set(step);
+  }, [axis, step]);
   // A one-line group's long-press: the editor's menu, run from the list.
   const archiveLine = async (line: Line) => {
     try {
