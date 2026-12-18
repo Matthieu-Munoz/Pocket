@@ -215,16 +215,15 @@ function mark(page: Page, scope: string | null): Promise<Control[]> {
     for (const el of root.querySelectorAll(SEL)) {
       if (el.closest("nextjs-portal, [inert], [aria-hidden=true]")) continue;
       if (!scopeSel && el.closest(POPUP)) continue;
+      if (el.matches("[disabled], [aria-disabled=true]")) continue;
+      // A wrapper whose interactive child is the real control.
       if (
-        el.matches(
-          "[disabled], [aria-disabled=true]",
-        )
+        el.matches("[tabindex='0']") &&
+        !el.matches("a,button,input,select,textarea,[role]")
       )
         continue;
-      // A wrapper whose interactive child is the real control.
-      if (el.matches("[tabindex='0']") && !el.matches("a,button,input,select,textarea,[role]"))
+      if (el.parentElement?.closest(SEL) && el.matches("[tabindex='0']"))
         continue;
-      if (el.parentElement?.closest(SEL) && el.matches("[tabindex='0']")) continue;
       const box = el.getBoundingClientRect();
       if (box.width < 1 || box.height < 1) continue;
       if (
@@ -281,7 +280,9 @@ function snapshot(page: Page, key: string | null): Promise<Snapshot> {
     const active = a
       ? `${a.tagName.toLowerCase()}[${a.getAttribute("data-audit-key") ?? a.getAttribute("aria-label") ?? (a.textContent ?? "").trim().slice(0, 30)}]`
       : "none";
-    const el = k ? document.querySelector(`[data-audit-key="${CSS.escape(k)}"]`) : null;
+    const el = k
+      ? document.querySelector(`[data-audit-key="${CSS.escape(k)}"]`)
+      : null;
     const state = el
       ? [
           "aria-expanded",
@@ -352,8 +353,7 @@ async function checkPopup(
       kind: el.getAttribute("role") ?? el.tagName.toLowerCase(),
       label:
         el.getAttribute("aria-label") ??
-        (by ? (document.getElementById(by)?.textContent ?? "") : "") ??
-        "",
+        (by ? (document.getElementById(by)?.textContent ?? "") : ""),
       focusInside: el.contains(document.activeElement),
     };
   }, sel);
@@ -385,7 +385,9 @@ async function checkPopup(
         el.checkVisibility() &&
         el.getBoundingClientRect().height > 0 &&
         !(el instanceof HTMLDialogElement && !el.open);
-      const trig = document.querySelector(`[data-audit-key="${CSS.escape(k)}"]`);
+      const trig = document.querySelector(
+        `[data-audit-key="${CSS.escape(k)}"]`,
+      );
       const a = document.activeElement;
       return {
         open,
@@ -399,7 +401,9 @@ async function checkPopup(
   if (after.open) {
     activeAfterEscape = await page.evaluate(() => {
       const a = document.activeElement;
-      return a ? `${a.tagName.toLowerCase()} role=${a.getAttribute("role")} "${(a.getAttribute("aria-label") ?? "").slice(0, 40)}"` : "none";
+      return a
+        ? `${a.tagName.toLowerCase()} role=${a.getAttribute("role")} "${(a.getAttribute("aria-label") ?? "").slice(0, 40)}"`
+        : "none";
     });
     await page.keyboard.press("Escape");
     await page.waitForTimeout(450);
@@ -505,8 +509,7 @@ async function clickOne(
       const isMenu = opened.some((p) => p.startsWith("menu"));
       if (isMenu && !via) {
         const sel = await popupSelector(page);
-        if (sel)
-          result.menuItems = (await mark(page, sel)).map((c) => c.key);
+        if (sel) result.menuItems = (await mark(page, sel)).map((c) => c.key);
       }
       result.dialog = (await checkPopup(page, control.key)) ?? undefined;
     }
@@ -678,7 +681,11 @@ test.describe("signed in, the example world", () => {
         }
         const r = await clickOne(page, visit, bucket, control);
         results.push(r);
-        const queue = (key: string, d: DialogCheck | undefined, via?: string) => {
+        const queue = (
+          key: string,
+          d: DialogCheck | undefined,
+          via?: string,
+        ) => {
           if (!d || !/dialog/.test(d.kind)) return;
           const submit = d.controls
             .map((c) => c.split(":").slice(1).join(":"))
@@ -690,7 +697,10 @@ test.describe("signed in, the example world", () => {
         // One level down: the menu's items.
         if (r.menuItems?.length) {
           for (const itemKey of r.menuItems) {
-            const [role, rest] = [itemKey.split("|")[0], itemKey.split("|").slice(1).join("|")];
+            const [role, rest] = [
+              itemKey.split("|")[0],
+              itemKey.split("|").slice(1).join("|"),
+            ];
             const item: Control = {
               key: itemKey,
               role,
@@ -805,59 +815,106 @@ test.describe("probes", () => {
     const dir = outDir();
     // A. Home's Reprendre 180 €.
     await load(page, { slug: "home", url: "/" });
-    const rep = page.getByRole("button", { name: "Reprendre 180 €", exact: true });
+    const rep = page.getByRole("button", {
+      name: "Reprendre 180 €",
+      exact: true,
+    });
     notes.reprendreCount = await rep.count();
     if (await rep.count()) {
       const box = await rep.first().boundingBox();
       notes.reprendreBox = box;
       notes.reprendreHit = await rep.first().evaluate((el) => {
         const b = el.getBoundingClientRect();
-        const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+        const hit = document.elementFromPoint(
+          b.x + b.width / 2,
+          b.y + b.height / 2,
+        );
         return {
-          hit: hit ? `${hit.tagName} ${hit.getAttribute("class")?.slice(0, 80)} "${(hit.textContent ?? "").trim().slice(0, 60)}"` : null,
+          hit: hit
+            ? `${hit.tagName} ${hit.getAttribute("class")?.slice(0, 80)} "${(hit.textContent ?? "").trim().slice(0, 60)}"`
+            : null,
           inside: !!hit && el.contains(hit),
           html: el.outerHTML.slice(0, 400),
-          ancestors: (() => { const out: string[] = []; let p = el.parentElement; for (let i = 0; i < 6 && p; i++, p = p.parentElement) out.push(`${p.tagName} ${p.getAttribute("class")?.slice(0, 60)} inert=${p.inert} aria-hidden=${p.getAttribute("aria-hidden")}`); return out; })(),
+          ancestors: (() => {
+            const out: string[] = [];
+            let p = el.parentElement;
+            for (let i = 0; i < 6 && p; i++, p = p.parentElement)
+              out.push(
+                `${p.tagName} ${p.getAttribute("class")?.slice(0, 60)} inert=${p.inert} aria-hidden=${p.getAttribute("aria-hidden")}`,
+              );
+            return out;
+          })(),
         };
       });
-      await rep.first().click({ timeout: 3_000 }).catch((e) => {
-        notes.reprendreError = String(e).slice(0, 1500);
-      });
+      await rep
+        .first()
+        .click({ timeout: 3_000 })
+        .catch((e) => {
+          notes.reprendreError = String(e).slice(0, 1500);
+        });
       await page.screenshot({ path: `${dir}/probe-home-reprendre.png` });
     }
     // B. The month list's Fermer.
     await load(page, { slug: "home", url: "/" });
-    await page.getByRole("button", { name: /Choisir un mois/ }).first().click();
+    await page
+      .getByRole("button", { name: /Choisir un mois/ })
+      .first()
+      .click();
     await page.waitForTimeout(600);
     const dlg = page.getByRole("dialog", { name: "Choisir un mois" });
     const fermer = dlg.getByRole("button", { name: "Fermer", exact: true });
-    notes.monthFermer = await fermer.first().evaluate((el) => {
-      const b = el.getBoundingClientRect();
-      const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
-      return {
-        box: { x: b.x, y: b.y, w: b.width, h: b.height },
-        viewport: [innerWidth, innerHeight],
-        hit: hit ? `${hit.tagName} "${(hit.textContent ?? "").trim().slice(0, 40)}"` : null,
-        inside: !!hit && el.contains(hit),
-        visible: el.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-      };
-    }).catch((e) => String(e).slice(0, 300));
+    notes.monthFermer = await fermer
+      .first()
+      .evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          b.x + b.width / 2,
+          b.y + b.height / 2,
+        );
+        return {
+          box: { x: b.x, y: b.y, w: b.width, h: b.height },
+          viewport: [innerWidth, innerHeight],
+          hit: hit
+            ? `${hit.tagName} "${(hit.textContent ?? "").trim().slice(0, 40)}"`
+            : null,
+          inside: !!hit && el.contains(hit),
+          visible: el.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          }),
+        };
+      })
+      .catch((e) => String(e).slice(0, 300));
     await page.screenshot({ path: `${dir}/probe-month-list.png` });
-    await fermer.first().click({ timeout: 3_000 }).catch((e) => {
-      notes.monthFermerError = String(e).slice(0, 1500);
-    });
+    await fermer
+      .first()
+      .click({ timeout: 3_000 })
+      .catch((e) => {
+        notes.monthFermerError = String(e).slice(0, 1500);
+      });
     await page.waitForTimeout(500);
     notes.monthOpenAfterFermer = await dlg.isVisible();
     // C. Add from the sidebar: Escape at once, then after Tabs.
     await load(page, { slug: "plan", url: "/plan" });
-    await page.getByRole("link", { name: "Ajouter une dépense" }).first().click();
+    await page
+      .getByRole("link", { name: "Ajouter une dépense" })
+      .first()
+      .click();
     await page.waitForTimeout(800);
     notes.addActiveOnOpen = await active();
     await page.keyboard.press("Escape");
     await page.waitForTimeout(600);
-    notes.addAfterOneEscape = { url: page.url(), open: await page.getByRole("dialog", { name: "Nouvelle dépense" }).isVisible() };
+    notes.addAfterOneEscape = {
+      url: page.url(),
+      open: await page
+        .getByRole("dialog", { name: "Nouvelle dépense" })
+        .isVisible(),
+    };
     await load(page, { slug: "plan", url: "/plan" });
-    await page.getByRole("link", { name: "Ajouter une dépense" }).first().click();
+    await page
+      .getByRole("link", { name: "Ajouter une dépense" })
+      .first()
+      .click();
     await page.waitForTimeout(800);
     const tabs: string[] = [];
     for (let i = 0; i < 14; i++) {
@@ -867,20 +924,33 @@ test.describe("probes", () => {
     notes.addTabs = tabs;
     await page.keyboard.press("Escape");
     await page.waitForTimeout(600);
-    notes.addAfterTabsEscape = { url: page.url(), active: await active(), dialogs: await page.locator("dialog[open]").count() };
+    notes.addAfterTabsEscape = {
+      url: page.url(),
+      active: await active(),
+      dialogs: await page.locator("dialog[open]").count(),
+    };
     await page.screenshot({ path: `${dir}/probe-add-after-escape.png` });
     // D. Menu item → dialog → Escape: where focus goes.
     await load(page, { slug: "accounts", url: "/accounts" });
-    await page.getByRole("button", { name: "Plus d’actions", exact: true }).first().click();
+    await page
+      .getByRole("button", { name: "Plus d’actions", exact: true })
+      .first()
+      .click();
     await page.waitForTimeout(400);
-    await page.getByRole("menuitem", { name: /Modifier/ }).first().click();
+    await page
+      .getByRole("menuitem", { name: /Modifier/ })
+      .first()
+      .click();
     await page.waitForTimeout(600);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(600);
     notes.menuDialogFocusAfterEscape = await active();
     // D2. Same with the keyboard.
     await load(page, { slug: "accounts", url: "/accounts" });
-    await page.getByRole("button", { name: "Plus d’actions", exact: true }).first().focus();
+    await page
+      .getByRole("button", { name: "Plus d’actions", exact: true })
+      .first()
+      .focus();
     await page.keyboard.press("Enter");
     await page.waitForTimeout(400);
     notes.menuKeyboardFocusOnOpen = await active();
@@ -891,15 +961,25 @@ test.describe("probes", () => {
     notes.menuKeyboardDialogFocusAfterEscape = await active();
     // E. Settings reached from Home: what text matched "not found".
     await load(page, { slug: "home", url: "/" });
-    await page.getByRole("link", { name: /Réglages/ }).first().click();
+    await page
+      .getByRole("link", { name: /Réglages/ })
+      .first()
+      .click();
     await page.waitForURL(/settings/);
     await settle(page);
     notes.settingsMatches = await page.evaluate(() =>
-      [...document.body.innerText.matchAll(/.{0,60}(introuvable|404|n’existe pas|not found).{0,60}/gi)].map((m) => m[0]),
+      [
+        ...document.body.innerText.matchAll(
+          /.{0,60}(introuvable|404|n’existe pas|not found).{0,60}/gi,
+        ),
+      ].map((m) => m[0]),
     );
     // F. Ajouter un compte, emptied and saved.
     await load(page, { slug: "accounts", url: "/accounts" });
-    await page.getByRole("button", { name: /Ajouter/ }).first().click();
+    await page
+      .getByRole("button", { name: /Ajouter/ })
+      .first()
+      .click();
     await page.waitForTimeout(400);
     await page.getByRole("menuitem", { name: /Un compte/ }).click();
     await page.waitForTimeout(600);
@@ -909,15 +989,23 @@ test.describe("probes", () => {
     notes.addAccountEmpty = await add.evaluate((d) => ({
       text: (d as HTMLElement).innerText.slice(0, 600),
       invalid: [...d.querySelectorAll("input,select")].map((i) => ({
-        label: (i as HTMLInputElement).labels?.[0]?.textContent ?? i.getAttribute("aria-label"),
+        label:
+          (i as HTMLInputElement).labels?.[0]?.textContent ??
+          i.getAttribute("aria-label"),
         required: (i as HTMLInputElement).required,
         ariaInvalid: i.getAttribute("aria-invalid"),
         validation: (i as HTMLInputElement).validationMessage,
-        describedby: i.getAttribute("aria-describedby") ? document.getElementById(i.getAttribute("aria-describedby") ?? "")?.textContent : null,
+        describedby: i.getAttribute("aria-describedby")
+          ? document.getElementById(i.getAttribute("aria-describedby") ?? "")
+              ?.textContent
+          : null,
       })),
       active: document.activeElement?.outerHTML.slice(0, 200),
     }));
     await page.screenshot({ path: `${dir}/probe-add-account-empty.png` });
-    writeFileSync(path.join(dir, "probes.json"), `${JSON.stringify(notes, null, 2)}\n`);
+    writeFileSync(
+      path.join(dir, "probes.json"),
+      `${JSON.stringify(notes, null, 2)}\n`,
+    );
   });
 });
