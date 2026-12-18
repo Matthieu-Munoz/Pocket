@@ -1989,11 +1989,11 @@
   },
   "apps/web/src/app/kit/gallery.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Draws or lists the parts; moves nothing itself",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Adds the still lock variant (.nil); no motion added or changed, the empty-state motion stays unapproved-for-build as before (D4)",
+    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest, 6 passed)",
     "area": "controls",
-    "digest": "900b0aae7c3400f9c7e79e2159c376cdbb0427dd5516b95555db9f60ad1ee61b"
+    "digest": "2b7c0bd5a86e4b8f6e6a0387638c8e74bbdfc41be9a5190a78c7d838bfc0245a"
   },
   "apps/web/src/app/kit/page.tsx": {
     "decision": "unchanged",
@@ -2903,9 +2903,12 @@
     "digest": "dec98cde8812eb5c98260e68b89e18f60bedd084861de36353949d54eebaa7aa"
   },
   "apps/web/src/ui/pocket/empty-state.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Adds the still lock variant (.nil); no motion added or changed, the empty-state motion stays unapproved-for-build as before (D4)",
+    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest, 6 passed)",
     "area": "controls",
-    "digest": "40af03c85d421a5e0bd426cdfd1220d7f9c48c3a558ed0e53f8813cf01a6272a",
-    "baseline": true
+    "digest": "7659fada91100685547b7335027c5ce6b52895832e36aef87a94710aba8fb00a"
   },
   "apps/web/src/ui/pocket/leave-guard.tsx": {
     "area": "controls",

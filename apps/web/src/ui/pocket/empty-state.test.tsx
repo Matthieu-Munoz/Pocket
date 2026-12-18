@@ -31,3 +31,34 @@ describe("EmptyState symbol (pocket-components § Empty state)", () => {
     );
   });
 });
+
+describe("EmptyState lock variant (RC13: the locks' .nil)", () => {
+  const html = renderToStaticMarkup(
+    <EmptyState
+      variant="lock"
+      title="Rien ce mois-ci."
+      action={<button type="button">Ajouter</button>}
+    />,
+  );
+
+  it("is a centred sentence in pencil, gap 14, padding 56/16, no pocket", () => {
+    expect(html).toContain("justify-items-center");
+    expect(html).toContain("gap-empty-state-lock-gap");
+    expect(html).toContain("py-empty-state-lock-padding-block");
+    expect(html).toContain("px-4");
+    expect(html).toContain("text-center");
+    expect(html).toContain("text-pencil");
+    expect(html).not.toContain("border-radius");
+    expect(html).not.toContain("<h2");
+  });
+
+  it("writes the sentence in the body size and keeps its one action", () => {
+    expect(html).toMatch(/<p class="[^"]*text-body-large[^"]*">Rien ce mois-ci\.<\/p>/);
+    expect(html).toContain("Ajouter</button>");
+  });
+
+  it("matches the lock's numbers through the tokens", () => {
+    expect(size.emptyStateLockGap).toBe(14);
+    expect(size.emptyStateLockPaddingBlock).toBe(56);
+  });
+});
