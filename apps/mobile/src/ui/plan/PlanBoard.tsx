@@ -7,6 +7,7 @@ import {
   type PlanBoard,
   type PlanCluster,
   type PlanSlice,
+  spokenMoney,
 } from "@pocket/shared";
 import { corner, motion } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -40,6 +41,8 @@ import { springLayout } from "../motion";
 import { Pocket } from "../objects/Pocket";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { SourceBar } from "../objects/SpendingBar";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -111,7 +114,7 @@ function Margin({
   return (
     <View
       accessible
-      accessibilityLabel={`${amount < 0 ? "Il manque" : "Marge prévue"}, ${euros(Math.abs(amount), true)}`}
+      accessibilityLabel={`${amount < 0 ? "Il manque" : "Marge prévue"}, ${spokenMoney(Math.abs(amount), { centsMode: "always" })}`}
     >
       <Text style={[textStyle("titleMedium"), { color }]}>
         {amount < 0 ? "Il manque" : "Marge prévue"}
@@ -121,7 +124,7 @@ function Margin({
         adjustsFontSizeToFit
         style={[styles.amount, { color }]}
       >
-        {whole}
+        {widenSeparators(whole ?? "", styles.amount)}
         <Text style={{ fontSize: 28 }}>,{cents}</Text>
       </Text>
     </View>
@@ -224,11 +227,13 @@ function Overview({
               ? "Le plan est trop juste"
               : `${capitalize(monthLabel(short.month))} est trop juste`}
           </Text>
-          <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+          <MoneyInText
+            style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+          >
             {now
               ? "Prends sur une autre ligne"
               : `Il manque ${euros(-short.margin)}`}
-          </Text>
+          </MoneyInText>
         </View>
         <Button
           variant="tonal"
@@ -257,7 +262,9 @@ function Overview({
               {board.pocket.opening !== 0 ? (
                 <Text style={[textStyle("bodyMedium"), { color }]}>
                   Sur tes comptes au départ ·{" "}
-                  {euros(board.pocket.opening, true)}
+                  <MoneyInText widenWith={textStyle("bodyMedium")}>
+                    {euros(board.pocket.opening, true)}
+                  </MoneyInText>
                 </Text>
               ) : null}
               {slices.length ? (
@@ -411,9 +418,9 @@ function Bar({
               </Text>
             ) : null}
           </Text>
-          <Text style={[styles.money, { color: pocket.ink }]}>
+          <MoneyInText style={[styles.money, { color: pocket.ink }]}>
             {euros(amount)}
-          </Text>
+          </MoneyInText>
         </View>
         {expanded === undefined ? null : <Chevron expanded={expanded} />}
         {selected ? (
@@ -778,11 +785,11 @@ export function Board({
                 {section.title}
               </Text>
               {section.clusters.length ? (
-                <Text
+                <MoneyInText
                   style={[styles.money, { color: pocket.pencil, fontSize: 18 }]}
                 >
                   {euros(section.total)}
-                </Text>
+                </MoneyInText>
               ) : null}
             </View>
             {section.clusters.map((cluster) => (

@@ -47,6 +47,7 @@ import {
   rulesOrDefault,
 } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
@@ -369,7 +370,9 @@ function MonthView({
                     ]}
                   >
                     {activityRow(t, ctx).primary} ·{" "}
-                    {formatMoney(t.amount, { centsMode: "always" })}
+                    <MoneyInText widenWith={textStyle("titleMedium")}>
+                      {formatMoney(t.amount, { centsMode: "always" })}
+                    </MoneyInText>
                   </Text>
                   <Text
                     style={[

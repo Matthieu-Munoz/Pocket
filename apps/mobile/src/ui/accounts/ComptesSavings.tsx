@@ -10,6 +10,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
@@ -125,7 +126,7 @@ function PotGrid({
             >
               {pot.name}
             </Text>
-            <Text
+            <MoneyInText
               numberOfLines={1}
               adjustsFontSizeToFit
               style={[
@@ -135,10 +136,10 @@ function PotGrid({
               ]}
             >
               {pot.balance}
-            </Text>
-            <Text style={[styles.fact, { color: pocket.pencil }]}>
+            </MoneyInText>
+            <MoneyInText style={[styles.fact, { color: pocket.pencil }]}>
               {pot.fact}
-            </Text>
+            </MoneyInText>
           </RingPressable>
         ))}
         {row.length < columns ? <View style={styles.grow} /> : null}
@@ -170,11 +171,11 @@ function SavingsRow({ account }: { account: Accounts[number] }) {
         >
           {account.name}
         </Text>
-        <Text
+        <MoneyInText
           style={[amountTextStyle("body", "real", true), { color: pocket.ink }]}
         >
           {account.amount}
-        </Text>
+        </MoneyInText>
       </View>
       <Icon name="chevron_right" size={size.iconDense} color={pocket.pencil} />
     </RingPressable>
@@ -208,18 +209,20 @@ export function ComptesSavings({
               >
                 {account.loose > 0 ? (
                   <>
-                    <Text
+                    <MoneyInText
                       style={[
                         amountTextStyle("body", "real", true),
                         { color: pocket.ink },
                       ]}
                     >
                       {formatMoney(account.loose)}
-                    </Text>
+                    </MoneyInText>
                     {account.looseText.slice(formatMoney(account.loose).length)}
                   </>
                 ) : (
-                  account.looseText
+                  <MoneyInText widenWith={styles.label}>
+                    {account.looseText}
+                  </MoneyInText>
                 )}
               </Text>
               {account.allocate ? (

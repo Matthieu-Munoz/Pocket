@@ -20,6 +20,8 @@ import {
   View,
 } from "react-native";
 import { amountTextStyle, textStyle } from "../fonts";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { useFieldFocus } from "../system/field-focus";
@@ -243,7 +245,13 @@ export function Meaning({ children }: { children: ReactNode }) {
         { color: pocket.pencil, marginBottom: 16 },
       ]}
     >
-      {children}
+      {typeof children === "string" ||
+      (Array.isArray(children) && children.every((c) => typeof c === "string"))
+        ? widenSeparators(
+            ([] as string[]).concat(children as string | string[]).join(""),
+            textStyle("bodyLarge"),
+          )
+        : children}
     </Text>
   );
 }
@@ -331,7 +339,7 @@ export function LineMeaning({
         >
           {columns.map(({ label, value }) => (
             <View key={label} style={{ flex: 1, alignItems: "center", gap: 4 }}>
-              <Text
+              <MoneyInText
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 style={[
@@ -343,7 +351,7 @@ export function LineMeaning({
                 ]}
               >
                 {formatMoney(value as Cents, { centsMode: "euro" })}
-              </Text>
+              </MoneyInText>
               <View
                 style={{
                   height: Math.max(1, (54 * value) / max),
@@ -431,14 +439,14 @@ export function EditorTray({
           <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
             {title}
           </Text>
-          <Text
+          <MoneyInText
             style={[
               amountTextStyle("title", "planned"),
               { color: pocket.ink, fontSize: 22 },
             ]}
           >
             {euros(margin, true)}
-          </Text>
+          </MoneyInText>
         </View>
       ) : null}
       <View style={styles.row}>

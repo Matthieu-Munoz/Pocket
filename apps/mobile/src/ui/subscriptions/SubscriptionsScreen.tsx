@@ -32,6 +32,7 @@ import { ChoiceStrip } from "../objects/ChoiceStrip";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
 import { FormSheet } from "../plan/FormSheet";
 import { DayPicker } from "../plan/PlanEditorParts";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -123,7 +124,9 @@ function List({
             {title}
           </Text>
           {total !== undefined ? (
-            <Text style={[style.money, ink]}>{formatMoney(total)}</Text>
+            <MoneyInText style={[style.money, ink]}>
+              {formatMoney(total)}
+            </MoneyInText>
           ) : null}
         </View>
         {rows.map((r) => {
@@ -143,19 +146,22 @@ function List({
               onPress={() => expand(open === l.id ? null : l.id)}
             >
               <Text style={[textStyle("bodyLarge"), ink]}>
-                <Text style={textStyle("titleLarge")}>
+                <MoneyInText style={textStyle("titleLarge")}>
                   {formatMoney(yearly ? Math.round(l.amount / 12) : r.perYear)}
-                </Text>{" "}
+                </MoneyInText>{" "}
                 {yearly ? "par mois en moyenne" : "par an"}
               </Text>
               {r.since ? (
                 <Text style={ink}>
-                  {formatMoney(r.paid)} payés depuis{" "}
+                  <MoneyInText>{formatMoney(r.paid)}</MoneyInText> payés depuis{" "}
                   {formatMonth(monthOf(r.since), "long")}
                 </Text>
               ) : null}
               {r.previous ? (
-                <Text style={ink}>Ancien prix · {formatMoney(r.previous)}</Text>
+                <Text style={ink}>
+                  Ancien prix ·{" "}
+                  <MoneyInText>{formatMoney(r.previous)}</MoneyInText>
+                </Text>
               ) : null}
               {yearly ? (
                 <SelectField
@@ -266,8 +272,10 @@ function List({
                         : "baissé"}
                     </Text>
                     <Text style={ink}>
-                      {formatMoney(changed.corrected.amount)} le{" "}
-                      {longDay(changed.corrected.date)}
+                      <MoneyInText>
+                        {formatMoney(changed.corrected.amount)}
+                      </MoneyInText>{" "}
+                      le {longDay(changed.corrected.date)}
                     </Text>
                   </View>
                   <Button
@@ -313,7 +321,9 @@ function List({
               <View style={style.row} key={r.line.id}>
                 <View style={{ flex: 1 }}>
                   <Text style={[style.label, ink]}>{r.line.name}</Text>
-                  <Text style={ink}>{formatMoney(r.perYear)} par an</Text>
+                  <Text style={ink}>
+                    <MoneyInText>{formatMoney(r.perYear)}</MoneyInText> par an
+                  </Text>
                 </View>
                 <Button
                   variant="text"
@@ -344,11 +354,13 @@ function List({
             />
           ) : null}
           <Text style={ink}>
-            {after
-              ? `${formatMoney(
+            {after ? (
+              <MoneyInText>
+                {`${formatMoney(
                   tried.reduce((a, r) => a + (r.next?.amount ?? 0), 0),
-                )} restent à payer. `
-              : ""}
+                )} restent à payer. `}
+              </MoneyInText>
+            ) : null}
             Pense à résilier de ton côté.
           </Text>
           {error}

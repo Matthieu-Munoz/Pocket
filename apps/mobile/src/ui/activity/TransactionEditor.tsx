@@ -61,6 +61,7 @@ import {
 } from "../plan/OverflowMenu";
 import { MoreOptions } from "../plan/PlanEditorParts";
 import { rulesOrDefault } from "../plan/plan-data";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { settle } from "../settle";
 import { sharedMonth } from "../shared-month";
 import { BottomBar } from "../system/BottomBar";
@@ -341,11 +342,15 @@ export function TransactionEditor({
           {next && selected && !closed && !draft.paidFromPotId ? (
             <Text style={[sub, styles.note]}>
               {selected.name} · {next.remaining < 0 ? "" : "il reste "}
-              <Text style={[textStyle("titleMedium"), { color: pocket.ink }]}>
+              <MoneyInText
+                style={[textStyle("titleMedium"), { color: pocket.ink }]}
+              >
                 {formatMoney(Math.abs(next.remaining))}
-              </Text>
+              </MoneyInText>
               {next.remaining < 0 ? " de trop" : ""} sur{" "}
-              {formatMoney(next.planned)}
+              <MoneyInText widenWith={sub}>
+                {formatMoney(next.planned)}
+              </MoneyInText>
             </Text>
           ) : null}
           {offer ? (
@@ -552,14 +557,14 @@ export function TransactionEditor({
                 <Text style={body}>
                   {forecast < 0 ? "Il manquerait" : "Reste à dépenser"}
                 </Text>
-                <Text
+                <MoneyInText
                   style={[
                     textStyle("titleLarge"),
                     { fontFamily: "PocketNum-SemiBold", color: pocket.ink },
                   ]}
                 >
                   {formatMoney(Math.abs(forecast), full)}
-                </Text>
+                </MoneyInText>
               </View>
             ) : null}
             <View

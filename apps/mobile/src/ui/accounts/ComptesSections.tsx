@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
@@ -66,7 +67,9 @@ function TotalHeading({
         ) : null}
       </View>
       {total ? (
-        <Text style={[styles.total, { color: pocket.ink }]}>{total.text}</Text>
+        <MoneyInText style={[styles.total, { color: pocket.ink }]}>
+          {total.text}
+        </MoneyInText>
       ) : null}
     </>
   );

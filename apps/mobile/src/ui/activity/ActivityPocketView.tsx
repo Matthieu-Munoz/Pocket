@@ -18,6 +18,7 @@ import Animated, {
 import { textStyle } from "../fonts";
 import { Pocket } from "../objects/Pocket";
 import { type PocketMonth, usePocketInk } from "../objects/tone";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -271,8 +272,11 @@ function Flows({ board, onFilter }: Pick<Props, "board" | "onFilter">) {
           <Text
             style={[text, { fontFamily: "PocketNum-SemiBold", flexShrink: 1 }]}
           >
-            {flow.key === "income" ? "+" : ""}
-            {formatMoney(flow.amount)}
+            <MoneyInText widenWith={text}>
+              {formatMoney(flow.amount, {
+                sign: flow.key === "income" ? "ledger" : "none",
+              })}
+            </MoneyInText>
           </Text>
           <Icon name="chevron_right" size={18} color={ink.pencil} />
         </RingPressable>
@@ -317,7 +321,9 @@ export function ActivityPocketView({
           </Text>
           <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
             {activityRow(duplicate.first, ctx).primary},{" "}
-            {formatMoney(duplicate.first.amount)}{" "}
+            <MoneyInText widenWith={textStyle("bodyMedium")}>
+              {formatMoney(duplicate.first.amount)}
+            </MoneyInText>{" "}
             {spokenDay(duplicate.first.date, ctx.today)}
           </Text>
         </View>

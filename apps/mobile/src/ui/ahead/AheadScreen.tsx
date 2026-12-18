@@ -40,6 +40,7 @@ import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
 import { FormSheet } from "../plan/FormSheet";
 import { EmptyState } from "../pocket/EmptyState";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -182,7 +183,8 @@ function Year({
                     {capitalize(monthWord(short.month))} est trop juste
                   </Text>
                   <Text style={ink}>
-                    Il manque {formatMoney(-short.margin)}
+                    Il manque{" "}
+                    <MoneyInText>{formatMoney(-short.margin)}</MoneyInText>
                   </Text>
                 </View>
                 <Button
@@ -242,9 +244,9 @@ function Year({
                     </View>
                     <View style={{ padding: 12, minHeight: 104, flex: 1 }}>
                       <Text style={[ink, { flex: 1 }]}>{t.line.name}</Text>
-                      <Text style={[style.money, ink]}>
+                      <MoneyInText style={[style.money, ink]}>
                         {formatMoney(t.amount)}
-                      </Text>
+                      </MoneyInText>
                       <Text style={{ color: pocket.pencil }}>{t.reason}</Text>
                     </View>
                   </RingPressable>
@@ -311,7 +313,9 @@ function Year({
                   ]}
                 >
                   <Text style={ink}>{r.label}</Text>
-                  <Text style={[style.money, ink]}>{r.value}</Text>
+                  <MoneyInText style={[style.money, ink]}>
+                    {r.value}
+                  </MoneyInText>
                 </View>
               ))}
               {focus && (
@@ -325,8 +329,9 @@ function Year({
                 </Text>
               ))}
               <Text style={ink}>
-                À la fin du mois · {formatMoney(m.aside)} de côté,{" "}
-                {formatMoney(m.debt)} à rembourser.
+                À la fin du mois ·{" "}
+                <MoneyInText>{formatMoney(m.aside)}</MoneyInText> de côté,{" "}
+                <MoneyInText>{formatMoney(m.debt)}</MoneyInText> à rembourser.
               </Text>
               <Button
                 object
@@ -486,9 +491,9 @@ function Timeline({
               </View>
               <View style={{ width: "27%", alignItems: "flex-end" }}>
                 {index <= t.current && c?.actual != null ? (
-                  <Text style={[style.label, ink]}>
+                  <MoneyInText style={[style.label, ink]}>
                     {formatMoney(c.actual)}
-                  </Text>
+                  </MoneyInText>
                 ) : null}
                 {index >= t.current &&
                 c?.planned != null &&
@@ -500,7 +505,9 @@ function Timeline({
                     ]}
                   >
                     {index === t.current && c.actual != null ? "sur " : ""}
-                    {formatMoney(c.planned)}
+                    <MoneyInText widenWith={[style.money, { fontSize: 13 }]}>
+                      {formatMoney(c.planned)}
+                    </MoneyInText>
                   </Text>
                 ) : null}
                 {c?.actual == null &&
@@ -657,7 +664,10 @@ function Project({
               </View>
             ) : null}
             <Text style={[textStyle("bodyLarge"), ink]}>
-              {formatMoney(option.monthly)} par mois{" "}
+              <MoneyInText widenWith={textStyle("bodyLarge")}>
+                {formatMoney(option.monthly)}
+              </MoneyInText>{" "}
+              par mois{" "}
               {spread && proposal
                 ? "de " +
                   monthWord(view.from) +
@@ -674,7 +684,10 @@ function Project({
             {spread
               ? option.margins.map((m) => (
                   <Text style={[style.money, ink]} key={m.month}>
-                    Marge {ofMonth(m.month)} · {formatMoney(m.margin)}
+                    Marge {ofMonth(m.month)} ·{" "}
+                    <MoneyInText widenWith={style.money}>
+                      {formatMoney(m.margin)}
+                    </MoneyInText>
                   </Text>
                 ))
               : null}
@@ -682,7 +695,7 @@ function Project({
         ) : amount > 0 ? (
           <Text style={ink}>
             Trop pour les douze prochains mois. Tes marges vont jusqu’à{" "}
-            {formatMoney(projectLimit(view.months))}.
+            <MoneyInText>{formatMoney(projectLimit(view.months))}</MoneyInText>.
           </Text>
         ) : (
           <Text style={ink}>

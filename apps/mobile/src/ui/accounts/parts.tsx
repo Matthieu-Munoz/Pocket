@@ -22,7 +22,7 @@ import Svg, { Rect } from "react-native-svg";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
-import { widenSeparators } from "../pocket/MoneyText";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PocketShape } from "../system/PocketShape";
 import { RingPressable } from "../system/RingPressable";
@@ -77,7 +77,7 @@ export function Money({
   text: string;
   style: StyleProp<TextStyle>;
 }) {
-  return <Text style={style}>{widenSeparators(text, style)}</Text>;
+  return <MoneyInText style={style}>{text}</MoneyInText>;
 }
 
 // ---- avatars ----

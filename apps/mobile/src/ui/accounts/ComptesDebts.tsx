@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { openProjection } from "../ahead/open-month";
 import { amountTextStyle, textStyle } from "../fonts";
 import { OverflowMenu } from "../plan/OverflowMenu";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { SegmentedButtons } from "../system/SegmentedButtons";
@@ -89,11 +90,11 @@ function PaymentPanel({
       {row.remainingLabel ? (
         <Text style={words}>
           {before}
-          <Text
+          <MoneyInText
             style={[amountTextStyle("title", "real"), { color: pocket.ink }]}
           >
             {row.amount}
-          </Text>
+          </MoneyInText>
           {after}
         </Text>
       ) : null}

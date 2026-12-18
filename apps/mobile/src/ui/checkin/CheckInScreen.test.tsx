@@ -216,13 +216,19 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 vi.mock("../pocket/MoneyText", async () => {
+  const actual = await vi.importActual<typeof import("../pocket/MoneyText")>(
+    "../pocket/MoneyText",
+  );
   const { Text } = await import("@/test/native-host");
   const { formatMoney } = await import("@pocket/shared");
   return {
-    widenSeparators: (text: string) => text,
+    widenSeparators: actual.widenSeparators,
     MoneyText: (p: { cents: number }) => (
       <Text testID="money">
-        {formatMoney(p.cents, { centsMode: "always" })}
+        {actual.widenSeparators(
+          formatMoney(p.cents, { centsMode: "always" }),
+          {},
+        )}
       </Text>
     ),
   };
@@ -237,8 +243,12 @@ const SUNDAY = date("2026-12-13");
 const DEC = month("2026-12");
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
-const texts = (tree: Tree) => tree.nodes.map((n) => plain(n.text));
-const hasText = (tree: Tree, text: string) => texts(tree).includes(text);
+// A widened amount's separator is a span of its own: _1 395,16 €_ is the
+// Text _1395,16 €_ around it.
+const joined = (s: string) => plain(s).replace(/(\d) (?=\d{3}\b)/g, "$1");
+const texts = (tree: Tree) => tree.nodes.map((n) => joined(n.text));
+const hasText = (tree: Tree, text: string) =>
+  texts(tree).includes(joined(text));
 const byId = (tree: Tree, id: string) =>
   tree.nodes.filter((n) => n.props.testID === id);
 const press = (node: { props: Record<string, unknown> } | undefined) => {

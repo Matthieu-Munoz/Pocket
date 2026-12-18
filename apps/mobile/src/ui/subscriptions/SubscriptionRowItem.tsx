@@ -13,6 +13,7 @@ import {
   formatMoney,
   joinSegments,
   monthName,
+  spokenMoney,
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
@@ -91,7 +92,7 @@ export function SubscriptionRowItem({
       <RingPressable
         ring={{ radius: corner.small, inside: true }}
         accessibilityRole="button"
-        accessibilityLabel={`${row.name}, ${when}, ${formatMoney(row.next.amount)}. ${row.spoken}`}
+        accessibilityLabel={`${row.name}, ${when}, ${spokenMoney(row.next.amount)}. ${row.spoken}`}
         onPress={onPress}
         style={[
           styles.row,
