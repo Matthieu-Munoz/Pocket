@@ -51,7 +51,7 @@ import {
 import { potChoices, potLocked } from "../add/pot-payment";
 import { DateSheet, LinePickerSheet } from "../add/sheets";
 import { stacksAt } from "../font-scale";
-import { amountFamily, textStyle } from "../fonts";
+import { amountFamily, fieldValueStyle, textStyle } from "../fonts";
 import { useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
 import { AmountEntry } from "../objects/AmountEntry";
@@ -584,6 +584,7 @@ export function TransactionEditor({
               />
               <Button
                 variant="text"
+                flush={wide ? undefined : "end"}
                 label={E.cancel}
                 disabled={busy}
                 onPress={() => {
@@ -736,7 +737,7 @@ function ChoiceRow<V extends string>({
       {/* The menu inside the row, as the select field has it: anchored
           to the value, the row still taking the touch. */}
       <View style={styles.choice}>
-        <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+        <Text style={[fieldValueStyle(), { color: pocket.ink }]}>
           {chosen ?? ""}
         </Text>
         <SelectMenu

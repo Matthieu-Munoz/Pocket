@@ -61,4 +61,21 @@ describe("A text field's input", () => {
   it("a note's input too", () => {
     expect(inputStyle(true).minHeight).toBe(size.touchTarget);
   });
+
+  it("sets a value at 500 and its placeholder at 400 (FX-06)", () => {
+    const family = (value: string, hideLabel = false) =>
+      render(
+        <TextField
+          label="Nom"
+          value={value}
+          hideLabel={hideLabel}
+          onChangeText={() => {}}
+        />,
+      ).nodes.find((n) => n.props.accessibilityRole === "textinput")?.style
+        .fontFamily;
+    expect(family("Resto")).toBe("PocketText-Medium");
+    expect(family("")).toBe("PocketText-Regular");
+    // A search is not a form's value.
+    expect(family("Resto", true)).toBe("PocketText-Regular");
+  });
 });

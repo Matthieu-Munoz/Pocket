@@ -468,6 +468,29 @@ describe("LineFields: _Icône_", () => {
     return tree.nodes.find((n) => n.props.testID === "line-icon");
   };
 
+  it("stacks the rows with no gap, each centred between its hairlines (FX-05)", () => {
+    const tree = renderTree(
+      <InlineFields value={true}>
+        <LineFields
+          order="existing"
+          form={spending({ name: "Courses" })}
+          update={() => {}}
+          errors={{}}
+          readOnly={false}
+          groups={exampleWorld.groups}
+          accounts={[]}
+          pots={[]}
+          current={DEC}
+          moreOpen={false}
+          onMoreOpen={() => {}}
+          editor={editor}
+        />
+      </InlineFields>,
+    );
+    const rows = tree.nodes.find((n) => n.props.testID === "line-fields");
+    expect(rows?.style.gap).toBe(0);
+  });
+
   it("shows under _Plus d’options_, on the group's icon", () => {
     const form = spending({ name: "Courses" });
     expect(render(form, false)).toBeUndefined();

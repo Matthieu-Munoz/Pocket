@@ -60,13 +60,24 @@ export function textStyle(role: TypeRole): TextRoleStyle {
   };
 }
 
-/** A role's planned words, slanted as the planned amounts are. */
 /** The text cut's static instance for a weight (`PocketText-Strong` is 550). */
 export function textFamily(weight: number): FontFile {
   if (weight >= 600) return "PocketText-SemiBold";
   if (weight >= 550) return "PocketText-Strong";
   if (weight >= 500) return "PocketText-Medium";
   return "PocketText-Regular";
+}
+
+/**
+ * A form field's value, typed or chosen: `bodyLarge` at 500, as the locks'
+ * `.pick select` and `.pick input` (D16.28, FX-06). Empty, it is the
+ * placeholder's: 400. `TextInput` has one font for both.
+ */
+export function fieldValueStyle(empty = false): TextRoleStyle {
+  return {
+    ...textStyle("bodyLarge"),
+    fontFamily: textFamily(empty ? 400 : 500),
+  };
 }
 
 /**
@@ -102,6 +113,7 @@ export function heroFamily(kind: AmountKind): FontFile {
 /** The keypad's digits. */
 export const KEY_FAMILY: FontFile = "PocketKey-Medium";
 
+/** A role's planned words, slanted as the planned amounts are. */
 export const pencilTextStyle = (role: TypeRole): TextRoleStyle => ({
   ...textStyle(role),
   fontFamily: "PocketText-Pencil",

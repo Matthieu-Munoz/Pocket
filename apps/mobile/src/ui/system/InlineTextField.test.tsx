@@ -62,6 +62,17 @@ describe("InlineTextField", () => {
     expect(field.props.multiline).toBe(false);
   });
 
+  it("sets what is typed at 500, as a chosen value (FX-06), on the row's centre", () => {
+    const field = input(
+      render(
+        <InlineTextField label="Nom" value="Resto" onChangeText={() => {}} />,
+      ).nodes,
+    );
+    expect(field.style.fontFamily).toBe("PocketText-Medium");
+    // The focus line's 2dp is over the text too (FX-05).
+    expect(field.style.borderTopWidth).toBe(field.style.borderBottomWidth);
+  });
+
   it("draws the action line while focused and types through", async () => {
     const typed: string[] = [];
     const root = await mount(

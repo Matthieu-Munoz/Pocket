@@ -10,7 +10,7 @@ import { groupIconLabel } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
 import { useState } from "react";
 import { Keyboard, Text } from "react-native";
-import { textStyle } from "../fonts";
+import { fieldValueStyle } from "../fonts";
 import { FieldFrame } from "../system/FieldFrame";
 import { useKeyboardFocus } from "../system/FocusRing";
 import { FormSheet, SheetButton } from "../system/FormSheet";
@@ -77,9 +77,7 @@ export function LineIconField({
           }
         >
           {(c) => (
-            <Text style={[textStyle("bodyLarge"), { color: c.text }]}>
-              {shown}
-            </Text>
+            <Text style={[fieldValueStyle(), { color: c.text }]}>{shown}</Text>
           )}
         </FieldFrame>
       </Pressable>

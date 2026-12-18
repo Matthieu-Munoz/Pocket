@@ -20,7 +20,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { textStyle } from "../fonts";
+import { fieldValueStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { FieldFrame } from "./FieldFrame";
 import {
@@ -136,7 +136,11 @@ export function TextField({
     ? placeholder
     : undefined;
   const error = Boolean(errorText);
-  const body = inputTextStyle(textStyle("bodyLarge"), multiline);
+  const body = inputTextStyle(
+    // A search is a hint to type over, not a form's value.
+    fieldValueStyle(empty || hideLabel === true),
+    multiline,
+  );
 
   return (
     <FieldFrame
