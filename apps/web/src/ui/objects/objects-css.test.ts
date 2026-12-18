@@ -62,15 +62,5 @@ it("the lock's one tray lives here; no screen draws its own (RC10, ratchet)", ()
   const handMade = [
     ...editor.matchAll(/\.tray (fieldset|\[aria-pressed)[^{]*\{/g),
   ].map((m) => m[0].trim());
-  // Wave B (WP-07) adopts Tray and empties this allow-list.
-  const allowed = [
-    ".tray fieldset {",
-    ".tray [aria-pressed] {",
-    ".tray [aria-pressed]:last-child {",
-    '.tray [aria-pressed="true"] {',
-    ".tray fieldset {",
-    ".tray fieldset button {",
-  ];
-  expect(handMade.filter((rule) => !allowed.includes(rule))).toEqual([]);
-  expect(handMade.length).toBeLessThanOrEqual(allowed.length);
+  expect(handMade).toEqual([]);
 });

@@ -2,7 +2,7 @@ import type { Cents, Group } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { GroupHeader } from "./group-header";
+import { GroupHeader, groupLabel } from "./group-header";
 
 const group = exampleWorld.groups[0] as Group;
 const html = renderToStaticMarkup(
@@ -15,6 +15,17 @@ const html = renderToStaticMarkup(
     onToggle={() => {}}
   />,
 );
+
+describe("groupLabel", () => {
+  // RW8: the shared plural, 0 and 1 singular.
+  it("counts 0, 1 and 2 lines", () => {
+    const say = (n: number) =>
+      groupLabel(group, n, 0 as Cents).replace(/[\u00a0\u202f]/g, " ");
+    expect(say(0)).toContain(", 0 ligne,");
+    expect(say(1)).toContain(", 1 ligne,");
+    expect(say(2)).toContain(", 2 lignes,");
+  });
+});
 
 describe("GroupHeader", () => {
   it("names its toggle from content: the spoken sentence, the seen parts hidden (WCAG 2.5.3)", () => {

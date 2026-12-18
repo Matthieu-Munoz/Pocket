@@ -18,7 +18,7 @@ import {
 test.use({ seed: exampleWorld });
 
 async function shoot(page: Page, name: string) {
-  const dir = shotsDir("p3-subscriptions");
+  const dir = shotsDir("web-plan");
   if (!dir) return skipShots(page, { width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
@@ -93,7 +93,7 @@ for (const mode of ["no-preference", "reduce"] as const) {
   }) => {
     await page.emulateMedia({ reducedMotion: mode });
     await page.goto("/subscriptions");
-    const ink = page.locator(".plan-figure > [aria-hidden]").first();
+    const ink = page.locator(".obj-total > [aria-hidden]").first();
     await expect(ink).toContainText("31,98");
     await page.getByRole("button", { name: /^Netflix/ }).click();
     await ink.evaluate((node) => {
@@ -116,7 +116,13 @@ for (const mode of ["no-preference", "reduce"] as const) {
     await page.getByRole("button", { name: "Tester sans" }).click();
     await expect(ink).toContainText("2,50");
     await page.getByRole("radio", { name: "Après le prochain" }).click();
-    await expect(page.getByText(/29,48.*restent à payer/)).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: "Après le prochain" }),
+    ).toHaveAttribute("aria-checked", "true");
+    // The lock's tray: one reminder, no remaining-to-pay sentence (WP-06).
+    await expect(
+      page.getByText("Pense à les résilier de ton côté."),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Tout garder" }).click();
     await expect(ink).toContainText("31,98");
   });
@@ -144,4 +150,42 @@ test("the final payment can be kept and a trial can never stop it twice", async 
   await page.getByRole("button", { name: "Le garder" }).click();
   await expect(row).not.toContainText("dernier paiement");
   await expect(reader).toHaveAttribute("aria-valuetext", /31,98/);
+});
+
+test("the new sheet's pick rows, days from 1er, and a guarded Escape", async ({
+  app: page,
+}) => {
+  await page.goto("/subscriptions");
+  await page.getByRole("button", { name: "Nouveau" }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Nouvel abonnement" });
+  const day = sheet.getByLabel("Jour");
+  await expect(day.locator("option").first()).toHaveText("1er");
+  await expect(day.locator("option").last()).toHaveText("31");
+  await sheet.getByRole("radio", { name: "Tous les ans" }).click();
+  await expect(sheet.getByLabel("Mois")).toBeVisible();
+  // Nothing typed yet: the lock asks for what is missing.
+  await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Il manque le montant");
+  await sheet.getByLabel("Nom").fill("Cinéma");
+  await page.keyboard.press("Escape");
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toBeVisible();
+  await ask.getByRole("button", { name: "Abandonner" }).click();
+  await expect(sheet).toBeHidden();
+});
+
+// WT1: Plan's header on _Septembre_ (the longest name, closed: its check
+// too) keeps the name whole beside _+ Ligne_ on a 360 phone (seeded here,
+// the plan world has no closed month).
+test("Plan's header at 360 keeps Septembre whole beside + Ligne", async ({
+  app: page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/plan?month=2026-09");
+  const name = page.locator("header.month-header h1 .truncate").first();
+  await expect(name).toContainText("Septembre");
+  expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await expect(
+    page.getByRole("button", { name: "Ajouter une ligne au plan" }),
+  ).toBeVisible();
 });

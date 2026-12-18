@@ -69,6 +69,12 @@ describe("Plan amount-first editors", () => {
     const editor = render(line("Cadeaux"), 10000);
     expect(editor).toContain("Dès décembre");
     expect(editor).toContain("Décembre seulement");
+    // The lock's one tray (RC10, WP-07): the kit's plain segmented buttons.
+    expect(editor).toContain('class="obj-tray');
+    expect(editor).toMatch(
+      /role="radiogroup"[^>]*aria-label="À partir de quand"|aria-label="À partir de quand"[^>]*role="radiogroup"/,
+    );
+    expect(editor).not.toContain("aria-pressed");
     expect(editor).toContain("Marge de décembre");
     expect(editor).toContain(">Enregistrer<");
     expect(editor).not.toContain("Prévoir ");

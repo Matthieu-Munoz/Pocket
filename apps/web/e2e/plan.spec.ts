@@ -886,8 +886,8 @@ test.describe
       const editor = page.getByRole("region", { name: "Détail" });
       await editor.getByLabel("Montant", { exact: true }).fill("0");
       await expect(
-        editor.getByRole("button", { name: "Janvier seulement" }),
-      ).toHaveAttribute("aria-pressed", "true");
+        editor.getByRole("radio", { name: "Janvier seulement" }),
+      ).toHaveAttribute("aria-checked", "true");
       await expectAccessible(page, "monthly amount");
       await shoot(page, "override-loyer", [390, 1280]);
       await editor.getByRole("button", { name: "Enregistrer" }).click();
@@ -897,5 +897,46 @@ test.describe
       await expect(rowOf(page, "Loyer")).toHaveAccessibleName(
         /^Loyer, 780 euros/,
       );
+    });
+
+    // RC25, WP-14: Plan and its page Abonnements share the list-detail
+    // grid, so the title and the 430px pocket don't move between them.
+    test("at 1440 Plan and Abonnements share one geometry", async ({
+      app: page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      // At rest: no arrival transform in the boxes.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const measure = async () => {
+        const title = page.locator("main h1:visible").first();
+        const pocket = page.locator("main .obj-pocket:visible").first();
+        await expect(pocket).toBeVisible();
+        await page.waitForTimeout(500);
+        const t = await title.boundingBox();
+        const p = await pocket.boundingBox();
+        return {
+          title: Math.round(t?.x ?? -1),
+          pocket: Math.round(p?.x ?? -1),
+          width: Math.round(p?.width ?? -1),
+        };
+      };
+      await page.goto(`/plan?month=${MONTH}`);
+      const plan = await measure();
+      await page.goto("/subscriptions");
+      const subscriptions = await measure();
+      // One column: the pocket starts on the same x at the same 430px.
+      expect(subscriptions.pocket).toBe(plan.pocket);
+      expect(subscriptions.width).toBe(plan.width);
+      expect(plan.width).toBeLessThanOrEqual(430);
+      // The titles: the month heading's box keeps its own 8px inset
+      // (bars' MonthHeading, not this page's; WT18 in web-today).
+      expect(Math.abs(plan.title - subscriptions.title)).toBeLessThanOrEqual(8);
+      // From medium the rail lists Abonnements: no row for it in the plan.
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(
+        page.getByRole("button", { name: "Abonnements", exact: true }),
+      ).toBeHidden();
+      await page.goto("/plan?archived=1");
+      await expect(page.getByRole("link", { name: "Retour" })).toBeHidden();
     });
   });

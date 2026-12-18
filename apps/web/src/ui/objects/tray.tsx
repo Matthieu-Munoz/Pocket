@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { cx } from "@/ui/system/cx";
 import {
   SegmentedButtons,
   type SegmentedButtonsProps,
@@ -13,7 +14,9 @@ import {
  * dark). It holds an optional two-way choice (the kit's plain segmented
  * buttons), an optional note in pencil, then the actions: the primary
  * first and widest, then a text button. From 1200 it floats in the pane,
- * every corner round.
+ * every corner round. `children` sit between the choice and the note (a
+ * result strip). `staticWide`: from 1200 it stays in the flow instead of
+ * sticking (Abonnements, `.wide .tray{position:static}`).
  */
 export function Tray<V extends string>({
   choice,
@@ -21,16 +24,27 @@ export function Tray<V extends string>({
   primary,
   secondary,
   hidden,
+  staticWide = false,
+  className,
+  children,
 }: {
   choice?: Omit<SegmentedButtonsProps<V>, "plain">;
   note?: ReactNode;
   primary: ReactNode;
   secondary?: ReactNode;
   hidden?: boolean;
+  staticWide?: boolean;
+  className?: string;
+  children?: ReactNode;
 }) {
   return (
-    <div className="obj-tray" hidden={hidden}>
+    <div
+      className={cx("obj-tray", className)}
+      data-static-wide={staticWide || undefined}
+      hidden={hidden}
+    >
       {choice ? <SegmentedButtons {...choice} plain className="mb-3" /> : null}
+      {children}
       {note ? (
         <p className="mb-3 text-object-detail/5 text-pencil">{note}</p>
       ) : null}

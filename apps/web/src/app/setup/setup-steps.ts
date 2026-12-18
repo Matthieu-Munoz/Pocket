@@ -64,6 +64,20 @@ export function firstRunRedirect(state: SetupState): string | null {
  * (no step, not done: Plan resumes it at step 1), so the app stops sending
  * the account back to it. Further on, the stored step stays as it is.
  */
+/**
+ * Where a step sends the person before it renders, or null. _Lignes_ with
+ * no group to add a line to (a direct URL, a resume): back to _Groupes_
+ * (WP-12).
+ */
+export function stepRedirect(
+  step: SetupPhaseStep,
+  groups: readonly Pick<Group, "archivedAt">[],
+): string | null {
+  return step === "lines" && !groups.some((g) => g.archivedAt === null)
+    ? "/setup/groups"
+    : null;
+}
+
 export function finishLaterPatch(state: SetupState): SetupPatch | null {
   return state.doneAt === null && state.step === SETUP_PHASE_STEPS[0]
     ? { step: null }

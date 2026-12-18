@@ -15,6 +15,7 @@ import {
   skippedAnnouncement,
   skippedSteps,
   stepLabel,
+  stepRedirect,
 } from "./setup-steps";
 import { AccountsStep } from "./steps/accounts-step";
 import { BeginStep } from "./steps/begin-step";
@@ -45,10 +46,12 @@ export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
   const done = data !== null && data.settings.setupDoneAt !== null;
   const restart = done && step === "already" && data.restart;
   const away = done && !restart;
+  const elsewhere = data && !away ? stepRedirect(step, data.groups) : null;
   useEffect(() => {
     if (away) router.replace("/");
-  }, [away, router]);
-  if (!data || away) return <StepSkeleton />;
+    else if (elsewhere) router.replace(elsewhere);
+  }, [away, elsewhere, router]);
+  if (!data || away || elsewhere) return <StepSkeleton />;
 
   const skipped = restart ? [] : skippedSteps(step, data);
   const last = step === SETUP_PHASE_STEPS.at(-1);

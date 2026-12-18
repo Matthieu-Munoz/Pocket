@@ -1,12 +1,10 @@
 import type { GroupColor, InstalmentView } from "@pocket/shared";
+import { hatchStyle } from "@/ui/pocket/chart-marks";
 import { cx } from "@/ui/system/cx";
 import { GROUP_COLOR_CLASSES } from "./group-style";
 
-/** Payments to come: the pencil hatch on `surfaceContainerHigh` (pocket.pencilHatch). */
-const PENCIL_HATCH = {
-  backgroundImage:
-    "repeating-linear-gradient(135deg, var(--color-pencil-line) 0 1.5px, transparent 1.5px 5.5px)",
-} as const;
+/** Payments to come: the pencil hatch (08-data-viz § Hatches, RW10). */
+const PENCIL_HATCH = hatchStyle("pencil");
 
 /**
  * The full Instalment progress (pocket-components § Instalment progress):
