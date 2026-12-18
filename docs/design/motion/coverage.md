@@ -4846,7 +4846,7 @@ Comptes' filled pots in a radiogroup, nothing chosen in advance. Choosing a pot 
 - Android feedback — none
 - Interruption — A new choice or step retargets from the painted level.
 - Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.
+- Gap — Approved on 18 December 2026 (D14). Web built (ui/close/leftover-choice.tsx): the pot tiles and En décembre, the Plus and Moins steps by 10 €; e2e close.spec.ts checks the choice, the alert with no choice and the keyboard. Unverified on web until reviewed; Android missing (xv-android). Reduced-motion and device review still owed.
 
 <a id="sample-planPreview"></a>
 
@@ -4917,7 +4917,7 @@ Every everyday line is a chip with what it has left this month, or dépassé. Ch
 - Android feedback — none
 - Interruption — A choice is ignored while a slip falls. Annuler restores the figure and the slip, still.
 - Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.
+- Gap — Approved on 18 December 2026 (D14). Web built (ui/checkin/checkin-screen.tsx): a Ranger dans tile files the purchase, its slip falls in, Reste à dépenser and the per-day figure count over 450 ms (useCountTo); e2e check-in.spec.ts checks filing and Annuler. Unverified on web until reviewed; Android missing (xv-android). Reduced-motion and device review still owed.
 
 <a id="sample-activityTotal"></a>
 
@@ -6593,7 +6593,7 @@ Home's slips, the front one tall with one question and its answers; the others s
 - Android feedback — CONFIRM
 - Interruption — An answer is ignored while a slip falls. Annuler puts the slip back, still, with focus on its question.
 - Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.
+- Gap — Approved on 18 December 2026 (D14). Web built (ui/close/slip-pocket.tsx): the front slip falls in (slow standard spatial, exit easing), the pocket moves up, the next slip rises 1.75rem; a failed write brings it back. e2e close.spec.ts checks the fall and the rise (watchDrop); resting frames in the cloture-point shots. Unverified on web until reviewed; Android missing (xv-android). Device and reduced-motion review still owed.
 
 <a id="sample-pocketClose"></a>
 
@@ -6620,7 +6620,7 @@ There is no Terminer: the check-in is done after the last slip, Plus tard on the
 - Android feedback — CONFIRM
 - Interruption — Annuler on the last answer reopens the check-in and takes the stroke away, still.
 - Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Replaces the immediate exit. Not built to the lock yet; review retry and speech on device.
+- Gap — Approved on 18 December 2026 (D14). Replaces the immediate exit. Web built: checkIn.done is written only after the last slip is answered here (never on arrival), and the stroke draws in however late the write lands (point-lock.ts weekFinish, unit-tested; e2e check-in.spec.ts). Undoing the last answer brings its slip back but cannot reopen the week: no command clears checkIn.done yet (contract request, D14 XV). Unverified on web until reviewed; Android missing. Retry and speech still to review on device.
 
 <a id="interaction-close.close.cloturer-the-budget-month"></a>
 
@@ -6639,7 +6639,7 @@ After the close is saved, the last slip drops in (close.step), then the stroke, 
 - Android feedback — CONFIRM
 - Interruption — Annuler or Rouvrir takes the stroke away at once, still.
 - Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.
+- Gap — Approved on 18 December 2026 (D14). Web built: the leftover's slip falls in whole before the closed month replaces the page (D15; close-screen.tsx CloseRoute holds the open month while closing), then the stroke draws in (data-shut new). e2e close.spec.ts checks the fall (over 250 ms) and the stroke state. Unverified on web until reviewed; Android missing (xv-android). Reduced-motion and device review still owed.
 
 <a id="sample-quickFlow"></a>
 

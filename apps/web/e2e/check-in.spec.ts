@@ -47,7 +47,7 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
-const SHOTS = "x-web-close-point";
+const SHOTS = "xv-web-close";
 const L = X.lines;
 const A = X.accounts;
 const T = X.transactions;

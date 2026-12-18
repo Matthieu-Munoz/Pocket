@@ -32,7 +32,7 @@
     "reduced": "Final figures at once; the slip is replaced at once.",
     "access": "The chips are a group named Ranger dans; each says its line and what it has left. The snackbar says [achat] dans [ligne] once; the new figure is read in the pocket.",
     "interrupt": "A choice is ignored while a slip falls. Annuler restores the figure and the slip, still.",
-    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed."
+    "gap": "Approved on 18 December 2026 (D14). Web built (ui/checkin/checkin-screen.tsx): a Ranger dans tile files the purchase, its slip falls in, Reste à dépenser and the per-day figure count over 450 ms (useCountTo); e2e check-in.spec.ts checks filing and Annuler. Unverified on web until reviewed; Android missing (xv-android). Reduced-motion and device review still owed."
   },
   {
     "id": "check-in.select.choose-autre",
@@ -100,7 +100,7 @@
       "web": "unverified",
       "android": "missing"
     },
-    "gap": "Approved on 18 December 2026 (D14). Replaces the immediate exit. Not built to the lock yet; review retry and speech on device.",
+    "gap": "Approved on 18 December 2026 (D14). Replaces the immediate exit. Web built: checkIn.done is written only after the last slip is answered here (never on arrival), and the stroke draws in however late the write lands (point-lock.ts weekFinish, unit-tested; e2e check-in.spec.ts). Undoing the last answer brings its slip back but cannot reopen the week: no command clears checkIn.done yet (contract request, D14 XV). Unverified on web until reviewed; Android missing. Retry and speech still to review on device.",
     "status": "approved",
     "components": ["PocketPager"],
     "context": "There is no Terminer: the check-in is done after the last slip, Plus tard on the balance included. The last slip drops in, then the stroke scales in on X (300 ms after 250 ms, standard spatial), as on Clôture. The header turns to the back arrow and Fait [jour] à [heure]. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",

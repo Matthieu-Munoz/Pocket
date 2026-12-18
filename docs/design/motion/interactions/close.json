@@ -43,7 +43,7 @@
     "reduced": "The next slip and the pocket are in place at once; the snackbar still says the answer.",
     "access": "Focus goes to the next slip's question, or to the title when none is left. The snackbar says the answer once.",
     "interrupt": "An answer is ignored while a slip falls. Annuler puts the slip back, still, with focus on its question.",
-    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed."
+    "gap": "Approved on 18 December 2026 (D14). Web built (ui/close/slip-pocket.tsx): the front slip falls in (slow standard spatial, exit easing), the pocket moves up, the next slip rises 1.75rem; a failed write brings it back. e2e close.spec.ts checks the fall and the rise (watchDrop); resting frames in the cloture-point shots. Unverified on web until reviewed; Android missing (xv-android). Device and reduced-motion review still owed."
   },
   {
     "id": "close.expand.afficher-toutes-les-lignes",
@@ -96,7 +96,7 @@
     "reduced": "Levels and balances take their final values at once.",
     "access": "A radiogroup; each pot says its name and its balance after. − and + say Moins and Plus; at a limit focus moves to the other.",
     "interrupt": "A new choice or step retargets from the painted level.",
-    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed."
+    "gap": "Approved on 18 December 2026 (D14). Web built (ui/close/leftover-choice.tsx): the pot tiles and En décembre, the Plus and Moins steps by 10 €; e2e close.spec.ts checks the choice, the alert with no choice and the keyboard. Unverified on web until reviewed; Android missing (xv-android). Reduced-motion and device review still owed."
   },
   {
     "id": "close.select.pick-a-destination-pocket",
@@ -123,7 +123,7 @@
       "web": "unverified",
       "android": "missing"
     },
-    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.",
+    "gap": "Approved on 18 December 2026 (D14). Web built: the leftover's slip falls in whole before the closed month replaces the page (D15; close-screen.tsx CloseRoute holds the open month while closing), then the stroke draws in (data-shut new). e2e close.spec.ts checks the fall (over 250 ms) and the stroke state. Unverified on web until reviewed; Android missing (xv-android). Reduced-motion and device review still owed.",
     "status": "approved",
     "components": ["PocketPager"],
     "context": "After the close is saved, the last slip drops in (close.step), then the stroke, the one on +, scales in on X from the left (300 ms after 250 ms, standard spatial). The header turns to the back arrow and Clôturé le [date]; the snackbar says Novembre clôturé, with the transfer to make, and Annuler. There is no separate mark. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",

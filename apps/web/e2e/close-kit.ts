@@ -15,7 +15,7 @@ export async function settle(page: Page) {
 
 /** The screen as it stands at 320, 360, 390 and 1440, light and dark. */
 export async function shoot(page: Page, name: string, fullPage = true) {
-  const dir = shotsDir("x-web-close-point");
+  const dir = shotsDir("xv-web-close");
   if (!dir) return skipShots(page, { width: 1280, height: 900 });
   for (const width of [320, 360, 390, 1440]) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
