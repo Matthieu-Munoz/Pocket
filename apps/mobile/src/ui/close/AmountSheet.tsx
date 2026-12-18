@@ -8,13 +8,18 @@
 // (`FormSheet`, `controls.sheet.*`); it ends with its one primary button.
 import type { Cents } from "@pocket/shared";
 import { useRef, useState } from "react";
+import { StyleSheet } from "react-native";
+import { textStyle } from "../fonts";
 import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
 import { writeErrorMessage } from "../plan/useOnline";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
+import { useTheme } from "../theme";
 
 export function AmountSheet({
+  note,
   title,
   label,
   start,
@@ -24,6 +29,11 @@ export function AmountSheet({
   onDone,
   onClose,
 }: {
+  /**
+   * Above the amount, shown and spoken: Point's _Dans Pocket : [montant]_
+   * (`spoken` from the cents).
+   */
+  note?: { text: string; spoken: string };
   title: string;
   /** What TalkBack calls the amount. */
   label: string;
@@ -41,6 +51,7 @@ export function AmountSheet({
   onDone: (cents: Cents) => Promise<void> | void;
   onClose: () => void;
 }) {
+  const { colors } = useTheme();
   const any = sign === "any";
   const entry = useKeypadAmount(start === null ? null : Math.abs(start));
   const [negative, setNegative] = useState(any && start !== null && start < 0);
@@ -88,6 +99,18 @@ export function AmountSheet({
       )}
     >
       <FormError message={error} />
+      {note ? (
+        <MoneyInText
+          accessibilityLabel={note.spoken}
+          style={[
+            textStyle("bodyMedium"),
+            styles.note,
+            { color: colors.onSurfaceVariant },
+          ]}
+        >
+          {note.text}
+        </MoneyInText>
+      ) : null}
       <AmountEntry
         ink
         label={label}
@@ -99,3 +122,7 @@ export function AmountSheet({
     </FormSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  note: { textAlign: "center" },
+});

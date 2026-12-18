@@ -1,7 +1,7 @@
 // The one amount a close or a Point sheet asks for. Clôture's _Autre montant_
 // takes a positive amount only; Point's _Non, corriger_ takes any bank
-// balance, 0 € or below zero with the _Solde négatif_ switch (09-content
-// § balance correction switch; the old check-in field's `allowNegative`).
+// balance, 0 € or below zero with Comptes' _Changer de signe_ key (D15),
+// under _Dans Pocket : [montant]_, shown and spoken.
 import type { Cents } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ const seen = vi.hoisted(() => ({
   entry: null as Props | null,
   sheet: null as Props | null,
   filled: undefined as number | null | undefined,
+  note: null as Props | null,
 }));
 
 vi.mock("react-native", async () => {
@@ -70,6 +71,12 @@ vi.mock("../objects/AmountEntry", () => ({
     return null;
   },
 }));
+vi.mock("../pocket/MoneyInText", () => ({
+  MoneyInText: (p: Props) => {
+    seen.note = p;
+    return null;
+  },
+}));
 
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../theme", async () => {
@@ -79,10 +86,15 @@ vi.mock("../theme", async () => {
 
 const { AmountSheet } = await import("./AmountSheet");
 
-function sheet(start: Cents | null, sign?: "positive" | "any") {
+function sheet(
+  start: Cents | null,
+  sign?: "positive" | "any",
+  note?: { text: string; spoken: string },
+) {
   const done = vi.fn<(c: Cents) => void>();
   const el = (
     <AmountSheet
+      note={note}
       title="Corriger le solde"
       label="Montant en euros"
       start={start}
@@ -103,6 +115,7 @@ const save = () => live(() => (seen.button?.onPress as () => void)?.());
 beforeEach(() => {
   seen.sign = null;
   seen.button = null;
+  seen.note = null;
 });
 
 describe("Clôture's _Autre montant_: above 0 only", () => {
@@ -110,6 +123,7 @@ describe("Clôture's _Autre montant_: above 0 only", () => {
     const { el, done } = sheet(6800);
     const root = await mount(el);
     expect(seen.sign).toBeNull();
+    expect(seen.note).toBeNull();
     await type("0");
     expect(seen.button?.disabled).toBe(true);
     await save();
@@ -145,6 +159,19 @@ describe("Point's _Non, corriger_: any bank balance, signed as on Comptes (D15)"
     await signKey();
     await save();
     expect(done).toHaveBeenCalledWith(-4520);
+    await root.unmount();
+  });
+
+  it("shows and speaks _Dans Pocket : [montant]_ above the amount, as on web", async () => {
+    const { el } = sheet(-4520, "any", {
+      text: "Dans Pocket\u00a0: −45,20\u00a0€",
+      spoken: "Dans Pocket\u00a0: moins 45 euros 20",
+    });
+    const root = await mount(el);
+    expect(seen.note).toMatchObject({
+      children: "Dans Pocket\u00a0: −45,20\u00a0€",
+      accessibilityLabel: "Dans Pocket\u00a0: moins 45 euros 20",
+    });
     await root.unmount();
   });
 
