@@ -93,3 +93,21 @@ Wave A0 turned the colours the locks draw outside the palette (Plan's bar segmen
   - `editor.module.css`'s fluid `clamp()` sizes stay as literals. They are the lock's own, and each is listed with its reason.
   - The web words guard allows four whole-sentence plurals. Moving them to `plural()` is a follow-up.
 - **`ui/ahead/layout.ts` is deleted** (no importer left). Android's `ahead-model.ts` is deleted too, and `buildAhead` moved into the test support file.
+
+## D14: The owner's answers to the open questions (18 Dec, after the ship)
+
+The owner answered every open question in `AUDIT/SUMMARY.md` § Limitations. Each one supersedes the deferral it names.
+
+1. **D2 is lifted.** Rapports, Clôture and Point de la semaine are built to their locks. The two data model changes they need are approved, with migrations under the usual rule and a backup at deploy (supersedes D2 and D3 for these screens):
+   - Clôture: a closed month stores its two amounts.
+   - Point: _Laisser hors plan_ is remembered.
+2. **Rapports comes to Android,** opened from Plan as the prototype README proposes.
+3. **The surprises line works as locked.** _Prévoir_ on _Achats ponctuels_ creates a line at the monthly average of unplanned spending, and purchases outside the plan count in it. _Reste à dépenser_ therefore starts lower every month.
+4. **Home's opened line scrolls above the dock.** This is a new motion extending `home.lines.open`, on web and Android, with a reduced-motion fallback (supersedes the D13 note).
+5. **Ligne par ligne stacks under 300 px.** Each name sits above its strip and amount, with no sideways scroll; the scrubber overlay is reworked for it (supersedes D12's first point).
+6. **Lines get their own icon** (AM13, RA-07). It is an optional field that defaults to the group's icon, with a picker in the line editor on both apps (supersedes D3 for this field).
+7. **_Sans nom, hors plan_ keeps its emoji button** (WT6b). `add.md` is updated, and the row's design must make sense: it should be clear what the emoji is for and what it changes.
+8. **Android's off-grid lock values become named lock tokens** with their exact values. There is no visual change, and the `objects/` ratchet ends at 0 (AS-10b, supersedes D13's first point).
+9. **Every locked screen's changed motions are approved as in the locks:** Home, Comptes, Plan, Activité, À venir, Rapports, Clôture/Point and Abonnements. They are built on web and Android with reduced-motion fallbacks (supersedes D4 for these motions).
+
+MoveMoneySheet's web owner stays `ui/home/cover-sheet.tsx` (D10): the motion and the outcome are the same.
