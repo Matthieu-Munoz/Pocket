@@ -490,7 +490,7 @@ function Timeline({
           })}
           <Reader
             label={C.linesMonth}
-            months={t.months}
+            count={t.months.length}
             index={index}
             value={label}
             onRead={read}

@@ -545,9 +545,12 @@ test.describe("Add", () => {
     await expect(picker).toHaveAccessibleDescription(
       "Il s’affiche dans Activité. Il n’est pas retenu.",
     );
-    const shots = shotsDir("x-web-misc");
-    if (shots)
+    const shots = shotsDir("xv-web-rest");
+    if (shots) {
+      // The picker's entry done, not mid-way (the X1 shot was).
+      await animationsDone(page);
       await page.screenshot({ path: `${shots}/add-sans-nom-picker.png` });
+    }
     await picker.getByRole("radio", { name: "🥐" }).click();
     await expect(picker).toBeHidden();
     await expect(row(dialog, NONE)).toContainText("Hors plan · avec 🥐");
@@ -1094,3 +1097,26 @@ test.describe("Add on a phone: an invalid save shows its error at the field (WT3
     await expect(dialog).toBeVisible();
   });
 });
+
+/** Every finite animation on the page finished, two quiet frames in a row. */
+async function animationsDone(page: Page) {
+  await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    for (let quiet = 0; quiet < 2; ) {
+      await frame();
+      const running = document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.effect?.getTiming().iterations !== Infinity &&
+            a.playState !== "finished",
+        );
+      if (running.length === 0) quiet++;
+      else {
+        quiet = 0;
+        await Promise.all(running.map((a) => a.finished.catch(() => null)));
+      }
+    }
+  });
+}

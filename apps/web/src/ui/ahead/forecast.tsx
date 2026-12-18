@@ -17,10 +17,12 @@ import { TotalFigure } from "@/ui/objects/total-figure";
 import { cx } from "@/ui/system/cx";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { AHEAD_WEB_COPY } from "./copy";
+import { Reader } from "./month-reader";
 
 // Its own module so a skeleton can draw it without the pocket's code
 // (e2e/first-load.spec.ts).
 export { ForecastHeader } from "./forecast-header";
+export { Reader } from "./month-reader";
 
 export function useFutureSave() {
   const run = useRun();
@@ -65,106 +67,6 @@ export function useFutureSave() {
     /** The failure in the sheet's own look (RW4); the sheet's button retries. */
     error: error ? <SheetError message={error} /> : null,
   };
-}
-
-export function Reader({
-  months,
-  label,
-  index,
-  value,
-  onRead,
-  clear,
-  children,
-  className,
-}: {
-  months: MonthKey[];
-  label: string;
-  index: number;
-  value: string;
-  onRead: (i: number) => void;
-  clear?: () => void;
-  children: ReactNode;
-  className?: string;
-}) {
-  const drag = useRef<{
-    x: number;
-    y: number;
-    initial: number;
-    moved: boolean;
-  } | null>(null);
-  const clamp = (i: number) => Math.max(0, Math.min(months.length - 1, i));
-  function point(el: HTMLElement, x: number) {
-    const box = el.getBoundingClientRect();
-    return clamp(Math.floor(((x - box.left) * months.length) / box.width));
-  }
-  return (
-    <div
-      role="slider"
-      tabIndex={0}
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={months.length - 1}
-      aria-valuenow={index}
-      aria-valuetext={value}
-      className={cx(
-        "relative cursor-ew-resize touch-pan-y select-none rounded-small",
-        className,
-      )}
-      onKeyDown={(e) => {
-        const target = (
-          {
-            ArrowLeft: index - 1,
-            ArrowRight: index + 1,
-            ArrowUp: index + 1,
-            ArrowDown: index - 1,
-            Home: 0,
-            End: months.length - 1,
-          } as Record<string, number>
-        )[e.key];
-        if (target !== undefined) {
-          e.preventDefault();
-          onRead(clamp(target));
-        } else if (e.key === "Escape") clear?.();
-      }}
-      onPointerDown={(e) => {
-        if (!e.isPrimary || e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = {
-          x: e.clientX,
-          y: e.clientY,
-          moved: false,
-          initial: index,
-        };
-      }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (!d || !e.isPrimary) return;
-        if (
-          !d.moved &&
-          Math.abs(e.clientY - d.y) > 8 &&
-          Math.abs(e.clientY - d.y) > Math.abs(e.clientX - d.x)
-        ) {
-          drag.current = null;
-          return;
-        }
-        if (Math.abs(e.clientX - d.x) > 5) d.moved = true;
-        if (d.moved) onRead(point(e.currentTarget, e.clientX));
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-      }}
-      onPointerUp={(e) => {
-        const d = drag.current;
-        drag.current = null;
-        if (!d) return;
-        const i = point(e.currentTarget, e.clientX);
-        if (!d.moved && clear && i === d.initial) clear();
-        else onRead(i);
-      }}
-    >
-      {children}
-    </div>
-  );
 }
 
 type Chart = {
@@ -243,7 +145,7 @@ export function ForecastPocket({
                 value={[label, formatMoney(amount), note, caption]
                   .filter(Boolean)
                   .join(", ")}
-                months={columns.map((c) => c.month)}
+                count={columns.length}
                 onRead={onRead}
                 clear={index === null ? undefined : () => onRead(null)}
                 className="mt-3"

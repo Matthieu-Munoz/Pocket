@@ -74,10 +74,13 @@ import {
 import { LinePreview, previewLine } from "./line-preview";
 import { saveLine } from "./plan-writes";
 
-/** The due-day field's label by kind (plan.md § Fields by kind). */
-/** The line's icon left to its group (D14.6). */
+/**
+ * _Icône_'s choice that keeps the group's icon (D14.6, D15; 09-content),
+ * spoken in the picker with the icon's name: _Celle du groupe, Voiture_.
+ */
 const ICON_INHERIT = "Celle du groupe";
 
+/** The due-day field's label by kind (plan.md § Fields by kind). */
 const DAY_LABELS: Partial<Record<LineKind, string>> = {
   income: "Reçu le",
   bill: "Prélevé le",

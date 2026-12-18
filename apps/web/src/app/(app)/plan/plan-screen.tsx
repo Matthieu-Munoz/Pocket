@@ -14,16 +14,13 @@ import {
   type MonthInput,
   type MonthKey,
   type MonthStartRule,
-  monthClosedMessage,
   monthWords,
-  newId,
   type PlanBar,
   type PlanBoard,
   type PlanPocket,
   type PotWithBalance,
   planPocket,
   type SetupStep,
-  type savingsLinePrefill,
   startingKind,
   type Transaction,
 } from "@pocket/shared";
@@ -39,71 +36,35 @@ import {
   useState,
   useTransition,
 } from "react";
-import { apiErrorMessage } from "@/lib/api";
 import "@/ui/plan/plan.css";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { ArchivedLines } from "@/ui/plan/archived-lines";
-import { EditorHeader } from "@/ui/plan/editor-parts";
-import { GroupAvatar } from "@/ui/plan/group-avatar";
-import { GroupEditorDialog } from "@/ui/plan/group-editor";
-import {
-  bandNeighbour as bandNeighbourOf,
-  groupMovePatches,
-} from "@/ui/plan/group-moves";
-import { type GroupLook, nextGroupColor } from "@/ui/plan/group-style";
-import { InstalmentDialog } from "@/ui/plan/instalment-dialog";
 import { instalmentViews } from "@/ui/plan/instalment-meta";
-import { InstalmentProgress } from "@/ui/plan/instalment-progress";
-import { LineEditor } from "@/ui/plan/line-editor";
-import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
 import { lineIcon } from "@/ui/plan/line-icon";
-import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
-import { useStoreWriter } from "@/ui/plan/local-data";
-import { OverridesSection } from "@/ui/plan/overrides-section";
+import { nextRowId } from "@/ui/plan/list-nav";
 import { BudgetBar, BudgetSection, clusterId } from "@/ui/plan/plan-bars";
-import {
-  archiveGroupTitle,
-  deleteLineBody,
-  deleteLineTitle,
-  notStartedText,
-} from "@/ui/plan/plan-copy";
+import { notStartedText } from "@/ui/plan/plan-copy";
+import { type PlanSelection, planDetail } from "@/ui/plan/plan-detail";
+import { PlanDialogs } from "@/ui/plan/plan-dialogs";
 import { PlanMonths } from "@/ui/plan/plan-months";
 import { BudgetPocket } from "@/ui/plan/plan-pocket";
 import type { PlanView } from "@/ui/plan/plan-view";
-import { saveGroup as saveGroupLook } from "@/ui/plan/plan-writes";
-import { SetAsideDialog } from "@/ui/plan/set-aside-dialog";
-import {
-  emptySetAsideForm,
-  offersSetAside,
-  setAsideFromBill,
-} from "@/ui/plan/set-aside-form";
+import { isLarge, usePlanActions } from "@/ui/plan/use-plan-actions";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { LiveAmounts } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
-import { Dialog } from "@/ui/system/dialog";
-import { DiscardDialog } from "@/ui/system/discard-dialog";
-import type { IconName } from "@/ui/system/icon-names";
 import {
   contextMenuHandler,
   Menu,
   type MenuHandle,
   type MenuItem,
-  type MenuSection,
 } from "@/ui/system/menu";
 import { clockValue } from "@/ui/system/motion-clock";
-import { useSnackbar } from "@/ui/system/snackbar";
 import { useCompact } from "@/ui/system/use-compact";
 
-export type PlanSelection =
-  | { kind: "line"; line: Line; transactionCount: number }
-  | {
-      kind: "new";
-      groupId: Id;
-      savings?: NonNullable<ReturnType<typeof savingsLinePrefill>>;
-    }
-  | null;
+export type { PlanSelection } from "@/ui/plan/plan-detail";
 
 export type PlanScreenProps = {
   month: MonthKey;
@@ -145,17 +106,6 @@ export type PlanScreenProps = {
   countOperations: (lineId: Id) => number;
 };
 
-/** The two panes share the page from large, below that the editor replaces the list. */
-const LARGE = "(min-width: 75rem)";
-const isLarge = () =>
-  typeof window !== "undefined" && window.matchMedia(LARGE).matches;
-
-/** The line's create body, for undoing a delete (same id, same place). */
-function recreateBody(line: Line) {
-  const { createdAt: _c, updatedAt: _u, archivedAt: _a, ...fields } = line;
-  return fields;
-}
-
 const rowDomId = (id: string) => `ligne-${id}`;
 
 export function PlanScreen(props: PlanScreenProps) {
@@ -173,9 +123,6 @@ export function PlanScreen(props: PlanScreenProps) {
     setupStep,
   } = props;
   const router = useRouter();
-  const snackbar = useSnackbar();
-  const writer = useStoreWriter();
-  const { run } = writer;
   const [, startTransition] = useTransition();
   const dirty = useRef(false);
   const rowRefs = useRef(new Map<string, HTMLElement>());
@@ -204,20 +151,6 @@ export function PlanScreen(props: PlanScreenProps) {
   const [saved, setSaved] = useState<Id | null>(null);
   const listRef = useRef<HTMLElement>(null);
   const scroll = useRef(0);
-  const [groupEditor, setGroupEditor] = useState<{
-    group: Group | null;
-    /** The group's id; a new group's is chosen when the editor opens, so a retry reuses it. */
-    id: Id;
-    look: GroupLook;
-  } | null>(null);
-  const [archiveAsk, setArchiveAsk] = useState<{
-    group: Group;
-    lines: number;
-  } | null>(null);
-  const [deleteAsk, setDeleteAsk] = useState<{
-    line: Line;
-    count: number;
-  } | null>(null);
 
   const toggle = (key: string) =>
     setExpanded((prev) => {
@@ -266,10 +199,6 @@ export function PlanScreen(props: PlanScreenProps) {
     if (opts.replace) router.replace(to, { scroll: false });
     else router.push(to, { scroll: false });
     return true;
-  };
-
-  const fail = (error: unknown) => {
-    snackbar.show(apiErrorMessage(error));
   };
 
   // ---- instalments and set-asides (plan.md § Instalment purchase, § Set-aside) ----
@@ -362,324 +291,23 @@ export function PlanScreen(props: PlanScreenProps) {
     }
   };
 
-  // ---- groups ----
+  // ---- groups and lines: their writes and menus ----
 
-  const allGroups = [...groups, ...props.archivedGroups];
-  const linesOf = (groupId: string) => [
-    ...lines.filter((l) => l.groupId === groupId),
-    ...props.archivedLines.filter((l) => l.groupId === groupId),
-  ];
-
-  /** Throws on failure: the dialog shows the message with _Réessayer_ (R13). */
-  const saveGroup = async (look: GroupLook) => {
-    if (!groupEditor) return;
-    await saveGroupLook(writer, {
-      groupId: groupEditor.group?.id ?? null,
-      id: groupEditor.id,
-      look,
-    });
-    setGroupEditor(null);
-  };
-
-  // A group moves among its band's groups only (plan.md, `group-moves`).
-  const bandOf = new Map<string, LineKind>(
-    view.bands.flatMap((b) => b.groups.map((g) => [g.group.id, b.kind])),
-  );
-  const bandNeighbour = (group: Group, by: -1 | 1) =>
-    bandNeighbourOf(groups, bandOf, group, by);
-
-  const moveGroup = async (group: Group, by: -1 | 1) => {
-    const patches = groupMovePatches(groups, bandOf, group, by);
-    if (patches.length === 0) return;
-    try {
-      for (const { id, sortOrder } of patches) {
-        await run({ type: "group.patch", id, body: { sortOrder } });
-      }
-    } catch (error) {
-      fail(error);
-    }
-  };
-
-  const archiveGroup = async (group: Group) => {
-    try {
-      await run({ type: "group.archive", id: group.id });
-    } catch (error) {
-      fail(error);
-    }
-  };
-
-  const deleteGroup = async (group: Group) => {
-    if (linesOf(group.id).length > 0) {
-      snackbar.show("Déplace ou supprime ses lignes d’abord.");
-      return;
-    }
-    try {
-      await run({ type: "group.delete", id: group.id });
-      snackbar.show("Groupe supprimé", {
-        label: "Annuler",
-        onAction: () => {
-          run({
-            type: "group.create",
-            body: {
-              id: group.id,
-              name: group.name,
-              icon: group.icon,
-              color: group.color,
-              sortOrder: group.sortOrder,
-            },
-          }).catch(fail);
-        },
-      });
-    } catch (error) {
-      fail(error);
-    }
-  };
-
-  const editGroup = (group: Group) =>
-    setGroupEditor({
-      group,
-      id: group.id,
-      look: {
-        name: group.name,
-        icon: group.icon as IconName,
-        color: group.color,
-      },
-    });
-
-  /** _Monter_ / _Descendre_ inside the group's band, left out at its edges. */
-  const groupMoves = (group: Group): MenuItem[] => [
-    ...(bandNeighbour(group, -1)
-      ? [
-          {
-            label: "Monter",
-            icon: "expand_less",
-            onSelect: () => void moveGroup(group, -1),
-          } satisfies MenuItem,
-        ]
-      : []),
-    ...(bandNeighbour(group, 1)
-      ? [
-          {
-            label: "Descendre",
-            icon: "expand_more",
-            onSelect: () => void moveGroup(group, 1),
-          } satisfies MenuItem,
-        ]
-      : []),
-  ];
-
-  const archiveGroupItem = (group: Group): MenuItem => {
-    const activeLines = lines.filter((l) => l.groupId === group.id).length;
-    return {
-      label: "Archiver le groupe",
-      icon: "inventory_2",
-      onSelect: () =>
-        activeLines > 0
-          ? setArchiveAsk({ group, lines: activeLines })
-          : void archiveGroup(group),
-    };
-  };
-
-  const groupMenu = (group: Group): MenuItem[] => [
-    {
-      label: "Modifier le groupe",
-      icon: "edit",
-      onSelect: () => editGroup(group),
-    },
-    {
-      label: "Ajouter une ligne",
-      icon: "add",
-      onSelect: () => navigate(href({ line: "new", group: group.id })),
-    },
-    ...groupMoves(group),
-    archiveGroupItem(group),
-    {
-      label: "Supprimer",
-      icon: "delete",
-      destructive: true,
-      onSelect: () => void deleteGroup(group),
-    },
-  ];
-
-  const newGroup = () =>
-    setGroupEditor({
-      group: null,
-      id: newId(),
-      look: {
-        name: "",
-        icon: "cottage",
-        color: nextGroupColor(allGroups.map((g) => g.color)),
-      },
-    });
-
-  // ---- lines ----
-
-  const moveLine = async (line: Line, by: -1 | 1) => {
-    const siblings = lines
-      .filter((l) => l.groupId === line.groupId)
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-    const i = siblings.findIndex((l) => l.id === line.id);
-    const j = i + by;
-    const other = siblings[j];
-    if (i < 0 || !other) return;
-    siblings[i] = other;
-    siblings[j] = line;
-    try {
-      for (const [index, l] of siblings.entries()) {
-        if (l.sortOrder !== index) {
-          await run({
-            type: "line.patch",
-            id: l.id,
-            body: { sortOrder: index },
-          });
-        }
-      }
-    } catch (error) {
-      fail(error);
-    }
-  };
-
-  /**
-   * Where the selection goes once `line` leaves the list: the next row (or
-   * the previous at the end) from large; the list itself below (patterns §
-   * List-detail, Rules).
-   */
-  const afterRemoval = (line: Line) => {
-    const next = isLarge() ? neighbourAfterRemoval(rowIds, line.id) : null;
-    return href({ line: next ?? undefined });
-  };
-
-  const archiveLine = async (line: Line) => {
-    try {
-      await run({ type: "line.archive", id: line.id });
-      dirty.current = false;
-      go(afterRemoval(line));
-      snackbar.show("Ligne archivée", {
-        label: "Annuler",
-        onAction: () => {
-          run({ type: "line.unarchive", id: line.id }).then(() => {
-            go(isLarge() ? href({ line: line.id }) : href());
-          }, fail);
-        },
-      });
-    } catch (error) {
-      fail(error);
-    }
-  };
-
-  /**
-   * Deletes the line. Without history it offers undo; after the
-   * confirmation dialog (history) it doesn't: never confirm then also offer
-   * undo (patterns § Dialog rules), and undo couldn't put the operations back
-   * on the line anyway.
-   */
-  const deleteLine = async (line: Line, withUndo: boolean) => {
-    const saved = props.overrides.filter((o) => o.lineId === line.id);
-    try {
-      await run({ type: "line.delete", id: line.id });
-      dirty.current = false;
-      go(afterRemoval(line));
-      if (!withUndo) return;
-      snackbar.show("Ligne supprimée", {
-        label: "Annuler",
-        onAction: () => {
-          (async () => {
-            await run({ type: "line.create", body: recreateBody(line) });
-            for (const o of saved) {
-              await run({
-                type: "lineOverride.put",
-                lineId: line.id,
-                month: o.month,
-                body: { amount: o.amount },
-              });
-            }
-          })().then(() => {
-            go(isLarge() ? href({ line: line.id }) : href());
-          }, fail);
-        },
-      });
-    } catch (error) {
-      fail(error);
-    }
-  };
-
-  /** The group a line is the only row of this month (P4), or null. */
-  const oneLineGroupOf = (line: Line): Group | null => {
-    const shown = view.groups.find((g) => g.group.id === line.groupId);
-    return shown && shown.rows.length === 1 && !shown.group.archivedAt
-      ? shown.group
-      : null;
-  };
-
-  /**
-   * The editor's `more_vert` menu (plan.md § Line editor): _Archiver la
-   * ligne_, then for a one-line group a _Groupe_ section with the group's
-   * actions (P4), then _Supprimer la ligne_ after a divider. A one-line
-   * group's row opens it on right-click.
-   */
-  const lineMenu = (line: Line, count: number | null): MenuSection[] => {
-    const alone = oneLineGroupOf(line);
-    const sections: MenuSection[] = [{ items: lineItems(line, count, !alone) }];
-    if (alone) {
-      sections.push({
-        title: "Groupe",
-        items: [
-          {
-            label: "Modifier le groupe",
-            icon: "edit",
-            onSelect: () => editGroup(alone),
-          },
-          ...groupMoves(alone),
-          archiveGroupItem(alone),
-        ],
-      });
-    }
-    return sections;
-  };
-
-  /** With operations, the dialog; without, deleted with undo (plan.md § Archive and delete). */
-  const askDelete = async (line: Line, known: number | null) => {
-    try {
-      const count = known ?? props.countOperations(line.id as Id);
-      if (count > 0) setDeleteAsk({ line, count });
-      else await deleteLine(line, true);
-    } catch (error) {
-      fail(error);
-    }
-  };
-
-  const lineItems = (
-    line: Line,
-    /** The line's operations, null when not known yet (a row's menu). */
-    count: number | null,
-    movable: boolean,
-  ): MenuItem[] => [
-    ...(movable
-      ? [
-          {
-            label: "Monter",
-            icon: "expand_less",
-            onSelect: () => void moveLine(line, -1),
-          } satisfies MenuItem,
-          {
-            label: "Descendre",
-            icon: "expand_more",
-            onSelect: () => void moveLine(line, 1),
-          } satisfies MenuItem,
-        ]
-      : []),
-    {
-      label: "Archiver la ligne",
-      icon: "inventory_2",
-      onSelect: () => void archiveLine(line),
-    },
-    {
-      label: "Supprimer la ligne",
-      icon: "delete",
-      destructive: true,
-      onSelect: () => void askDelete(line, count),
-    },
-  ];
+  const actions = usePlanActions({
+    view,
+    groups,
+    archivedGroups: props.archivedGroups,
+    lines,
+    archivedLines: props.archivedLines,
+    overrides: props.overrides,
+    countOperations: props.countOperations,
+    rowIds,
+    href,
+    navigate,
+    go,
+    dirty,
+  });
+  const { allGroups, newGroup, lineMenu } = actions;
 
   const onSaved = (line: Line) => {
     dirty.current = false;
@@ -860,17 +488,7 @@ export function PlanScreen(props: PlanScreenProps) {
       <ArchivedLines
         groups={allGroups}
         lines={props.archivedLines}
-        onUnarchive={async (line) => {
-          const group = allGroups.find((g) => g.id === line.groupId);
-          try {
-            if (group?.archivedAt) {
-              await run({ type: "group.unarchive", id: group.id });
-            }
-            await run({ type: "line.unarchive", id: line.id });
-          } catch (error) {
-            fail(error);
-          }
-        }}
+        onUnarchive={actions.unarchiveLine}
       />
     );
   }
@@ -1001,180 +619,40 @@ export function PlanScreen(props: PlanScreenProps) {
     </div>
   );
 
-  let detail: React.ReactNode = null;
-  const previewProps = {
-    input: props.input,
+  const detail = planDetail({
+    month,
+    current,
     today: props.today,
-    onPreview,
-    onDirtyChange,
-  };
-  const editorCommon = {
-    ...previewProps,
+    panel,
+    newKind: props.newKind,
+    selection,
+    detailKey,
+    view,
+    board,
+    input: props.input,
+    rules: props.rules,
+    closedMonths: props.closedMonths,
     groups,
     accounts: props.accounts,
     pots: props.pots,
-    current,
+    overrides: props.overrides,
+    defaultAccountId: props.defaultAccountId,
+    instalments,
+    setAsideCtx,
+    focusDetail,
+    onPreview,
+    onDirtyChange,
     onSaved,
-  };
-  if (panel === "groups") {
-    detail = (
-      <>
-        <EditorHeader title="Groupes" close={() => closeDetail(null)} />
-
-        <Button className="my-3" icon="add" variant="tonal" onClick={newGroup}>
-          Nouveau groupe
-        </Button>
-        <ul className="divide-y divide-divider">
-          {groups.map((group) => (
-            <li key={group.id} className="flex min-h-14 items-center gap-3">
-              <GroupAvatar color={group.color} icon={group.icon} size="dense" />
-              <span className="min-w-0 flex-1 wrap-anywhere">{group.name}</span>
-              <Menu
-                label={`Plus d’actions pour ${group.name}`}
-                items={groupMenu(group)}
-              />
-            </li>
-          ))}
-        </ul>
-      </>
-    );
-  } else if (panel === "split") {
-    detail = (
-      <InstalmentDialog
-        key={month}
-        {...previewProps}
-        current={current}
-        groups={groups}
-        accounts={props.accounts}
-        defaultAccountId={props.defaultAccountId}
-        onClose={() => closeDetail(null)}
-        onSaved={onSaved}
-      />
-    );
-  } else if (panel === "provision") {
-    detail = (
-      <SetAsideDialog
-        key={detailKey}
-        {...previewProps}
-        initial={
-          selection?.kind === "line"
-            ? setAsideFromBill(selection.line, setAsideCtx)
-            : emptySetAsideForm(setAsideCtx)
-        }
-        ctx={setAsideCtx}
-        onClose={() => closeDetail(null)}
-        onSaved={(made) => onSaved(made.bill)}
-      />
-    );
-  } else if (selection?.kind === "line") {
-    const { line, transactionCount } = selection;
-    const progress = instalments.get(line.id);
-    const lineGroup = groups.find((g) => g.id === line.groupId);
-    // plan.md § Set-aside: a non-monthly bill not yet paid from a pot, with
-    // an occurrence left.
-    const canSetAside = offersSetAside(line, current);
-    // The row it was opened from: _Rattraper_ prefills from its amount.
-    const shownRow = view.groups
-      .flatMap((g) => g.rows)
-      .find((r) => r.line.id === line.id && r.occurs && !r.notDue);
-    detail = (
-      <LineEditor
-        key={`${detailKey}-${line.updatedAt}-${shownRow?.override}`}
-        prefillAmount={
-          panel === "cover" &&
-          shownRow &&
-          board.cover.some((r) => r.line.id === line.id)
-            ? Math.max(
-                0,
-                shownRow.amount - shownRow.carried + board.pocket.margin,
-              )
-            : undefined
-        }
-        {...editorCommon}
-        lineId={line.id}
-        initial={lineFormFromLine(line)}
-        title={line.name}
-        autoFocus={focusDetail === line.id}
-        menu={line.archivedAt ? undefined : lineMenu(line, transactionCount)}
-        onClose={() => closeDetail(line.id)}
-        // From large, Escape goes back to the row and keeps the selection.
-        onEscape={() => {
-          if (isLarge()) focusRow(line.id);
-          else closeDetail(line.id);
-        }}
-      >
-        {props.closedMonths.includes(month) ? (
-          // plan.md § States: editing still changes the months to come.
-          <p className="mt-4 text-body-medium text-on-surface-variant">
-            {monthClosedMessage(month)}
-          </p>
-        ) : null}
-        {progress && lineGroup ? (
-          <InstalmentProgress
-            view={progress.full}
-            color={lineGroup.color}
-            className="mt-6"
-          />
-        ) : null}
-        {canSetAside ? (
-          <Button
-            variant="text"
-            icon="savings"
-            className="mt-4 self-start"
-            onClick={() =>
-              navigate(href({ panel: "provision", line: line.id }))
-            }
-          >
-            Mettre de côté chaque mois
-          </Button>
-        ) : null}
-        {(line.frequency !== "monthly" && line.frequency !== "weekly") ||
-        line.instalmentCount ||
-        props.overrides.some((o) => o.lineId === line.id) ? (
-          <OverridesSection
-            line={line}
-            overrides={props.overrides}
-            month={month}
-            current={current}
-            closedMonths={props.closedMonths}
-            today={props.today}
-            rules={props.rules}
-          />
-        ) : null}
-      </LineEditor>
-    );
-  } else if (selection?.kind === "new") {
-    const group = groups.find((g) => g.id === selection.groupId) ?? groups[0];
-    if (group) {
-      detail = (
-        <LineEditor
-          key={detailKey}
-          {...editorCommon}
-          initial={{
-            ...emptyLineForm({
-              groupId: group.id,
-              ...(props.newKind
-                ? { kind: props.newKind }
-                : startingKind(group)),
-              startMonth: [month, current].sort()[1] ?? current,
-              defaultAccountId: props.defaultAccountId,
-            }),
-            ...selection.savings,
-          }}
-          title={
-            {
-              income: "Nouveau revenu",
-              bill: "Nouvelle dépense à date fixe",
-              spending: "Nouvelle dépense au fil du mois",
-              savings: "Nouvelle épargne",
-            }[props.newKind ?? startingKind(group).kind]
-          }
-          autoFocus
-          onClose={() => closeDetail(null)}
-        />
-      );
-    }
-  }
+    closeDetail,
+    onEscape: (id) => {
+      if (isLarge()) focusRow(id);
+      else closeDetail(id);
+    },
+    onSetAside: (id) => navigate(href({ panel: "provision", line: id })),
+    newGroup,
+    groupMenu: actions.groupMenu,
+    lineMenu,
+  });
 
   return (
     <div className={MONTH_COLUMN}>
@@ -1241,90 +719,11 @@ export function PlanScreen(props: PlanScreenProps) {
           {detail ? <LiveAmounts>{detail}</LiveAmounts> : horizon}
         </section>
       </div>
-      <GroupEditorDialog
-        open={groupEditor !== null}
-        isNew={groupEditor?.group === null}
-        initial={
-          groupEditor?.look ?? { name: "", icon: "cottage", color: "ardoise" }
-        }
-        onClose={() => setGroupEditor(null)}
-        onSave={saveGroup}
-      />
-
-      <Dialog
-        open={archiveAsk !== null}
-        alert
-        onClose={() => setArchiveAsk(null)}
-        title={
-          archiveAsk
-            ? archiveGroupTitle(archiveAsk.group.name, archiveAsk.lines)
-            : ""
-        }
-        actions={
-          <>
-            <Button
-              variant="text"
-              autoFocus
-              onClick={() => setArchiveAsk(null)}
-            >
-              Annuler
-            </Button>
-            <Button
-              variant="text"
-              onClick={() => {
-                const group = archiveAsk?.group;
-                setArchiveAsk(null);
-                if (group) void archiveGroup(group);
-              }}
-            >
-              Archiver
-            </Button>
-          </>
-        }
-      />
-
-      <Dialog
-        open={deleteAsk !== null}
-        alert
-        onClose={() => setDeleteAsk(null)}
-        title={deleteAsk ? deleteLineTitle(deleteAsk.line.name) : ""}
-        actions={
-          <>
-            <Button
-              variant="text"
-              autoFocus
-              onClick={() => {
-                const line = deleteAsk?.line;
-                setDeleteAsk(null);
-                if (line) void archiveLine(line);
-              }}
-            >
-              Archiver
-            </Button>
-            <Button
-              variant="text"
-              destructive
-              onClick={() => {
-                const line = deleteAsk?.line;
-                setDeleteAsk(null);
-                if (line) void deleteLine(line, false);
-              }}
-            >
-              Supprimer
-            </Button>
-            <Button variant="text" onClick={() => setDeleteAsk(null)}>
-              Annuler
-            </Button>
-          </>
-        }
-      >
-        {deleteAsk ? deleteLineBody(deleteAsk.count) : null}
-      </Dialog>
-
-      <DiscardDialog
-        open={pendingHref !== null}
-        onContinue={() => setPendingHref(null)}
-        onDiscard={() => {
+      <PlanDialogs
+        actions={actions}
+        leaving={pendingHref !== null}
+        onStay={() => setPendingHref(null)}
+        onLeave={() => {
           const to = pendingHref;
           setPendingHref(null);
           dirty.current = false;

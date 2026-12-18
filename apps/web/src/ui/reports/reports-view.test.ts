@@ -23,8 +23,6 @@ import {
   monthUnplannedRows,
   pocketWords,
   prevoirGroup,
-  readerKey,
-  readerTap,
   reportsData,
   unplannedRows,
   whereTitle,
@@ -321,6 +319,94 @@ describe("Ce qui n’était pas prévu", () => {
   });
 });
 
+/** The example world with lines and overrides of its own. */
+function plannedOf(
+  lines: (typeof W.lines)[number][],
+  overrides: (typeof W.overrides)[number][] = [],
+) {
+  const d = reportsData(
+    stateFromWorld({
+      ...W,
+      lines: [...W.lines, ...lines],
+      overrides: [...W.overrides, ...overrides],
+    }),
+    TODAY,
+  );
+  if (!d) throw new Error("rules");
+  return d;
+}
+const sorties = W.lines.find((l) => l.id === X.lines.sorties);
+if (!sorties) throw new Error("Sorties");
+const stamp = { createdAt: sorties.createdAt, updatedAt: sorties.updatedAt };
+const newLine = (name: string, amount: number, startMonth: string) => ({
+  ...sorties,
+  id: "01939a00-0000-7000-8000-00000000f001" as typeof sorties.id,
+  name,
+  amount,
+  startMonth: startMonth as MonthKey,
+  anchorMonth: startMonth as MonthKey,
+});
+const override = (lineId: string, month: string, amount: number) => ({
+  ...stamp,
+  id: `01939a00-0000-7000-8000-000000${month.replace("-", "")}` as typeof sorties.id,
+  lineId: lineId as typeof sorties.id,
+  month: month as MonthKey,
+  amount,
+});
+
+describe("_dès_: only for a line new to the plan, at what the plan gives then", () => {
+  const lock = rapportsView(withPurchases(months), null);
+  const rowOf = (d: ReturnType<typeof plannedOf>, key: string) =>
+    unplannedRows(lock, d)?.rows.find((r) => r.key === key);
+
+  it("a line that starts in janvier: _dès janvier_ with its amount", () => {
+    const d = plannedOf([newLine("Pharmacie", 2500, "2027-01")]);
+    const row = rowOf(d, "pharmacie");
+    expect(row?.plan).toBeNull();
+    expect(sp(row?.inPlan ?? "")).toBe(
+      "25 € par mois dans ton plan dès janvier.",
+    );
+  });
+
+  it("its janvier changed by an override: the override's amount", () => {
+    const line = newLine("Pharmacie", 2500, "2027-01");
+    const d = plannedOf([line], [override(line.id, "2027-01", 3000)]);
+    expect(sp(rowOf(d, "pharmacie")?.inPlan ?? "")).toBe(
+      "30 € par mois dans ton plan dès janvier.",
+    );
+  });
+
+  it("a line in the plan since juillet says no _dès_ and offers no second line", () => {
+    const d = plannedOf([newLine("Pharmacie", 2500, "2026-07")]);
+    const row = rowOf(d, "pharmacie");
+    expect(row?.plan).toBeNull();
+    expect(row?.inPlan).toBeNull();
+  });
+
+  it("an old surprises line: _Prévoir_ changes its amount, no _dès_", () => {
+    const d = plannedOf([
+      { ...newLine("Imprévus", 20000, "2026-07"), catchesUnplanned: true },
+    ]);
+    const row = rowOf(d, "oneOff");
+    expect(row?.inPlan).toBeNull();
+    expect(sp(row?.plan ?? "")).toBe("Prévoir 440 € par mois");
+  });
+
+  it("an old surprises line raised from janvier (Prévoir's patch): _dès janvier_ at the new amount", () => {
+    const line = {
+      ...newLine("Imprévus", 44000, "2026-07"),
+      catchesUnplanned: true,
+    };
+    // The patch keeps décembre at its old amount with an override.
+    const d = plannedOf([line], [override(line.id, "2026-12", 20000)]);
+    const row = rowOf(d, "oneOff");
+    expect(row?.plan).toBeNull();
+    expect(sp(row?.inPlan ?? "")).toBe(
+      "440 € par mois dans ton plan dès janvier.",
+    );
+  });
+});
+
 describe("Prévoir", () => {
   it("draws on the plan's own margin for janvier (Plan's _Marge prévue_)", () => {
     expect(plannedMargin(state, data.bundle.nextMonth.month)).toBe(58235);
@@ -329,27 +415,5 @@ describe("Prévoir", () => {
 
   it("a new line goes in the group that holds the most spending lines, the first in plan order on a tie", () => {
     expect(prevoirGroup(state)).toBe(X.groups.courses);
-  });
-});
-
-describe("the reader (reports.chart.select-a-month)", () => {
-  it("arrows step; past the last, End or Escape come back to all; Home goes first", () => {
-    expect(readerKey("ArrowLeft", null, 6)).toBe(5);
-    expect(readerKey("ArrowRight", null, 6)).toBeNull();
-    expect(readerKey("ArrowRight", 4, 6)).toBe(5);
-    expect(readerKey("ArrowRight", 5, 6)).toBeNull();
-    expect(readerKey("ArrowLeft", 0, 6)).toBe(0);
-    expect(readerKey("ArrowDown", 3, 6)).toBe(2);
-    expect(readerKey("ArrowUp", 3, 6)).toBe(4);
-    expect(readerKey("Home", null, 6)).toBe(0);
-    expect(readerKey("End", 2, 6)).toBeNull();
-    expect(readerKey("Escape", 2, 6)).toBeNull();
-    expect(readerKey("Enter", 2, 6)).toBeUndefined();
-  });
-
-  it("a tap on the month read comes back to all; another reads it", () => {
-    expect(readerTap(3, 3)).toBeNull();
-    expect(readerTap(3, 2)).toBe(2);
-    expect(readerTap(null, 2)).toBe(2);
   });
 });

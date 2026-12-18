@@ -5,6 +5,7 @@
 import {
   REPORTS_COPY as C,
   capitalize,
+  euroAverage,
   formatMoney,
   type GroupColor,
   type Id,
@@ -33,8 +34,12 @@ import { REPORTS_WEB_COPY } from "./copy";
 export const monthWord = (month: MonthKey) =>
   monthName(parseMonthKey(month)[1], "long");
 
-/** What a line in the plan says for a habit already planned. */
-export type PlannedHabit = { amount: number; from: MonthKey };
+/**
+ * A habit's line in the plan: its amount a month, and the month it starts
+ * at that amount (_dès janvier_), or null for a line already in the plan
+ * at that amount.
+ */
+export type PlannedHabit = { amount: number; from: MonthKey | null };
 
 export type ReportsData = {
   bundle: NonNullable<RapportsBundle>;
@@ -66,12 +71,27 @@ export function reportsData(
         { name: l.name, color: groups.get(l.groupId)?.color ?? null },
       ]),
   );
-  const from = (start: MonthKey | null | undefined) =>
-    start && start > current ? start : next;
+  const overrides = state.all("lineOverride");
+  // What the plan gives the line in a month: its override there, if any.
+  const amountIn = (
+    l: { id: Id; amount: number; frequency: string },
+    m: MonthKey,
+  ) =>
+    (l.frequency === "monthly"
+      ? overrides.find((o) => o.lineId === l.id && o.month === m)?.amount
+      : undefined) ?? l.amount;
   const planned = new Map<string, PlannedHabit>();
   for (const l of state.all("line")) {
     if (l.archivedAt !== null || l.kind !== "spending") continue;
-    const at = { amount: l.amount, from: from(l.startMonth) };
+    // _dès_: a line new to the plan, or one whose amount changes next month
+    // (Prévoir raising the surprises line keeps this month's as it was).
+    const from =
+      l.startMonth > current
+        ? l.startMonth
+        : amountIn(l, current) !== amountIn(l, next)
+          ? next
+          : null;
+    const at = { amount: amountIn(l, from ?? next), from };
     if (l.catchesUnplanned) planned.set("oneOff", at);
     else planned.set(purchaseKey(l.name), at);
   }
@@ -222,7 +242,14 @@ export function whereTitle(
   const read = months.find((m) => m.month === view.reading);
   const closed = months.filter((m) => m.status === "closed");
   return C.where(
-    money(read ? read.income : euroAverage(closed.map((m) => m.income))),
+    money(
+      read
+        ? read.income
+        : euroAverage(
+            closed.map((m) => m.income),
+            closed.length,
+          ),
+    ),
   );
 }
 
@@ -263,11 +290,6 @@ export type BarLineRow = {
     dim: boolean;
   }[];
 };
-
-const euroAverage = (values: readonly number[]) =>
-  values.length === 0
-    ? 0
-    : Math.round(values.reduce((a, v) => a + v, 0) / values.length / 100) * 100;
 
 export function barLineRows(
   data: ReportsData,
@@ -310,7 +332,7 @@ export function barLineRows(
   };
   const read = reading ? months.find((m) => m.month === reading) : undefined;
   const pick = (f: (m: (typeof months)[number]) => number) =>
-    read ? f(read) : euroAverage(closed.map(f));
+    read ? f(read) : euroAverage(closed.map(f), closed.length);
   if (bar === "unplanned")
     return [
       row(
@@ -426,8 +448,13 @@ export function unplannedRows(
         amount: money(perMonth(h)),
         level: perMonth(h) / max,
         purchases,
-        plan: planned ? null : C.planButton(money(h.suggested)),
-        inPlan: planned
+        // An old line: the surprises line's amount is what _Prévoir_
+        // changes; a habit's own line is not offered twice.
+        plan:
+          !planned || (one && planned.from === null)
+            ? C.planButton(money(h.suggested))
+            : null,
+        inPlan: planned?.from
           ? C.inPlanFrom(money(planned.amount), monthWord(planned.from))
           : null,
       };
@@ -461,36 +488,7 @@ export function monthUnplannedRows(view: RapportsView): {
   };
 }
 
-// ---- the reader ----
-
-/**
- * The columns' keys (`reports.chart.select-a-month`): an arrow steps from
- * the month read (from all of them, ← reads the last); past the last, End
- * and Escape come back to all (`null`); Home reads the first. `undefined`:
- * not the reader's key.
- */
-export function readerKey(
-  key: string,
-  reading: number | null,
-  count: number,
-): number | null | undefined {
-  if (key === "Escape" || key === "End") return null;
-  if (key === "Home") return 0;
-  const step = (
-    { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<
-      string,
-      number
-    >
-  )[key];
-  if (step === undefined) return undefined;
-  const to = (reading ?? count) + step;
-  return to >= count ? null : Math.max(0, to);
-}
-
-/** A tap: the month read again comes back to all. */
-export function readerTap(reading: number | null, at: number): number | null {
-  return reading === at ? null : at;
-}
+// ---- the reader (ui/ahead/month-reader) ----
 
 /** `?month=` read only if it is one of the columns. */
 export function readingOf(

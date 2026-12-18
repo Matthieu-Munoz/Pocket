@@ -26,8 +26,15 @@ import { test as storeTest, synced } from "./store-world";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
+/** The screens that send on, and where they land. */
+const SENDS_ON: Record<string, RegExp> = { "/ahead/year": /\/ahead#lines$/ };
+
 async function settled(page: Page, url: string) {
   await page.goto(url);
+  // A screen that sends on navigates again after goto: wait for where it
+  // lands, or the checks below run during that navigation (the flake).
+  const lands = SENDS_ON[url];
+  if (lands) await page.waitForURL(lands);
   // The screens stream: wait for the content, not the skeleton.
   await expect(page.getByText("Chargement…")).toHaveCount(0);
   await expect(page.locator("main").first()).toBeVisible();

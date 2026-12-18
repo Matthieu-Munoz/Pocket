@@ -6,20 +6,14 @@ import {
   type RapportsView,
 } from "@pocket/shared";
 import { useEffect, useRef } from "react";
+import { Reader } from "@/ui/ahead/month-reader";
 import { percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { TotalFigure } from "@/ui/objects/total-figure";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import {
-  closeUrl,
-  columnLabels,
-  monthWord,
-  pocketWords,
-  readerKey,
-  readerTap,
-} from "./reports-view";
+import { closeUrl, columnLabels, monthWord, pocketWords } from "./reports-view";
 
 /** reports.month.change-the-breakdown-month: a length eases from where it is painted. */
 export const GROW =
@@ -42,8 +36,7 @@ export function ReportsPocket({
   const { columns, reading } = view;
   const at = reading ? columns.findIndex((c) => c.month === reading) : -1;
   const index = at < 0 ? null : at;
-  const read = (i: number | null) =>
-    onRead(i === null ? null : (columns[i]?.month ?? null));
+  const read = (i: number) => onRead(columns[i]?.month ?? null);
   const back = () => {
     onRead(null);
     reader.current?.focus({ preventScroll: true });
@@ -92,12 +85,17 @@ export function ReportsPocket({
               <p className="min-h-6 text-object-label-loose text-brand-pencil">
                 {words.sentence}
               </p>
-              <MonthReader
+              {/* À venir's reader (ahead.pocket.read), with all of them past the last. */}
+              <Reader
                 ref={reader}
+                all
+                label={C.reader}
                 count={columns.length}
                 index={index}
                 value={words.value}
                 onRead={read}
+                clear={index === null ? undefined : back}
+                className="mt-3.5"
               >
                 <div aria-hidden className="flex h-32">
                   {columns.map((c, i) => (
@@ -147,7 +145,7 @@ export function ReportsPocket({
                     </span>
                   ))}
                 </div>
-              </MonthReader>
+              </Reader>
               <p className="flex min-h-6.5 items-center gap-1.75 pt-1.5 text-object-detail text-brand-pencil">
                 {words.key ? (
                   <>
@@ -176,92 +174,5 @@ function Part({ height, className }: { height: number; className: string }) {
       )}
       style={{ blockSize: percent(height) }}
     />
-  );
-}
-
-/**
- * The columns as one slider named _Mois_: tap, drag or the arrow keys read
- * a month; the same month again, End or past the last comes back to all
- * (`readerKey`, `readerTap`). Its value is `count` while all are read.
- */
-function MonthReader({
-  ref,
-  count,
-  index,
-  value,
-  onRead,
-  children,
-}: {
-  ref: React.Ref<HTMLDivElement>;
-  count: number;
-  index: number | null;
-  value: string;
-  onRead: (i: number | null) => void;
-  children: React.ReactNode;
-}) {
-  const drag = useRef<{
-    x: number;
-    y: number;
-    was: number | null;
-    moved: boolean;
-  } | null>(null);
-  const at = (el: HTMLElement, x: number) => {
-    const box = el.getBoundingClientRect();
-    return Math.max(
-      0,
-      Math.min(count - 1, Math.floor(((x - box.left) * count) / box.width)),
-    );
-  };
-  return (
-    <div
-      ref={ref}
-      role="slider"
-      tabIndex={0}
-      aria-label={C.reader}
-      aria-valuemin={0}
-      aria-valuemax={count}
-      aria-valuenow={index ?? count}
-      aria-valuetext={value}
-      className="mt-3.5 cursor-pointer touch-pan-y rounded-small select-none"
-      onKeyDown={(e) => {
-        const to = readerKey(e.key, index, count);
-        if (to === undefined || (e.key === "Escape" && index === null)) return;
-        e.preventDefault();
-        if (e.key === "Escape") e.stopPropagation();
-        onRead(to);
-      }}
-      onPointerDown={(e) => {
-        if (!e.isPrimary || e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, y: e.clientY, was: index, moved: false };
-      }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (!d || !e.isPrimary) return;
-        if (
-          !d.moved &&
-          Math.abs(e.clientY - d.y) > 8 &&
-          Math.abs(e.clientY - d.y) > Math.abs(e.clientX - d.x)
-        ) {
-          drag.current = null;
-          return;
-        }
-        if (!d.moved && Math.abs(e.clientX - d.x) <= 6) return;
-        d.moved = true;
-        const i = at(e.currentTarget, e.clientX);
-        if (i !== index) onRead(i);
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-      }}
-      onPointerUp={(e) => {
-        const d = drag.current;
-        drag.current = null;
-        if (!d || d.moved) return;
-        onRead(readerTap(d.was, at(e.currentTarget, e.clientX)));
-      }}
-    >
-      {children}
-    </div>
   );
 }
