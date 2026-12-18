@@ -12,7 +12,7 @@ import {
 } from "@pocket/shared";
 import { motion, size } from "@pocket/tokens";
 import { router, useIsFocused } from "expo-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type ScrollViewInstance,
   useWindowDimensions,
@@ -39,7 +39,7 @@ import { COPY } from "../copy";
 import { springFor } from "../motion";
 import { resumeTarget, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS } from "../setup/steps";
-import { useSharedMonth } from "../shared-month";
+import { sharedMonth, useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { ConfirmDialog } from "../system/ConfirmDialog";
 import { IconButton } from "../system/IconButton";
@@ -54,6 +54,7 @@ import { monthDirection } from "./choreography";
 import { PLAN_COPY } from "./copy";
 import { openGroup, useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
+import { followMonthAxis, planMonth } from "./month-axis";
 import { Board } from "./PlanBoard";
 import { PlanSkeleton } from "./PlanSkeleton";
 import {
@@ -98,10 +99,7 @@ export function PlanScreen() {
   );
   // Shared with Activity for the session (patterns § Month navigation).
   const [picked, setPicked] = useSharedMonth();
-  const month =
-    bounds && picked && picked >= bounds.first && picked <= bounds.last
-      ? picked
-      : (bounds?.current ?? null);
+  const month = planMonth(bounds, picked);
   const closed = useMemo(
     () => closedMonths(data?.closes ?? []),
     [data?.closes],
@@ -319,13 +317,23 @@ function PlanContent({
     shown.current = month;
   }
   // The new content's entrance takes the direction with it; the leaving
-  // content's exit reads it from the shared value, written after the render
-  // (never during it: Reanimated's warning, AS-16).
+  // content's exit reads it from the shared value. That value is written at
+  // the pick, in the shared month's listener, before React renders the
+  // change: the exit runs when Fabric commits the removal, ahead of any
+  // effect (never during the render either: Reanimated's warning, AS-16).
   const slide = sharedAxis(axis, direction.current, reduced);
-  const step = direction.current;
-  useLayoutEffect(() => {
-    axis.set(step);
-  }, [axis, step]);
+  const where = useRef(bounds);
+  where.current = bounds;
+  useEffect(
+    () =>
+      followMonthAxis(
+        sharedMonth,
+        () => shown.current,
+        (picked) => planMonth(where.current, picked),
+        (step) => axis.set(step),
+      ),
+    [axis],
+  );
   // A one-line group's long-press: the editor's menu, run from the list.
   const archiveLine = async (line: Line) => {
     try {
