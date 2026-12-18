@@ -581,11 +581,11 @@
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
     "decision": "reuse",
-    "ids": ["activity.duplicate.compare", "activity.duplicate.keep"],
-    "reason": "A line's page keeps its pocket when nothing is on the line and lists Aucune opération avec ces filtres (no new motion); duplicate compare unchanged (InfoSheet, Pocket buttons, snackbar keep)",
-    "evidence": "month-board.test.ts, DuplicateSheet.test.tsx; device /private/tmp/pocket-shots/android-today/52b-line-empty.png, 52-line-courses.png; duplicate slip unreachable on one device (needs two devices' writes)",
+    "ids": ["activity.pocket.filter"],
+    "reason": "Navigation: on a line's page the line stays the filter; clearing it closes the page through router.back (the existing Back transition); no new motion",
+    "evidence": "month-board.test.ts filterChange cases pass; activity suite pass (unit only)",
     "area": "activity",
-    "digest": "5585a8ccd37752f5ad42012344b3362c6dc45a919bf73477a9e9dab9ab755bbc"
+    "digest": "c45c19fb11d3e6e45bf43fda494aa92b88516c2c8dca43b38bea570d5120e3c3"
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
     "decision": "unchanged",
@@ -618,14 +618,11 @@
   },
   "apps/mobile/src/ui/activity/LineActivityScreen.tsx": {
     "decision": "reuse",
-    "ids": [
-      "activity.pocket.filter",
-      "activity.menu.open-the-transaction-overflow"
-    ],
-    "reason": "Hands the weekly line's week to the board; the pocket's line state and the overflow menu keep their motions",
-    "evidence": "LineActivityScreen.test.tsx; device /private/tmp/pocket-shots/android-today/52-line-courses.png, 52d-line-courses-dark.png, 52f-line-courses-font2.png, 53-line-courses-menu.png; logcat /private/tmp/pocket-shots/android-today/logcat-fix-round.txt (no Reanimated render-time lines)",
+    "ids": ["activity.pocket.filter"],
+    "reason": "Navigation: on a line's page the line stays the filter; clearing it closes the page through router.back (the existing Back transition); no new motion",
+    "evidence": "month-board.test.ts filterChange cases pass; activity suite pass (unit only)",
     "area": "activity",
-    "digest": "fef8b6c925b01887f72531a6c3cf2524d3214d7290ff0631558a2efe1228ed2f"
+    "digest": "93e577db9a609024e2ff86d8135f0b83e026497e8a33ebe2e55aeb3afe73616a"
   },
   "apps/mobile/src/ui/activity/ReadRow.tsx": {
     "area": "activity",

@@ -3,7 +3,7 @@
 // to list, _Aucune opération avec ces filtres_ on a line's page (the month
 // may be full: just nothing on the line) and the empty month otherwise.
 import { describe, expect, it } from "vitest";
-import { boardParts } from "./month-board";
+import { boardParts, filterChange } from "./month-board";
 
 describe("boardParts", () => {
   it("a line with nothing on it this month keeps its pocket and says no operation matches", () => {
@@ -34,5 +34,21 @@ describe("boardParts", () => {
     expect(
       boardParts({ monthRows: null, days: 0, focus: null, filter: null }),
     ).toEqual({ pocket: false, empty: null });
+  });
+});
+
+// A line's page (AUDIT wave V): its line is the page. Clearing the filter
+// (the pocket's X, its selected part pressed again) closes the page as Back
+// does; a tab tapped again or an emptied filter returns to the line, never
+// to the whole month under the line's title.
+describe("a board's filter changes", () => {
+  it("closes a line's page instead of clearing its line", () => {
+    expect(filterChange("courses", null)).toEqual({ close: true });
+    expect(filterChange("courses", "income")).toEqual({ filter: "income" });
+  });
+
+  it("clears it on the month's own board", () => {
+    expect(filterChange(null, null)).toEqual({ filter: null });
+    expect(filterChange(null, "courses")).toEqual({ filter: "courses" });
   });
 });
