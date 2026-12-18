@@ -2636,9 +2636,12 @@
     "digest": "removed"
   },
   "apps/web/src/ui/bars/back-to-now.tsx": {
+    "decision": "reuse",
+    "ids": ["navigation.now.return-to-the-current-month"],
+    "reason": "WS-18: Back to now sits on --z-dock (30, same value); its motion is unchanged",
+    "evidence": "vitest tokens-usage WS-18 pass",
     "area": "navigation",
-    "digest": "44bfce10b438967e7e90bd3c289c171b1991f98cb6ba4ed46047cdc3152ef8d1",
-    "baseline": true
+    "digest": "8bdfab9527c3c4afed84a6db257f2bc372035ef677962efd99f3d9115a0baf0e"
   },
   "apps/web/src/ui/bars/dock.tsx": {
     "decision": "reuse",
