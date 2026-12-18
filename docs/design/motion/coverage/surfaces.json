@@ -3267,10 +3267,10 @@
   "apps/web/src/ui/system/dialog.tsx": {
     "decision": "unchanged",
     "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Fix round: the close listener stays on for the dialog's whole life so a dialog closed by Next hiding its screen tells its owner and does not reopen; the dialog's enter/exit classes, timings, scrim and Escape are untouched",
-    "evidence": "dialog.test.tsx 'hidden then shown again' (failed before, passes); E2E dialogs.spec 13 passed on a production build",
+    "reason": "Layout only: the hosted line editor's tray stays sticky in the dialog's scroller at every height and counts as a button row for the short-dialog measure; open, dismiss and reduced motion untouched",
+    "evidence": "dialog.test.tsx (2 new); e2e dialogs.spec setup-line at 195 and 844px passes",
     "area": "controls",
-    "digest": "02b175f83419c0d8bfd9eda56b02865e264bb5907609ae1967f3843dbeb96750"
+    "digest": "2b15fe1d01b404e22fd7a62c7674dc7bf65cc8470fff3d43d86fe8e49074854c"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
     "decision": "unchanged",

@@ -238,8 +238,9 @@ export function useModalDialog(
 /** The least the title and the buttons may leave the content: a 56px field and its focus halo. */
 const ROOM_MIN = 64;
 
-/** The button rows that stay at the bottom of what scrolls: a form's own, the line editor's. */
-const BUTTON_ROWS = "form > div:has(> button[type=submit]), .sticky";
+/** The button rows that stay at the bottom of what scrolls: a form's own, the line editor's tray. */
+export const BUTTON_ROWS =
+  "form > div:has(> button[type=submit]), .sticky, .obj-tray";
 
 /** The height `el`'s siblings take in the column around it, up to `dialog`. */
 function frameHeight(el: HTMLElement, dialog: HTMLElement): number {
@@ -328,10 +329,14 @@ const FORM_BUTTONS_PINNED = [
   "[&_form>div:has(>button[type=submit])]:sticky",
   "[&_form>div:has(>button[type=submit])]:bottom-0",
   "[&_form>div:has(>button[type=submit])]:z-1",
+  // The line editor's tray (setup's step 5) sticks at every height here:
+  // its own rule lets it go under 28rem, where Plan's page scrolls.
+  "[&_.obj-tray]:sticky",
+  "[&_.obj-tray]:bottom-0",
 ].join(" ");
 
 /** The line editor pins its own row (setup's step 5): not in a short dialog. */
-const FORM_BUTTONS_SHORT = "[&_.sticky]:static";
+const FORM_BUTTONS_SHORT = "[&_.sticky]:static [&_.obj-tray]:static";
 
 /**
  * Native `<dialog>` opened with `showModal()`: focus containment, Escape,
