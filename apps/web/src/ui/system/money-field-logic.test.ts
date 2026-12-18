@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatMoneyInput, readMoneyInput } from "./money-field-logic";
+import {
+  formatMoneyInput,
+  readMoneyInput,
+  restingMoneyText,
+} from "./money-field-logic";
 
 describe("MoneyField logic", () => {
   it("shows cents as editable text: comma, no grouping, no ,00", () => {
@@ -41,5 +45,22 @@ describe("MoneyField logic", () => {
     expect(readMoneyInput("-12,40", { allowNegative: true })).toEqual({
       cents: -1240,
     });
+  });
+});
+
+describe("restingMoneyText (AS-25, RC30: grouped at rest, as read-only amounts)", () => {
+  it("groups the thousands once the field is left", () => {
+    expect(restingMoneyText("2400")).toBe("2 400");
+    expect(restingMoneyText(formatMoneyInput(240000))).toBe("2 400");
+    expect(restingMoneyText("1234,5")).toBe("1 234,50");
+    expect(restingMoneyText("-12,4")).toBe("\u221212,40");
+    expect(restingMoneyText("35")).toBe("35");
+  });
+
+  it("leaves what it can't read as typed, and reads its own text back", () => {
+    expect(restingMoneyText("")).toBe("");
+    expect(restingMoneyText("12,345")).toBe("12,345");
+    expect(restingMoneyText("abc")).toBe("abc");
+    expect(readMoneyInput(restingMoneyText("2400"))).toEqual({ cents: 240000 });
   });
 });
