@@ -85,4 +85,40 @@ describe("the kit's homes", () => {
       ),
     ).toEqual([]);
   });
+
+  it("renders every such root with the store failed (RC21)", () => {
+    // Home and À venir test theirs beside their other states; every other
+    // root is rendered failed in store-failed.test.tsx, through its own
+    // wiring of `failed`.
+    const own = {
+      "ui/home/HomeScreen.tsx": "ui/home/HomeScreen.test.tsx",
+      "ui/ahead/AheadScreen.tsx": "ui/ahead/AheadScreen.test.tsx",
+    } as Record<string, string>;
+    const shared = readFileSync(join(SRC, "ui/store-failed.test.tsx"), "utf8");
+    const roots = [
+      "ui/home/HomeScreen.tsx",
+      "ui/activity/ActivityScreen.tsx",
+      "ui/activity/SearchView.tsx",
+      "ui/activity/LineActivityScreen.tsx",
+      "ui/activity/HistoryScreen.tsx",
+      "ui/plan/PlanScreen.tsx",
+      "ui/ahead/AheadScreen.tsx",
+      "ui/subscriptions/SubscriptionsScreen.tsx",
+      "ui/accounts/ComptesList.tsx",
+      "ui/accounts/ComptesDetail.tsx",
+      "ui/close/CloseScreen.tsx",
+      "ui/setup/SetupScreen.tsx",
+    ];
+    expect(
+      roots.filter((file) => {
+        const test = own[file];
+        if (test)
+          return !/FAILURE_COPY\.sentence|phase: "failed"/.test(
+            readFileSync(join(SRC, test), "utf8"),
+          );
+        const module = `./${file.slice(3).replace(/\.tsx$/, "")}`;
+        return !new RegExp(`import\\(\\s*"${module}"\\s*\\)`).test(shared);
+      }),
+    ).toEqual([]);
+  });
 });
