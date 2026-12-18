@@ -12,6 +12,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
+import { APP_DOWNLOAD } from "@/ui/system/nav-items";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
 import { Select } from "@/ui/system/select";
@@ -20,6 +21,7 @@ import { TopAppBar } from "@/ui/system/top-app-bar";
 import { ACCOUNT_COPY } from "./account-copy";
 import { AccountSection } from "./account-section";
 import { ExportButtons } from "./export-section";
+import { ListRow } from "./list-row";
 import {
   SETTINGS_COPY as C,
   latestStartDay,
@@ -86,7 +88,7 @@ export function SettingsScreen({
           <div
             aria-hidden
             data-skeleton=""
-            className="h-12 w-full rounded-small bg-surface-container-high"
+            className="m-4 h-12 rounded-small bg-surface-container-high"
           />
         }
         footer={`Pocket ${version}`}
@@ -121,7 +123,7 @@ export function SettingsScreen({
               title={FIRST_MONTH_COPY.settingsTitle}
               description={FIRST_MONTH_COPY.settingsUntil(data.restartUntil)}
             >
-              <Button variant="secondary" href="/setup/already">
+              <Button variant="tonal" href="/setup/already">
                 {FIRST_MONTH_COPY.offerAccept}
               </Button>
             </Row>
@@ -129,9 +131,7 @@ export function SettingsScreen({
         </>
       }
       exports={
-        <Row title={C.exportAll}>
-          <ExportButtons today={data.today} />
-        </Row>
+        <ExportButtons today={data.today} />
       }
       footer={data.footer}
     >
@@ -171,8 +171,19 @@ function SettingsFrame({
       <div className="flex flex-col gap-8 pb-8">
         <Section title={C.sections.budget}>{budget}</Section>
 
-        <Section title={C.sections.reminders}>
-          <p className="text-body-medium text-pencil">{C.remindersWeb}</p>
+        <Section title={C.sections.reminders} list>
+          <p className="px-4 pt-3 pb-1 text-body-medium text-on-surface-variant">
+            {C.remindersWeb}
+          </p>
+          {/* Below 600px the sidebar and the rail are gone: the APK is
+              offered here, once (the phone's browser installs it). */}
+          <ListRow
+            icon="android"
+            href={APP_DOWNLOAD.href}
+            className="medium:hidden"
+          >
+            {C.downloadApp}
+          </ListRow>
         </Section>
 
         <Section title={KEYS_COPY.syncTitle}>
@@ -183,9 +194,9 @@ function SettingsFrame({
           <DevicesSection />
         </Section>
 
-        <Section title={C.sections.data}>{exports}</Section>
+        <Section title={C.sections.data} list>{exports}</Section>
 
-        <Section title={ACCOUNT_COPY.section}>
+        <Section title={ACCOUNT_COPY.section} list>
           <AccountSection />
         </Section>
 
@@ -207,9 +218,12 @@ function SettingsFrame({
 function Section({
   title,
   anchor,
+  list = false,
   children,
 }: {
   title: string;
+  /** Rows (`ListRow`) fill the card edge to edge; else the card pads. */
+  list?: boolean;
   /** Its id, for a link that lands on it. */
   anchor?: string;
   children: ReactNode;
@@ -224,7 +238,14 @@ function Section({
       <h2 id={id} className="text-title-medium text-on-surface">
         {title}
       </h2>
-      {children}
+      <div
+        className={cx(
+          "flex flex-col overflow-hidden rounded-large bg-surface-container-low",
+          list ? "pb-1" : "px-4 py-2",
+        )}
+      >
+        {children}
+      </div>
     </section>
   );
 }
@@ -236,23 +257,16 @@ function Section({
 function Row({
   title,
   description,
-  titleHiddenBelowExpanded = false,
   children,
 }: {
   title: string;
   description?: string;
-  /** The control carries its own label until expanded (a select). */
-  titleHiddenBelowExpanded?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3 py-2 last:pb-0 expanded:grid expanded:grid-cols-[minmax(0,1fr)_auto] expanded:items-start expanded:gap-x-8">
       <div
-        aria-hidden={titleHiddenBelowExpanded || undefined}
-        className={cx(
-          "flex-col gap-1 expanded:pt-2",
-          titleHiddenBelowExpanded ? "hidden expanded:flex" : "flex",
-        )}
+        className="flex flex-col gap-1 expanded:pt-2"
       >
         <p className="text-body-large text-on-surface">{title}</p>
         {description ? (
@@ -300,10 +314,10 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
     }
   };
   return (
-    <Row title={C.defaultAccount} titleHiddenBelowExpanded>
+    <Row title={C.defaultAccount}>
       <Select
         label={C.defaultAccount}
-        className="expanded:w-72 expanded:[&>label]:sr-only"
+        className="expanded:w-72 [&>label]:sr-only"
         value={account}
         options={options}
         readOnly={saving}

@@ -34,6 +34,8 @@ export const SETTINGS_COPY = {
   defaultAccount: "Compte par défaut",
   remindersWeb: "Les rappels se règlent dans l’appli Android.",
   privacy: "Confidentialité",
+  /** The phone's row (the sidebar and rail say _App Android_). */
+  downloadApp: "Télécharger l’appli Android",
   exportAll: "Exporter toutes tes données",
   exportCsv: "Exporter en CSV",
   exportJson: "Exporter en JSON",

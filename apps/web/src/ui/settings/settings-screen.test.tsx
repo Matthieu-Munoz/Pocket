@@ -151,8 +151,7 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
     expect(html).not.toContain('role="switch"');
   });
 
-  it("Mes données: the sentence and both exports", () => {
-    expect(t).toContain("Exporter toutes tes données");
+  it("Mes données: both exports as list rows", () => {
     const labels = buttons(html).map((b) => b.label);
     expect(labels).toContain("Exporter en CSV");
     expect(labels).toContain("Exporter en JSON");
@@ -174,13 +173,19 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
     expect(start).toMatch(/(^| )\[&(amp;)?(>|&gt;)label\]:sr-only/);
   });
 
-  it("puts the exports in one wrapping row, the warning under them, no space for an empty live line (WX3, WX4)", () => {
+  it("lists the exports as rows of the card, no space for an empty live line (WX3)", () => {
     const csv = html.indexOf("Exporter en CSV");
-    const row = html.slice(html.lastIndexOf("<div", csv), csv);
-    expect(row).toContain("flex-wrap");
+    const row = html.slice(html.lastIndexOf("<button", csv), csv);
+    expect(row).toContain("min-h-14");
     const live = html.match(/<p aria-live="polite"[^>]*>/)?.[0];
     expect(live).not.toContain("min-h-");
-    expect(live).toContain("not-empty:");
+    expect(live).toContain("empty:hidden");
+  });
+
+  it("offers the Android APK once, as a phone-only row beside the reminders sentence", () => {
+    const link = html.match(/<a [^>]*href="\/pocket\.apk"[^>]*>/)?.[0] ?? "";
+    expect(link).toContain("medium:hidden");
+    expect(t).toContain("Télécharger l’appli Android");
   });
 
   it("ends with the footer", () => {

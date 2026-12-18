@@ -15,6 +15,7 @@ import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { SYNC_MODE_COPY } from "@/sync-mode/logic";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
+import { ListRow } from "./list-row";
 import { Dialog } from "@/ui/system/dialog";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
@@ -84,9 +85,9 @@ export function AccountView({
   onAction: (action: Action) => void;
 }) {
   return (
-    <div className="flex flex-col gap-4 py-2">
+    <div className="flex flex-col">
       <div
-        className="flex min-h-12 items-center gap-4"
+        className="flex min-h-14 items-center gap-4 px-4 py-3"
         aria-busy={user === null || undefined}
       >
         {user ? (
@@ -107,34 +108,31 @@ export function AccountView({
           />
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
+      <div className="flex flex-col">
+        <ListRow
           icon="logout"
           writes
           aria-haspopup="dialog"
           onClick={() => onAction("signOut")}
         >
           {C.signOut}
-        </Button>
-        <Button
-          variant="secondary"
+        </ListRow>
+        <ListRow
           icon="devices"
           writes
           aria-haspopup="dialog"
           onClick={() => onAction("signOutEverywhere")}
         >
           {C.signOutEverywhere}
-        </Button>
-        <Button
-          variant="secondary"
+        </ListRow>
+        <ListRow
           icon="person_remove"
           writes
           aria-haspopup="dialog"
           onClick={() => onAction("delete")}
         >
           {C.deleteAccount}
-        </Button>
+        </ListRow>
       </div>
     </div>
   );
