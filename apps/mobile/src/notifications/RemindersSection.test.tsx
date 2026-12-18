@@ -1,8 +1,10 @@
 // _Réglages_' _Rappels_ block per state (Phase 6 plan, Task N2; settings.md
 // § Android layout, § States, § Accessibility; 09-content § Settings).
 import { DEFAULT_REMINDERS, type Reminders } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
-import { type HostNode, render, type Tree } from "@/test/native-host";
+import { flatten, type HostNode, render, type Tree } from "@/test/native-host";
+import { BUTTON_METRICS } from "@/ui/system/button-look";
 import type { NotificationPermission } from "./scheduler";
 
 vi.mock("react-native", () =>
@@ -36,13 +38,29 @@ vi.mock("@/ui/system/Switch", async () => {
 vi.mock("@/ui/system/Button", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {
-    Button: (p: { label: string; onPress: () => void; variant: string }) => (
-      <Pressable testID="button" onPress={p.onPress} variant={p.variant}>
+    Button: (p: {
+      label: string;
+      onPress: () => void;
+      variant: string;
+      style?: unknown;
+    }) => (
+      <Pressable
+        testID="button"
+        onPress={p.onPress}
+        variant={p.variant}
+        buttonStyle={p.style}
+      >
         <Text>{p.label}</Text>
       </Pressable>
     ),
   };
 });
+
+// Réglages' own frame, drawn for real (its busy row's indicator aside).
+vi.mock("@expo/ui/jetpack-compose", () => ({ LoadingIndicator: () => null }));
+vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({ size: () => null }));
+vi.mock("@/ui/system/PocketHost", () => ({ PocketHost: () => null }));
+vi.mock("@/ui/system/Icon", () => ({ Icon: () => null }));
 
 // The wiring's modules (the phone's data, Android, the sheet and pickers)
 // stay out: the content takes its state as props.
@@ -208,6 +226,40 @@ describe("RemindersSectionContent", () => {
     expect(byTestId(tree, "reminder:daily").props.android_ripple).toEqual({
       color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
     });
+  });
+
+  it("sits in Réglages' own frame: one block, a divider between two rows (AM7)", () => {
+    expect(
+      section("granted").tree.nodes.filter(
+        (n) => n.props.testID === "settings-divider",
+      ),
+    ).toHaveLength(2);
+    expect(
+      section("denied").tree.nodes.filter(
+        (n) => n.props.testID === "settings-divider",
+      ),
+    ).toHaveLength(3);
+  });
+
+  it("keeps every reminder row the close row's height: the value's target sits in the row's padding (AM7)", () => {
+    const { tree } = section("granted");
+    for (const kind of ["daily", "weekly"]) {
+      const value = byTestId(tree, `reminder:${kind}`).style;
+      // Under the label line, where the close row's supporting line is.
+      expect(value).toMatchObject({
+        marginTop: -space[4],
+        paddingTop: 0,
+        paddingBottom: space[2],
+      });
+      expect(value.minHeight).toBeUndefined();
+    }
+  });
+
+  it("sets Autoriser flush with the row's text, by its own padding (AM18)", () => {
+    const { tree } = section("undetermined");
+    expect(
+      flatten(byTestId(tree, "button").props.buttonStyle as never),
+    ).toMatchObject({ marginLeft: -BUTTON_METRICS.paddingHorizontal });
   });
 
   it("refused: Ouvrir les réglages", () => {

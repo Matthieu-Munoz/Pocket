@@ -16,14 +16,16 @@ import {
   reminderRowText,
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, motion, space } from "@pocket/tokens";
 import { useState, useSyncExternalStore } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { useStoreData } from "@/ui/home/store-data";
 import { writes } from "@/ui/home/writes";
 import { PLAN_COPY } from "@/ui/plan/copy";
+import { SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
+import { BUTTON_METRICS } from "@/ui/system/button-look";
 import { FormSheet, SheetButton } from "@/ui/system/FormSheet";
 import { RingPressable } from "@/ui/system/RingPressable";
 import { SelectField, type SelectOption } from "@/ui/system/SelectField";
@@ -74,87 +76,60 @@ export function RemindersSectionContent({
   const { colors } = useTheme();
   const row = permissionRow(permission);
   const shown = shownReminders(reminders, permission);
-  const divider = (
-    <View
-      style={[styles.divider, { backgroundColor: colors.outlineVariant }]}
-    />
-  );
+  // Réglages' own frame: its title, one block, a divider between two rows.
   return (
-    <View style={styles.section}>
-      <Text
-        accessibilityRole="header"
-        style={[
-          textStyle("titleSmall"),
-          styles.title,
-          { color: colors.onSurface },
-        ]}
-      >
-        {COPY.section}
-      </Text>
-      <View
-        style={[styles.block, { backgroundColor: colors.surfaceContainerLow }]}
-      >
-        {row ? (
-          <>
-            <View style={styles.permission}>
-              <Text
-                style={[textStyle("bodyMedium"), { color: colors.onSurface }]}
-              >
-                {row.text}
-              </Text>
-              <Button
-                variant="text"
-                label={row.action}
-                onPress={() => onPermission(row.does)}
-                style={styles.permissionAction}
-              />
-            </View>
-            {divider}
-          </>
-        ) : null}
-        {KINDS.map((kind, i) => (
-          <View key={kind}>
-            {i > 0 ? divider : null}
-            <Switch
-              label={COPY.rows[kind]}
-              supportingText={
-                kind === "close" ? reminderRowText(kind, reminders) : undefined
+    <SettingsSection title={COPY.section}>
+      {row ? (
+        <View style={styles.permission}>
+          <Text style={[textStyle("bodyMedium"), { color: colors.onSurface }]}>
+            {row.text}
+          </Text>
+          <Button
+            variant="text"
+            label={row.action}
+            onPress={() => onPermission(row.does)}
+            style={styles.permissionAction}
+          />
+        </View>
+      ) : null}
+      {KINDS.map((kind) => (
+        <View key={kind}>
+          <Switch
+            label={COPY.rows[kind]}
+            supportingText={
+              kind === "close" ? reminderRowText(kind, reminders) : undefined
+            }
+            checked={switchChecked(enabledOf(kind, reminders), permission)}
+            onChange={(on) => onToggle(kind, on)}
+          />
+          {kind === "close" ? null : (
+            <RingPressable
+              ring={{ radius: corner.small, inside: true }}
+              testID={`reminder:${kind}`}
+              onPress={() => onEdit(kind)}
+              accessibilityRole="button"
+              accessibilityLabel={reminderRowSpoken(kind, shown)}
+              accessibilityHint={
+                kind === "daily" ? COPY.timePicker : COPY.rows.weekly
               }
-              checked={switchChecked(enabledOf(kind, reminders), permission)}
-              onChange={(on) => onToggle(kind, on)}
-            />
-            {kind === "close" ? null : (
-              <RingPressable
-                ring={{ radius: corner.small, inside: true }}
-                testID={`reminder:${kind}`}
-                onPress={() => onEdit(kind)}
-                accessibilityRole="button"
-                accessibilityLabel={reminderRowSpoken(kind, shown)}
-                accessibilityHint={
-                  kind === "daily" ? COPY.timePicker : COPY.rows.weekly
-                }
-                android_ripple={{
-                  color: withOpacity(
-                    colors.onSurface,
-                    motion.stateLayer.pressed,
-                  ),
-                }}
-                style={styles.value}
+              android_ripple={{
+                color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+              }}
+              style={styles.value}
+            >
+              <Text
+                style={[
+                  textStyle("bodyMedium"),
+                  { color: colors.onSurfaceVariant },
+                ]}
               >
-                <Text
-                  style={[
-                    textStyle("bodyMedium"),
-                    { color: colors.onSurfaceVariant },
-                  ]}
-                >
-                  {reminderRowText(kind, reminders)}
-                </Text>
-              </RingPressable>
-            )}
-          </View>
-        ))}
-      </View>
-    </View>
+                {reminderRowText(kind, reminders)}
+              </Text>
+            </RingPressable>
+          )}
+        </View>
+      ))}
+    </SettingsSection>
   );
 }
 
@@ -258,28 +233,26 @@ export function RemindersSection() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space[2] },
-  // As SettingsBlock's section: Réglages' blocks line up.
-  title: { paddingHorizontal: space[4], paddingTop: space[2] },
-  block: {
-    borderRadius: corner.large,
-    overflow: "hidden",
-    marginHorizontal: space[4],
-  },
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: space[4] },
   permission: {
     paddingHorizontal: space[4],
     paddingTop: space[3],
     paddingBottom: space[1],
     gap: space[1],
   },
-  permissionAction: { alignSelf: "flex-start", marginLeft: -space[3] },
-  // Under the switch's label line: its own target, as tall as a touch target.
+  // The text button's label on the row's text column: its own padding sits
+  // out in the margin (AM18).
+  permissionAction: {
+    alignSelf: "flex-start",
+    marginLeft: -BUTTON_METRICS.paddingHorizontal,
+  },
+  // The value under the switch's label, where the close row's supporting
+  // line sits: its target lies in the row's padding, so the three rows are
+  // one height (AM7). It runs from the switch row's bottom padding to the
+  // row's end.
   value: {
-    minHeight: size.touchTarget,
-    marginTop: -space[2],
+    marginTop: -space[4],
+    paddingTop: 0,
     paddingHorizontal: space[4],
-    paddingBottom: space[3],
-    justifyContent: "flex-start",
+    paddingBottom: space[2],
   },
 });
