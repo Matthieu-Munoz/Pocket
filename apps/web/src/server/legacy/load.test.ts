@@ -49,7 +49,13 @@ afterAll(async () => {
 
 const NOW = new Date("2026-12-10T18:00:00.000Z");
 const exportOf = (db: Db) => readExport(db, { now: NOW });
-const json = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+// A line's own icon is kept by the local store only (the `lines` table has no
+// icon column yet), so the server round trip drops it on both sides.
+const json = <T>(v: T): T => {
+  const copy = JSON.parse(JSON.stringify(v));
+  for (const line of copy?.lines ?? []) delete line.icon;
+  return copy;
+};
 
 async function count(db: Db, table: string): Promise<number> {
   const rows = await db.execute<{ n: number }>(

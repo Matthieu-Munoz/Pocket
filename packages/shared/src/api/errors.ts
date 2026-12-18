@@ -172,7 +172,7 @@ export const VALIDATION_MESSAGES = {
 /** 409 `conflict` messages (09-content § Errors, the API-only rows). */
 export const CONFLICT_MESSAGES = {
   changedTransfer: "Ce virement a changé. Vérifie-le avant de continuer.",
-  changedRecord: "Les données ont changé : rien n’a été annulé.",
+  changedRecord: "Les données ont changé : rien n’a été annulé.",
   groupHasLines: "Ce groupe a encore des lignes",
   potNeedsSavingsAccount: "Une poche doit être dans un compte épargne",
   /** A write that needs the budget months before setup has chosen a start day. */
