@@ -16,7 +16,11 @@ _Ce qui change_ uses tickets for exceptions over the whole year, including annua
 
 ## Ligne par ligne
 
-Show up to five earlier months, the current one and twelve forecasts. A single marker selects the column for the amounts. Strong colour records actuals, lighter colour shows the plan and the current month can have both. Expand _Revenus_, _À date fixe_ or _Épargne_ to see individual lines. The shared projection supplies closed figures and actuals. The old web table, per-cell links and closing markers are retired. On large screens the pocket and margins sit on the left, tickets and the timeline on the right.
+Show up to five earlier months, the current one and twelve forecasts. A single marker selects the column for the amounts. Strong colour records actuals, lighter colour shows the plan and the current month can have both. Expand _Revenus_, _À date fixe_ or _Épargne_ to see individual lines. The shared projection supplies closed figures and actuals. The old web table, per-cell links and closing markers are retired.
+
+Under 300 px wide (a phone at 200 % zoom), the chart stacks: each name sits above its strip and amount, and nothing scrolls sideways (D14.5, supersedes D12's first point). The month track spans the full width above the stacked rows, since a strip column of about 60 px at 195 px can't hold two month captions (D15). The scrubber reads the same columns and keeps its keys and its adjustable value.
+
+On large screens the pocket and margins sit on the left, tickets and the timeline on the right.
 
 ## Projects and shortfalls
 
