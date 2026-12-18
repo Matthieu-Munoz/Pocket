@@ -76,7 +76,7 @@ export function monthListRows(i: {
           : text.isFuture
             ? MONTH_LIST_COPY.upcoming
             : null,
-      mark: i.activityTotals && mark === "highlight" ? "none" : mark,
+      mark,
       ...(spent === undefined
         ? {}
         : { spent: formatMoney(spent, { centsMode: "always" }) }),

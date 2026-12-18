@@ -150,7 +150,7 @@ it("includes the Plan margin in the visible and spoken picker values", () => {
   expect(list.rows[0]?.spoken).toContain("de marge");
 });
 
-it("shows actual spending and no current highlight only for Activité", () => {
+it("shows actual spending only for Activité, the current month highlighted as in Plan (AS-24)", () => {
   const list = monthListRows({
     bounds,
     selected: bounds.current,
@@ -163,6 +163,6 @@ it("shows actual spending and no current highlight only for Activité", () => {
   expect(current?.margin).toBeUndefined();
   expect(current?.spent?.replace(/[  ]/g, " ")).toBe("294,70 €");
   expect(current?.spoken).toContain("dépensés au fil du mois");
-  expect(current?.mark).toBe("none");
+  expect(current?.mark).toBe("highlight");
   expect(list.rows[0]?.spent).toBeUndefined();
 });
