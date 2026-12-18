@@ -9,8 +9,7 @@ import { describe, expect, it } from "vitest";
 const SRC = decodeURIComponent(new URL("../", import.meta.url).pathname);
 
 /** Orphans a Wave B lane still deletes or adopts (name: the lane). */
-const PENDING: Record<string, string> = {
-};
+const PENDING: Record<string, string> = {};
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
