@@ -189,7 +189,7 @@ Month and weekday names are lowercase in running text (_en juillet_) and capital
 - Body line length: 45 to 70 characters on web (`max-width: 68ch` on paragraphs and forms). Lists and tables can be wider.
 - Left aligned. Amounts are right aligned in lists and tables so tabular figures line up by the decimal comma. Centered text only for the hero block, empty states and the keypad display.
 - Paragraph spacing: one line height of the role.
-- Truncation: line, group and account names truncate with an ellipsis after one line in rows, two lines in detail headers. Amounts never truncate; the label next to them gives way.
+- Truncation: line, pot, group, account and tag names wrap by words on the screens and are never cut with an ellipsis (D16.26). Only a choice list's titles, app-bar titles, select values and a chart's reading label keep to one line. Amounts never truncate; the label next to them gives way.
 - Hyphenation off (French UI words are short; hyphenated amounts are unreadable).
 
 ## Scaling

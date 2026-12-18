@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe("FieldRow", () => {
-  it("draws the label on a third, the value regular, a chevron and a hairline", () => {
+  it("draws the label on a third, the value at 500, a chevron and a hairline", () => {
     const onPress = vi.fn();
     const tree = render(
       <FieldRow label="Ligne" value="Courses" onPress={onPress} />,
@@ -47,7 +47,7 @@ describe("FieldRow", () => {
       color: pocket.pencil,
     });
     const value = tree.text("Courses");
-    expect(value.style.fontFamily).toBe(textStyle("bodyLarge").fontFamily);
+    expect(value.style.fontFamily).toBe("PocketText-Medium");
     expect(value.style.fontSize).toBe(textStyle("bodyLarge").fontSize);
     expect(value.style.color).toBe(pocket.ink);
     expect(tree.nodes.some((n) => n.props.testID === "icon-expand_more")).toBe(

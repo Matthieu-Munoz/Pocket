@@ -1,6 +1,6 @@
 // A form row of the locked editors (activité's transaction editor, the line
 // editor; the locks' `.pick`; audit RC9, AS-09): a hairline above, the label
-// in pencil on a third of the row, the value in `bodyLarge` regular ink, and
+// in pencil on a third of the row, the value in `bodyLarge` ink at 500, and
 // `expand_more` when the row opens a choice (a sheet, a menu). A choice stays
 // empty until made: no _Choisir_ placeholder (pocket-controls.md § Selects).
 // From 130 % the label sits over the value, the chevron still ending the
@@ -17,7 +17,7 @@ import {
   View,
 } from "react-native";
 import { stacksAt } from "../font-scale";
-import { textStyle } from "../fonts";
+import { textFamily, textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { Icon } from "./Icon";
 import { RingPressable } from "./RingPressable";
@@ -60,7 +60,8 @@ export function FieldRow({
     <Text
       style={[
         textStyle("bodyLarge"),
-        { color: pocket.ink },
+        // The locks' forms set a field's value at 500, as web does.
+        { color: pocket.ink, fontFamily: textFamily(500) },
         inRow ? styles.value : null,
       ]}
     >
