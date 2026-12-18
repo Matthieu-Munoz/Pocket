@@ -4503,15 +4503,12 @@
     "digest": "6b8500bd66658cc389d1a54618b9105d84d40cd367a73d8a7cc7b9a2c80eb92b"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "controls.state.layer",
-      "controls.focus.tab-or-shift-tab-through-actions"
-    ],
-    "reason": "The pocket's × is the kit PocketClose: it carries the kit's state layer (controls.state.layer) on a still target, no motion of its own; the page width export moved out, nothing else changed",
-    "evidence": "ui/ahead/ahead-content.test.tsx 'the forecast pocket's ×' (name, top-end placement, state-layer class; vitest pass); e2e ahead.spec 'a read month's × sits at the pocket's top end'",
+    "decision": "unchanged",
+    "ids": ["ahead.pocket.read"],
+    "reason": "A gap between the pocket axis' two month labels so they never touch at 200 % zoom; the reading, the bars' height motion and reduced motion are untouched",
+    "evidence": "ahead-content.test.tsx (new case); /private/tmp/pocket-shots/v-e2e/ahead-195-light.png",
     "area": "ahead",
-    "digest": "c9f6ba8c92427a7fcf1391d49e428779e20d8173a5e2371f9708cfba1b06d910"
+    "digest": "f03a42232ce50fff503718ea810506caf15c72f39596a0f69260c2f9c057efd7"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",

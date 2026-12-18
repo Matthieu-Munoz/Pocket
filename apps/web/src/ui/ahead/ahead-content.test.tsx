@@ -138,6 +138,13 @@ describe("wave V (v-web-polish)", () => {
     expect(bar).toMatch(/<strong class="[^"]*max-narrow:ms-auto/);
   });
 
+  it("keeps a blank between the pocket axis' two months when they meet (200 % zoom)", () => {
+    // At 195px _décembre_ and _décembre 2027_ ran together.
+    expect(html()).toMatch(
+      /<div aria-hidden="true" class="mt-1 flex justify-between gap-x-2 /,
+    );
+  });
+
   it("titles its sections in a text role, without an amount role's axes", () => {
     const headings = [...html().matchAll(/<h2 class="([^"]*)"/g)].map(
       (m) => m[1],

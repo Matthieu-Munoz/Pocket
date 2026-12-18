@@ -320,7 +320,7 @@ export function ForecastPocket({
                 </div>
                 <div
                   aria-hidden
-                  className="mt-1 flex justify-between text-object-caption opacity-90"
+                  className="mt-1 flex justify-between gap-x-2 text-object-caption opacity-90"
                 >
                   {ahead
                     ? caption || (
