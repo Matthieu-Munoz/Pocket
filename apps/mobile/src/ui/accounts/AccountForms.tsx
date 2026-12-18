@@ -12,6 +12,7 @@
 import {
   ACCOUNT_MONTH_COPY,
   ACCOUNT_START_OPTIONS,
+  ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
   ApiError,
@@ -65,7 +66,6 @@ import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
-import { COMPTES_SCREEN_COPY } from "./copy";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -465,7 +465,7 @@ function AccountForm({
           disabled={readOnly || isTheDefault}
           // Why it can't be turned off here (AM19).
           supportingText={
-            isTheDefault ? COMPTES_SCREEN_COPY.defaultAccountReason : undefined
+            isTheDefault ? ACCOUNTS_COPY.defaultAccountReason : undefined
           }
           onChange={setIsDefault}
         />

@@ -3,7 +3,8 @@
 // in pencil on a third of the row, the value in `bodyLarge` regular ink, and
 // `expand_more` when the row opens a choice (a sheet, a menu). A choice stays
 // empty until made: no _Choisir_ placeholder (pocket-controls.md § Selects).
-// From 130 % the label sits over the value. The row is one TalkBack stop
+// From 130 % the label sits over the value, the chevron still ending the
+// value's line. The row is one TalkBack stop
 // that says both; with `children` the caller draws the value (a field, a
 // chip row) in place of `value`.
 import { corner, size, space } from "@pocket/tokens";
@@ -52,6 +53,23 @@ export function FieldRow({
     { borderTopColor: pocket.divider },
     stacked && styles.stacked,
   ];
+  // In a row the value takes the rest; alone in the stacked column it keeps
+  // its own height (a zero flex basis there would collapse it).
+  const inRow = !stacked || onPress !== undefined;
+  const valueText = (
+    <Text
+      style={[
+        textStyle("bodyLarge"),
+        { color: pocket.ink },
+        inRow ? styles.value : null,
+      ]}
+    >
+      {value ?? ""}
+    </Text>
+  );
+  const chevron = (
+    <Icon name="expand_more" size={size.iconDense} color={pocket.pencil} />
+  );
   const content = (
     <>
       <Text
@@ -63,20 +81,18 @@ export function FieldRow({
       >
         {label}
       </Text>
-      {children ?? (
-        <Text
-          style={[
-            textStyle("bodyLarge"),
-            { color: pocket.ink },
-            stacked ? null : styles.value,
-          ]}
-        >
-          {value ?? ""}
-        </Text>
+      {stacked && onPress ? (
+        // Stacked, the value takes its own line and keeps the picker cue.
+        <View style={styles.stackedValue}>
+          {children ?? valueText}
+          {chevron}
+        </View>
+      ) : (
+        <>
+          {children ?? valueText}
+          {onPress ? chevron : null}
+        </>
       )}
-      {onPress && !stacked ? (
-        <Icon name="expand_more" size={size.iconDense} color={pocket.pencil} />
-      ) : null}
     </>
   );
   if (!onPress)
@@ -121,4 +137,5 @@ const styles = StyleSheet.create({
   },
   label: { paddingEnd: space["1half"] },
   value: { flex: 1 },
+  stackedValue: { flexDirection: "row", alignItems: "center", gap: space[1] },
 });

@@ -12,23 +12,16 @@ import {
   planHistory,
   spokenMoney,
 } from "@pocket/shared";
-import { corner, type as scale, size, space } from "@pocket/tokens";
+import { corner, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
-import { groupedAmountText } from "../system/amount";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
-import { useFieldFocus } from "../system/field-focus";
+import { EntryAmountField } from "../system/EntryAmountField";
 import { Icon } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
 import { RingPressable } from "../system/RingPressable";
@@ -113,69 +106,18 @@ function Entry({
 }: Parameters<typeof EditorAmount>[0]) {
   const { pocket } = useTheme();
   const [typed, type] = useAmountText(value, onChange, { allowZero });
-  const [focus, setFocus] = useState(false);
-  const control = useFieldFocus();
-  const { fontScale, width } = useWindowDimensions();
-  const stack = stacksAt(fontScale);
-  // The lock's sizes: the figure's 52, 42 on a narrow phone or past five
-  // characters, 30 past seven (the euro sign's own size).
-  const fontSize =
-    typed.length > 7
-      ? scale.amount.path.fontSize
-      : width < 360 || typed.length > 5
-        ? scale.amount.balanceNarrow.fontSize
-        : scale.amount.pocketFigure.fontSize;
-  const figure = amountTextStyle("path", "planned");
+  const stack = stacksAt(useWindowDimensions().fontScale);
   return (
     <View style={{ marginBottom: space[2] + space.half }}>
       <View style={[styles.row, styles.entry]}>
-        <View
-          style={[
-            styles.typed,
-            {
-              maxWidth: steps && !stack ? "66%" : "100%",
-              borderColor: focus ? pocket.action : "transparent",
-            },
-          ]}
-        >
-          <TextInput
-            ref={control}
-            accessibilityLabel={label}
-            accessibilityHint={error}
-            // Grouped live, as read-only amounts are (AP-19); typed back
-            // without the spaces.
-            value={groupedAmountText(typed)}
-            keyboardType="decimal-pad"
-            editable={!disabled}
-            onFocus={() => setFocus(true)}
-            onBlur={() => setFocus(false)}
-            placeholder="0"
-            placeholderTextColor={pocket.pencilLine}
-            onChangeText={(text) => type(text.replace(/[\s\u00a0\u202f]/g, ""))}
-            // Android also selects on the next layout. Disarm it on focus
-            // so the first digit isn't reselected when the field resizes.
-            selectTextOnFocus={!focus}
-            style={{
-              fontFamily: figure.fontFamily,
-              fontSize,
-              padding: 0,
-              flexShrink: 1,
-              minWidth: space[8] + space.half,
-              color: pocket.ink,
-            }}
-          />
-          <Text
-            accessible={false}
-            style={{
-              fontFamily: figure.fontFamily,
-              fontSize: figure.fontSize,
-              color: pocket.ink,
-            }}
-          >
-            {" "}
-            €
-          </Text>
-        </View>
+        <EntryAmountField
+          label={label ?? EDITOR_COPY.amountInEuros}
+          text={typed}
+          onChangeText={type}
+          error={error}
+          disabled={disabled}
+          maxWidth={steps && !stack ? "66%" : "100%"}
+        />
         {steps ? (
           <View style={{ flexDirection: "row", gap: space[1] }}>
             {([-1, 1] as const).map((dir) => {
@@ -511,12 +453,6 @@ const styles = StyleSheet.create({
     minHeight: size.touchTarget + space.half,
   },
   entry: { minHeight: space[16], flexWrap: "wrap" },
-  typed: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    flexShrink: 1,
-    borderBottomWidth: space.half + size.hairline,
-  },
   step: {
     width: size.touchTarget - space.half,
     height: size.button,

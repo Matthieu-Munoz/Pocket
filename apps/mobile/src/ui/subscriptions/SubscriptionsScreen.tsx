@@ -379,7 +379,8 @@ function List({ view: v }: { view: Renewals }) {
   );
 }
 
-function SubscriptionForm({
+/** A new subscription or a new price (exported for its submit rule's test). */
+export function SubscriptionForm({
   view,
   target,
   close,

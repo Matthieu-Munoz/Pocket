@@ -1,8 +1,9 @@
 // The scroll view's children for a list of days (Activity's month and the
 // search results): each day header, sticky, then its rows. Sticky headers
 // must be the scroll view's direct children, so the list is built flat and
-// the headers' indices collected. Every list is the Activité board's. Every row of the month is mounted, so each
-// renders again only when its own words change (`ListRow`, G-34).
+// the headers' indices collected. Every list is the Activité board's, and
+// every row of the month is mounted, so each renders again only when its
+// own words change (`ListRow`, G-34).
 import type { Id, Transaction } from "@pocket/shared";
 import { memo, type ReactElement } from "react";
 import { View } from "react-native";

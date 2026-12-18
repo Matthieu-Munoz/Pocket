@@ -210,6 +210,7 @@ function LineActivity({
           month={month}
           focus={lineId}
           week={header?.week ?? null}
+          onClose={() => router.back()}
           key={month}
         />
       </Screen>

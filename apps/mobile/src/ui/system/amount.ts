@@ -9,22 +9,17 @@ import {
 import { COPY } from "../copy";
 
 /**
- * `785,65`, `155`, `-12,40`: no `€` (the field shows its suffix). Plain while
- * typed; `grouped`, the field at rest, groups the thousands as read-only
- * amounts do (_2 400_, audit AS-25).
+ * `785,65`, `155`, `-12,40`: no `€` (the field shows its suffix), plain as
+ * typed. A field at rest groups it with `groupedAmountText` (AS-25).
  */
-export function amountInputText(
-  cents: Cents | null | undefined,
-  { grouped = false }: { grouped?: boolean } = {},
-): string {
+export function amountInputText(cents: Cents | null | undefined): string {
   if (cents === null || cents === undefined) return "";
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;
   const text =
     rest === 0 ? `${euros}` : `${euros},${String(rest).padStart(2, "0")}`;
-  const signed = cents < 0 ? `-${text}` : text;
-  return grouped ? groupedAmountText(signed) : signed;
+  return cents < 0 ? `-${text}` : text;
 }
 
 /**

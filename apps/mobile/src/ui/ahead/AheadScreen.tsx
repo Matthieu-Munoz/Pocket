@@ -534,7 +534,7 @@ function Timeline({
                 c.actual !== c.planned ? (
                   <MoneyInText style={[small, { color: pocket.pencil }]}>
                     {index === t.current && c.actual != null
-                      ? TIMELINE_COPY.on(formatMoney(c.planned))
+                      ? OUTLOOK_COPY.planned(formatMoney(c.planned))
                       : formatMoney(c.planned)}
                   </MoneyInText>
                 ) : null}
@@ -775,7 +775,6 @@ function Project({
   );
 }
 /** _sur 12 €_: this month's planned amount beside what is spent. */
-const TIMELINE_COPY = { on: (amount: string) => `sur ${amount}` };
 /** Ligne par ligne's columns: name, the months' cells, the amount. */
 const NAME = "31%";
 const CELLS = "42%";

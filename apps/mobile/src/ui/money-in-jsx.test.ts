@@ -49,9 +49,9 @@ function holdsBareMoney(node: ts.Node): boolean {
     if (name === "widenSeparators") return false;
     if (name && MONEY.has(name)) return true;
   }
-  return ts.forEachChild(node, (child) => holdsBareMoney(child) || undefined)
-    ? true
-    : false;
+  return Boolean(
+    ts.forEachChild(node, (child) => holdsBareMoney(child) || undefined),
+  );
 }
 
 /** The lines of each JSX child that sets an amount outside MoneyInText. */
@@ -85,14 +85,18 @@ describe("amounts in JSX", () => {
     expect(count("<Text>{formatMoney(1)}</Text>")).toBe(1);
     expect(count("<Text>\n  {euros(1)}\n</Text>")).toBe(1);
     expect(count("<Text>Sur {a}, {formatMoney(1)} le</Text>")).toBe(1);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: JSX source under test
     expect(count("<Text>{`Au lieu de ${formatMoney(1)}.`}</Text>")).toBe(1);
     expect(count('<Text>{"au moins " + formatMoney(1) + "."}</Text>')).toBe(1);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: JSX source under test
     expect(count("<Text>{x ? `${formatMoney(1)}` : null}</Text>")).toBe(1);
     expect(count("<T a={formatMoney(1)} b={euros(2)} />")).toBe(0);
     expect(count("<MoneyInText>{formatMoney(1)}</MoneyInText>")).toBe(0);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: JSX source under test
     expect(count("<MoneyInText>{`Sur ${formatMoney(1)}`}</MoneyInText>")).toBe(
       0,
     );
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: JSX source under test
     expect(count("<Meaning>{p}{`, soit ${euros(1)}`}</Meaning>")).toBe(0);
     expect(count("<Text>{widenSeparators(formatMoney(1), s)}</Text>")).toBe(0);
     expect(

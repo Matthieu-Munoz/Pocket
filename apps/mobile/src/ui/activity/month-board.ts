@@ -23,3 +23,19 @@ export function boardParts(i: {
   if (i.days > 0) return { pocket, empty: null };
   return { pocket, empty: i.filter !== null ? "filtered" : "month" };
 }
+
+export type FilterChange = { close: true } | { filter: string | null };
+
+/**
+ * What a filter change does on the board. On a line's page (`focus`) the
+ * line is the page: clearing it (the pocket's X, its part pressed again)
+ * closes the page, as Back does, instead of showing the whole month under
+ * the line's title.
+ */
+export function filterChange(
+  focus: string | null,
+  next: string | null,
+): FilterChange {
+  if (focus !== null && next === null) return { close: true };
+  return { filter: next };
+}

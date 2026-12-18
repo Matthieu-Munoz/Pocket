@@ -55,7 +55,7 @@ import { EmptyMonth } from "./EmptyMonth";
 import { isSearching, NO_FILTERS, searchContext } from "./filters";
 import type { HeaderProgress } from "./line-header-model";
 import { pushDays } from "./list-items";
-import { boardParts } from "./month-board";
+import { boardParts, filterChange } from "./month-board";
 import { activityNote, monthRows } from "./month-rows";
 import { useActivityReturn } from "./ReturnTint";
 import { SearchView } from "./SearchView";
@@ -177,7 +177,8 @@ export function ActivityScreen() {
 /**
  * The month's board: its note, the pocket, the days. `focus` opens it in a
  * line's state (a line's operations, pushed from Home), with the line's
- * `week` when it is a weekly line in its month.
+ * `week` when it is a weekly line in its month; there the line is the page,
+ * and clearing it calls `onClose` (the page goes, as Back does).
  */
 export function MonthView({
   data,
@@ -187,6 +188,7 @@ export function MonthView({
   month,
   focus = null,
   week = null,
+  onClose,
 }: {
   data: LocalData;
   today: IsoDate;
@@ -195,6 +197,8 @@ export function MonthView({
   month: MonthKey;
   focus?: ActivityFilter | null;
   week?: HeaderProgress | null;
+  /** A line's page: what clearing its line does. */
+  onClose?: () => void;
 }) {
   const ctx = useMemo(
     () => searchContext({ ...data, rules }, today),
@@ -217,6 +221,11 @@ export function MonthView({
     [month, bounds, ctx, data],
   );
   const [filter, setFilter] = useState<ActivityFilter | null>(focus);
+  const changeFilter = (next: ActivityFilter | null) => {
+    const change = filterChange(focus, next);
+    if ("close" in change) onClose?.();
+    else setFilter(change.filter as ActivityFilter | null);
+  };
   const [comparing, compare] = useState<ActivityDuplicate | null>(null);
   const kept = useSessionSet(keptDuplicates);
   const returned = useActivityReturn();
@@ -254,7 +263,7 @@ export function MonthView({
         board={model}
         ctx={ctx}
         filter={filter}
-        onFilter={setFilter}
+        onFilter={changeFilter}
         week={filter !== null && filter === focus ? week : null}
         month={future ? "future" : month < bounds.current ? "past" : "current"}
         duplicate={duplicate}
@@ -263,14 +272,15 @@ export function MonthView({
     );
   useEffect(() => {
     if (returned?.repeat) {
-      setFilter(null);
+      // Back to the board's own filter: none, or a line's page's line.
+      setFilter(focus);
       scroll.current?.scrollTo({ y: 0, animated: false });
     }
-  }, [returned]);
+  }, [returned, focus]);
   useEffect(() => {
     // A line's own page stays on its line, even with nothing on it yet.
     if (model && filter && filter !== focus && !model.rows.length)
-      setFilter(null);
+      setFilter(focus);
   }, [filter, focus, model]);
   const sticky: number[] = [];
   if (rows === null) {

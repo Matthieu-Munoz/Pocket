@@ -6,6 +6,8 @@
 // Loading: the progress indicator takes the icon's place and the label stays;
 // without an icon it takes the label's place at the same width (as on web).
 // Under Remove animations it is a static arc (06-motion § Button progress).
+// A button that opens a menu (`menu`, Comptes' _+ Ajouter ▾_, AM17) ends on
+// `expand_more`; TalkBack says _menu_ and whether it is open.
 import { motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import {
@@ -48,6 +50,8 @@ export type ButtonProps = {
    * 15/550, more room at its sides.
    */
   object?: boolean;
+  /** Opens a menu: a trailing `expand_more`, said as a menu, open or not. */
+  menu?: { expanded: boolean };
   /** When the visible label isn't enough (_Ajouter une ligne dans Logement_). */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -64,6 +68,7 @@ export function Button({
   tone = "default",
   fullWidth = false,
   object = false,
+  menu,
   accessibilityLabel,
   style,
   testID,
@@ -95,7 +100,10 @@ export function Button({
         if (!loading) onPress();
       }}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ busy: loading }}
+      accessibilityRole={menu ? "menu" : undefined}
+      accessibilityState={
+        menu ? { busy: loading, expanded: menu.expanded } : { busy: loading }
+      }
       stateLayer={look.stateLayer ?? undefined}
       focusColor={tone === "onBrand" ? look.content : undefined}
       minTarget={BUTTON_TARGET}
@@ -137,6 +145,13 @@ export function Button({
         >
           {label}
         </Text>
+        {menu ? (
+          <Icon
+            name="expand_more"
+            size={BUTTON_METRICS.icon}
+            color={look.content}
+          />
+        ) : null}
       </View>
       {pending && !icon ? (
         <View style={styles.progress}>{progress}</View>

@@ -513,7 +513,12 @@ const styles = StyleSheet.create({
   name: { flexGrow: 1, flexShrink: 1 },
   // The lock's bar is 550: its name between the roles' weights.
   strong: { fontFamily: textCut(550) },
-  money: { fontSize: SOURCE.fontSize, lineHeight: SOURCE.lineHeight },
+  // An amount is the choice: the name gives way, the € stays on its line.
+  money: {
+    fontSize: SOURCE.fontSize,
+    lineHeight: SOURCE.lineHeight,
+    flexShrink: 0,
+  },
   line: { flex: 1, flexDirection: "row", alignItems: "center", gap: 11 },
   // From 130 % text the state goes under the name, so neither breaks a word.
   lines: { flex: 1 },

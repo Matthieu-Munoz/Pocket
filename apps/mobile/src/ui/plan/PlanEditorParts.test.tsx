@@ -71,19 +71,24 @@ function Grouped() {
   );
 }
 
-// The big amount groups its thousands live, as read-only amounts do
-// (pocket-components § Amount entry, audit AP-19): _2 400_, never _2400_.
-it("groups the thousands at rest and while typing, and reads them back", async () => {
+// The big amount groups its thousands at rest, as read-only amounts do
+// (pocket-components § Amount entry, audit AP-19): _2 400_. While it has
+// the focus it is as typed (wave V, RC9): a grouping space under the caret
+// made a backspace in the middle of the number do nothing.
+it("groups the thousands at rest, edits the middle while typing, and reads them back", async () => {
   const root = await mount(<Grouped />);
   try {
-    expect(input.value).toBe("2 400");
+    expect(input.value).toBe("2\u00a0400");
     await live(() => input.onFocus());
-    await live(() => input.onChangeText("2 4001"));
-    expect(input.value).toBe("24 001");
-    expect(cents).toBe(2400100);
-    await live(() => input.onChangeText("24 001,5"));
-    expect(input.value).toBe("24 001,5");
+    expect(input.value).toBe("2400");
+    // The 2 deleted in the middle of the number: a real edit.
+    await live(() => input.onChangeText("400"));
+    expect(input.value).toBe("400");
+    expect(cents).toBe(40000);
+    await live(() => input.onChangeText("24001,5"));
     expect(cents).toBe(2400150);
+    await live(() => input.onBlur());
+    expect(input.value).toBe("24\u00a0001,5");
   } finally {
     await root.unmount();
   }
