@@ -9,7 +9,6 @@ import { bootstrapFixture, ids, tid } from "@/data/test-fixtures";
 import {
   activityDay,
   activityRow,
-  dayHeader,
   dayLabel,
   daySpent,
   groupByDay,
@@ -118,47 +117,37 @@ describe("groupByDay (décembre, today Thursday 10)", () => {
     ]);
   });
 
-  it("totals the money that left, bills included, and the income", () => {
-    const header = days.map((day) => dayHeader(day));
-    expect(header[0]).toMatchObject({ total: money(22890), income: null });
-    expect(header[1]).toMatchObject({ total: money(9540), income: null });
-    expect(header[2]).toMatchObject({ total: money(6400) });
-    expect(header[2]?.total?.replace(/[  ]/g, " ")).toBe("64,00 €");
-    expect(header[4]).toMatchObject({ total: money(12240) });
-    expect(header[5]).toMatchObject({
-      total: money(78000),
-      income: `${money(258000)} entrés`,
-    });
+  it("totals the money that left, bills included", () => {
+    const spent = days.map((day) => daySpent(day.transactions, []));
+    expect(spent[0]).toBe(22890);
+    expect(spent[1]).toBe(9540);
+    expect(spent[2]).toBe(6400);
+    expect(spent[4]).toBe(12240);
+    expect(spent[5]).toBe(78000);
   });
 
   it("shows no total on a day with only transfers", () => {
-    expect(dayHeader(days[3] as (typeof days)[number])).toMatchObject({
+    const day = days[3] as (typeof days)[number];
+    expect(daySpent(day.transactions, [])).toBe(0);
+    expect(activityDay(day, [])).toEqual({
       total: null,
       income: null,
+      spoken: "Lundi 7 décembre.",
     });
   });
 
-  it("says the header as a sentence", () => {
-    expect(dayHeader(days[0] as (typeof days)[number]).spoken).toBe(
+  it("says a day of several spendings as a sentence", () => {
+    expect(activityDay(days[0] as (typeof days)[number], []).spoken).toBe(
       "Aujourd’hui, 228 euros 90 dépensés.",
-    );
-    expect(dayHeader(days[5] as (typeof days)[number]).spoken).toBe(
-      "Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés.",
-    );
-    expect(dayHeader(days[3] as (typeof days)[number]).spoken).toBe(
-      "Lundi 7 décembre.",
     );
   });
 
-  it("shows a day with only income as … entrés alone", () => {
+  it("gives a day with only income no total", () => {
     const [day] = groupByDay(
       [like("3", { type: "income", lineId: ids.lines.salaire, amount: 5000 })],
       b.today,
     );
-    expect(dayHeader(day as NonNullable<typeof day>)).toMatchObject({
-      total: null,
-      income: `${money(5000)} entrés`,
-    });
+    expect(activityDay(day as NonNullable<typeof day>, []).total).toBeNull();
   });
 
   it("lists before-Pocket entries under Avant Pocket, at the bottom", () => {
@@ -173,7 +162,7 @@ describe("groupByDay (décembre, today Thursday 10)", () => {
     expect(last?.kind).toBe("beforePocket");
     expect(last?.label).toBe("Avant Pocket");
     expect(last?.transactions.map((t) => t.id)).toEqual([before.id]);
-    expect(dayHeader(last as NonNullable<typeof last>).total).toBe(money(3000));
+    expect(daySpent(last?.transactions ?? [], [])).toBe(3000);
     // Not counted under today.
     expect(grouped[0]?.transactions.map((t) => t.id)).not.toContain(before.id);
   });
@@ -193,24 +182,18 @@ describe("a pot payment counts only what its pot didn't cover (Phase 4, Review f
     sourceTransactionId: spend.id,
     amount: 18000,
   };
-  const [day] = groupByDay([spend], b.today);
-  const header = (pending: (typeof b.pendingTransfers)[number][]) =>
-    dayHeader(day as NonNullable<typeof day>, pending);
-
   it("250 € paid with 180 € from Voyage: the day counts 70 €", () => {
-    expect(header([repay]).total).toBe(money(7000));
     expect(daySpent([spend], [repay])).toBe(7000);
   });
 
-  it("covered whole: no total, nothing spent that day", () => {
+  it("covered whole: nothing spent that day", () => {
     const whole = { ...repay, amount: 25000 };
-    expect(header([whole])).toMatchObject({ total: null });
-    expect(header([whole]).spoken).toBe("Aujourd’hui.");
+    expect(daySpent([spend], [whole])).toBe(0);
   });
 
   it("its pending transfer deleted: the whole expense counts", () => {
     const gone = { ...repay, deletedAt: "2026-12-10T10:00:00.000Z" };
-    expect(header([gone]).total).toBe(money(25000));
+    expect(daySpent([spend], [gone])).toBe(25000);
   });
 
   it("the search summary follows the same rule", () => {

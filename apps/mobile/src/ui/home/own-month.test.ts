@@ -3,9 +3,11 @@
 // shared formulas, as the web's bundles do.
 import {
   checkInReviewOf,
+  countedRows,
   homeBundle,
   homeObjects,
   type IsoDate,
+  lineProgress,
   type MonthInput,
   type MonthKey,
   slipsView,
@@ -20,12 +22,11 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { checkInInput, localWeekReview } from "@/data/checkin";
 import { monthInputFor } from "@/data/month-input";
-import { rowContext, rowText } from "@/ui/activity/days";
+import { monthTransactions, rowContext, rowText } from "@/ui/activity/days";
 import { transactionDetail } from "@/ui/activity/detail";
 import {
   lineHeaderModel,
   lineHeaderMonth,
-  lineTransactions,
 } from "@/ui/activity/line-header-model";
 import { ADD_COPY } from "@/ui/add/copy";
 import {
@@ -89,7 +90,9 @@ describe("3 January, the vouchers on the 2nd", () => {
     const input = monthInputFor(data, JAN, THIRD) as MonthInput;
     const header = lineHeaderModel(input, COURSES, THIRD);
     expect(header?.week?.label).toBe("Cette semaine");
-    expect(header?.month.bar).toMatchObject({ spent: 21000, planned: 14000 });
+    expect(
+      lineProgress(input, THIRD).find((p) => p.lineId === COURSES),
+    ).toMatchObject({ spent: 21000, planned: 14000 });
     // Décembre is over for the line: no week.
     const before = monthInputFor(data, DEC, THIRD) as MonthInput;
     expect(lineHeaderModel(before, COURSES, THIRD)?.week).toBeNull();
@@ -180,19 +183,20 @@ describe.each([
     transactions: [...world.transactions, forDec, refund, ofJan],
   });
   const data = localDataOf(state, today, `${today}T09:00:00.000Z`);
+  // What a line's page counts: the month's counted rows on the line.
   const listOf = (month: MonthKey) =>
-    lineTransactions(data, COURSES, month, data);
+    monthTransactions(countedRows(data.transactions, data), month, data).filter(
+      (t) => t.lineId === COURSES,
+    );
   const total = (rows: Transaction[]) =>
     rows.reduce(
       (sum, t) => sum + (t.type === "refund" ? -t.amount : t.amount),
       0,
     );
   const homeSpent = (month: MonthKey) =>
-    lineHeaderModel(
-      monthInputFor(data, month, today) as MonthInput,
-      COURSES,
-      today,
-    )?.month.bar.spent;
+    lineProgress(monthInputFor(data, month, today) as MonthInput, today).find(
+      (p) => p.lineId === COURSES,
+    )?.spent;
 
   it("the 12 € of 3 January _Compte pour décembre_ is in décembre's, not janvier's", () => {
     const dec = listOf(DEC).map((t) => t.id);
