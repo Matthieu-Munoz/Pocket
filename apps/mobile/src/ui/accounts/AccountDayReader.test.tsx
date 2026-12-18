@@ -377,10 +377,22 @@ it.each([
     const pill = flatten(text(today).style);
     if (stacked) {
       expect(pill.position).toBeUndefined();
-      // Above the dates, under today's point as far as the edges allow.
-      expect(last((p) => p.testID === "day-axis").children).toBeTruthy();
-      expect(flatten(last((p) => p.testID === "day-axis").style)).toMatchObject(
-        { flexDirection: "column" },
+      const axis = last((p) => p.testID === "day-axis");
+      expect(flatten(axis.style)).toMatchObject({ flexDirection: "column" });
+      // Above the dates: the pill is the axis's first child, the ends row
+      // its second.
+      const [first, second] = axis.children as {
+        props: Record<string, unknown>;
+      }[];
+      expect(first?.props.children).toBe(today);
+      expect(second?.props.testID).toBe("day-axis-ends");
+      // Under today's point as far as the edges allow (20 dp in, 300 wide).
+      const edge = space[5];
+      expect(pill.marginLeft).toBe(
+        Math.max(
+          edge,
+          Math.min(300 - edge - pillWidth, todayX() - pillWidth / 2),
+        ),
       );
     } else {
       expect(pill.position).toBe("absolute");
@@ -388,3 +400,26 @@ it.each([
     await root.unmount();
   },
 );
+
+it("at double text, clamps the stacked pill to the axis's edge when today is last (AM14)", async () => {
+  device.fontScale = 2;
+  const { start, end, today } = timeline.axis;
+  if (!start || !end) throw Error("missing axis dates");
+  const data = { ...timeline, todayIndex: timeline.points.length - 1 };
+  const root = await setup(data);
+  const text = (s: string) => last((p, t) => t === "Text" && p.children === s);
+  for (const [s, width] of [
+    [start, 70],
+    [end, 70],
+    [today, 130],
+  ] as const)
+    await live(() =>
+      (text(s).onLayout as (event: unknown) => void)({
+        nativeEvent: { layout: { width } },
+      }),
+    );
+  // Today's point is past the right edge's reach: the pill stops 20 dp in.
+  expect(todayX() - 130 / 2).toBeGreaterThan(300 - space[5] - 130);
+  expect(flatten(text(today).style).marginLeft).toBe(300 - space[5] - 130);
+  await root.unmount();
+});

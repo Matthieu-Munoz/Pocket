@@ -1466,18 +1466,12 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "ahead.project.preview",
-      "ahead.lines.read",
-      "ahead.subscription.form",
-      "ahead.amount.change-a-subscription",
-      "controls.field.focus-type-in-or-clear-a-text-field"
-    ],
-    "reason": "RC26 and cumulative against polish-round: lock layout, TextField in the sheets, Ticket in Ce qui change, approved preview and form motions unchanged; the editor's link now dismisses the editor down to the Plan tab (router.dismissTo), so Back goes to Plan's lines and no second tab navigator sits over the editor; no transition added",
-    "evidence": "Vitest plan/ahead/subscriptions incl. row-tap guards (dismissTo, no GO_BACK); emulator shots /private/tmp/pocket-shots/android-plan; the dismissTo path not yet checked on the emulator (Wave V)",
+    "decision": "unchanged",
+    "ids": ["controls.validate.submit-missing-or-invalid-values"],
+    "reason": "Exported SubscriptionForm for its submit-rule test; behaviour unchanged",
+    "evidence": "SubscriptionForm.test.tsx pass",
     "area": "ahead",
-    "digest": "25bc44c0215078a54de3922160474256e197fc12d471036670f5994906c71550"
+    "digest": "adb9a276a0fe7001137afee48fa53bf44be26331b95e8606739cf31aca3dbba6"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "area": "sync",
