@@ -2593,15 +2593,16 @@
     "digest": "71ee498cbad3b499d492f27f8436b84653d1181a06843cce0f07f00443ee7fdd"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "ahead.lines.read",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "ahead.lines.expand",
+      "ahead.detail.open-a-coming-month"
     ],
-    "reason": "Cumulative against polish-round: À venir on the lock's 1056px page (MONTH_COLUMN) with its 1.3fr/1fr columns, Ligne par ligne's narrow step under 350px (max-slim), shared OUTLOOK_COPY strings, Mois après mois bars named from the cents; the scrubber, bar hover and focus keep their approved motion; no motion added or retimed",
-    "evidence": "ahead-content.test.tsx 16/16; e2e ahead.spec.ts 15/15 on a production build; shots /private/tmp/pocket-shots/v-web-polish",
+    "reason": "Layout only under 300px (200 % zoom): Ligne par ligne keeps its 320px grid in a sideways scroller, a month bar's amount wraps under the month; the marker, expand and month reveal motions and reduced motion are untouched",
+    "evidence": "ahead-content.test.tsx (2 new); e2e compact-width.spec.ts at 195px ahead/year and long-amount cases pass (114 passed with dialogs.spec)",
     "area": "ahead",
-    "digest": "a21f09defbd46fc4f6ddc058b8a34ebe7873f05a64462170dd18847f00654437"
+    "digest": "0edb5c6fd628a386f036a260aa99addc94d3cd07410f92e31c180ca7e0d814c2"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -3038,12 +3039,15 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/money-text.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.total.static"
+    ],
+    "reason": "The figure's cross-fade and roll are unchanged; CrossFade only gains a draw function so the pocket total widens each U+202F (money-sep) in the resting, outgoing and incoming text alike; reduced motion unchanged",
+    "evidence": "parts.test.tsx (new: animate and still paths), cross-fade and money-text tests; e2e separator.spec passes on /ahead",
     "area": "controls",
-    "digest": "2829161cafe58de171690bc211b2bed22cad50281135d3e0fab26acd95a293b2"
+    "digest": "68c3104d8dac67eef6bf8a400bdded62f7405a4eda53ddcabdc5a8b200ca5b39"
   },
   "apps/web/src/ui/pocket/month-list.tsx": {
     "decision": "unchanged",
@@ -3249,9 +3253,15 @@
     "baseline": true
   },
   "apps/web/src/ui/system/cross-fade.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.total.static"
+    ],
+    "reason": "The figure's cross-fade and roll are unchanged; CrossFade only gains a draw function so the pocket total widens each U+202F (money-sep) in the resting, outgoing and incoming text alike; reduced motion unchanged",
+    "evidence": "parts.test.tsx (new: animate and still paths), cross-fade and money-text tests; e2e separator.spec passes on /ahead",
     "area": "controls",
-    "digest": "d5c8ab345b4a334d0c77acd863fdede065b27deeb88be921cbd79e14944fd322",
-    "baseline": true
+    "digest": "ac6240b007b627a1985d79c23fa39e97786489b070ee31dc063e35c877a04de3"
   },
   "apps/web/src/ui/system/date-field.tsx": {
     "area": "controls",
@@ -3266,10 +3276,10 @@
   "apps/web/src/ui/system/dialog.tsx": {
     "decision": "unchanged",
     "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Fix round: the close listener stays on for the dialog's whole life so a dialog closed by Next hiding its screen tells its owner and does not reopen; the dialog's enter/exit classes, timings, scrim and Escape are untouched",
-    "evidence": "dialog.test.tsx 'hidden then shown again' (failed before, passes); E2E dialogs.spec 13 passed on a production build",
+    "reason": "Layout only: the hosted line editor's tray stays sticky in the dialog's scroller at every height and counts as a button row for the short-dialog measure; open, dismiss and reduced motion untouched",
+    "evidence": "dialog.test.tsx (2 new); e2e dialogs.spec setup-line at 195 and 844px passes",
     "area": "controls",
-    "digest": "02b175f83419c0d8bfd9eda56b02865e264bb5907609ae1967f3843dbeb96750"
+    "digest": "2b15fe1d01b404e22fd7a62c7674dc7bf65cc8470fff3d43d86fe8e49074854c"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
     "decision": "unchanged",
@@ -3434,12 +3444,12 @@
     "digest": "22d816389b576e0af40b6636d5d1fc535424184faa215d1956013ac1b9308386"
   },
   "apps/web/src/ui/system/top-app-bar.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "RC3: the compact bar bleeds to the column edge and shows back in the compact row only; the page colour, the scroll fade (app-bar-scrolled) and its timing are unchanged",
-    "evidence": "top-app-bar.test.tsx, shell.test.tsx; E2E compact-width 'the compact bar at 360 px' on /subscriptions, /ahead, /settings, /reports",
+    "reason": "Zoom-only wrapping of the compact title (overflow-wrap under 300px); the bar's colour and scroll fade are untouched",
+    "evidence": "top-app-bar.test.tsx (new case); e2e compact-width subscriptions at 195px passes",
     "area": "controls",
-    "digest": "ab26740dcde6dbc4a0af172d678b9dddff4b91acd81da0058748745168323c53"
+    "digest": "6bc0219dad8c80763a49d94bc96fb04808bd29b1c36e06784c2ec54b25ba05d3"
   },
   "apps/web/src/ui/system/wordmark.tsx": {
     "area": "controls",
@@ -4474,12 +4484,15 @@
     "digest": "d469872f8f66513bbd69f71e44011a779c413924875b745a575392cc634370eb"
   },
   "apps/web/src/ui/objects/total-figure.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "decision": "reuse",
+    "ids": [
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.total.static"
+    ],
+    "reason": "The figure's cross-fade and roll are unchanged; CrossFade only gains a draw function so the pocket total widens each U+202F (money-sep) in the resting, outgoing and incoming text alike; reduced motion unchanged",
+    "evidence": "parts.test.tsx (new: animate and still paths), cross-fade and money-text tests; e2e separator.spec passes on /ahead",
     "area": "controls",
-    "digest": "c10511deb3b45f19383101b1f9fa5c412c6527f394fe70267a7114c68f397df4"
+    "digest": "c6d21d9beae6a44e2e16cb20737e63594cc6034decb6724bb1a01aa7db76d41d"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",
@@ -4490,15 +4503,12 @@
     "digest": "6b8500bd66658cc389d1a54618b9105d84d40cd367a73d8a7cc7b9a2c80eb92b"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "controls.state.layer",
-      "controls.focus.tab-or-shift-tab-through-actions"
-    ],
-    "reason": "The pocket's × is the kit PocketClose: it carries the kit's state layer (controls.state.layer) on a still target, no motion of its own; the page width export moved out, nothing else changed",
-    "evidence": "ui/ahead/ahead-content.test.tsx 'the forecast pocket's ×' (name, top-end placement, state-layer class; vitest pass); e2e ahead.spec 'a read month's × sits at the pocket's top end'",
+    "decision": "unchanged",
+    "ids": ["ahead.pocket.read"],
+    "reason": "A gap between the pocket axis' two month labels so they never touch at 200 % zoom; the reading, the bars' height motion and reduced motion are untouched",
+    "evidence": "ahead-content.test.tsx (new case); /private/tmp/pocket-shots/v-e2e/ahead-195-light.png",
     "area": "ahead",
-    "digest": "c9f6ba8c92427a7fcf1391d49e428779e20d8173a5e2371f9708cfba1b06d910"
+    "digest": "f03a42232ce50fff503718ea810506caf15c72f39596a0f69260c2f9c057efd7"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -4748,15 +4758,15 @@
     "digest": "ad857ec15bc43f5fe927edeb08c79d6b676e61684a287b61ff7ae8bd492cfaba"
   },
   "apps/web/src/app/confidentialite/reading-back.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Retour is a Pocket text button; focus moves to the title with no animation",
-    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
+    "reason": "Import moved only: the return-screen helpers come from a dependency-free module; the Retour button and its focus are unchanged",
+    "evidence": "close-view.test.ts passes; e2e first-load.spec /confidentialite 272.6 kB (was 304.5)",
     "area": "controls",
-    "digest": "bb9120f20939fb093dd2c5d99dd460143b0d7c94a280c19c14858344d8f9f5cc"
+    "digest": "f114e3d0e2127f8ea209aaa45043d9efcfda188a28bb911a08e57dfdfc29bbd8"
   },
   "apps/web/src/ui/activity/editor-skeleton.tsx": {
     "decision": "reuse",

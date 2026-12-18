@@ -53,4 +53,17 @@ describe("TopAppBar", () => {
     expect(html).not.toContain("break-all");
     expect(html).toMatch(/<h1 class="[^"]*max-compact-small:whitespace-normal/);
   });
+
+  it("at 200 % zoom breaks a word longer than its room rather than cut it", () => {
+    // 195px: the back arrow and an action leave _Abonnements_ about 83px.
+    const html = renderToStaticMarkup(
+      <TopAppBar
+        title="Abonnements"
+        back={{ href: "/plan", label: "Retour" }}
+      />,
+    );
+    expect(html).toMatch(/<h1 class="[^"]*max-narrow:wrap-break-word/);
+    // Zoom only: from 300px the word keeps whole (truncate's ellipsis).
+    expect(html).not.toMatch(/<h1 class="[^"]*(?<!:)wrap-break-word/);
+  });
 });

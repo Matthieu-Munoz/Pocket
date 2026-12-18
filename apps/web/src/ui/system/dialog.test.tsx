@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
+  BUTTON_ROWS,
   closedBy,
   Dialog,
   keyboardInset,
@@ -110,6 +111,28 @@ describe("Dialog's pinned footer (form dialogs: Result strip above the buttons)"
     expect(dialogClass).toContain(
       "max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)]",
     );
+  });
+});
+
+describe("a hosted line editor's tray (setup's step 5)", () => {
+  // Plan's tray (`.obj-tray`) stops sticking in a window under 28rem high,
+  // where Plan's own page scrolls; in the dialog its _Ajouter au plan_ must
+  // stay in view at 195 × 422 and 844 × 390 (dialogs.spec, setup-line).
+  const html = renderToStaticMarkup(
+    <Dialog open onClose={noop} title="Nouvelle ligne" form>
+      <div className="obj-tray">
+        <button type="submit" form="f">
+          Ajouter au plan
+        </button>
+      </div>
+    </Dialog>,
+  );
+  it("pins the tray at the bottom of what scrolls, at every height", () => {
+    expect(html).toContain("[&amp;_.obj-tray]:sticky");
+    expect(html).toContain("[&amp;_.obj-tray]:bottom-0");
+  });
+  it("counts it among the button rows that leave the fields their room", () => {
+    expect(BUTTON_ROWS.split(", ")).toContain(".obj-tray");
   });
 });
 

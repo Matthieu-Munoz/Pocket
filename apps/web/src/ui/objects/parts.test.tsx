@@ -186,6 +186,20 @@ describe("TotalFigure (WT20, RC11)", () => {
     expect(out).toContain('data-tone="ink"');
     expect(out).toContain("data-tabular");
   });
+  it("widens its thousands separator in proportional figures (audit R3)", () => {
+    // Google Sans Flex draws U+202F 0,12 em wide in proportional figures:
+    // _8 245_ would read _8245_ (separator.spec, À venir's figure).
+    for (const animate of [false, true]) {
+      const out = renderToStaticMarkup(
+        <TotalFigure amount={824512} animate={animate} />,
+      );
+      expect(out).toContain('8<span class="money-sep">\u202f</span>245');
+      // Spoken whole, once.
+      expect(out).toContain(
+        '<span class="sr-only">8\u202f245,12\u00a0€</span>',
+      );
+    }
+  });
 });
 
 it("objects.css draws TotalFigure from the pocket-figure roles (WT20)", () => {
