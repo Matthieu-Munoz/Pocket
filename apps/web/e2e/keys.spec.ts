@@ -308,6 +308,33 @@ test.describe("the 12 words", () => {
     ).toBeVisible();
     // The printable kit (Phase 7, WA1: a screen no spec checked with axe).
     await expectAccessible(page, "the recovery kit");
+    // Black on white whatever the theme (recovery-phrase.md § The recovery
+    // kit; RW5): printed from a dark-themed browser, the words stay black.
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    const kit = page.locator(".pocket-kit");
+    const word = kit.getByRole("listitem").first();
+    const printed = await word.evaluate((li) => {
+      const kitBox = li.closest(".pocket-kit") as HTMLElement;
+      return {
+        word: getComputedStyle(li).color,
+        border: getComputedStyle(li).borderTopColor,
+        paper: getComputedStyle(kitBox).backgroundColor,
+        title: getComputedStyle(kitBox.querySelector("h1")!).color,
+        adjust: getComputedStyle(li).printColorAdjust,
+      };
+    });
+    expect(printed).toEqual({
+      word: "rgb(0, 0, 0)",
+      border: "rgb(0, 0, 0)",
+      paper: "rgb(255, 255, 255)",
+      title: "rgb(0, 0, 0)",
+      adjust: "exact",
+    });
+    const shots = shotsDir("web-kit");
+    if (shots) {
+      await page.screenshot({ path: `${shots}/kit-print-dark.png` });
+    }
+    await page.emulateMedia({ media: "screen", colorScheme: null });
     // Headless Chromium opens no print dialog: its end is played here.
     const status = page
       .getByRole("main")

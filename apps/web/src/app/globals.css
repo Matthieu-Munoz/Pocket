@@ -1347,3 +1347,40 @@ dialog::backdrop {
   [role="option"]:hover:not(:active)::before {
   opacity: 0;
 }
+
+/*
+ * The recovery kit prints alone, black on white whatever the theme
+ * (recovery-phrase.md § The recovery kit): the app around it is hidden,
+ * the kit's colours resolve as on paper (light scheme, CSS black and white,
+ * which no theme token is) and print exactly, so a dark-themed browser
+ * doesn't print light grey words on white paper.
+ */
+@media print {
+  html:has(.pocket-kit),
+  html:has(.pocket-kit) body {
+    color-scheme: light;
+    background-color: white;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .pocket-kit,
+  .pocket-kit * {
+    visibility: visible;
+  }
+  .pocket-kit {
+    position: absolute;
+    inset: 0;
+    color-scheme: light;
+    --color-ink: black;
+    --color-on-surface: black;
+    --color-on-surface-variant: black;
+    --color-object: white;
+    background-color: white;
+    color: black;
+  }
+  .pocket-kit,
+  .pocket-kit * {
+    print-color-adjust: exact;
+  }
+}

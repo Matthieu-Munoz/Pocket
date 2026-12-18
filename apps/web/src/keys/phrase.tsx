@@ -155,7 +155,6 @@ export function KitPage() {
   const created = dayMonthYear(today);
   return (
     <div className="pocket-kit mx-auto max-w-180 bg-object p-8 text-ink">
-      <style>{`@media print { body * { visibility: hidden; } .pocket-kit, .pocket-kit * { visibility: visible; } .pocket-kit { position: absolute; inset: 0; } }`}</style>
       <p className="flex items-center gap-2">
         <PocketGlyph tone="onSurface" className="h-6 w-auto" />
         <Wordmark tone="onSurface" className="h-6" decorative />
