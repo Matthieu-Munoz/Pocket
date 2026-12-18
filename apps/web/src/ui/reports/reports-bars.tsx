@@ -9,7 +9,7 @@ import {
 } from "@pocket/shared";
 import { type CSSProperties, type ReactNode, useId } from "react";
 import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
-import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -116,9 +116,8 @@ export function ReportBar({
             {level > 0 ? (
               <span
                 data-level={barKey}
-                data-full={level >= 0.995 || undefined}
                 className={cx("obj-level", GROW)}
-                style={{ inlineSize: percent(level) }}
+                {...levelFill(level)}
               />
             ) : null}
             {icon ? (

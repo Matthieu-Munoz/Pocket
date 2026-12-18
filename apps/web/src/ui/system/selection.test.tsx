@@ -145,17 +145,12 @@ describe("SegmentedButtons", () => {
     }
   });
 
-  it("fades the fill and lets the check widen the segment only without reduced motion", () => {
+  it("fades the fill; the selected segment is tinted only, no check (D16.9, FC-11)", () => {
     expect(segment(true)).toMatch(
       /transition-colors duration-\(--duration-effects-fast\)/,
     );
-    const slots = html.match(/<span[^>]*data-check[^>]*>/g) ?? [];
-    expect(slots).toHaveLength(2);
-    expect(slots.join()).toContain("grid-cols-[1fr]");
-    expect(slots.join()).toContain("grid-cols-[0fr]");
-    expect(slots[0]).toContain(
-      "motion-safe:transition-[grid-template-columns]",
-    );
+    expect(html).not.toContain("data-check");
+    expect(html).not.toContain(">check<");
   });
 });
 

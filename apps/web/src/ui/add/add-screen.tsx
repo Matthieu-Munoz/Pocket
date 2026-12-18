@@ -753,8 +753,8 @@ function AddForm({
             figureClass,
             ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
             "placeholder:text-pencil placeholder:[font-variation-settings:var(--pencil-amount-entry-font-variation-settings)]",
-            // The caret is the focus: no browser box around the digits (FH-06).
-            "rounded-small outline-none",
+            // The caret says where it is: no box (D16.9, FH-06).
+            "outline-none",
           )}
         />
         <span

@@ -84,11 +84,14 @@ export function FilledPocket({
   return (
     <Link
       href={href}
-      className="obj-object relative flex w-full flex-col items-center rounded-slip text-center text-object-detail/4.5 text-on-surface active:brightness-95"
+      // Its four rows are its row's (subgrid): the amounts share a line (FH-07).
+      className="obj-object relative row-span-4 grid w-full grid-rows-subgrid content-start justify-items-center gap-y-0 rounded-slip text-center text-object-detail/4.5 text-on-surface active:brightness-95"
     >
       <Spoken name={pot.spoken}>
         <PocketDrawing pot={pot} lid={lid} />
-        <span className="max-w-full wrap-anywhere">{pot.name}</span>
+        <span className="line-clamp-2 max-w-full self-start wrap-anywhere">
+          {pot.name}
+        </span>
         <span className="max-w-full text-amount-pot num-ink max-narrow:break-words max-narrow:whitespace-normal">
           <CrossFade quiet text={pot.amount} align="center" />
         </span>
@@ -119,7 +122,10 @@ export function FilledPockets({
     <div className="@container/pots">
       <ul className="grid grid-cols-2 gap-x-object-gap gap-y-4 @min-object-sm/pots:grid-cols-3">
         {pots.map((pot) => (
-          <li key={pot.id} className="flex min-w-0">
+          <li
+            key={pot.id}
+            className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0"
+          >
             <FilledPocket pot={pot} href={hrefOf(pot)} />
           </li>
         ))}

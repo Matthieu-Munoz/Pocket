@@ -58,6 +58,19 @@ describe("Pocket", () => {
     const out = html(<Pocket pages={[page("a")]} line="Total" />);
     expect(out).not.toContain("<button");
     expect(out).toContain("Total");
+    expect(out).not.toContain("data-dots-room");
+  });
+  it("no dots, no line: their room stays under the last row (D16.2)", () => {
+    expect(html(<Pocket pages={[page("a")]} />)).toMatch(
+      /data-dots-room="" class="-mb-9.5 h-11"/,
+    );
+    // A pocket whose filter left one page (Activité, a line selected).
+    const one = html(<Pocket dynamic pages={[page("a")]} />);
+    expect(one).toContain('hidden=""');
+    expect(one).toMatch(/data-dots-room="" class="-mb-9.5 h-11"/);
+    expect(html(<Pocket pages={[page("a"), page("b")]} />)).not.toContain(
+      "data-dots-room",
+    );
   });
 });
 
@@ -196,11 +209,16 @@ describe("accounts", () => {
   it("AccountPath: a button; below zero it says the day and draws the line", () => {
     const path = html(<AccountPath view={accounts.path} onOpen={none} />);
     expect(path.match(/<button/g)).toHaveLength(1);
-    expect(path).not.toContain("stroke-on-surface");
+    expect(path).not.toContain("stroke-pencil-line");
     if (!data.below) throw new Error("no path");
     const below = html(<AccountPath view={data.below} onOpen={none} />);
     expect(below).toContain("Sous zéro le 28 décembre");
-    expect(below).toContain("stroke-on-surface");
+    // Soft, dotted, labelled; never a black rule (D16.12, FH-08).
+    expect(below).not.toContain("stroke-on-surface");
+    expect(below).toMatch(
+      /class="stroke-pencil-line"[^>]*stroke-dasharray="1 4"/,
+    );
+    expect(below).toMatch(/>0\s€<\/span>/);
   });
   it("AccountPath is only ever a button: no slider branch is left (WA8)", () => {
     const out = html(<AccountPath view={accounts.path} onOpen={none} />);

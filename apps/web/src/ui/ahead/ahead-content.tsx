@@ -24,7 +24,7 @@ import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { rawCents } from "@/ui/add/amount";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { AmountEntry } from "@/ui/objects/amount-entry";
-import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
@@ -260,8 +260,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                   ) : (
                     <span
                       className="obj-level bg-month-level"
-                      data-full={m.margin >= max * 0.97 || undefined}
-                      style={{ inlineSize: percent(m.margin / max) }}
+                      {...levelFill(m.margin / max)}
                     />
                   )}
                   <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 max-narrow:basis-full">

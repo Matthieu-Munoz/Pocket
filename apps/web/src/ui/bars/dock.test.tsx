@@ -109,7 +109,7 @@ describe("Dock (bars spec § Dock)", () => {
     const comptes = links(html).find((a) => a.includes('href="/accounts"'));
     expect(comptes).toContain('aria-label="Comptes, 2 virements à faire"');
     expect(comptes).toMatch(
-      /<span aria-hidden="true" data-badge="" class="[^"]*h-badge min-w-badge[^"]*bg-primary[^"]*text-label-small text-on-primary[^"]*absolute -top-1 start-3">2<\/span>/,
+      /<span aria-hidden="true" data-badge="" class="[^"]*h-badge min-w-badge[^"]*bg-brand[^"]*text-label-small text-on-brand[^"]*absolute -top-1 start-3">2<\/span>/,
     );
     // Selected, the pill keeps its label and the name says the count.
     const selected = renderToStaticMarkup(

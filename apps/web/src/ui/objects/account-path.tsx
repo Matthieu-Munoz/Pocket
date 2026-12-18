@@ -1,6 +1,6 @@
 "use client";
 
-import { type AccountPathView, pathScale } from "@pocket/shared";
+import { type AccountPathView, formatMoney, pathScale } from "@pocket/shared";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -18,6 +18,24 @@ export function stepsOf(points: readonly { x: number; y: number }[]): string {
   return `M${n(first.x)} ${n(first.y)}${next
     .map(({ x, y }) => `H${n(x)}V${n(y)}`)
     .join("")}`;
+}
+
+/**
+ * Where the zero line's _0 €_ sits (D16.12): at the start, on the side away
+ * from where the path starts, so the path never crosses it; under the line
+ * when there is no room above it.
+ */
+export function zeroLabel(
+  zero: number,
+  first: { y: number } | undefined,
+  size: { height: number },
+  room = 16,
+): { top: string } | { bottom: string } {
+  const above = (first?.y ?? size.height) >= zero && zero >= room;
+  const at = (zero / size.height) * 100;
+  return above
+    ? { bottom: `${(100 - at).toFixed(1)}%` }
+    : { top: `${at.toFixed(1)}%` };
 }
 
 /**
@@ -68,11 +86,14 @@ export function AccountPath({
           className="fill-path-line opacity-16"
         />
         {zero !== null ? (
+          // Soft and dotted, in pencil: a mark, not a rule (D16.12, FH-08).
           <path
             d={`M0 ${zero.toFixed(1)}H${SIZE.width}`}
             fill="none"
-            className="stroke-on-surface"
-            strokeWidth="1"
+            className="stroke-pencil-line"
+            strokeWidth="1.5"
+            strokeDasharray="1 4"
+            strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
         ) : null}
@@ -85,6 +106,16 @@ export function AccountPath({
           vectorEffect="non-scaling-stroke"
         />
       </svg>
+      {zero !== null ? (
+        <span aria-hidden className="absolute inset-x-0 bottom-0 h-path-line">
+          <span
+            className="absolute start-3.5 num-ink text-object-caption font-medium text-pencil"
+            style={zeroLabel(zero, points[0], SIZE)}
+          >
+            {formatMoney(0)}
+          </span>
+        </span>
+      ) : null}
       <span className="absolute inset-x-3.5 bottom-2.25 flex justify-between gap-3 num-ink text-object-caption font-medium text-pencil">
         <span>{view.from}</span>
         <span>{view.to}</span>

@@ -6,7 +6,7 @@ import {
   type PlanSection,
 } from "@pocket/shared";
 import type { ComponentPropsWithRef, ReactNode } from "react";
-import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { Spoken } from "@/ui/objects/spoken";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { CrossFade } from "@/ui/system/cross-fade";
@@ -37,13 +37,7 @@ export function BudgetBar({
   const expanded = button["aria-expanded"];
   const content = (
     <>
-      {outline ? null : (
-        <span
-          className="obj-level"
-          data-full={ratio >= 0.97 || undefined}
-          style={{ inlineSize: percent(ratio) }}
-        />
-      )}
+      {outline ? null : <span className="obj-level" {...levelFill(ratio)} />}
       <Icon
         name={iconOf(icon ?? group.icon)}
         className="[--icon-size:1.375rem]!"

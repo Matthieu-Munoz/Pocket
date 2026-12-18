@@ -116,7 +116,7 @@ export function NavBadge({
       aria-hidden
       data-badge=""
       className={cx(
-        "pointer-events-none flex h-badge min-w-badge items-center justify-center rounded-full bg-primary px-1 text-label-small text-on-primary",
+        "pointer-events-none flex h-badge min-w-badge items-center justify-center rounded-full bg-brand px-1 text-label-small text-on-brand",
         className,
       )}
     >

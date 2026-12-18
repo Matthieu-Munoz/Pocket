@@ -141,7 +141,7 @@ test.describe("the spending pocket", () => {
     }
   });
 
-  test("compact bar keeps its pastel fills and usable small targets in both themes", async ({
+  test("compact bar takes its lines' row-tile tones in each theme, Hors plan last (D16.1)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 700 });
@@ -164,11 +164,14 @@ test.describe("the spending pocket", () => {
     const light = await fills();
     await shoot(page, "month");
     await page.emulateMedia({ colorScheme: "dark" });
-    expect(await fills()).toEqual(light);
+    // One colour per line per scheme: the row tiles' dark tones (FA-21).
+    expect(await fills()).not.toEqual(light);
+    await expect(parts.last()).toHaveAccessibleName(/^Hors plan, /);
     const widths = await parts.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().width),
     );
-    expect(Math.min(...widths)).toBeGreaterThanOrEqual(24);
+    // The lock's 12px minimum keeps small lines in proportion (FA-04).
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(12);
     expect(widths[0]).toBeGreaterThan(widths[1] ?? 0);
     await parts.last().click();
     await expect(parts.last()).toHaveAttribute("aria-pressed", "true");
@@ -527,7 +530,7 @@ test.describe("named rows", () => {
       name: /^Boulangerie, 3 euros 50, hors plan, /,
     });
     await expect(row).toBeVisible();
-    await expect(row).toContainText("Hors plan");
+    await expect(row).toContainText("hors plan");
     // The emoji is its Fluent image, decorative: never the text, never spoken.
     const image = row.locator('img[src="/emoji/1f950.webp"]');
     await expect(image).toBeVisible();

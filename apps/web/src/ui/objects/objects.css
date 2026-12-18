@@ -259,6 +259,11 @@
     clip-path: none;
   }
 
+  /* Any amount above zero: at least a rounded nub, twice the corner (D16.3). */
+  .obj-level[data-some] {
+    min-inline-size: var(--level-nub, 1rem);
+  }
+
   .obj-bar {
     --slant: var(--spacing-bar-slant);
     position: relative;
@@ -473,6 +478,7 @@
     isolation: isolate;
     overflow: hidden;
     block-size: var(--spacing-level);
+    --level-nub: 0.5rem;
     border-radius: var(--radius-extra-small);
     background-color: color-mix(in srgb, var(--color-slip) 65%, transparent);
   }
@@ -497,9 +503,7 @@
     position: absolute;
     z-index: -1;
     inset: auto 0 0;
-    /* Above the level: a full pot's is cut off by its top edge. */
-    box-sizing: content-box;
-    border-block-start: 2px solid var(--edge);
+    /* No line at the level: the two tones meet (D16.7). */
     background-color: var(--fill);
   }
 
@@ -533,9 +537,6 @@
   }
   .obj-pot[data-lid] {
     overflow: visible;
-  }
-  .obj-pot[data-lid] > .obj-pot-level {
-    border-block-start: none;
   }
   .obj-pot[data-lid] > .obj-pot-level,
   .obj-pot[data-lid] > .obj-pot-later {

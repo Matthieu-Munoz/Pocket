@@ -29,14 +29,14 @@
  * object-md   a bar's or row's name and amount on one line
  * dock-sm     the dock's tabs share what is left under it
  * dock-md     the selected tab keeps its name over it
- * segment-icon  a spending segment keeps its symbol over it
+ * segment-icon  a spending segment keeps its symbol from it (20px, 6px each side)
  */
 @theme static {
   --container-object-sm: 15rem;
   --container-object-md: 17.5rem;
   --container-dock-sm: 12rem;
   --container-dock-md: 16rem;
-  --container-segment-icon: 1.5rem;
+  --container-segment-icon: 2rem;
 }
 
 @layer base {

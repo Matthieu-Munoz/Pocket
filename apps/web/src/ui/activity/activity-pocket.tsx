@@ -10,7 +10,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { ObjectSheet } from "@/ui/objects/sheet";
@@ -120,53 +120,113 @@ function Comparison({
   );
 }
 
-function SegmentBar({
+/** Where a part of the pocket's bar sits, which sets the cut of its sides. */
+export type BarCut = {
+  /** Its start: the bar's rounded end, or cut at the slant after a part. */
+  start: "end" | "slant" | "straight";
+  /** Its end: the bar's rounded end, the slant, or straight before _Hors plan_. */
+  end: "end" | "slant" | "straight";
+};
+
+/**
+ * The parts of the pocket's bar (D16.1): the lines largest first, then
+ * _Hors plan_, the rest, closing the bar. Each part's cut follows from its
+ * neighbours: the slant between two lines (a parallel gap), straight beside
+ * _Hors plan_'s outlined tile.
+ */
+export function barParts(segments: readonly ActivitySegment[]) {
+  const shown = segments.filter((s) => s.share > 0);
+  const lines = shown
+    .filter((s) => s.key !== "unplanned")
+    .sort((a, b) => b.amount - a.amount);
+  const rest = shown.filter((s) => s.key === "unplanned");
+  const parts = [...lines, ...rest];
+  return parts.map((part, i) => {
+    const before = parts[i - 1];
+    const after = parts[i + 1];
+    const outlined = part.key === "unplanned";
+    const cut: BarCut = {
+      start: !before
+        ? "end"
+        : outlined || before.key === "unplanned"
+          ? "straight"
+          : "slant",
+      end: !after
+        ? "end"
+        : outlined || after.key === "unplanned"
+          ? "straight"
+          : "slant",
+    };
+    return { part, outlined, cut };
+  });
+}
+
+// The slant is the lock's 4px; a parallel 3px gap between two slanted
+// sides means their boxes overlap by 1px.
+const SLANT = "4px";
+function clipOf({ start, end }: BarCut): string | undefined {
+  if (start !== "slant" && end !== "slant") return undefined;
+  const top = start === "slant" ? SLANT : "0";
+  const bottom = end === "slant" ? `calc(100% - ${SLANT})` : "100%";
+  return `polygon(${top} 0, 100% 0, ${bottom} 100%, 0 100%)`;
+}
+
+export function SegmentBar({
   data,
   query,
   filter,
   animate,
 }: Props & { animate: boolean }) {
-  const { segments } = data.pocket;
-  const parts = segments.filter((s) => s.share > 0);
+  const parts = barParts(data.pocket.segments);
   if (!parts.length) return null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: group of filtering buttons
     <div
       role="group"
       aria-label="Par ligne"
-      className="mt-2.75 flex gap-0.75 overflow-x-auto rounded-small [scrollbar-width:none]"
+      className="mt-2.75 flex overflow-x-auto [scrollbar-width:none]"
     >
-      {parts.map(({ name, key, share, amount, group }) => (
-        <button
-          type="button"
-          key={key}
-          style={{
-            width: percent(share),
-            backgroundColor: group
-              ? `var(--segment-${group.color})`
-              : undefined,
-            color: group ? `var(--on-segment-${group.color})` : undefined,
-          }}
-          aria-pressed={query.focus === key}
-          aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
-          onClick={() => filter(key)}
-          className={cx(
-            "@container grid h-11 min-w-6 place-items-center overflow-hidden focus-visible:-outline-offset-2 not-last:[clip-path:polygon(0_0,100%_0,calc(100%_-_4px)_100%,0_100%)]",
-            !group && "border border-current/60 bg-current/20",
-            query.focus && query.focus !== key && "opacity-30",
-            animate &&
-              "motion-safe:transition-[width,opacity] motion-safe:duration-(--budget-plan) motion-safe:ease-out",
-          )}
-        >
-          {share > 0.09 ? (
+      {parts.map(
+        ({ part: { name, key, share, amount, group }, outlined, cut }) => (
+          <button
+            type="button"
+            key={key}
+            data-cut={`${cut.start} ${cut.end}`}
+            style={{
+              ...vars(group),
+              width: percent(share),
+              clipPath: clipOf(cut),
+            }}
+            aria-pressed={query.focus === key}
+            aria-label={`${name}, ${full(amount)}, ${share < 0.005 ? "moins de 1" : Math.round(share * 100)} %`}
+            onClick={() => filter(key)}
+            className={cx(
+              "@container grid h-11 min-w-3 place-items-center overflow-hidden focus-visible:-outline-offset-2",
+              cut.start === "slant"
+                ? "-ms-px"
+                : cut.start === "straight" && "ms-0.75",
+              cut.start === "end" && "rounded-s-small",
+              cut.end === "end" && "rounded-e-small",
+              outlined
+                ? // The lock's outlined tile: its 1.5px line follows its own shape.
+                  "rounded-[0.125rem] bg-current/24 inset-ring-(length:--spacing-stroke-object) inset-ring-current/50"
+                : group
+                  ? "bg-(--fill) text-(--on-fill)"
+                  : "bg-current/24",
+              query.focus && query.focus !== key && "opacity-30",
+              animate &&
+                "motion-safe:transition-[width,opacity] motion-safe:duration-(--budget-plan) motion-safe:ease-out",
+            )}
+          >
+            {/* One rule: its icon when it holds it with 6px each side. */}
             <Icon
               name={glyph(group)}
               className="@max-segment-icon:hidden!"
               size={20}
             />
-          ) : null}
-        </button>
-      ))}
+          </button>
+        ),
+      )}
     </div>
   );
 }
@@ -339,8 +399,7 @@ export function Breakdown({ data, query, filter }: Props) {
             >
               <span
                 className={cx("obj-level", !group && "bg-pencil-line/50!")}
-                data-full={(amount > 0 && amount === max) || undefined}
-                style={{ inlineSize: percent(max > 0 ? amount / max : 0) }}
+                {...levelFill(max > 0 ? amount / max : 0)}
               />
               <Icon name={glyph(group)} size={20} />
               <span className="min-w-0 flex-1 basis-24 font-medium wrap-anywhere">

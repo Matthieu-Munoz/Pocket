@@ -4,7 +4,7 @@ import type { Id, LevelCardView } from "@pocket/shared";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { groupVars, iconOf, PENCIL, percent } from "./look";
+import { groupVars, iconOf, levelFill, PENCIL } from "./look";
 import { Spoken } from "./spoken";
 
 /**
@@ -27,7 +27,8 @@ export function LevelCard({
       onClick={onOpen}
     >
       <Spoken name={card.spoken}>
-        <span className="flex items-center gap-1.75 text-object-label font-medium">
+        {/* The icon on the name's first line, however many it takes (FH-10). */}
+        <span className="flex items-start gap-1.75 text-object-label font-medium">
           <Icon name={iconOf(card.icon)} size={20} />
           <span className="min-w-0 wrap-anywhere">{card.name}</span>
         </span>
@@ -45,11 +46,7 @@ export function LevelCard({
           {card.below ? (
             <span className="obj-hatch" data-whole="" />
           ) : card.level !== null && card.level > 0 ? (
-            <span
-              className="obj-level"
-              data-full={card.level >= 0.995 || undefined}
-              style={{ inlineSize: percent(card.level) }}
-            />
+            <span className="obj-level" {...levelFill(card.level)} />
           ) : null}
         </span>
       </Spoken>

@@ -3,7 +3,7 @@
 import { type Id, newId } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { groupVars, iconOf, percent } from "@/ui/objects/look";
+import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { Spoken } from "@/ui/objects/spoken";
 import { Icon } from "@/ui/system/icon";
@@ -52,11 +52,7 @@ export function CoverSheet({
           >
             <Spoken name={row.spoken}>
               {row.level > 0 ? (
-                <span
-                  data-full={row.level >= 0.995 || undefined}
-                  className="obj-level"
-                  style={{ inlineSize: percent(row.level) }}
-                />
+                <span className="obj-level" {...levelFill(row.level)} />
               ) : null}
               <Icon
                 name={iconOf(row.icon)}

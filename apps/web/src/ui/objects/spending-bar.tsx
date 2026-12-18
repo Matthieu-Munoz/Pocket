@@ -20,7 +20,7 @@ import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { groupVars, iconOf, PENCIL, percent } from "./look";
+import { groupVars, iconOf, levelFill, PENCIL } from "./look";
 import { dockClearance, revealBy, revealMargin } from "./spending-bar-reveal";
 import { Spoken } from "./spoken";
 
@@ -73,7 +73,8 @@ export function SpendingBar({
         data-outline={outline || undefined}
         className={cx(
           "obj-bar flex w-full items-center gap-2.75 py-1 ps-3 pe-3.5 text-start text-on-surface",
-          open && level === null && !outline && "rounded-b-none",
+          // Opened, the tile is the head of its card (FH-11).
+          open && "rounded-b-none",
         )}
         onClick={onToggle}
       >
@@ -82,9 +83,8 @@ export function SpendingBar({
           {level !== null && level > 0 ? (
             <span
               data-bar-level=""
-              data-full={level >= 0.995 || undefined}
+              {...levelFill(level)}
               className={cx("obj-level", planned && "opacity-50")}
-              style={{ inlineSize: percent(level) }}
             />
           ) : null}
           <Icon name={iconOf(bar.icon)} className="[--icon-size:1.375rem]!" />

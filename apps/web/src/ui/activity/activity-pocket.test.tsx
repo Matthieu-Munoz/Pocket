@@ -5,7 +5,12 @@ import { ACTIVITY_COPY } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActivityData } from "./activity-local";
-import { Breakdown, SearchIdeas } from "./activity-pocket";
+import {
+  Breakdown,
+  barParts,
+  SearchIdeas,
+  SegmentBar,
+} from "./activity-pocket";
 import { EMPTY_QUERY } from "./query";
 
 const none = () => {};
@@ -87,5 +92,70 @@ describe("the pocket's parts (WT17, WT20, RA-06)", () => {
     expect(source).toContain("ACTIVITY_COPY.duplicate");
     expect(source).toContain("duplicateMeta(");
     expect(source).not.toContain('"./detail"');
+  });
+});
+
+describe("the pocket's bar (D16.1, FA-01 to FA-04)", () => {
+  const line = (key: string, amount: number) => ({
+    key,
+    name: key,
+    amount,
+    group: { color: "menthe", icon: "shopping_cart" },
+    share: amount / 100,
+  });
+  const rest = {
+    key: "unplanned",
+    name: "Hors plan",
+    amount: 20,
+    group: null,
+    share: 0.2,
+  };
+  const order = (s: unknown[]) =>
+    barParts(s as never).map(({ part, cut }) => [part.key, cut.start, cut.end]);
+
+  it("puts Hors plan last, after the lines largest first", () => {
+    expect(order([line("a", 30), rest, line("b", 50)])).toEqual([
+      ["b", "end", "slant"],
+      ["a", "slant", "straight"],
+      ["unplanned", "straight", "end"],
+    ]);
+  });
+
+  it("cuts every inner line on both sides, the last line rounded", () => {
+    expect(order([line("a", 50), line("b", 30), line("c", 20)])).toEqual([
+      ["a", "end", "slant"],
+      ["b", "slant", "slant"],
+      ["c", "slant", "end"],
+    ]);
+  });
+
+  it("leaves one part whole, and drops what has no share", () => {
+    expect(
+      order([
+        { ...rest, share: 1 },
+        { ...line("z", 0), share: 0 },
+      ]),
+    ).toEqual([["unplanned", "end", "end"]]);
+  });
+
+  it("draws the lines in their row tiles' tone, Hors plan as the outlined tile", () => {
+    const out = renderToStaticMarkup(
+      <SegmentBar
+        data={pocket([rest, line("a", 50), line("b", 30)])}
+        query={EMPTY_QUERY}
+        filter={none}
+        animate={false}
+      />,
+    );
+    expect(out).toContain("--fill:var(--color-group-menthe-fill)");
+    expect(out).not.toContain("--segment-");
+    expect(out).toContain("inset-ring-(length:--spacing-stroke-object)");
+    // Both sides slanted on the inner line; straight before Hors plan.
+    expect(out).toContain(
+      "clip-path:polygon(4px 0, 100% 0, 100% 100%, 0 100%)",
+    );
+    expect(out).toContain(
+      "clip-path:polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%)",
+    );
   });
 });
