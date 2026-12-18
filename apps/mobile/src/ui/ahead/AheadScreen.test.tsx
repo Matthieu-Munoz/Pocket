@@ -344,6 +344,19 @@ describe("Plan, À venir", () => {
     for (const n of names) expect(n.style.gap).toBe(space["1half"]);
   });
 
+  it("clamps a long line name to two lines with an ellipsis (FV-14)", () => {
+    local.data = bootstrapFixture() as LocalData;
+    const tree = render(<AheadScreen />);
+    const boxes = tree.nodes.filter((n) => n.props.testID === "ahead-line-name");
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const box of boxes) {
+      const name = tree.nodes.find(
+        (n) => n.parent === box.id && n.type === "Text",
+      );
+      expect(name?.props.numberOfLines).toBe(2);
+    }
+  });
+
   it("names the lines' month reader as the lock does", () => {
     local.data = bootstrapFixture() as LocalData;
     local.reader = [];
