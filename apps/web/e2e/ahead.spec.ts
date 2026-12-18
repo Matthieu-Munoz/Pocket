@@ -301,6 +301,6 @@ test("Mois après mois names each bar by its month and margin", async ({
 }) => {
   await page.goto("/ahead");
   await expect(
-    page.getByRole("button", { name: /^mars 2027, marge prévue 552,36 €/ }),
+    page.getByRole("button", { name: /^mars 2027, marge prévue 552 euros 36/ }),
   ).toBeVisible();
 });

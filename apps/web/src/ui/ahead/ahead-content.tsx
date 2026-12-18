@@ -17,6 +17,7 @@ import {
   projectionText,
   projectLimit,
   projectOptions,
+  spokenMoney,
   timelineLabel,
 } from "@pocket/shared";
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
@@ -229,8 +230,8 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
           const spoken = [
             formatMonth(m.month, "long"),
             m.margin < 0
-              ? C.missingSpoken(formatMoney(-m.margin))
-              : C.plannedMargin(formatMoney(m.margin)),
+              ? C.missingSpoken(spokenMoney(-m.margin))
+              : C.plannedMargin(spokenMoney(m.margin)),
             shown ? what : "",
           ]
             .filter(Boolean)

@@ -3,13 +3,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import {
   endOfMonthText,
-  formatMoney,
   formatMonth,
   type IsoDate,
   type LocalState,
   type MonthKey,
   OUTLOOK_COPY,
   outlook,
+  spokenMoney,
 } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
@@ -137,8 +137,11 @@ describe("wave V (v-web-polish)", () => {
     for (const m of view.months) {
       const said =
         m.margin < 0
-          ? OUTLOOK_COPY.missingSpoken(formatMoney(-m.margin))
-          : OUTLOOK_COPY.plannedMargin(formatMoney(m.margin));
+          ? OUTLOOK_COPY.missingSpoken(spokenMoney(-m.margin))
+          : OUTLOOK_COPY.plannedMargin(spokenMoney(m.margin));
+      // Said as a person would (10-accessibility § Money), never the drawn
+      // string: no euro sign, no grouping space, no comma.
+      expect(said).not.toMatch(/€|,\d\d/);
       // Spoken from its own words (no aria-label: the drawn ones are hidden).
       const button = out.slice(out.indexOf(`id="month-${m.month}"`));
       expect(button).toMatch(
