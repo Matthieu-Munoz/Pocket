@@ -40,6 +40,17 @@ describe("SubscriptionsScreen", () => {
     expect(html).toContain(`class="${LIST_DETAIL}`);
   });
 
+  it("spreads its twelve month initials without a fixed gap (fits at 200 % zoom)", () => {
+    // A gap-x-2 between twelve initials needs 197px; the pocket has 123px
+    // at 195px. The blank is À venir's, between its two axis months.
+    const html = render(<SubscriptionsScreen view={view} />);
+    const row = html.match(
+      /<div aria-hidden="true" class="mt-1 flex justify-between([^"]*)">(?:<span class="flex-1 text-center uppercase">)/,
+    );
+    expect(row).not.toBeNull();
+    expect(row?.[1]).not.toContain("gap-x-");
+  });
+
   it("with none yet, says the lock's one sentence and offers to add one", () => {
     const html = render(
       <SubscriptionsScreen view={{ ...view, rows: [], stopped: [] }} />,

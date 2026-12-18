@@ -318,9 +318,16 @@ export function ForecastPocket({
                     </div>
                   ))}
                 </div>
+                {/* The blank keeps À venir's two axis months apart at 195px;
+                    Abonnements' twelve initials share the row by flex-1
+                    alone (a gap made them 197px wide in 123px there). */}
                 <div
                   aria-hidden
-                  className="mt-1 flex justify-between gap-x-2 text-object-caption opacity-90"
+                  className={cx(
+                    "mt-1 flex justify-between",
+                    ahead && "gap-x-2",
+                    "text-object-caption opacity-90",
+                  )}
                 >
                   {ahead
                     ? caption || (
