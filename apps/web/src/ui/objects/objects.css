@@ -503,9 +503,7 @@
     position: absolute;
     z-index: -1;
     inset: auto 0 0;
-    /* Above the level: a full pot's is cut off by its top edge. */
-    box-sizing: content-box;
-    border-block-start: 2px solid var(--edge);
+    /* No line at the level: the two tones meet (D16.7). */
     background-color: var(--fill);
   }
 
@@ -539,9 +537,6 @@
   }
   .obj-pot[data-lid] {
     overflow: visible;
-  }
-  .obj-pot[data-lid] > .obj-pot-level {
-    border-block-start: none;
   }
   .obj-pot[data-lid] > .obj-pot-level,
   .obj-pot[data-lid] > .obj-pot-later {

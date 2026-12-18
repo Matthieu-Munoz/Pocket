@@ -149,7 +149,7 @@ describe("the pocket's bar (D16.1, FA-01 to FA-04)", () => {
     );
     expect(out).toContain("--fill:var(--color-group-menthe-fill)");
     expect(out).not.toContain("--segment-");
-    expect(out).toMatch(/inset-ring-\[1\.5px\]/);
+    expect(out).toContain("inset-ring-(length:--spacing-stroke-object)");
     // Both sides slanted on the inner line; straight before Hors plan.
     expect(out).toContain(
       "clip-path:polygon(4px 0, 100% 0, 100% 100%, 0 100%)",

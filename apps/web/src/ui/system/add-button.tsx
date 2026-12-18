@@ -88,7 +88,8 @@ export function AddButton({
     TOOLTIP_TRIGGER,
     !flat && "group/add",
     "state-layer inline-flex shrink-0 select-none items-center justify-center gap-3 font-medium",
-    flat ? "bg-on-surface/12 text-on-surface/38" : "bg-primary text-on-primary",
+    // The brand fill in both schemes, as the Home lock's dark dock (D16.5).
+    flat ? "bg-on-surface/12 text-on-surface/38" : "bg-brand text-on-brand",
     pressClasses(
       pressLook({
         variant: "add",

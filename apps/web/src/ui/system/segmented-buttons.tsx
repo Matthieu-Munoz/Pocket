@@ -47,14 +47,12 @@ function sticksOut(width: number, holder: HTMLElement): boolean {
 /**
  * One choice among two or three short options, side by side
  * (pocket-controls § Segmented buttons): a white pill split in segments, the
- * selected one `primaryContainer` (in dark `secondaryContainer`, P13) with a
- * check. Radio-group semantics: one tab stop, arrow keys move the
+ * selected one `primaryContainer` (in dark `secondaryContainer`, P13), tint
+ * only: no check (D16.9, as the locks). Radio-group semantics: one tab stop, arrow keys move the
  * selection. No base. Segments are as wide as their content (96px minimum);
  * where they don't fit side by side (a dialog in a 320px window), they close
  * up to their words, then stack;
- * the fill fades with effects-fast and the check enters by widening its
- * segment (spatial-fast); reduced motion: the check cross-fades, no width
- * change (06-motion § Selected segment).
+ * the fill fades with effects-fast (06-motion § Selected segment).
  */
 export function SegmentedButtons<V extends string>({
   label,
@@ -159,50 +157,10 @@ export function SegmentedButtons<V extends string>({
                 "dark:not-contrast-more:bg-secondary-container dark:not-contrast-more:text-on-secondary-container dark:not-contrast-more:focus-visible:outline-on-secondary-container",
             )}
           >
-            {plain ? null : option.icon ? (
-              // An icon segment keeps its width: the icon cross-fades to the check.
-              <span className="me-2 grid size-[1.125rem] [&>*]:col-start-1 [&>*]:row-start-1">
-                <Icon
-                  name={option.icon}
-                  size={18}
-                  className={cx(
-                    "transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
-                    checked && "opacity-0",
-                  )}
-                />
-                <Icon
-                  name="check"
-                  size={18}
-                  filled
-                  className={cx(
-                    "transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
-                    !checked && "opacity-0",
-                  )}
-                />
-              </span>
-            ) : (
-              <span
-                aria-hidden
-                data-check
-                className={cx(
-                  "grid motion-safe:transition-[grid-template-columns] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)",
-                  checked ? "grid-cols-[1fr]" : "grid-cols-[0fr]",
-                )}
-              >
-                <span className="overflow-hidden">
-                  <Icon
-                    name="check"
-                    size={18}
-                    filled
-                    className={cx(
-                      "me-2 transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast) motion-safe:transition-[opacity,scale,rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)",
-                      !checked &&
-                        "opacity-0 motion-safe:scale-75 motion-safe:-rotate-12",
-                    )}
-                  />
-                </span>
-              </span>
-            )}
+            {/* Tint only, no check (D16.9, the locks). */}
+            {!plain && option.icon ? (
+              <Icon name={option.icon} size={18} className="me-2" />
+            ) : null}
             {option.label}
           </button>
         );

@@ -209,7 +209,7 @@ export function SegmentBar({
               cut.end === "end" && "rounded-e-small",
               outlined
                 ? // The lock's outlined tile: its 1.5px line follows its own shape.
-                  "rounded-[0.125rem] bg-current/24 inset-ring-[1.5px] inset-ring-current/50"
+                  "rounded-[0.125rem] bg-current/24 inset-ring-(length:--spacing-stroke-object) inset-ring-current/50"
                 : group
                   ? "bg-(--fill) text-(--on-fill)"
                   : "bg-current/24",

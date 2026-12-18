@@ -26,7 +26,7 @@ export const FULL_FROM = 0.97;
 
 /**
  * A bar's fill (`obj-level`, D16.3): any amount above zero is at least a
- * with round ends (`data-some`), and one within reach of the end is drawn to
+ * nub with round ends (`data-some`), and one within reach of the end is drawn to
  * it, ending as the track does (`data-full`).
  */
 export function levelFill(ratio: number) {
