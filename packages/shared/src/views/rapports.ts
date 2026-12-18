@@ -261,14 +261,7 @@ export function rapportsView(
 
   const scope = read ? [read] : closed;
   const done = scope.every((m) => m.status === "closed");
-  // FO-16: with all the months shown every figure is a monthly average, the
-  // foot's too: the bars then add up to the income less what was kept.
-  const kept = read
-    ? read.kept
-    : euroAverage(
-        closed.map((m) => m.kept),
-        n,
-      );
+  const kept = sum((m) => m.kept, scope);
   const last = scope.at(-1);
   const before = read ? months[months.indexOf(read) - 1] : undefined;
   const foot: RapportsView["foot"] = {
