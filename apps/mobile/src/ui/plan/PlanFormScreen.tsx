@@ -15,13 +15,13 @@ import {
   useState,
 } from "react";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
-import { DiscardDialog } from "../add/sheets";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { DiscardDialog } from "../system/ConfirmDialog";
+import { FormError } from "../system/FormError";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { PLAN_COPY as C } from "./copy";
 import { leaveGate, writeThenLeave } from "./editor-writes";
-import { FormError } from "./FormError";
 import { writeErrorMessage } from "./useOnline";
 
 /** The store shows a write at once: nothing to fetch once the screen has gone. */

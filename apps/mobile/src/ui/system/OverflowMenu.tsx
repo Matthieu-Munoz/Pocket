@@ -1,0 +1,176 @@
+// A `more_vert` menu (system-components § Menus, § Dividers): Expo UI's
+// dropdown in a Compose host anchored as a zero-height strip under its
+// button, outside it (a host laid over the button took its taps on the
+// emulator). One card on `surfaceContainer`; a group after the first starts
+// after a full-width divider, and so does the first destructive item
+// (_Supprimer_ last, in `error`). A group can have a title (`MenuSection`,
+// the line menu's _Groupe_, audit P4): `labelMedium` in `onSurfaceVariant`,
+// on the items' text edge. An item can be checkable (_Sur l’accueil_): the
+// whole row owns the checkbox semantics, the check has no action of its own.
+import {
+  Box,
+  Checkbox,
+  Text as ComposeText,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuPopup,
+  HorizontalDivider,
+} from "@expo/ui/jetpack-compose";
+import {
+  fillMaxSize,
+  padding,
+  toggleable,
+} from "@expo/ui/jetpack-compose/modifiers";
+import { size, space } from "@pocket/tokens";
+import type { StyleProp, ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import { textStyle } from "../fonts";
+import { useTheme } from "../theme";
+import { PocketHost } from "./PocketHost";
+
+export type MenuItem = {
+  label: string;
+  onPress: () => void;
+  /** Destructive: `error` text, after a divider. */
+  danger?: boolean;
+  /** A checkable item (its row a checkbox); undefined: a plain action. */
+  checked?: boolean;
+};
+
+/** A group of items, with a title when it is a named section. */
+export type MenuSection = { title?: string; items: MenuItem[] };
+
+type Row =
+  | { kind: "divider"; key: string }
+  | { kind: "title"; key: string; title: string }
+  | { kind: "item"; key: string; item: MenuItem };
+
+/** The card's rows: titles, items, and a divider before each later group and the first danger item. */
+export function menuRows(groups: (MenuItem[] | MenuSection)[]): Row[] {
+  const rows: Row[] = [];
+  const shown = groups
+    .map((g): MenuSection => (Array.isArray(g) ? { items: g } : g))
+    .filter((g) => g.items.length > 0);
+  let dangerSeen = false;
+  shown.forEach(({ title, items }, g) => {
+    if (g > 0) rows.push({ kind: "divider", key: `group-${g}` });
+    if (title) rows.push({ kind: "title", key: `title-${g}`, title });
+    for (const item of items) {
+      if (item.danger && !dangerSeen) {
+        dangerSeen = true;
+        const last = rows[rows.length - 1];
+        if (last && last.kind !== "divider")
+          rows.push({ kind: "divider", key: `danger-${item.label}` });
+      }
+      rows.push({ kind: "item", key: item.label, item });
+    }
+  });
+  return rows;
+}
+
+export function OverflowMenu({
+  open,
+  onClose,
+  groups,
+  anchor,
+}: {
+  open: boolean;
+  onClose: () => void;
+  groups: (MenuItem[] | MenuSection)[];
+  /** Where the strip sits (absolute, height 0, under the button's end). */
+  anchor: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  const text = textStyle("labelLarge");
+  const titleText = textStyle("labelMedium");
+  const rows = menuRows(groups);
+  const items = rows.filter((r) => r.kind === "item");
+  return (
+    <PocketHost style={[styles.anchor, anchor]} pointerEvents="none">
+      <Box modifiers={[fillMaxSize()]}>
+        <DropdownMenuPopup expanded={open} onDismissRequest={onClose}>
+          <DropdownMenuGroup containerColor={colors.surfaceContainer}>
+            {rows.map((row) => {
+              if (row.kind === "divider")
+                return (
+                  <HorizontalDivider
+                    key={row.key}
+                    color={colors.outlineVariant}
+                  />
+                );
+              if (row.kind === "title")
+                return (
+                  <ComposeText
+                    key={row.key}
+                    color={colors.onSurfaceVariant}
+                    style={{
+                      fontFamily: titleText.fontFamily,
+                      fontSize: titleText.fontSize,
+                    }}
+                    modifiers={[
+                      padding(space[3], space[2], space[3], space[1]),
+                    ]}
+                  >
+                    {row.title}
+                  </ComposeText>
+                );
+              const { item } = row;
+              const choose = () => {
+                onClose();
+                item.onPress();
+              };
+              return (
+                <DropdownMenuItem
+                  key={row.key}
+                  shape={{ index: items.indexOf(row), count: items.length }}
+                  elementColors={{
+                    textColor: item.danger ? colors.error : colors.onSurface,
+                  }}
+                  onClick={choose}
+                  modifiers={
+                    item.checked === undefined
+                      ? undefined
+                      : [toggleable(item.checked, choose, { role: "checkbox" })]
+                  }
+                >
+                  <DropdownMenuItem.Text>
+                    <ComposeText
+                      style={{
+                        fontFamily: text.fontFamily,
+                        fontSize: text.fontSize,
+                      }}
+                    >
+                      {item.label}
+                    </ComposeText>
+                  </DropdownMenuItem.Text>
+                  {item.checked !== undefined ? (
+                    <DropdownMenuItem.TrailingIcon>
+                      <Checkbox
+                        value={item.checked}
+                        colors={{
+                          checkedColor: colors.primary,
+                          checkmarkColor: colors.onPrimary,
+                          uncheckedColor: colors.onSurfaceVariant,
+                        }}
+                      />
+                    </DropdownMenuItem.TrailingIcon>
+                  ) : null}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuGroup>
+        </DropdownMenuPopup>
+      </Box>
+    </PocketHost>
+  );
+}
+
+/** Under a top app bar's last button and its 4dp end padding. */
+export const BAR_MENU_ANCHOR = {
+  right: 0,
+  width: size.touchTarget + space[1],
+} as const;
+
+const styles = StyleSheet.create({
+  anchor: { position: "absolute", height: 0 },
+});

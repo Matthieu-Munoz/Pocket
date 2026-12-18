@@ -33,6 +33,7 @@ import Animated, {
 import { COPY } from "../copy";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { useTheme } from "../theme";
 import { type FieldColors, fieldColors, fieldPadding } from "./field-colors";
 import { Icon } from "./Icon";
@@ -168,7 +169,7 @@ export function FieldFrame({
           {trailing}
         </View>
         {below ? (
-          <Text
+          <MoneyInText
             accessibilityLiveRegion={errorText ? errorLiveRegion : "none"}
             style={[
               small,
@@ -176,7 +177,7 @@ export function FieldFrame({
             ]}
           >
             {below}
-          </Text>
+          </MoneyInText>
         ) : null}
       </View>
     );
@@ -248,7 +249,7 @@ export function FieldFrame({
               color={theme.colors.error}
             />
           ) : null}
-          <Text
+          <MoneyInText
             style={[
               small,
               styles.belowText,
@@ -260,7 +261,7 @@ export function FieldFrame({
             ]}
           >
             {below}
-          </Text>
+          </MoneyInText>
         </View>
       ) : null}
     </View>

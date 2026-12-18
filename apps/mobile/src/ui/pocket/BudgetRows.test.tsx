@@ -22,7 +22,7 @@ vi.mock("../activity/ActivityAvatar", async () => {
     ),
   };
 });
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("./GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../system/Button", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {

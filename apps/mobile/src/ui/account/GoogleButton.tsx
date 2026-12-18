@@ -52,8 +52,8 @@ export function GoogleButton({
           <ActivityIndicator size="small" color={LIGHT.onSurfaceVariant} />
         ) : (
           <Svg
-            width={20}
-            height={20}
+            width={size.iconDense}
+            height={size.iconDense}
             viewBox="0 0 48 48"
             accessible={false}
             importantForAccessibility="no-hide-descendants"
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   button: {
     alignSelf: "stretch",
     minHeight: size.touchTarget,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderRadius: corner.full,
     overflow: "hidden",
     justifyContent: "center",

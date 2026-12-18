@@ -37,7 +37,7 @@ vi.mock("@/ui/system/TextField", () => ({
     return null;
   },
 }));
-vi.mock("@/ui/add/sheets", () => ({
+vi.mock("@/ui/system/ConfirmDialog", () => ({
   DiscardDialog: (p: Props) => {
     seen.dialog = p;
     return null;

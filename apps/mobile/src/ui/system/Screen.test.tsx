@@ -113,7 +113,9 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
   );
   return {
     RNHostView: Pass,
-    Text: Pass,
+    Text: (p: { children?: ReactNode }) => (
+      <View testID="compose-text" {...p} />
+    ),
     TopAppBar: Object.assign(Pass, {
       NavigationIcon: Pass,
       Actions: Pass,
@@ -453,5 +455,15 @@ describe("The quiet header", () => {
       themeFor("highContrastLight").colors.outline,
     );
     expect(tree.nodes.some((n) => n.props.stopColor)).toBe(false);
+  });
+});
+
+describe("the bar's title (AS-19)", () => {
+  it("is one line with no `overflow` prop, which yoga read as its own", () => {
+    const tree = render(<Screen title="Abonnements" />);
+    const title = tree.nodes.find((n) => n.props.testID === "compose-text");
+    if (!title) throw new Error("no Compose title");
+    expect(title.props.maxLines).toBe(1);
+    expect("overflow" in title.props).toBe(false);
   });
 });

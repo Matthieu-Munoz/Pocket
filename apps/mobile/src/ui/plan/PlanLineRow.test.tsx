@@ -37,7 +37,7 @@ vi.mock("../pocket/MoneyText", async () => {
   };
 });
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
-vi.mock("./GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };

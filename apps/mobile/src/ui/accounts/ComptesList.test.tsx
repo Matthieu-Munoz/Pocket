@@ -60,6 +60,14 @@ vi.mock("@/data/local-store", () => ({
   useBundle: (read: (s: LocalState) => unknown) =>
     host.ready ? read(state) : null,
 }));
+vi.mock("../system/StoreGate", async () => {
+  const { Button } = await import("../system/Button");
+  return {
+    StoreFailed: () => (
+      <Button variant="text" label="Retry" onPress={host.retry} />
+    ),
+  };
+});
 vi.mock("../plan/pocket-store", () => ({
   usePocketData: () => ({ data: null, failed: host.failed }),
   retryOpen: host.retry,
@@ -70,14 +78,14 @@ vi.mock("../bars/Headers", () => ({
 vi.mock("../plan/copy", () => ({
   PLAN_COPY: { storeFailed: "Failed", retry: "Retry" },
 }));
-vi.mock("../plan/PlanDialogs", () => ({
+vi.mock("../system/ConfirmDialog", () => ({
   ConfirmDialog: (p: unknown) => {
     host.confirm(p);
     return null;
   },
 }));
-vi.mock("../plan/FormError", () => ({ FormError: () => null }));
-vi.mock("../plan/OverflowMenu", () => ({
+vi.mock("../system/FormError", () => ({ FormError: () => null }));
+vi.mock("../system/OverflowMenu", () => ({
   BAR_MENU_ANCHOR: {},
   OverflowMenu: ({
     open,
@@ -129,8 +137,8 @@ vi.mock("./ComptesSections", () => ({
     return null;
   },
 }));
-vi.mock("./AccountSheet", () => ({
-  AccountSheet: (p: unknown) => {
+vi.mock("./BalanceSheet", () => ({
+  BalanceSheet: (p: unknown) => {
     host.sheet(p);
     return null;
   },

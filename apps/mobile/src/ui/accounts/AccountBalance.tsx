@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { heroFamily } from "../fonts";
 import { springLayout } from "../motion";
 import { figureParts } from "../objects/figure-fit";
 import { Odometer, ROLL_MS } from "../objects/Odometer";
@@ -172,7 +173,7 @@ export function AccountBalance({
 
 const styles = StyleSheet.create({
   figure: {
-    fontFamily: "PocketHero-SemiBold",
+    fontFamily: heroFamily("real"),
     fontVariant: ["tabular-nums"],
     fontSize: typography.amount.balance.fontSize,
     lineHeight: typography.amount.balance.lineHeight,

@@ -1,11 +1,14 @@
 // The 130 % threshold (03-typography § Scaling) as the device reports it:
 // Android's font scale is a float, so 130 % reads 1.2999999523162842 in
 // JavaScript, under 1.3; it must still count as 130 %.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   FONT_SCALE_RELAYOUT_MS,
   fontScaleChanged,
   fontScaleKey,
+  scaleAtLeast,
   stacksAt,
 } from "./font-scale";
 
@@ -49,5 +52,37 @@ describe("fontScaleKey (the Compose top bar's remount, MF-1)", () => {
   it("changes with the font size, to the hundredth", () => {
     expect(fontScaleKey(1)).not.toBe(fontScaleKey(Math.fround(1.15)));
     expect(fontScaleKey(Math.fround(1.3))).toBe(fontScaleKey(1.3));
+  });
+});
+
+describe("font scale thresholds (AS-04)", () => {
+  it("reads a threshold to the hundredth, as the device hands it", () => {
+    expect(scaleAtLeast(Math.fround(1.7), 1.7)).toBe(true);
+    expect(scaleAtLeast(1.6999999, 1.7)).toBe(true);
+    expect(scaleAtLeast(Math.fround(1.5), 1.7)).toBe(false);
+  });
+
+  it("compares no font scale to a number outside font-scale.ts", () => {
+    const SRC = decodeURIComponent(new URL("../", import.meta.url).pathname);
+    const files = (dir: string): string[] =>
+      readdirSync(dir).flatMap((entry) => {
+        const path = join(dir, entry);
+        if (statSync(path).isDirectory()) return files(path);
+        return /\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry)
+          ? [path]
+          : [];
+      });
+    // `width / fontScale < 360` is a width, not a scale; `<= 0` a guard.
+    const RAW =
+      /(?<![/*]\s*)\bfontScale\s*(?:>=|>|<=|<)\s*(?!0\b)\d+(?:\.\d+)?/g;
+    const found = files(SRC)
+      .map((path) => relative(SRC, path))
+      .filter((file) => file !== "ui/font-scale.ts")
+      .flatMap((file) =>
+        [...readFileSync(join(SRC, file), "utf8").matchAll(RAW)].map(
+          (m) => `${file}: ${m[0]}`,
+        ),
+      );
+    expect(found).toEqual([]);
   });
 });

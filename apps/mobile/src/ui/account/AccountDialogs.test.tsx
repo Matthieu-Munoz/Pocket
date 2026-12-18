@@ -20,7 +20,7 @@ vi.mock("@/data/auth", () => ({
 }));
 /** The sheet's own close (its slide down, then `onClose`). */
 const sheetClosed = vi.hoisted(() => ({ count: 0 }));
-vi.mock("../plan/FormSheet", async () => {
+vi.mock("../system/FormSheet", async () => {
   const { View, Text, Pressable } = await import("@/test/native-host");
   return {
     FormSheet: (p: {

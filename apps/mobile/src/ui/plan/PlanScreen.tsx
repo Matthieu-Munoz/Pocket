@@ -27,6 +27,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { runOnUISync } from "react-native-worklets";
 import { lateChangeOf } from "@/data/close";
 import { deviceToday } from "@/data/today";
 import { openAfterClose } from "../activity/routes";
@@ -37,30 +38,32 @@ import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
 import { springFor } from "../motion";
-import { EmptyState } from "../pocket/EmptyState";
 import { resumeTarget, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS } from "../setup/steps";
-import { useSharedMonth } from "../shared-month";
+import { sharedMonth, useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
+import { ConfirmDialog } from "../system/ConfirmDialog";
 import { IconButton } from "../system/IconButton";
+import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { Delayed, StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { KINDS, takeSaved, usePlanInput } from "./board-data";
-import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
+import { monthDirection } from "./choreography";
 import { PLAN_COPY } from "./copy";
 import { openGroup, useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
-import { BAR_MENU_ANCHOR, OverflowMenu } from "./OverflowMenu";
+import { followMonthAxis, planMonth } from "./month-axis";
 import { Board } from "./PlanBoard";
-import { DeleteDialog } from "./PlanDialogs";
 import { PlanSkeleton } from "./PlanSkeleton";
 import {
   countLineOperations,
   lineMenu,
   recreateLineBody,
 } from "./plan-actions";
+import { deleteLineBody, deleteLineTitle } from "./plan-copy";
 import {
   buildPlanContext,
   type MonthBounds,
@@ -70,7 +73,7 @@ import {
 } from "./plan-data";
 import { localApi as api, usePocketData } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
-import { type PlanState, usePlan } from "./usePlan";
+import { usePlan } from "./usePlan";
 
 function newLine(group?: string, kind?: LineKind) {
   router.push({
@@ -81,7 +84,7 @@ function newLine(group?: string, kind?: LineKind) {
 const openGroupOrder = () => router.push("/plan/groups");
 
 export function PlanScreen() {
-  const { state, retry } = usePlan();
+  const { state } = usePlan();
   const { top } = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const { data } = usePocketData(deviceToday());
@@ -97,10 +100,7 @@ export function PlanScreen() {
   );
   // Shared with Activity for the session (patterns § Month navigation).
   const [picked, setPicked] = useSharedMonth();
-  const month =
-    bounds && picked && picked >= bounds.first && picked <= bounds.last
-      ? picked
-      : (bounds?.current ?? null);
+  const month = planMonth(bounds, picked);
   const closed = useMemo(
     () => closedMonths(data?.closes ?? []),
     [data?.closes],
@@ -157,9 +157,11 @@ export function PlanScreen() {
         }
       >
         {state.status === "loading" ? (
-          <Loading />
+          <Delayed>
+            <PlanSkeleton />
+          </Delayed>
         ) : state.status === "error" ? (
-          <ErrorState state={state} retry={retry} />
+          <StoreFailed />
         ) : bounds && month ? (
           <PlanContent
             source={state.source}
@@ -194,38 +196,6 @@ export function PlanScreen() {
     </View>
   );
 }
-/** Blank under 300 ms, then the skeleton (patterns § Loading). */
-function Loading() {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setLate(true), SKELETON_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return late ? <PlanSkeleton /> : null;
-}
-
-function ErrorState({
-  state,
-  retry,
-}: {
-  state: Extract<PlanState, { status: "error" }>;
-  retry: () => void;
-}) {
-  return (
-    <EmptyState
-      icon="cloud_off"
-      title={state.message}
-      action={
-        <Button
-          variant="text"
-          label={PLAN_COPY.retry}
-          loading={state.retrying}
-          onPress={retry}
-        />
-      }
-    />
-  );
-}
 const SPATIAL = springFor(motion.expressive.spatialDefault);
 const EFFECTS = springFor(motion.expressive.effectsDefault);
 /** Reduced forms are fades, which run whatever the system setting. */
@@ -237,11 +207,15 @@ const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
  * made, 0 before any (the first content doesn't slide in). Reduced motion:
  * the fade alone.
  */
-function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
+function sharedAxis(
+  axis: SharedValue<number>,
+  direction: number,
+  reduced: boolean,
+) {
   const distance = motion.offset.sharedAxis;
   const entering = (_values: EntryAnimationsValues) => {
     "worklet";
-    if (axis.value === 0) return { initialValues: {}, animations: {} };
+    if (direction === 0) return { initialValues: {}, animations: {} };
     if (reduced)
       return {
         initialValues: { opacity: 0 },
@@ -250,7 +224,7 @@ function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
     return {
       initialValues: {
         opacity: 0,
-        transform: [{ translateX: axis.value * distance }],
+        transform: [{ translateX: direction * distance }],
       },
       animations: {
         opacity: withSpring(1, EFFECTS),
@@ -277,6 +251,16 @@ function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
     };
   };
   return { entering, exiting };
+}
+
+/**
+ * Sets the slide's direction on the UI runtime now, not at the next flush of
+ * the JS queue: React renders the pick in the same task, and the removed
+ * content's exit runs on its commit, ahead of a queued write.
+ */
+function writeAxis(axis: SharedValue<number>, step: number) {
+  "worklet";
+  axis.value = step;
 }
 
 function PlanContent({
@@ -332,17 +316,37 @@ function PlanContent({
     count: number;
   } | null>(null);
   const axis = useSharedValue(0);
-  const slide = sharedAxis(axis, reduced);
   // The first content mounts with no entering animation at all: an empty
   // custom one left Plan's first content laid out but invisible on Android.
   // A month change while Plan shows (the header, the accessory) slides.
   const shown = useRef(month);
   const slides = useRef(false);
+  const direction = useRef(0);
   if (shown.current !== month) {
-    axis.value = monthDirection(shown.current, month);
+    direction.current = monthDirection(shown.current, month);
     slides.current = true;
     shown.current = month;
   }
+  // The new content's entrance takes the direction with it; the leaving
+  // content's exit reads it from the shared value. That value is written at
+  // the pick, in the shared month's listener, synchronously on the UI
+  // runtime, before React renders the change: the exit runs when Fabric
+  // commits the removal, ahead of any effect or queued `set` (never during
+  // the render either: Reanimated's warning, AS-16). Checked on the
+  // emulator: the exit read 0, then the previous side, with a queued write.
+  const slide = sharedAxis(axis, direction.current, reduced);
+  const where = useRef(bounds);
+  where.current = bounds;
+  useEffect(
+    () =>
+      followMonthAxis(
+        sharedMonth,
+        () => shown.current,
+        (picked) => planMonth(where.current, picked),
+        (step) => runOnUISync(writeAxis, axis, step),
+      ),
+    [axis],
+  );
   // A one-line group's long-press: the editor's menu, run from the list.
   const archiveLine = async (line: Line) => {
     try {
@@ -439,16 +443,22 @@ function PlanContent({
       >
         {dialog}
         {deleteAsk ? (
-          <DeleteDialog
-            line={deleteAsk.line}
-            count={deleteAsk.count}
-            onClose={() => setDeleteAsk(null)}
-            onArchive={() => {
-              const { line } = deleteAsk;
-              setDeleteAsk(null);
-              void archiveLine(line);
+          <ConfirmDialog
+            title={deleteLineTitle(deleteAsk.line.name)}
+            body={deleteLineBody(deleteAsk.count)}
+            alternative={{
+              label: PLAN_COPY.archive,
+              onPress: () => {
+                const { line } = deleteAsk;
+                setDeleteAsk(null);
+                void archiveLine(line);
+              },
             }}
-            onDelete={() => {
+            confirm={PLAN_COPY.remove}
+            destructive
+            cancel={PLAN_COPY.cancel}
+            onClose={() => setDeleteAsk(null)}
+            onConfirm={() => {
               const { line } = deleteAsk;
               setDeleteAsk(null);
               void deleteLine(line, false);

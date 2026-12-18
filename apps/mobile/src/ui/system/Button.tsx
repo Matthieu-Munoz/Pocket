@@ -17,7 +17,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { textStyle } from "../fonts";
+import { objectTextStyle, textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import {
   BUTTON_METRICS,
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: BUTTON_METRICS.paddingHorizontal,
   },
-  objectLabel: { fontFamily: "PocketText-Strong", fontSize: 15 },
+  objectLabel: objectTextStyle("label"),
   row: {
     flexDirection: "row",
     alignItems: "center",

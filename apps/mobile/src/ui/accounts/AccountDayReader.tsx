@@ -8,7 +8,14 @@ import {
   readingAt,
   stepReading,
 } from "@pocket/shared";
-import { corner, size, space, type as typography } from "@pocket/tokens";
+import {
+  corner,
+  objectType,
+  size,
+  space,
+  type,
+  type as typography,
+} from "@pocket/tokens";
 import { useFocusEffect } from "expo-router";
 import {
   type RefObject,
@@ -37,7 +44,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountTextStyle, textFamily, textStyle } from "../fonts";
 import { stepPath } from "../objects/AccountPath";
 import { figureParts } from "../objects/figure-fit";
 import { ROW_CORNER, rowRipple } from "../objects/PaceRow";
@@ -537,7 +544,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   name: { flexDirection: "row", alignItems: "center", gap: space[2] },
-  title: { fontFamily: "PocketText-Medium", flex: 1 },
+  title: { fontFamily: textFamily(500), flex: 1 },
   amount: {
     fontVariant: ["tabular-nums"],
     fontSize: balance.fontSize,
@@ -566,10 +573,13 @@ const styles = StyleSheet.create({
     minHeight: size.lineAxis,
   },
   stack: { alignItems: "center", gap: space[1] },
-  label: { fontSize: 13, lineHeight: 20 },
+  label: {
+    fontSize: objectType.caption.fontSize,
+    lineHeight: type.bodyMedium.lineHeight,
+  },
   today: {
     borderRadius: corner.extraSmall,
     paddingHorizontal: space[2],
-    fontFamily: "PocketText-SemiBold",
+    fontFamily: textFamily(600),
   },
 });

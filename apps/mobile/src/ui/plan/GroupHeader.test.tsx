@@ -46,7 +46,7 @@ vi.mock("../system/Icon", async () => {
     Icon: ({ name }: { name: string }) => <View testID={`icon-${name}`} />,
   };
 });
-vi.mock("./GroupAvatar", async () => {
+vi.mock("../pocket/GroupAvatar", async () => {
   const { View } = await import("@/test/native-host");
   return { GroupAvatar: () => <View testID="avatar" /> };
 });

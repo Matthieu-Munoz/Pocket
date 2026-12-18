@@ -14,7 +14,7 @@ import { corner, space } from "@pocket/tokens";
 import { useId } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, Pattern, Rect } from "react-native-svg";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountFamily, amountTextStyle, textFamily, textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { widenSeparators } from "./MoneyText";
 
@@ -152,11 +152,11 @@ const styles = StyleSheet.create({
   },
   tagSwatch: { paddingStart: space[1], paddingEnd: space["1half"] },
   // `amount.small` at weight 600: the static instance.
-  semiBoldAmount: { fontFamily: "PocketNum-SemiBold" },
+  semiBoldAmount: { fontFamily: amountFamily("real", true) },
   sentence: { flexDirection: "row", alignItems: "center", gap: space[2] },
   sentenceText: { flexShrink: 1 },
   // `bodyMedium` at weight 600: the static instance, no synthesized weight.
-  semiBold: { fontFamily: "PocketText-SemiBold" },
+  semiBold: { fontFamily: textFamily(600) },
   swatch: {
     width: space[3],
     height: space[3],

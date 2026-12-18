@@ -4,6 +4,7 @@ import {
   formatMonth,
   type MonthKey,
   monthWord,
+  spokenMoney,
 } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -23,6 +24,9 @@ import { Pocket } from "../objects/Pocket";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { Unfold } from "../objects/Unfold";
 import { runOn } from "../plan/local-api";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
+import { spokenAmount } from "../pocket/spoken";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { RingPressable } from "../system/RingPressable";
@@ -277,7 +281,7 @@ function Figure({ amount, animate }: { amount: number; animate: boolean }) {
     <Text
       numberOfLines={1}
       adjustsFontSizeToFit
-      accessibilityLabel={formatMoney(amount)}
+      accessibilityLabel={spokenMoney(amount)}
       style={{
         fontFamily: "PocketNum-PencilSemiBold",
         fontSize: 52,
@@ -285,7 +289,7 @@ function Figure({ amount, animate }: { amount: number; animate: boolean }) {
         color: pocket.onBrand,
       }}
     >
-      {whole}
+      {widenSeparators(whole ?? "", { fontSize: 52 })}
       <Text style={{ fontSize: 28 }}>,{cents}</Text>
     </Text>
   );
@@ -424,7 +428,8 @@ export function ForecastBar({
   hint,
   icon,
   ratio,
-  amount,
+  cents,
+  suffix = "",
   open,
   onPress,
   children,
@@ -435,7 +440,10 @@ export function ForecastBar({
   hint: string;
   icon?: string;
   ratio: number;
-  amount: string;
+  /** The amount, set through MoneyInText and spoken from the cents. */
+  cents: number;
+  /** Words after the amount (a renewal's ` / an`). */
+  suffix?: string;
   open: boolean;
   onPress: () => void;
   children: ReactNode;
@@ -458,7 +466,12 @@ export function ForecastBar({
         testID="forecast-row"
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={[name, hint, amount, outline ? "mis de côté" : ""]
+        accessibilityLabel={[
+          name,
+          hint,
+          spokenAmount(cents, "planned") + suffix,
+          outline ? "mis de côté" : "",
+        ]
           .filter(Boolean)
           .join(", ")}
         onPress={onPress}
@@ -499,7 +512,7 @@ export function ForecastBar({
             </Text>
           ) : null}
         </View>
-        <Text
+        <MoneyInText
           style={[
             style.money,
             {
@@ -509,8 +522,8 @@ export function ForecastBar({
             },
           ]}
         >
-          {amount}
-        </Text>
+          {formatMoney(cents) + suffix}
+        </MoneyInText>
       </RingPressable>
       <Unfold open={open}>
         <View style={{ padding: 12, gap: 8 }}>{children}</View>

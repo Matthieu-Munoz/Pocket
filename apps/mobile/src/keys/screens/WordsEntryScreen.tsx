@@ -13,8 +13,8 @@ import {
 import { router, usePreventRemove } from "expo-router";
 import { useEffect, useState } from "react";
 import { type RelaySyncStatus, useRelaySync } from "@/data/local-store";
-import { DiscardDialog } from "@/ui/add/sheets";
 import { Button } from "@/ui/system/Button";
+import { DiscardDialog } from "@/ui/system/ConfirmDialog";
 import { TextField } from "@/ui/system/TextField";
 import { firstSyncShows } from "../first-sync";
 import { FirstSyncProgress, Page, Para } from "../parts";

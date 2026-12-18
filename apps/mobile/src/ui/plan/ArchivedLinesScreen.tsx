@@ -11,6 +11,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -22,7 +23,6 @@ import {
   ARCHIVED_LINES_COPY as C,
   unarchiveLineSteps,
 } from "./archived-lines";
-import { GroupAvatar } from "./GroupAvatar";
 import { localApi as api, usePocketData } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
 

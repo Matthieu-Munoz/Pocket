@@ -6,7 +6,7 @@ import {
   formatMoney,
   spokenMoney,
 } from "@pocket/shared";
-import { corner, groups, motion } from "@pocket/tokens";
+import { corner, groups, motion, size, space } from "@pocket/tokens";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -15,9 +15,11 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { textStyle } from "../fonts";
+import { amountFamily, heroFamily, textStyle } from "../fonts";
 import { Pocket } from "../objects/Pocket";
 import { type PocketMonth, usePocketInk } from "../objects/tone";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -105,7 +107,9 @@ function Segment({
         onPress={() => onFilter(selected ? null : part.key)}
         style={[
           styles.center,
-          !colors ? { borderWidth: 1, borderColor: ink.pencil } : null,
+          !colors
+            ? { borderWidth: size.hairline, borderColor: ink.pencil }
+            : null,
         ]}
       >
         {/* Paint the cut edge on first render, even when the pager remounts. */}
@@ -127,7 +131,7 @@ function Segment({
           <Icon
             name={(part.group?.icon ?? "more_horiz") as SymbolName}
             color={colors?.onFill ?? ink.content}
-            size={20}
+            size={size.iconDense}
           />
         ) : null}
       </RingPressable>
@@ -212,7 +216,7 @@ function Spending({
             adjustsFontSizeToFit
             style={[styles.figure, { color: ink.content }]}
           >
-            {whole}
+            {widenSeparators(whole ?? "", styles.figure)}
             <Text style={{ fontSize: 29 }}>,{cents}</Text>
           </Text>
         </View>
@@ -266,15 +270,29 @@ function Flows({ board, onFilter }: Pick<Props, "board" | "onFilter">) {
           onPress={() => onFilter(flow.key)}
           style={styles.flow}
         >
-          <Icon name={flowIcons[flow.key]} size={20} color={ink.content} />
+          <Icon
+            name={flowIcons[flow.key]}
+            size={size.iconDense}
+            color={ink.content}
+          />
           <Text style={[text, styles.flex]}>{flow.name}</Text>
           <Text
-            style={[text, { fontFamily: "PocketNum-SemiBold", flexShrink: 1 }]}
+            style={[
+              text,
+              { fontFamily: amountFamily("real", true), flexShrink: 1 },
+            ]}
           >
-            {flow.key === "income" ? "+" : ""}
-            {formatMoney(flow.amount)}
+            <MoneyInText widenWith={text}>
+              {formatMoney(flow.amount, {
+                sign: flow.key === "income" ? "ledger" : "none",
+              })}
+            </MoneyInText>
           </Text>
-          <Icon name="chevron_right" size={18} color={ink.pencil} />
+          <Icon
+            name="chevron_right"
+            size={size.iconInline}
+            color={ink.pencil}
+          />
         </RingPressable>
       ))}
     </View>
@@ -317,7 +335,9 @@ export function ActivityPocketView({
           </Text>
           <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
             {activityRow(duplicate.first, ctx).primary},{" "}
-            {formatMoney(duplicate.first.amount)}{" "}
+            <MoneyInText widenWith={textStyle("bodyMedium")}>
+              {formatMoney(duplicate.first.amount)}
+            </MoneyInText>{" "}
             {spokenDay(duplicate.first.date, ctx.today)}
           </Text>
         </View>
@@ -335,20 +355,25 @@ export function ActivityPocketView({
   );
 }
 const styles = StyleSheet.create({
-  wrap: { marginHorizontal: 16 },
-  page: { paddingTop: 12, paddingHorizontal: 20, minHeight: 170, flex: 1 },
+  wrap: { marginHorizontal: space[4] },
+  page: {
+    paddingTop: space[3],
+    paddingHorizontal: space[5],
+    minHeight: 170,
+    flex: 1,
+  },
   row: { flexDirection: "row", alignItems: "flex-start" },
   flex: { flex: 1, minWidth: 0 },
   figure: {
-    fontFamily: "PocketHero-SemiBold",
+    fontFamily: heroFamily("real"),
     fontSize: 52,
     includeFontPadding: false,
   },
   bar: {
-    marginTop: 18,
+    marginTop: space[4] + space.half,
     flexDirection: "row",
-    height: 48,
-    borderRadius: 8,
+    height: size.touchTarget,
+    borderRadius: corner.small,
     overflow: "hidden",
   },
   segment: { flexBasis: 0, overflow: "hidden" },
@@ -358,16 +383,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  flow: { flexDirection: "row", alignItems: "center", minHeight: 48, gap: 8 },
-  slip: {
-    marginHorizontal: 8,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 12,
-    paddingBottom: 24,
-    marginBottom: -14,
+  flow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    minHeight: size.touchTarget,
+    gap: space[2],
+  },
+  slip: {
+    marginHorizontal: space[2],
+    borderTopLeftRadius: corner.large,
+    borderTopRightRadius: corner.large,
+    padding: space[3],
+    paddingBottom: space[6],
+    marginBottom: -(space[3] + space.half),
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[2],
   },
 });

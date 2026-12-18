@@ -29,7 +29,7 @@ vi.mock("../frame", async () => {
     StepButtons: () => null,
   };
 });
-vi.mock("../../plan/FormSheet", () => ({
+vi.mock("../../system/FormSheet", () => ({
   FormSheet: () => null,
   SheetButton: () => null,
 }));
@@ -37,7 +37,7 @@ vi.mock("../../plan/IconGrid", () => ({ IconGrid: () => null }));
 vi.mock("../../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../../plan/line-form", () => ({ targetMonthOptions: () => [] }));
 vi.mock("../../system/Icon", () => ({ Icon: () => null }));
-vi.mock("../../plan/FormError", () => ({ FormError: () => null }));
+vi.mock("../../system/FormError", () => ({ FormError: () => null }));
 vi.mock("../../system/AmountField", () => ({ AmountField: () => null }));
 vi.mock("../../system/SelectField", () => ({ SelectField: () => null }));
 vi.mock("../../system/TextField", () => ({ TextField: () => null }));

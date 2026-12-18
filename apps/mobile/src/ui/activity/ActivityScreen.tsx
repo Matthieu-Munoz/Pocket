@@ -1,15 +1,12 @@
 // Local-first budget month. Search and an open transaction keep their own
 // state while the dock remains attached to this tab.
 
-import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
-import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   type ActivityDuplicate,
   type ActivityFilter,
   activityMonthTotals,
   activityPocket,
   backToNowLabel,
-  ERROR_MESSAGES,
   formatMoney,
   type Id,
   type IsoDate,
@@ -20,6 +17,7 @@ import {
   monthWords,
   POCKET_TIME_ZONE,
 } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import {
   type ReactElement,
   useCallback,
@@ -30,8 +28,6 @@ import {
 } from "react";
 import { type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { refreshLocal } from "@/data/local-store";
-import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { useBackToNow, useHideBottomChrome } from "../bars/chrome";
@@ -46,25 +42,26 @@ import {
   monthBounds,
   rulesOrDefault,
 } from "../plan/plan-data";
-import { EmptyState } from "../pocket/EmptyState";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { InfoSheet } from "../system/InfoSheet";
-import { PocketHost } from "../system/PocketHost";
+import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { Delayed, StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ActivityPocketView } from "./ActivityPocketView";
 import { ActivitySkeleton } from "./ActivitySkeleton";
 import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
 import { activityRow, groupByDay } from "./days";
+import { EmptyMonth } from "./EmptyMonth";
 import { isSearching, NO_FILTERS, searchContext } from "./filters";
 import { pushDays } from "./list-items";
 import { activityNote, monthRows } from "./month-rows";
 import { useActivityReturn } from "./ReturnTint";
-import { openAdd, openPlan } from "./routes";
 import { SearchView } from "./SearchView";
 import {
   keptDuplicates,
@@ -169,75 +166,15 @@ export function ActivityScreen() {
               key={month}
             />
           ) : loading ? (
-            <Loading />
+            <Delayed>
+              <ActivitySkeleton />
+            </Delayed>
           ) : (
-            <EmptyState
-              icon="cloud_off"
-              title={C.sectionFailed}
-              action={<RetryButton />}
-            />
+            <StoreFailed />
           )}
         </Screen>
       )}
     </GestureHandlerRootView>
-  );
-}
-
-/** Blank under 300 ms, then the skeleton (patterns § Loading). */
-function Loading() {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setLate(true), 300);
-    return () => clearTimeout(timer);
-  }, []);
-  return late ? <ActivitySkeleton /> : null;
-}
-
-function RetryButton() {
-  const [busy, setBusy] = useState(false);
-  return (
-    <Button
-      variant="text"
-      label={C.retry}
-      loading={busy}
-      onPress={() => {
-        // The store couldn't open: open it again.
-        setBusy(true);
-        localController()
-          .open()
-          .catch(() => {})
-          .finally(() => setBusy(false));
-      }}
-    />
-  );
-}
-
-/** Pull to refresh around the screen's list (system-components § Pull to refresh). */
-function Refreshable({ children }: { children: ReactElement }) {
-  const { colors } = useTheme();
-  const snackbar = useSnackbar();
-  const [refreshing, setRefreshing] = useState(false);
-  return (
-    <PocketHost style={styles.root}>
-      <PullToRefreshBox
-        isRefreshing={refreshing}
-        // Material centres the indicator; expo/ui's default is topStart.
-        contentAlignment="topCenter"
-        onRefresh={() => {
-          setRefreshing(true);
-          refreshLocal()
-            .catch(() => snackbar.show({ message: ERROR_MESSAGES.network }))
-            .finally(() => setRefreshing(false));
-        }}
-        indicator={{
-          color: colors.primary,
-          containerColor: colors.surfaceContainerHigh,
-        }}
-        modifiers={[fillMaxSize()]}
-      >
-        <RNHostView>{children}</RNHostView>
-      </PullToRefreshBox>
-    </PocketHost>
   );
 }
 
@@ -359,9 +296,9 @@ function MonthView({
       {selected ? (
         <InfoSheet title="Noté deux fois ?" cross onClose={() => compare(null)}>
           {(close) => (
-            <View style={{ gap: 12, paddingHorizontal: 16 }}>
+            <View style={{ gap: space[3], paddingHorizontal: space[4] }}>
               {[selected.first, selected.second].map((t, index) => (
-                <View key={t.id} style={{ gap: 4 }}>
+                <View key={t.id} style={{ gap: space[1] }}>
                   <Text
                     style={[
                       textStyle("titleMedium"),
@@ -369,7 +306,9 @@ function MonthView({
                     ]}
                   >
                     {activityRow(t, ctx).primary} ·{" "}
-                    {formatMoney(t.amount, { centsMode: "always" })}
+                    <MoneyInText widenWith={textStyle("titleMedium")}>
+                      {formatMoney(t.amount, { centsMode: "always" })}
+                    </MoneyInText>
                   </Text>
                   <Text
                     style={[
@@ -422,33 +361,6 @@ function MonthView({
         </InfoSheet>
       ) : null}
     </>
-  );
-}
-
-function EmptyMonth({
-  month,
-  future,
-
-  planLabel,
-}: {
-  month: MonthKey;
-  future: boolean;
-
-  planLabel: string;
-}) {
-  const action = future ? (
-    <Button variant="tonal" label={planLabel} onPress={() => openPlan(month)} />
-  ) : (
-    <Button variant="tonal" label={C.addExpense} onPress={openAdd} />
-  );
-  const { pocket } = useTheme();
-  return (
-    <View style={{ padding: 32, gap: 16, alignItems: "center" }}>
-      <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
-        {C.emptyMonth}
-      </Text>
-      {action}
-    </View>
   );
 }
 

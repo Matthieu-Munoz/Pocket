@@ -6,20 +6,16 @@
 // and one full-width primary button, no _Annuler_ (drag, back and the scrim
 // dismiss it): a native dialog's actions can't be Pocket buttons, nor can it
 // host Pocket's field (D31; audit item 16, decided 15 December).
-import {
-  AlertDialog,
-  Column,
-  Text as ComposeText,
-  TextButton,
-} from "@expo/ui/jetpack-compose";
+
+import { Text as ComposeText, TextButton } from "@expo/ui/jetpack-compose";
 import { space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { isConfirmWord } from "@/data/auth";
+import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
 import { textStyle } from "../fonts";
-import { FormSheet, SheetButton } from "../plan/FormSheet";
 import { Button } from "../system/Button";
-import { PocketHost } from "../system/PocketHost";
+import { FormSheet, SheetButton } from "../system/FormSheet";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import type { SignOutDialog as SignOutDialogView } from "./account-model";
@@ -40,25 +36,29 @@ export function TypedConfirmSheet({
   field = C.typeToConfirm,
   matches = isConfirmWord,
   confirm,
-  typed,
-  onTyped,
+  typed: held,
+  onTyped: setHeld,
   onConfirm,
   onClose,
 }: {
   title: string;
-  body: string[];
+  body: readonly string[];
   links?: SheetLink[];
   /** _Écris SUPPRIMER pour confirmer_ (or _RECOMMENCER_'s). */
   field?: string;
   /** Whether the typed text is the word. */
   matches?: (text: string) => boolean;
   confirm: string;
-  typed: string;
-  onTyped: (text: string) => void;
+  /** The typed text, when the caller holds it; else the sheet does. */
+  typed?: string;
+  onTyped?: (text: string) => void;
   onConfirm: () => void;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
+  const [own, setOwn] = useState("");
+  const typed = held ?? own;
+  const onTyped = setHeld ?? setOwn;
   // The button closes the sheet (its slide down), then confirms: a caller
   // that drops the sheet in `onConfirm` doesn't rip it off the screen.
   const confirmed = useRef(false);
@@ -125,7 +125,6 @@ export function SignOutDialog({
   onExport: () => void;
   onClose: () => void;
 }) {
-  const { colors } = useTheme();
   const [typed, setTyped] = useState("");
   const links: SheetLink[] = [
     ...(dialog.backup ? [{ label: dialog.backup, onPress: onBackup }] : []),
@@ -147,43 +146,20 @@ export function SignOutDialog({
       />
     );
   return (
-    <PocketHost style={styles.dialogHost}>
-      <AlertDialog
-        onDismissRequest={onClose}
-        colors={{ containerColor: colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{dialog.title}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.Text>
-          <Column verticalArrangement={{ spacedBy: 12 }}>
-            {dialog.body.map((paragraph) => (
-              <ComposeText key={paragraph}>{paragraph}</ComposeText>
-            ))}
-            {links.map((link) => (
-              <TextButton key={link.label} onClick={link.onPress}>
-                <ComposeText>{link.label}</ComposeText>
-              </TextButton>
-            ))}
-          </Column>
-        </AlertDialog.Text>
-        <AlertDialog.ConfirmButton>
-          <TextButton
-            onClick={() => onConfirm(typed)}
-            colors={
-              dialog.confirmIsError ? { contentColor: colors.error } : undefined
-            }
-          >
-            <ComposeText>{dialog.confirm}</ComposeText>
-          </TextButton>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onClose}>
-            <ComposeText>{C.cancel}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
+    <ConfirmDialog
+      title={dialog.title}
+      body={dialog.body}
+      content={links.map((link) => (
+        <TextButton key={link.label} onClick={link.onPress}>
+          <ComposeText>{link.label}</ComposeText>
+        </TextButton>
+      ))}
+      confirm={dialog.confirm}
+      destructive={dialog.confirmIsError}
+      cancel={C.cancel}
+      onConfirm={() => onConfirm(typed)}
+      onClose={onClose}
+    />
   );
 }
 
@@ -217,36 +193,19 @@ export function KeepDataDialog({
   onRemove: () => void;
   onKeep: () => void;
 }) {
-  const { colors } = useTheme();
   return (
-    <PocketHost style={styles.dialogHost}>
-      <AlertDialog
-        onDismissRequest={onKeep}
-        colors={{ containerColor: colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{C.keepDataTitle}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.ConfirmButton>
-          <TextButton
-            onClick={onRemove}
-            colors={{ contentColor: colors.error }}
-          >
-            <ComposeText>{C.remove}</ComposeText>
-          </TextButton>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onKeep}>
-            <ComposeText>{C.keep}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
+    <ConfirmDialog
+      title={C.keepDataTitle}
+      confirm={C.remove}
+      destructive
+      cancel={C.keep}
+      onConfirm={onRemove}
+      onClose={onKeep}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   body: { gap: space[3] },
   link: { alignItems: "flex-start" },
-  dialogHost: { position: "absolute", width: 1, height: 1 },
 });

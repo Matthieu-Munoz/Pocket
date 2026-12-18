@@ -16,7 +16,7 @@ import {
   movedMessage,
   plannedIn,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactElement, useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -29,11 +29,10 @@ import { homeContext } from "../home/home-model";
 import { useStoreData, useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
 import { PLAN_COPY } from "../plan/copy";
-import { GroupAvatar } from "../plan/GroupAvatar";
-import { OverflowMenu } from "../plan/OverflowMenu";
 import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { LineBar } from "../pocket/LineBar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { MoveSheet, type SheetMove } from "../pocket/MoveSheet";
@@ -41,7 +40,9 @@ import { OverSentence } from "../pocket/Overspend";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
+import { OverflowMenu } from "../system/OverflowMenu";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreGate } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ActivitySkeleton } from "./ActivitySkeleton";
@@ -68,12 +69,18 @@ export function LineActivityScreen({
   lineId: Id | "unplanned";
   month: MonthKey | null;
 }) {
-  const { data } = useStoreData();
+  const { data, error } = useStoreData();
   const today = deviceToday();
   if (!data) {
     return (
       <Screen title="" onBack={() => router.back()}>
-        <ActivitySkeleton />
+        <StoreGate
+          data={data}
+          failed={error !== null}
+          skeleton={<ActivitySkeleton />}
+        >
+          {() => null}
+        </StoreGate>
       </Screen>
     );
   }
@@ -366,5 +373,5 @@ const styles = StyleSheet.create({
   headerTop: { flexDirection: "row", alignItems: "center", gap: space[3] },
   progress: { gap: space[2] },
   editRow: { flexDirection: "row", marginStart: -space[3], gap: space[2] },
-  menuAnchor: { top: 0, right: space[2], width: 48 },
+  menuAnchor: { top: 0, right: space[2], width: size.touchTarget },
 });

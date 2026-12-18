@@ -22,7 +22,7 @@ import Svg, { Rect } from "react-native-svg";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
-import { widenSeparators } from "../pocket/MoneyText";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PocketShape } from "../system/PocketShape";
 import { RingPressable } from "../system/RingPressable";
@@ -41,7 +41,7 @@ import {
 const BAR = size.progressBar;
 const SPRING = springFor(motion.standard.spatialDefault);
 /** 1.5dp dashed `pocket.pencilLine` (dash 4, gap 3): pending. */
-const DASH = { width: 1.5, array: "4 3" } as const;
+const DASH = { width: size.strokeObject, array: "4 3" } as const;
 /**
  * dp at 100 %: a name's long word (_générale_, _restaurant_) in a 16sp role.
  * Below 130 % a row's name keeps this width × the font scale; the amount
@@ -77,7 +77,7 @@ export function Money({
   text: string;
   style: StyleProp<TextStyle>;
 }) {
-  return <Text style={style}>{widenSeparators(text, style)}</Text>;
+  return <MoneyInText style={style}>{text}</MoneyInText>;
 }
 
 // ---- avatars ----
