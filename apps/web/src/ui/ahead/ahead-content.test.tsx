@@ -115,7 +115,7 @@ describe("wave V (v-web-polish)", () => {
     );
     // The first icon of the row, not the expand chevron.
     expect(line.indexOf("max-slim:hidden")).toBeLessThan(
-      line.indexOf("line-clamp-2"),
+      line.indexOf("data-name"),
     );
   });
 
@@ -131,7 +131,7 @@ describe("wave V (v-web-polish)", () => {
     expect(line).toMatch(
       /^[^>]*max-narrow:\[grid-row:var\(--stacked\)\/span_2\]/,
     );
-    expect(line.slice(0, line.indexOf("line-clamp-2"))).toContain(
+    expect(line.slice(0, line.indexOf("data-name"))).toContain(
       "max-narrow:col-span-full",
     );
     // One scrubber still, the lock's name; under 300px its own track above
@@ -155,6 +155,15 @@ describe("wave V (v-web-polish)", () => {
     );
     expect(bar).toMatch(/<span class="[^"]*max-narrow:basis-full/);
     expect(bar).toMatch(/<strong class="[^"]*max-narrow:ms-auto/);
+  });
+
+  it("never cuts a line's name, and keeps Ligne par ligne's two months on one row (FZ-02, FZ-03)", () => {
+    const lines = html().slice(html().indexOf('id="lines"'));
+    expect(lines).not.toContain("line-clamp");
+    // Too narrow for both, the first month drops its year.
+    expect(lines).toMatch(
+      /<span class="@max-\[9\.5rem\]\/axis:hidden"> \d{4}<\/span>/,
+    );
   });
 
   it("keeps a blank between the pocket axis' two months when they meet (200 % zoom)", () => {
