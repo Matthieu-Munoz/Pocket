@@ -16,6 +16,12 @@
     background: var(--segment);
     clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
   }
+  /* The names under the bar, measured and drawn at one size (FV-01). */
+  @container pocket (max-width: 20rem) {
+    .plan-split .obj-note {
+      font-size: var(--text-body-small);
+    }
+  }
   .plan-slice {
     flex: 0 1 auto;
     min-inline-size: 3px;
@@ -28,14 +34,6 @@
     & .obj-note {
       inline-size: 100%;
       overflow-wrap: normal;
-    }
-    @container pocket (max-width: 20rem) {
-      & .obj-note {
-        font-size: var(--text-body-small);
-      }
-      &[data-kind="margin"] .obj-note {
-        visibility: hidden;
-      }
     }
     &:first-child .plan-part {
       border-start-start-radius: var(--radius-small);

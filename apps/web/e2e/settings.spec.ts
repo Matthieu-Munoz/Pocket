@@ -105,9 +105,7 @@ test("Réglages: the sections, the footer, axe", async ({ page }) => {
   ).toBeVisible();
   // French clock times (FW-16): _14 h 32_.
   await expect(
-    page.getByText(
-      /^Pocket \d+\.\d+\.\d+, synchronisé à \d{1,2}\sh(\s\d\d)?$/,
-    ),
+    page.getByText(/^Pocket \d+\.\d+\.\d+, synchronisé à \d{1,2}\sh(\s\d\d)?$/),
   ).toBeVisible();
   // The sidebar's _Réglages_ is the current destination.
   await page.setViewportSize({ width: 1440, height: 900 });

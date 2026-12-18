@@ -451,7 +451,9 @@ test("Oui on the last slip: the week is done, no Terminer, Home's slip gone", as
   expect(courant && accountBalance(courant, state.all("transaction"))).toBe(
     139516,
   );
-  await expect(lock(page).getByText(/^Fait \S+ à \d{1,2}\sh(\s\d\d)?$/)).toBeVisible();
+  await expect(
+    lock(page).getByText(/^Fait \S+ à \d{1,2}\sh(\s\d\d)?$/),
+  ).toBeVisible();
   await expectAccessible(page, "Point, done");
   await shoot(page, "point-done");
   // Oui has its Annuler too (every answer can be undone): the week is
