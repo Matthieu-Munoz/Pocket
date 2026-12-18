@@ -93,7 +93,7 @@
     },
     "tests": [
       "apps/web/e2e/plan.spec.ts",
-      "apps/mobile/src/ui/plan/PlanLineRow.test.tsx"
+      "apps/mobile/src/ui/plan/PlanSplit.test.tsx"
     ]
   },
   "ahead": {

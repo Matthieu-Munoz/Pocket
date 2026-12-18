@@ -54,7 +54,11 @@ import {
   noteSaved,
   usePlanInput,
 } from "./board-data";
-import { PLAN_COPY as C, overrideRemoved } from "./copy";
+import {
+  PLAN_COPY as C,
+  overrideRemoved,
+  PLAN_SCREENS_COPY as PS,
+} from "./copy";
 import { createOrPatch } from "./create-or-patch";
 import { editorLine, lineEditorKey } from "./editor-line";
 import { editorMonth } from "./editor-month";
@@ -385,7 +389,7 @@ function LineEditor({
     setFormError(null);
     const zero = monthOnly && form.amount === 0;
     if (zero && formChanged(start, { ...form, amount: start.amount })) {
-      setFormError("Enregistre le mois à zéro avant les autres changements.");
+      setFormError(PS.zeroMonthFirst);
       return;
     }
     const result = validateLineForm(zero ? start : persisted, order);
@@ -629,7 +633,7 @@ function LineEditor({
                 moreOpen={moreOpen}
                 onMoreOpen={setMoreOpen}
                 onShowSubscriptions={() =>
-                  router.push(subscriptionsRoute(line?.id ?? null))
+                  router.navigate(subscriptionsRoute(line?.id ?? null))
                 }
                 editor={{
                   placeholder: KINDS[form.kind].placeholder,

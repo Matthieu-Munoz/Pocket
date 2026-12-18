@@ -9,9 +9,13 @@
 // follows.
 import {
   editorSummary,
+  formatMoney,
   type Group,
   type Line,
+  lineMeta,
   newId,
+  notDueAmountText,
+  spokenLineLabel,
   startingKind,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
@@ -21,7 +25,6 @@ import { textStyle } from "../../fonts";
 import { addLineIn, PLAN_COPY } from "../../plan/copy";
 import { createOrPatch } from "../../plan/create-or-patch";
 import { invalidAnnouncement, invalidFields } from "../../plan/form-errors";
-import { EmptyGroup } from "../../plan/GroupHeader";
 import { LineFields } from "../../plan/LineFields";
 import {
   emptyLineForm,
@@ -33,7 +36,7 @@ import {
   lineFormFromLine,
   validateLineForm,
 } from "../../plan/line-form";
-import { PlanLineRow } from "../../plan/PlanLineRow";
+import { PlanBar } from "../../plan/PlanBar";
 import { marginStrip } from "../../plan/plan-copy";
 import { planView } from "../../plan/plan-data";
 import { localApi as api } from "../../plan/pocket-store";
@@ -115,19 +118,48 @@ export function LinesStep() {
                 </Text>
               </View>
               {section.rows.length === 0 ? (
-                <EmptyGroup text={PLAN_COPY.emptyGroup} />
+                <Text
+                  style={[
+                    textStyle("bodyMedium"),
+                    styles.empty,
+                    { color: colors.onSurfaceVariant },
+                  ]}
+                >
+                  {PLAN_COPY.emptyGroup}
+                </Text>
               ) : null}
-              {section.rows.map(({ planned: p, notDue }, j) => (
-                <PlanLineRow
-                  key={p.line.id}
-                  planned={p}
-                  group={section.group}
-                  options={options}
-                  row={notDue ? { notDue } : undefined}
-                  divider={j < section.rows.length - 1}
-                  onPress={() => setEditing({ kind: "line", line: p.line })}
-                />
-              ))}
+              <View style={styles.bars}>
+                {section.rows.map(({ planned: p, notDue }, j) => {
+                  const row = notDue ? { notDue } : undefined;
+                  const cents = p.planned + p.carried;
+                  const most = Math.max(
+                    1,
+                    ...section.rows.map(
+                      (r) => r.planned.planned + r.planned.carried,
+                    ),
+                  );
+                  return (
+                    // Plan's own bar (AP-20): the same line as on the board.
+                    <PlanBar
+                      key={p.line.id}
+                      group={section.group}
+                      name={p.line.name}
+                      hint={lineMeta(p, options, row).text}
+                      amount={
+                        notDue
+                          ? notDueAmountText(cents, notDue.dueMonth)
+                          : formatMoney(cents)
+                      }
+                      spoken={spokenLineLabel(p, options, row)}
+                      level={notDue ? 0 : cents / most}
+                      outline={!!notDue}
+                      first={j === 0}
+                      last={j === section.rows.length - 1}
+                      onPress={() => setEditing({ kind: "line", line: p.line })}
+                    />
+                  );
+                })}
+              </View>
               <View
                 style={
                   section.rows.length > 0 ? styles.addLine : styles.addLineEmpty
@@ -327,11 +359,14 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   groupName: { flex: 1 },
-  // The icon on the line names (16 + 40 + 16), or on the group name
-  // (16 + 24 + 8) with no lines; the button's 16dp padding before it.
+  bars: { gap: space.half, paddingHorizontal: space[4] },
+  empty: { paddingHorizontal: space[4] },
+  // The button's text on the bars' names (16 + 12 + 20 + 10), or on the
+  // group name (16 + 24 + 8) with no lines; its 16dp padding before it.
   addLine: {
     alignItems: "flex-start",
-    paddingStart: space[4] + size.avatar + space[4] - space[4],
+    paddingStart:
+      space[4] + space[3] + size.iconDense + space[2] + space.half - space[4],
   },
   addLineEmpty: {
     alignItems: "flex-start",

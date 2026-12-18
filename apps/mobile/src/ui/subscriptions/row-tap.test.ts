@@ -1,19 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { subscriptionRowTap, subscriptionsRoute } from "./row-tap";
+import {
+  subscriptionRowTap,
+  subscriptionsBack,
+  subscriptionsRoute,
+} from "./row-tap";
 
 // Abonnements pushed from a line editor's _Voir tous les abonnements_: that
 // line's row goes back to the editor already open, never a second editor on
 // top of it. Any other row pushes its editor, as from Plan.
+// Abonnements is a view of the Plan tab (RC26, AP-18): the editor's link
+// opens it there, with the dock, never a second stack route.
 describe("subscriptionsRoute (the editor's link)", () => {
   it("names the line whose editor opened the page", () => {
     expect(subscriptionsRoute("l1")).toEqual({
-      pathname: "/subscriptions",
-      params: { from: "l1" },
+      pathname: "/plan",
+      params: { view: "subscriptions", from: "l1" },
     });
   });
 
   it("a new line (no id yet) opens the page as Plan does", () => {
-    expect(subscriptionsRoute(null)).toEqual({ pathname: "/subscriptions" });
+    expect(subscriptionsRoute(null)).toEqual({
+      pathname: "/plan",
+      params: { view: "subscriptions" },
+    });
   });
 });
 
@@ -40,5 +49,24 @@ describe("subscriptionRowTap", () => {
     expect(
       subscriptionRowTap({ lineId: "l1", from: "l1", canGoBack: false }),
     ).toEqual({ kind: "push", id: "l1" });
+  });
+});
+
+// Back on Abonnements opened from a line editor returns to that editor
+// (RC26): the editor's link stacks the Plan tab above the editor, so Back
+// pops it, never a second Plan's lines over the editor.
+describe("subscriptionsBack", () => {
+  it("opened from an editor: goes back to it", () => {
+    expect(subscriptionsBack({ from: "l1", canGoBack: true })).toBe("back");
+  });
+
+  it("opened from Plan: back to Plan's lines", () => {
+    expect(subscriptionsBack({ from: undefined, canGoBack: true })).toBe(
+      "lines",
+    );
+  });
+
+  it("a cold deep link naming a line: Plan's lines", () => {
+    expect(subscriptionsBack({ from: "l1", canGoBack: false })).toBe("lines");
   });
 });

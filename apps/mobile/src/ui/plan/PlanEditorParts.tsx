@@ -1,6 +1,7 @@
 import {
   addMonths,
   type Cents,
+  dayOrdinal,
   formatMoney,
   type IsoDate,
   type Line,
@@ -11,7 +12,7 @@ import {
   planHistory,
   spokenMoney,
 } from "@pocket/shared";
-import { corner } from "@pocket/tokens";
+import { corner, type as scale, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
 import {
   StyleSheet,
@@ -24,6 +25,7 @@ import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
+import { groupedAmountText } from "../system/amount";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { useFieldFocus } from "../system/field-focus";
@@ -35,20 +37,27 @@ import { useAmountText } from "../system/useAmountText";
 import { useTheme } from "../theme";
 import { euros, monthLabel, stepAmount } from "./board-data";
 import { Chevron } from "./Chevron";
+import { EDITOR_COPY, PLAN_COPY } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
+
+/** _le 1er_ … _le 31_ (RW7, 09-content: day 1 is _1er_). */
+const dayOption = (day: number) => `le ${dayOrdinal(day)}`;
 
 export function DayPicker({
   value,
   disabled,
   error,
   onChange,
-  label = "Prélevé le",
+  label = PLAN_COPY.debitedOn,
+  option = dayOption,
 }: {
   value: string;
   disabled: boolean;
   error?: string;
   onChange: (day: string) => void;
   label?: string;
+  /** An option's words: Plan's _le 1er_, Abonnements' _Le 1er_. */
+  option?: (day: number) => string;
 }) {
   return (
     <SelectField
@@ -57,7 +66,7 @@ export function DayPicker({
       disabled={disabled}
       errorText={error}
       options={Array.from({ length: 31 }, (_, i) => ({
-        label: `le ${i === 0 ? "1er" : i + 1}`,
+        label: option(i + 1),
         value: String(i + 1),
       }))}
       onChange={onChange}
@@ -72,7 +81,7 @@ export function EditorAmount({
   disabled,
   steps = false,
   field = "amount",
-  label = "Montant en euros",
+  label = EDITOR_COPY.amountInEuros,
   allowZero = false,
 }: {
   value: Cents | null;
@@ -108,50 +117,58 @@ function Entry({
   const control = useFieldFocus();
   const { fontScale, width } = useWindowDimensions();
   const stack = stacksAt(fontScale);
-  const size =
-    typed.length > 7 ? 30 : width < 360 || typed.length > 5 ? 42 : 52;
+  // The lock's sizes: the figure's 52, 42 on a narrow phone or past five
+  // characters, 30 past seven (the euro sign's own size).
+  const fontSize =
+    typed.length > 7
+      ? scale.amount.path.fontSize
+      : width < 360 || typed.length > 5
+        ? scale.amount.balanceNarrow.fontSize
+        : scale.amount.pocketFigure.fontSize;
+  const figure = amountTextStyle("path", "planned");
   return (
-    <View style={{ marginBottom: 10 }}>
-      <View style={[styles.row, { minHeight: 64, flexWrap: "wrap" }]}>
+    <View style={{ marginBottom: space[2] + space.half }}>
+      <View style={[styles.row, styles.entry]}>
         <View
-          style={{
-            flexDirection: "row",
-            alignItems: "baseline",
-            flexShrink: 1,
-            maxWidth: steps && !stack ? "66%" : "100%",
-            borderBottomWidth: 3,
-            borderColor: focus ? pocket.action : "transparent",
-          }}
+          style={[
+            styles.typed,
+            {
+              maxWidth: steps && !stack ? "66%" : "100%",
+              borderColor: focus ? pocket.action : "transparent",
+            },
+          ]}
         >
           <TextInput
             ref={control}
             accessibilityLabel={label}
             accessibilityHint={error}
-            value={typed}
+            // Grouped live, as read-only amounts are (AP-19); typed back
+            // without the spaces.
+            value={groupedAmountText(typed)}
             keyboardType="decimal-pad"
             editable={!disabled}
             onFocus={() => setFocus(true)}
             onBlur={() => setFocus(false)}
             placeholder="0"
             placeholderTextColor={pocket.pencilLine}
-            onChangeText={type}
+            onChangeText={(text) => type(text.replace(/[\s\u00a0\u202f]/g, ""))}
             // Android also selects on the next layout. Disarm it on focus
             // so the first digit isn't reselected when the field resizes.
             selectTextOnFocus={!focus}
             style={{
-              fontFamily: "PocketNum-PencilSemiBold",
-              fontSize: size,
+              fontFamily: figure.fontFamily,
+              fontSize,
               padding: 0,
               flexShrink: 1,
-              minWidth: 34,
+              minWidth: space[8] + space.half,
               color: pocket.ink,
             }}
           />
           <Text
             accessible={false}
             style={{
-              fontFamily: "PocketNum-PencilSemiBold",
-              fontSize: 30,
+              fontFamily: figure.fontFamily,
+              fontSize: figure.fontSize,
               color: pocket.ink,
             }}
           >
@@ -160,7 +177,7 @@ function Entry({
           </Text>
         </View>
         {steps ? (
-          <View style={{ flexDirection: "row", gap: 4 }}>
+          <View style={{ flexDirection: "row", gap: space[1] }}>
             {([-1, 1] as const).map((dir) => {
               const next = stepAmount(value ?? 0, dir);
               return (
@@ -169,7 +186,9 @@ function Entry({
                   variant="key"
                   radius={corner.medium}
                   stateLayer={pocket.ink}
-                  accessibilityLabel={dir === 1 ? "Augmenter" : "Diminuer"}
+                  accessibilityLabel={
+                    dir === 1 ? EDITOR_COPY.more : EDITOR_COPY.less
+                  }
                   disabled={
                     disabled ||
                     next > MAX_CENTS ||
@@ -177,14 +196,8 @@ function Entry({
                     (!allowZero && next === 0)
                   }
                   onPress={() => onChange(next, null)}
-                  minTarget={48}
-                  objectStyle={{
-                    backgroundColor: pocket.field,
-                    width: 46,
-                    height: 40,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
+                  minTarget={size.touchTarget}
+                  objectStyle={[styles.step, { backgroundColor: pocket.field }]}
                 >
                   <Icon
                     color={pocket.ink}
@@ -221,7 +234,7 @@ export function MoreOptions({
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={() => onOpen(!open)}
-      ring={{ radius: 6 }}
+      ring={{ radius: space["1half"] }}
       style={[
         styles.row,
         {
@@ -231,7 +244,7 @@ export function MoreOptions({
       ]}
     >
       <Text style={[textStyle("titleMedium"), { color: pocket.action }]}>
-        Plus d’options
+        {PLAN_COPY.moreOptions}
       </Text>
       <Chevron expanded={open} />
     </RingPressable>
@@ -244,7 +257,7 @@ export function Meaning({ children }: { children: ReactNode }) {
     <Text
       style={[
         textStyle("bodyLarge"),
-        { color: pocket.pencil, marginBottom: 16 },
+        { color: pocket.pencil, marginBottom: space[4] },
       ]}
     >
       {typeof children === "string" ||
@@ -283,15 +296,10 @@ export function LineMeaning({
 }) {
   const { pocket, group } = useTheme();
   const { month } = input;
-  const period = {
-    monthly: "par mois",
-    weekly: "par semaine",
-    yearly: "par an",
-    once: `en ${monthLabel(line.startMonth)}`,
-    every2: "tous les 2 mois",
-    every3: "tous les 3 mois",
-    every6: "tous les 6 mois",
-  }[line.frequency];
+  const period =
+    line.frequency === "once"
+      ? EDITOR_COPY.inMonth(monthLabel(line.startMonth))
+      : EDITOR_COPY.period[line.frequency];
   const history =
     line.kind === "spending" ? planHistory(input, line, today, amount) : null;
   const goal =
@@ -301,7 +309,12 @@ export function LineMeaning({
     : null;
   const loanSentence =
     loan && line.endMonth
-      ? `${loanBalance ? `Encore ${euros(Math.abs(loanBalance))} à rembourser, jusqu’en` : "Jusqu’en"} ${monthLabel(line.endMonth)} ${line.endMonth.slice(0, 4)}`
+      ? (() => {
+          const until = `${monthLabel(line.endMonth)} ${line.endMonth.slice(0, 4)}`;
+          return loanBalance
+            ? EDITOR_COPY.stillToRepay(euros(Math.abs(loanBalance)), until)
+            : EDITOR_COPY.until(until);
+        })()
       : null;
   const columns = history
     ? [
@@ -309,7 +322,7 @@ export function LineMeaning({
           label: monthLabel(m.month, true),
           value: m.spent,
         })),
-        { label: "prévu", value: planned },
+        { label: EDITOR_COPY.planned, value: planned },
       ]
     : [];
   const max = Math.max(1, ...columns.map((c) => c.value));
@@ -322,12 +335,12 @@ export function LineMeaning({
       <Meaning>
         {period}
         {line.frequency === "weekly" && amount
-          ? `, soit ${euros(planned)} en ${monthLabel(month)}`
+          ? EDITOR_COPY.soit(euros(planned), monthLabel(month))
           : carried
-            ? ", et " +
-              euros(carried) +
-              " reportés de " +
-              monthLabel(addMonths(month, -1))
+            ? EDITOR_COPY.carried(
+                euros(carried),
+                monthLabel(addMonths(month, -1)),
+              )
             : ""}
       </Meaning>
       {loanSentence ? <Meaning>{loanSentence}</Meaning> : null}
@@ -337,17 +350,17 @@ export function LineMeaning({
           accessibilityLabel={columns
             .map((c) => `${c.label} ${spokenMoney(c.value as Cents)}`)
             .join(", ")}
-          style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}
+          style={styles.history}
         >
           {columns.map(({ label, value }) => (
-            <View key={label} style={{ flex: 1, alignItems: "center", gap: 4 }}>
+            <View key={label} style={styles.column}>
               <MoneyInText
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 style={[
                   amountTextStyle(
                     "small",
-                    label === "prévu" ? "planned" : "real",
+                    label === EDITOR_COPY.planned ? "planned" : "real",
                   ),
                   { color: pocket.pencil },
                 ]}
@@ -355,19 +368,22 @@ export function LineMeaning({
                 {formatMoney(value as Cents, { centsMode: "euro" })}
               </MoneyInText>
               <View
-                style={{
-                  height: Math.max(1, (54 * value) / max),
-                  width: "100%",
-                  borderTopLeftRadius: 4,
-                  borderTopRightRadius: 4,
-                  ...(label === "prévu"
+                style={[
+                  styles.bar,
+                  {
+                    height: Math.max(
+                      size.hairline,
+                      (columnHeight * value) / max,
+                    ),
+                  },
+                  label === EDITOR_COPY.planned
                     ? {
-                        borderWidth: 1,
+                        borderWidth: size.hairline,
                         borderStyle: "dashed",
                         borderColor: pocket.pencilLine,
                       }
-                    : { backgroundColor: color }),
-                }}
+                    : { backgroundColor: color },
+                ]}
               />
               <Text style={[textStyle("bodySmall"), { color: pocket.pencil }]}>
                 {label}
@@ -377,7 +393,12 @@ export function LineMeaning({
         </View>
       ) : null}
       {goal || history ? (
-        <View style={[styles.row, { marginBottom: 10, flexWrap: "wrap" }]}>
+        <View
+          style={[
+            styles.row,
+            { marginBottom: space[2] + space.half, flexWrap: "wrap" },
+          ]}
+        >
           <Text
             style={[
               textStyle("bodyLarge"),
@@ -390,7 +411,14 @@ export function LineMeaning({
             <Button
               disabled={disabled}
               variant="text"
-              label={goal?.label ?? `Prévoir ${euros(suggestion)}`}
+              label={goal?.label ?? EDITOR_COPY.plan(euros(suggestion))}
+              // Spoken from the cents: the label's U+202F reads the digit
+              // groups apart (AS-05). Button doesn't widen it yet (gap).
+              accessibilityLabel={
+                goal
+                  ? undefined
+                  : EDITOR_COPY.plan(spokenMoney(suggestion as Cents))
+              }
               onPress={() => onSet(suggestion as Cents)}
             />
           ) : null}
@@ -419,7 +447,7 @@ export function EditorTray({
 }) {
   const { pocket } = useTheme();
   const name = monthLabel(month);
-  const title = `Marge ${/^[ao]/.test(name) ? "d’" : "de "}${name}`;
+  const title = EDITOR_COPY.marginOf(name);
   const [spoken, setSpoken] = useState("");
   useEffect(() => {
     const timer = setTimeout(
@@ -439,16 +467,13 @@ export function EditorTray({
           accessible
           accessibilityLiveRegion="polite"
           accessibilityLabel={spoken}
-          style={[styles.row, { minHeight: 30, flexWrap: "wrap" }]}
+          style={[styles.row, styles.tray]}
         >
           <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
             {title}
           </Text>
           <MoneyInText
-            style={[
-              amountTextStyle("title", "planned"),
-              { color: pocket.ink, fontSize: 22 },
-            ]}
+            style={[amountTextStyle("title", "planned"), { color: pocket.ink }]}
           >
             {euros(margin, true)}
           </MoneyInText>
@@ -458,7 +483,7 @@ export function EditorTray({
         <View style={{ flex: 1 }}>
           <Button
             variant="primary"
-            label={add ? "Ajouter au plan" : "Enregistrer"}
+            label={add ? EDITOR_COPY.addToPlan : PLAN_COPY.save}
             fullWidth
             loading={saving}
             onPress={onSave}
@@ -467,19 +492,47 @@ export function EditorTray({
         <Button
           variant="text"
           disabled={saving}
-          label="Annuler"
+          label={PLAN_COPY.cancel}
           onPress={onCancel}
         />
       </View>
     </BottomBar>
   );
 }
+/** The history's columns: 54 high at the most (the lock's `.hist`). */
+const columnHeight = space[12] + space["1half"];
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 6,
-    minHeight: 50,
+    gap: space["1half"],
+    minHeight: size.touchTarget + space.half,
   },
+  entry: { minHeight: space[16], flexWrap: "wrap" },
+  typed: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexShrink: 1,
+    borderBottomWidth: space.half + size.hairline,
+  },
+  step: {
+    width: size.touchTarget - space.half,
+    height: size.button,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  history: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: space["1half"],
+  },
+  column: { flex: 1, alignItems: "center", gap: space[1] },
+  bar: {
+    width: "100%",
+    borderTopLeftRadius: corner.extraSmall,
+    borderTopRightRadius: corner.extraSmall,
+  },
+  tray: { minHeight: space[8] - space.half, flexWrap: "wrap" },
 });

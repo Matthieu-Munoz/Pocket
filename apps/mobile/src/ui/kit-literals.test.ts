@@ -19,10 +19,6 @@ const UI = decodeURIComponent(new URL("./", import.meta.url).pathname);
 const PENDING: Record<string, { lane: string; max: number }> = {
   "objects/": { lane: "android-objects (AS-10b)", max: 174 },
   "bars/": { lane: "android-objects (AS-10b)", max: 10 },
-  "plan/": { lane: "android-plan (AS-10c)", max: 111 },
-  "ahead/": { lane: "android-plan (AS-10c)", max: 69 },
-  // No importer: deleted or adopted with Abonnements (unused-modules).
-  "subscriptions/SubscriptionRowItem.tsx": { lane: "android-plan", max: 2 },
 };
 
 const KEYS = [

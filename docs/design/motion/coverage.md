@@ -330,7 +330,7 @@ Keep the tray still at the bottom. Preserve the active input.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Keep the final state. Do not start a timeline.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-ahead.project.save"></a>
 
@@ -634,7 +634,7 @@ Native scrolling and focus. No extra entrance.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — native
 - Interruption — The platform handles cancellation. Restore the trigger, with no synthetic completion.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="sample-tick"></a>
 
@@ -709,12 +709,12 @@ The cloud gives way to rotating arrows while sending. A settled cloud confirms t
 No independent movement. Keep the figure aligned and the label stable.
 
 - web — none · unverified · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>)
-- android — none · unverified · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>)
+- android — none · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
 - Reduced — Remain still. No independent movement. Keep the figure aligned and the label stable.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Keep the final state. Do not start a timeline.
-- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
 <a id="interaction-controls.total.disclose"></a>
 
@@ -725,12 +725,12 @@ No independent movement. Keep the figure aligned and the label stable.
 Inherit the heading chevron or menu feedback. Keep the amount still.
 
 - web — inherited · partial · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>)
-- android — inherited · partial · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>)
+- android — inherited · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
 - Reduced — Follow the parent reduced behavior with no second effect.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+- Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 - Gap — Verify heading-only motion with enlarged text and screen readers. Static amounts have no independent timeline.
 
 <a id="interaction-setup.expand.review-the-groups-and-their-lines"></a>
@@ -744,12 +744,12 @@ Each section opens independently
 Turn the chevron through 180° while the rows open from the top.
 
 - web — custom · unverified · [group-header.tsx](<../../../apps/web/src/ui/plan/group-header.tsx>) · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [GroupHeader.tsx](<../../../apps/mobile/src/ui/plan/GroupHeader.tsx>) · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- android — custom · unverified · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Swap chevron direction and fade rows without changing height progressively.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
 
 <a id="interaction-add.expand.open-plus-doptions"></a>
 
@@ -767,7 +767,7 @@ Turn the chevron through 180° while the rows open from the top.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+- Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
 
 <a id="interaction-plan.expand.open-or-collapse-a-group"></a>
 
@@ -780,12 +780,12 @@ Its budget lines become visible or hidden
 Turn the chevron through 180° while the rows open from the top.
 
 - web — custom · unverified · [group-header.tsx](<../../../apps/web/src/ui/plan/group-header.tsx>) · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — custom · unverified · [GroupHeader.tsx](<../../../apps/mobile/src/ui/plan/GroupHeader.tsx>) · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · unverified · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Swap chevron direction and fade rows without changing height progressively.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.expand.reveal-plus-doptions-or-montants-differents"></a>
 
@@ -798,12 +798,12 @@ Additional fields or exceptions open
 Turn the chevron through 180° while the rows open from the top.
 
 - web — custom · unverified · [group-header.tsx](<../../../apps/web/src/ui/plan/group-header.tsx>) · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — custom · unverified · [GroupHeader.tsx](<../../../apps/mobile/src/ui/plan/GroupHeader.tsx>) · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · unverified · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Swap chevron direction and fade rows without changing height progressively.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-ahead.lines.expand"></a>
 
@@ -834,12 +834,12 @@ Lines on plan are included in the review
 Turn the chevron through 180° while the rows open from the top.
 
 - web — custom · unverified · [group-header.tsx](<../../../apps/web/src/ui/plan/group-header.tsx>) · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — custom · unverified · [GroupHeader.tsx](<../../../apps/mobile/src/ui/plan/GroupHeader.tsx>) · [TotalRow.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- android — custom · unverified · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Swap chevron direction and fade rows without changing height progressively.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>) · [TotalRow.test.tsx](<../../../apps/mobile/src/ui/pocket/TotalRow.test.tsx>)
+- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
 
 <a id="sample-badge"></a>
 
@@ -973,7 +973,7 @@ Stretch the thumb during contact. A short spring carries the thumb to its new si
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 - Gap — Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open.
 
 <a id="interaction-accounts.toggle.set-the-default-account"></a>
@@ -1325,7 +1325,7 @@ The blue pill stretches into place. The label shifts aside as a check draws in b
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 - Gap — Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open.
 
 <a id="interaction-plan.segment.choose-a-date-fixe-or-au-fil-du-mois"></a>
@@ -1344,7 +1344,7 @@ The blue pill stretches into place. The label shifts aside as a check draws in b
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.radio.change-this-month-or-all-months"></a>
 
@@ -1362,7 +1362,7 @@ Choose either adjacent month scope. Recalculate the margin immediately without s
 - Access — Keep focus in the field while editing. Speak only the final changed margin after a pause.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.segment.split-the-total-or-enter-each-installment"></a>
 
@@ -1380,7 +1380,7 @@ The blue pill stretches into place. The label shifts aside as a check draws in b
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-ahead.subscription.remind"></a>
 
@@ -1513,7 +1513,7 @@ The new symbol takes the selected color. A ring settles around the choice.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="sample-field"></a>
 
@@ -2101,7 +2101,7 @@ Expand the options from the field and replace its value on selection.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.select.assign-a-saving-or-payment-pocket"></a>
 
@@ -2119,7 +2119,7 @@ Expand the options from the field and replace its value on selection.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.select.move-a-line-to-another-group"></a>
 
@@ -2137,7 +2137,7 @@ Expand the options from the field and replace its value on selection.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-accounts.select.choose-a-parent-account-or-goal-month"></a>
 
@@ -2307,7 +2307,7 @@ Preserve native presentation and cancellation. The schedule summary updates
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — native
 - Interruption — The platform handles cancellation. Restore the trigger, with no synthetic completion.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="sample-time"></a>
 
@@ -2480,7 +2480,7 @@ Use the same month change and bounds as the header.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-reports.month.change-the-breakdown-month"></a>
 
@@ -2646,7 +2646,7 @@ Content becomes available immediately
 Rows rise 8 px at 20 ms intervals, capped at eight. The longest entrance ends at 333 ms.
 
 - web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
-- android — custom · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
+- android — custom · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
 - Reduced — One 150 ms content fade. Final bars and swipe from frame one.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2680,7 +2680,7 @@ The hero and progress bars appear with the rows
 Rows rise 8 px at 20 ms intervals, capped at eight. The longest entrance ends at 333 ms.
 
 - web — custom · unverified · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>)
-- android — custom · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
+- android — custom · unverified · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>)
 - Reduced — One 150 ms content fade. Final bars and swipe from frame one.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -2960,7 +2960,7 @@ Slide to a page on a phone. Fade only the selected pane on desktop. Keep the pla
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.detail.view-archived-lines"></a>
 
@@ -2978,7 +2978,7 @@ Reveal archived lines in their existing list order.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.detail.open-abonnements"></a>
 
@@ -2996,7 +2996,7 @@ Open subscriptions. Restore the Plan position on return.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-ahead.month.plan"></a>
 
@@ -3099,7 +3099,7 @@ The related activity or plan appears
 Retain weekly review progress behind the line or bill.
 
 - web — custom · unverified · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [ticket.tsx](<../../../apps/web/src/ui/objects/ticket.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — native · unverified · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [Ticket.tsx](<../../../apps/mobile/src/ui/objects/Ticket.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- android — native · unverified · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [Ticket.tsx](<../../../apps/mobile/src/ui/objects/Ticket.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3536,7 +3536,7 @@ Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
 
 <a id="interaction-accounts.dialog.archive-an-account-or-pocket"></a>
 
@@ -3974,7 +3974,7 @@ The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.shortfall.choose"></a>
 
@@ -3992,7 +3992,7 @@ Use the shared chooser. Only an explicit save changes the plan.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-ahead.project.open"></a>
 
@@ -4162,7 +4162,7 @@ Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.menu.choose-nouvelle-ligne-nouveau-groupe-provision-or-paiement-en-plusieurs-fois"></a>
 
@@ -4180,7 +4180,7 @@ Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-accounts.menu.choose-account-pocket-or-loan-from-ajouter"></a>
 
@@ -4550,7 +4550,7 @@ Lift increases 4 px and lower decreases. A brief highlighter stroke marks the up
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-plan.history.apply"></a>
 
@@ -4568,7 +4568,7 @@ Reuse amount entry and computed feedback. No write.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer"></a>
 
@@ -4623,7 +4623,7 @@ The fill changes up to the plan mark
 Ease the fill between the two real values without passing the target.
 
 - web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -4642,7 +4642,7 @@ Monthly progress is displayed
 Ease the fill between the two real values without passing the target.
 
 - web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -4696,7 +4696,7 @@ Fill just the segment for the newly paid installment. The remaining segments sta
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="sample-chart"></a>
 
@@ -4941,7 +4941,7 @@ Desktop only. Retarget the current frame over 450 ms. No write, saved outline or
 - Access — Keep focus in the field while editing. Speak only the final changed margin after a pause.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="sample-planSave"></a>
 
@@ -4967,7 +4967,7 @@ After a successful line save, count the changed margin and resize bars in 450 ms
 - Access — Restore focus to the saved bar when present. Announce the result once. No accent for failures or sync.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="sample-activityTotal"></a>
 
@@ -5239,7 +5239,7 @@ Open space for the row first and fade in its content as it settles.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-plan.insert.enregistrer-et-ajouter"></a>
 
@@ -5257,7 +5257,7 @@ Open space for the row first and fade in its content as it settles.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-plan.insert.restore-an-archived-line"></a>
 
@@ -5275,7 +5275,7 @@ Open space for the row first and fade in its content as it settles.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-accounts.insert.restore-from-comptes-archives"></a>
 
@@ -5353,7 +5353,7 @@ Fade the row as its height closes. Undo restores the original position.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-accounts.remove.ignorer-and-undo-a-transfer"></a>
 
@@ -5421,7 +5421,7 @@ Move the selected group over its neighbor as both exchange slots.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="sample-filter"></a>
 
@@ -5825,7 +5825,7 @@ Still columns. Speak months and amounts in order.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Keep the final state. Do not start a timeline.
-- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
 <a id="interaction-ahead.project.preview"></a>
 

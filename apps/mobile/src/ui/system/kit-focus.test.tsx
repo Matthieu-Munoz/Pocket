@@ -158,7 +158,6 @@ describe("the focus ring", () => {
   // ring the controls above prove, and none with a bare pressable.
   it.each([
     "bars/MonthListSheet",
-    "subscriptions/SubscriptionRowItem",
     "accounts/ComptesPocket",
     "accounts/ComptesSections",
     "accounts/ComptesSavings",

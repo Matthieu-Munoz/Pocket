@@ -55,3 +55,36 @@ it("selects an existing amount once per focus, never on a digit's layout", async
     await root.unmount();
   }
 });
+
+let cents: Cents | null = null;
+function Grouped() {
+  const [value, setValue] = useState<Cents | null>(240000 as Cents);
+  return (
+    <EditorAmount
+      value={value}
+      onChange={(next) => {
+        cents = next;
+        setValue(next);
+      }}
+      disabled={false}
+    />
+  );
+}
+
+// The big amount groups its thousands live, as read-only amounts do
+// (pocket-components § Amount entry, audit AP-19): _2 400_, never _2400_.
+it("groups the thousands at rest and while typing, and reads them back", async () => {
+  const root = await mount(<Grouped />);
+  try {
+    expect(input.value).toBe("2 400");
+    await live(() => input.onFocus());
+    await live(() => input.onChangeText("2 4001"));
+    expect(input.value).toBe("24 001");
+    expect(cents).toBe(2400100);
+    await live(() => input.onChangeText("24 001,5"));
+    expect(input.value).toBe("24 001,5");
+    expect(cents).toBe(2400150);
+  } finally {
+    await root.unmount();
+  }
+});

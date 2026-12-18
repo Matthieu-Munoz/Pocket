@@ -29,12 +29,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/(tabs)/plan.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
-    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Routes only: Abonnements is a Plan-tab view; Back returns to its origin",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "c0491b0d488122f4045eec4b048e22397c2570f39be6b350a8f91dba481ece54"
+    "digest": "8cf4f2257ed2c4c5ad385468eb95923746e6c5668efc6e7e6f0a11697dc9dbcd"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "area": "controls",
@@ -242,9 +242,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/subscriptions.tsx": {
+    "decision": "unchanged",
+    "ids": ["ahead.detail.open-a-subscription"],
+    "reason": "Redirect into the Plan-tab view; no motion of its own",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "ahead",
-    "digest": "651387ae24953765853c75e875d65e2ded55ca0fc33cc09710ca32737e98879c",
-    "baseline": true
+    "digest": "921b07bcd91d21a5d4948d7a5b79e204d713c16ea6259c757265adecc40484ff"
   },
   "apps/mobile/src/app/sync/elsewhere.tsx": {
     "area": "sync",
@@ -751,12 +754,16 @@
     "digest": "9697949841693e359f347be9efee791e62fcd56fe3f9061a6d03601cedd01394"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["ahead.project.preview", "ahead.lines.read"],
-    "reason": "Money text only: ForecastBar gets cents; the project sheet's sentence widens its amounts through MoneyInText (RC8). No motion change",
-    "evidence": "money-in-jsx.test.ts (AST scan), AheadScreen.test.tsx; motion untouched in the diff",
+    "decision": "reuse",
+    "ids": [
+      "ahead.project.preview",
+      "ahead.lines.read",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Lock layout, TextField in the sheet, Ticket in Ce qui change, widened projection amount; the approved preview and form motions unchanged",
+    "evidence": "Vitest: ahead suite passes; emulator screenshots 07, 08, 09, 75, 75b in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "ahead",
-    "digest": "3e412b57da72c809adea09246b50e23a65ced5f89d4816b91ef8bbcf8d1ef009"
+    "digest": "3f5810bcf3ba6362553e611fdf560cd366e8b6a0a42a09138c1d92b916169b0e"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -767,9 +774,12 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/ahead/PlanViewSegment.tsx": {
+    "decision": "unchanged",
+    "ids": ["plan.months.choose"],
+    "reason": "Clears the À venir origin on a switch; no motion changed",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "b55cf70f90161bed8ea82ae5f2898f2ee45da989422c08887c2fb47ba92491bc",
-    "baseline": true
+    "digest": "b17b033b7d61c3a0026184589488c92654a1a74922f2e8723426a539bdbcd1c0"
   },
   "apps/mobile/src/ui/ahead/view-switch.ts": {
     "area": "ahead",
@@ -1022,14 +1032,26 @@
     "digest": "b669281a27aabee9fd904d78a9ea0c1cf26f88ddd6d92a130cbc355f36c26e64"
   },
   "apps/mobile/src/ui/plan/Arrival.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "plan.expand.open-or-collapse-a-group",
+      "plan.menu.open-group-or-line-actions"
+    ],
+    "reason": "Deleted: pre-redesign Plan rows; PlanBar carries their expand, press and menu (AP-09, AP-20)",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "0eb0e6cd9bbafab3396ba94e5edfd2efcc584b17c095a2e59b46a08b679a5ff3",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/BandHeader.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "plan.expand.open-or-collapse-a-group",
+      "plan.menu.open-group-or-line-actions"
+    ],
+    "reason": "Deleted: pre-redesign Plan rows; PlanBar carries their expand, press and menu (AP-09, AP-20)",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "2c54508617ba999fc8954652dd3a455484176b96f854b472be29d95bac8658e1",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/Chevron.tsx": {
     "area": "plan",
@@ -1081,15 +1103,13 @@
   "apps/mobile/src/ui/plan/GroupHeader.tsx": {
     "decision": "unchanged",
     "ids": [
-      "setup.expand.review-the-groups-and-their-lines",
       "plan.expand.open-or-collapse-a-group",
-      "plan.expand.reveal-plus-doptions-or-montants-differents",
-      "close.expand.afficher-toutes-les-lignes"
+      "plan.menu.open-group-or-line-actions"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Deleted: pre-redesign Plan rows; PlanBar carries their expand, press and menu (AP-09, AP-20)",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "ede3715270a967ea0a9c97c01f26ac75bb0318359fe17a79c48723b044ba9261"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupOrderScreen.tsx": {
     "decision": "unchanged",
@@ -1097,10 +1117,10 @@
       "plan.reorder.move-a-group-up-or-down",
       "plan.menu.open-group-or-line-actions"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "ec73f4c4d7a930d09b3e8fa7dd57992d5a3d80aea4eb1b195d77defc018bb7a3"
+    "digest": "35fe86a8761e5415b204a2814b84416d865f3fd5952c2cc6b2ef765a13327634"
   },
   "apps/mobile/src/ui/plan/GroupSheetRoute.tsx": {
     "area": "plan",
@@ -1113,21 +1133,24 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/InstalmentProgress.tsx": {
+    "decision": "unchanged",
+    "ids": ["plan.instalment.check-a-multi-payment-purchase"],
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "41e80e162bf6de131a110318504030b0a0bfe5b2dfc151f743fafb7865ee536a",
-    "baseline": true
+    "digest": "c0a317de845ad245bc0db1456559dfa65150211fc95aac3c15f429d10f70dbfa"
   },
   "apps/mobile/src/ui/plan/InstalmentScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.instalment.check-a-multi-payment-purchase",
       "plan.segment.split-the-total-or-enter-each-installment",
       "controls.result.update"
     ],
-    "reason": "Keep live schedule feedback for even and custom payments.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "907d4dfc3ebe852438592d83263abcc1dbf102db7a4972437fc9b0f296931e40"
+    "digest": "638eddd335c99abb338a55ba6c2ab24c02d468d6805be6700ecbf70df7c72332"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
     "decision": "unchanged",
@@ -1138,13 +1161,13 @@
       "plan.tray.reveal",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; Genre is FieldRow in the editor, inheriting its press layer",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "f386bf5f44ffc1312c697468c0d340693e1cf243745e5961799cc472844972b9"
+    "digest": "431c965466159b1e05f2f8bafe90318d1c2a7b2f5f2296effdeccf3374a92106"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
@@ -1152,10 +1175,10 @@
       "plan.tray.reveal",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; Genre is FieldRow in the editor, inheriting its press layer",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "aa0265037b2a569e6e56ee5f92d7cc998aaa93a5cc60a8ae9562c0d221a22651"
+    "digest": "c7315c1b0ac97ee65279be97872410303251118a10688c39009e808a30a91dd2"
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
     "decision": "unchanged",
@@ -1197,43 +1220,52 @@
   },
   "apps/mobile/src/ui/plan/PlanLineRow.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.menu.open-group-or-line-actions"],
-    "reason": "Imports moved kit parts (ConfirmDialog, GroupAvatar, FormSheet); no motion change",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "ids": [
+      "plan.expand.open-or-collapse-a-group",
+      "plan.menu.open-group-or-line-actions"
+    ],
+    "reason": "Deleted: pre-redesign Plan rows; PlanBar carries their expand, press and menu (AP-09, AP-20)",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "50343e62bde95681698bdd241a69bdeea2eb8ef411fcb64fe9d52fb9d4022490"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["plan.months.choose"],
-    "reason": "The month slide's direction is written at the pick, from the shared month's listener, with runOnUISync before React renders the change; the leaving content's exit reads it. Same slide; reduced motion swaps without a slide as before",
-    "evidence": "Emulator Medium_Phone_API_37.0, debug build + Metro from this worktree: probe logs read exit +1, +1, -1 for next, next, back on a fresh Plan (before: 0, then the previous side); frames /private/tmp/pocket-shots/android-kit/86-plan-next-fixed-frames.png and 87-plan-back-fixed-frames.png (old month fades and leaves toward the opposite side), video 85-plan-slide-fixed.mp4; reduced motion (animator scale 0) /private/tmp/pocket-shots/android-kit/89-plan-next-reduced-frames.png, 90-plan-back-reduced-frames.png, 88-plan-slide-reduced.mp4: instant swap; month-axis.test.ts",
+    "reason": "Clears the À venir origin on a switch; no motion changed",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "69862dc2b31bf280d41d99cd6b4bc184442a68316dcdbcb07430b5baf2b6d538"
+    "digest": "e4c8af67e39f37875654646f8610c212cc8b8a5d1fe5fb579870eaf30c79c81a"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Align placeholders to the new pocket. Keep the existing loading treatment.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "236f53d9126bfdabb18d555bb5902bbaa46ab3bcaa9a5fb1ae48781b40286e00"
+    "digest": "0223431e0b818b885c651e0059a2b3c710b8c72bffc019e99957e3216c6529d9"
   },
   "apps/mobile/src/ui/plan/PlanSummaryFigures.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "plan.expand.open-or-collapse-a-group",
+      "plan.menu.open-group-or-line-actions"
+    ],
+    "reason": "Deleted: pre-redesign Plan rows; PlanBar carries their expand, press and menu (AP-09, AP-20)",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "f82ec907c6ed693a493562603d6305f42d63a3b08e1765bfdd4b6b7a7e8345a3",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/SetAsideScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.amount.change-provision-amount-or-due-month",
       "controls.result.update"
     ],
-    "reason": "Keep live computed feedback for the provision.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "ead4cff444836422fbd5c8ce876b28ee04c70b43ef23db57c7dc9ae2dd202b27"
+    "digest": "4e6ed6274abb3f829ff9bbcd1dd0ca94f4b86245fccf6a9a07f13f473224e639"
   },
   "apps/mobile/src/ui/pocket/EmptyState.tsx": {
     "decision": "reuse",
@@ -1283,12 +1315,12 @@
     "digest": "6bccf1364f392011457791e40b15f6846810d117934c0b85a89ab382f3071648"
   },
   "apps/mobile/src/ui/pocket/TotalRow.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.total.static", "controls.total.disclose"],
-    "reason": "Keep the amount still. Web inherits the heading chevron. Android delegates disclosure to its containing row. No second motion or haptic.",
-    "evidence": "One web and two Android tests passed. Compared closed and expanded markup and checked the stacked layout at 130 percent.",
+    "reason": "Deleted: TotalRow lost its last caller with setup's Lignes step drawing PlanBar",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "cb505c767644e8c8aa6ec51e450b03f98975e2f26956a2d11a72546ce0049082"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/settings/AccountSelectRow.tsx": {
     "decision": "unchanged",
@@ -1382,12 +1414,12 @@
     "digest": "516c2d53e032d516172a1c872dba0f5da53945d40bd2828fdc28a80d221c6af2"
   },
   "apps/mobile/src/ui/setup/steps/LinesStep.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["setup.sheet.edit-an-existing-setup-row"],
-    "reason": "NewAccountSheet and NewPotSheet renamed, kit imports moved; no motion change",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "reason": "Rows drawn with PlanBar; the row sheet unchanged",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "setup",
-    "digest": "743c461b07448c5ddfea7f8711b3df8011309382cf2824b46be8847e660e2494"
+    "digest": "ee81d5dadf412c815fb903cfd9722e38b4614c9c069f059c511b9c43b477dd4f"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
     "decision": "unchanged",
@@ -1435,18 +1467,18 @@
   "apps/mobile/src/ui/subscriptions/SubscriptionRowItem.tsx": {
     "decision": "unchanged",
     "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Deleted: pre-redesign subscription row; SubscriptionsScreen draws the lock's rows",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "ahead",
-    "digest": "9d9de3b03a1a12ff002087e8078c8f4131356435a1ead8d932f5dcf4b9cfbf3a"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
     "decision": "unchanged",
-    "ids": ["ahead.subscription.form", "ahead.amount.change-a-subscription"],
-    "reason": "Money text only: ForecastBar gets cents and the frequency as a suffix; the price-change and already-planned sentences widen through MoneyInText (RC8). No motion change",
-    "evidence": "money-in-jsx.test.ts (AST scan), store-failed.test.tsx; motion untouched in the diff",
+    "ids": ["ahead.lines.read"],
+    "reason": "Back routing only: from an editor Back pops to that editor (router.back) instead of setParams; no transition authored or changed",
+    "evidence": "row-tap.test.ts subscriptionsBack (3 tests) pass; no emulator capture of editor -> Abonnements -> Back this round",
     "area": "ahead",
-    "digest": "e68f29b9a80422f85b1480300026d417deb2ad8e37536df59ca90ee76b12b7bf"
+    "digest": "2f7777606420f91adb0191283b177347238c5ccf5e1ede70ffd98f4e971b7071"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "area": "sync",
@@ -4008,10 +4040,10 @@
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static (RA-04): a small-word slot on the stub and a pencil reason line in the status's place; the press, ripple and ring are as they were",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "Types only: onChoice optional without a sheet (RA-04)",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "af44cd45a853fd1b58676ffa154cdf3cb4465737e597de4337fd6d98c1fad59f"
+    "digest": "866e392d8cc472f7b3bff6cda9f4941da1ed1f27c4d78bf3ba93a3b218c730f4"
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
@@ -4297,12 +4329,12 @@
     "digest": "0c3b797214f1c981c41121f5bd79181948145b69f2e872209aceabc57fcbd0de"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
-    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
+    "reason": "PlanSplit and PlanBar extracted; the board's motions moved with them",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "4314dff6efa086d731ccb51fa811e70cab20cc874b2de5752559bd026e7db578"
+    "digest": "4546f4a70431328ad2a164e425d9fab0f427342cedea312876022eb9d385fcab"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4323,10 +4355,10 @@
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
-    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; the editor amount groups thousands as typed, no motion",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "8446cd23bd9eda2e6d5f73a4866de57daaa78795a890c5149ab59458ba45a1d1"
+    "digest": "4e57ace3e2324202f37b4bc402c2f1fa37c21ae3c158670d082ed8c6482bde39"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "reuse",
@@ -4439,10 +4471,10 @@
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
-    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
+    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; the editor amount groups thousands as typed, no motion",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
     "area": "ahead",
-    "digest": "f8ecfbae153dd562a57604fe8fe7c74fc3398e35ff60651a3a259bfa91e7750e"
+    "digest": "6b8500bd66658cc389d1a54618b9105d84d40cd367a73d8a7cc7b9a2c80eb92b"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "unchanged",
@@ -4676,5 +4708,27 @@
     "evidence": "DuplicateSheet.test.tsx; ActivityScreen tests",
     "area": "activity",
     "digest": "5859cacfe3118ea561ee4ebd386bdc59a0f54b8ce403ef771ba9337bcfa04e05"
+  },
+  "apps/mobile/src/ui/plan/PlanBar.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.expand.open-or-collapse-a-group",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "setup.expand.review-the-groups-and-their-lines",
+      "home.bar.record-spending-against-a-line",
+      "controls.arrival.open-a-new-destination"
+    ],
+    "reason": "Extracted bar keeps the old rows' fill, chevron and saved-outline motion",
+    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "area": "plan",
+    "digest": "b5c29226108c8c0f9eef6426d5934169f80caa00f089e7d36fc930e67893a35d"
+  },
+  "apps/mobile/src/ui/plan/PlanSplit.tsx": {
+    "decision": "unchanged",
+    "ids": ["plan.months.choose"],
+    "reason": "Fallback test only: a caption past the bar's end now takes the legend; no movement, timing or resting frame changed",
+    "evidence": "split-captions.test.ts captionsCollide (3 tests), PlanSplit.test.tsx pass; no device capture this round",
+    "area": "plan",
+    "digest": "ad857ec15bc43f5fe927edeb08c79d6b676e61684a287b61ff7ae8bd492cfaba"
   }
 }

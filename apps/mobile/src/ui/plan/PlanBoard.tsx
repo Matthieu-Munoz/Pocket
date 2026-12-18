@@ -7,10 +7,9 @@ import {
   type MonthKey,
   type PlanBoard,
   type PlanCluster,
-  type PlanSlice,
   spokenMoney,
 } from "@pocket/shared";
-import { corner, motion } from "@pocket/tokens";
+import { corner, motion, objectType, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import {
   type ReactNode,
@@ -25,7 +24,6 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
@@ -36,19 +34,18 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { aheadOrigin } from "../ahead/open-month";
 import { noteViewSwitch } from "../ahead/view-switch";
-import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { textStyle } from "../fonts";
 import { springLayout } from "../motion";
 import { Pocket } from "../objects/Pocket";
-import { SlantedLevel } from "../objects/SlantedLevel";
+import { PocketFigure } from "../objects/PocketFigure";
 import { SourceBar } from "../objects/SpendingBar";
 import { MoneyInText } from "../pocket/MoneyInText";
-import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
-import { Icon, type SymbolName } from "../system/Icon";
+import { Icon } from "../system/Icon";
 import {
   type MenuItem,
   type MenuSection,
@@ -60,15 +57,13 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { euros, monthLabel } from "./board-data";
-import { Chevron } from "./Chevron";
+import { boardStyle, boardRing as ring } from "./board-style";
+import { PLAN_COPY } from "./copy";
+import { PlanBar } from "./PlanBar";
+import { limitWords, PlanSplit } from "./PlanSplit";
 
-const ring = { radius: corner.small, inside: true };
 const slide = springLayout(LinearTransition, motion.standard.spatialDefault);
 const fade = springLayout(FadeIn, motion.expressive.effectsDefault);
-const timing = {
-  duration: motion.budget.plan,
-  easing: Easing.bezier(0.2, 0, 0, 1),
-};
 type Save = { id: string } | null;
 type Menu = (group: Group, line?: Line) => (MenuSection | MenuItem[])[];
 
@@ -116,87 +111,20 @@ function Margin({
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [amount, saved]);
-  const [whole, cents] = euros(Math.abs(shown), true).split(",");
   return (
     <View
       accessible
-      accessibilityLabel={`${amount < 0 ? "Il manque" : "Marge prévue"}, ${spokenMoney(Math.abs(amount), { centsMode: "always" })}`}
+      accessibilityLabel={`${amount < 0 ? PLAN_COPY.short : PLAN_COPY.margin}, ${spokenMoney(Math.abs(amount), { centsMode: "always" })}`}
     >
       <Text style={[textStyle("titleMedium"), { color }]}>
-        {amount < 0 ? "Il manque" : "Marge prévue"}
+        {amount < 0 ? PLAN_COPY.short : PLAN_COPY.margin}
       </Text>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={[styles.amount, { color }]}
-      >
-        {widenSeparators(whole ?? "", styles.amount)}
-        <Text style={{ fontSize: 28 }}>,{cents}</Text>
-      </Text>
+      <PocketFigure
+        cents={Math.abs(shown) as Cents}
+        kind="planned"
+        color={color}
+      />
     </View>
-  );
-}
-
-function Slice({
-  slice,
-  future,
-  jump,
-  animate,
-}: {
-  slice: PlanSlice;
-  future: boolean;
-  jump: (kind: LineKind) => void;
-  animate: boolean;
-}) {
-  const { pocket, dark } = useTheme();
-  const { kind, label, spoken, ratio } = slice;
-  const fraction = useSharedValue(ratio);
-  useEffect(() => {
-    fraction.value = animate ? withTiming(ratio, timing) : ratio;
-  }, [animate, fraction, ratio]);
-  const style = useAnimatedStyle(() => ({ flexGrow: fraction.value }));
-  const tone = kind === "bill" ? 0.88 : kind === "spending" ? 0.58 : 0.32;
-  const color =
-    kind === "margin"
-      ? pocket.highlight
-      : future
-        ? withOpacity(dark ? pocket.brandPencil : pocket.pencil, tone * 0.72)
-        : withOpacity(pocket.onBrand, tone);
-  const content = (
-    <>
-      <View style={styles.slice}>
-        <SlantedLevel level={1} cut={kind !== "margin"} color={color} />
-      </View>
-      <Text
-        numberOfLines={2}
-        style={[
-          styles.caption,
-          {
-            marginTop: 6,
-            color: future ? pocket.pencil : pocket.brandPencil,
-            textAlign: kind === "margin" ? "right" : "left",
-          },
-        ]}
-      >
-        {ratio < 0.13 ? "" : label}
-      </Text>
-    </>
-  );
-  return (
-    <Animated.View style={[style, { flexBasis: 0, minWidth: 3 }]}>
-      {kind === "margin" ? (
-        <View accessibilityLabel={spoken}>{content}</View>
-      ) : (
-        <RingPressable
-          accessibilityRole="button"
-          accessibilityLabel={spoken}
-          ring={{ ...ring, color: future ? pocket.action : pocket.onBrand }}
-          onPress={() => jump(kind)}
-        >
-          {content}
-        </RingPressable>
-      )}
-    </Animated.View>
   );
 }
 
@@ -226,25 +154,27 @@ function Overview({
   const now = short?.month === month;
   const slip =
     short && month >= current ? (
-      <View style={[styles.slip, { backgroundColor: pocket.slip }]}>
+      <View
+        style={[boardStyle.slip, styles.slip, { backgroundColor: pocket.slip }]}
+      >
         <View style={{ flex: 1 }}>
           <Text style={[textStyle("titleMedium"), { color: pocket.ink }]}>
             {now
-              ? "Le plan est trop juste"
-              : `${capitalize(monthLabel(short.month))} est trop juste`}
+              ? PLAN_COPY.tooTightNow
+              : PLAN_COPY.tooTight(capitalize(monthLabel(short.month)))}
           </Text>
           <MoneyInText
             style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
           >
             {now
-              ? "Prends sur une autre ligne"
-              : `Il manque ${euros(-short.margin)}`}
+              ? PLAN_COPY.takeFromAnother
+              : PLAN_COPY.missing(euros(-short.margin))}
           </MoneyInText>
         </View>
         <Button
           variant="tonal"
           object
-          label={now ? "Choisir" : "Voir"}
+          label={now ? PLAN_COPY.choose : PLAN_COPY.see}
           onPress={now ? cover : () => go(short.month)}
         />
       </View>
@@ -260,62 +190,35 @@ function Overview({
       slips={slip}
       pages={[
         {
-          name: "Marge prévue",
+          name: PLAN_COPY.margin,
           key: "margin",
           content: (
-            <View style={styles.inside}>
+            <View style={boardStyle.inside}>
               <Margin amount={margin} color={color} saved={saved} />
               {board.pocket.opening !== 0 ? (
-                <Text style={[textStyle("bodyMedium"), { color }]}>
-                  Sur tes comptes au départ ·{" "}
-                  <MoneyInText widenWith={textStyle("bodyMedium")}>
-                    {euros(board.pocket.opening, true)}
-                  </MoneyInText>
-                </Text>
+                <MoneyInText style={[textStyle("bodyMedium"), { color }]}>
+                  {PLAN_COPY.openingOn(euros(board.pocket.opening, true))}
+                </MoneyInText>
               ) : null}
               {slices.length ? (
-                <View style={{ marginTop: marker === null ? 16 : 38 }}>
-                  <View style={{ flexDirection: "row", gap: 3 }}>
-                    {slices.map((slice) => (
-                      <Slice
-                        slice={slice}
-                        future={future}
-                        key={slice.kind}
-                        jump={jump}
-                        animate={!!saved}
-                      />
-                    ))}
-                  </View>
-                  {marker !== null ? (
-                    <View
-                      pointerEvents="none"
-                      style={[
-                        styles.marker,
-                        {
-                          left: `${marker * 100}%`,
-                          backgroundColor: pocket.highlight,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.caption,
-                          styles.flag,
-                          {
-                            backgroundColor: pocket.highlight,
-                            color: pocket.onHighlight,
-                          },
-                          marker < 0.45 ? { left: 0 } : { right: 0 },
-                        ]}
-                      >
-                        {board.pocket.opening ? "ton budget" : "tes revenus"}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
+                <PlanSplit
+                  slices={slices}
+                  marker={marker}
+                  limit={limitWords(board.pocket.opening)}
+                  month={
+                    future ? "future" : month === current ? "current" : "past"
+                  }
+                  animate={!!saved}
+                  jump={jump}
+                />
               ) : (
-                <Text style={[textStyle("bodyLarge"), { marginTop: 8, color }]}>
-                  Commence par ce que tu gagnes.
+                <Text
+                  style={[
+                    textStyle("bodyLarge"),
+                    { marginTop: space[2], color },
+                  ]}
+                >
+                  {PLAN_COPY.startWithIncome}
                 </Text>
               )}
             </View>
@@ -355,10 +258,8 @@ function Bar({
   menu: Menu;
   onPress: () => void;
 }) {
-  const { pocket, group: look, highContrast } = useTheme();
-  const large = stacksAt(useWindowDimensions().fontScale);
+  const { pocket } = useTheme();
   const [open, setOpen] = useState(false);
-  const tone = look(group.color);
   const mark = useSharedValue(0);
   const selected = saved?.id === row?.line.id && row !== undefined;
   useEffect(() => {
@@ -374,78 +275,47 @@ function Bar({
   }, [selected, mark]);
   const outline = useAnimatedStyle(() => ({ opacity: mark.value }));
   const name = row?.line.name ?? group.name;
-  const hint = row?.hint ?? (count ? `${count} lignes` : null);
+  const hint = row?.hint ?? (count ? PLAN_COPY.lines(count) : null);
   return (
     <View>
-      <RingPressable
-        ref={focusTarget}
-        ring={ring}
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        accessibilityLabel={
+      <PlanBar
+        focusTarget={focusTarget}
+        group={group}
+        name={name}
+        hint={hint}
+        amount={euros(amount)}
+        spoken={
           row?.spoken ??
           `${name}, ${hint}, ${spokenMoney(amount as Cents, { planned: true })}`
         }
+        level={level}
+        first={first}
+        last={last}
+        outline={row?.outline}
+        future={future}
+        expanded={expanded}
         onPress={onPress}
         onLongPress={
           group.archivedAt === null ? () => setOpen(true) : undefined
         }
-        android_ripple={{
-          color: withOpacity(pocket.ink, motion.stateLayer.pressed),
-          foreground: true,
-        }}
-        style={[
-          styles.bar,
-          {
-            borderTopLeftRadius: first ? 8 : 2,
-            borderTopRightRadius: first ? 8 : 2,
-            borderBottomLeftRadius: last ? 8 : 2,
-            borderBottomRightRadius: last ? 8 : 2,
-            backgroundColor: row?.outline ? undefined : tone.track,
-            borderWidth: row?.outline || highContrast ? 1.5 : 0,
-            borderColor: highContrast ? pocket.ink : pocket.divider,
-          },
-        ]}
       >
-        {row?.outline ? null : (
-          <SlantedLevel
-            level={level}
-            color={withOpacity(tone.fill, 0.82)}
-            faded={future}
-            plan
-          />
-        )}
-        <Icon name={group.icon as SymbolName} size={21} color={pocket.ink} />
-        <View style={[styles.name, large && styles.stacked]}>
-          <Text style={[styles.label, { color: pocket.ink }]}>
-            {name}
-            {hint ? (
-              <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-                {`  ${hint}`}
-              </Text>
-            ) : null}
-          </Text>
-          <MoneyInText style={[styles.money, { color: pocket.ink }]}>
-            {euros(amount)}
-          </MoneyInText>
-        </View>
-        {expanded === undefined ? null : <Chevron expanded={expanded} />}
         {selected ? (
           <Animated.View
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
               outline,
-              { borderWidth: 3, borderRadius: 8, borderColor: pocket.action },
+              styles.saved,
+              { borderColor: pocket.action },
             ]}
           />
         ) : null}
-      </RingPressable>
+      </PlanBar>
       {open ? (
         <OverflowMenu
           open
           onClose={() => setOpen(false)}
-          anchor={{ right: 0, top: 48, width: 48 }}
+          anchor={{ right: 0, top: size.touchTarget, width: size.touchTarget }}
           groups={menu(group, row?.line)}
         />
       ) : null}
@@ -471,7 +341,10 @@ function Cluster({
   const { group, total, rows, foldable } = cluster;
   const [expanded, setExpanded] = useState(false);
   return (
-    <Animated.View layout={reduced ? undefined : slide} style={{ gap: 2 }}>
+    <Animated.View
+      layout={reduced ? undefined : slide}
+      style={{ gap: space.half }}
+    >
       {foldable ? (
         <Bar
           group={group}
@@ -490,7 +363,10 @@ function Cluster({
       {!foldable || expanded ? (
         <Animated.View
           entering={foldable && !reduced ? fade : undefined}
-          style={{ gap: 2, paddingLeft: foldable ? 18 : 0 }}
+          style={{
+            gap: space.half,
+            paddingLeft: foldable ? space[4] + space.half : 0,
+          }}
         >
           {rows.map((row, i) => (
             <Bar
@@ -525,21 +401,26 @@ function Projection({
 }) {
   const { pocket } = useTheme();
   return (
-    <View style={{ marginTop: 18 }}>
+    <View style={{ marginTop: space[4] + space.half }}>
       <RingPressable
         accessibilityRole="button"
-        accessibilityLabel="Mois après mois. Ouvrir À venir"
+        accessibilityLabel={PLAN_COPY.openAhead}
         ring={ring}
         style={styles.row}
         onPress={() => {
           noteViewSwitch("lines", "ahead");
+          aheadOrigin.set(null);
           router.setParams({ view: "ahead" });
         }}
       >
-        <Text style={[styles.heading, { color: pocket.ink }]}>
-          Mois après mois
+        <Text style={[boardStyle.title, { color: pocket.ink }]}>
+          {PLAN_COPY.monthByMonth}
         </Text>
-        <Icon name="chevron_right" size={18} color={pocket.pencil} />
+        <Icon
+          name="chevron_right"
+          size={size.iconInline}
+          color={pocket.pencil}
+        />
       </RingPressable>
       <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
         {board.caption}
@@ -560,13 +441,13 @@ function Projection({
                 styles.stick,
                 p.margin < 0
                   ? {
-                      height: 72,
-                      borderWidth: 1.5,
+                      height: stickHeight,
+                      borderWidth: size.strokeObject,
                       borderStyle: "dashed",
                       borderColor: pocket.pencilLine,
                     }
                   : {
-                      height: Math.max(3, 72 * p.ratio),
+                      height: Math.max(sliceLeast, stickHeight * p.ratio),
                       backgroundColor:
                         p.month === month
                           ? pocket.action
@@ -576,7 +457,7 @@ function Projection({
             />
             <Text
               style={[
-                styles.caption,
+                boardStyle.caption,
                 { color: p.month === month ? pocket.ink : pocket.pencil },
               ]}
             >
@@ -590,10 +471,10 @@ function Projection({
           accessibilityRole="header"
           style={[
             textStyle("titleMedium"),
-            { marginTop: 20, color: pocket.ink },
+            { marginTop: space[5], color: pocket.ink },
           ]}
         >
-          Ce qui change
+          {PLAN_COPY.changes}
         </Text>
       ) : null}
       {board.changes.slice(0, 8).map((change, i) => {
@@ -623,7 +504,7 @@ function Projection({
             <Text
               style={[
                 textStyle("bodyMedium"),
-                { width: 60, color: pocket.pencil },
+                { width: monthColumn, color: pocket.pencil },
               ]}
             >
               {again ? "" : monthLabel(change.month, true)}
@@ -640,24 +521,24 @@ function Projection({
                 </Text>
               ) : null}
             </View>
-            <Text style={[styles.money, { color: pocket.pencil }]}>
+            <MoneyInText style={[boardStyle.money, { color: pocket.pencil }]}>
               {change.amountLabel}
-            </Text>
+            </MoneyInText>
           </RingPressable>
         );
       })}
       <View
         style={{
-          marginTop: 14,
-          paddingTop: 6,
+          marginTop: space[3] + space.half,
+          paddingTop: space["1half"],
           borderTopWidth: StyleSheet.hairlineWidth,
           borderColor: pocket.divider,
         }}
       >
         {(
           [
-            ["autorenew", "Abonnements", "/subscriptions"],
-            ["inventory_2", "Lignes archivées", "/plan/archived"],
+            ["autorenew", PLAN_COPY.subscriptions, "/subscriptions"],
+            ["inventory_2", PLAN_COPY.archivedLines, "/plan/archived"],
           ] as const
         ).map(([icon, label, path]) => (
           <RingPressable
@@ -671,13 +552,17 @@ function Projection({
                 : router.push(path)
             }
           >
-            <Icon name={icon} size={20} color={pocket.pencil} />
+            <Icon name={icon} size={size.iconDense} color={pocket.pencil} />
             <Text
               style={[textStyle("bodyLarge"), { color: pocket.ink, flex: 1 }]}
             >
               {label}
             </Text>
-            <Icon name="chevron_right" size={18} color={pocket.pencil} />
+            <Icon
+              name="chevron_right"
+              size={size.iconInline}
+              color={pocket.pencil}
+            />
           </RingPressable>
         ))}
       </View>
@@ -775,7 +660,10 @@ export function Board({
                 y: e.nativeEvent.layout.y,
               })
             }
-            style={{ paddingTop: 26, gap: 7 }}
+            style={{
+              paddingTop: space[6] + space.half,
+              gap: space["1half"] + size.hairline,
+            }}
           >
             <View
               accessible
@@ -786,14 +674,14 @@ export function Board({
                   node,
                 });
               }}
-              style={[styles.row, { minHeight: 27, marginBottom: 3 }]}
+              style={[styles.row, styles.bandHead]}
             >
-              <Text style={[styles.heading, { color: pocket.ink, flex: 1 }]}>
+              <Text style={[boardStyle.title, { color: pocket.ink, flex: 1 }]}>
                 {section.title}
               </Text>
               {section.clusters.length ? (
                 <MoneyInText
-                  style={[styles.money, { color: pocket.pencil, fontSize: 18 }]}
+                  style={[styles.bandTotal, { color: pocket.pencil }]}
                 >
                   {euros(section.total)}
                 </MoneyInText>
@@ -814,19 +702,11 @@ export function Board({
               <RingPressable
                 accessibilityRole="button"
                 ring={ring}
-                style={[
-                  styles.bar,
-                  {
-                    borderRadius: 8,
-                    borderStyle: "dashed",
-                    borderWidth: 1.5,
-                    borderColor: pocket.pencilLine,
-                  },
-                ]}
+                style={[styles.addBar, { borderColor: pocket.pencilLine }]}
                 onPress={() => add(section.kind)}
               >
-                <Icon name="add" size={20} color={pocket.action} />
-                <Text style={[styles.label, { color: pocket.pencil }]}>
+                <Icon name="add" size={size.iconDense} color={pocket.action} />
+                <Text style={[boardStyle.label, { color: pocket.pencil }]}>
                   {section.emptyLabel}
                 </Text>
               </RingPressable>
@@ -839,7 +719,7 @@ export function Board({
       ) : null}
       {cover && need > 0 ? (
         <FormSheet
-          title={`Trouver ${euros(need)}`}
+          title={PLAN_COPY.find(euros(need))}
           cross
           dirty={false}
           onClose={() => setCover(false)}
@@ -848,12 +728,10 @@ export function Board({
           <Text
             style={[
               textStyle("bodyLarge"),
-              { color: pocket.pencil, marginBottom: 12 },
+              { color: pocket.pencil, marginBottom: space[3] },
             ]}
           >
-            {board.cover.length
-              ? "Sur quelle ligne les prendre, chaque mois ?"
-              : "Aucune ligne ne suffit. Ajuste ton plan ligne par ligne."}
+            {board.cover.length ? PLAN_COPY.whichLine : PLAN_COPY.noLineEnough}
           </Text>
           {board.cover.map((row) => {
             const group = groups.find((g) => g.id === row.line.groupId);
@@ -882,69 +760,61 @@ export function Board({
   );
 }
 
+/** _Mois après mois_' sticks, 72 high at the most; none under 3. */
+const stickHeight = space[16] + space[2];
+const sliceLeast = space.half + size.hairline;
+/** _Ce qui change_' month column. */
+const monthColumn = space[16] - space[1];
+
 const styles = StyleSheet.create({
-  amount: {
-    fontFamily: "PocketNum-PencilSemiBold",
-    fontSize: 52,
-    lineHeight: 64,
-    letterSpacing: -1,
+  slip: { marginBottom: -space[4] },
+  saved: {
+    borderWidth: space.half + size.hairline,
+    borderRadius: corner.small,
   },
-  inside: { paddingHorizontal: 20, paddingTop: 12 },
-  slip: {
-    marginHorizontal: 8,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+  bandHead: {
+    minHeight: space[6] + space.half + size.hairline,
+    marginBottom: space.half + size.hairline,
+  },
+  bandTotal: {
+    ...boardStyle.money,
+    fontSize: objectType.sectionTitle.fontSize,
+    lineHeight: objectType.sectionTitle.lineHeight,
+  },
+  addBar: {
+    minHeight: size.touchTarget,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 24,
-    marginBottom: -16,
+    gap: space[2] + space.half,
+    paddingHorizontal: space[3],
+    paddingVertical: space[1] + size.hairline,
+    borderRadius: corner.small,
+    borderStyle: "dashed",
+    borderWidth: size.strokeObject,
   },
-  marker: { position: "absolute", top: -8, width: 2, height: 60 },
-  flag: {
-    position: "absolute",
-    top: -16,
-    width: 92,
-    textAlign: "center",
-    borderRadius: 4,
-  },
-  slice: { height: 44, overflow: "hidden", borderRadius: 5 },
-  caption: { ...textStyle("bodySmall"), fontSize: 13, lineHeight: 17 },
-  heading: { ...textStyle("titleMedium"), fontSize: 18, lineHeight: 24 },
-  money: { ...amountTextStyle("pot", "planned"), fontSize: 16, lineHeight: 22 },
-  label: { ...textStyle("titleMedium"), fontSize: 16, flexShrink: 1 },
-  row: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 8 },
-  bar: {
-    minHeight: 48,
+  row: {
+    minHeight: size.touchTarget,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    overflow: "hidden",
+    gap: space[2],
   },
-  name: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 6,
-  },
-  stacked: { flexDirection: "column", alignItems: "flex-start" },
   months: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 12,
-    marginHorizontal: -3,
+    marginTop: space[3],
+    marginHorizontal: -sliceLeast,
   },
   column: {
     flex: 1,
     alignItems: "center",
     justifyContent: "flex-end",
-    minHeight: 94,
-    paddingHorizontal: 3,
-    gap: 4,
+    minHeight: stickHeight + space[5] + space.half,
+    paddingHorizontal: sliceLeast,
+    gap: space[1],
   },
-  stick: { width: "100%", borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  stick: {
+    width: "100%",
+    borderTopLeftRadius: corner.extraSmall,
+    borderTopRightRadius: corner.extraSmall,
+  },
 });

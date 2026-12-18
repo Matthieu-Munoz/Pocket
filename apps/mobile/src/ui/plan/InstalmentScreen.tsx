@@ -30,7 +30,7 @@ import { SelectField } from "../system/SelectField";
 import { useSnackbar } from "../system/snackbar";
 import { TextField } from "../system/TextField";
 import { euros, monthLabel, noteSaved, usePlanInput } from "./board-data";
-import { PLAN_COPY as C } from "./copy";
+import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { invalidAnnouncement } from "./form-errors";
 import { groupBands } from "./group-order";
@@ -172,11 +172,16 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   const through = monthLabel(addMonths(form.firstMonth, payments.length - 1));
   const meaning =
     first && last && form.mode === "count"
-      ? `au total, soit ${payments.length} fois ${euros(first)}${first === last ? "" : ` (la dernière, ${euros(last)})`}, jusqu’en ${through}`
-      : (preview ?? "au total");
+      ? PS.totalIn(
+          payments.length,
+          euros(first),
+          first === last ? null : euros(last),
+          through,
+        )
+      : (preview ?? PS.total);
   return (
     <PlanFormScreen
-      title="Achat en plusieurs fois"
+      title={PS.instalmentPurchase}
       form={save}
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}
@@ -209,7 +214,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
             <FieldAnchor name="name">
               <TextField
                 label={C.name}
-                placeholder="Ordinateur"
+                placeholder={PS.instalmentPlaceholder}
                 value={form.name}
                 disabled={readOnly}
                 errorText={errors.name ?? null}
@@ -229,7 +234,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
                 />
               ) : (
                 <SelectField
-                  label="Payé en"
+                  label={PS.paidIn}
                   value={form.count}
                   options={Array.from({ length: 11 }, (_, i) => ({
                     value: String(i + 2),
@@ -244,7 +249,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
             <FieldAnchor name="firstMonth">
               <SelectField<MonthKey>
                 monthAnchor={current}
-                label="À partir de"
+                label={PS.from}
                 value={form.firstMonth}
                 options={months}
                 disabled={readOnly}
@@ -276,7 +281,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />
             {more ? (
-              <View style={{ gap: 12 }}>
+              <View>
                 {accounts.length > 0 ? (
                   <SelectField<Id>
                     label={C.account}
@@ -328,6 +333,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: space[4] },
+  // Inline rows: each on the one before, a hairline apart (RC28).
+  fields: { gap: 0 },
   short: { maxWidth: space[20] * 2 },
 });

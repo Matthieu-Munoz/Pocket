@@ -10,7 +10,7 @@ import {
   planBoard,
   planPocket,
 } from "@pocket/shared";
-import { motion, size } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -52,7 +52,7 @@ import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { KINDS, takeSaved, usePlanInput } from "./board-data";
 import { monthDirection } from "./choreography";
-import { PLAN_COPY } from "./copy";
+import { PLAN_COPY, PLAN_SCREENS_COPY as PS } from "./copy";
 import { openGroup, useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
 import { followMonthAxis, planMonth } from "./month-axis";
@@ -113,14 +113,14 @@ export function PlanScreen() {
     () => setPicked(null),
   );
   const add = () => setMenuOpen(true);
-  const label = "Ajouter une ligne au plan";
+  const label = PS.addLineToPlan;
   const actions =
     width / fontScale < 360 ? (
       <IconButton icon="add" label={label} onPress={add} />
     ) : (
       <Button
         variant="tonal"
-        label="Ligne"
+        label={PS.line}
         accessibilityLabel={label}
         icon="add"
         onPress={add}
@@ -182,15 +182,15 @@ export function PlanScreen() {
               onPress: () => newLine(undefined, kind),
             })),
             {
-              label: "Achat en plusieurs fois",
+              label: PS.instalmentPurchase,
               onPress: () => router.push("/plan/instalment/new"),
             },
             {
-              label: "Provision pour une facture",
+              label: PS.setAsideForBill,
               onPress: () => router.push("/plan/set-aside/new"),
             },
           ],
-          [{ label: "Groupes", onPress: openGroupOrder }],
+          [{ label: PS.groups, onPress: openGroupOrder }],
         ]}
       />
     </View>
@@ -439,7 +439,7 @@ function PlanContent({
       <ScreenScrollView
         ref={scroll}
         nestedScrollEnabled
-        contentContainerStyle={{ paddingHorizontal: 16 }}
+        contentContainerStyle={{ paddingHorizontal: space[4] }}
       >
         {dialog}
         {deleteAsk ? (

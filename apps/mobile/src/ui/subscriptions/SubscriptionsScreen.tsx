@@ -1,4 +1,6 @@
 import {
+  SUBSCRIPTIONS_COPY as C,
+  type Cents,
   formatDayMonth,
   formatMoney,
   formatMonth,
@@ -12,11 +14,12 @@ import {
   renewalChoices,
   renewals,
   trial,
+  withDe,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { BackHandler, StyleSheet, Text, TextInput, View } from "react-native";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
 import {
   ForecastBar,
   ForecastPocket,
@@ -38,21 +41,19 @@ import { FormSheet } from "../system/FormSheet";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
 import { StoreGate } from "../system/StoreGate";
+import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
-import { subscriptionRowTap } from "./row-tap";
+import { SUBSCRIPTIONS_SCREEN as S } from "./copy";
+import { spokenFrequency } from "./frequency";
+import { subscriptionRowTap, subscriptionsBack } from "./row-tap";
 import { SubscriptionsEmpty } from "./SubscriptionsEmpty";
 
-export function SubscriptionsScreen({
-  from,
-  tab = false,
-}: {
-  from?: string;
-  tab?: boolean;
-}) {
+/** Abonnements, a view of the Plan tab (`?view=subscriptions`; AP-18). */
+export function SubscriptionsScreen({ from }: { from?: string }) {
   const { data: view, failed } = useTodayStore(renewals);
   if (!view)
     return (
-      <Screen title="Abonnements">
+      <Screen title={C.title} tab="plan">
         <StoreGate
           data={view}
           failed={failed}
@@ -62,18 +63,10 @@ export function SubscriptionsScreen({
         </StoreGate>
       </Screen>
     );
-  return <List view={view} from={from} tab={tab} />;
+  return <List view={view} from={from} />;
 }
 
-function List({
-  view: v,
-  from,
-  tab,
-}: {
-  view: Renewals;
-  from?: string;
-  tab: boolean;
-}) {
+function List({ view: v, from }: { view: Renewals; from?: string }) {
   const [selected, select] = useState<number | null>(null);
   const [ids, tryIds] = useState<Id[]>([]);
   const [after, setAfter] = useState(false);
@@ -93,14 +86,16 @@ function List({
     setAfter(false);
     select(null);
   }, []);
-  useHideBottomChrome("plan", tab && !!first);
+  useHideBottomChrome("plan", !!first);
   const back = useCallback(() => {
     if (first) reset();
     else if (selected !== null) select(null);
-    else if (tab) router.setParams({ view: "lines" });
-    else if (router.canGoBack()) router.back();
-    else router.replace("/plan");
-  }, [first, tab, reset, selected]);
+    else if (
+      subscriptionsBack({ from, canGoBack: router.canGoBack() }) === "back"
+    )
+      router.back();
+    else router.setParams({ view: "lines", from: undefined });
+  }, [first, reset, selected, from]);
   useFocusEffect(
     useCallback(() => {
       const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -149,6 +144,7 @@ function List({
               icon={r.icon}
               cents={r.next?.amount ?? l.amount}
               suffix={r.frequency}
+              spokenSuffix={spokenFrequency(l.frequency)}
               ratio={r.barCost / max}
               outline={testing}
               open={open === l.id}
@@ -158,23 +154,25 @@ function List({
                 <MoneyInText style={textStyle("titleLarge")}>
                   {formatMoney(yearly ? Math.round(l.amount / 12) : r.perYear)}
                 </MoneyInText>{" "}
-                {yearly ? "par mois en moyenne" : "par an"}
+                {yearly ? C.perMonthAverageAfter : C.perYear("").trim()}
               </Text>
               {r.since ? (
-                <Text style={ink}>
-                  <MoneyInText>{formatMoney(r.paid)}</MoneyInText> payés depuis{" "}
-                  {formatMonth(monthOf(r.since), "long")}
-                </Text>
+                <MoneyInText style={[textStyle("bodyLarge"), ink]}>
+                  {C.paidSince(
+                    formatMoney(r.paid),
+                    formatMonth(monthOf(r.since), "long"),
+                    false,
+                  )}
+                </MoneyInText>
               ) : null}
               {r.previous ? (
-                <Text style={ink}>
-                  Ancien prix ·{" "}
-                  <MoneyInText>{formatMoney(r.previous)}</MoneyInText>
-                </Text>
+                <MoneyInText style={[textStyle("bodyLarge"), ink]}>
+                  {C.was(formatMoney(r.previous), formatMoney(l.amount))}
+                </MoneyInText>
               ) : null}
               {yearly ? (
                 <SelectField
-                  label="Me prévenir"
+                  label={C.warn}
                   disabled={busy}
                   options={renewalChoices.map((c) => ({
                     value: c.value ?? "none",
@@ -197,7 +195,7 @@ function List({
                   <Button
                     object
                     variant="tonal"
-                    label="Le garder"
+                    label={C.keep}
                     onPress={() => save({ kind: "resume", id: l.id })}
                   />
                 ) : (
@@ -205,7 +203,7 @@ function List({
                     <Button
                       object
                       variant="tonal"
-                      label={testing ? "Le garder" : "Tester sans"}
+                      label={testing ? C.keep : C.trySkip}
                       onPress={() => {
                         tryIds(
                           testing
@@ -220,7 +218,7 @@ function List({
                     <Button
                       object
                       variant="text"
-                      label="Autre prix"
+                      label={S.otherPrice}
                       onPress={() => edit(l.id)}
                     />
                   </>
@@ -228,7 +226,7 @@ function List({
                 <Button
                   object
                   variant="text"
-                  label="Modifier"
+                  label={C.edit}
                   onPress={() => openLine(l.id)}
                 />
               </View>
@@ -240,8 +238,8 @@ function List({
   }
   return (
     <Screen
-      title="Abonnements"
-      tab={tab ? "plan" : undefined}
+      title={C.title}
+      tab="plan"
       onBack={back}
       onReselectAtTop={back}
       actions={
@@ -250,7 +248,8 @@ function List({
             object
             variant="tonal"
             icon="add"
-            label="Nouveau"
+            label={C.newShort}
+            accessibilityLabel={C.newTitle}
             onPress={() => edit("new")}
           />
         ) : null
@@ -275,22 +274,21 @@ function List({
                 <View style={[style.slip, { backgroundColor: pocket.slip }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={[style.label, ink]}>
-                      {changed.line.name} a{" "}
                       {changed.corrected.amount > changed.line.amount
-                        ? "augmenté"
-                        : "baissé"}
+                        ? C.rose(changed.line.name)
+                        : S.fell(changed.line.name)}
                     </Text>
-                    <Text style={ink}>
-                      <MoneyInText>
-                        {formatMoney(changed.corrected.amount)}
-                      </MoneyInText>{" "}
-                      le {longDay(changed.corrected.date)}
-                    </Text>
+                    <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                      {S.priceOn(
+                        formatMoney(changed.corrected.amount),
+                        longDay(changed.corrected.date),
+                      )}
+                    </MoneyInText>
                   </View>
                   <Button
                     object
                     variant="tonal"
-                    label="Mettre à jour"
+                    label={C.update}
                     onPress={() =>
                       changed.corrected &&
                       save({
@@ -306,28 +304,28 @@ function List({
             }
           />
         ) : v.stopped.length ? (
-          <Text style={ink}>Aucun abonnement en cours.</Text>
+          <Text style={[textStyle("bodyLarge"), ink]}>{S.noneRunning}</Text>
         ) : (
           <SubscriptionsEmpty onAdd={() => edit("new")} />
         )}
-        {section(`D’ici au ${longDay(v.end)}`, soon, due)}
-        {section("Plus tard", later)}
+        {section(C.until(longDay(v.end)), soon, due)}
+        {section(C.later, later)}
         {v.stopped.length ? (
           <View style={{ marginTop: space[5] }}>
             <Text style={[style.title, ink]} accessibilityRole="header">
-              Arrêtés
+              {C.stopped}
             </Text>
             {v.stopped.map((r) => (
               <View style={style.row} key={r.line.id}>
                 <View style={{ flex: 1 }}>
                   <Text style={[style.label, ink]}>{r.line.name}</Text>
-                  <Text style={ink}>
-                    <MoneyInText>{formatMoney(r.perYear)}</MoneyInText> par an
-                  </Text>
+                  <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                    {C.perYear(formatMoney(r.perYear))}
+                  </MoneyInText>
                 </View>
                 <Button
                   variant="text"
-                  label="Reprendre"
+                  label={C.resume}
                   onPress={() => save({ kind: "resume", id: r.line.id })}
                 />
               </View>
@@ -341,35 +339,34 @@ function List({
             <ChoiceStrip
               value={after ? "after" : "now"}
               options={[
-                { value: "now", label: "Dès maintenant" },
+                { value: "now", label: C.now },
                 {
                   value: "after",
                   label:
                     one && first.next
-                      ? `Après le ${formatDayMonth(first.next.date)}`
-                      : "Après le prochain",
+                      ? C.afterDate(formatDayMonth(first.next.date))
+                      : C.afterNext,
                 },
               ]}
               onChange={(x) => setAfter(x === "after")}
             />
           ) : null}
-          <Text style={ink}>
-            {after ? (
-              <MoneyInText>
-                {`${formatMoney(
-                  tried.reduce((a, r) => a + (r.next?.amount ?? 0), 0),
-                )} restent à payer. `}
-              </MoneyInText>
-            ) : null}
-            Pense à résilier de ton côté.
-          </Text>
+          <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+            {(after
+              ? `${S.leftToPay(
+                  formatMoney(
+                    tried.reduce((a, r) => a + (r.next?.amount ?? 0), 0),
+                  ),
+                )} `
+              : "") + C.cancelReminder(tried.length)}
+          </MoneyInText>
           {error}
           <View style={[style.row, { flexWrap: "wrap" }]}>
             <Button
               object
               variant="primary"
               loading={busy}
-              label={`Arrêter ${one ? first.line.name : `ces ${tried.length}`}`}
+              label={C.stopAll(tried.length, first.line.name)}
               onPress={() =>
                 save(chart.stop, () => {
                   reset();
@@ -380,7 +377,7 @@ function List({
             <Button
               object
               variant="text"
-              label={one ? "Le garder" : "Tout garder"}
+              label={one ? C.keep : C.keepAll}
               onPress={reset}
             />
           </View>
@@ -391,11 +388,6 @@ function List({
       ) : null}
     </Screen>
   );
-}
-
-/** A bill already in the plan, offered for the new subscription. */
-function alreadyPlanned(l: ReturnType<typeof matchingBills>[number]): string {
-  return `Déjà dans ton plan · ${l.name}, ${formatMoney(l.amount)} le ${l.dueDay}`;
 }
 
 function SubscriptionForm({
@@ -415,6 +407,7 @@ function SubscriptionForm({
   const [yearly, annual] = useState(false);
   const [month, setMonth] = useState(view.today.slice(5, 7).replace(/^0/, ""));
   const [day, setDay] = useState("15");
+  const [tried, setTried] = useState(false);
   const { save, busy, error } = useFutureSave();
   const matches = matchingBills(view, name);
   const delta = row
@@ -430,9 +423,7 @@ function SubscriptionForm({
         (target === "new" ? !!keys.text || yearly || day !== "15" : !!delta)
       }
       title={
-        target === "new"
-          ? "Nouvel abonnement"
-          : `Autre prix · ${row?.line.name ?? ""}`
+        target === "new" ? C.newTitle : C.newPrice(withDe(row?.line.name ?? ""))
       }
       onClose={close}
       keypad={(bottomInset) => (
@@ -444,7 +435,7 @@ function SubscriptionForm({
           {row ? (
             <Button
               variant="primary"
-              label="Changer le prix"
+              label={C.changePrice}
               loading={busy}
               disabled={!amount || !delta}
               onPress={() =>
@@ -454,12 +445,12 @@ function SubscriptionForm({
           ) : target === "new" ? (
             <Button
               variant="primary"
-              label={
-                matches.length ? "Créer un autre abonnement" : "Ajouter au plan"
-              }
+              label={matches.length ? S.createAnother : C.addToPlan}
               loading={busy}
-              disabled={!amount || !name.trim()}
-              onPress={() =>
+              onPress={() => {
+                // The lock's rule: the button stays on; what is missing
+                // shows on its field (Il manque le montant, … le nom).
+                if (!amount || !name.trim()) return setTried(true);
                 save(
                   {
                     kind: "new",
@@ -469,8 +460,8 @@ function SubscriptionForm({
                     annualMonth: yearly ? Number(month) : null,
                   },
                   done,
-                )
-              }
+                );
+              }}
             />
           ) : null}
         </>
@@ -479,40 +470,44 @@ function SubscriptionForm({
       <View style={{ paddingHorizontal: space[3], gap: space[2] }}>
         <AmountEntry
           text={keys.text}
-          label="Montant"
-          supportingText={keys.helper}
+          label={S.amount}
+          supportingText={tried && !amount ? C.missingAmount : keys.helper}
         />
         {row ? (
-          <MoneyInText style={ink}>
+          <MoneyInText style={[textStyle("bodyLarge"), ink]}>
             {!amount
               ? ""
-              : delta
-                ? (row.next
-                    ? `Dès le ${formatDayMonth(row.next.date)}, `
-                    : "") +
-                  formatMoney(Math.abs(delta)) +
-                  " de " +
-                  (delta > 0 ? "plus" : "moins") +
-                  " par an"
-                : "Le prix actuel"}
+              : !delta
+                ? C.currentPrice
+                : row.next
+                  ? C.fromDate(
+                      formatDayMonth(row.next.date),
+                      formatMoney(Math.abs(delta)),
+                      delta > 0,
+                    )
+                  : S.perYearChange(formatMoney(Math.abs(delta)), delta > 0)}
           </MoneyInText>
         ) : target === "new" ? (
           <>
-            <View style={style.row}>
-              <Text style={ink}>Nom</Text>
-              <TextInput
-                style={[style.input, ink]}
-                accessibilityLabel="Nom"
-                value={name}
-                onChangeText={setName}
-              />
-            </View>
+            <TextField
+              label={C.name}
+              placeholder={C.namePlaceholder}
+              value={name}
+              onChangeText={setName}
+              errorText={
+                tried && amount && !name.trim() ? C.missingName : undefined
+              }
+            />
             {matches.map((l) => (
               <View key={l.id}>
-                <MoneyInText style={ink}>{alreadyPlanned(l)}</MoneyInText>
+                <MoneyInText style={[textStyle("bodyMedium"), ink]}>
+                  {l.dueDay == null
+                    ? S.inPlanNoDay(formatMoney(l.amount as Cents))
+                    : C.inPlan(formatMoney(l.amount as Cents), l.dueDay)}
+                </MoneyInText>
                 <Button
                   variant="tonal"
-                  label="L’ajouter ici"
+                  label={C.addHere}
                   disabled={busy}
                   onPress={() => save({ kind: "attach", id: l.id }, close)}
                 />
@@ -522,14 +517,20 @@ function SubscriptionForm({
               value={yearly ? "year" : "month"}
               onChange={(x) => annual(x === "year")}
               options={[
-                { value: "month", label: "Tous les mois" },
-                { value: "year", label: "Tous les ans" },
+                { value: "month", label: C.monthly },
+                { value: "year", label: C.yearly },
               ]}
             />
-            <DayPicker value={day} disabled={busy} onChange={setDay} />
+            <DayPicker
+              label={C.day}
+              option={C.dayOption}
+              value={day}
+              disabled={busy}
+              onChange={setDay}
+            />
             {yearly ? (
               <SelectField
-                label="Mois"
+                label={C.month}
                 value={month}
                 onChange={setMonth}
                 options={Array.from({ length: 12 }, (_, i) => ({
@@ -540,7 +541,7 @@ function SubscriptionForm({
             ) : null}
           </>
         ) : (
-          <Text style={ink}>Abonnement indisponible.</Text>
+          <Text style={[textStyle("bodyLarge"), ink]}>{S.unavailable}</Text>
         )}
       </View>
     </FormSheet>
