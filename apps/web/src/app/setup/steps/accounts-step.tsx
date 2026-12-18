@@ -13,13 +13,6 @@ import {
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { invalidFields } from "@/ui/plan/form-errors";
-import {
-  FormError,
-  useDialogGuard,
-  useInvalidSubmit,
-} from "@/ui/plan/form-feedback";
 import {
   emptyLineForm,
   loanEndMonthOptions,
@@ -30,6 +23,13 @@ import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { invalidFields } from "@/ui/system/form-errors";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
@@ -112,15 +112,15 @@ export function AccountList({
     return (
       <li
         key={account.id}
-        className="flex min-h-list-two-line items-center gap-3 ps-4 pe-1 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 max-[18.75rem]:ps-0"
+        className="flex min-h-list-two-line items-center gap-3 ps-4 pe-1 max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:ps-0"
       >
         {/* The Account avatar (pocket-components § Avatars). */}
         <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
           <Icon name={ACCOUNT_KIND_LOOK[account.kind].icon} />
         </span>
         {/* A phone at 200 %: the amount and its pencil under the name. */}
-        <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-3.25rem)]">
-          <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
+        <span className="flex min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-3.25rem)]">
+          <span className="truncate text-body-large text-on-surface max-compact-small:whitespace-normal">
             {account.name}
           </span>
           {meta ? (
@@ -131,7 +131,7 @@ export function AccountList({
         </span>
         <MoneyText
           cents={account.balance}
-          className="max-[18.75rem]:me-auto max-[18.75rem]:ms-13"
+          className="max-narrow:me-auto max-narrow:ms-13"
         />
         <IconButton
           icon="edit"

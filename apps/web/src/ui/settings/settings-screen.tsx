@@ -165,7 +165,7 @@ function SettingsFrame({
 }) {
   return (
     <div className={SETTINGS_PAGE}>
-      <TopAppBar title={C.title} />
+      <TopAppBar title={C.title} back={{ href: "/", label: C.back }} />
       <div className="flex flex-col gap-8 pb-8">
         <Section title={C.sections.budget}>{budget}</Section>
 

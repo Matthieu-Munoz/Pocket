@@ -1756,20 +1756,12 @@
     "digest": "54202ec4bd338836ec7f101aab074ccf1b752c0c91d63af114d1418dce6d287f"
   },
   "apps/web/src/app/(app)/activity/activity-screen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "activity.pocket.filter",
-      "activity.transaction.edit",
-      "activity.transaction.undo",
-      "activity.detail.inspect-a-transaction",
-      "activity.search.open-search-and-enter-a-query",
-      "activity.empty.return-from-no-results",
-      "activity.duplicate.keep"
-    ],
-    "reason": "Restore the list and active scope on return, including focus after saving a filtered row. Pin a budget month with its first sticky day.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "activity",
-    "digest": "cef429641ca8a1609cf8ac5294fe6c8de9a2036e9345f3d625c479d4d02fc897"
+    "digest": "80fc8ad4c719ac0654ef6b89ee603b0a6dbf519833c5376659e8a1713c8a28af"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
@@ -1841,9 +1833,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/error.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
+    "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
     "area": "controls",
-    "digest": "49014e63625566e40d1fc2c85876e97a2c7810939ee0d8cd9c7c03dd51cd5167",
-    "baseline": true
+    "digest": "a398f24434da63667e3f9159326434d26965effd85f3d60ff18b91c7a05f4c3c"
   },
   "apps/web/src/app/(app)/layout.tsx": {
     "decision": "extend",
@@ -1885,12 +1880,12 @@
     "digest": "efe3507d0782d744075d9fa3892d82bb80264d13c295d02d715810d1381c0366"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
-    "decision": "reuse",
-    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
-    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "457ea866b09b15940d474da3569e55bbfcef5fd86aa1702e5dc7533e7b0a2fc3"
+    "digest": "5f447dc6bb46d16d032f52885e7b7a02483c426422759541c06fe871359bf0ea"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -1954,9 +1949,12 @@
     "baseline": true
   },
   "apps/web/src/app/confidentialite/reading-page.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "a0439365fe3aad7fbd6431f7f3189057df5648e759da3af8a863026421aaa3cd",
-    "baseline": true
+    "digest": "a1306a65cf6f7590dec4cccecb94fb565481cd0239f4aa5c123aead15f8821b6"
   },
   "apps/web/src/app/connexion/deletion-cancelled.tsx": {
     "area": "sign-in",
@@ -1969,9 +1967,12 @@
     "baseline": true
   },
   "apps/web/src/app/connexion/page.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "sign-in",
-    "digest": "c9dc86bb2759aa1e635e42626aebff2a48fd53c3f5e92241e08ee9a82e86b97b",
-    "baseline": true
+    "digest": "439822124ecb703bd996906c62e6ead7c6a1996ef9a6acda2008ba95028cb2d2"
   },
   "apps/web/src/app/connexion/sign-in-form.tsx": {
     "area": "sign-in",
@@ -1979,12 +1980,12 @@
     "baseline": true
   },
   "apps/web/src/app/globals.css": {
-    "decision": "native",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Keep the native select and constrain the scrolling area of its browser picker.",
-    "evidence": "Playwright Chromium wheel scroll Dec 2026 to Dec 2027, select and reopen. Offline full and reduced previews. Other browser popups pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
+    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
     "area": "controls",
-    "digest": "067dbcb5b1c0b9eedad82842d70d8b52e0909509df0c145f926786f89dccfc3d",
+    "digest": "0f2791cdacec420e687f10074b96b35c40849755d4c053c2661dcce5a9af0c42",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -2049,9 +2050,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/layout.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "navigation",
-    "digest": "bfb1478e70f9d899872451f832057fe7971541c1ddc26465abfd290e2f967eab",
-    "baseline": true
+    "digest": "accdac069c5a3e8f819eff85532e4a7abee7f52ff7d5a79508229ff5ce9e3017"
   },
   "apps/web/src/app/setup/lines/page.tsx": {
     "area": "setup",
@@ -2079,22 +2083,28 @@
     "baseline": true
   },
   "apps/web/src/app/setup/steps/accounts-step.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "8e74dfc15e8f522f3c99a31291a5f906661a3c2d46620324c82f52e3f7e2bcef",
-    "baseline": true
+    "digest": "35fa2955fe0885add348fa512df721677521970f864d2f1abc1a0f49deeb33be"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.result.update"],
-    "reason": "The pinned figure keeps its quiet fade; the rows under the lines are still",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "setup",
-    "digest": "86d3fd08543900c8d57607b903d2550cd951f9c5486b55726ae2aa75a679e0bd"
+    "digest": "c8267f45fdd85cad9fc45738ac0286d7c0abe2817dea282220cc92c381d55ca2"
   },
   "apps/web/src/app/setup/steps/groups-step.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "setup",
-    "digest": "d9839ad76b8a258e23e28918af018aecc715eacb2a237cf5c06527326c14d8e7",
-    "baseline": true
+    "digest": "c0907e39520586056a50c88d94b44cd87f2dc76cc8fd8f0a4f380b0358201e5d"
   },
   "apps/web/src/app/setup/steps/lines-step.tsx": {
     "decision": "unchanged",
@@ -2105,12 +2115,12 @@
     "digest": "09c2de87666561ab81c45af459dd74fed265fc675c5a2f46640438b8db1730bb"
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.state.layer", "controls.button.press"],
-    "reason": "Setup keeps nested rows, with the same wording as Comptes for the amount outside pots.",
-    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "285199305c226c88a7ab6ce64b3b113675d2b2207e95c860b9b87059d5229d23"
+    "digest": "8d6ec938c925e9a661201e4a7997bd9d5503aa6d967c9ca4b53d5927a954c4e2"
   },
   "apps/web/src/app/setup/steps/start-day-step.tsx": {
     "area": "setup",
@@ -2118,12 +2128,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/steps/step-frame.tsx": {
-    "decision": "reuse",
-    "ids": ["setup.finish.commencer", "controls.retry.retry-a-failed-request"],
-    "reason": "Share the synchronous guard with earlier retry callbacks, release on failure and preserve the original route and announcement.",
-    "evidence": "Setup overlapping retry reproduced and tested in both suites. Screen reader and physical checks pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "setup",
-    "digest": "8a242bf9afd61dfbc5e05fb1a0159bdbaf3e8b9afe4fa37e543c1d5742ae5600"
+    "digest": "b4f1c5a82a9f26ee12338b0483ea19d3559c7b13021b3a84b59c3c514967f723"
   },
   "apps/web/src/app/streamed-pages.tsx": {
     "area": "controls",
@@ -2154,17 +2164,12 @@
     "baseline": true
   },
   "apps/web/src/keys/phrase.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "recovery.skeleton.open-tes-12-mots",
-      "recovery.next.cest-note",
-      "recovery.download.imprimer-le-kit-de-recuperation",
-      "controls.arrival.open-a-new-destination"
-    ],
-    "reason": "Keep recovery actions at full contrast while the grid arrives. Preserve the existing rise only for full motion, with no delay to actions or focus.",
-    "evidence": "Recovery Axe failure at 2.85 to 1 in the full run. Focused production build passed all eight cases, including Axe, both arrival settings, heading focus and setup navigation.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "recovery",
-    "digest": "8bbdaf74d9ffe795785e82f5b22c4540d43fe767eef088efd348bcd39876dd47"
+    "digest": "b0ad6dc972927fb88c8df55774a34bea2392e880235ebe3c3688f9bbe87ba870"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -2188,14 +2193,11 @@
   },
   "apps/web/src/keys/unlock.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "devices.code.renew-an-expired-pairing-code",
-      "devices.progress.wait-for-initial-synchronization"
-    ],
-    "reason": "Load the QR encoder while opening online pairing. Reveal the same complete tile in the existing valid state. Keep loading, error and progress treatments.",
-    "evidence": "Normal and reduced offline previews inspected. Web Vitest keys, local, accounts and home passed 323 checks. Camera hardware and screen reader checks pending.",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "devices",
-    "digest": "6c79d63c81379b8acd78df15c3355d532316435e307da32dafe29a8be4d4e821"
+    "digest": "9e807c9f9059380750972467e7c37122441dd1c70e6dedc15b7b0008c22b1837"
   },
   "apps/web/src/local/gate.tsx": {
     "area": "controls",
@@ -2229,9 +2231,12 @@
     "baseline": true
   },
   "apps/web/src/sync-mode/data-home.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "sync",
-    "digest": "f7fb7bc123c490a68c94e297f1af3ef6bf0aa96029499d03f575daf43898526b",
-    "baseline": true
+    "digest": "4d8741288ad22ce87c35816eea35a1024fb79086486750bf7e3557de17258be5"
   },
   "apps/web/src/sync-mode/gate.tsx": {
     "area": "sync",
@@ -2268,29 +2273,20 @@
     "digest": "removed"
   },
   "apps/web/src/ui/accounts/dialogs.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "controls.dialog.close-an-edited-form",
-      "accounts.field.name-and-edit-an-account-or-pocket",
-      "accounts.select.choose-a-parent-account-or-goal-month",
-      "accounts.toggle.set-the-default-account",
-      "accounts.insert.restore-from-comptes-archives",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.validate.submit-missing-or-invalid-values"
-    ],
-    "reason": "Reuse account and pot forms in one existing dialog for the first savings account. Preserve discard and retry.",
-    "evidence": "375 web UI tests and eight initial load budgets passed. Shared viewport detection and archive markup keep the existing selection, retry and restore behavior.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "3ef95351fcb985690e49d7e7285d69875beb79e78f145e934fb441b9d6ac0774"
+    "digest": "06506d06b7871e23e52c338f529347ca630334e89435b99412b52caa68e30a6c"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.state.layer", "controls.button.press"],
-    "reason": "Keep existing setup rows and pot track. Remove Comptes-only row actions and swipes.",
-    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "2c04255fb127092dfa6f7e8d5bd87c4fcdc66147e88b1b4b7170b0cb513d5bed"
+    "digest": "a3ace076135e05a5fd5bc12776d9d0926c2866207b5c9363aa4300d8fb0cabf1"
   },
   "apps/web/src/ui/accounts/pending.tsx": {
     "decision": "reuse",
@@ -2346,11 +2342,11 @@
   },
   "apps/web/src/ui/activity/line-header.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "activity",
-    "digest": "3c3f8a84dc2c4b67f8cdb6287e2b376ca11a6a336b833b761e8dfb19e547e505"
+    "digest": "95f2d663920b91d25c82182e8e098613d8860b29e2591d00cadeb5085bc871c1"
   },
   "apps/web/src/ui/activity/row-avatar.tsx": {
     "area": "activity",
@@ -2358,21 +2354,20 @@
     "baseline": true
   },
   "apps/web/src/ui/activity/transaction-detail.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "activity",
-    "digest": "baa2c3fc2dc50f83bba0346301e2da72024e04a7025558593321c36919fa85be",
-    "baseline": true
+    "digest": "b9de1ee9c94ed5132fc68a61fca486ceef2f102a1dd0163ca74649a2f868b286"
   },
   "apps/web/src/ui/activity/transaction-row.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "activity.transaction.edit",
-      "activity.swipe.touch",
-      "activity.detail.inspect-a-transaction"
-    ],
-    "reason": "Preserve swipe cancellation and keyboard alternatives. Static text and amount highlights remain separate from the return tint.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "activity",
-    "digest": "96441f3e5e1125089ea0d6e2feaf1a03cf5f86a2a4d732042fecc29e8eea5ddf"
+    "digest": "f9ab43636a881cb97d827fcaaf3d6fa8e9f0b246ffca682de15349436950e493"
   },
   "apps/web/src/ui/add/add-on-store.tsx": {
     "area": "add",
@@ -2380,26 +2375,20 @@
     "baseline": true
   },
   "apps/web/src/ui/add/add-screen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "controls.months.choose-a-form-month",
-      "add.select.choose-compte-pour"
-    ],
-    "reason": "Keep the month key and year together in the existing form control.",
-    "evidence": "Add suite and month-list tests. Screen reader and reduced app review pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "add",
-    "digest": "590b52f67fd556bdc9468dd5ffb03bb163fcc255b10ffd814d2166ea5a69c632"
+    "digest": "ce753ded61b726079484b61097155f8a1e9c9e375a1539e753d5a0c80bf17d75"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
-    "decision": "extend",
-    "ids": [
-      "add.picker.click-the-emoji-on-a-suggestion",
-      "add.picker.search-set-or-remove-an-emoji"
-    ],
-    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
-    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "add",
-    "digest": "72812c60a07d1812574d4eff6d1dcf817e8e5de5d409175478c23ba453ee3cef"
+    "digest": "3847aa15301085773ede3742aad5d7c4a96cfbcd5c5ebd2b68c2e3126ebb6324"
   },
   "apps/web/src/ui/add/keypad.tsx": {
     "decision": "unchanged",
@@ -2417,9 +2406,12 @@
     "digest": "025c9fc4469fd12f225b2e31f49c16af3638945821d4db98d8cad1a29a1c831c"
   },
   "apps/web/src/ui/add/line-picker.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "add",
-    "digest": "6fd0e4656dfc13adb5f1984c2def19f466e130eeda1f8ade0a986c35da28c4b6",
-    "baseline": true
+    "digest": "fab42153095d70f347cf6af1b70f792796e8e22575cd48cc521386868c263ccd"
   },
   "apps/web/src/ui/add/modal-slot.tsx": {
     "area": "add",
@@ -2437,33 +2429,20 @@
     "baseline": true
   },
   "apps/web/src/ui/add/what-list.tsx": {
-    "decision": "extend",
-    "ids": [
-      "add.picker.click-the-emoji-on-a-suggestion",
-      "add.picker.search-set-or-remove-an-emoji"
-    ],
-    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
-    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "add",
-    "digest": "ff5c427931a4a601f7587575fcd30ab49d2e91b416dffb4698eb6726e4539bd6"
+    "digest": "ce17ba98723a09f90e8960740f9a40fa183cecd2ad17f0a10cb90cef2bbd1c28"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "extend",
-    "ids": [
-      "ahead.detail.open-a-coming-month",
-      "ahead.lines.read",
-      "ahead.lines.expand",
-      "ahead.ticket.open",
-      "ahead.month.plan",
-      "ahead.project.open",
-      "ahead.project.preview",
-      "ahead.project.save",
-      "ahead.pocket.read"
-    ],
-    "reason": "Replace the year grid with a linked reader, use inline expansion, shared sheets and standard navigation.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "ahead",
-    "digest": "0240d2038bf966db123c947cc1cf603e4d55ee27c7d9cfe05715006bdc0fa7f3"
+    "digest": "a47afd2e63536d6e78d369f7dac96660d93468196b05ae7641dee9a166a08999"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "area": "ahead",
@@ -2579,16 +2558,12 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "check-in.chip.assign-a-line-to-an-unplanned-transaction",
-      "check-in.finish.terminer-the-weekly-review",
-      "controls.retry.retry-a-failed-request"
-    ],
-    "reason": "The month line reads the forecast instead of the available amount; no trigger, timing or layout changes",
-    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "check-in",
-    "digest": "46f739a816b25702ebe7c160dd4297b3645b8489929878226846906213a8b2a7"
+    "digest": "77b7947d8b8c8abc92ada790fff7f2055c069278a8cfaf00f535a0b0a8af2d84"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -2619,9 +2594,12 @@
     "digest": "c953ce35782723efc62402ba7400431e0b811ecc3f71866b0b538b069f3972e7"
   },
   "apps/web/src/ui/close/leftover-choice.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "close",
-    "digest": "45e6ca7c262e020250fce3eb15169276d0780e156dbcfb7dd6ade53c5e3a52c3",
-    "baseline": true
+    "digest": "3572c2751b2c99d216047b2fc66da3b2cc935ddc4f6b4ea44dd77ea17b62719b"
   },
   "apps/web/src/ui/close/months-store.tsx": {
     "decision": "extend",
@@ -2685,11 +2663,11 @@
   },
   "apps/web/src/ui/pocket/home-line-row.tsx": {
     "decision": "unchanged",
-    "ids": ["home.bar.record-spending-against-a-line"],
-    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "home",
-    "digest": "cbae7f3371e3beaa139f82fe330d140bf1caa8b63afe5d34517aa7ff3d3913a5"
+    "digest": "581ae39607786f1a3b5d3430a80cb61a2e714402426484bb37f48846907b2893"
   },
   "apps/web/src/ui/home/home-pages.tsx": {
     "decision": "extend",
@@ -2715,12 +2693,12 @@
     "digest": "1be78237bd1eb92dab15dd71ded730bce1515b259caf12392e8b7dc8832e98af"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
-    "decision": "reuse",
-    "ids": ["ahead.subscription.slip", "home.slips.bring-forward"],
-    "reason": "Use the standard Home slip stack and destination for yearly renewal reminders.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "home",
-    "digest": "68e08eeabb38d25f8cac800448226b5736f6b99fe058199eeff423d1ce0f7452"
+    "digest": "62d4892311b7b17a50275fb2a86c194686bcaafe09f5bda0e00d595e7f555c0d"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "reuse",
@@ -2746,16 +2724,12 @@
     "digest": "5bc9b9d95baa1e1306341722a7a479cc25166d4cce4b4bbd8ab7699e97d23ebd"
   },
   "apps/web/src/ui/pocket/move-dialog.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "home.sheet.prendre-sur-une-autre-ligne",
-      "home.amount.confirm-a-move-between-two-lines",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
-    ],
-    "reason": "The approved move between lines; the choice is one tap",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "home",
-    "digest": "63293159b868063aac5f76b29b8aaa1d386142f64591f40f1ab83ae56613424a"
+    "digest": "c26b77d95a69365fa0fe4572885fef76045a7b33cca472721d51cf8ea7af2c71"
   },
   "apps/web/src/ui/pocket/upcoming-row.tsx": {
     "decision": "extend",
@@ -2766,25 +2740,28 @@
     "digest": "removed"
   },
   "apps/web/src/ui/pocket/validate-dialog.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "home.paymentflow.valider-an-upcoming-payment",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
-    ],
-    "reason": "The approved payment sheet with fewer fields at first",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "home",
-    "digest": "1dd240fff1a8d6ee4f7541086bcbae9fad6a40575bcf332b115d5e42ea5647e1"
+    "digest": "e14350e6ed3a247ea5101d9e65fdfc4c60f20d208a7a66117b4cd04a4e50f246"
   },
   "apps/web/src/ui/plan/discard-dialog.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "35ebbfa15a3a22659ad3b31b9bf6adab3286d34fbe1653e36bda5fb5c552bb0e",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/plan/form-feedback.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "c79c1026052a13ac47e0132a2480dc3831c8754dd52e9c1703b3d4001925e2d7",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/plan/group-avatar.tsx": {
     "area": "plan",
@@ -2792,14 +2769,20 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/group-editor.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "5d80751c5142624b29b8b56bf46d33751a4d7fb1c78bd57cbf4da5203291b253",
-    "baseline": true
+    "digest": "99102f53fc17e11653a88fa23bbcf68f3a408203b4861acf0b4b1baa8dcdf2ca"
   },
   "apps/web/src/ui/plan/group-header.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "0c7bdd94d8c3ef911d931ed5a682ec8652545fbb830f8eb8ca7f176424c17bce",
-    "baseline": true
+    "digest": "c6d93e767708af961ffa01cd976a4649196324d9f892a80d9353ac1744e871a6"
   },
   "apps/web/src/ui/plan/icon-picker.tsx": {
     "area": "plan",
@@ -2807,40 +2790,36 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "plan.instalment.check-a-multi-payment-purchase",
-      "plan.segment.split-the-total-or-enter-each-installment",
-      "controls.result.update"
-    ],
-    "reason": "Keep live schedule feedback for even and custom payments.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "34a885169322605fbcf2df22a96f8694851ce3d93e6f00b21a5f5bbc2495b738"
+    "digest": "e867a2eb0d0cadd4746577d7fbd7fad6da67078ede75de0f7245088e18c1f846"
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "224d52b774f0c77535bf877ba9e4b6e85e01fe3c7daed66644d736b84c5bb8dd",
-    "baseline": true
+    "digest": "712aa6feb689997931ac7a01593888d6c15c908e1a0a5ed4d063e5fb76c560d1"
   },
   "apps/web/src/ui/plan/line-editor.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "plan.radio.change-this-month-or-all-months",
-      "plan.history.read",
-      "plan.history.apply",
-      "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
-    ],
-    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "93f19549597f7ccb82271492887dd749565a74731efbc6a8cf4ec866dff45351"
+    "digest": "54ae7ff40360fe6d2e2fb983f978c387fee99d6cb5b4b336d3c3c6eb5453a824"
   },
   "apps/web/src/ui/plan/line-row.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "9e0d376fe378a2ba04e6a4533d2d7f0c689d5caf8bad35008516ca2bcbfd0d15",
-    "baseline": true
+    "digest": "b6eeee734bd04563ecf06e880542586265107aec5dbfae57830eaf8cfd3b9c2e"
   },
   "apps/web/src/ui/plan/local-data.tsx": {
     "decision": "extend",
@@ -2854,9 +2833,12 @@
     "digest": "55e2c2d202bae9d5cdea3405193a38c53f37d6c892732f15684226a9699fb0d5"
   },
   "apps/web/src/ui/plan/overrides-section.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "4181c7fb1005bf5bf927ec3159356127e0797e286be649e95e816747d786760c",
-    "baseline": true
+    "digest": "44206d67ab857612ab5b6a1a8d5ba079434360eb57384c321acfc97a987b1152"
   },
   "apps/web/src/ui/plan/plan-band.tsx": {
     "decision": "unchanged",
@@ -2867,9 +2849,12 @@
     "digest": "8d787fee410d6b305a4ddb81de4bef51040eb173fba4dda4f89ffbe46c9933d7"
   },
   "apps/web/src/ui/plan/plan-summary.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "8d3a1fc9b1e7095d7101d45a91b0f480b56bfdeb1a8a3fc421524fb0f7a938b2",
-    "baseline": true
+    "digest": "b0742e9ac241694e9a6f90277cd39838976c90f442d08b8a3f8796dcf7c6b22d"
   },
   "apps/web/src/ui/plan/pot-tile.tsx": {
     "decision": "reuse",
@@ -2880,27 +2865,20 @@
     "digest": "a181586d5af2709bb9795b7248bc66135e76d887a31f291228762a33ad6c0e72"
   },
   "apps/web/src/ui/plan/set-aside-dialog.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "plan.amount.change-provision-amount-or-due-month",
-      "controls.result.update"
-    ],
-    "reason": "Keep live computed feedback for the provision.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "00b5d08e9e06dd202b1e913c6697fce40eb3bff0ede38e668717967b0960929f"
+    "digest": "adf84581b6edb4566d9625f2b06114204e491da701ed327250e409679e81462f"
   },
   "apps/web/src/ui/plan/setup-progress.tsx": {
-    "decision": "extend",
-    "ids": [
-      "setup.step.continue-to-the-next-setup-step",
-      "setup.step.skip-an-optional-step",
-      "setup.step.return-to-a-previous-step"
-    ],
-    "reason": "Retarget only the well color on the shared effects spring. Keep the dashed skip, current title, accessibility ownership and reduced cross-fade in place.",
-    "evidence": "285 web and 21 Android tests passed including setup, skip, reverse, ResultStrip and StartDaySheet. Physical review is open.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "setup",
-    "digest": "dec98cde8812eb5c98260e68b89e18f60bedd084861de36353949d54eebaa7aa"
+    "digest": "19113f38aa1f06e16db2150cb22b98b09060ec00ba0fba0e9451c6f734427d17"
   },
   "apps/web/src/ui/pocket/empty-state.tsx": {
     "area": "controls",
@@ -2913,17 +2891,20 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/money-text.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "d67e6d449f8e47de0bf2917cf8274946a977ba069bc74b4f1bfca276c2a748ac",
-    "baseline": true
+    "digest": "2829161cafe58de171690bc211b2bed22cad50281135d3e0fab26acd95a293b2"
   },
   "apps/web/src/ui/pocket/month-list.tsx": {
-    "decision": "reuse",
-    "ids": ["activity.pocket.month", "navigation.months.tap-the-month-heading"],
-    "reason": "Use the existing chooser with static everyday spending totals.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "unchanged",
+    "ids": ["navigation.months.tap-the-month-heading"],
+    "reason": "WS-16, WC2: the month list uses useModalDialog (scrim and Escape kept) and hides its compact header from medium instead of sr-only; its sheet and popover motion is unchanged",
+    "evidence": "E2E dialogs 'one Escape after Tab x12' (month list), globals.test month list rules",
     "area": "controls",
-    "digest": "5aab68da65ea8dd4efea81a5633fd37bace761b1c2ecbb0e17526672e26bcbe6"
+    "digest": "9d607b68204ed368f2f50ec4dd4b866e11194b155ee073d6d0619c7a5428076d"
   },
   "apps/web/src/ui/pocket/month-parts.tsx": {
     "area": "controls",
@@ -2958,17 +2939,20 @@
     "digest": "ae4faef2752e918a7f1084aa86de3704e23b001191c17034a93532d2b2966e21"
   },
   "apps/web/src/ui/pocket/server-error.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
+    "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
     "area": "controls",
-    "digest": "f99b03373689e8d293abca34eea37ca7686a045d56689d8eb1eb58457bd6d8e4",
-    "baseline": true
+    "digest": "86fac9c9095d6433d0ce546d07773d90cd0d4d205550df703376d67d2ba3eb04"
   },
   "apps/web/src/ui/pocket/total-row.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.total.static", "controls.total.disclose"],
-    "reason": "Keep the amount still. Web inherits the heading chevron. Android delegates disclosure to its containing row. No second motion or haptic.",
-    "evidence": "One web and two Android tests passed. Compared closed and expanded markup and checked the stacked layout at 130 percent.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "c9940c6a06570cf38bc16b61f0562e6a3933a81cb4afd67b16d223439df2b9fc"
+    "digest": "e6c29c0bd9dd0fd0d90455d9d963544d71aefa39e152af0923b158383803b551"
   },
   "apps/web/src/ui/reports/range-buttons.tsx": {
     "area": "reports",
@@ -2990,18 +2974,12 @@
     "digest": "74c62406cb05c790edfbe652e5080bba30f109947329745523a1f82afe86e909"
   },
   "apps/web/src/ui/reports/reports.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "reports.chart.open-the-report",
-      "reports.chart.select-a-month",
-      "reports.chart.hover-or-focus-a-month",
-      "reports.month.change-the-breakdown-month",
-      "reports.segment.switch-between-six-and-twelve-months"
-    ],
-    "reason": "Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.",
-    "evidence": "60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "reports",
-    "digest": "fb3c8c368a792389068e0dee3533343738bda81c82e9e907e62a408620ddaa7a"
+    "digest": "12160f4e4c62c3dc2203d5355a530098458ea150c759997b57ff1d15209ab0db"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
     "area": "settings",
@@ -3014,9 +2992,12 @@
     "baseline": true
   },
   "apps/web/src/ui/settings/settings-screen.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "settings",
-    "digest": "b54563aa893d26d451d1d91b799eed82bc72fa2ad7e78551b79351b9483b3bdb",
-    "baseline": true
+    "digest": "ed8d2c654d4f36f53d584abab50e5a8f540f8e50958236c0241111477ff1c090"
   },
   "apps/web/src/ui/settings/start-day-dialog.tsx": {
     "area": "settings",
@@ -3024,12 +3005,12 @@
     "baseline": true
   },
   "apps/web/src/ui/subscriptions/subscription-row.tsx": {
-    "decision": "reuse",
-    "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
-    "reason": "Next payment rows keep the standard press treatment and open the line.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "ahead",
-    "digest": "de95e47c9111af0118bef5780b118b10e89e766affaba34fa3b24092ffddb6db"
+    "digest": "682ea12671a3ea38203505f71b1579744aca508d0ddb4cb50ddc8ce77bfc599a"
   },
   "apps/web/src/ui/subscriptions/subscriptions-route.tsx": {
     "decision": "none",
@@ -3040,22 +3021,12 @@
     "digest": "de57fbc66e731fc475a765ee13045fc01f5088abeb0b2c63ad19ca9dea6617ef"
   },
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
-    "decision": "extend",
-    "ids": [
-      "ahead.detail.open-a-subscription",
-      "ahead.amount.change-a-subscription",
-      "ahead.subscription.form",
-      "ahead.subscription.trial",
-      "ahead.subscription.edit",
-      "ahead.subscription.remind",
-      "ahead.subscription.save",
-      "ahead.subscription.slip",
-      "ahead.pocket.read"
-    ],
-    "reason": "Read actual payments, open rows inline, follow local trial totals, reuse tray, form and save treatments.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "ahead",
-    "digest": "296ee7072307f640023c807a1959388eaa170f38db9886a94acf767c9d5322c5"
+    "digest": "27ca0df08ac4b1eb958f9a15e6da47dd5fa5753365eed4c43908febb207e455c"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "none",
@@ -3087,22 +3058,19 @@
   },
   "apps/web/src/ui/system/button.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "controls.state.layer",
-      "controls.button.cancel",
-      "controls.button.press",
-      "controls.pending.submit-a-slow-request",
-      "controls.disabled.try-an-unavailable-action"
-    ],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "52d3ce3351627b78fb8a0d2ed9bd44dfcba19967e221a6df1a39d9f1e87f958b"
+    "digest": "f924812608cd0b37d7f6615fd591affe8c9c485ae1a480c8ea51faf62cde47bc"
   },
   "apps/web/src/ui/system/checkbox.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "b668e792551443b0ef0c3154e834959a57a77e075cc8e41d25ef35b9b5b35118",
-    "baseline": true
+    "digest": "7cb9e91e5f09af7df3fcab08218155f74cf161b918a0b686c03b37fc88549be4"
   },
   "apps/web/src/ui/system/chip.tsx": {
     "area": "controls",
@@ -3132,15 +3100,18 @@
   "apps/web/src/ui/system/dialog.tsx": {
     "decision": "unchanged",
     "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Internals shared with new parts, or a clean-up on leaving; the motion is the same",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "WS-16: useModalDialog takes over showModal/close, the close callback, the scrim and Escape after focus left; the dialog's own enter/exit classes and timings are untouched",
+    "evidence": "dialog.test.tsx; E2E dialogs 'one Escape after Tab x12' and dialogs sweep (159 passed)",
     "area": "controls",
-    "digest": "b9a54e6987e27cb1c90a13a1f083024c02d3952be42dc2cc18c5b4d0338c9d42"
+    "digest": "9b38078dcda84d3af6133c3fa86e7948f9de0de939519a2e8fc8bc04e1ba5cb4"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "b875cdeae214d2c0c929dbce386a2c6700b5a4fb91cdb609b73960eab13c4a6d",
-    "baseline": true
+    "digest": "60ebf78ff2265c6c4e68e1c71529b3d9cb4706ece330c7d565fb67a87ffb6e46"
   },
   "apps/web/src/ui/system/form-error.tsx": {
     "area": "controls",
@@ -3158,28 +3129,28 @@
     "baseline": true
   },
   "apps/web/src/ui/system/menu.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.menu.open-more-actions"],
-    "reason": "Keep shared menu presentation and focus return.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "WC3: focus goes to the first item on every open, the ring only from the keyboard (focusVisible); the menu's open and close motion is unchanged",
+    "evidence": "menu-logic.test.ts focusOnOpen, menu.test.tsx",
     "area": "controls",
-    "digest": "d1180953c8318fcf26adc4ba2f87e40b13672b48f56fd8cb64cbf10b6fb7dc01"
+    "digest": "bdf4d6ccad7948c4acbfab1690f1ac3b5dd89100d2192a0376da9d0882fefe5c"
   },
   "apps/web/src/ui/system/money-field.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "AS-25: the amount shows grouped at rest and plain while focused; text swaps on focus and blur with no animation, as before",
+    "evidence": "money-field-logic.test.ts restingMoneyText; field.test.tsx",
     "area": "controls",
-    "digest": "76ce6ac27184d414147554e7ea016883e126056ed5d716a7553ee03c36ac9685",
-    "baseline": true
+    "digest": "c7442f6a01ad0641d61365c51be667a113103c9dbdb343423d55d0cb2d275e5d"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
-      "activity.detail.inspect-a-transaction"
-    ],
-    "reason": "Leave the phone dock with the list when opening a transaction.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "9a2fd3385868de873e3cd85cfca5d5a1db39563346b4055f0f04cb97078daf5f"
+    "digest": "d0e532a815a98b8d3fc3dcdb1448ad7c47c77adfef67b53e798ff36789dc806d"
   },
   "apps/web/src/ui/system/notes-field.tsx": {
     "area": "controls",
@@ -3202,9 +3173,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/radio-group.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "532eae1289551732171c484807341b852b5593836ae34f3b3e0698a4510b363b",
-    "baseline": true
+    "digest": "4584c3f07437a180a577a84c284c30c530e9600f3a478d33378eb25fbf82151b"
   },
   "apps/web/src/ui/system/row-fades.tsx": {
     "decision": "reuse",
@@ -3225,31 +3199,28 @@
     "baseline": true
   },
   "apps/web/src/ui/system/scroll-row.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "07ed481c02a946f11fcfb987c5c289e5f6ced0f9c9e8607239fb495c5d3f179e",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/system/search-field.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "activity.search.suggest",
-      "activity.search.open-search-and-enter-a-query"
-    ],
-    "reason": "Native editing and shared press feedback. Suggestions need no entrance.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "26fe16768d8c1238638a970344f970353f99c78f7d96c9acf29c0ccf1b6d3217"
+    "digest": "7b9c9a747fddcb9c65d6eef81ae3a9af38723a000ebcb7905f080c14f6e94087"
   },
   "apps/web/src/ui/system/segmented-buttons.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "controls.state.layer",
-      "add.segment.choose-depense-revenu-or-virement"
-    ],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "9fe6cf319775bb5e18bfdcba892818de265a608cd09c212f4cdddc4cb88a1788"
+    "digest": "429bc6b410ee36e0add84356ac66f052a631f0fbc21d135269972ec8e68ca92e"
   },
   "apps/web/src/ui/system/select.tsx": {
     "area": "controls",
@@ -3262,12 +3233,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/snackbar.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "Keep the snackbar lifetime, queue, focus pause and exit clock. Consume the generated CSS exit duration. Convert CSS seconds and milliseconds to JS milliseconds.",
-    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "1e491354932f6a8b864fb5992bf488782b28204a1cbb25670fe59c4143bfa51a"
+    "digest": "7d64464a92822279c98edc945aa6ab65a788a1d098987284bdc6baa83ec1e26e"
   },
   "apps/web/src/ui/system/switch.tsx": {
     "decision": "extend",
@@ -3281,22 +3252,28 @@
     "digest": "08f5cb9868e478728c030f128979f454e4a12d64ba773e665db23f75354df205"
   },
   "apps/web/src/ui/system/text-field.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "967ce8b3393f646263e23a515f160b812be9fb0f2cedba9fe97b189746b2859e",
-    "baseline": true
+    "digest": "5d92c4020ae45263c3c3080032b376e15cfce51557a9b6f174dbd5bee86083fb"
   },
   "apps/web/src/ui/system/tooltip.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "a058f3942333d3b7eb80b33b0eeca919dc1cc0e2300d2cb5f04844b20ab9fea2",
-    "baseline": true
+    "digest": "22d816389b576e0af40b6636d5d1fc535424184faa215d1956013ac1b9308386"
   },
   "apps/web/src/ui/system/top-app-bar.tsx": {
     "decision": "reuse",
     "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "Every sticky header keeps the page's colour over an 18px fade; Accueil's row eases to 58px",
-    "evidence": "globals.test.ts, month-header.test.tsx and shell.test.tsx pass. Safari unchecked",
+    "reason": "RC3: the compact bar bleeds to the column edge and shows back in the compact row only; the page colour, the scroll fade (app-bar-scrolled) and its timing are unchanged",
+    "evidence": "top-app-bar.test.tsx, shell.test.tsx; E2E compact-width 'the compact bar at 360 px' on /subscriptions, /ahead, /settings, /reports",
     "area": "controls",
-    "digest": "68ac83835fc58290729fa12661ae798825e4c121cb70dbcf57d41827ab641c83"
+    "digest": "ab26740dcde6dbc4a0af172d678b9dddff4b91acd81da0058748745168323c53"
   },
   "apps/web/src/ui/system/wordmark.tsx": {
     "area": "controls",
@@ -3354,17 +3331,12 @@
     "digest": "4e66eabecabadf078050df41139074daa25666b6a9456f730241f9d3773d49dd"
   },
   "apps/web/src/ui/add/amount-motion.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "add.keypad.enter-digits-comma-or-double-zero",
-      "add.keypad.press-backspace",
-      "add.keypad.hold-backspace",
-      "add.paste.accept"
-    ],
-    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
-    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "add",
-    "digest": "8e1e1d655a2d21ecbfea7a92051c319e732525a55cc8d3cdcc8377d03e35ae96"
+    "digest": "7e19bae51bdc255bbb356e3f1bf3833acd5dfebe85fb64927ed621351786f3aa"
   },
   "apps/web/src/ui/reports/report-motion.ts": {
     "decision": "reuse",
@@ -3425,24 +3397,12 @@
     "digest": "a4ad2239cd8e70e94f1a4a8c74edfd45c40591e1d89c3c2b8bf023c8b83f7520"
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
-      "accounts.add.start-virement-from-an-account",
-      "accounts.sheet.review-a-pending-transfer",
-      "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer",
-      "controls.result.update",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.pending.submit-a-slow-request",
-      "controls.retry.retry-a-failed-request",
-      "controls.select.choose-an-item-from-a-picker"
-    ],
-    "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "138 web account tests. Offline Chromium exercised all four sheets at 320–1440 with Escape, including 200% and dark. Physical devices pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "64b8ad668262a97a9f741082d71665ea29c157a345391f8565ca56f807f14aed"
+    "digest": "25958eb2134cc50d9b2eef1ccb64a88482f58c8fbf9f330d81cb722914946345"
   },
   "apps/web/src/ui/accounts/account-sheet.tsx": {
     "decision": "reuse",
@@ -3465,36 +3425,20 @@
     "digest": "ab06b9f62a5600dada3d631a5bbcd915eeb03146c1335899f3c8891c77268b8a"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.detail.open-a-payment-or-history-row",
-      "accounts.pot.change-the-monthly-amount",
-      "accounts.add.payer-avec-cette-poche",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.result.update",
-      "controls.menu.open-more-actions"
-    ],
-    "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Two visible dates at 320 px measured 42 px high before and 21 px after retaining the day column. Chromium accounts.spec.ts checks the single-line result. The layout change adds no motion.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "500191453295eea5e2ef62006c4b43de5e78e4c45931fc399254eb9c370426bc"
+    "digest": "7c6f5938db2626f16e60ff35a5bf466ff1238f1d4e9838d50449ae6fb45bd2c4"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.detail.open-a-payment-or-history-row",
-      "accounts.pot.change-the-monthly-amount",
-      "accounts.add.payer-avec-cette-poche",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.result.update",
-      "controls.menu.open-more-actions"
-    ],
-    "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Shared MoneyInText widens separators with no movement. Three pot and account detail tests passed.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "66fd3c224aa34504668981de2a2c83e91d2e9f77ee3ddd1969ad0aae62ac50d5"
+    "digest": "a19da28e1a2cf160e822cab4414ef8d9a011d79353f9bbed6c367ac50a4472f8"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "reuse",
@@ -3540,20 +3484,12 @@
     "digest": "19870dc392e6642ebf38bd8ea59fc544fc68f8ab75df56398a3c1d63a84c23a1"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.loan.open-in-place",
-      "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "controls.result.update",
-      "controls.menu.open-more-actions",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.state.layer"
-    ],
-    "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "No movement added. Chromium measured the two-line name with the app font from 288 through 358px of content width. Narrower text areas reflow to two columns or one.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "294e7930318e50292d9fa80d911abb5f91f88bca4677b1553b0c6fd8c33c702c"
+    "digest": "dde5f5b705dc5812cacebcc8884b10813bc248109e2b95d4196a178917600574"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
     "decision": "reuse",
@@ -3572,41 +3508,20 @@
     "digest": "fb657aefb9aafd22e4ad54be2d48e1f98655953ed3699314d4b92cb4c0e31589"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
-      "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "accounts.loan.open-in-place",
-      "accounts.dialog.archive-an-account-or-pocket",
-      "accounts.insert.restore-from-comptes-archives",
-      "controls.snack.undo-a-recent-change",
-      "controls.button.press",
-      "controls.button.cancel"
-    ],
-    "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "Isolated Chromium widths 320–1440, light/100% and dark/200%. Fixed header wrapping, stacked forecast labels and loan action overflow at 320. Recheck with the deployed shell and completed pot drawings.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "59c9a454004bcd6b2fa3141d4e474201bd3f3f8adfb0b8a48744164cbed4e340"
+    "digest": "2bb011ba58393e281152389e2b47cfc43a0aa03c8e696261d7eff3e18d6ef86c"
   },
   "apps/web/src/ui/accounts/comptes-screen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
-      "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "accounts.loan.open-in-place",
-      "accounts.dialog.archive-an-account-or-pocket",
-      "accounts.insert.restore-from-comptes-archives",
-      "controls.snack.undo-a-recent-change",
-      "controls.button.press",
-      "controls.button.cancel",
-      "accounts.ink.cest-fait",
-      "accounts.sheet.review-a-pending-transfer",
-      "accounts.remove.ignorer-and-undo-a-transfer"
-    ],
-    "reason": "Keep the title and sync feedback unchanged while separating the Comptes header from the month picker.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "5e71eb9194b19f83f342758c295797f5dd58a0b6f7d512b639e49ea6742f8ee4"
+    "digest": "a5622414342df594448490fb854a4813099b281517d0fee9af35c47eaf6e6e58"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",
@@ -3710,15 +3625,12 @@
     "digest": "5140d2c30b6e3cec58134d1b58b8df6dd41c06b23c115471d27422e8b7254209"
   },
   "apps/web/src/ui/accounts/account-day-reader.module.css": {
-    "decision": "extend",
-    "ids": [
-      "accounts.line.read-a-day",
-      "accounts.detail.open-an-account-savings-pocket-or-loan"
-    ],
-    "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
-    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "3759939889eb8d03bcca573fc49216bca21f2f00b0a32ef20ce6890e14b49c9d"
+    "digest": "99aa76feaf5e37a58eab1f17c56103f089b45ebd346248e4d6127e9110c11184"
   },
   "apps/web/src/ui/accounts/account-day-reader.tsx": {
     "decision": "extend",
@@ -3732,21 +3644,12 @@
     "digest": "e60ffe915bfe714ff6dccdbdc0372de8fc24967ef06e37ebaaba58799767d90c"
   },
   "apps/web/src/ui/accounts/comptes-pocket.module.css": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.ink.cest-fait",
-      "accounts.sheet.review-a-pending-transfer",
-      "accounts.add.start-virement-from-an-account",
-      "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.retry.retry-a-failed-request",
-      "accounts.remove.ignorer-and-undo-a-transfer"
-    ],
-    "reason": "Use home.slips.put-away and home.slips.bring-forward inside the Hb stack. No travel before confirmation.",
-    "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "accounts",
-    "digest": "ad550c1be1c0f9c3f987c2d8981a39c7c517fd46c6fbb8e2890813399f9c7613"
+    "digest": "682e6b1a6319765016d5ad3cef4774a46becfc55ce9b93b586d4f23cc8b06f2c"
   },
   "apps/web/src/ui/accounts/comptes-pocket.tsx": {
     "decision": "reuse",
@@ -4154,27 +4057,20 @@
     "digest": "1a9cfa87a7a593cd959c6f4ac1a59891651668acb7a2b5b6699660357f0e8fc0"
   },
   "apps/web/src/ui/home/bill-sheet.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "home.paymentflow.valider-an-upcoming-payment",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
-    ],
-    "reason": "The approved payment sheet with fewer fields at first",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "home",
-    "digest": "513c0f8dea975e91b02a13f3ba49ee2a477eb1232056d082c9f4229e7fbca7d7"
+    "digest": "6d6e94b16a3113b80347c113757eb93fced46f0793c0438b11ca0d7b4cb80cda"
   },
   "apps/web/src/ui/home/cover-sheet.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "home.sheet.prendre-sur-une-autre-ligne",
-      "home.amount.confirm-a-move-between-two-lines",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
-    ],
-    "reason": "The approved move between lines; the choice is one tap",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
+    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
     "area": "home",
-    "digest": "e5dfb2117aead163b8f81fa63bdfb47f6aa65e45547e692205c3357fd3ec90f7"
+    "digest": "4da13beece917ae74419d054ac5b57a46848c55faed12f9f29f2b48bfbc0e0c5"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -4310,12 +4206,12 @@
     "digest": "3a0b751c524e34c267a199ac4c918699c2e2838b8624494e918de8ab93898707"
   },
   "apps/web/src/ui/system/add-button-second.tsx": {
-    "decision": "extend",
-    "ids": ["navigation.add.second-action"],
-    "reason": "The approved second action; on Android a hold and the accessibility action only",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "controls",
-    "digest": "0e11eb0682b6928242d28eeb1b09203b6550dae5c6c32d3b2b829623b9c02912"
+    "digest": "4efd26522b0d61a26b061629707d0810ca5f32e8932af5232b59a1e84d0c1c89"
   },
   "apps/mobile/src/ui/objects/SheetKeypad.tsx": {
     "decision": "unchanged",
@@ -4358,31 +4254,28 @@
     "digest": "e211403f1aae9f22f41415a00a8056c82f0fd9210d5f7a459183ae1bf9a5a98a"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
-    "decision": "reuse",
-    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
-    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "fa9e5d80393eb12840aa60c75f041366bd0a1bfc1f8656dd659af9fa719faeba"
+    "digest": "2823e8349a5dc0a38e22d01ae11504b4a8e297985c1e57b54642d4d4a5396cb9"
   },
   "apps/web/src/ui/plan/plan-bars.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "plan.expand.open-or-collapse-a-group",
-      "plan.save.save-a-line-or-group"
-    ],
-    "reason": "Keep disclosure and grow the edited bar within the approved budget.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "ba8e123c74262b3203688583ddb2b83cf400a3632e0f4a8e75ed9b4e795f287b"
+    "digest": "61b9a797b0ee01454f2f9120bfb416f18e33e1d4b30ff407fa9b34da1680bc54"
   },
   "apps/web/src/ui/plan/plan-pocket.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.margin.preview"],
-    "reason": "Extract the number renderer while retaining the Plan budget and interrupt behaviour.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "bc48666e9355f4f785e954b481ae6b06eb2ea7a071138221e3516e1451a05e14"
+    "digest": "0c3b797214f1c981c41121f5bd79181948145b69f2e872209aceabc57fcbd0de"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "reuse",
@@ -4393,27 +4286,20 @@
     "digest": "c828e2afd4871bb70d0ffac5394bcabf6b16f24a16ec3925bab2a449105f97a1"
   },
   "apps/web/src/ui/plan/plan.css": {
-    "decision": "reuse",
-    "ids": [
-      "plan.detail.select-a-line-or-single-line-group",
-      "plan.save.save-a-line-or-group",
-      "plan.pocket.jump",
-      "plan.shortfall.choose",
-      "plan.months.choose",
-      "plan.expand.open-or-collapse-a-group"
-    ],
-    "reason": "Native scrolling and existing disclosure. Apply approved detail entry and save feedback with immediate reduced motion.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
+    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
     "area": "plan",
-    "digest": "5b24f2b18a9177524187a37201d654bfc67297e9002101a96a6b06f6406a6dbe"
+    "digest": "1a863eb273d68faf97e06b5fb9beade8ed53c4c82633d132b559f4cd4b28aea0"
   },
   "apps/web/src/ui/plan/line-preview.tsx": {
-    "decision": "reuse",
-    "ids": ["plan.margin.preview"],
-    "reason": "Apply live draft figures only on desktop. Cancel restores the original values.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "a067a3b31fe1b95dbfeb9e6499dbf827281d691f2bf2b3b88b1fc21416b3cc43"
+    "digest": "4236d8494239ac9c3fb569b7abca906e9b046101d2392dab1fe821fcbc6eaa61"
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "reuse",
@@ -4445,18 +4331,12 @@
     "digest": "a030a939fa0810d919e9178e4486c39a8267a2a7430418f6728f6305f46af46f"
   },
   "apps/web/src/ui/plan/editor.module.css": {
-    "decision": "reuse",
-    "ids": [
-      "plan.radio.change-this-month-or-all-months",
-      "plan.history.read",
-      "plan.history.apply",
-      "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
-    ],
-    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "plan",
-    "digest": "f1cba947e3aa5543580b38884a8896cb7e4023c1f49d5f56c546b1ec0c6a3036"
+    "digest": "bdb4c1c66345be05a5b45d2db57df485287af0cf182d1987e9953991a64a2a05"
   },
   "apps/mobile/src/ui/plan/GroupActions.tsx": {
     "decision": "reuse",
@@ -4494,17 +4374,12 @@
     "digest": "1968e93daddfb7db2ba47cebe15da61ded843e40de33a906a2658e797804a05e"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "activity.pocket.filter",
-      "activity.pocket.page",
-      "activity.duplicate.compare",
-      "activity.duplicate.keep"
-    ],
-    "reason": "Keep the approved spending count and paging. The comparison closes into the shared notice with Undo for a dismissed pair.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
+    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
     "area": "activity",
-    "digest": "32d76a7c5bf533c2d78e1f83f5c5557318461762b7c822c589a17962d60246e1"
+    "digest": "a7e26eb9cc45ab58ad047d922bc7f843f6e274b9a9458964e2667f6b5ac3b656"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "reuse",
@@ -4523,20 +4398,12 @@
     "digest": "254c36a8354ccf63fb663263fa0b261c4cb5fb8c19ebb00ddb21f8c5b24539e1"
   },
   "apps/web/src/ui/activity/editor.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "activity.transaction.edit",
-      "activity.transaction.preview",
-      "activity.select.choose-a-different-line-during-editing",
-      "activity.transaction.repeat",
-      "activity.transaction.split",
-      "activity.menu.open-the-transaction-overflow",
-      "activity.remove.delete-from-details"
-    ],
-    "reason": "Preserve the direct form, draft guard, valid preview and Undo. Keep the date and closed-month context visible.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "activity",
-    "digest": "05ed4f5d1978b164eb2ffeaffefbcffe625ff5158b413b98e7078b2567849799"
+    "digest": "2696e718b4c9a188854ff6d90859cdd9df4d14b44ff2ccc1e5696162a2a8268d"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "reuse",
@@ -4582,16 +4449,43 @@
     "digest": "39cc5b0578bcfd061f41381e8c23adb35884f92aa3f5f3d252f4fce0fc0edb1a"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "extend",
-    "ids": [
-      "controls.snack.undo-a-recent-change",
-      "ahead.pocket.read",
-      "ahead.amount.change-a-subscription",
-      "ahead.bar.review-projected-spending-and-targets"
-    ],
-    "reason": "Owner-approved linked month reading, dimming and trial totals with immediate reduced variants.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
     "area": "ahead",
-    "digest": "22dbb1d481aea039e4870c2d75adee179180ec9ec088153b3929f5bdb1d4e102"
+    "digest": "772c5f9f3415a53546637f5c4c5e0f33853081ef4627b29a44096fd4a4314150"
+  },
+  "apps/web/src/ui/system/discard-dialog.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "area": "controls",
+    "digest": "8b8c5ba9c256b66d1485f85318c6d43e778783683cb074a239ebdb198c91dc11"
+  },
+  "apps/web/src/ui/system/form-feedback.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
+    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "area": "controls",
+    "digest": "2778dc678c1627f2342ad2fd90d5cba23ce43f551e6f225d6dbd2a4204c67453"
+  },
+  "apps/web/src/app/error.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
+    "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
+    "area": "controls",
+    "digest": "e98e4c549ffdfbddbb1df09763ba017ed528a219e8c1c57a1fe69d1a02ea3026"
+  },
+  "apps/web/src/app/global-error.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
+    "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
+    "area": "controls",
+    "digest": "482bf067c4681fd55b9bc427fff1bcc9f3a5b67fe66c247451151fb35ea42278"
   }
 }

@@ -42,13 +42,13 @@ export function Checkbox({
     <div
       className={cx(
         // A phone at 200 %: what trails goes under a label it would push out.
-        "flex min-h-list-one-line items-center gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0",
+        "flex min-h-list-one-line items-center gap-4 max-narrow:flex-wrap max-narrow:gap-y-0",
         className,
       )}
     >
       <label
         className={cx(
-          "group/checkbox flex flex-1 max-[18.75rem]:flex-auto items-center gap-4 px-4 py-2 text-body-large",
+          "group/checkbox flex flex-1 max-narrow:flex-auto items-center gap-4 px-4 py-2 text-body-large",
           disabled
             ? "cursor-default text-on-surface/38"
             : "cursor-pointer text-on-surface",

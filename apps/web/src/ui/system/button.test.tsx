@@ -28,6 +28,23 @@ describe("buttonClasses", () => {
     expect(c).toContain("press-base-secondary");
   });
 
+  it("sets a flush text button's label on the column edge: minus its own padding (RC19)", () => {
+    const start = classes(buttonClasses({ variant: "text", flush: "start" }));
+    expect(start).toContain("-ms-4");
+    expect(start).toContain("max-narrow:-ms-3");
+    const end = classes(buttonClasses({ variant: "text", flush: "end" }));
+    expect(end).toContain("-me-4");
+    expect(end).toContain("max-narrow:-me-3");
+    expect(
+      classes(
+        buttonClasses({ variant: "text", size: "object", flush: "start" }),
+      ),
+    ).toContain("-ms-2.5");
+    expect(classes(buttonClasses({ variant: "text" })).join(" ")).not.toMatch(
+      /-m[se]-/,
+    );
+  });
+
   it("gives tonal and text buttons no base", () => {
     for (const variant of ["tonal", "text"] as const) {
       const c = classes(buttonClasses({ variant }));

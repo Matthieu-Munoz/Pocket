@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .editor {
   min-height: 100dvh;
   display: flex;
@@ -13,13 +15,13 @@
   background: var(--color-surface);
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: var(--z-sticky);
 }
 .header h2 {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 1.375rem;
+  font-size: var(--text-title-large);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -80,7 +82,7 @@
   font-feature-settings: "lnum", "pnum";
   font-weight: 600;
   padding: 0;
-  font-size: 1.875rem;
+  font-size: var(--text-amount-path);
   letter-spacing: 0;
 }
 .amount input {
@@ -113,7 +115,7 @@
   width: 2.875rem;
   min-height: 2.5rem;
   font-weight: 400;
-  font-size: 1.5rem;
+  font-size: var(--text-headline-small);
   border-radius: 0.75rem;
   background: var(--color-object);
 }
@@ -131,7 +133,7 @@
 .fields label:has(+ div) {
   margin: 0;
   padding-right: 0.25rem;
-  font-size: 1rem;
+  font-size: var(--text-body-large);
   line-height: 1.25;
   font-weight: 400;
   color: var(--color-on-surface-variant);
@@ -140,7 +142,7 @@
 .fields :is(select, input),
 .fields input[inputmode="decimal"] + span {
   padding-inline-start: 0;
-  font-size: 1rem;
+  font-size: var(--text-object-name);
   font-weight: 500;
   text-overflow: ellipsis;
 }
@@ -186,7 +188,7 @@
 .tray {
   position: sticky;
   bottom: 0;
-  z-index: 3;
+  z-index: var(--z-dock);
   margin: auto -1rem 0;
   padding: 0.875rem 1rem max(1.25rem, env(safe-area-inset-bottom));
   background: var(--color-object);
@@ -204,7 +206,7 @@
 .tray [aria-pressed] {
   border-radius: 1.375rem 0 0 1.375rem;
   padding: 0.25rem;
-  font-size: 0.9375rem;
+  font-size: var(--text-object-label);
   font-weight: 500;
   min-height: 2.75rem;
   overflow-wrap: anywhere;
@@ -220,7 +222,7 @@
 .editor :is(input, select, button) {
   scroll-margin-block: 4rem 12rem;
 }
-@media (max-width: 18.75rem) {
+@variant max-narrow {
   .fields div:has(> label + div) {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -241,7 +243,7 @@
     position: static;
   }
 }
-@media (min-width: 75rem) {
+@variant large {
   .editor {
     min-height: auto;
   }
@@ -249,7 +251,7 @@
     min-height: 3rem;
   }
   .header h2 {
-    font-size: 1.5rem;
+    font-size: var(--text-headline-small);
   }
   .amount input {
     font-size: 2.875rem;

@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .dialog {
   max-inline-size: 430px;
   background: var(--color-surface);
@@ -6,8 +8,8 @@
 }
 .dialog > h1 {
   padding: 1.5rem 4rem 0.75rem var(--dialog-inline);
-  font-size: 1.3125rem;
-  line-height: 1.625rem;
+  font-size: var(--text-headline-small-compact);
+  line-height: var(--text-headline-small-compact--line-height);
 }
 .dialog [data-actions] {
   position: absolute;
@@ -115,7 +117,7 @@
 .place option {
   background: var(--color-surface);
 }
-@media (width < 37.5rem) {
+@variant max-medium {
   .dialog {
     --dialog-inline: 1rem;
     max-inline-size: 100%;

@@ -158,9 +158,9 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                         size={20}
                       />
                     </span>
-                    <span className="flex flex-1 flex-col p-3 text-[.9375rem]">
+                    <span className="flex flex-1 flex-col p-3 text-object-label-loose">
                       <span className="flex-1">{t.line.name}</span>
-                      <strong className="num-pencil text-lg">
+                      <strong className="num-pencil text-amount-ticket">
                         {formatMoney(t.amount)}
                       </strong>
                       <small>{t.reason}</small>
@@ -211,7 +211,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 <span className="font-semibold">
                   {capitalize(monthWord(m.month))}
                 </span>
-                <span className="min-w-0 flex-1 basis-14 text-[.875rem]">
+                <span className="min-w-0 flex-1 basis-14 text-object-detail">
                   {m.margin < 0
                     ? "Il manque"
                     : m.tickets.map((t) => t.description).join(", ")}
@@ -317,12 +317,12 @@ function Timeline({
           return (
             <div
               key={r.id}
-              className="grid min-h-12 grid-cols-[30%_44%_26%] max-[23rem]:grid-cols-2 items-center border-b border-divider text-[.875rem]"
+              className="grid min-h-12 grid-cols-[30%_44%_26%] max-compact-small:grid-cols-2 items-center border-b border-divider text-object-detail"
               style={groupVars(r.color)}
             >
               {name(r)}
               <div
-                className="flex h-8 items-end max-[23rem]:col-start-2 max-[23rem]:row-span-2"
+                className="flex h-8 items-end max-compact-small:col-start-2 max-compact-small:row-span-2"
                 aria-hidden
               >
                 {r.cells.map((p, i) => (
@@ -344,14 +344,14 @@ function Timeline({
                   </span>
                 ))}
               </div>
-              <span className="min-w-0 text-end font-semibold tabular max-[23rem]:col-start-1 max-[23rem]:pb-1 max-[23rem]:text-start">
+              <span className="min-w-0 text-end font-semibold tabular max-compact-small:col-start-1 max-compact-small:pb-1 max-compact-small:text-start">
                 {index <= t.current && c?.actual != null
                   ? formatMoney(c.actual)
                   : null}
                 {index >= t.current &&
                 c?.planned != null &&
                 c.actual !== c.planned ? (
-                  <span className="num-pencil block text-pencil whitespace-normal! wrap-anywhere">
+                  <span className="num-pencil block text-pencil max-narrow:whitespace-normal! max-narrow:wrap-break-word">
                     {index === t.current && c.actual != null ? "sur " : ""}
                     {formatMoney(c.planned)}
                   </span>
@@ -370,10 +370,10 @@ function Timeline({
           value={label}
           onRead={read}
           clear={index === t.current ? undefined : () => read(t.current)}
-          className="absolute! inset-y-0 start-[30%] w-[44%] max-[23rem]:start-1/2 max-[23rem]:w-1/2"
+          className="absolute! inset-y-0 start-[30%] w-[44%] max-compact-small:start-1/2 max-compact-small:w-1/2"
         >
           <span
-            className="absolute inset-y-0 rounded-sm border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
+            className="absolute inset-y-0 rounded-extra-small border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
             style={{
               left: percent(index / t.months.length),
               width: percent(1 / t.months.length),
@@ -381,7 +381,7 @@ function Timeline({
           />
         </Reader>
       </div>
-      <div className="ms-[30%] flex w-[44%] max-[23rem]:ms-1/2 max-[23rem]:w-1/2 flex-wrap justify-between text-xs text-pencil">
+      <div className="ms-[30%] flex w-[44%] max-compact-small:ms-1/2 max-compact-small:w-1/2 flex-wrap justify-between text-label-small text-pencil">
         {[t.months[0], t.months.at(-1)].map((m) =>
           m ? <span key={m}>{formatMonth(m, "short")}</span> : null,
         )}
@@ -424,7 +424,7 @@ function Project({
               <div className="flex items-center">
                 <span className="me-auto">
                   {i === 0 ? "Au plus tôt" : "Pour"}
-                  <b className="block text-xl">
+                  <b className="block text-title-large">
                     {formatMonth(option.month, "long")}
                   </b>
                 </span>

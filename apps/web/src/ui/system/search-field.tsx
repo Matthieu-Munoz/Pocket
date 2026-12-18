@@ -29,6 +29,10 @@ export type SearchFieldProps = {
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   inputRef?: Ref<HTMLInputElement | null>;
   readOnly?: boolean;
+  /** `header`: 48px, beside a header's keys (the Activité lock's `.find`). */
+  size?: "standard" | "header";
+  /** No supporting row under the pill (a search in a header). */
+  hideSupporting?: boolean;
 };
 
 /**
@@ -48,6 +52,8 @@ export function SearchField({
   onKeyDown,
   inputRef,
   readOnly,
+  size = "standard",
+  hideSupporting = false,
 }: SearchFieldProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -60,6 +66,8 @@ export function SearchField({
         error={false}
         hideLabel
         shape="pill"
+        height={size}
+        hideSupporting={hideSupporting}
         trailing={
           value ? (
             <IconButton
@@ -100,7 +108,7 @@ export function SearchField({
             if (value) onClear();
             else event.currentTarget.blur();
           }}
-          className="min-w-0 flex-1 self-stretch bg-transparent px-3 text-body-large text-on-surface caret-primary outline-none placeholder:text-on-surface-variant max-[18.75rem]:placeholder:text-transparent [&::-webkit-search-cancel-button]:hidden"
+          className="min-w-0 flex-1 self-stretch bg-transparent px-3 text-body-large text-on-surface caret-primary outline-none placeholder:text-on-surface-variant max-narrow:placeholder:text-transparent [&::-webkit-search-cancel-button]:hidden"
         />
       </FieldFrame>
     </search>

@@ -858,6 +858,40 @@ test("the detector: a dialog cut on purpose fails", async ({ page }) => {
   expect((await cutsIn(tall)).map((cut) => cut.by)).toContain("window");
 });
 
+// One lifecycle for every modal (RC18, WS-16, WC1): with focus Tabbed out
+// of the dialog to the page's body, one Escape still closes it.
+test("the month list and a dialog close on one Escape after Tab ×12", async ({
+  page,
+}) => {
+  for (const [name, url, open] of [
+    [
+      "the month list",
+      "/plan",
+      async () => {
+        await page
+          .locator('.month-header [aria-haspopup="listbox"]')
+          .first()
+          .click();
+      },
+    ],
+    [
+      "a dialog",
+      "/plan?panel=groups",
+      async () => {
+        await button(page, "Nouveau groupe").click();
+      },
+    ],
+  ] as const) {
+    await page.goto(url);
+    await open();
+    const dialog = dialogOf(page);
+    await expect(dialog, name).toBeVisible();
+    for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog[open]"), name).toHaveCount(0);
+  }
+});
+
 test.describe("no dialog cuts its text", () => {
   test.describe.configure({ timeout: 240_000 });
 

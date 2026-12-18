@@ -14,7 +14,13 @@ import {
   exampleWorld,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
-import { expect, expectNoSidewaysScroll, homeForecast, test } from "./fixtures";
+import {
+  expect,
+  expectNoSidewaysScroll,
+  homeForecast,
+  shotsDir,
+  test,
+} from "./fixtures";
 import { expectNothingCut, NARROW } from "./narrow";
 import { test as storeTest, synced } from "./store-world";
 
@@ -102,6 +108,71 @@ storeTest.describe("on the browser's store", () => {
       for (const url of STORE_ROUTES) {
         await settled(page, url);
         await expectNoSidewaysScroll(page, `${url} at 320`);
+      }
+    },
+  );
+
+  // system-components § Top app bars (RC3: WP-01, WX1, WM3, WS-13): at
+  // 360 px the compact bar bleeds across the page padding, its first mark
+  // (the back arrow's glyph, or the title) on the 16 px column edge, and the
+  // title on one line, whole words.
+  storeTest(
+    "the compact bar at 360 px: on the column edge, one-line titles",
+    async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 780 });
+      for (const [url, title, back] of [
+        ["/subscriptions", "Abonnements", "Retour au plan"],
+        ["/ahead", "À venir", "Retour au plan"],
+        ["/settings", "Réglages", "Retour"],
+        ["/reports", "Rapports", null],
+      ] as const) {
+        await settled(page, url);
+        await synced(page);
+        const heading = page.getByRole("heading", { level: 1, name: title });
+        await expect(heading).toBeVisible();
+        const bar = await heading.evaluate((h1) => {
+          const row = h1.closest(".app-bar-scrolled") as HTMLElement;
+          const box = row.getBoundingClientRect();
+          const text = h1.getBoundingClientRect();
+          return {
+            x: box.x,
+            width: box.width,
+            titleX: text.x,
+            lines: Math.round(
+              text.height / Number.parseFloat(getComputedStyle(h1).lineHeight),
+            ),
+          };
+        });
+        expect(bar, url).toMatchObject({ x: 0, width: 360, lines: 1 });
+        if (back) {
+          const glyph = page
+            .getByRole("link", { name: back, exact: true })
+            .locator("span.icon")
+            .first();
+          const box = await glyph.boundingBox();
+          expect(Math.round(box?.x ?? -1), `${url} back glyph`).toBe(16);
+          expect(Math.round(bar.titleX), `${url} title`).toBe(56);
+        } else {
+          expect(Math.round(bar.titleX), `${url} title`).toBe(16);
+        }
+        const dir = shotsDir("web-kit");
+        if (dir) {
+          const name = url.slice(1);
+          for (const [size, width] of [
+            ["compact", 360],
+            ["expanded", 1280],
+          ] as const) {
+            for (const colorScheme of ["light", "dark"] as const) {
+              await page.setViewportSize({ width, height: 800 });
+              await page.emulateMedia({ colorScheme });
+              await page.screenshot({
+                path: `${dir}/${name}-${size}-${colorScheme}.png`,
+              });
+            }
+          }
+          await page.emulateMedia({ colorScheme: null });
+          await page.setViewportSize({ width: 360, height: 780 });
+        }
       }
     },
   );

@@ -1,30 +1,26 @@
 "use client";
 
-import { EmptyState } from "@/ui/pocket/empty-state";
-import { Button } from "@/ui/system/button";
+import { reachedNoServer, ServerErrorPage } from "@/ui/pocket/server-error";
 
 /**
- * A page that failed to load (R6, 09-content § Errors): the server didn't
- * answer; _Réessayer_ fetches the page again: `retry`, not `reset`, which
- * only renders the failed Server Component payload again (error.md § retry).
+ * A screen that failed to show itself (09-content § Errors, RC21): the
+ * neutral sentence, or the server's when no server answered. _Réessayer_
+ * fetches the page again: `retry`, not `reset`, which only renders the
+ * failed Server Component payload again (error.md § retry). Inside the
+ * shell's own `<main>`.
  */
 export default function ErrorPage({
+  error,
   retry,
 }: {
-  error: Error;
+  error: Error & { digest?: string };
   retry: () => void;
 }) {
   return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6">
-      <EmptyState
-        icon="cloud_off"
-        title="Le serveur ne répond pas. Réessaie dans un moment."
-        action={
-          <Button variant="tonal" onClick={() => retry()}>
-            Réessayer
-          </Button>
-        }
-      />
-    </div>
+    <ServerErrorPage
+      server={reachedNoServer(error)}
+      onRetry={retry}
+      landmark={false}
+    />
   );
 }

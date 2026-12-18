@@ -16,12 +16,16 @@ import { useLoadedState, useRun } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
-
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import { MoneyField } from "@/ui/system/money-field";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
-import { DiscardDialog } from "./discard-dialog";
 import styles from "./editor.module.css";
 import {
   DAYS,
@@ -32,7 +36,6 @@ import {
   EditorTray,
   previewCreation,
 } from "./editor-parts";
-import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import {
   billMonthOptions,
   fromMonthOptions,
@@ -349,7 +352,7 @@ export function SetAsideDialog({
                 : "la facture à préparer"
             }
             kind="planned"
-            className="pt-1 pb-0 [&_p]:text-base [&_p]:text-on-surface-variant"
+            className="pt-1 pb-0 [&_p]:text-body-large [&_p]:text-on-surface-variant"
           />
           <div className={styles.fields}>
             <TextField

@@ -16,7 +16,8 @@ import { HomeLineRow } from "@/ui/pocket/home-line-row";
 import type { MoveOffer } from "@/ui/pocket/move-dialog";
 import { type MoveLine, useMoveMoney } from "@/ui/pocket/move-dialog";
 import { useOwnApi } from "@/ui/pocket/own-change";
-import { Button } from "@/ui/system/button";
+import { Button, flushClasses } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { addHref, LINE_HEADER_COPY, lineHeaderMenu } from "./line-header-view";
@@ -96,14 +97,14 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="relative mt-2 mb-2 max-[18.75rem]:-mx-4"
+      className="relative mt-2 mb-2 max-narrow:-mx-4"
     >
       <h2 id={titleId} className="sr-only">
         {data.line.name}
       </h2>
       {/* The rows' 48px end slot, where their `more_vert` shows. A phone at
           200 % has no room for it: the menu goes under the row. */}
-      <ul className="me-8 max-[18.75rem]:me-0">
+      <ul className="me-8 max-narrow:me-0">
         <HomeLineRow
           line={data.line}
           group={data.group}
@@ -118,7 +119,9 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
                 {data.schedule}
               </p>
               {/* One box, so the buttons start on one edge when they wrap. */}
-              <div className="-ms-3 flex flex-wrap gap-x-2">
+              <div
+                className={cx(flushClasses("start"), "flex flex-wrap gap-x-2")}
+              >
                 <Button variant="text" icon="edit" href={editHref}>
                   {HOME_COPY.editLine}
                 </Button>
@@ -131,7 +134,7 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
         />
       </ul>
       <div
-        className={`absolute end-1 top-1 max-[18.75rem]:static max-[18.75rem]:me-1 max-[18.75rem]:ms-auto max-[18.75rem]:w-fit ${TOOLTIPS_END}`}
+        className={`absolute end-1 top-1 max-narrow:static max-narrow:me-1 max-narrow:ms-auto max-narrow:w-fit ${TOOLTIPS_END}`}
       >
         <Menu items={menu} label={`Plus d’actions pour ${data.line.name}`} />
       </div>

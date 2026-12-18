@@ -166,9 +166,9 @@ describe("TopAppBar", () => {
         navigation={<button type="button">retour</button>}
       />,
     );
-    // px-1 (4) + the 40px button + me-2 (8) + gap-1 (4) = 56
+    // ps-2 (8) + the 40px button + me-1 (4) + gap-1 (4) = 56
     expect(html).toMatch(
-      /<div class="shrink-0 me-2 \*:text-on-surface"><button/,
+      /<div class="shrink-0 me-1 \*:text-on-surface"><button/,
     );
   });
 

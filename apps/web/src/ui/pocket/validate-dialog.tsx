@@ -12,11 +12,11 @@ import {
 import { useId, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { potOptionLabel } from "@/ui/add/draft";
-import { FormError, useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
 import { Dialog } from "@/ui/system/dialog";
+import { FormError, useInvalidSubmit } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { MoneyField } from "@/ui/system/money-field";
 import { Select } from "@/ui/system/select";

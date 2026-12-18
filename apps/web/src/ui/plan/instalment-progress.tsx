@@ -43,7 +43,7 @@ export function InstalmentProgress({
                   "h-full flex-1 rounded-full",
                   s.state === "paid" ? accent : "bg-surface-container-high",
                   s.due &&
-                    "outline-[1.5px] outline-offset-1 outline-pencil-line outline-dashed",
+                    "outline-(length:--spacing-stroke-object) outline-offset-1 outline-pencil-line outline-dashed",
                 )}
                 style={s.state === "paid" ? undefined : PENCIL_HATCH}
               />

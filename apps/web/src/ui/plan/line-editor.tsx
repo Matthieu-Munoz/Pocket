@@ -48,6 +48,13 @@ import { useStoreWriter } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { invalidFields } from "@/ui/system/form-errors";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuSection } from "@/ui/system/menu";
 import { MoneyField } from "@/ui/system/money-field";
@@ -55,7 +62,6 @@ import { RadioGroup } from "@/ui/system/radio-group";
 import { Select, type SelectOption } from "@/ui/system/select";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
-import { DiscardDialog } from "./discard-dialog";
 import styles from "./editor.module.css";
 import {
   DAYS,
@@ -65,8 +71,6 @@ import {
   type EditorPreviewProps,
   EditorTray,
 } from "./editor-parts";
-import { invalidFields } from "./form-errors";
-import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import {
   formChanged,
   formWithFrequency,
@@ -893,10 +897,10 @@ export function LineEditor({
                       }
                     />
                     <Button
+                      flush="start"
                       variant="text"
                       href="/subscriptions"
                       disabled={saving}
-                      className="-ms-3"
                     >
                       Voir tous les abonnements
                     </Button>
@@ -979,7 +983,7 @@ export function LineEditor({
       {title !== undefined ? (
         <div className="flex items-center gap-1 pb-2">
           <IconButton icon="close" label="Fermer" onClick={close} />
-          <h2 className="min-w-0 flex-1 truncate text-title-large text-on-surface max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal max-[18.75rem]:text-title-medium">
+          <h2 className="min-w-0 flex-1 truncate text-title-large text-on-surface max-compact-small:wrap-break-word max-compact-small:whitespace-normal max-narrow:text-title-medium">
             {title}
           </h2>
           {menu?.some((m) => m.items.length > 0) ? (
@@ -1056,13 +1060,14 @@ export function LineEditor({
             />
             {/* The switch's helper (subscriptions.md § Entry points). */}
             <Button
+              flush="start"
               variant="text"
               href="/subscriptions"
               // A way out of the form like any link: with changes the
               // app-wide guard asks first. Mid-save it does nothing, so the
               // save lands on Plan.
               disabled={saving}
-              className="-ms-3 -mt-2 self-start"
+              className="-mt-2 self-start"
             >
               Voir tous les abonnements
             </Button>
@@ -1093,11 +1098,12 @@ export function LineEditor({
         ) : null}
 
         <Button
+          flush="start"
           variant="text"
           icon={moreOptions ? "expand_less" : "expand_more"}
           aria-expanded={moreOptions}
           aria-controls={`${uid}-more`}
-          className="-ms-3 self-start"
+          className="self-start"
           onClick={() => setMoreOptions((open) => !open)}
         >
           Plus d’options

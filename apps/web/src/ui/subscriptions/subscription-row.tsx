@@ -27,13 +27,13 @@ export function SubscriptionPayment({
   ].join(", ");
   const content = (
     <Spoken name={label}>
-      <time dateTime={next?.date} className="text-[0.875rem] text-pencil">
+      <time dateTime={next?.date} className="text-object-detail text-pencil">
         {date}
       </time>
       <span className="min-w-0 wrap-anywhere">
         {row.name}
         {row.unit !== "par mois" ? (
-          <small className="block text-[0.875rem] text-pencil">
+          <small className="block text-object-detail text-pencil">
             {row.unit}
           </small>
         ) : null}

@@ -30,8 +30,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { FormError } from "@/ui/plan/form-feedback";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -40,6 +38,8 @@ import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
 import { useShortDialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { FormError } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import {
@@ -660,7 +660,7 @@ function AddForm({
       </label>
       {/* Under 390px a long amount steps down to fit, never cut. */}
       <span
-        className="relative flex max-[24.375rem]:max-w-full items-baseline justify-center gap-2"
+        className="relative flex max-compact-small:max-w-full items-baseline justify-center gap-2"
         style={{ "--amount-chars": amountChars } as CSSProperties}
       >
         <input
@@ -712,11 +712,11 @@ function AddForm({
           }}
           size={amountChars}
           className={cx(
-            "min-w-[1ch] max-w-full bg-transparent text-end text-on-surface caret-primary outline-none [field-sizing:content] tabular",
+            "min-w-[1ch] max-w-full bg-transparent text-end text-on-surface caret-primary [field-sizing:content] tabular",
             figureClass,
             ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
             "placeholder:text-pencil placeholder:[font-variation-settings:var(--pencil-amount-entry-font-variation-settings)]",
-            "rounded-small focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
+            "rounded-small focus-visible:outline-offset-4",
           )}
         />
         <span
@@ -937,11 +937,12 @@ function AddForm({
         onChange={(tags) => update(setTags(draft, tags))}
       />
       <Button
+        flush="start"
         variant="text"
         icon={moreOptions ? "expand_less" : "expand_more"}
         aria-expanded={moreOptions}
         aria-controls={`${uid}-more`}
-        className="-ms-3 self-start"
+        className="self-start"
         onClick={() => setMoreOptions((open) => !open)}
       >
         Plus d’options
@@ -998,7 +999,7 @@ function AddForm({
         type="button"
         data-autofocus={edit ? true : undefined}
         onClick={() => goTo("amount")}
-        className="state-layer min-h-touch-target min-w-0 flex-1 rounded-medium px-2 text-start text-headline-small max-[18.75rem]:text-[length:min(var(--text-headline-small),7.8vw)] text-on-surface tabular"
+        className="state-layer min-h-touch-target min-w-0 flex-1 rounded-medium px-2 text-start text-headline-small max-narrow:text-[length:min(var(--text-headline-small),7.8vw)] text-on-surface tabular"
       >
         {/* Seen as the figure, said as the amount field's label. */}
         <span aria-hidden>

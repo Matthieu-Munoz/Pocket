@@ -11,19 +11,19 @@ import {
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
-import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { invalidFields } from "@/ui/plan/form-errors";
-import {
-  FormError,
-  useDialogGuard,
-  useInvalidSubmit,
-} from "@/ui/plan/form-feedback";
 import { IconPicker } from "@/ui/plan/icon-picker";
 import { targetMonthOptions } from "@/ui/plan/line-form";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { SavingsPots } from "@/ui/plan/pot-tile";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { invalidFields } from "@/ui/system/form-errors";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import type { IconName } from "@/ui/system/icon-names";
 import { MoneyField } from "@/ui/system/money-field";
 import { Select } from "@/ui/system/select";
@@ -107,11 +107,12 @@ export function PotsStep(props: StepData) {
       })}
 
       <Button
+        flush="start"
         variant="text"
         tone="muted"
         icon="add"
         aria-haspopup="dialog"
-        className="mt-2 -ms-3 self-start"
+        className="mt-2 self-start"
         onClick={() => setSheet({ pot: null })}
       >
         Créer une poche

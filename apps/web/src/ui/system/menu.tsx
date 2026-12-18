@@ -18,7 +18,7 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import { iconButtonClasses } from "./icon-button";
 import type { IconName } from "./icon-names";
-import { nextMenuIndex, typeAheadIndex } from "./menu-logic";
+import { focusOnOpen, nextMenuIndex, typeAheadIndex } from "./menu-logic";
 import { PlainTooltip } from "./tooltip";
 
 export type MenuItem = {
@@ -235,7 +235,7 @@ export function Menu({
     const onToggle = (event: Event) => {
       const isOpen = (event as ToggleEvent).newState === "open";
       setOpen(isOpen);
-      if (isOpen && enterOnOpen.current) menuItems()[0]?.focus();
+      if (isOpen) menuItems()[0]?.focus(focusOnOpen(enterOnOpen.current));
       enterOnOpen.current = false;
       atPointer.current = false;
     };

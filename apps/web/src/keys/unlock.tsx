@@ -69,7 +69,7 @@ export function UnlockPage({
   const email = me?.user.email ?? null;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-surface text-on-surface">
+    <div className="fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface">
       <header className="flex items-center justify-between px-6 py-4">
         <span className="flex items-center gap-2">
           <PocketGlyph tone="primary" className="h-6 w-auto" />
@@ -456,7 +456,7 @@ export function FirstSync({ progress }: { progress: number | null }) {
   const percent = percentText(progress ?? 0);
   const value = Number.parseInt(percent, 10);
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-surface text-on-surface">
+    <div className="fixed inset-0 z-(--z-gate) grid place-items-center bg-surface text-on-surface">
       <div className="flex w-80 flex-col gap-3" aria-live="polite">
         <p className="flex justify-between gap-4 text-title-medium">
           <span id="first-sync">{C.firstSync}</span>

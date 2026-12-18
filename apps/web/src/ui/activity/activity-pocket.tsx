@@ -67,7 +67,7 @@ function Comparison({
       <div className="obj-slip mx-2 flex items-center justify-between gap-2">
         <div className="min-w-0 wrap-anywhere">
           <p className="font-semibold">{title}</p>
-          <p className="text-[0.875rem]/[1.1875rem] text-pencil">
+          <p className="text-object-detail text-pencil">
             {rowView(first, data).primary}, {formatMoney(first.amount)}{" "}
             {relativeDay(first.date, data.today)}
           </p>
@@ -84,7 +84,7 @@ function Comparison({
           >
             <div className="min-w-0 flex-1 wrap-anywhere">
               {rowView(tx, data).primary}
-              <p className="text-sm text-pencil">
+              <p className="text-body-medium text-pencil">
                 {addedText(tx)},{" "}
                 {tx === first ? pair.firstDevice : pair.secondDevice}
               </p>
@@ -207,7 +207,7 @@ export function SpendingPocket({
     <div className="relative min-h-43.75 px-pocket-inset pt-3 pb-3.5">
       <p
         className={cx(
-          "flex flex-wrap items-baseline gap-x-2 text-[1rem]/[1.375rem] font-medium wrap-anywhere",
+          "flex flex-wrap items-baseline gap-x-2 text-object-name wrap-anywhere",
           close && "pe-9",
         )}
       >
@@ -249,9 +249,7 @@ export function SpendingPocket({
       name: "Entrées et sorties",
       content: (
         <div className="px-pocket-inset pt-3">
-          <p className="mb-1 text-[1rem]/[1.375rem] font-medium">
-            Entrées et sorties
-          </p>
+          <p className="mb-1 text-object-name">Entrées et sorties</p>
           {flows.length ? (
             flows.map(({ name, key, amount }) => (
               <button

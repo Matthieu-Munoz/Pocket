@@ -93,6 +93,82 @@ export function closedBy(
   };
 }
 
+/**
+ * The one lifecycle of a modal `<dialog>` (RC18): every Pocket modal (the
+ * shared Dialog, the month list, the object sheet, Add, the emoji picker)
+ * keeps its own layout and uses this for the rest.
+ *
+ * - `open` opens it with `showModal()` (`onOpen` then runs: focus, scroll)
+ *   and closes it when it turns false or the owner unmounts, as when Next
+ *   keeps a screen mounted and hidden, where it would hold the next page
+ *   inert.
+ * - Every close, by its owner, Escape or the scrim, tells `onClose`, once
+ *   the dialog is really closed (a late or bubbled `close` from a dialog
+ *   inside it is ignored: `closedBy`).
+ * - `scrimCloses`: a click on the backdrop closes it.
+ * - Escape closes it even when focus has left it (Tab past its last
+ *   control lands on the page's body, where the dialog's own cancel never
+ *   fires), when it is the top modal.
+ */
+export function useModalDialog(
+  ref: RefObject<HTMLDialogElement | null>,
+  open: boolean,
+  {
+    onClose,
+    onOpen,
+    scrimCloses = false,
+  }: {
+    onClose: () => void;
+    onOpen?: (dialog: HTMLDialogElement) => void;
+    scrimCloses?: boolean;
+  },
+): void {
+  const latest = useRef({ onClose, onOpen });
+  latest.current = { onClose, onOpen };
+
+  // For the dialog's whole life: a close after the effect below cleans up
+  // still reaches the owner.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const tell = closedBy(() => latest.current.onClose());
+    const closed = (event: Event) => {
+      if (event.target === dialog) tell({ currentTarget: dialog });
+    };
+    dialog.addEventListener("close", closed);
+    return () => dialog.removeEventListener("close", closed);
+  }, [ref]);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || !open) return;
+    if (!dialog.open) {
+      dialog.showModal();
+      latest.current.onOpen?.(dialog);
+    }
+    const scrim = (event: MouseEvent) => {
+      if (scrimCloses && event.target === dialog) dialog.close();
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || !dialog.open)
+        return;
+      const focused = document.activeElement;
+      if (focused && dialog.contains(focused)) return;
+      const modals = document.querySelectorAll("dialog:modal");
+      if (modals[modals.length - 1] !== dialog) return;
+      event.preventDefault();
+      dialog.close();
+    };
+    dialog.addEventListener("click", scrim);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      dialog.removeEventListener("click", scrim);
+      document.removeEventListener("keydown", onEscape);
+      if (dialog.open) dialog.close();
+    };
+  }, [open, ref, scrimCloses]);
+}
+
 /** The least the title and the buttons may leave the content: a 56px field and its focus halo. */
 const ROOM_MIN = 64;
 
@@ -218,15 +294,7 @@ export function Dialog({
   const pinned = footer !== undefined && footer !== null;
   useKeyboardInset(ref, open && pinned);
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog || !open) return;
-    if (!dialog.open) dialog.showModal();
-    // Closed by its owner, or left open on a screen Next keeps mounted and
-    // hidden, where it would hold the next page inert. Its `close` event
-    // tells the owner either way.
-    return () => dialog.close();
-  }, [open]);
+  useModalDialog(ref, open, { onClose });
   const short = useShortDialog(ref, open);
 
   // The title stays pinned and only what is under it scrolls
@@ -235,7 +303,7 @@ export function Dialog({
   const heading = (
     <h1
       id={titleId}
-      className="shrink-0 px-(--dialog-inline) pt-6 pb-3 text-headline-small max-[18rem]:text-title-large"
+      className="shrink-0 px-(--dialog-inline) pt-6 pb-3 text-headline-small max-narrow:text-title-large"
     >
       {title}
     </h1>
@@ -278,13 +346,12 @@ export function Dialog({
       role={alert ? "alertdialog" : undefined}
       aria-labelledby={titleId}
       aria-describedby={children ? bodyId : undefined}
-      onClose={closedBy(onClose)}
       className={cx(
         "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width flex-col rounded-extra-large p-0 wrap-anywhere text-on-surface shadow-level3 open:flex",
         short ? "overflow-y-auto" : "overflow-hidden",
         // The inset of the title, the content and the buttons; a phone at
         // 200 % zoom (195px) keeps half the margins for the words.
-        "[--dialog-inline:--spacing(6)] max-[18rem]:w-[calc(100%-1rem)] max-[18rem]:[--dialog-inline:--spacing(4)]",
+        "[--dialog-inline:--spacing(6)] max-narrow:w-[calc(100%-1rem)] max-narrow:[--dialog-inline:--spacing(4)]",
         pinned
           ? "bottom-[var(--keyboard-inset,0px)] max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)]"
           : "max-h-[calc(100dvh-2rem)]",
