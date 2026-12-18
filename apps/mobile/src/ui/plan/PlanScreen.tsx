@@ -468,6 +468,7 @@ function PlanContent({
                 current={bounds.current}
                 saved={focused && shownMonth === month ? saved : null}
                 groups={ctx.groups}
+                pots={input?.pots}
                 scroll={scroll}
                 choose={setMonth}
                 add={(kind) => newLine(undefined, kind)}

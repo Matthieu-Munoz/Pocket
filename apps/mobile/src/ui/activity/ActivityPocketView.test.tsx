@@ -74,6 +74,7 @@ const segment = {
   name: "Courses",
   amount: 29_470,
   group: null,
+  icon: "more_horiz",
   share: 1,
 };
 const pageOf = (b: ActivityPocket, search?: string) => {
@@ -172,6 +173,7 @@ describe("ActivityPocketView", () => {
       name: key,
       share,
       group: { id: key, color: "abricot", icon: "local_bar" } as never,
+      icon: "local_bar",
     });
     const tree = render(
       <ActivityPocketView

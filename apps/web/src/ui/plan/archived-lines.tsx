@@ -58,7 +58,7 @@ export function ArchivedLines({
                   />
                 ) : null}
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body-large text-on-surface max-compact-small:whitespace-normal">
+                  <span className="text-body-large text-on-surface wrap-break-word">
                     {line.name}
                   </span>
                   <span className="text-body-medium text-pencil">{meta}</span>

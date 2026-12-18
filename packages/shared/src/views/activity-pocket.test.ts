@@ -175,3 +175,12 @@ it("never breaks a visible character or discards line breaks while marking match
     "☕️",
   ]);
 });
+
+it("gives each part its line's icon, as everywhere else (FY-07)", () => {
+  const { bills, segments } = pocket();
+  const car = bills.find((b) => b.key === X.lines.pretAuto);
+  expect(car?.icon).toBe("directions_car");
+  expect(
+    segments.find((s) => s.key === "unplanned")?.icon ?? "more_horiz",
+  ).toBe("more_horiz");
+});

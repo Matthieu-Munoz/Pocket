@@ -1,6 +1,8 @@
 // Abonnements against its lock (WP-05, WP-06, WP-14, RW7): the lock's
 // words from SUBSCRIPTIONS_COPY, pick rows in the new sheet, the days as
 // _1er_ … _31_, and Plan's list-detail grid.
+
+import { readFileSync } from "node:fs";
 import {
   SUBSCRIPTIONS_COPY as C,
   type IsoDate,
@@ -122,5 +124,17 @@ describe("SubscriptionForm (a bill already in the plan)", () => {
     expect(plain(inPlanNote({ amount: 1349, dueDay: null }))).toBe(
       "Déjà dans ton plan, 13,49 €",
     );
+  });
+});
+
+describe("section titles (FY-06)", () => {
+  it("take the shared title role, not Plan's stylesheet, which Plan alone loads", () => {
+    const source = readFileSync(
+      new URL("./subscriptions-screen.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(source).not.toContain("plan-heading");
+    expect(source).toContain("<h2 className={HEADING}>");
+    expect(source).toContain('HEADING = "text-object-section-title ');
   });
 });

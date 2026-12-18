@@ -81,7 +81,7 @@ function timeline(input: MonthInput, today: IsoDate) {
           id: l.id,
           name: l.name,
           color: g?.color ?? color,
-          icon: lineIcon(l, { icon: g?.icon ?? icon }),
+          icon: lineIcon(l, { icon: g?.icon ?? icon }, input.pots),
           cells: cells(l.id),
         };
       })
@@ -197,7 +197,7 @@ function events(input: MonthInput, month: MonthKey, ends: Id[]) {
           reason,
           description: reason === C.reasons.last ? C.stops(l.name) : l.name,
           color: group?.color ?? ("ardoise" as GroupColor),
-          icon: lineIcon(l, { icon: group?.icon ?? "event" }),
+          icon: lineIcon(l, { icon: group?.icon ?? "event" }, input.pots),
         },
       ];
     })

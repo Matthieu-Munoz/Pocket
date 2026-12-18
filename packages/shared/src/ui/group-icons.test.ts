@@ -81,6 +81,18 @@ describe("group icons (07-iconography § Group icons, R15)", () => {
 });
 
 describe("lineIcon (D14)", () => {
+  it("a savings line without its own icon: its pot's, as the locks draw it (FY-04)", () => {
+    const group = { icon: "savings" };
+    const pots = [
+      { id: "p1", icon: "flight" },
+      { id: "p2", icon: "directions_car" },
+    ];
+    expect(lineIcon({ icon: null, potId: "p1" }, group, pots)).toBe("flight");
+    expect(lineIcon({ potId: "p2" }, group, pots)).toBe("directions_car");
+    expect(lineIcon({ icon: "pets", potId: "p1" }, group, pots)).toBe("pets");
+    expect(lineIcon({ potId: "gone" }, group, pots)).toBe("savings");
+    expect(lineIcon({ potId: "p1" }, group)).toBe("savings");
+  });
   it("a line's own icon, else its group's", () => {
     const group = { icon: "cottage" };
     expect(lineIcon({ icon: "pets" }, group)).toBe("pets");

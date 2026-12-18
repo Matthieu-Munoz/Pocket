@@ -297,6 +297,9 @@ describe("package exports", () => {
 });
 
 describe("SUBSCRIPTIONS_COPY", () => {
+  it("says _D’ici au 4 janvier_, as the lock and Comptes do (FY-06)", () => {
+    expect(SUBSCRIPTIONS_COPY.until("4 janvier")).toBe("D’ici au 4 janvier");
+  });
   it("writes the guillemets with narrow no-break spaces", () => {
     expect(SUBSCRIPTIONS_COPY).toMatchObject({
       title: "Abonnements",

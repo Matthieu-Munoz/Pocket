@@ -15,7 +15,8 @@
 .step > div,
 .estimate {
   display: flex;
-  align-items: center;
+  /* The sentence and _Viser 3 000 €_ share one baseline (FY-03). */
+  align-items: baseline;
   gap: 0.5rem;
 }
 .header {
@@ -130,6 +131,11 @@ a.row {
 }
 .amount {
   justify-self: end;
+}
+/* A planned amount in pencil (FY-02): the lighter role, regular, slanted. */
+.amount.planned {
+  font-weight: var(--pencil-amount-body-font-weight);
+  color: var(--color-pencil);
 }
 .pot {
   display: grid;

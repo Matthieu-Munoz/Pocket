@@ -8,6 +8,7 @@ import { potCovered } from "../engine/pots";
 import { type Cents, formatMoney } from "../format/money";
 import { plural } from "../format/words";
 import type { LocalState } from "../local/types";
+import { lineIcon } from "../ui/group-icons";
 import { lineHeaderBundle } from "./line-header";
 import { transactionsOf } from "./rows";
 
@@ -23,6 +24,8 @@ export type ActivitySegment = {
   name: string;
   amount: Cents;
   group: Group | null;
+  /** The line's own icon, else its group's (lineIcon); _Hors plan_: `more_horiz` (FY-07). */
+  icon: string;
   /** Fraction of positive spending. Net credits never create negative widths. */
   share: number;
 };
@@ -192,11 +195,13 @@ export function activityPocket(
       .filter(([, v]) => v !== 0)
       .map(([id, amount]): ActivitySegment => {
         const line = id && state.get("line", id);
+        const group = line ? state.get("group", line.groupId) : null;
         return {
           key: id ?? "unplanned",
           name: line?.name ?? "Hors plan",
           amount,
-          group: line ? state.get("group", line.groupId) : null,
+          group,
+          icon: line && group ? lineIcon(line, group) : "more_horiz",
           share: positive ? Math.max(0, amount) / positive : 0,
         };
       })

@@ -732,6 +732,7 @@ function Underneath({
         groups: data.groups,
         accounts: data.accounts,
         defaultAccountId: data.defaultAccountId,
+        pots: data.pots,
       }),
     [data],
   );
@@ -838,7 +839,7 @@ function PurchaseList({ rows }: { rows: ReturnType<typeof dayRows> }) {
           key={row.id}
           className="flex min-h-12 items-center gap-3 border-b border-outline-variant last:border-b-0"
         >
-          <span className="min-w-0 flex-1 truncate text-body-large text-on-surface">
+          <span className="min-w-0 flex-1 text-body-large text-on-surface wrap-break-word">
             {row.name}
             {row.tag ? (
               <small

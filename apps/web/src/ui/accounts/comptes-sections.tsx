@@ -3,6 +3,7 @@
 import {
   type ComptesView,
   COMPTES_COPY as copy,
+  formatMonth,
   type Id,
 } from "@pocket/shared";
 import Link from "next/link";
@@ -237,6 +238,7 @@ export function LoanTrial({
   const [first, second] = row.trials;
   const trial = row.trials.find((t) => String(t.payment) === selected);
   const sentence = trial?.result ?? row.result;
+  const end = trial?.end ?? row.end;
   return (
     <>
       {row.trialPrompt &&
@@ -262,6 +264,7 @@ export function LoanTrial({
         <ResultStrip
           kind="planned"
           sentence={sentence}
+          strong={end ? formatMonth(end, "short") : undefined}
           spoken={trial?.spoken ?? row.resultSpoken ?? sentence}
         />
       )}

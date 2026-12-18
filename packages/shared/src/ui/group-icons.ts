@@ -179,14 +179,18 @@ const RETIRED_LABELS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The icon a line shows (D14): its own, else its group's. Every tile that
- * draws a line's icon reads it here.
+ * The icon a line shows (D14): its own, else (a savings line) its pot's, as
+ * the locks draw it (FY-04), else its group's. Every tile that draws a
+ * line's icon reads it here; `pots` is what the caller has at hand.
  */
 export function lineIcon(
-  line: { icon?: string | null } | null | undefined,
+  line: { icon?: string | null; potId?: string | null } | null | undefined,
   group: { icon: string },
+  pots?: readonly { id: string; icon: string }[],
 ): string {
-  return line?.icon ?? group.icon;
+  if (line?.icon) return line.icon;
+  const pot = line?.potId ? pots?.find((p) => p.id === line.potId) : undefined;
+  return pot?.icon ?? group.icon;
 }
 
 /** _Maison_ for `cottage`; _Icône_ for a name outside the curated list. */
