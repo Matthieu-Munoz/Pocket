@@ -34,7 +34,7 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "missing",
+      "web": "unverified",
       "android": "missing"
     },
     "status": "approved",
@@ -68,10 +68,11 @@
     "origin": "navigation",
     "context": "Keep the close step and selected month behind the detail.",
     "implementation": {
-      "web": "unverified",
+      "web": "missing",
       "android": "unverified"
     },
-    "components": ["CloseLineRow"]
+    "components": ["CloseLineRow"],
+    "gap": "Web: the D14 lock has no links to Activité from the month’s lines (Novembre en détail opens a row in place); retire with Android once its lane lands."
   },
   {
     "id": "close.radio.choose-what-happens-to-the-leftover",
@@ -82,7 +83,7 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "missing",
+      "web": "unverified",
       "android": "missing"
     },
     "status": "approved",
@@ -119,7 +120,7 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "missing",
+      "web": "unverified",
       "android": "missing"
     },
     "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.",
