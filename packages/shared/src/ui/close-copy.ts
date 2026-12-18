@@ -6,8 +6,8 @@
 // words (_novembre_).
 import { capitalize } from "../format/dates";
 import { NARROW_NBSP, NBSP } from "../format/money";
-import { dayOrdinal } from "../format/words";
-import { withDe } from "./schedule";
+import { dayOrdinal, plural } from "../format/words";
+import { joinAnd, withDe } from "./schedule";
 
 /** The leftover slip's name behind the front one. */
 export type LeftoverSlip = "over" | "left" | "none";
@@ -81,6 +81,20 @@ export const CLOTURE_COPY = {
     if (ticked === all) return `Valider les ${ticked}`;
     if (ticked === 1) return "Valider celui-là";
     return `Valider ces ${ticked}`;
+  },
+  /**
+   * _Valider les N_ failed partway and undoing what it wrote failed too:
+   * the bills that stay as answered, by name (D14 XV2). _Tout n’a pas pu
+   * être annulé : Loyer et Électricité restent validées, Box non payée._
+   */
+  rollbackFailed(validated: readonly string[], skipped: readonly string[]) {
+    const stay = (names: readonly string[], word: string, verb: boolean) =>
+      `${joinAnd(names)} ${verb ? `${plural(names.length, "reste", "restent")} ` : ""}${plural(names.length, word)}`;
+    const parts = [
+      validated.length ? stay(validated, "validée", true) : null,
+      skipped.length ? stay(skipped, "non payée", !validated.length) : null,
+    ].filter((p) => p !== null);
+    return `Tout n’a pas pu être annulé${NBSP}: ${parts.join(", ")}.`;
   },
 
   // Sharing what is left

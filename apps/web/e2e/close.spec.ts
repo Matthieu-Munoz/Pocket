@@ -255,7 +255,8 @@ test("close novembre: the bills, then Voyage and décembre share the rest by 10 
   await expect(page.getByRole("button", { name: "C’est fait" })).toHaveCount(0);
 });
 
-// Keyboard only (WS-A7): reopened and closed again into décembre.
+// Keyboard only (WS-A7): reopened and closed again into décembre, with
+// reduced motion.
 test("reopen and close again into décembre, from the keyboard", async ({
   page,
 }) => {
@@ -273,7 +274,27 @@ test("reopen and close again into décembre, from the keyboard", async ({
     page,
     front(page).getByRole("button", { name: "Clôturer novembre" }),
   );
+  // Reduced motion: no fall, the closed month replaces the page at once
+  // (D14 XV2): the front slip is never animated.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => {
+    const w = window as unknown as { slipFell: number };
+    w.slipFell = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, ...args) {
+      if (this.matches("[data-slip-front]")) w.slipFell += 1;
+      return animate.apply(this, args);
+    };
+  });
   await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Novembre" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { slipFell: number }).slipFell,
+    ),
+  ).toBe(0);
   await expect(snackbar(page)).toContainText(/^Novembre clôturé(?!,)/);
   await expect(pocket(page)).toContainText("Gardé pour décembre");
 });

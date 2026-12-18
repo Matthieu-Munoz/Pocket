@@ -6,6 +6,7 @@
 import {
   type Cents,
   CLOSE_COPY,
+  CLOTURE_COPY,
   type CloseBundle,
   type ClosePreview,
   closeEquation,
@@ -410,10 +411,26 @@ export function closedPlanAmounts(close: MonthClose): Map<Id, Cents> | null {
 }
 
 /**
+ * _Valider les N_: undoing what it wrote failed too. `stayed` are the
+ * steps still written, in order; the message is the step's own failure.
+ */
+export class HalfUndone extends Error {
+  constructor(
+    readonly stayed: readonly number[],
+    override readonly cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.name = "HalfUndone";
+  }
+}
+
+/**
  * _Valider les N_ (month-close.md § As locked): each step writes one bill
  * and returns how to undo it. A step that fails undoes the ones already
  * written, the last first, then rejects with its failure, so the slip comes
  * back whole and the failure is said; nothing stays half-applied silently.
+ * When an undo fails too, it rejects with `HalfUndone`, which names the
+ * steps still written, so the screen can say which bills stay (D14 XV2).
  */
 export async function allOrNothing(
   steps: readonly (() => Promise<() => Promise<unknown>>)[],
@@ -422,7 +439,38 @@ export async function allOrNothing(
   try {
     for (const step of steps) done.push(await step());
   } catch (failure) {
-    for (const undo of done.reverse()) await undo().catch(() => {});
-    throw failure;
+    const stayed: number[] = [];
+    for (let i = done.length - 1; i >= 0; i--)
+      await (done[i] as () => Promise<unknown>)().catch(() => stayed.unshift(i));
+    throw stayed.length ? new HalfUndone(stayed, failure) : failure;
   }
+}
+
+/**
+ * The snackbar after a `HalfUndone`: the bills still written, the ticked
+ * ones validated and the unticked ones not paid, in the slip's order.
+ */
+export function rollbackText(
+  items: readonly { lineId: string; ticked: boolean }[],
+  stayed: readonly number[],
+  nameOf: (lineId: string) => string,
+): string {
+  const left = stayed.flatMap((i) => (items[i] ? [items[i]] : []));
+  const names = (ticked: boolean) =>
+    left.filter((b) => b.ticked === ticked).map((b) => nameOf(b.lineId));
+  return CLOTURE_COPY.rollbackFailed(names(true), names(false));
+}
+
+/**
+ * What `CloseRoute` keeps on the page while Clôturer's leftover slip falls
+ * (D15): the open month as it was when closing began, until the slip is in.
+ * With reduced motion nothing falls, so nothing is held and the closed
+ * summary replaces the page at once (D14 XV2).
+ */
+export function closeHold<T>(
+  closing: boolean,
+  open: T,
+  reduced: boolean,
+): T | null {
+  return closing && !reduced ? open : null;
 }
