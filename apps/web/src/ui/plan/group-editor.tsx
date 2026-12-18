@@ -6,11 +6,15 @@ import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
 import { TextField } from "@/ui/system/text-field";
-import { DiscardDialog } from "./discard-dialog";
-import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import { GroupAvatar } from "./group-avatar";
 import {
   GROUP_COLOR_CLASSES,

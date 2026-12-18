@@ -487,3 +487,53 @@ describe("RC20: a failed write shows apiErrorMessage, never an error's own text"
     expect(offenders).toEqual([]);
   });
 });
+
+describe("RC17: every ui module is used by the app, not only by its test", () => {
+  it("has a non-test importer for each module under ui/", () => {
+    const all = appSources(/\.(tsx?|css)$/);
+    const key = (path: string) =>
+      path.replace(/\.(tsx?|css)$/, "").replace(/\/index$/, "");
+    const imported = new Set<string>();
+    for (const { file, text } of all) {
+      const dir = file.split("/").slice(0, -1).join("/");
+      for (const m of text.matchAll(
+        /(?:from\s+|import\s*\(?\s*|@import\s+|@reference\s+)["']([^"']+)["']/g,
+      )) {
+        const spec = m[1] ?? "";
+        if (spec.startsWith("@/")) imported.add(key(spec.slice(2)));
+        else if (spec.startsWith(".")) {
+          const parts = [...dir.split("/"), ...spec.split("/")];
+          const out: string[] = [];
+          for (const p of parts) {
+            if (p === "" || p === ".") continue;
+            if (p === "..") out.pop();
+            else out.push(p);
+          }
+          imported.add(key(out.join("/")));
+        }
+      }
+    }
+    const unused = all
+      .map((s) => s.file)
+      .filter((f) => f.startsWith("ui/") && !/\.(testing|offline)\./.test(f))
+      .filter((f) => !imported.has(key(f)))
+      .sort();
+    // Ratchet (Wave A): what Wave B deletes in its own folders.
+    expect(unused).toEqual([
+      // The accounts tests' fixture: a test helper, to become *.testing.ts.
+      "ui/accounts/seed-data.ts",
+      // web-today: the search highlight left by the Activité redesign.
+      "ui/activity/highlight.ts",
+      // web-money (WM5): the old Vue année.
+      "ui/ahead/ahead-header.tsx",
+      "ui/ahead/year-grid-view.ts",
+      // web-plan: parts of the Plan before its redesign.
+      "ui/plan/group-header.tsx",
+      "ui/plan/plan-band.tsx",
+      "ui/plan/plan-summary.tsx",
+      // web-plan: Abonnements before its redesign.
+      "ui/subscriptions/subscription-row.tsx",
+      "ui/subscriptions/subscriptions-local.ts",
+    ]);
+  });
+});

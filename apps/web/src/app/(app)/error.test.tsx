@@ -11,6 +11,10 @@ function findClickable(node: ReactNode): ReactElement<{ onClick: () => void }> {
   if (typeof props.onClick === "function") {
     return node as ReactElement<{ onClick: () => void }>;
   }
+  // A function component (ServerErrorPage, Button): what it renders.
+  if (typeof node.type === "function") {
+    return findClickable((node.type as (p: unknown) => ReactNode)(props));
+  }
   for (const value of Object.values(props)) {
     for (const child of Array.isArray(value) ? value : [value]) {
       if (isValidElement(child)) {

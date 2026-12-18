@@ -20,11 +20,16 @@ import { MoneyInText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import { MoneyField } from "@/ui/system/money-field";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
-import { DiscardDialog } from "./discard-dialog";
 import styles from "./editor.module.css";
 import {
   DAYS,
@@ -35,7 +40,6 @@ import {
   EditorTray,
   previewCreation,
 } from "./editor-parts";
-import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import {
   emptyInstalmentForm,
   INSTALMENT_FIELDS,

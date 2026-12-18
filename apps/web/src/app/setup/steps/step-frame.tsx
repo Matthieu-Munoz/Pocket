@@ -15,11 +15,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { FormError } from "@/ui/plan/form-feedback";
 import { useRun } from "@/ui/plan/local-data";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { useKeyboardInset } from "@/ui/system/dialog";
+import { FormError } from "@/ui/system/form-feedback";
 import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
 
 /** What every step after the first reads (server-loaded by the page). */

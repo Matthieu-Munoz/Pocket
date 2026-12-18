@@ -42,7 +42,6 @@ import {
 import { apiErrorMessage } from "@/lib/api";
 import "@/ui/plan/plan.css";
 import { HomeHeader } from "@/ui/bars/month-header";
-import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { GroupEditorDialog } from "@/ui/plan/group-editor";
 import {
@@ -81,6 +80,7 @@ import { Button } from "@/ui/system/button";
 import { LiveAmounts } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
 import {

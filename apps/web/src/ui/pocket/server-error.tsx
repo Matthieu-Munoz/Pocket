@@ -8,13 +8,13 @@ import { EmptyState } from "./empty-state";
  * refused, or a browser that knows it is offline. Anything else (a render,
  * the browser's store, a server that answered) is not the server's silence.
  */
-export function reachedNoServer(error: unknown): boolean {
+export function reachedNoServer(failure: unknown): boolean {
   if (typeof navigator !== "undefined" && navigator.onLine === false)
     return true;
-  if (error instanceof ApiError) return error.status === 0;
+  if (failure instanceof ApiError) return failure.status === 0;
   return (
-    error instanceof TypeError &&
-    /failed to fetch|networkerror|load failed/i.test(error.message)
+    failure instanceof TypeError &&
+    /failed to fetch|networkerror|load failed/i.test(failure.message)
   );
 }
 

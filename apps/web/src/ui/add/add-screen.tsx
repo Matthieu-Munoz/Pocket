@@ -30,8 +30,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { FormError } from "@/ui/plan/form-feedback";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -40,6 +38,8 @@ import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
 import { useShortDialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { FormError } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import {

@@ -20,13 +20,6 @@ import {
 } from "@pocket/shared";
 import { type RefObject, useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { invalidFields } from "@/ui/plan/form-errors";
-import {
-  FormError,
-  useDialogGuard,
-  useInvalidSubmit,
-} from "@/ui/plan/form-feedback";
 import { IconPicker } from "@/ui/plan/icon-picker";
 import {
   emptyLineForm,
@@ -38,6 +31,13 @@ import { useRun, useStoreWriter } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { invalidFields } from "@/ui/system/form-errors";
+import {
+  FormError,
+  useDialogGuard,
+  useInvalidSubmit,
+} from "@/ui/system/form-feedback";
 import type { IconName } from "@/ui/system/icon-names";
 import { MoneyField } from "@/ui/system/money-field";
 import { Select } from "@/ui/system/select";

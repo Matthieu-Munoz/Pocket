@@ -12,7 +12,6 @@ import {
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useClockOffset } from "@/local/react";
 import { potOptionLabel } from "@/ui/add/draft";
-import { useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { useLoadedBundle, useRun } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { noteRestarted } from "@/ui/pocket/restarted";
@@ -22,6 +21,7 @@ import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
+import { useInvalidSubmit } from "@/ui/system/form-feedback";
 import { IconButton } from "@/ui/system/icon-button";
 import { MoneyField } from "@/ui/system/money-field";
 import {
