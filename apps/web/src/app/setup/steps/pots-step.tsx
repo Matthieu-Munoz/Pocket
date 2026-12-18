@@ -44,9 +44,15 @@ export function PotsStep(props: StepData) {
     return (
       <>
         {errorBox}
-        <p className="text-body-large text-on-surface">
-          Ajoute d’abord un compte épargne pour créer une poche.
-        </p>
+        {/* The locks' .nil: a sentence and its one button, composed and centred. */}
+        <div className="flex flex-col items-center gap-4 rounded-large bg-surface-container-low px-6 py-8 text-center">
+          <p className="text-body-large text-on-surface">
+            Ajoute d’abord un compte épargne pour créer une poche.
+          </p>
+          <Button variant="tonal" icon="add" href="/setup/accounts">
+            Ajouter un compte épargne
+          </Button>
+        </div>
         <StepButtons
           step="pots"
           busy={busy}

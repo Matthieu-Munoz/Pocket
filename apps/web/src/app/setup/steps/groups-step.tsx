@@ -41,7 +41,7 @@ export function GroupsStep(props: StepData) {
   return (
     <>
       {errorBox}
-      <ul className="flex flex-col">
+      <ul className="-mx-4 flex flex-col">
         {items.map((item) => (
           <li key={item.key}>
             <Checkbox
@@ -79,6 +79,7 @@ export function GroupsStep(props: StepData) {
         variant="text"
         tone="muted"
         icon="add"
+        flush="start"
         className="mt-2 self-start"
         onClick={() =>
           setEditing({

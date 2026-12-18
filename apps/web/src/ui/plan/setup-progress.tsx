@@ -39,7 +39,7 @@ export function SetupProgress({
                 step === current
                   ? "bg-highlight"
                   : step < current
-                    ? "bg-ink"
+                    ? "bg-primary"
                     : "bg-surface-container-high",
               )}
             />

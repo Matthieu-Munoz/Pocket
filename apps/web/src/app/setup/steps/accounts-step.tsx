@@ -10,7 +10,7 @@ import {
 import { useId, useState } from "react";
 import { AccountForm, type AccountWrite } from "@/ui/accounts/dialogs";
 import { MoneyText } from "@/ui/pocket/money-text";
-import { Chip } from "@/ui/system/chip";
+import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
@@ -35,7 +35,7 @@ export const ACCOUNT_KIND_LOOK: Record<
     icon: "restaurant",
   },
   cash: { label: "Espèces", chip: "Espèces", icon: "payments" },
-  loan: { label: "Prêt", chip: "Prêt", icon: "request_quote" },
+  loan: { label: "Prêt", chip: "Prêt", icon: "account_balance" },
 };
 
 const KIND_ORDER: readonly AccountKind[] = [
@@ -145,14 +145,15 @@ export function AccountsStep(props: StepData) {
       {/* Assist chips, one per account type (setup.md § Step 2). */}
       <div className="mt-4 flex flex-wrap gap-2">
         {KIND_ORDER.map((kind) => (
-          <Chip
+          <Button
             key={kind}
+            variant="tonal"
+            icon="add"
             aria-haspopup="dialog"
-            leading={<Icon name="add" size={18} />}
             onClick={() => setSheet({ mode: "new", kind })}
           >
             {ACCOUNT_KIND_LOOK[kind].chip}
-          </Chip>
+          </Button>
         ))}
       </div>
 

@@ -6,12 +6,12 @@ const segments = (html: string) =>
   [...html.matchAll(/<span class="([^"]*)"><\/span>/g)].map((m) => m[1] ?? "");
 
 describe("SetupProgress", () => {
-  it("shows done in ink, the current step on the highlighter, the rest to come", () => {
+  it("shows done in the brand blue, the current step on the highlighter, the rest to come", () => {
     const s = segments(
       renderToStaticMarkup(<SetupProgress current={3} total={6} />),
     );
     expect(s).toHaveLength(6);
-    expect(s[0]).toContain("bg-ink");
+    expect(s[0]).toContain("bg-primary");
     expect(s[2]).toContain("bg-highlight");
     expect(s[5]).toContain("bg-surface-container-high");
     expect(s[5]).not.toContain("border-dashed");
@@ -24,8 +24,8 @@ describe("SetupProgress", () => {
     const s = segments(html);
     // Five plain segments and one drawn outline, third in order.
     expect(s).toHaveLength(5);
-    expect(s[1]).toContain("bg-ink");
-    expect(s[2]).toContain("bg-ink");
+    expect(s[1]).toContain("bg-primary");
+    expect(s[2]).toContain("bg-primary");
     expect(html.indexOf("data-skipped")).toBeGreaterThan(
       html.indexOf(s[1] ?? ""),
     );
