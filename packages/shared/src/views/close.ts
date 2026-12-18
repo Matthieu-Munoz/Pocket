@@ -20,6 +20,7 @@ import { closePreview, liveClose } from "../engine/close";
 import { potAvailable } from "../engine/pots";
 import { monthName } from "../format/dates";
 import type { Cents } from "../format/money";
+import { dayOrdinal } from "../format/words";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "./month-input";
 import { inReadScope } from "./read-scope";
@@ -47,7 +48,7 @@ export function monthNotOverText(
 ): string {
   const [, m] = parseMonthKey(month);
   const [, endMonth, day] = parseIsoDate(monthOverAfter(month, ctx));
-  const date = `${day === 1 ? "1er" : day} ${monthName(endMonth, "long")}`;
+  const date = `${dayOrdinal(day)} ${monthName(endMonth, "long")}`;
   return `${capitalized(monthName(m, "long"))} se termine le ${date}.`;
 }
 

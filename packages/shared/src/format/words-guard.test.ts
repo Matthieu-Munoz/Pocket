@@ -26,17 +26,13 @@ const SOURCES = import.meta.glob<string>(
 const HAND_RULE = /(?:[!=]==\s*1|>\s*1|<\s*2|>=\s*2)\s*\)?\s*\?\s*["']/g;
 
 /**
- * Ratchet: the sites that predate the helpers, in files this lane does not
- * own. A count may only go down: move a site to plural()/dayOrdinal() and
- * lower (or drop) its entry. Never raise one or add a file.
+ * Sentence variants, not word rules (every word rule moved to plural() and
+ * dayOrdinal() in the polish round). Never raise a count or add a file.
  */
 const KNOWN: Record<string, number> = {
-  "api/errors.ts": 1, // minute${minutes > 1 ? "s" : ""}
-  "keys/copy.ts": 4, // two 1er, non envoyée(s), quarantineLine
-  "keys/devices.ts": 1, // vu le ${d === 1 ? "1er" : d}
-  "views/activity-pocket.ts": 1, // ${word}${n > 1 ? "s" : ""}
-  "views/close.ts": 1, // ${day === 1 ? "1er" : day}
-  "views/renewals.ts": 3, // 1er, count > 1 ? "s"
+  // Whole-sentence variants the regex can't tell from a word rule:
+  "keys/copy.ts": 1, // quarantineLine: n === 1 ? "1 élément ne peut pas…"
+  "views/renewals.ts": 1, // n === 1 ? "demain" : …
 };
 
 function handRules(): Map<string, number> {
