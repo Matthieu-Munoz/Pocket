@@ -11,6 +11,7 @@ import { percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { TotalFigure } from "@/ui/objects/total-figure";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { closeUrl, columnLabels, monthWord, pocketWords } from "./reports-view";
@@ -83,7 +84,7 @@ export function ReportsPocket({
               ) : null}
               <TotalFigure amount={words.amount} tone="ink" />
               <p className="min-h-6 text-object-label-loose text-brand-pencil">
-                {words.sentence}
+                <MoneyInText text={words.sentence} />
               </p>
               {/* À venir's reader (ahead.pocket.read), with all of them past the last. */}
               <Reader
@@ -153,7 +154,7 @@ export function ReportsPocket({
                 {words.key ? (
                   <>
                     <span className="size-3 flex-none rounded-extra-small bg-hero-swipe" />
-                    {words.key}
+                    <MoneyInText text={words.key} />
                   </>
                 ) : null}
               </p>

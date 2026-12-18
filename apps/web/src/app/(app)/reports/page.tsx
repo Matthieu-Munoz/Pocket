@@ -9,7 +9,7 @@ import { TopAppBar } from "@/ui/system/top-app-bar";
 export const metadata: Metadata = { title: REPORTS_COPY.title };
 
 /** The locks' page (`.wide .page`): the month screens' column, 40px under it, 48 from expanded. */
-const PAGE = cx(MONTH_COLUMN, "pb-10 expanded:pb-12 tabular");
+const PAGE = cx(MONTH_COLUMN, "pb-10 expanded:pb-12");
 
 /**
  * Rapports (reports.md, the Rapports lock): the closed months from the

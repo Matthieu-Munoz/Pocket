@@ -1,7 +1,4 @@
 "use client";
-// _Prévoir_'s sheet, loaded when it is first opened: the plan's margin, the
-// object sheet and the write are not in the page's first load
-// (e2e/first-load.spec.ts).
 import {
   REPORTS_COPY as C,
   type CommandInput,
@@ -20,6 +17,10 @@ import { apiErrorMessage } from "@/lib/api";
 import { useMonthsBundle, useRun } from "@/ui/close/months-store";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { SheetError } from "@/ui/objects/sheet-error";
+// _Prévoir_'s sheet, loaded when it is first opened: the plan's margin, the
+// object sheet and the write are not in the page's first load
+// (e2e/first-load.spec.ts).
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { IconButton } from "@/ui/system/icon-button";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -120,7 +121,7 @@ function PrevoirSheet({
       onClose={close}
       title={one ? C.planOneOffsTitle : C.planTitle(habit.name)}
     >
-      <div className="grid gap-3 tabular">
+      <div className="grid gap-3">
         <div className="flex items-center gap-2">
           <span className="me-auto">
             <small className="block text-object-detail text-pencil">
@@ -167,8 +168,10 @@ function MarginMoves({ from, to }: { from: string; to: string }) {
   const at = text.lastIndexOf(to);
   return (
     <p className="text-object-label-loose text-pencil">
-      {text.slice(0, at)}
-      <b className="font-semibold text-on-surface">{to}</b>
+      <MoneyInText text={text.slice(0, at)} />
+      <b className="font-semibold text-on-surface">
+        <MoneyInText text={to} />
+      </b>
       {text.slice(at + to.length)}
     </p>
   );

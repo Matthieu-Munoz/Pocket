@@ -1,6 +1,7 @@
 "use client";
 import { REPORTS_COPY as C, type RapportsView } from "@pocket/shared";
 import { lazy, Suspense, useState } from "react";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { ReportBar, SectionHead } from "./reports-bars";
 import {
@@ -49,7 +50,7 @@ export function Unplanned({
         </ul>
         {month.late ? (
           <p className="mt-1 text-object-label-loose text-pencil">
-            {month.late}
+            <MoneyInText text={month.late} />
           </p>
         ) : null}
       </section>
@@ -64,7 +65,7 @@ export function Unplanned({
           {all.share.bold ? (
             <b className="font-semibold text-on-surface">{all.share.bold}</b>
           ) : null}
-          {all.share.rest}
+          <MoneyInText text={all.share.rest} />
         </p>
       ) : null}
       <ul className="flex flex-col gap-(--spacing-spending-bar-gap)">
@@ -109,7 +110,7 @@ export function Unplanned({
               </div>
             ) : h.inPlan ? (
               <p className="mt-3 text-object-label-loose text-pencil">
-                {h.inPlan}
+                <MoneyInText text={h.inPlan} />
               </p>
             ) : null}
           </ReportBar>

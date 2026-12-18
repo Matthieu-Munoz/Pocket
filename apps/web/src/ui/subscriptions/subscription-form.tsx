@@ -1,8 +1,4 @@
 "use client";
-// The sheets of Abonnements (subscriptions.md § Sheets): _Nouvel abonnement_
-// and _Nouveau prix de …_. A module of its own, loaded once the screen is up
-// (first-load budget, e2e/first-load.spec.ts): the keypad, the pick rows and
-// the discard dialog aren't on the screen's first paint.
 import {
   SUBSCRIPTIONS_COPY as C,
   dayOrdinal,
@@ -21,6 +17,11 @@ import { AmountEntry } from "@/ui/objects/amount-entry";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+// The sheets of Abonnements (subscriptions.md § Sheets): _Nouvel abonnement_
+// and _Nouveau prix de …_. A module of its own, loaded once the screen is up
+// (first-load budget, e2e/first-load.spec.ts): the keypad, the pick rows and
+// the discard dialog aren't on the screen's first paint.
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
@@ -106,12 +107,12 @@ export function SubscriptionForm({
       }
       onClose={close}
     >
-      <div ref={body} className="grid gap-3 tabular">
+      <div ref={body} className="grid gap-3">
         <AmountEntry raw={raw} onRaw={onRaw} />
         {row ? (
           <>
             <p aria-live="polite" className="text-object-detail text-pencil">
-              {priceNote(row, amount)}
+              <MoneyInText text={priceNote(row, amount)} />
             </p>
             <Button
               loading={busy}
@@ -180,7 +181,7 @@ export function SubscriptionForm({
             {match ? (
               <>
                 <p className="text-object-detail text-pencil">
-                  {inPlanNote(match)}
+                  <MoneyInText text={inPlanNote(match)} />
                 </p>
                 <Button
                   disabled={busy}
@@ -195,7 +196,7 @@ export function SubscriptionForm({
                   className="min-h-5 text-object-detail text-pencil"
                   role={missing && miss ? "alert" : undefined}
                 >
-                  {hint}
+                  <MoneyInText text={hint} />
                 </p>
                 <Button
                   loading={busy}

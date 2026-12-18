@@ -15,6 +15,7 @@ import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TICKET_DATE, TICKET_STRIP } from "@/ui/objects/ticket-strip";
 
 const today = "2026-12-10" as IsoDate;
 const store = new TestStore(exampleWorld, today);
@@ -68,6 +69,17 @@ describe("the year (WM1, WM4, WM7, WM14, WM15, AP-12)", () => {
     for (const title of [OUTLOOK_COPY.months, OUTLOOK_COPY.byLine])
       expect(out).toContain(`>${title}</h2>`);
     expect(out).not.toMatch(/plan-heading|plan-pocket|\[&amp;_\.plan-figure\]/);
+  });
+
+  it("draws its tickets in the strip every screen shares, to the screen's edges (FX-02)", () => {
+    const out = html();
+    expect(out).toContain(TICKET_STRIP);
+    expect(out).toContain(TICKET_DATE);
+  });
+
+  it("keeps tabular figures to amounts: they widen the spaces of words (FX-15)", () => {
+    for (const [cls] of html().matchAll(/class="[^"]*"/g))
+      expect(cls).not.toMatch(/\btabular\b/);
   });
 
   it("draws the month level and its track in the month roles", () => {
