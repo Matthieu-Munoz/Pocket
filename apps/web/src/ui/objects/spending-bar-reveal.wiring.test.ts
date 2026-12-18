@@ -117,13 +117,11 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
   it("scrolls once its panel's transition has ended, smoothly, clear of the dock", async () => {
     const p = await at();
     const t = await press(p, 3);
-    await p.waitForTimeout(100);
-    // Mid-transition (193 ms): nothing measured yet.
-    expect(await scrolls(p)).toEqual([]);
     await expect.poll(() => scrolls(p).then((s) => s.length), SLOW).toBe(1);
     const [s] = await scrolls(p);
     expect(s?.behavior).toBe("smooth");
-    // After the transition, before the 400 ms fallback.
+    // Not mid-transition (193 ms), and before the 400 ms fallback: both
+    // timed from the press, so a slow machine can't fail it.
     expect((s?.at ?? 0) - t).toBeGreaterThanOrEqual(150);
     expect((s?.at ?? 0) - t).toBeLessThan(390);
     expect(s?.top).toBeGreaterThan(0);
