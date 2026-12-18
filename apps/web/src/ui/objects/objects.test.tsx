@@ -204,11 +204,14 @@ describe("accounts", () => {
   it("AccountPath: a button; below zero it says the day and draws the line", () => {
     const path = html(<AccountPath view={accounts.path} onOpen={none} />);
     expect(path.match(/<button/g)).toHaveLength(1);
-    expect(path).not.toContain("stroke-on-surface");
+    expect(path).not.toContain("stroke-pencil-line");
     if (!data.below) throw new Error("no path");
     const below = html(<AccountPath view={data.below} onOpen={none} />);
     expect(below).toContain("Sous zéro le 28 décembre");
-    expect(below).toContain("stroke-on-surface");
+    // Soft, dotted, labelled; never a black rule (D16.12, FH-08).
+    expect(below).not.toContain("stroke-on-surface");
+    expect(below).toMatch(/class="stroke-pencil-line"[^>]*stroke-dasharray="1 4"/);
+    expect(below).toMatch(/>0\s€<\/span>/);
   });
   it("AccountPath is only ever a button: no slider branch is left (WA8)", () => {
     const out = html(<AccountPath view={accounts.path} onOpen={none} />);

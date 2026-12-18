@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stepsOf } from "./account-path";
+import { stepsOf, zeroLabel } from "./account-path";
 import { figureParts } from "./figure";
 import { levelFill } from "./look";
 import { draggedTo, keyPage, pageAt } from "./pager-logic";
@@ -112,5 +112,16 @@ describe("a bar's fill at its edge values (D16.3, FH-01, FH-03, FA-17)", () => {
     });
     expect(levelFill(1.4).style.inlineSize).toBe("100%");
     expect(levelFill(Number.NaN)["data-some"]).toBeUndefined();
+  });
+});
+
+describe("the zero line's 0 € (D16.12)", () => {
+  const size = { height: 112 };
+  it("above the line when the path starts under it and there is room", () => {
+    expect(zeroLabel(60, { y: 90 }, size)).toEqual({ bottom: "46.4%" });
+  });
+  it("under it when the path starts above it, or at the very top", () => {
+    expect(zeroLabel(60, { y: 20 }, size)).toEqual({ top: "53.6%" });
+    expect(zeroLabel(6, { y: 90 }, size)).toEqual({ top: "5.4%" });
   });
 });

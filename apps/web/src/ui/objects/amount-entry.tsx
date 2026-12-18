@@ -60,9 +60,9 @@ export function AmountEntry({
           if ("raw" in step) onRaw(step.raw);
         }}
       />
-      {/* _0 €_: the amount's own narrow no-break space, no box (D16.9). */}
+      {/* _0 €_: the money format's no-break space, no box (D16.9). */}
       <span aria-hidden className="obj-entry">
-        {"\u202f€"}
+        {"\u00a0€"}
       </span>
     </label>
   );

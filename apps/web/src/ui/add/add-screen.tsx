@@ -760,7 +760,7 @@ function AddForm({
           aria-hidden
           className={cx(figureClass, "text-on-surface-variant")}
         >
-          {"\u202f€"}
+          {"\u00a0€"}
         </span>
         {ink && (
           <AmountLayer

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComptesView } from "@pocket/shared";
+import { type ComptesView, formatMoney } from "@pocket/shared";
 import Link from "next/link";
 import {
   type CSSProperties,
@@ -9,10 +9,12 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { zeroLabel } from "@/ui/objects/account-path";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import styles from "./account-day-reader.module.css";
@@ -25,6 +27,43 @@ import {
   resetDay,
 } from "./account-day-reader-logic";
 import { accountHref } from "./accounts-view";
+
+/**
+ * _aujourd’hui_ centred under its dot, kept inside the pocket's padding
+ * (D16.12, FC-14): its half width is measured; a date it would cover hides.
+ */
+function useTagPlace(words: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-placed when its words or its day change
+  useLayoutEffect(() => {
+    const axis = ref.current;
+    if (!axis) return;
+    const place = () => {
+      const [start, tag, end] = Array.from(axis.children) as HTMLElement[];
+      if (!start || !tag || !end) return;
+      axis.style.setProperty("--tag-half", `${tag.offsetWidth / 2}px`);
+      const placed = getComputedStyle(tag).position === "absolute";
+      const at = tag.getBoundingClientRect();
+      const gap = 8;
+      const covers = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return (
+          placed &&
+          r.width > 0 &&
+          at.left < r.right + gap &&
+          at.right > r.left - gap
+        );
+      };
+      start.toggleAttribute("data-covered", covers(start));
+      end.toggleAttribute("data-covered", covers(end));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(axis);
+    return () => observer.disconnect();
+  }, [words]);
+  return ref;
+}
 
 type Lead = NonNullable<ComptesView["everyday"]["lead"]>;
 type Props = {
@@ -151,6 +190,9 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
     "--balance-width": Math.max(1, (digits - 5) * 0.68 + 1.85),
   } as CSSProperties;
   const axis = line.axis;
+  const axisRef = useTagPlace(
+    [today?.x, axis.start, axis.today, axis.end].join("|"),
+  );
 
   return (
     <>
@@ -224,11 +266,15 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
             </>
           ) : null}
           {diagram.zero === null ? null : (
+            // Soft and dotted in the pocket's light role, with its _0 €_
+            // (D16.12, FC-03).
             <path
               d={`M0 ${diagram.zero}H${diagram.width}`}
               vectorEffect="non-scaling-stroke"
-              stroke="currentColor"
-              strokeOpacity=".45"
+              className="fill-none stroke-brand-pencil"
+              strokeWidth="1.5"
+              strokeDasharray="1 4"
+              strokeLinecap="round"
             />
           )}
           <path
@@ -239,6 +285,15 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
             vectorEffect="non-scaling-stroke"
           />
         </svg>
+        {diagram.zero === null ? null : (
+          <span
+            aria-hidden
+            className={styles.zero}
+            style={zeroLabel(diagram.zero, diagram.points[0], diagram, 18)}
+          >
+            {formatMoney(0)}
+          </span>
+        )}
         {today ? (
           <span aria-hidden className={styles.today} style={position(today)} />
         ) : null}
@@ -282,6 +337,7 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
         />
       </div>
       <div
+        ref={axisRef}
         className={styles.axis}
         aria-hidden="true"
         data-reading={!!reading || undefined}

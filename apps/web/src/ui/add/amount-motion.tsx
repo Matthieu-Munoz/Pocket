@@ -64,7 +64,7 @@ export function AmountLayer({
           <span>{glyphs}</span>
         </span>
       </span>
-      <span className="invisible">{"\u202f€"}</span>
+      <span className="invisible">{"\u00a0€"}</span>
     </span>
   );
 }
