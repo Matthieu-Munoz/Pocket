@@ -2012,12 +2012,12 @@
     "digest": "efe3507d0782d744075d9fa3892d82bb80264d13c295d02d715810d1381c0366"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
-    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
+    "reason": "Callers of the one locked editor and instalment pane; props removed only, resting UI and focus order unchanged",
+    "evidence": "vitest form-strips.test.tsx; e2e plan.spec.ts, plan-instalments.spec.ts passed",
     "area": "plan",
-    "digest": "aa0988806d3446efb726e5264bc20112e33546b3e101fc79b56b7ca7638dba99"
+    "digest": "123f66c61e9cfe3829a3e531dbb70de35db319ec53f435b28423027a6b50113c"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -2254,12 +2254,12 @@
     "digest": "c0907e39520586056a50c88d94b44cd87f2dc76cc8fd8f0a4f380b0358201e5d"
   },
   "apps/web/src/app/setup/steps/lines-step.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "WP-10: rows drawn with Plan's BudgetBar, editor in its locked branch; no new motion",
-    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
+    "reason": "A later line's bar hint (_dès mars_) is text only; the bar and its motion are Plan's",
+    "evidence": "vitest lines-step.test.tsx; e2e first-month, gate, plan passed",
     "area": "setup",
-    "digest": "134acfe8a07e8c58ac539cd596cc489fd7efa083e9444f131c3bf1f77ed10411"
+    "digest": "4191058bf2738c3faa05e4608b3fb5208e99507c1475176770ad7c5564f97dd1"
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
     "decision": "unchanged",
@@ -2950,12 +2950,12 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Callers of the one locked editor and instalment pane; props removed only, resting UI and focus order unchanged",
+    "evidence": "vitest form-strips.test.tsx; e2e plan.spec.ts, plan-instalments.spec.ts passed",
     "area": "plan",
-    "digest": "e867a2eb0d0cadd4746577d7fbd7fad6da67078ede75de0f7245088e18c1f846"
+    "digest": "3ec3a252775f69b7fd034543d1f9ad7383894ecbdf11bad7e48871c64e00477b"
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "decision": "unchanged",
@@ -2968,10 +2968,10 @@
   "apps/web/src/ui/plan/line-editor.tsx": {
     "decision": "reuse",
     "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
-    "reason": "Fix round: at 0 the scope choice is not offered (zero skips the month; no disabled segment); setup's dialog hosts the locked editor with Enregistrer et ajouter as a tray text action; no transition, duration or easing changed",
-    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
+    "reason": "Plan keeps its scope choice and tray; in setup the choice and the tray margin are simply absent (setup.md Step 5, D10), no new motion",
+    "evidence": "vitest line-editor.test.tsx, editor-parts.test.tsx, lines-step.test.tsx; e2e plan.spec.ts (8 passed), first-month, gate",
     "area": "plan",
-    "digest": "229495ad76b1b0f3b90f75ea740d06d26474c94fcb2836ded24cc37414a95ced"
+    "digest": "adbc3e6de41058d20983ae20b323c5b3f5834e67bcb6392971945b905cdb566f"
   },
   "apps/web/src/ui/plan/local-data.tsx": {
     "decision": "extend",
@@ -3192,12 +3192,15 @@
     "digest": "de57fbc66e731fc475a765ee13045fc01f5088abeb0b2c63ad19ca9dea6617ef"
   },
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Known bill matched by the lock's rule (4+ letters, startsWith); no motion change",
-    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "ahead.amount.change-a-subscription"
+    ],
+    "reason": "The sheets and the trial tray load after the first paint; the tray's order now puts it at the phone's foot as the lock draws it; same sheet, tray and trial motions",
+    "evidence": "e2e subscriptions.spec.ts (8 passed); shots /private/tmp/pocket-shots/v-web-plan/trial-tray-390-{light,dark}.png",
     "area": "ahead",
-    "digest": "d7aed784599ad56447ae66dcb5eb47b592bd2afa3ddb4f24f3f51d8d905b0faa"
+    "digest": "5374d9333694159c051bafe05e8267f4c6c5020d4dd5134af49b9a564167db45"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "none",
@@ -3873,10 +3876,10 @@
       "home.objects.press",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Wave B merge of web-today and web-plan: between medium and expanded a lifted object's focus ring sits inside its scrolling strip (WT7); PickRow, Tray and page-column rules for Plan and Abonnements; lift and press unchanged, no motion added or retimed",
-    "evidence": "e2e home.spec WT7 at 768 (outline-offset -2px, reduced motion); subscriptions.spec, plan.spec; shots /private/tmp/pocket-shots/web-today and web-plan",
+    "reason": "PickRow's narrow column moves to the lock's 350px breakpoint; no motion change",
+    "evidence": "vitest pick-row.test.ts, objects-css.test.ts",
     "area": "controls",
-    "digest": "b6ebe788e288a8a8a5a778386ed679f9c8cd815e83f4ac8cfc46f7d2089a50bb"
+    "digest": "418709d53c1539540dbfc8d7de34fc5e949014de42bb3ac307ae84b42b08b40c"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4191,10 +4194,10 @@
       "controls.result.update",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "The approved sheet, field and result fade",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Tester un achat hosts Plan's locked line editor and instalment pane in its existing form dialogs; their tray and result strip keep their approved motions",
+    "evidence": "e2e home.spec.ts Tester un achat (5 passed)",
     "area": "home",
-    "digest": "f7af5bbc33ed39e7d45899b4279027fcfe0b4bb2d4db1e7556a7f64ae646da00"
+    "digest": "f8cfbeea197139ca0307d3d072041b3db3830222b34906ac2d18f4906c1c8ea6"
   },
   "apps/web/src/ui/objects/account-path.tsx": {
     "decision": "unchanged",
@@ -4399,10 +4402,10 @@
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "reuse",
     "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
-    "reason": "Fix round: at 0 the scope choice is not offered (zero skips the month; no disabled segment); setup's dialog hosts the locked editor with Enregistrer et ajouter as a tray text action; no transition, duration or easing changed",
-    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
+    "reason": "Plan keeps its scope choice and tray; in setup the choice and the tray margin are simply absent (setup.md Step 5, D10), no new motion",
+    "evidence": "vitest line-editor.test.tsx, editor-parts.test.tsx, lines-step.test.tsx; e2e plan.spec.ts (8 passed), first-month, gate",
     "area": "plan",
-    "digest": "4f8ca37a605f0dea44d88a7a26fd9f7a668a61ee2f91efc925d7beddd388eaa0"
+    "digest": "e8d41a7b2e600100caae22d17f133078564bfba07e6629c9b599c96f9020fc9c"
   },
   "apps/web/src/ui/plan/editor.module.css": {
     "decision": "reuse",
@@ -4795,5 +4798,16 @@
     "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
     "digest": "3c71dffe897bad0e8e2cfe5ffd71b7a30788301a4231414f1c33f32d166e0cec"
+  },
+  "apps/web/src/ui/subscriptions/subscription-form.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.amount.change-a-subscription",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "SubscriptionForm moved to its own module unchanged but its live price line (no false Le prix actuel, no le 1er without a day)",
+    "evidence": "vitest subscriptions-screen.test.tsx; e2e subscriptions.spec.ts passed",
+    "area": "ahead",
+    "digest": "be7988d1b8e7c60cd8a9692b02ba6b648fa54cf166882d8542494b83b761bf79"
   }
 }
