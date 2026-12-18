@@ -300,7 +300,9 @@ async function addLine(page: Page, line: LineSpec) {
   if (line.subscription)
     await expect(dialog.getByLabel("Abonnement")).toHaveValue("yes");
   if (line.rollover)
-    await dialog.getByLabel("Reporter le reste au mois suivant").selectOption("yes");
+    await dialog
+      .getByLabel("Reporter le reste au mois suivant")
+      .selectOption("yes");
   if (line.paidFromPot) {
     await dialog
       .getByLabel("Payé avec une poche")

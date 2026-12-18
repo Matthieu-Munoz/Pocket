@@ -297,9 +297,7 @@ describe("the slips", () => {
       const root = await mount(all([transfer, bill], vi.fn(), onChoice));
       await live(() => choose(words(), "Ignorer"));
       expect(front()).toBe("Mettre 126,40 €");
-      expect(
-        last((p) => p.children === "Pocket ne répond pas."),
-      ).toBeDefined();
+      expect(last((p) => p.children === "Pocket ne répond pas.")).toBeDefined();
       await root.unmount();
     });
   });

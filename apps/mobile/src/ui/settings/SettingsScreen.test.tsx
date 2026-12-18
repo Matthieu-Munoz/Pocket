@@ -175,10 +175,7 @@ describe("SettingsContent", () => {
     const tree = show();
     const order = tree.nodes
       .map((n) =>
-        n.type === "Text" &&
-        ["Budget", "Mes données"].includes(
-          n.text,
-        )
+        n.type === "Text" && ["Budget", "Mes données"].includes(n.text)
           ? n.text
           : [
                 "reminders",
@@ -299,7 +296,8 @@ describe("SettingsContent", () => {
   });
 
   it("notes the operations left out of the export", () => {
-    const note = "2 modifications pas encore envoyées ne sont pas dans l’export.";
+    const note =
+      "2 modifications pas encore envoyées ne sont pas dans l’export.";
     const tree = show({ unsent: note });
     expect(tree.text(note)).toBeTruthy();
   });

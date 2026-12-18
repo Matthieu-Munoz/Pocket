@@ -104,7 +104,8 @@ describe("loadMonthInput", () => {
       // A line's own icon lives in the local store only (no `lines.icon` column).
       const rows = (x: MonthInput) =>
         byId<{ id: string; icon?: unknown }>(x[key]).map(
-          ({ icon: _icon, ...rest }) => (key === "lines" ? rest : { ...rest, icon: _icon }),
+          ({ icon: _icon, ...rest }) =>
+            key === "lines" ? rest : { ...rest, icon: _icon },
         );
       expect(rows(input), key).toEqual(rows(fixture));
     }

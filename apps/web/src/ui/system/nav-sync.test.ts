@@ -18,9 +18,7 @@ describe("navSyncView (patterns § Sync status, Decision 14)", () => {
     });
     expect(
       navSyncView({ online: true, sync: status("offline", 2) })?.label,
-    ).toBe(
-      "Synchronisation, hors ligne, 2 modifications pas encore envoyées",
-    );
+    ).toBe("Synchronisation, hors ligne, 2 modifications pas encore envoyées");
     expect(navSyncView({ online: false, sync: status("idle", 1) })?.label).toBe(
       "Synchronisation, hors ligne, 1 modification pas encore envoyée",
     );

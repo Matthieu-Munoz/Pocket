@@ -32,9 +32,7 @@ describe("NavigationShell offline", () => {
     const rail =
       html.split('aria-label="Navigation principale"')[2]?.split("</nav>")[0] ??
       "";
-    expect(rail).toMatch(
-      /data-tooltip[^>]*>Synchronisation, hors ligne</,
-    );
+    expect(rail).toMatch(/data-tooltip[^>]*>Synchronisation, hors ligne</);
   });
 
   it("puts the sync status directly above App Android, in the sidebar and on the rail", () => {

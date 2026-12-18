@@ -7,8 +7,8 @@ import {
 import type { Reminders } from "../domain/settings";
 import { capitalize, monthName, weekDayName } from "../format/dates";
 import { NARROW_NBSP } from "../format/money";
-import { dayOrdinal, plural } from "../format/words";
 import { frenchClock } from "../format/time";
+import { dayOrdinal, plural } from "../format/words";
 
 /** A notification's two lines. */
 export type NotificationText = { title: string; body: string };

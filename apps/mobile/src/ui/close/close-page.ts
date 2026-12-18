@@ -12,6 +12,7 @@ import {
   type CloseShareView,
   capitalize,
   type DueItem,
+  dayOrdinal,
   type FilledPocketView,
   filledPocket,
   formatMoney,
@@ -27,7 +28,6 @@ import {
   parseMonthKey,
   pocketLevel,
   spokenMoney,
-  dayOrdinal,
 } from "@pocket/shared";
 import { dayOf as dayAt } from "@/data/today";
 

@@ -1,6 +1,11 @@
 // The date field's conversions: Compose's date picker works in UTC midnight
 // milliseconds, Pocket in civil dates (`IsoDate`).
-import { dayOrdinal, type IsoDate, monthName, parseIsoDate } from "@pocket/shared";
+import {
+  dayOrdinal,
+  type IsoDate,
+  monthName,
+  parseIsoDate,
+} from "@pocket/shared";
 
 /** The picker's selection (UTC midnight) as a civil date. */
 export function isoFromPicker(date: Date): IsoDate {

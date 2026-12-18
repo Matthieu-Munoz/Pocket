@@ -23,6 +23,7 @@ import {
   type RowContext as CountedContext,
   capitalize,
   countedMonthOf,
+  dayOrdinal,
   formatMoney,
   type Group,
   type Id,
@@ -45,7 +46,6 @@ import {
   type SignMode,
   spokenMoney,
   type Transaction,
-  dayOrdinal,
 } from "@pocket/shared";
 import type { Delivery } from "@/data/view";
 import { ACTIVITY_COPY as C } from "./copy";

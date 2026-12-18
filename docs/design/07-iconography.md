@@ -65,7 +65,7 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 | Épargne (savings account) | `savings`         |
 | Carte titres-restaurant   | `restaurant`      |
 | Espèces (cash)            | `payments`        |
-| Prêt (loan)               | `request_quote`   |
+| Prêt (loan)               | `account_balance` |
 
 ### States and actions
 
@@ -193,7 +193,6 @@ Only _Maison_ is both a title and a name, on purpose: `cottage` is the Home them
 |                        |                       | `savings`             | _Épargne_        |
 |                        |                       | `account_balance`     | _Banque_         |
 |                        |                       | `credit_card`         | _Carte bancaire_ |
-|                        |                       | `request_quote`       | _Prêts_          |
 |                        |                       | `receipt_long`        | _Factures_       |
 |                        |                       | `work`                | _Travail_        |
 |                        |                       | `volunteer_activism`  | _Dons_           |

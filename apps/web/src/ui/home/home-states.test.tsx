@@ -272,9 +272,7 @@ describe("Home without a month to show", () => {
   });
   it("failed: the server's sentence and Réessayer", () => {
     const html = plain(renderToStaticMarkup(<HomeFailed onRetry={() => {}} />));
-    expect(html).toContain(
-      "Pocket ne répond pas. Réessaie dans un moment.",
-    );
+    expect(html).toContain("Pocket ne répond pas. Réessaie dans un moment.");
     expect(html).toContain("Réessayer");
   });
 });
