@@ -102,7 +102,9 @@ const APP: Shot[] = [
     phoneOnly: true,
     act: async (page) => {
       await page
-        .getByRole("button", { name: /^(Ajouter une ligne au plan|(add )?Ligne)$/ })
+        .getByRole("button", {
+          name: /^(Ajouter une ligne au plan|(add )?Ligne)$/,
+        })
         .first()
         .click();
     },
