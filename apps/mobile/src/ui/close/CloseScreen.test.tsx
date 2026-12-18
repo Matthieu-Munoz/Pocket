@@ -103,7 +103,7 @@ vi.mock("@/data/local-store", () => ({
 }));
 vi.mock("../home/store-data", () => ({
   useStoreData: () => ({ data: null, loading: true, error: null }),
-  useTodayBundle: () => null,
+  useTodayStore: () => ({ data: null, failed: false }),
 }));
 vi.mock("../home/writes", () => ({
   writes: {

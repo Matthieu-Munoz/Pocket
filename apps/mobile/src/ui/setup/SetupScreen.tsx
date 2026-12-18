@@ -15,18 +15,15 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useMemo } from "react";
 import { AccessibilityInfo, BackHandler } from "react-native";
 import { deviceToday } from "@/data/today";
-import { PLAN_COPY } from "../plan/copy";
 import { buildPlanContext } from "../plan/plan-data";
 import {
   localApi as api,
-  retryOpen,
   usePocketData,
   useStoreView,
 } from "../plan/pocket-store";
-import { EmptyState } from "../pocket/EmptyState";
-import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { Screen } from "../system/Screen";
+import { StoreFailed } from "../system/StoreGate";
 import { SETUP_COPY as C, STEP_HELP } from "./copy";
 import { leaveSetup, type SetupContextValue, SetupProvider } from "./frame";
 import { closeTarget, rulesForSetup, setupStateOf, stepGuard } from "./route";
@@ -111,21 +108,7 @@ export function SetupScreen({ param }: { param: string | undefined }) {
 
   if (!data || !state) {
     return (
-      <Screen actions={closeButton}>
-        {failed ? (
-          <EmptyState
-            icon="error"
-            title={PLAN_COPY.storeFailed}
-            action={
-              <Button
-                variant="text"
-                label={PLAN_COPY.retry}
-                onPress={retryOpen}
-              />
-            }
-          />
-        ) : null}
-      </Screen>
+      <Screen actions={closeButton}>{failed ? <StoreFailed /> : null}</Screen>
     );
   }
   if (!step) return <Screen actions={closeButton} />;

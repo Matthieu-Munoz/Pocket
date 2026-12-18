@@ -42,6 +42,7 @@ import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { OverflowMenu } from "../system/OverflowMenu";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreGate } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ActivitySkeleton } from "./ActivitySkeleton";
@@ -68,12 +69,18 @@ export function LineActivityScreen({
   lineId: Id | "unplanned";
   month: MonthKey | null;
 }) {
-  const { data } = useStoreData();
+  const { data, error } = useStoreData();
   const today = deviceToday();
   if (!data) {
     return (
       <Screen title="" onBack={() => router.back()}>
-        <ActivitySkeleton />
+        <StoreGate
+          data={data}
+          failed={error !== null}
+          skeleton={<ActivitySkeleton />}
+        >
+          {() => null}
+        </StoreGate>
       </Screen>
     );
   }

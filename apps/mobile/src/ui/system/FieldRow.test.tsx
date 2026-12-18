@@ -53,7 +53,8 @@ describe("FieldRow", () => {
     expect(tree.nodes.some((n) => n.props.testID === "icon-expand_more")).toBe(
       true,
     );
-    (row?.props.onPress as () => void)();
+    if (!row) throw new Error("no row");
+    (row.props.onPress as () => void)();
     expect(onPress).toHaveBeenCalled();
   });
 

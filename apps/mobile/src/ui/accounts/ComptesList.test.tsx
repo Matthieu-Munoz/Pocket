@@ -60,6 +60,14 @@ vi.mock("@/data/local-store", () => ({
   useBundle: (read: (s: LocalState) => unknown) =>
     host.ready ? read(state) : null,
 }));
+vi.mock("../system/StoreGate", async () => {
+  const { Button } = await import("../system/Button");
+  return {
+    StoreFailed: () => (
+      <Button variant="text" label="Retry" onPress={host.retry} />
+    ),
+  };
+});
 vi.mock("../plan/pocket-store", () => ({
   usePocketData: () => ({ data: null, failed: host.failed }),
   retryOpen: host.retry,

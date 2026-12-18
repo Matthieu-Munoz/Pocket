@@ -501,8 +501,9 @@ describe("Home's states (home.md § States)", () => {
     await home.unmount();
     at.phase = { phase: "failed" };
     const failed = await screen();
-    expect((await failed.find((p) => p.testID === "cloud_off"))?.title).toBe(
-      "Le serveur ne répond pas. Réessaie dans un moment.",
+    // The store is on the phone: never the server's sentence (RA-02).
+    expect((await failed.find((p) => p.testID === "error"))?.title).toBe(
+      "Cette page n’a pas pu s’afficher. Réessaie.",
     );
     expect(await failed.labels()).toContain("Réessayer");
     await failed.unmount();

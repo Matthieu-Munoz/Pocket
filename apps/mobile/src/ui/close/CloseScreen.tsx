@@ -46,7 +46,7 @@ import {
   homeContext,
   upcomingRowFor,
 } from "../home/home-model";
-import { useStoreData, useTodayBundle } from "../home/store-data";
+import { useStoreData, useTodayStore } from "../home/store-data";
 import { writes } from "../home/writes";
 import { UpcomingRow } from "../pocket/BudgetRows";
 import { EmptyState } from "../pocket/EmptyState";
@@ -63,6 +63,7 @@ import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { PocketHost } from "../system/PocketHost";
 import { Pressable } from "../system/Pressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -124,11 +125,18 @@ export function CloseScreen({ month }: { month: string }) {
     (state: LocalState, today: IsoDate) => buildCloseState(state, today, month),
     [month],
   );
-  const live = useTodayBundle(build) ?? { kind: "loading" as const };
+  const { data: built, failed } = useTodayStore(build);
+  const live = built ?? { kind: "loading" as const };
   // The store writes the close into the cache before its answer returns:
   // the flow stays on screen while its own close lands, instead of the
   // summary flashing in before the screen leaves.
   const [pinned, setPinned] = useState<OpenState | null>(null);
+  if (failed && !pinned)
+    return (
+      <Screen title={A.close} onBack={leave} navIcon="close">
+        <StoreFailed />
+      </Screen>
+    );
   return (
     <CloseStateView
       state={pinned ?? live}

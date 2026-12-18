@@ -26,15 +26,13 @@ import { deviceToday } from "@/data/today";
 import { AHEAD_COPY } from "../ahead/ahead-model";
 import { openProjection } from "../ahead/open-month";
 import { textStyle } from "../fonts";
-import { PLAN_COPY } from "../plan/copy";
-import { retryOpen } from "../plan/pocket-store";
-import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
 import { ConfirmDialog } from "../system/ConfirmDialog";
 import { FormError } from "../system/FormError";
 import { IconButton } from "../system/IconButton";
 import { type MenuItem, OverflowMenu } from "../system/OverflowMenu";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { AccountBalance } from "./AccountBalance";
@@ -146,15 +144,7 @@ function Page(props: Props) {
   if (!page || !detail || detail.kind === "gone") {
     return (
       <Screen onBack={goBack}>
-        {phase === "failed" ? (
-          <EmptyState
-            icon="error"
-            title={PLAN_COPY.storeFailed}
-            action={
-              <Button variant="text" label={copy.retry} onPress={retryOpen} />
-            }
-          />
-        ) : null}
+        {phase === "failed" ? <StoreFailed /> : null}
       </Screen>
     );
   }

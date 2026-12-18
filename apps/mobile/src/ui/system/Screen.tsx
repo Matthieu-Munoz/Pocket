@@ -331,9 +331,11 @@ export function Screen({
                   </TopAppBar.Actions>
                 ) : null}
                 <TopAppBar.Title>
+                  {/* One line, clipped by Compose: an `overflow` prop here
+                      reached yoga as its own `overflow` (AS-19, 27 log
+                      errors). */}
                   <Text
                     maxLines={1}
-                    overflow="ellipsis"
                     style={{
                       fontFamily: titleStyle.fontFamily,
                       fontSize: titleStyle.fontSize,

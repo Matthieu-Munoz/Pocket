@@ -37,7 +37,6 @@ import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
 import { springFor } from "../motion";
-import { EmptyState } from "../pocket/EmptyState";
 import { resumeTarget, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS } from "../setup/steps";
 import { useSharedMonth } from "../shared-month";
@@ -47,10 +46,11 @@ import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { Delayed, StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { KINDS, takeSaved, usePlanInput } from "./board-data";
-import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
+import { monthDirection } from "./choreography";
 import { PLAN_COPY } from "./copy";
 import { openGroup, useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
@@ -71,7 +71,7 @@ import {
 } from "./plan-data";
 import { localApi as api, usePocketData } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
-import { type PlanState, usePlan } from "./usePlan";
+import { usePlan } from "./usePlan";
 
 function newLine(group?: string, kind?: LineKind) {
   router.push({
@@ -82,7 +82,7 @@ function newLine(group?: string, kind?: LineKind) {
 const openGroupOrder = () => router.push("/plan/groups");
 
 export function PlanScreen() {
-  const { state, retry } = usePlan();
+  const { state } = usePlan();
   const { top } = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const { data } = usePocketData(deviceToday());
@@ -158,9 +158,11 @@ export function PlanScreen() {
         }
       >
         {state.status === "loading" ? (
-          <Loading />
+          <Delayed>
+            <PlanSkeleton />
+          </Delayed>
         ) : state.status === "error" ? (
-          <ErrorState state={state} retry={retry} />
+          <StoreFailed />
         ) : bounds && month ? (
           <PlanContent
             source={state.source}
@@ -193,38 +195,6 @@ export function PlanScreen() {
         ]}
       />
     </View>
-  );
-}
-/** Blank under 300 ms, then the skeleton (patterns § Loading). */
-function Loading() {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setLate(true), SKELETON_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return late ? <PlanSkeleton /> : null;
-}
-
-function ErrorState({
-  state,
-  retry,
-}: {
-  state: Extract<PlanState, { status: "error" }>;
-  retry: () => void;
-}) {
-  return (
-    <EmptyState
-      icon="cloud_off"
-      title={state.message}
-      action={
-        <Button
-          variant="text"
-          label={PLAN_COPY.retry}
-          loading={state.retrying}
-          onPress={retry}
-        />
-      }
-    />
   );
 }
 const SPATIAL = springFor(motion.expressive.spatialDefault);

@@ -50,4 +50,39 @@ describe("the kit's homes", () => {
       ),
     ).toEqual([]);
   });
+
+  it("pulls to refresh through system/Refreshable only (AS-13)", () => {
+    const outside = sources(SRC)
+      .map((path) => relative(SRC, path))
+      .filter((file) => file !== "ui/system/Refreshable.tsx")
+      .filter((file) =>
+        /\bPullToRefreshBox\b/.test(readFileSync(join(SRC, file), "utf8")),
+      );
+    expect(outside).toEqual([]);
+  });
+
+  it("gates every screen root that reads the store (RA-02)", () => {
+    const roots = [
+      "ui/home/HomeScreen.tsx",
+      "ui/activity/ActivityScreen.tsx",
+      "ui/activity/SearchView.tsx",
+      "ui/activity/LineActivityScreen.tsx",
+      "ui/activity/HistoryScreen.tsx",
+      "ui/plan/PlanScreen.tsx",
+      "ui/ahead/AheadScreen.tsx",
+      "ui/subscriptions/SubscriptionsScreen.tsx",
+      "ui/accounts/ComptesList.tsx",
+      "ui/accounts/ComptesDetail.tsx",
+      "ui/close/CloseScreen.tsx",
+      "ui/setup/SetupScreen.tsx",
+    ];
+    expect(
+      roots.filter(
+        (file) =>
+          !/\b(StoreGate|StoreFailed)\b/.test(
+            readFileSync(join(SRC, file), "utf8"),
+          ),
+      ),
+    ).toEqual([]);
+  });
 });

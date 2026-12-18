@@ -1,3 +1,4 @@
+import { FAILURE_COPY } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
@@ -7,6 +8,7 @@ import { render, type Tree } from "@/test/native-host";
 const local = vi.hoisted(() => ({
   data: null as unknown,
   online: true,
+  failed: false,
   open: vi.fn(),
 }));
 
@@ -52,12 +54,16 @@ vi.mock("../home/store-data", async () => {
       loading: !local.data,
       error: null,
     }),
-    useTodayBundle: (build: (s: unknown, today: string) => unknown) => {
+    useTodayStore: (build: (s: unknown, today: string) => unknown) => {
       const data = local.data as { lines: unknown[] } | null;
-      if (!data) return null;
-      return data.lines.length === 0
-        ? { kind: "empty" }
-        : build(state, "2026-12-10");
+      if (!data) return { data: null, failed: local.failed };
+      return {
+        data:
+          data.lines.length === 0
+            ? { kind: "empty" }
+            : build(state, "2026-12-10"),
+        failed: false,
+      };
     },
   };
 });
@@ -154,7 +160,7 @@ vi.mock("./Forecast", async () => {
   };
 });
 vi.mock("../shared-month", () => ({ sharedMonth: { set: local.open } }));
-const { AheadScreen } = await import("./AheadScreen");
+const { AheadScreen, AheadSkeleton } = await import("./AheadScreen");
 const rows = (tree: Tree) =>
   tree.nodes.filter((n) => n.props.testID === "forecast-row");
 const has = (tree: Tree, id: string) =>
@@ -189,9 +195,10 @@ describe("Plan, À venir", () => {
     expect(local.open).not.toHaveBeenCalled();
     expect(tree.text("Ouvrir le plan de janvier")).toBeDefined();
   });
-  it("shows 12 skeleton rows before the first data", () => {
+  it("is blank under 300 ms, then shows 12 skeleton rows", () => {
     local.data = null;
-    const tree = render(<AheadScreen />);
+    expect(rows(render(<AheadScreen />))).toHaveLength(0);
+    const tree = render(<AheadSkeleton />);
     const skeleton = tree.nodes.find(
       (n) => n.props.accessibilityLabel === "Chargement…",
     );
@@ -199,6 +206,17 @@ describe("Plan, À venir", () => {
     expect(
       tree.nodes.filter((n) => n.props.testID === "skeleton-row"),
     ).toHaveLength(12);
+  });
+
+  it("says the store failed, with Réessayer, never a skeleton for ever (RA-02)", () => {
+    local.data = null;
+    local.failed = true;
+    const tree = render(<AheadScreen />);
+    local.failed = false;
+    expect(tree.text(FAILURE_COPY.sentence)).toBeDefined();
+    expect(tree.nodes.some((n) => n.props.testID === "skeleton-row")).toBe(
+      false,
+    );
   });
 
   it("with no plan: Rien de prévu pour l’instant and Ajouter une ligne", () => {

@@ -12,8 +12,6 @@
 // every write is a command (use-home-writes.ts), offline too. Before setup,
 // the empty state opens it.
 
-import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
-import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   backToNowLabel,
   ERROR_MESSAGES,
@@ -29,14 +27,7 @@ import {
   type TicketChoice,
 } from "@pocket/shared";
 import { router } from "expo-router";
-import {
-  type ReactElement,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { accountsFrom } from "@/data/accounts-data";
 import { refreshLocal, syncLocalNow, useBundle } from "@/data/local-store";
@@ -60,10 +51,10 @@ import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
-import { PocketHost } from "../system/PocketHost";
+import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
-import { useTheme } from "../theme";
 import { type HomeActions, HomeContent, HomeLoading } from "./HomeContent";
 import { type HomeSheet, HomeSheets } from "./HomeSheets";
 import {
@@ -103,19 +94,7 @@ export function HomeScreen() {
   }, [empty]);
 
   if (!data) {
-    return (
-      <Screen>
-        {loading ? (
-          <HomeLoading />
-        ) : (
-          <EmptyState
-            icon="cloud_off"
-            title={HOME_COPY.serverDown}
-            action={<RetryButton />}
-          />
-        )}
-      </Screen>
-    );
+    return <Screen>{loading ? <HomeLoading /> : <StoreFailed />}</Screen>;
   }
   if (empty) {
     return (
@@ -510,55 +489,6 @@ const openClose = (month: MonthKey) =>
 
 /** Home's write key, read after each change of the store (stable builder for `useBundle`). */
 const ownWritesOf = () => writes.ownWrites();
-
-/** Pull to refresh around the list (system-components § Pull to refresh). */
-function Refreshable({ children }: { children: ReactElement }) {
-  const { colors } = useTheme();
-  const snackbar = useSnackbar();
-  const [refreshing, setRefreshing] = useState(false);
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    refreshLocal()
-      .catch(() => snackbar.show({ message: HOME_COPY.serverDown }))
-      .finally(() => setRefreshing(false));
-  }, [snackbar]);
-  return (
-    <PocketHost style={styles.root}>
-      <PullToRefreshBox
-        isRefreshing={refreshing}
-        // Material centres the indicator; expo/ui's default is topStart.
-        contentAlignment="topCenter"
-        onRefresh={onRefresh}
-        indicator={{
-          color: colors.primary,
-          containerColor: colors.surfaceContainerHigh,
-        }}
-        modifiers={[fillMaxSize()]}
-      >
-        <RNHostView>{children}</RNHostView>
-      </PullToRefreshBox>
-    </PocketHost>
-  );
-}
-
-function RetryButton() {
-  const [busy, setBusy] = useState(false);
-  return (
-    <Button
-      variant="text"
-      label={HOME_COPY.retry}
-      loading={busy}
-      onPress={() => {
-        // The store couldn't open: open it again.
-        setBusy(true);
-        localController()
-          .open()
-          .catch(() => {})
-          .finally(() => setBusy(false));
-      }}
-    />
-  );
-}
 
 /** _Réglages_ in Accueil's header (bars spec § Header; settings.md § Entry points). */
 function SettingsAction() {

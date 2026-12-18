@@ -34,7 +34,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { COPY } from "../copy";
 import { textStyle } from "../fonts";
-import { useTodayBundle } from "../home/store-data";
+import { useTodayStore } from "../home/store-data";
 import { springFor } from "../motion";
 import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
@@ -49,6 +49,7 @@ import { ScrollPress } from "../system/Pressable";
 import { Refreshable } from "../system/Refreshable";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreGate } from "../system/StoreGate";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -65,7 +66,7 @@ import {
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
 const back = () => router.setParams({ view: "lines", projection: undefined });
 export function AheadScreen({ projection }: { projection?: string }) {
-  const view = useTodayBundle(outlook);
+  const { data: view, failed } = useTodayStore(outlook);
   useFocusEffect(
     useCallback(() => {
       const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -94,41 +95,43 @@ export function AheadScreen({ projection }: { projection?: string }) {
         ) : null
       }
     >
-      {!view ? (
-        <AheadSkeleton />
-      ) : view.kind === "empty" ? (
-        <EmptyState
-          icon="calendar_view_month"
-          title={AHEAD_COPY.empty}
-          action={
-            <Button
-              variant="tonal"
-              label={AHEAD_COPY.addLine}
-              onPress={() =>
-                router.push({
-                  pathname: "/plan/line/[id]",
-                  params: { id: "new" },
-                })
+      <StoreGate data={view} failed={failed} skeleton={<AheadSkeleton />}>
+        {(view) =>
+          view.kind === "empty" ? (
+            <EmptyState
+              icon="calendar_view_month"
+              title={AHEAD_COPY.empty}
+              action={
+                <Button
+                  variant="tonal"
+                  label={AHEAD_COPY.addLine}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/plan/line/[id]",
+                      params: { id: "new" },
+                    })
+                  }
+                />
               }
             />
-          }
-        />
-      ) : (
-        <>
-          <Year
-            view={view}
-            projection={projection}
-            spread={() => show("spread")}
-          />
-          {sheet ? (
-            <Project
-              view={view}
-              spread={sheet === "spread"}
-              close={() => show(null)}
-            />
-          ) : null}
-        </>
-      )}
+          ) : (
+            <>
+              <Year
+                view={view}
+                projection={projection}
+                spread={() => show("spread")}
+              />
+              {sheet ? (
+                <Project
+                  view={view}
+                  spread={sheet === "spread"}
+                  close={() => show(null)}
+                />
+              ) : null}
+            </>
+          )
+        }
+      </StoreGate>
     </Screen>
   );
 }
@@ -742,7 +745,7 @@ function Project({
   );
 }
 /** 12 skeleton rows (ahead.md § States, Loading): static bars. */
-function AheadSkeleton() {
+export function AheadSkeleton() {
   const { colors } = useTheme();
   const bar = (width: number | `${number}%`, height: number) => (
     <View

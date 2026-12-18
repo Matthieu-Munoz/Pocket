@@ -26,7 +26,7 @@ import {
 import { useHideBottomChrome } from "../bars/chrome";
 import { COPY } from "../copy";
 import { textStyle } from "../fonts";
-import { useTodayBundle } from "../home/store-data";
+import { useTodayStore } from "../home/store-data";
 import { AmountEntry } from "../objects/AmountEntry";
 import { ChoiceStrip } from "../objects/ChoiceStrip";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
@@ -37,6 +37,7 @@ import { Button } from "../system/Button";
 import { FormSheet } from "../system/FormSheet";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
+import { StoreGate } from "../system/StoreGate";
 import { useTheme } from "../theme";
 import { subscriptionRowTap } from "./row-tap";
 
@@ -47,11 +48,17 @@ export function SubscriptionsScreen({
   from?: string;
   tab?: boolean;
 }) {
-  const view = useTodayBundle(renewals);
+  const { data: view, failed } = useTodayStore(renewals);
   if (!view)
     return (
       <Screen title="Abonnements">
-        <SubscriptionsSkeleton />
+        <StoreGate
+          data={view}
+          failed={failed}
+          skeleton={<SubscriptionsSkeleton />}
+        >
+          {() => null}
+        </StoreGate>
       </Screen>
     );
   return <List view={view} from={from} tab={tab} />;
