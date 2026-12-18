@@ -408,12 +408,12 @@ describe("planView's bands (audit P2)", () => {
     ).toEqual([
       ["income", 258000, ["Revenus"]],
       ["bill", 118848, ["Logement", "Abonnements", "Prêts"]],
-      ["savings", 32917, ["Épargne"]],
       [
         "spending",
         51000,
         ["Courses", "Transport", "Sorties", "Santé", "Animaux", "Cadeaux"],
       ],
+      ["savings", 32917, ["Épargne"]],
     ]);
   });
 
@@ -496,7 +496,7 @@ describe("planView over planBundle (local-first, Task RMP1): every month from th
   const viewOf = (month: MonthKey) =>
     planView(month, planContextOf(planBundle(state, { today, month })));
 
-  it("décembre: receipt 258000 / 202765 / 55235, bands 258000 / 118848 / 32917 / 51000", () => {
+  it("décembre: receipt 258000 / 202765 / 55235, bands 258000 / 118848 / 51000 / 32917 (AP-06)", () => {
     const view = viewOf(m("2026-12"));
     expect(view.summary).toMatchObject({
       income: 258000,
@@ -504,7 +504,7 @@ describe("planView over planBundle (local-first, Task RMP1): every month from th
       margin: 55235,
     });
     expect(view.bands.map((b) => b.subtotal)).toEqual([
-      258000, 118848, 32917, 51000,
+      258000, 118848, 51000, 32917,
     ]);
   });
 
