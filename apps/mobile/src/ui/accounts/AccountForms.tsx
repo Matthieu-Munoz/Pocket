@@ -36,10 +36,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { createOrPatch } from "../plan/create-or-patch";
-import { FormError } from "../plan/FormError";
 import { IconGrid } from "../plan/IconGrid";
 import {
   emptyLineForm,
@@ -59,6 +57,8 @@ import { saveAccount } from "../setup/writes";
 import { AmountField } from "../system/AmountField";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { DiscardDialog } from "../system/ConfirmDialog";
+import { FormError } from "../system/FormError";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";

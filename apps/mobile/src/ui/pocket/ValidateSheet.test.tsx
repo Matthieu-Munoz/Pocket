@@ -15,8 +15,8 @@ vi.mock("react-native", async () => {
   return reactNative;
 });
 vi.mock("../add/PotAvatar", () => ({ PotAvatar: () => null }));
-vi.mock("../plan/FormError", () => ({ FormError: () => null }));
-vi.mock("../plan/FormSheet", () => ({
+vi.mock("../system/FormError", () => ({ FormError: () => null }));
+vi.mock("../system/FormSheet", () => ({
   FormSheet: (p: { children: ReactNode }) => p.children,
   SheetButton: () => null,
 }));

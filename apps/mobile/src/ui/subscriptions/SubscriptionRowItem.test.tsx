@@ -10,7 +10,7 @@ import { device, render } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../pocket/MoneyText", async () => {
   const { Text } = await import("@/test/native-host");
   return {

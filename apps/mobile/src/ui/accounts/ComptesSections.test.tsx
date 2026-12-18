@@ -14,7 +14,7 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { device, render } from "@/test/native-host";
+import { device, render, shown } from "@/test/native-host";
 import { type ComptesBar, ComptesSections } from "./ComptesSections";
 
 type Button = {
@@ -80,7 +80,7 @@ vi.mock("../system/SegmentedButtons", () => ({
     return null;
   },
 }));
-vi.mock("../plan/OverflowMenu", () => ({
+vi.mock("../system/OverflowMenu", () => ({
   OverflowMenu: (p: Menu) => {
     ui.menu = p;
     return null;
@@ -147,8 +147,8 @@ beforeEach(() => {
 
 it("shows both exact totals once, opens the single account from the heading and dates each loan through the shared bar", () => {
   const tree = render(sections());
-  expect(tree.nodes.filter((n) => n.text === "6 200 €")).toHaveLength(1);
-  expect(tree.nodes.filter((n) => n.text === "4 475 €")).toHaveLength(1);
+  expect(tree.nodes.filter((n) => n.text === shown("6 200 €"))).toHaveLength(1);
+  expect(tree.nodes.filter((n) => n.text === shown("4 475 €"))).toHaveLength(1);
   expect(pots.map((p) => p.id)).toEqual(first.pots.map((p) => p.id));
   expect(bars.map((b) => b.row)).toEqual(view.debts?.rows);
   expect(bars.every((b) => !b.open)).toBe(true);

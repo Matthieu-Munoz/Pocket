@@ -13,7 +13,7 @@ import {
   monthWords,
   type Transaction,
 } from "@pocket/shared";
-import { motion, size } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import {
   Keyboard,
@@ -47,28 +47,31 @@ import {
   withTypedTag,
 } from "../add/lines";
 import { potChoices, potLocked } from "../add/pot-payment";
-import { DateSheet, DiscardDialog } from "../add/sheets";
-import { textStyle } from "../fonts";
+import { DateSheet } from "../add/sheets";
+import { stacksAt } from "../font-scale";
+import { amountFamily, textStyle } from "../fonts";
 import { useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
 import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
-import { FormSheet } from "../plan/FormSheet";
-import {
-  BAR_MENU_ANCHOR,
-  type MenuItem,
-  OverflowMenu,
-} from "../plan/OverflowMenu";
 import { MoreOptions } from "../plan/PlanEditorParts";
 import { rulesOrDefault } from "../plan/plan-data";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { settle } from "../settle";
 import { sharedMonth } from "../shared-month";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
+import { DiscardDialog } from "../system/ConfirmDialog";
+import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { InfoSheet } from "../system/InfoSheet";
+import {
+  BAR_MENU_ANCHOR,
+  type MenuItem,
+  OverflowMenu,
+} from "../system/OverflowMenu";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
@@ -244,7 +247,11 @@ export function TransactionEditor({
       label: "Séparer une partie",
       onPress: () => protect(() => open("split")),
     });
-  menuItems.push({ label: C.remove, onPress: () => protect(onDelete) });
+  const removeItem: MenuItem = {
+    label: C.remove,
+    onPress: () => protect(onDelete),
+    danger: true,
+  };
   const selected = draft.lineId ? rows.lines.get(draft.lineId) : null;
   const offer =
     !tx.lineId &&
@@ -269,7 +276,7 @@ export function TransactionEditor({
   const body = [textStyle("bodyLarge"), { color: pocket.ink }];
   const sub = [textStyle("bodyLarge"), { color: pocket.pencil }];
   const next = selected?.kind === "spending" ? preview?.line : null;
-  const wide = useWindowDimensions().fontScale >= 1.3;
+  const wide = stacksAt(useWindowDimensions().fontScale);
   const unplanned = "Hors plan";
   const transfer = draft.type === "transfer";
   const forecast = preview?.forecast;
@@ -323,7 +330,7 @@ export function TransactionEditor({
             <Text
               style={{
                 fontSize: 30,
-                fontFamily: "PocketNum-SemiBold",
+                fontFamily: amountFamily("real", true),
                 color: pocket.ink,
               }}
             >
@@ -341,15 +348,19 @@ export function TransactionEditor({
           {next && selected && !closed && !draft.paidFromPotId ? (
             <Text style={[sub, styles.note]}>
               {selected.name} · {next.remaining < 0 ? "" : "il reste "}
-              <Text style={[textStyle("titleMedium"), { color: pocket.ink }]}>
+              <MoneyInText
+                style={[textStyle("titleMedium"), { color: pocket.ink }]}
+              >
                 {formatMoney(Math.abs(next.remaining))}
-              </Text>
+              </MoneyInText>
               {next.remaining < 0 ? " de trop" : ""} sur{" "}
-              {formatMoney(next.planned)}
+              <MoneyInText widenWith={sub}>
+                {formatMoney(next.planned)}
+              </MoneyInText>
             </Text>
           ) : null}
           {offer ? (
-            <View style={{ marginBottom: 16 }}>
+            <View style={{ marginBottom: space[4] }}>
               {!selected ? (
                 <Text style={[sub, styles.note]}>
                   Hors plan. Dans quelle ligne la ranger ?
@@ -379,7 +390,10 @@ export function TransactionEditor({
                 value={draft.name}
                 onChangeText={(name) => update({ name })}
                 maxLength={EXPENSE_NAME_MAX}
-                style={[body, { flex: 1, minHeight: 48, padding: 0 }]}
+                style={[
+                  body,
+                  { flex: 1, minHeight: size.touchTarget, padding: 0 },
+                ]}
               />
             </Field>
           ) : null}
@@ -518,7 +532,7 @@ export function TransactionEditor({
                       editable={!busy}
                       value={draft.description}
                       onChangeText={(description) => update({ description })}
-                      style={[body, { flex: 1, minHeight: 48 }]}
+                      style={[body, { flex: 1, minHeight: size.touchTarget }]}
                     />
                   </Field>
                 </>
@@ -528,7 +542,7 @@ export function TransactionEditor({
           <Text
             style={[
               textStyle("bodySmall"),
-              { color: pocket.pencil, marginVertical: 16 },
+              { color: pocket.pencil, marginVertical: space[4] },
             ]}
           >
             {transactionDetail(tx, rows).footer}
@@ -552,14 +566,17 @@ export function TransactionEditor({
                 <Text style={body}>
                   {forecast < 0 ? "Il manquerait" : "Reste à dépenser"}
                 </Text>
-                <Text
+                <MoneyInText
                   style={[
                     textStyle("titleLarge"),
-                    { fontFamily: "PocketNum-SemiBold", color: pocket.ink },
+                    {
+                      fontFamily: amountFamily("real", true),
+                      color: pocket.ink,
+                    },
                   ]}
                 >
                   {formatMoney(Math.abs(forecast), full)}
-                </Text>
+                </MoneyInText>
               </View>
             ) : null}
             <View
@@ -595,7 +612,7 @@ export function TransactionEditor({
       <OverflowMenu
         open={menu}
         onClose={() => showMenu(false)}
-        groups={[menuItems]}
+        groups={[menuItems, [removeItem]]}
         anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
       />
       {discard ? (
@@ -642,7 +659,7 @@ export function TransactionEditor({
           )}
         >
           {() => (
-            <View style={{ paddingHorizontal: 16, gap: 8 }}>
+            <View style={{ paddingHorizontal: space[4], gap: space[2] }}>
               <TextField
                 label="Nouvelle étiquette"
                 value={tag}
@@ -692,7 +709,7 @@ function Field({
   children?: ReactNode;
 }) {
   const { pocket } = useTheme();
-  const large = useWindowDimensions().fontScale >= 1.3;
+  const large = stacksAt(useWindowDimensions().fontScale);
   const style = [
     styles.field,
     { borderColor: pocket.divider },
@@ -700,7 +717,7 @@ function Field({
       ? {
           flexDirection: "column" as const,
           alignItems: "stretch" as const,
-          paddingTop: 8,
+          paddingTop: space[2],
         }
       : null,
   ];
@@ -725,7 +742,7 @@ function Field({
         </Text>
       )}
       {onPress && !large ? (
-        <Icon name="expand_more" size={18} color={pocket.pencil} />
+        <Icon name="expand_more" size={size.iconInline} color={pocket.pencil} />
       ) : null}
     </>
   );
@@ -771,7 +788,7 @@ function Pick({
       {open ? (
         <InfoSheet title={title} cross onClose={() => show(false)}>
           {(close) => (
-            <View style={{ paddingHorizontal: 16 }}>
+            <View style={{ paddingHorizontal: space[4] }}>
               {options.map((o) => (
                 <Button
                   key={o.id}
@@ -845,11 +862,15 @@ function Split({
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 40 },
-  amount: { flexDirection: "row", alignItems: "baseline", marginBottom: 10 },
+  content: { paddingHorizontal: space[4], paddingBottom: space[10] },
+  amount: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    marginBottom: space[2] + space.half,
+  },
   figure: {
     flexShrink: 1,
-    fontFamily: "PocketNum-SemiBold",
+    fontFamily: amountFamily("real", true),
     padding: 0,
     minWidth: 32,
     minHeight: 64,
@@ -857,17 +878,17 @@ const styles = StyleSheet.create({
   field: {
     minHeight: 50,
     flexDirection: "row",
-    gap: 4,
+    gap: space[1],
     alignItems: "center",
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 2,
+    paddingVertical: space.half,
   },
   between: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
+    gap: space[2],
   },
-  note: { marginBottom: 12 },
+  note: { marginBottom: space[3] },
 });

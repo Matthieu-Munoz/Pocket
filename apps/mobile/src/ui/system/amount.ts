@@ -8,15 +8,37 @@ import {
 } from "@pocket/shared";
 import { COPY } from "../copy";
 
-/** `785,65`, `155`, `-12,40`: no grouping and no `€` (the field shows its suffix). */
-export function amountInputText(cents: Cents | null | undefined): string {
+/**
+ * `785,65`, `155`, `-12,40`: no `€` (the field shows its suffix). Plain while
+ * typed; `grouped`, the field at rest, groups the thousands as read-only
+ * amounts do (_2 400_, audit AS-25).
+ */
+export function amountInputText(
+  cents: Cents | null | undefined,
+  { grouped = false }: { grouped?: boolean } = {},
+): string {
   if (cents === null || cents === undefined) return "";
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;
   const text =
     rest === 0 ? `${euros}` : `${euros},${String(rest).padStart(2, "0")}`;
-  return cents < 0 ? `-${text}` : text;
+  const signed = cents < 0 ? `-${text}` : text;
+  return grouped ? groupedAmountText(signed) : signed;
+}
+
+/**
+ * The thousands of a typed amount grouped, for the field at rest. A field
+ * can't widen its separator in a span of its own as `MoneyText` does, and
+ * the app fonts draw U+202F at about 0,11 em (separator.ts), so the field
+ * groups with U+00A0, a word space wide: the widened separator's width.
+ * `readAmountInput` reads it back. Text that isn't a typed amount stays.
+ */
+export function groupedAmountText(text: string): string {
+  const m = /^(-?)(\d+)(,\d*)?$/.exec(text);
+  if (!m) return text;
+  const digits = (m[2] ?? "").replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  return `${m[1]}${digits}${m[3] ?? ""}`;
 }
 
 export type AmountInputOptions = {

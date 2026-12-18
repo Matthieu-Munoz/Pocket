@@ -17,7 +17,7 @@ vi.mock("expo-router", () => ({
   router: { canDismiss: () => false, replace: vi.fn() },
 }));
 vi.mock("../plan/pocket-store", () => ({ localApi: {} }));
-vi.mock("../plan/FormError", () => ({ FormError: () => null }));
+vi.mock("../system/FormError", () => ({ FormError: () => null }));
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "Erreur" }));
 vi.mock("../system/BottomBar", () => ({ BottomBar: () => null }));
 vi.mock("../system/Screen", () => ({ ScreenScrollView: () => null }));

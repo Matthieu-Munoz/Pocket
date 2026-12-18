@@ -318,7 +318,7 @@ export function PotEditor({
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingTop: 10 },
+  hero: { paddingTop: space[2] + space.half },
   heroRow: { flexDirection: "row", alignItems: "center" },
   summary: { flexShrink: 1 },
   row: {

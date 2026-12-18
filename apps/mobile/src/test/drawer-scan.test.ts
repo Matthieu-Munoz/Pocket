@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { scanDrawers } from "./drawer-scan";
 
 const SHEET = {
-  file: "ui/plan/FormSheet.tsx",
+  file: "ui/system/FormSheet.tsx",
   text: `import { ModalBottomSheet } from "@expo/ui/jetpack-compose";
 export function FormSheet({ title, action, children }) {
   return <ModalBottomSheet><Text>{title}</Text>{children}{action()}</ModalBottomSheet>;
@@ -23,7 +23,7 @@ describe("scanDrawers", () => {
   it("reads a sheet defined in a screen's file, not the screen", () => {
     const found = scan(
       "ui/setup/steps/PotsStep.tsx",
-      `import { FormSheet } from "../../plan/FormSheet";
+      `import { FormSheet } from "../../system/FormSheet";
 export function PotsStep() {
   return <View><Text numberOfLines={1}>On the screen</Text><PotSheet /></View>;
 }
@@ -55,7 +55,7 @@ export function CloseScreen() {
   it("follows what a drawer renders: helpers, other files, local values", () => {
     const found = scan(
       "ui/home/HomeSheets.tsx",
-      `import { FormSheet } from "@/ui/plan/FormSheet";
+      `import { FormSheet } from "@/ui/system/FormSheet";
 import { Row } from "./Row";
 import { Far } from "./parts";
 export function ValidateSheet() {
@@ -84,7 +84,7 @@ export const Unused = () => <Text numberOfLines={9}>Not in a drawer</Text>;`,
   it("wants `wrap` on every chip, one-line and in a helper's too", () => {
     const found = scan(
       "ui/add/TagSheet.tsx",
-      `import { FormSheet } from "../plan/FormSheet";
+      `import { FormSheet } from "../system/FormSheet";
 import { Chip } from "../system/Chip";
 export function TagSheet() {
   return <FormSheet title="T"><Chip label="a" /><Chip label="b" wrap /><Tag />
@@ -108,7 +108,7 @@ export function OnScreen() { return <Chip label="on a screen" />; }`,
     const found = scan(
       "ui/add/RowsSheet.tsx",
       `import { memo } from "react";
-import { FormSheet } from "../plan/FormSheet";
+import { FormSheet } from "../system/FormSheet";
 function rows() { return <Text numberOfLines={1}>a</Text>; }
 function Body() { return <Text numberOfLines={2}>b</Text>; }
 const Fast = memo(Body);
@@ -126,7 +126,7 @@ export function RowsSheet() {
   it("takes a limit that is never one for none", () => {
     const found = scan(
       "ui/add/NameSheet.tsx",
-      `import { FormSheet } from "../plan/FormSheet";
+      `import { FormSheet } from "../system/FormSheet";
 export const NameSheet = () => <FormSheet title="T"><Text numberOfLines={undefined}>a</Text></FormSheet>;`,
     );
     expect(found.clamps).toEqual([]);
@@ -140,7 +140,7 @@ export const OwnSheet = () => <ModalBottomSheet />;`,
     );
     expect(found.sheets).toEqual([
       "ui/add/OwnSheet.tsx",
-      "ui/plan/FormSheet.tsx",
+      "ui/system/FormSheet.tsx",
     ]);
   });
 });

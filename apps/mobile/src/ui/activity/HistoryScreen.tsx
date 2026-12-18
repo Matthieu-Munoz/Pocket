@@ -7,12 +7,9 @@ import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { deviceToday } from "@/data/today";
 import { useStoreData } from "../home/store-data";
-import { retryOpen } from "../plan/pocket-store";
-import { EmptyState } from "../pocket/EmptyState";
-import { Button } from "../system/Button";
 import { Screen } from "../system/Screen";
+import { StoreFailed } from "../system/StoreGate";
 import { ActivitySkeleton } from "./ActivitySkeleton";
-import { ACTIVITY_COPY as C } from "./copy";
 import { type ActivityFilters, NO_FILTERS } from "./filters";
 import { SearchView } from "./SearchView";
 
@@ -42,17 +39,7 @@ export function HistoryScreen({ subject }: { subject: HistoryTarget }) {
         />
       ) : (
         <Screen onBack={leave}>
-          {loading ? (
-            <ActivitySkeleton />
-          ) : (
-            <EmptyState
-              icon="cloud_off"
-              title={C.sectionFailed}
-              action={
-                <Button variant="text" label={C.retry} onPress={retryOpen} />
-              }
-            />
-          )}
+          {loading ? <ActivitySkeleton /> : <StoreFailed />}
         </Screen>
       )}
     </GestureHandlerRootView>

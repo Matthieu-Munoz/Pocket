@@ -3,10 +3,11 @@ import { size, space } from "@pocket/tokens";
 import { Fragment, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { openProjection } from "../ahead/open-month";
-import { amountTextStyle, textStyle } from "../fonts";
-import { OverflowMenu } from "../plan/OverflowMenu";
+import { amountTextStyle, objectTextStyle, textStyle } from "../fonts";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
+import { OverflowMenu } from "../system/OverflowMenu";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { useTheme } from "../theme";
 import type { ComptesBar, ComptesSectionsProps } from "./ComptesSections";
@@ -89,11 +90,11 @@ function PaymentPanel({
       {row.remainingLabel ? (
         <Text style={words}>
           {before}
-          <Text
+          <MoneyInText
             style={[amountTextStyle("title", "real"), { color: pocket.ink }]}
           >
             {row.amount}
-          </Text>
+          </MoneyInText>
           {after}
         </Text>
       ) : null}
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
   panel: {
     gap: space[2],
   },
-  words: { ...textStyle("bodyMedium"), fontSize: 15, lineHeight: 22 },
+  words: objectTextStyle("labelLoose"),
   actions: {
     flexDirection: "row",
     alignItems: "center",

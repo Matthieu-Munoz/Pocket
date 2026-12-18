@@ -10,9 +10,9 @@ import {
   SCHEMA_MESSAGES,
   type Transaction,
 } from "@pocket/shared";
+import type { MenuSection } from "../system/OverflowMenu";
 import { PLAN_COPY as C } from "./copy";
 import { type GroupLook, nextGroupColor } from "./group-style";
-import type { MenuSection } from "./OverflowMenu";
 
 /**
  * How many operations a line has, every month included (the local store

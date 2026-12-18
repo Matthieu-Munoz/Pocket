@@ -63,18 +63,32 @@ export function useStoreData(): StoreSnapshot {
   return snapshotOf(phase, useBundle(build));
 }
 
+/** A shared view over the store and whether the store failed to open. */
+export type StoreRead<T> = { data: T | null; failed: boolean };
+
 /**
  * A shared view (`homeBundle`, `closeBundle`…) over the store, with today's
- * date; null until the store is open. The builder must be stable (module level
- * or memoized): it runs again after every change.
+ * date, and the store's phase: `data` null until the store is open, `failed`
+ * when it can't (a screen root hands both to `StoreGate`, audit RA-02). The
+ * builder must be stable (module level or memoized): it runs again after
+ * every change.
  */
-export function useTodayBundle<T>(
+export function useTodayStore<T>(
   build: (state: LocalState, today: IsoDate) => T,
-): T | null {
+): StoreRead<T> {
   const today = deviceToday();
+  const phase = useLocalPhase();
   const bound = useCallback(
     (state: LocalState) => build(state, today),
     [build, today],
   );
-  return useBundle(bound);
+  const data = useBundle(bound);
+  return { data, failed: data === null && phase.phase === "failed" };
+}
+
+/** `useTodayStore`'s view alone, for a part inside a gated screen. */
+export function useTodayBundle<T>(
+  build: (state: LocalState, today: IsoDate) => T,
+): T | null {
+  return useTodayStore(build).data;
 }

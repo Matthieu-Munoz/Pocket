@@ -4,6 +4,7 @@ import {
   formatMonth,
   type MonthKey,
   monthWord,
+  spokenMoney,
 } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -23,6 +24,7 @@ import { Pocket } from "../objects/Pocket";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { Unfold } from "../objects/Unfold";
 import { runOn } from "../plan/local-api";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { RingPressable } from "../system/RingPressable";
@@ -277,7 +279,7 @@ function Figure({ amount, animate }: { amount: number; animate: boolean }) {
     <Text
       numberOfLines={1}
       adjustsFontSizeToFit
-      accessibilityLabel={formatMoney(amount)}
+      accessibilityLabel={spokenMoney(amount)}
       style={{
         fontFamily: "PocketNum-PencilSemiBold",
         fontSize: 52,
@@ -285,7 +287,7 @@ function Figure({ amount, animate }: { amount: number; animate: boolean }) {
         color: pocket.onBrand,
       }}
     >
-      {whole}
+      {widenSeparators(whole ?? "", { fontSize: 52 })}
       <Text style={{ fontSize: 28 }}>,{cents}</Text>
     </Text>
   );

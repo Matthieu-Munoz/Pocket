@@ -26,7 +26,7 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
-vi.mock("./GroupAvatar", async () => {
+vi.mock("../pocket/GroupAvatar", async () => {
   const { View } = await import("@/test/native-host");
   return {
     GroupAvatar: (p: { group: { icon: string } }) => (

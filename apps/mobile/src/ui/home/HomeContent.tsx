@@ -17,10 +17,10 @@ import {
   type TicketChoice,
   type TicketView,
 } from "@pocket/shared";
-import { corner, size, space } from "@pocket/tokens";
+import { corner, objectType, size, space } from "@pocket/tokens";
 import { type ReactNode, useRef } from "react";
 import { type HostInstance, StyleSheet, Text, View } from "react-native";
-import { pencilTextStyle, textStyle } from "../fonts";
+import { amountFamily, pencilTextStyle, textStyle } from "../fonts";
 import {
   AccountPath,
   FigureButton,
@@ -272,7 +272,7 @@ export function HomeLoading() {
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: space[4], paddingTop: space[2] },
-  section: { marginTop: 22 },
+  section: { marginTop: space[5] + space.half },
   header: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -284,9 +284,9 @@ const styles = StyleSheet.create({
     marginBottom: space.half,
   },
   title: {
-    fontFamily: "PocketNum-SemiBold",
-    fontSize: 18,
-    lineHeight: 24,
+    fontFamily: amountFamily("real", true),
+    fontSize: objectType.sectionTitle.fontSize,
+    lineHeight: objectType.sectionTitle.lineHeight,
     flexShrink: 1,
   },
   noLines: { alignItems: "flex-start", gap: space[2] },

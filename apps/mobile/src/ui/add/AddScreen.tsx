@@ -69,10 +69,11 @@ import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import { springFor } from "../motion";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { Chip } from "../system/Chip";
+import { DiscardDialog } from "../system/ConfirmDialog";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -158,13 +159,12 @@ import {
   potTone,
 } from "./pot-payment";
 import {
-  AccountSheet,
+  AccountPickerSheet,
   DateSheet,
-  DiscardDialog,
   LinePickerSheet,
   OptionsSheet,
+  PotPickerSheet,
   type PotRowItem,
-  PotSheet,
 } from "./sheets";
 import { editedRow, startNote } from "./start-note";
 import { TYPE_ROW_END } from "./type-row";
@@ -1227,7 +1227,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         />
       ) : null}
       {sheet?.kind === "account" ? (
-        <AccountSheet
+        <AccountPickerSheet
           accounts={accounts}
           selectedId={draft.accountId}
           onPick={(id) => setDraft((d) => setAccount(d, id))}
@@ -1235,7 +1235,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         />
       ) : null}
       {sheet?.kind === "pot" ? (
-        <PotSheet
+        <PotPickerSheet
           pots={potItems}
           selectedId={draft.paidFromPotId}
           onPick={(id) => setDraft((d) => setPot(d, id))}

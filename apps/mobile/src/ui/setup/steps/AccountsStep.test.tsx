@@ -39,12 +39,12 @@ vi.mock("../frame", async () => {
     StepButtons: () => null,
   };
 });
-vi.mock("../../plan/FormSheet", () => ({
+vi.mock("../../system/FormSheet", () => ({
   FormSheet: () => null,
   SheetButton: () => null,
 }));
 vi.mock("../../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
-vi.mock("../../plan/FormError", () => ({ FormError: () => null }));
+vi.mock("../../system/FormError", () => ({ FormError: () => null }));
 vi.mock("../../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../../system/IconButton", () => ({ IconButton: () => null }));
 vi.mock("../../system/Chip", () => ({ Chip: () => null }));

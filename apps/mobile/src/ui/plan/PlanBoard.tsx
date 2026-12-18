@@ -7,6 +7,7 @@ import {
   type PlanBoard,
   type PlanCluster,
   type PlanSlice,
+  spokenMoney,
 } from "@pocket/shared";
 import { corner, motion } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -35,14 +36,23 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { noteViewSwitch } from "../ahead/view-switch";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springLayout } from "../motion";
 import { Pocket } from "../objects/Pocket";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { SourceBar } from "../objects/SpendingBar";
+import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
+import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
+import {
+  type MenuItem,
+  type MenuSection,
+  OverflowMenu,
+} from "../system/OverflowMenu";
 import { RingPressable } from "../system/RingPressable";
 import { screenTransitions } from "../system/snackbar/transition";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -50,8 +60,6 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { euros, monthLabel } from "./board-data";
 import { Chevron } from "./Chevron";
-import { FormSheet } from "./FormSheet";
-import { type MenuItem, type MenuSection, OverflowMenu } from "./OverflowMenu";
 
 const ring = { radius: corner.small, inside: true };
 const slide = springLayout(LinearTransition, motion.standard.spatialDefault);
@@ -111,7 +119,7 @@ function Margin({
   return (
     <View
       accessible
-      accessibilityLabel={`${amount < 0 ? "Il manque" : "Marge prévue"}, ${euros(Math.abs(amount), true)}`}
+      accessibilityLabel={`${amount < 0 ? "Il manque" : "Marge prévue"}, ${spokenMoney(Math.abs(amount), { centsMode: "always" })}`}
     >
       <Text style={[textStyle("titleMedium"), { color }]}>
         {amount < 0 ? "Il manque" : "Marge prévue"}
@@ -121,7 +129,7 @@ function Margin({
         adjustsFontSizeToFit
         style={[styles.amount, { color }]}
       >
-        {whole}
+        {widenSeparators(whole ?? "", styles.amount)}
         <Text style={{ fontSize: 28 }}>,{cents}</Text>
       </Text>
     </View>
@@ -224,11 +232,13 @@ function Overview({
               ? "Le plan est trop juste"
               : `${capitalize(monthLabel(short.month))} est trop juste`}
           </Text>
-          <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+          <MoneyInText
+            style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+          >
             {now
               ? "Prends sur une autre ligne"
               : `Il manque ${euros(-short.margin)}`}
-          </Text>
+          </MoneyInText>
         </View>
         <Button
           variant="tonal"
@@ -257,7 +267,9 @@ function Overview({
               {board.pocket.opening !== 0 ? (
                 <Text style={[textStyle("bodyMedium"), { color }]}>
                   Sur tes comptes au départ ·{" "}
-                  {euros(board.pocket.opening, true)}
+                  <MoneyInText widenWith={textStyle("bodyMedium")}>
+                    {euros(board.pocket.opening, true)}
+                  </MoneyInText>
                 </Text>
               ) : null}
               {slices.length ? (
@@ -343,7 +355,7 @@ function Bar({
   onPress: () => void;
 }) {
   const { pocket, group: look, highContrast } = useTheme();
-  const large = useWindowDimensions().fontScale >= 1.3;
+  const large = stacksAt(useWindowDimensions().fontScale);
   const [open, setOpen] = useState(false);
   const tone = look(group.color);
   const mark = useSharedValue(0);
@@ -411,9 +423,9 @@ function Bar({
               </Text>
             ) : null}
           </Text>
-          <Text style={[styles.money, { color: pocket.ink }]}>
+          <MoneyInText style={[styles.money, { color: pocket.ink }]}>
             {euros(amount)}
-          </Text>
+          </MoneyInText>
         </View>
         {expanded === undefined ? null : <Chevron expanded={expanded} />}
         {selected ? (
@@ -778,11 +790,11 @@ export function Board({
                 {section.title}
               </Text>
               {section.clusters.length ? (
-                <Text
+                <MoneyInText
                   style={[styles.money, { color: pocket.pencil, fontSize: 18 }]}
                 >
                   {euros(section.total)}
-                </Text>
+                </MoneyInText>
               ) : null}
             </View>
             {section.clusters.map((cluster) => (

@@ -11,6 +11,12 @@ export const COPY = {
   },
   // § Component copy
   loading: "Chargement…",
+  // § Confirmation dialogs: leaving a form with changes
+  discard: {
+    title: "Abandonner les modifications ?",
+    confirm: "Abandonner",
+    keep: "Continuer l’édition",
+  },
   // § Controls, § Errors and § Forms: the field family's own words
   field: {
     optional: "(facultatif)",

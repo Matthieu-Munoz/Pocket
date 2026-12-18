@@ -34,20 +34,22 @@ import Animated, {
 } from "react-native-reanimated";
 import { COPY } from "../copy";
 import { textStyle } from "../fonts";
-import { useTodayBundle } from "../home/store-data";
+import { useTodayStore } from "../home/store-data";
 import { springFor } from "../motion";
 import { AmountEntry } from "../objects/AmountEntry";
 import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
-import { FormSheet } from "../plan/FormSheet";
 import { EmptyState } from "../pocket/EmptyState";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
+import { FormSheet } from "../system/FormSheet";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { ScrollPress } from "../system/Pressable";
 import { Refreshable } from "../system/Refreshable";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { StoreGate } from "../system/StoreGate";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -64,7 +66,7 @@ import {
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
 const back = () => router.setParams({ view: "lines", projection: undefined });
 export function AheadScreen({ projection }: { projection?: string }) {
-  const view = useTodayBundle(outlook);
+  const { data: view, failed } = useTodayStore(outlook);
   useFocusEffect(
     useCallback(() => {
       const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -93,41 +95,43 @@ export function AheadScreen({ projection }: { projection?: string }) {
         ) : null
       }
     >
-      {!view ? (
-        <AheadSkeleton />
-      ) : view.kind === "empty" ? (
-        <EmptyState
-          icon="calendar_view_month"
-          title={AHEAD_COPY.empty}
-          action={
-            <Button
-              variant="tonal"
-              label={AHEAD_COPY.addLine}
-              onPress={() =>
-                router.push({
-                  pathname: "/plan/line/[id]",
-                  params: { id: "new" },
-                })
+      <StoreGate data={view} failed={failed} skeleton={<AheadSkeleton />}>
+        {(view) =>
+          view.kind === "empty" ? (
+            <EmptyState
+              icon="calendar_view_month"
+              title={AHEAD_COPY.empty}
+              action={
+                <Button
+                  variant="tonal"
+                  label={AHEAD_COPY.addLine}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/plan/line/[id]",
+                      params: { id: "new" },
+                    })
+                  }
+                />
               }
             />
-          }
-        />
-      ) : (
-        <>
-          <Year
-            view={view}
-            projection={projection}
-            spread={() => show("spread")}
-          />
-          {sheet ? (
-            <Project
-              view={view}
-              spread={sheet === "spread"}
-              close={() => show(null)}
-            />
-          ) : null}
-        </>
-      )}
+          ) : (
+            <>
+              <Year
+                view={view}
+                projection={projection}
+                spread={() => show("spread")}
+              />
+              {sheet ? (
+                <Project
+                  view={view}
+                  spread={sheet === "spread"}
+                  close={() => show(null)}
+                />
+              ) : null}
+            </>
+          )
+        }
+      </StoreGate>
     </Screen>
   );
 }
@@ -182,7 +186,8 @@ function Year({
                     {capitalize(monthWord(short.month))} est trop juste
                   </Text>
                   <Text style={ink}>
-                    Il manque {formatMoney(-short.margin)}
+                    Il manque{" "}
+                    <MoneyInText>{formatMoney(-short.margin)}</MoneyInText>
                   </Text>
                 </View>
                 <Button
@@ -242,9 +247,9 @@ function Year({
                     </View>
                     <View style={{ padding: 12, minHeight: 104, flex: 1 }}>
                       <Text style={[ink, { flex: 1 }]}>{t.line.name}</Text>
-                      <Text style={[style.money, ink]}>
+                      <MoneyInText style={[style.money, ink]}>
                         {formatMoney(t.amount)}
-                      </Text>
+                      </MoneyInText>
                       <Text style={{ color: pocket.pencil }}>{t.reason}</Text>
                     </View>
                   </RingPressable>
@@ -311,7 +316,9 @@ function Year({
                   ]}
                 >
                   <Text style={ink}>{r.label}</Text>
-                  <Text style={[style.money, ink]}>{r.value}</Text>
+                  <MoneyInText style={[style.money, ink]}>
+                    {r.value}
+                  </MoneyInText>
                 </View>
               ))}
               {focus && (
@@ -325,8 +332,9 @@ function Year({
                 </Text>
               ))}
               <Text style={ink}>
-                À la fin du mois · {formatMoney(m.aside)} de côté,{" "}
-                {formatMoney(m.debt)} à rembourser.
+                À la fin du mois ·{" "}
+                <MoneyInText>{formatMoney(m.aside)}</MoneyInText> de côté,{" "}
+                <MoneyInText>{formatMoney(m.debt)}</MoneyInText> à rembourser.
               </Text>
               <Button
                 object
@@ -486,9 +494,9 @@ function Timeline({
               </View>
               <View style={{ width: "27%", alignItems: "flex-end" }}>
                 {index <= t.current && c?.actual != null ? (
-                  <Text style={[style.label, ink]}>
+                  <MoneyInText style={[style.label, ink]}>
                     {formatMoney(c.actual)}
-                  </Text>
+                  </MoneyInText>
                 ) : null}
                 {index >= t.current &&
                 c?.planned != null &&
@@ -500,7 +508,9 @@ function Timeline({
                     ]}
                   >
                     {index === t.current && c.actual != null ? "sur " : ""}
-                    {formatMoney(c.planned)}
+                    <MoneyInText widenWith={[style.money, { fontSize: 13 }]}>
+                      {formatMoney(c.planned)}
+                    </MoneyInText>
                   </Text>
                 ) : null}
                 {c?.actual == null &&
@@ -657,7 +667,10 @@ function Project({
               </View>
             ) : null}
             <Text style={[textStyle("bodyLarge"), ink]}>
-              {formatMoney(option.monthly)} par mois{" "}
+              <MoneyInText widenWith={textStyle("bodyLarge")}>
+                {formatMoney(option.monthly)}
+              </MoneyInText>{" "}
+              par mois{" "}
               {spread && proposal
                 ? "de " +
                   monthWord(view.from) +
@@ -674,7 +687,10 @@ function Project({
             {spread
               ? option.margins.map((m) => (
                   <Text style={[style.money, ink]} key={m.month}>
-                    Marge {ofMonth(m.month)} · {formatMoney(m.margin)}
+                    Marge {ofMonth(m.month)} ·{" "}
+                    <MoneyInText widenWith={style.money}>
+                      {formatMoney(m.margin)}
+                    </MoneyInText>
                   </Text>
                 ))
               : null}
@@ -682,7 +698,7 @@ function Project({
         ) : amount > 0 ? (
           <Text style={ink}>
             Trop pour les douze prochains mois. Tes marges vont jusqu’à{" "}
-            {formatMoney(projectLimit(view.months))}.
+            <MoneyInText>{formatMoney(projectLimit(view.months))}</MoneyInText>.
           </Text>
         ) : (
           <Text style={ink}>
@@ -729,7 +745,7 @@ function Project({
   );
 }
 /** 12 skeleton rows (ahead.md § States, Loading): static bars. */
-function AheadSkeleton() {
+export function AheadSkeleton() {
   const { colors } = useTheme();
   const bar = (width: number | `${number}%`, height: number) => (
     <View

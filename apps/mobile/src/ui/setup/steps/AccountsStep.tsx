@@ -21,8 +21,6 @@ import { useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
-import { FormError } from "../../plan/FormError";
-import { FormSheet, SheetButton } from "../../plan/FormSheet";
 import {
   emptyLineForm,
   loanEndMonthOptions,
@@ -33,6 +31,8 @@ import { writeErrorMessage } from "../../plan/useOnline";
 import { MoneyText, widenSeparators } from "../../pocket/MoneyText";
 import { AmountField } from "../../system/AmountField";
 import { Chip } from "../../system/Chip";
+import { FormError } from "../../system/FormError";
+import { FormSheet, SheetButton } from "../../system/FormSheet";
 import { Icon, type SymbolName } from "../../system/Icon";
 import { IconButton } from "../../system/IconButton";
 import { SelectField } from "../../system/SelectField";
@@ -109,7 +109,7 @@ export function AccountsStep() {
         ))}
       </View>
       {sheet ? (
-        <AccountSheet
+        <NewAccountSheet
           key={sheet.mode === "edit" ? sheet.account.id : sheet.kind}
           sheet={sheet}
           onClose={() => setSheet(null)}
@@ -201,7 +201,7 @@ const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
 }));
 const NO_END = "none";
 
-function AccountSheet({
+function NewAccountSheet({
   sheet,
   onClose,
 }: {

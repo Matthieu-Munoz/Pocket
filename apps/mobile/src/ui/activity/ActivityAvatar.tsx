@@ -8,7 +8,7 @@ import { corner, size } from "@pocket/tokens";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Emoji } from "../emoji/Emoji";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
 import type { RowAvatar } from "./days";
@@ -67,11 +67,11 @@ export function ActivityAvatar({
           </Svg>
         ) : null}
         {dashed && avatar.emoji ? (
-          <Emoji emoji={avatar.emoji} size={20} />
+          <Emoji emoji={avatar.emoji} size={size.iconDense} />
         ) : (
           <Icon
             name={icon as SymbolName}
-            size={20}
+            size={size.iconDense}
             color={tint?.onFill ?? colors.onSurfaceVariant}
           />
         )}

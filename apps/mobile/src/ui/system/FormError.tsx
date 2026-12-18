@@ -1,13 +1,14 @@
 // A server save that failed, at the top of the form (patterns § Saving
 // states, R13): the message and _Réessayer_, which runs the same save again.
 // Also the offline note of the online-only forms, with or without a retry.
+
+import { FAILURE_COPY } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
-import { Button } from "../system/Button";
-import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
-import { PLAN_COPY } from "./copy";
+import { Button } from "./Button";
+import { Icon } from "./Icon";
 
 export function FormError({
   message,
@@ -43,7 +44,7 @@ export function FormError({
         <View style={styles.actions}>
           <Button
             variant="text"
-            label={PLAN_COPY.retry}
+            label={FAILURE_COPY.retry}
             loading={retrying}
             onPress={onRetry}
           />

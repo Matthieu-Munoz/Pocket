@@ -111,10 +111,10 @@
   "apps/mobile/src/app/kit.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Draws or lists the parts; moves nothing itself",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "2bf09da218e0ae417dc2756b7cceb1b3979c3d7458420a38afd0abb9d4d89d37"
+    "digest": "24d93d94b1e18a71b1ca20c7a59f3fb5e76f20342cd8ac36a834918d940eb964"
   },
   "apps/mobile/src/app/line/[id].tsx": {
     "area": "controls",
@@ -155,9 +155,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/phrase/verify.tsx": {
+    "decision": "unchanged",
+    "ids": ["recovery.next.cest-note"],
+    "reason": "A redirect route's comment, and a mock import path; nothing drawn changes",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "recovery",
-    "digest": "4558523fa26ea9ecf28e3fd751075add8071632b0b61016752de6c352b84a447",
-    "baseline": true
+    "digest": "9c93750c01146e22c4d9225d7bc0c1eb320039f800fdc79c46bb940190875fe7"
   },
   "apps/mobile/src/app/plan/archived.tsx": {
     "area": "plan",
@@ -274,9 +277,12 @@
     "baseline": true
   },
   "apps/mobile/src/keys/dialogs.tsx": {
+    "decision": "native",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
+    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "devices",
-    "digest": "0c365663f6bf4a8f5e401dffd857528312228efa9a0b74e2141f47f07093fe21",
-    "baseline": true
+    "digest": "6bde8565c3131ec9b2afdf940352dd4b2378b01369c0c6cf5bf4cd3559bfba7f"
   },
   "apps/mobile/src/keys/index.tsx": {
     "decision": "extend",
@@ -336,19 +342,28 @@
     "baseline": true
   },
   "apps/mobile/src/keys/screens/WordsEntryScreen.tsx": {
+    "decision": "unchanged",
+    "ids": ["recovery.next.cest-note"],
+    "reason": "A redirect route's comment, and a mock import path; nothing drawn changes",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "recovery",
-    "digest": "17c5c1f49d4b4d63cc4ed2bdb6611318af50b0cb3e2196f6499d16724482ad65",
-    "baseline": true
+    "digest": "8ed5590ef0ae034ef085686d921b23d5273b0c379f780e99fc786a7ebc26dc56"
   },
   "apps/mobile/src/notifications/PermissionDialog.tsx": {
+    "decision": "native",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
+    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "settings",
-    "digest": "534b187bd5d9f900ad7b903d171c5f49848fc35ae2714332da226d5aed0dd3b2",
-    "baseline": true
+    "digest": "b222e2031be94f6e5edae34b9fa663ac17843ab319d3532c29911c8c7a0b9956"
   },
   "apps/mobile/src/notifications/RemindersSection.tsx": {
+    "decision": "unchanged",
+    "ids": ["settings.step.repartir-de-tes-soldes-daujourdhui"],
+    "reason": "Imports the moved ConfirmDialog; no motion change",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "settings",
-    "digest": "cd049300ea875b8a693c18b3029fc5d5200bbf6de0019c80a2a1c8543806689d",
-    "baseline": true
+    "digest": "e77e9a38662a0c39cc513de339b83bec44e6b08057d6b27ee2162ecda21726fd"
   },
   "apps/mobile/src/notifications/TimeDialog.tsx": {
     "area": "settings",
@@ -376,12 +391,12 @@
     "baseline": true
   },
   "apps/mobile/src/safety/RestoreScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["safety.progress.restore-with-the-recovery-phrase"],
-    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
-    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "safety",
-    "digest": "a64f350a78ec53baaf9284f891e43d47205202923588f8b69359d6ac6342911f"
+    "digest": "f433bbdcc94883e90fe7e9df5638636cbb87a60e92480607d055d96270c4c056"
   },
   "apps/mobile/src/safety/index.tsx": {
     "area": "safety",
@@ -389,9 +404,12 @@
     "baseline": true
   },
   "apps/mobile/src/sync-mode/ElsewhereScreen.tsx": {
+    "decision": "native",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
+    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "sync",
-    "digest": "0da9cf2145b25708785149f8f4c714c1c1f862c71d91b727500e424df22b34f9",
-    "baseline": true
+    "digest": "761cfd4f2198b20b66dbfd0546d4ecca4e6577cea615cd944cc7024d161a0641"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "area": "sync",
@@ -399,9 +417,12 @@
     "baseline": true
   },
   "apps/mobile/src/sync-mode/TurnOffScreen.tsx": {
+    "decision": "native",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
+    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "sync",
-    "digest": "f6618e0b23beeef2dcc97e116a95207105da96fadcde90987034e681443026b2",
-    "baseline": true
+    "digest": "d1e8a1487a9913f331c367976fbf959537df7da2b79f76d09684825dee9fe67e"
   },
   "apps/mobile/src/sync-mode/UploadScreen.tsx": {
     "decision": "extend",
@@ -412,14 +433,20 @@
     "digest": "c0107db55093ba8c86d0c4a79eb963c7eabe4895a6bcf32b2d2b8d961f066aae"
   },
   "apps/mobile/src/sync-mode/dialogs.tsx": {
+    "decision": "native",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
+    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "sync",
-    "digest": "bb6b432c005bc7548a3cc2adaf86e6268c35edd6e115e94f533a33aa7f03d0a5",
-    "baseline": true
+    "digest": "1e66db25ec9af2f912e5b67bc4b6d75f6f1875d77d86c757c098f57276104d17"
   },
   "apps/mobile/src/ui/account/AccountDialogs.tsx": {
+    "decision": "native",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
+    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "sign-in",
-    "digest": "e1426a8b7bd23b7fd97078baf0daaba18369ba6e2f3ed8d5b0f138c8ea125a4b",
-    "baseline": true
+    "digest": "c686645834a3bee3ee90fb6e23606d544dbdaf5a64fd6bb16da6bcff56bd54df"
   },
   "apps/mobile/src/ui/account/AccountSection.tsx": {
     "area": "accounts",
@@ -427,9 +454,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/account/GoogleButton.tsx": {
+    "decision": "unchanged",
+    "ids": ["sign-in.press.continuer-avec-google"],
+    "reason": "Hairline and icon size from tokens; same values",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "sign-in",
-    "digest": "8c7944569a863b013fd6ad47e8e1b74b9187680061a8c0fd8d23368c86468626",
-    "baseline": true
+    "digest": "543013b38aaf0033a94a58d70ece2d27fe90ca0d4c2435b063fc84ac041bdcc5"
   },
   "apps/mobile/src/ui/account/RevokedScreen.tsx": {
     "area": "sign-in",
@@ -437,9 +467,21 @@
     "baseline": true
   },
   "apps/mobile/src/ui/account/SignInScreen.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "sign-in.splash.launch-pocket-normally",
+      "sign-in.shortcut.open",
+      "sign-in.press.continuer-avec-google",
+      "sign-in.retry.retry-a-cancelled-or-unavailable-sign-in",
+      "sign-in.detail.open-confidentialite",
+      "sign-in.radio.choose-where-to-keep-the-budget",
+      "sign-in.next.continue-first-run",
+      "sign-in.progress.migrate-and-check-an-existing-budget"
+    ],
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "sign-in",
-    "digest": "464a224f8799484eed4101621ead74d2280d375ddc8925e2c32e1a1430df3628",
-    "baseline": true
+    "digest": "0219724df8c0db225c11f788fd7b92ec5dc4d88e6c7ff99dd529bad5b01d8d8b"
   },
   "apps/mobile/src/ui/accounts/AccountDetails.tsx": {
     "decision": "reuse",
@@ -454,12 +496,12 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "406e443c3fef948ed5c764da86a024fa181e4de1b260cfe06298f9ebbaac024e"
+    "digest": "7c1a7b43f8d2fbc1a1edd742e745bb50020c08d1e95620c5ba5e88736ca00c64"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
     "decision": "reuse",
@@ -498,12 +540,12 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/parts.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.state.layer", "controls.button.press"],
-    "reason": "Keep existing setup rows and pot track. Remove Comptes-only row actions and swipes.",
-    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "1867ac2a0f587a8a9c231ff25de10ca0685703b04859ae14c03e7f793bcb69ae"
+    "digest": "adb3ab1868d26a4673728fb5cf6ec08214f816aa8a2aefdaf818f1ccb38babd8"
   },
   "apps/mobile/src/ui/accounts/usePendingDone.ts": {
     "decision": "reuse",
@@ -520,13 +562,13 @@
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
     "decision": "unchanged",
     "ids": ["activity.detail.inspect-a-transaction"],
-    "reason": "Static placeholder or avatar. Do not animate loading or tile artwork.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "0597bccc51476f3626cbe043b2c83c530aabfabfb04d9eb239405302d0ae1a1d"
+    "digest": "93dc4d8ca5333c378eaf6a98ebef4b7dbdbff5f2b2f4df1299bb7680ecbb272c"
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.pocket.filter",
       "activity.transaction.edit",
@@ -536,10 +578,10 @@
       "activity.empty.return-from-no-results",
       "activity.duplicate.keep"
     ],
-    "reason": "Preserve the list and its active scope on return, including focus after saving a filtered row. Offer Undo for dismissing a comparison.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "d536c3bffb662963aed8ff4e962911a45dce11d34cde3cdf373179985df0e557"
+    "digest": "61d1ac9e7a0f7e3aef2b78746376b86b0f8caa10af0138349a75593e70d972ac"
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
     "decision": "unchanged",
@@ -573,10 +615,10 @@
   "apps/mobile/src/ui/activity/LineActivityScreen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "b6b1a9b84d2bc7d1a8a587594eec76f1325f1ee13ded4614aecc3b4133381a53"
+    "digest": "5918a2a471326126614de8e6991d1482eac214ef773910687dd3e0176beafe95"
   },
   "apps/mobile/src/ui/activity/ReadRow.tsx": {
     "area": "activity",
@@ -584,15 +626,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/SearchView.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.search.suggest",
       "activity.search.open-search-and-enter-a-query"
     ],
-    "reason": "Retain native input and immediate suggestions, with static match marks.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "a73638cf1c61e7e53fdaf6319da16569563c557e53e61b0f35f9ff7045389695"
+    "digest": "ccdda1c640b4ac7b796bfd2f7e25cd6aa9b289e86cb9feafaf88f949d060969b"
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
     "decision": "reuse",
@@ -606,24 +648,24 @@
     "digest": "b8d0bfab615aabc9eace296041ffab302c14792e66f9efa0a592bbd2f5e1cc51"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.transaction.edit",
       "activity.swipe.swipe-left-and-release-below-threshold",
       "activity.activityflow.swipe-past-the-threshold-and-release"
     ],
-    "reason": "Preserve Android gesture cancellation and announce only the committed action.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "6d4cc18b64917369de2a36a430fb8665d79d3973ff4c0c1d32cca3c46628ad20"
+    "digest": "b683df219fe9a17375666e05a3bbdbcca339e48e5a4910a3fab58bb7f6829381"
   },
   "apps/mobile/src/ui/activity/TransactionScreen.tsx": {
-    "decision": "native",
+    "decision": "unchanged",
     "ids": ["activity.detail.inspect-a-transaction"],
-    "reason": "Keep the Android stack transition and hardware Back with the discard guard.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "fa745db0c9d1987087b5da6006361efc068abe39d714c5dddf8b770ffe69cb41"
+    "digest": "2f6c9864293bfba046a7e26539b91657f562d6f06ad0c5b33a2a38874ee124b0"
   },
   "apps/mobile/src/ui/activity/list-items.tsx": {
     "decision": "unchanged",
@@ -639,15 +681,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/AddScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "Expose the existing picker directly on named and unplanned rows. Keep hold, cancel and row save separate.",
-    "evidence": "Pre-integration Android emulator manual override and web Playwright save. WhatStep, what-rows, what-list and emoji picker suites. Device haptics, screen reader and reduced app review pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "add",
-    "digest": "e16d999c14d297ceb4f20fa2b940f5f01ba6634f9e6111dace7c17ae4b91fcf8"
+    "digest": "d08e8616a0b409790082ac76fe1dfebba01f530bdd88f596e1e1bd0c6d562c16"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -677,10 +719,10 @@
       "add.keypad.press-backspace",
       "add.keypad.hold-backspace"
     ],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "add",
-    "digest": "907b97718151900b0a8b098f0e3f0a5e2a861aa4c964601308211114f2b5317e"
+    "digest": "b38cd528504c4432c91d1d81470056d1747e8ca6de6ac96d2fa92abfe31706ad"
   },
   "apps/mobile/src/ui/add/OptionsRow.tsx": {
     "area": "add",
@@ -704,18 +746,18 @@
     "digest": "25e4d11963da4f4c6a8151f8b72ee4bbc6fb5ac11b74fd05c13311efee13ee58"
   },
   "apps/mobile/src/ui/add/sheets.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.months.choose-a-form-month",
       "add.select.choose-compte-pour"
     ],
-    "reason": "Keep the month key and year together in the existing form control.",
-    "evidence": "Add suite and month-list tests. Screen reader and reduced app review pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "add",
-    "digest": "e109b318e960631ca1794c547a2ce32b94fe5b72074174bf2fe95c3f2d446b49"
+    "digest": "9697949841693e359f347be9efee791e62fcd56fe3f9061a6d03601cedd01394"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-coming-month",
       "ahead.lines.read",
@@ -727,10 +769,10 @@
       "ahead.project.save",
       "ahead.pocket.read"
     ],
-    "reason": "Replace the year grid with a linked reader, use inline expansion, shared sheets and standard navigation.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "ahead",
-    "digest": "8329022e20e6face5637032ded472232b4cbe7e6ea1e0a1cfd30fd01380029f9"
+    "digest": "60a1b889be6de9dd515cdaa3e6f32aac48071d43721579ea11f8eeec9cf50280"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -837,10 +879,10 @@
   "apps/mobile/src/ui/checkin/CheckInParts.tsx": {
     "decision": "unchanged",
     "ids": ["check-in.finish.terminer-the-weekly-review"],
-    "reason": "Figure, words and one line shown or not; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "check-in",
-    "digest": "3e01f0d320e7a96da8453387985dd81aa5bd149a1340125ba76b325282a194ac"
+    "digest": "80724e33626ab81961ba3e50edaa71155aa932c07ab6da8647cd160725cc1fc0"
   },
   "apps/mobile/src/ui/checkin/CheckInScreen.tsx": {
     "decision": "unchanged",
@@ -859,10 +901,10 @@
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month"
     ],
-    "reason": "Words and shared rows only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "close",
-    "digest": "93380d62abc013f7e34f4d01c289e7a2c4c9da21c36adbbf32156dc1b04f9b1f"
+    "digest": "1951b5fd183b53990cd17748c63b051870083159a6a849ff9803bcd7d7b7df67"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
     "decision": "unchanged",
@@ -870,10 +912,10 @@
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month"
     ],
-    "reason": "Words and shared rows only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "close",
-    "digest": "92cd7a58ff6faab1fa85e5d30b2c2ce615d6810798e5649f338f59d3f8bc1513"
+    "digest": "bff135a0cd9f8630f2afc602ab9f744df311e0f80db04f1a05dd029d228c90fa"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -907,18 +949,18 @@
   "apps/mobile/src/ui/pocket/BudgetRows.tsx": {
     "decision": "unchanged",
     "ids": ["home.bar.record-spending-against-a-line"],
-    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "home",
-    "digest": "d6bede49f9a8c550415fc227f587735c127cdc71fc7e3ffd2d87d6c5af8d6681"
+    "digest": "c258f6312f3265f9883496b167d32ef72738361f544f9395102f0cf813d86b8f"
   },
   "apps/mobile/src/ui/home/HomeScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["ahead.subscription.slip", "home.slips.bring-forward"],
-    "reason": "Use the standard Home slip stack and destination for yearly renewal reminders.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "cf1eac11b2711b95e8f18744efff3e187b8966b3a664ffe1de80f9098e63a7f6"
+    "digest": "274d5e927741faace52534ce836dc5035032b657db6b26b2cc53c70db6360c8e"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "reuse",
@@ -961,10 +1003,10 @@
   "apps/mobile/src/ui/pocket/Overspend.tsx": {
     "decision": "unchanged",
     "ids": ["home.bar.record-spending-against-a-line"],
-    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "home",
-    "digest": "a65b410a283ebbb098029000d065821e3429abb478bdd65e68da12ab04c8c12b"
+    "digest": "189ef3c430c46195a92d0a74b770e64d4100f390ef2b180fd5801f4418be395a"
   },
   "apps/mobile/src/ui/home/RestartOffer.tsx": {
     "decision": "extend",
@@ -988,9 +1030,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/ArchivedLinesScreen.tsx": {
+    "decision": "unchanged",
+    "ids": ["plan.menu.open-group-or-line-actions"],
+    "reason": "Imports moved kit parts (ConfirmDialog, GroupAvatar, FormSheet); no motion change",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "d2b5ca09d2e1e9104ff36273d4bc7d748d5904cbd9399dd8031dba353c2b287e",
-    "baseline": true
+    "digest": "b669281a27aabee9fd904d78a9ea0c1cf26f88ddd6d92a130cbc355f36c26e64"
   },
   "apps/mobile/src/ui/plan/Arrival.tsx": {
     "area": "plan",
@@ -1018,43 +1063,60 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/FormError.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.validate.submit-missing-or-invalid-values"],
+    "reason": "Moved: FormError to ui/system",
+    "evidence": "FormSheet and editor tests",
     "area": "plan",
-    "digest": "675e51017f26ab09f3eb284a2011a9277f9c7022dc1af4e61c0d04bf16d4b6da",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/FormSheet.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "Moved: FormSheet to ui/system and AccountSheet renamed BalanceSheet; the new paths carry the record",
+    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx",
     "area": "plan",
-    "digest": "f85cccfe47857ecece419a9cb394e45f0cdc78836e61f80f58dcd72c581f5db4"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupAvatar.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Moved: GroupAvatar to ui/pocket",
+    "evidence": "GroupAvatar importers' tests",
     "area": "plan",
-    "digest": "ecebcd36e8fc7f328524d3dc2433844edafd2cc693a71a1d50fa675d12c398c3",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupEditorSheet.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "FormSheet moved to ui/system with a token padding; BalanceSheet renamed from AccountSheet; GroupEditorSheet imports the moved FormSheet; no motion change",
+    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "2da4ba305fd7a0b5536a6518376eba948a94dcfa2094b3de57b02a60474d4018",
-    "baseline": true
+    "digest": "b376d509383e26328b46a48fb41f51582dd1274a128784158337d1ae97e57f7b"
   },
   "apps/mobile/src/ui/plan/GroupHeader.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "setup.expand.review-the-groups-and-their-lines",
+      "plan.expand.open-or-collapse-a-group",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "close.expand.afficher-toutes-les-lignes"
+    ],
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "f77723ca68184b98c1c5e7af28d6f6b2ac7e72660938a65a674bee9c293c6f5f",
-    "baseline": true
+    "digest": "ede3715270a967ea0a9c97c01f26ac75bb0318359fe17a79c48723b044ba9261"
   },
   "apps/mobile/src/ui/plan/GroupOrderScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.reorder.move-a-group-up-or-down",
       "plan.menu.open-group-or-line-actions"
     ],
-    "reason": "Reuse the reorder treatment and standard group menu.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "d7b9e84cca07bbf83ea03fef1cace50b4765fffd643bc6bc5af62d26e3cc1316"
+    "digest": "ec73f4c4d7a930d09b3e8fa7dd57992d5a3d80aea4eb1b195d77defc018bb7a3"
   },
   "apps/mobile/src/ui/plan/GroupSheetRoute.tsx": {
     "area": "plan",
@@ -1084,7 +1146,7 @@
     "digest": "907d4dfc3ebe852438592d83263abcc1dbf102db7a4972437fc9b0f296931e40"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
@@ -1092,10 +1154,10 @@
       "plan.tray.reveal",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "79f9d159d2ea2e81cb4210f7283910ec928a9255a4cebe98fe18abf7521e230a"
+    "digest": "f386bf5f44ffc1312c697468c0d340693e1cf243745e5961799cc472844972b9"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "reuse",
@@ -1112,25 +1174,31 @@
     "digest": "aa0265037b2a569e6e56ee5f92d7cc998aaa93a5cc60a8ae9562c0d221a22651"
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "Deleted: Comptes' detail menu is now the system OverflowMenu (same Compose dropdown)",
+    "evidence": "OverflowMenu.test.tsx, ComptesDetail tests; shot 22/33 for the shared menu",
     "area": "plan",
-    "digest": "f3f34e63dec336986e84f25c9d34849680506fc6858dc50918d6e0b4f61abf8d",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/OverrideSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "1337d8cbfa679161ae39ad3bc709d0f518a5c646fd0511ceaea9f5bd6ea182fa"
+    "digest": "54c77d5d1fbe3e7aff8682ecab0d38ceb03c19cffccc4413ac9dceb592c1f2cb"
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Deleted: Plan's dialogs are now the system ConfirmDialog (same Compose AlertDialog)",
+    "evidence": "ConfirmDialog.test.tsx, LineEditorScreen and PlanScreen tests",
     "area": "plan",
-    "digest": "dceb1c378b91c6cc36aa4b8b5eadacbd74cb935db76fe92f2f1ce08a1bd6c21d",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanFormScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
@@ -1138,31 +1206,26 @@
       "plan.tray.reveal",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "4f457c24611acea5c3f09720e8ade8dc0b59ee6104776a0587d4faf1c0d674ca"
+    "digest": "e0667b9e0eecfd47c10862888a91450e5ca970a8b1a47bd9c5bb5f7d097b4a68"
   },
   "apps/mobile/src/ui/plan/PlanLineRow.tsx": {
+    "decision": "unchanged",
+    "ids": ["plan.menu.open-group-or-line-actions"],
+    "reason": "Imports moved kit parts (ConfirmDialog, GroupAvatar, FormSheet); no motion change",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "5ab31b540e788039e5ef64dc6c0c3d9e29ea332b751d916a78d2db4635494b76",
-    "baseline": true
+    "digest": "50343e62bde95681698bdd241a69bdeea2eb8ef411fcb64fe9d52fb9d4022490"
   },
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
     "decision": "reuse",
-    "ids": [
-      "plan.detail.select-a-line-or-single-line-group",
-      "plan.save.save-a-line-or-group",
-      "plan.pocket.jump",
-      "plan.shortfall.choose",
-      "plan.months.choose",
-      "plan.expand.open-or-collapse-a-group",
-      "close.detail.view-changes-after-closing"
-    ],
-    "reason": "Preserve the frozen amount. Open the existing after-close entries from the month note.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
+    "ids": ["plan.months.choose"],
+    "reason": "The month slide's direction is written after the render (useLayoutEffect), the entrance takes it by closure; same slide, reduced fade unchanged",
+    "evidence": "shared-value-reads.test.ts render-write scan; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "f4b58139e7bf2235476d178f80b4c2500127426b66e7a7332e97744946b32d25"
+    "digest": "69a0527ea456eb50ef1cc39b13d43cf12aa39ea1d766eff15699cdaee1baefa5"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "reuse",
@@ -1189,9 +1252,12 @@
     "digest": "ead4cff444836422fbd5c8ce876b28ee04c70b43ef23db57c7dc9ae2dd202b27"
   },
   "apps/mobile/src/ui/pocket/EmptyState.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Lock variant: a still resting layout; its one button keeps controls.button.press",
+    "evidence": "EmptyState.test.tsx, EmptyMonth.test.tsx, SubscriptionsEmpty.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "f5d1531e9459a50933053e1dabf494bf1af30ed4e27cd42b6a41b867f20ee6d5",
-    "baseline": true
+    "digest": "cc57b43d35268d22c73261cce525a583fa63ed3b4cfcb678b1b401f998b0236a"
   },
   "apps/mobile/src/ui/pocket/HeroCard.tsx": {
     "decision": "unchanged",
@@ -1212,9 +1278,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/pocket/Placeholder.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Deleted: the placeholder screen had no route left (AS-21)",
+    "evidence": "unused-modules.test.ts",
     "area": "controls",
-    "digest": "a043756a8258b1bb4cce2260e317d77c97a8e80498daab0dc3916e6470f6fbaa",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/pocket/PocketMark.tsx": {
     "area": "controls",
@@ -1238,9 +1307,12 @@
     "digest": "cb505c767644e8c8aa6ec51e450b03f98975e2f26956a2d11a72546ce0049082"
   },
   "apps/mobile/src/ui/settings/AccountSelectRow.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.select.choose-an-item-from-a-picker"],
+    "reason": "Uses the shared SelectMenu (the same Compose dropdown, now with a selectable row); no motion change",
+    "evidence": "SettingsScreen tests; emulator not exercised on Réglages",
     "area": "accounts",
-    "digest": "e62027775140d82fea2be09d9a922340b6708048402669f186f127fa9a4bd6e5",
-    "baseline": true
+    "digest": "ea1c34722326b84eb641f40849bfc3fb55a3ef2faef69f41163ac4a440151e35"
   },
   "apps/mobile/src/ui/settings/SettingsBlock.tsx": {
     "area": "settings",
@@ -1253,9 +1325,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/settings/StartDaySheet.tsx": {
+    "decision": "native",
+    "ids": ["settings.dialog.confirm-the-changed-start-day"],
+    "reason": "Its dialog is now the system ConfirmDialog (Compose AlertDialog); same trigger and outcome",
+    "evidence": "StartDaySheet tests",
     "area": "settings",
-    "digest": "a14dd9ff6bb624493ab4e86fb19eed9ea53656151a655c4641a2fbe3df1bbd5e",
-    "baseline": true
+    "digest": "5d11c4c52103af9efbb6e126600a227974b53d7f21438538486510563c42d1a1"
   },
   "apps/mobile/src/ui/setup/SetupProgress.tsx": {
     "decision": "extend",
@@ -1270,9 +1345,21 @@
     "digest": "c5efc21cf1d25ed018a57d44536f1496ab4037d8ae0e891a6b90eed660510488"
   },
   "apps/mobile/src/ui/setup/SetupScreen.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "setup.step.continue-to-the-next-setup-step",
+      "setup.step.skip-an-optional-step",
+      "setup.step.return-to-a-previous-step",
+      "setup.dialog.finish-later-or-close-setup",
+      "setup.radio.pick-a-start-day-or-un-autre-jour",
+      "setup.segment.choose-an-account-or-loan-type",
+      "setup.field.name-the-account-and-enter-todays-balance",
+      "setup.select.choose-a-default-account"
+    ],
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "setup",
-    "digest": "d2caac00140cacdaf8df30df2410ab943dab555e16791de68d2f74cfad67a2d0",
-    "baseline": true
+    "digest": "681f8f0396e4aa194c8e39d340cef5108dea23d53e86f8d4591547e01dfa9517"
   },
   "apps/mobile/src/ui/setup/frame.tsx": {
     "decision": "unchanged",
@@ -1281,44 +1368,50 @@
       "setup.finish.commencer",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "The strip says the new figure; nothing moves differently",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "setup",
-    "digest": "9c577825685a0c087f904e44c112ae37feea2f41beccdb315f5d1c65bfb22da6"
+    "digest": "de6f9f4f3f8afba9d64f5aedee3f9e5940364c52164481ef9e4e6bbf9b90479b"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "47b3957db32a00e24de997d6e6484059ca94bacfb701c3b3a4e857e8aa302b84"
+    "digest": "2703b7367e1f687a5001325b4f2666def20a16ff929e1b73d140ef8e7c05cbbb"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.result.update"],
-    "reason": "The pinned figure keeps its quiet fade; the rows under the lines are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "setup",
-    "digest": "5349afd5299ef7d78aec1ded0873c702d2bdfa5f7785668c343417951b5ab8cc"
+    "digest": "bad62f48ed5ca0be25006558eaab503a5441cb441ff03511e2c0625af6eb1b65"
   },
   "apps/mobile/src/ui/setup/steps/GroupsStep.tsx": {
+    "decision": "unchanged",
+    "ids": ["setup.sheet.edit-an-existing-setup-row"],
+    "reason": "NewAccountSheet and NewPotSheet renamed, kit imports moved; no motion change",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "setup",
-    "digest": "9a80fa2559ce8b8804927e1bada0ca0c3abd36cd610ece4a294f0be882a52128",
-    "baseline": true
+    "digest": "516c2d53e032d516172a1c872dba0f5da53945d40bd2828fdc28a80d221c6af2"
   },
   "apps/mobile/src/ui/setup/steps/LinesStep.tsx": {
+    "decision": "unchanged",
+    "ids": ["setup.sheet.edit-an-existing-setup-row"],
+    "reason": "NewAccountSheet and NewPotSheet renamed, kit imports moved; no motion change",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "setup",
-    "digest": "428e0a6c1f5e9fd5de3a3996c6fce1804566f7adb25bc0800f7dbd7433d360ad",
-    "baseline": true
+    "digest": "743c461b07448c5ddfea7f8711b3df8011309382cf2824b46be8847e660e2494"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "31b33178e3a0404003c1095bdb0d872de1044ef877340d76b99e2d8ba234fd20"
+    "digest": "7ccd88434e9b0affb5fc3a0b873fc9b0ec79de8823e2a9d558689909dbe90519"
   },
   "apps/mobile/src/ui/setup/steps/StartDayStep.tsx": {
     "area": "setup",
@@ -1356,15 +1449,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionRowItem.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["ahead.detail.open-a-subscription", "controls.state.layer"],
-    "reason": "Next payment rows keep the standard press treatment and open the line.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "ahead",
-    "digest": "7c9e6414c351355b94c76ce896573f399782fcffd68e047f82d542112ffe370e"
+    "digest": "9d9de3b03a1a12ff002087e8078c8f4131356435a1ead8d932f5dcf4b9cfbf3a"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-subscription",
       "ahead.amount.change-a-subscription",
@@ -1376,10 +1469,10 @@
       "ahead.subscription.slip",
       "ahead.pocket.read"
     ],
-    "reason": "Read actual payments, open rows inline, follow local trial totals, reuse tray, form and save treatments.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "ahead",
-    "digest": "8df29899c16125784eb88fd031ef84c71e5ec30f631fdca1f2876150b855143e"
+    "digest": "be690a9f4a176e8c8b4a4f097684febe7a97a451d3ebdedc8e3b104faeef298f"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "area": "sync",
@@ -1406,14 +1499,11 @@
   },
   "apps/mobile/src/ui/system/AmountField.tsx": {
     "decision": "reuse",
-    "ids": [
-      "controls.field.focus-type-in-or-clear-a-text-field",
-      "controls.validate.submit-missing-or-invalid-values"
-    ],
-    "reason": "Clear optional inputs intentionally and keep errors on invalid nonempty amounts. Keep field feedback unchanged.",
-    "evidence": "41 tests on merged input, text entry, stack and line editor including optional clear and invalid text.",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Grouped text at rest, plain on focus: a text swap at the focus change, no new motion",
+    "evidence": "amount.test.ts, AmountField.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "636217de8d5f9ffb5f33a7708338943e5292037129d9dfed603e2008f90142a8"
+    "digest": "34ca5239d2cf94485de46b3a22081e124a883d1554a2ac727aaf8cce1faa5ccc"
   },
   "apps/mobile/src/ui/system/BottomBar.tsx": {
     "decision": "reuse",
@@ -1435,10 +1525,10 @@
       "controls.disabled.try-an-unavailable-action",
       "controls.pending.submit-a-slow-request"
     ],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "79d3acfbce0ad5047081ba271716b55fb0c2cd864c81e41f1feacdde463dcc11"
+    "digest": "b9ff167bc6f074f94696cc80576e18f0d51ca277f366860480cd299919ebef4f"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "area": "controls",
@@ -1456,15 +1546,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/FieldFrame.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.button.press"
     ],
-    "reason": "Keep existing input and press feedback with the new positioning.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "488e520bfe1b25e742ab6f18506a7b5be3682068db677ea2ebd45f0ffa77a76d"
+    "digest": "63bbf99417c558213ef33887b03e2f5c6279f7d5c84c963c8bbb1075ff703f7a"
   },
   "apps/mobile/src/ui/system/FocusRing.tsx": {
     "area": "controls",
@@ -1532,9 +1622,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/Refreshable.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.refresh.pull-to-refresh-and-release",
+      "activity.refresh.pull-to-refresh-the-activity-list"
+    ],
+    "reason": "Same PullToRefreshBox; the hosted list fills the box instead of being measured (AS-18); Home and Activité use this one",
+    "evidence": "Refreshable.test.tsx; logcat 0 RNHostView lines; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "87204a93baf8fb2fb6966eee565023aeaa816f17ddc17458c4788af4ceeda744",
-    "baseline": true
+    "digest": "36a9f00daed052b958c270566fe1ad7644ff22d572072a02957c4baff98086a7"
   },
   "apps/mobile/src/ui/system/RingPressable.tsx": {
     "area": "controls",
@@ -1542,12 +1638,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/Screen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
-    "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "5ad2e298400e54007b9c72d7b4ef1690aa1ceabc23ba2641b3761f79fe0784d1"
+    "digest": "2c4c1e7c88175761abb5fc03ad9bb6a26708538c3bd441bcff8a8a220fa5c614"
   },
   "apps/mobile/src/ui/system/SearchField.tsx": {
     "decision": "reuse",
@@ -1572,28 +1668,31 @@
     "digest": "7264279f8d189465fbd52aeb89a3d6fe94d266bb38e5e06e8521c1a3c4e57aef"
   },
   "apps/mobile/src/ui/system/SelectField.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Use the existing month sheet and scrolling rows for long ranges. Preserve native sheet dismissal, focus and a single choice tick.",
-    "evidence": "Pre-integration Android emulator header and Plan scroll Dec 2026 to Jan 2027, select and reopen, plus month-list tests. Hardware, TalkBack and reduced app review pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "dc0b9e10a7aa5760c601006d7d9d2b76180583c81ae20da38c19ff6894fa239f"
+    "digest": "6a65dd523e7571aa57643c9dd6f5e30f09813ec621763483716646ccac7e63e0"
   },
   "apps/mobile/src/ui/system/Switch.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
-      "add.toggle.mark-a-reimbursement",
-      "plan.toggle.enable-automatic-logging-subscription-or-rollover"
+      "plan.toggle.enable-automatic-logging-subscription-or-rollover",
+      "add.toggle.mark-a-reimbursement"
     ],
-    "reason": "Use one colour transition for track, outline, thumb and mark. Ignore disabled press expansion. Retain the native semantic haptic.",
-    "evidence": "Switch regression failed before interpolation. 85 focused control tests passed.",
+    "reason": "Inline padding and hairline in forms only; the thumb motion is unchanged",
+    "evidence": "Switch.test.tsx; shot 35; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "3527f4827d2b392c992db6c734719355a0e8605b4a1df2bc2d920c998807fc07"
+    "digest": "fe8223c72f31bbd0d311dc0c6a1949a82224a79a2f0a77baee9e7c56a0ed646d"
   },
   "apps/mobile/src/ui/system/TextField.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Grouped text at rest, plain on focus: a text swap at the focus change, no new motion",
+    "evidence": "amount.test.ts, AmountField.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "56f4522b1f7798a4dba1540a70db3c4cff4f7b384b46513d327a6be956b49a95",
-    "baseline": true
+    "digest": "56b6ab4c08a7299daa69dd3b1229b6daa08ade8e77e0fbce4f189858d989ceb3"
   },
   "apps/mobile/src/ui/system/Tooltip.tsx": {
     "decision": "extend",
@@ -1664,9 +1763,12 @@
     "baseline": true
   },
   "apps/mobile/src/update/UpdateDialog.tsx": {
+    "decision": "native",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
+    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
     "area": "settings",
-    "digest": "5c2f615fcbe3104ffdc7339189058dafcb0c5ea285f383c8856e7302ced91cf8",
-    "baseline": true
+    "digest": "dc0677dde71292444256bd0a30f9b0c7f5c698be7c9ca431dcc09205c50a0918"
   },
   "apps/mobile/src/update/VersionRow.tsx": {
     "area": "settings",
@@ -3413,16 +3515,16 @@
     "digest": "aa21bdc97581756601a3632281a3e699eac5821c86943fdb7088eb0708f8e362"
   },
   "apps/mobile/src/ui/activity/HistoryScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.search.open-search-and-enter-a-query",
       "activity.pocket.filter",
       "controls.skeleton.wait-for-a-list"
     ],
-    "reason": "Keep the history link scope and shared search, replacing retired chip feedback with the filtered total.",
-    "evidence": "Android HistoryScreen tests and the scoped search cases in docs/design/motion/references/activity-redesign.md",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "a4ad2239cd8e70e94f1a4a8c74edfd45c40591e1d89c3c2b8bf023c8b83f7520"
+    "digest": "ea4c4300048a6e8e9b68a5159fb2800561c4f0feab2d49cdefcffc68706e5af0"
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "reuse",
@@ -3497,34 +3599,24 @@
     "digest": "66fd3c224aa34504668981de2a2c83e91d2e9f77ee3ddd1969ad0aae62ac50d5"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
-      "accounts.add.start-virement-from-an-account",
-      "accounts.sheet.review-a-pending-transfer",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.select.choose-an-item-from-a-picker",
-      "controls.result.update",
-      "controls.state.layer",
-      "controls.button.press",
-      "controls.button.cancel"
-    ],
-    "reason": "Reuse sheets, field selection and computed feedback. Confirm haptics only after save.",
-    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
+    "decision": "unchanged",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "Moved: FormSheet to ui/system and AccountSheet renamed BalanceSheet; the new paths carry the record",
+    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx",
     "area": "accounts",
-    "digest": "91d07dfa2966983519e31c16d70889a89e93e2941f93543eb79240b42ef0f6ce"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/AccountSheetKeys.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
       "controls.state.layer"
     ],
-    "reason": "Use the common key press treatment for the three column calculator.",
-    "evidence": "88 correction, detail and shared digit tests. Android 17 emulator verified the earlier release plus amount and result spacing fixes, 320/360/390 dp at 100% and 200%, and four rapid eight-tap entries after clearing. Device roll and TalkBack pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "daf4e49d509a487b54b382a7c9f4ef0fcd52f6f9b2690eaf53683f6d3bcf1446"
+    "digest": "342db525b675bd6206f59d51282afdcb5bae6b474114a89a1edbd95d536582c2"
   },
   "apps/mobile/src/ui/accounts/account-sheet-save.ts": {
     "decision": "unchanged",
@@ -3620,26 +3712,23 @@
     "digest": "ab688cfeec26157d08943e3a4200a4620b30d3e8eab69f135705927d0e7a43b8"
   },
   "apps/mobile/src/ui/accounts/ComptesDetailMenu.tsx": {
-    "decision": "native",
-    "ids": [
-      "accounts.dialog.archive-an-account-or-pocket",
-      "controls.menu.open-more-actions"
-    ],
-    "reason": "Use native choices, toggle semantics and destructive confirmation.",
-    "evidence": "Android detail tests include visibility and archival. Native visual review remains open.",
+    "decision": "unchanged",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "Deleted: Comptes' detail menu is now the system OverflowMenu (same Compose dropdown)",
+    "evidence": "OverflowMenu.test.tsx, ComptesDetail tests; shot 22/33 for the shared menu",
     "area": "accounts",
-    "digest": "47413c20a946824fc3120aacdca5faa59a4419bbd966f8ab61c812d3d2f1394d"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/ComptesDetail.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
-    "reason": "Carry the selected pot into the existing native Plan route without extra travel.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "3cee18f46a88de6f068246e6e0527d4d498c260341e4f3290b0d8b2d47f6bc2c"
+    "digest": "0696ee6660aadf1deebf19fcc095aaf80eaa2d168d62c5e70a753b6c994b7aa8"
   },
   "apps/mobile/src/ui/accounts/PotEditor.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.pot.change-the-monthly-amount",
       "accounts.add.payer-avec-cette-poche",
@@ -3649,13 +3738,13 @@
       "controls.result.update",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Keep trials local and announce the saved value only after success. Level motion belongs to Home’s filled pocket.",
-    "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "a23b0fe373a510e39a18fa4373d983735d1d658d886db6e7c9071631f9a04b6b"
+    "digest": "0e4eff08c36f789466d831f754f000db9ab8e5a01de58c0e3752d1297def88f9"
   },
   "apps/mobile/src/ui/accounts/ComptesList.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
       "accounts.loan.open-in-place",
@@ -3670,44 +3759,44 @@
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
-    "reason": "Use the native menu and confirmation. A loan captures Back only when the page is focused and no dialog is open.",
-    "evidence": "All nine list tests passed, including the 540 dp limit, pending review and interrupted saves. Emulator checks covered the pocket, loan Back, large type and reduced motion.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "6501b719179d0211445ce71a67bfc216b90e68ca931d76a3327dd349fc7fae2f"
+    "digest": "79be33b78cf63338b914737aa5fee7305401d6b6574b378c8a395a1f2f8c9470"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "controls.state.layer",
       "controls.button.press",
       "controls.button.cancel"
     ],
-    "reason": "Use the current object press handling on one accessible target per savings account and pot.",
-    "evidence": "ComptesSections.test.tsx checks bottom alignment and two lines of space at regular and enlarged font scales. The still level and optional lid are unchanged.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "e01a6389339b5db3b2985f739435afd3c02e61c03233d7e9eb782046adede4a4"
+    "digest": "af8f16fbbe0e1e574c7246a75290052a02fe5f427b3806a915376aa1a22242ea"
   },
   "apps/mobile/src/ui/accounts/ComptesSections.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "controls.state.layer",
       "controls.button.press",
       "controls.button.cancel"
     ],
-    "reason": "Use the current object press handling on one accessible target per savings account and pot.",
-    "evidence": "13 Android section tests cover savings, totals and trial states. Pending shared artwork and physical focus.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "fab1af15d9202e965c3d8c9a7933b8d5625545db3facfef7b074ce5fbf714971"
+    "digest": "700e9711b95b9276857e19f898d5658b7dbf5cbe228b8f1b3c629ca5535c8e71"
   },
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["accounts.loan.open-in-place", "controls.menu.open-more-actions"],
-    "reason": "The existing loan menu keeps the identity of this loan on the forecast route.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "5140d2c30b6e3cec58134d1b58b8df6dd41c06b23c115471d27422e8b7254209"
+    "digest": "652f7de98936a42fa9223d281593e2e9c6772e048bd4a05d1894e1cbc2371fe3"
   },
   "apps/web/src/ui/accounts/account-day-reader.module.css": {
     "decision": "extend",
@@ -3766,15 +3855,15 @@
     "digest": "392466696c3cfcf1181bba615ba04647f400ad76706f51c7d21564f88d3350fd"
   },
   "apps/mobile/src/ui/accounts/AccountDayReader.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "accounts.line.read-a-day",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "Align the two readings for today on the blue pocket. The card still gives them separate steps. Gesture and adjustable actions keep the shared reader.",
-    "evidence": "Shared, web and Android tests passed for the two readings, cancellation, scroll, reduced motion and keyboard access.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "c665930dd8e1d145ee1f47af760d1f3044c120a059018ba2325cd22c058cef82"
+    "digest": "fe34db2546825038b2919f649bf514c6cdb60e47b9ee3d0687143bd06ab0d2cf"
   },
   "apps/mobile/src/ui/accounts/ComptesPocket.tsx": {
     "decision": "reuse",
@@ -3794,12 +3883,12 @@
     "digest": "75afcce78ba929c8291a5c406bf006159d37e5f77db1dc88a8bb1c8db505ad06"
   },
   "apps/mobile/src/ui/accounts/ComptesSkeleton.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Keep the Pocket loading blocks still and announce the loading state once.",
-    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "2412ca5c22b6dc49c3d6d66b5d9c696a1361867be3347a01d180473c32e1699d"
+    "digest": "f1c6191e4361b4e97127df406e88684d97d4ae46939d7c7b0d405907a8d444a7"
   },
   "apps/mobile/src/ui/accounts/RepaymentBar.tsx": {
     "decision": "reuse",
@@ -3830,12 +3919,12 @@
     "digest": "6d0f0a0d604c75f3a607ef1e418f2af7a6fd529a02d8225ba629ac93235cec38"
   },
   "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["home.balance.local", "sync.remote.edit"],
-    "reason": "Play the shared odometer only for this account’s live adjustment. Keep sync and sign changes quiet. Set final positions under reduced motion.",
-    "evidence": "The Android detail, correction and digit spacing tests passed. A remote interruption stops the roll.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "accounts",
-    "digest": "38b46b2444445696ed06532a0c2f0b49a4457eacaaf4e472eabc719dbf0df0cf"
+    "digest": "b7d3e4bd88338189c6a79aca3412391a6c0a9d781e87821a74072b796bde98d1"
   },
   "apps/web/src/ui/objects/filled-pocket.tsx": {
     "decision": "reuse",
@@ -3933,7 +4022,7 @@
     "digest": "f8b739ec885d6718e204cfe6deb16e82a028f9ac9687a2d8a3ff8f42e822105c"
   },
   "apps/mobile/src/ui/home/HomeContent.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.arrival",
       "home.pocket.turn-the-page",
@@ -3942,22 +4031,22 @@
       "home.lines.open",
       "home.objects.press"
     ],
-    "reason": "Places the approved parts; adds no motion of its own",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "home",
-    "digest": "030b2e31503cde128c85c26d225fcc5a15d55bf2d226b8fb08b7dbae6b106e53"
+    "digest": "3c6770bf75767d11baae7c1b301bf8c9423b32f01a61fb370379ca68793df232"
   },
   "apps/mobile/src/ui/home/PurchaseSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.result.update",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "The approved sheet, field and result fade",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "home",
-    "digest": "0df174ac2a84e92ed4972c6a2961b84b892b3a53dd07b6f9d4229353008ea1ba"
+    "digest": "68ede5331662b9d4e09bde52fdee3f37e7971b3e5da72d0db3ec804689c62ec5"
   },
   "apps/mobile/src/ui/home/use-home-writes.ts": {
     "decision": "reuse",
@@ -4018,10 +4107,10 @@
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Draws or lists the parts; moves nothing itself",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "6c718178a0e88eb774c759b66b94817329e222d769c60e948ccbd250a4fba8a7"
+    "digest": "d3342e3732a7ad239b71125fe428bfac57e036eac20e190a63dd1331d89a4409"
   },
   "apps/mobile/src/ui/objects/LevelCard.tsx": {
     "decision": "extend",
@@ -4107,35 +4196,35 @@
     "digest": "1bdff863dca121755a4d34513e8f341135d6a88e6207a16861ebe4f24308f553"
   },
   "apps/mobile/src/ui/pocket/MoveSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.sheet.prendre-sur-une-autre-ligne",
       "home.amount.confirm-a-move-between-two-lines",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "The approved move between lines; the choice is one tap",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "6e51de2402d565e6d3eff25fa88258d781b7b9559779a98747fd857bd0dcd8ca"
+    "digest": "6429804bb2b696ff768f6e93cc05a85d62a4959051de3b61364cb16a2d1f30f5"
   },
   "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.paymentflow.valider-an-upcoming-payment",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "The approved payment sheet with fewer fields at first",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "e71a08ab3198fc3537d57178d197fa0a402fd6d2ace8d2e85a98eb3bcdae79b2"
+    "digest": "f8591904158a06630e9602c9b3fe6f532421c115adb09ac350c97b0c8c8974f7"
   },
   "apps/mobile/src/ui/system/AddButtonSecond.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["navigation.add.second-action"],
-    "reason": "The approved second action; on Android a hold and the accessibility action only",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "d396136bb711eb59d0e323d693de8f312c07d611478b8e841ec839679129f205"
+    "digest": "751e208788b118a67b1d8d51bc49104c38033ecdc1ef50aff2cb474787c229e9"
   },
   "apps/web/src/app/kit/objects.tsx": {
     "decision": "unchanged",
@@ -4336,10 +4425,10 @@
   "apps/mobile/src/ui/system/SheetHeader.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "controls",
-    "digest": "1c2d7dd7c57c9e14b7a56a34525e55c3716566b158bbfcbbb0ed4605726a15e8"
+    "digest": "f23838c948c9fdab7d8e65b8b05d5b81046e6d955a9976c969f4ede4fcae6248"
   },
   "apps/mobile/src/ui/objects/ChoiceStrip.tsx": {
     "decision": "unchanged",
@@ -4385,12 +4474,12 @@
     "digest": "bc48666e9355f4f785e954b481ae6b06eb2ea7a071138221e3516e1451a05e14"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
-    "reason": "Route Plan entries to the full pages with the existing navigation and no duplicate pane.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "c828e2afd4871bb70d0ffac5394bcabf6b16f24a16ec3925bab2a449105f97a1"
+    "digest": "d3832b6719d27488db25fed3a5730dd12bd017196ccb452ba155255874188546"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "reuse",
@@ -4416,7 +4505,7 @@
     "digest": "a067a3b31fe1b95dbfeb9e6499dbf827281d691f2bf2b3b88b1fc21416b3cc43"
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.radio.change-this-month-or-all-months",
@@ -4425,10 +4514,10 @@
       "plan.tray.reveal",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Keep native select on focus, then allow replacement digits to accumulate across layout changes. Retain the still tray, scope and history interactions.",
-    "evidence": "API 37 emulator replaced selected 780 with 4, 49 and 490 without clearing. The projected margin reached 842.35 euros. Repeated in dark reduced motion. PlanEditorParts Vitest passed. Physical keyboard and haptic review open.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "8ad078ff5e1695475aad7af10c2dffa9db81d487e5d9caa5db2c32b7b080f9ff"
+    "digest": "865b4de6142f8e2bc63e34fe17e8eaa70911420dc4ae4c6275ec8e65aaa38b15"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "reuse",
@@ -4459,15 +4548,15 @@
     "digest": "f1cba947e3aa5543580b38884a8896cb7e4023c1f49d5f56c546b1ec0c6a3036"
   },
   "apps/mobile/src/ui/plan/GroupActions.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.reorder.move-a-group-up-or-down",
       "plan.menu.open-group-or-line-actions"
     ],
-    "reason": "Reuse the reorder treatment and standard group menu.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "plan",
-    "digest": "5196866781e98a0747fef780f13b08727a29f66672a39cb369086525efeac331"
+    "digest": "efa4237894678e50af513b4ab9a2583ec07cfbe2e00268e146c143b08168f7c0"
   },
   "apps/web/src/ui/bars/title-header.tsx": {
     "decision": "reuse",
@@ -4481,17 +4570,17 @@
     "digest": "aa597584ee4acbbbbe562ee574f3fc1fb764302d471efff4c3591313341d3b2e"
   },
   "apps/mobile/src/ui/activity/ActivityPocketView.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.pocket.filter",
       "activity.pocket.page",
       "activity.duplicate.compare",
       "activity.duplicate.keep"
     ],
-    "reason": "Keep the approved spending count and paging. The comparison closes into the shared notice with Undo for a dismissed pair.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "1968e93daddfb7db2ba47cebe15da61ded843e40de33a906a2658e797804a05e"
+    "digest": "825f1204831a5f47cb35c9263cc885bf48e27cd6365bfb1845b7583a395ef27f"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
     "decision": "reuse",
@@ -4507,7 +4596,7 @@
     "digest": "32d76a7c5bf533c2d78e1f83f5c5557318461762b7c822c589a17962d60246e1"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.transaction.edit",
       "activity.transaction.preview",
@@ -4517,10 +4606,10 @@
       "activity.menu.open-the-transaction-overflow",
       "activity.remove.delete-from-details"
     ],
-    "reason": "Preserve the direct form, draft guard, valid preview and Undo. Keep the date and closed-month context visible.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "254c36a8354ccf63fb663263fa0b261c4cb5fb8c19ebb00ddb21f8c5b24539e1"
+    "digest": "073a416036c8cbf74730978e98807fda23176419a66e369d4a6ca707eddb2ef8"
   },
   "apps/web/src/ui/activity/editor.tsx": {
     "decision": "reuse",
@@ -4539,15 +4628,15 @@
     "digest": "05ed4f5d1978b164eb2ffeaffefbcffe625ff5158b413b98e7078b2567849799"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.search.suggest",
       "activity.select.choose-a-different-line-during-editing"
     ],
-    "reason": "Use the standard press ring and visible selection, without moving the choices.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "activity",
-    "digest": "30f643c88fcdb720b8751dc52e6873f5269fb03be2ae63137cffc8b0286eb7cc"
+    "digest": "1d6bdf25a9342570825cf6aef2d0de5d5529b3118f003f5ae052794ab4970cfd"
   },
   "apps/mobile/src/ui/activity/ReturnTint.tsx": {
     "decision": "reuse",
@@ -4569,17 +4658,17 @@
     "digest": "6b59b0a1a1a60845bf752154b3d9cf1f5bc0bde4e99907e7c3b7dee20f1665b9"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.snack.undo-a-recent-change",
       "ahead.pocket.read",
       "ahead.amount.change-a-subscription",
       "ahead.bar.review-projected-spending-and-targets"
     ],
-    "reason": "Owner-approved linked month reading, dimming and trial totals with immediate reduced variants.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
     "area": "ahead",
-    "digest": "39cc5b0578bcfd061f41381e8c23adb35884f92aa3f5f3d252f4fce0fc0edb1a"
+    "digest": "8b5a40e4f22d9d080e722050165659e6f3e8cbd3c4370251a821e5a9175d8c9a"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "extend",
@@ -4593,5 +4682,118 @@
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
     "digest": "22dbb1d481aea039e4870c2d75adee179180ec9ec088153b3929f5bdb1d4e102"
+  },
+  "apps/mobile/src/ui/system/ConfirmDialog.tsx": {
+    "decision": "native",
+    "ids": [
+      "controls.dialog.close-an-edited-form",
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "plan.dialog.confirm-archive-or-delete",
+      "close.dialog.rouvrir-a-closed-month"
+    ],
+    "reason": "One system ConfirmDialog over Compose AlertDialog for every confirm; the motion stays the platform dialog's",
+    "evidence": "ConfirmDialog.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "10dc8cc58f66aa97d8a03b625c291683676eedba422f6eb1afbe492c3dfa3cdc"
+  },
+  "apps/mobile/src/ui/system/OverflowMenu.tsx": {
+    "decision": "native",
+    "ids": [
+      "controls.menu.open-more-actions",
+      "activity.menu.open-the-transaction-overflow",
+      "plan.menu.open-group-or-line-actions"
+    ],
+    "reason": "One Compose dropdown card with dividers and a danger item; the platform menu's own motion",
+    "evidence": "OverflowMenu.test.tsx; shots 22 and 33; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "2135e3458ec0e3bf25c8df07904c4d01bc8125c30a3b83af9e48d6ecce86c66d"
+  },
+  "apps/mobile/src/ui/system/SelectMenu.tsx": {
+    "decision": "native",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "SelectField's dropdown extracted as SelectMenu; the platform menu's own motion",
+    "evidence": "SelectField and Settings tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "95fd1353105e2a42e1a3221d3ee1acb6b2aed9a81be53b0b347eff1f733961fd"
+  },
+  "apps/mobile/src/ui/activity/EmptyMonth.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Lock variant: a still resting layout; its one button keeps controls.button.press",
+    "evidence": "EmptyState.test.tsx, EmptyMonth.test.tsx, SubscriptionsEmpty.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "area": "activity",
+    "digest": "7df6518011f644f736b71df6c2e9d46da9f526577e70e2ef122a05daf8e4cd90"
+  },
+  "apps/mobile/src/ui/subscriptions/SubscriptionsEmpty.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Lock variant: a still resting layout; its one button keeps controls.button.press",
+    "evidence": "EmptyState.test.tsx, EmptyMonth.test.tsx, SubscriptionsEmpty.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "area": "ahead",
+    "digest": "1c6e10d54762a8c79cc41ff30fe3b8d9a5d7cb241dd0b0a0f0a6c7f89864d475"
+  },
+  "apps/mobile/src/ui/pocket/GroupAvatar.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "setup.picker.set-a-group-icon-and-color",
+      "add.picker.hold-a-suggested-name",
+      "add.picker.click-the-emoji-on-a-suggestion",
+      "add.picker.search-set-or-remove-an-emoji",
+      "add.chip.add-or-remove-an-etiquette",
+      "plan.picker.choose-an-icon-or-group-color",
+      "check-in.chip.assign-a-line-to-an-unplanned-transaction"
+    ],
+    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "ecebcd36e8fc7f328524d3dc2433844edafd2cc693a71a1d50fa675d12c398c3"
+  },
+  "apps/mobile/src/ui/accounts/BalanceSheet.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "FormSheet moved to ui/system with a token padding; BalanceSheet renamed from AccountSheet; GroupEditorSheet imports the moved FormSheet; no motion change",
+    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "area": "accounts",
+    "digest": "477ea869c57f01be7ec33d41744a39478a767e2e9d5179c93732bc5a437f48e9"
+  },
+  "apps/mobile/src/ui/system/FormSheet.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "FormSheet moved to ui/system with a token padding; BalanceSheet renamed from AccountSheet; GroupEditorSheet imports the moved FormSheet; no motion change",
+    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "00b8eb2c69f9237c713a88df6286dad95ed4035caf10349e7eff532b959ea687"
+  },
+  "apps/mobile/src/ui/system/FormError.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.validate.submit-missing-or-invalid-values"],
+    "reason": "FormError moved from ui/plan with FAILURE_COPY.retry; same still message",
+    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "6ebfefe706cb38ae67c9997f12195eadaa799476b3ad6b7348c2fbfcef04298a"
+  },
+  "apps/mobile/src/ui/system/StoreGate.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "StoreGate gathers the existing blank 300 ms then skeleton and the failed state; the same skeletons, no new motion",
+    "evidence": "StoreGate.test.tsx and screen tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "f0b6e33180ce50164b766ffbe0ba6c059a62d3000d9ef147a6c45dc9d0867eaa"
+  },
+  "apps/mobile/src/ui/pocket/MoneyInText.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "FieldRow, a still row (label, value, chevron) whose press keeps controls.state.layer; MoneyInText, a text span; no motion of their own",
+    "evidence": "FieldRow.test.tsx, MoneyInText.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "d72c88ca9071c68b2b288bf3abdee21f905f830c91a23dd0c6e2764cc8a11a93"
+  },
+  "apps/mobile/src/ui/system/FieldRow.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "FieldRow, a still row (label, value, chevron) whose press keeps controls.state.layer; MoneyInText, a text span; no motion of their own",
+    "evidence": "FieldRow.test.tsx, MoneyInText.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "area": "controls",
+    "digest": "aa0f5f83cbf3bad4aa7f41cad260cd1d25582bda67a74b57217d5da6b3d9bfa8"
   }
 }

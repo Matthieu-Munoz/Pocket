@@ -10,9 +10,9 @@
 // summary to one letter a line, the 7c walk). The row opens the line editor.
 import {
   fitSegments,
-  formatMoney,
   joinSegments,
   monthName,
+  spokenMoney,
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
@@ -25,7 +25,7 @@ import {
 } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
@@ -91,13 +91,13 @@ export function SubscriptionRowItem({
       <RingPressable
         ring={{ radius: corner.small, inside: true }}
         accessibilityRole="button"
-        accessibilityLabel={`${row.name}, ${when}, ${formatMoney(row.next.amount)}. ${row.spoken}`}
+        accessibilityLabel={`${row.name}, ${when}, ${spokenMoney(row.next.amount)}. ${row.spoken}`}
         onPress={onPress}
         style={[
           styles.row,
           {
             minHeight: 50,
-            paddingVertical: 6,
+            paddingVertical: space["1half"],
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderColor: theme.pocket.divider,
           },

@@ -20,6 +20,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import { KEY_FAMILY } from "../fonts";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -171,7 +172,7 @@ export function Keypad({
   const { height } = useWindowDimensions();
   const rowHeight = keypadRowHeight(height);
   const keyText = {
-    fontFamily: "PocketKey-Medium",
+    fontFamily: KEY_FAMILY,
     fontSize: type.amount.key.fontSize,
     lineHeight: type.amount.key.lineHeight,
     color: theme.colors.onSurface,

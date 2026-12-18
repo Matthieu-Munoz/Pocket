@@ -32,10 +32,6 @@ export function loanRoute(id: Id) {
   return { pathname: "/accounts" as const, params: { loan: id } };
 }
 
-export function openLoan(id: Id): void {
-  router.push({ pathname: "/loans/[id]", params: { id } });
-}
-
 /** _Ajouter un compte_ (a type from the menu) and _Ajouter un prêt_ (`loan`). */
 export function openNewAccount(type: AccountKind): void {
   router.push({ pathname: "/accounts/new", params: { type } });

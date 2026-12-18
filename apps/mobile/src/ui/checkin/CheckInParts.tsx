@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { TransactionRow } from "../activity/TransactionRow";
 import { textStyle } from "../fonts";
-import { GroupAvatar } from "../plan/GroupAvatar";
+import { GroupAvatar } from "../pocket/GroupAvatar";
 import { LabelAmountRow } from "../pocket/LabelAmountRow";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { AmountField } from "../system/AmountField";

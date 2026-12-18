@@ -149,7 +149,7 @@ vi.mock("../system/InfoSheet", async () => {
     ),
   };
 });
-vi.mock("../plan/FormSheet", async () => {
+vi.mock("../system/FormSheet", async () => {
   const { reactNative } = await import("../objects/testing");
   return {
     FormSheet: (p: {
@@ -179,8 +179,8 @@ vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
 vi.mock("../system/RadioGroup", () => ({ RadioGroup: nothing }));
 vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
 vi.mock("../add/PotAvatar", () => ({ PotAvatar: nothing }));
-vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
-vi.mock("../plan/FormError", () => ({ FormError: nothing }));
+vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
+vi.mock("../system/FormError", () => ({ FormError: nothing }));
 vi.mock("../sync/RelaySyncSheet", () => ({ RelaySyncSheet: nothing }));
 vi.mock("../pocket/EmptyState", async () => {
   const { reactNative } = await import("../objects/testing");
@@ -501,8 +501,9 @@ describe("Home's states (home.md § States)", () => {
     await home.unmount();
     at.phase = { phase: "failed" };
     const failed = await screen();
-    expect((await failed.find((p) => p.testID === "cloud_off"))?.title).toBe(
-      "Le serveur ne répond pas. Réessaie dans un moment.",
+    // The store is on the phone: never the server's sentence (RA-02).
+    expect((await failed.find((p) => p.testID === "error"))?.title).toBe(
+      "Cette page n’a pas pu s’afficher. Réessaie.",
     );
     expect(await failed.labels()).toContain("Réessayer");
     await failed.unmount();

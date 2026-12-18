@@ -39,7 +39,7 @@ vi.mock("@/data/today", async (real) => ({
   deviceToday: () => "2026-12-10",
 }));
 const nothing = () => null;
-vi.mock("../add/sheets", () => ({ DiscardDialog: nothing }));
+vi.mock("../system/ConfirmDialog", () => ({ DiscardDialog: nothing }));
 vi.mock("../pocket/EmptyState", () => ({ EmptyState: nothing }));
 vi.mock("../system/BottomBar", () => ({
   BottomBar: (p: { children: ReactNode }) => p.children,
@@ -84,7 +84,7 @@ vi.mock("./FieldAnchor", () => ({
   FieldAnchors: (p: { children: ReactNode }) => p.children,
   useFieldAnchors: () => ({ reveal() {}, onScrollY() {} }),
 }));
-vi.mock("./FormError", () => ({ FormError: nothing }));
+vi.mock("../system/FormError", () => ({ FormError: nothing }));
 vi.mock("./InstalmentProgress", () => ({ InstalmentProgress: nothing }));
 vi.mock("./LineFields", () => ({
   LineFields: (p: Props) => {
@@ -92,15 +92,12 @@ vi.mock("./LineFields", () => ({
     return null;
   },
 }));
-vi.mock("./OverflowMenu", () => ({
+vi.mock("../system/OverflowMenu", () => ({
   BAR_MENU_ANCHOR: {},
   OverflowMenu: nothing,
 }));
 vi.mock("./OverrideSheet", () => ({ OverrideSheet: nothing }));
-vi.mock("./PlanDialogs", () => ({
-  ConfirmDialog: nothing,
-  DeleteDialog: nothing,
-}));
+vi.mock("../system/ConfirmDialog", () => ({ ConfirmDialog: nothing }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 
 const { LineEditorScreen } = await import("./LineEditorScreen");

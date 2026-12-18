@@ -15,7 +15,7 @@ const SRC = fileURLToPath(new URL("..", import.meta.url));
 /** InfoSheet for what isn't a form, FormSheet, and Add's pickers. */
 const CONTAINERS = [
   "ui/add/sheets.tsx",
-  "ui/plan/FormSheet.tsx",
+  "ui/system/FormSheet.tsx",
   "ui/system/InfoSheet.tsx",
 ];
 
@@ -39,10 +39,10 @@ describe("no drawer cuts its text", () => {
       expect.arrayContaining([
         "notifications/RemindersSection.tsx WeeklySheet",
         "ui/activity/TransactionEditor.tsx Split",
-        "ui/close/CloseScreen.tsx ReopenDialog",
-        "ui/setup/steps/AccountsStep.tsx AccountSheet",
+        "ui/system/ConfirmDialog.tsx ConfirmDialog",
+        "ui/setup/steps/AccountsStep.tsx NewAccountSheet",
         "ui/setup/steps/LinesStep.tsx QuickLineSheet",
-        "ui/setup/steps/PotsStep.tsx PotSheet",
+        "ui/setup/steps/PotsStep.tsx NewPotSheet",
       ]),
     );
   });

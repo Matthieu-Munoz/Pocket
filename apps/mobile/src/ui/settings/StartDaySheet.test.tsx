@@ -13,7 +13,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 // The sheet: its title, fields, then the action area (as FormSheet lays it out).
-vi.mock("../plan/FormSheet", async () => {
+vi.mock("../system/FormSheet", async () => {
   const { View, Text, Pressable } = await import("@/test/native-host");
   return {
     FormSheet: (p: {

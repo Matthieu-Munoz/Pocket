@@ -6,6 +6,10 @@
 // - Section (inline): the sentence only, `bodyMedium` `onSurfaceVariant`,
 //   start aligned, no pocket, an optional text button (_Aucune ligne dans ce
 //   groupe_, _Tout est passé ce mois-ci_).
+// - Lock: the locked screens' `.nil` (activite/act.css:19,
+//   abonnements/rap.css:17): one `bodyLarge` sentence in pencil, centred,
+//   14 dp above one button, padded 56/16, no pocket (Activité's empty
+//   month, Abonnements' none yet).
 import { brandPocket } from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
 import { size, space } from "@pocket/tokens";
@@ -46,11 +50,31 @@ export type EmptyStateProps =
       variant: "section";
       /** Where the line sits in its list (e.g. aligned with a group's name). */
       style?: StyleProp<ViewStyle>;
-    });
+    })
+  | (Common & { variant: "lock" });
 
 export function EmptyState(props: EmptyStateProps) {
   if (props.variant === "section") return <SectionEmpty {...props} />;
+  if (props.variant === "lock") return <LockEmpty {...props} />;
   return <ScreenEmpty {...props} />;
+}
+
+function LockEmpty({ title, action }: Common) {
+  const { pocket } = useTheme();
+  return (
+    <View testID="empty-lock" style={styles.lock}>
+      <Text
+        style={[
+          textStyle("bodyLarge"),
+          styles.center,
+          { color: pocket.pencil },
+        ]}
+      >
+        {title}
+      </Text>
+      {action ?? null}
+    </View>
+  );
 }
 
 function SectionEmpty({
@@ -81,7 +105,7 @@ function ScreenEmpty({
   body,
   tone = "brand",
   action,
-}: Exclude<EmptyStateProps, { variant: "section" }>) {
+}: Extract<EmptyStateProps, { icon: SymbolName }>) {
   const theme = useTheme();
   const { colors } = theme;
   const look = emptyStateLook("screen");
@@ -146,6 +170,12 @@ const styles = StyleSheet.create({
   title: { marginTop: space[4] },
   body: { marginTop: space[2] },
   action: { marginTop: space[6] },
+  lock: {
+    alignItems: "center",
+    gap: size.emptyStateLockGap,
+    paddingVertical: size.emptyStateLockPaddingBlock,
+    paddingHorizontal: space[4],
+  },
   section: {
     paddingHorizontal: space[4],
     paddingVertical: space[2],

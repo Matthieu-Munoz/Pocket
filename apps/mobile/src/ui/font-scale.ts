@@ -11,7 +11,18 @@ export const STACK_AT_FONT_SCALE = 1.3;
  * 130 % arrives as 1.2999999523…, so it's compared to the hundredth.
  */
 export function stacksAt(fontScale: number): boolean {
-  return Math.round(fontScale * 100) >= Math.round(STACK_AT_FONT_SCALE * 100);
+  return scaleAtLeast(fontScale, STACK_AT_FONT_SCALE);
+}
+
+/**
+ * From 170 %, Comptes' pot grid is one column (two from 130 %, three
+ * below).
+ */
+export const ONE_COLUMN_AT_FONT_SCALE = 1.7;
+
+/** `fontScale` at `threshold` or more, to the hundredth (Android's floats). */
+export function scaleAtLeast(fontScale: number, threshold: number): boolean {
+  return Math.round(fontScale * 100) >= Math.round(threshold * 100);
 }
 
 /**

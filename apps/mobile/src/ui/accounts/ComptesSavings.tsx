@@ -5,11 +5,16 @@ import {
   formatMoney,
   type Id,
 } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, motion, objectType, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { stacksAt } from "../font-scale";
+import {
+  ONE_COLUMN_AT_FONT_SCALE,
+  scaleAtLeast,
+  stacksAt,
+} from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
@@ -53,7 +58,7 @@ function CreatePot({
           <Path
             d="M13 1H100Q112 1 112 13V54A55.5 29 0 0 1 1 54V13Q1 1 13 1Z"
             stroke={pocket.pencilLine}
-            strokeWidth={1.5}
+            strokeWidth={size.strokeObject}
             strokeDasharray="4 3"
             fill="none"
           />
@@ -82,7 +87,11 @@ function PotGrid({
   const { pocket } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const narrow = width < 350;
-  const columns = fontScale >= 1.7 ? 1 : stacksAt(fontScale) ? 2 : 3;
+  const columns = scaleAtLeast(fontScale, ONE_COLUMN_AT_FONT_SCALE)
+    ? 1
+    : stacksAt(fontScale)
+      ? 2
+      : 3;
   const lines = [];
   for (let i = 0; i < pots.length; i += columns) {
     const row = pots.slice(i, i + columns);
@@ -125,7 +134,7 @@ function PotGrid({
             >
               {pot.name}
             </Text>
-            <Text
+            <MoneyInText
               numberOfLines={1}
               adjustsFontSizeToFit
               style={[
@@ -135,10 +144,10 @@ function PotGrid({
               ]}
             >
               {pot.balance}
-            </Text>
-            <Text style={[styles.fact, { color: pocket.pencil }]}>
+            </MoneyInText>
+            <MoneyInText style={[styles.fact, { color: pocket.pencil }]}>
               {pot.fact}
-            </Text>
+            </MoneyInText>
           </RingPressable>
         ))}
         {row.length < columns ? <View style={styles.grow} /> : null}
@@ -170,11 +179,11 @@ function SavingsRow({ account }: { account: Accounts[number] }) {
         >
           {account.name}
         </Text>
-        <Text
+        <MoneyInText
           style={[amountTextStyle("body", "real", true), { color: pocket.ink }]}
         >
           {account.amount}
-        </Text>
+        </MoneyInText>
       </View>
       <Icon name="chevron_right" size={size.iconDense} color={pocket.pencil} />
     </RingPressable>
@@ -208,18 +217,20 @@ export function ComptesSavings({
               >
                 {account.loose > 0 ? (
                   <>
-                    <Text
+                    <MoneyInText
                       style={[
                         amountTextStyle("body", "real", true),
                         { color: pocket.ink },
                       ]}
                     >
                       {formatMoney(account.loose)}
-                    </Text>
+                    </MoneyInText>
                     {account.looseText.slice(formatMoney(account.loose).length)}
                   </>
                 ) : (
-                  account.looseText
+                  <MoneyInText widenWith={styles.label}>
+                    {account.looseText}
+                  </MoneyInText>
                 )}
               </Text>
               {account.allocate ? (
@@ -238,7 +249,10 @@ export function ComptesSavings({
 }
 
 const styles = StyleSheet.create({
-  label: { ...textStyle("bodyMedium"), fontSize: 15 },
+  label: {
+    ...textStyle("bodyMedium"),
+    fontSize: objectType.labelLoose.fontSize,
+  },
   center: { textAlign: "center" },
   create: { ...textStyle("titleMedium"), fontSize: 17 },
   empty: { flexDirection: "row", gap: space[4], alignItems: "center" },
@@ -254,13 +268,13 @@ const styles = StyleSheet.create({
   drawing: { height: 84, marginBottom: space[2] },
   balance: {
     ...amountTextStyle("pot", "real"),
-    fontSize: 19,
-    lineHeight: 25,
+    fontSize: objectType.sheetHero.fontSize,
+    lineHeight: objectType.sheetHero.lineHeight,
     textAlign: "center",
   },
   fact: {
     ...textStyle("bodySmall"),
-    fontSize: 13,
+    fontSize: objectType.caption.fontSize,
     lineHeight: 18,
     textAlign: "center",
   },

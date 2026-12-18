@@ -3,7 +3,11 @@ import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { COPY } from "../copy";
-import { stacksAt } from "../font-scale";
+import {
+  ONE_COLUMN_AT_FONT_SCALE,
+  scaleAtLeast,
+  stacksAt,
+} from "../font-scale";
 import { Pocket } from "../objects/Pocket";
 import { useTheme } from "../theme";
 
@@ -18,7 +22,11 @@ const pot = pocketPath({
 export function ComptesSkeleton() {
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const columns = fontScale >= 1.7 ? 1 : stacksAt(fontScale) ? 2 : 3;
+  const columns = scaleAtLeast(fontScale, ONE_COLUMN_AT_FONT_SCALE)
+    ? 1
+    : stacksAt(fontScale)
+      ? 2
+      : 3;
   const inset = (width < 350 ? space[2] : space[3]) / 2;
   const fill = colors.surfaceContainerHigh;
   const track = [styles.track, { backgroundColor: fill }];

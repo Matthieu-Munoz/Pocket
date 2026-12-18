@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 
 const seen = vi.hoisted(() => ({ button: {} as Record<string, unknown> }));
-vi.mock("../system/SheetHeader", () => ({
+vi.mock("./SheetHeader", () => ({
   SheetHeader: () => null,
   SHEET_END: 4,
   SHEET_SCRIM: 0.47,
@@ -22,16 +22,16 @@ vi.mock("@expo/ui/jetpack-compose", () => ({
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-vi.mock("../add/sheets", () => ({ DiscardDialog: () => null }));
-vi.mock("../system/PocketHost", () => ({ PocketHost: () => null }));
-vi.mock("../system/Screen", () => ({
+vi.mock("./ConfirmDialog", () => ({ DiscardDialog: () => null }));
+vi.mock("./PocketHost", () => ({ PocketHost: () => null }));
+vi.mock("./Screen", () => ({
   useSheetKeyboard: () => ({ keyboard: 0, ref: { current: null } }),
 }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
-vi.mock("../system/Button", () => ({
+vi.mock("./Button", () => ({
   Button: (p: Record<string, unknown>) => {
     seen.button = p;
     return null;

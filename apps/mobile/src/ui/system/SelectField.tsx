@@ -1,27 +1,5 @@
-// The select field (pocket-controls § Text field family): the field anatomy
-// as a trigger, the chosen option's label and `expand_more`, which turns 180°
-// while the menu is open (`spring.spatial.fast`; under reduced motion it
-// cross-fades to `expand_less` instead). Pressing it opens Expo UI's native
-// dropdown menu (menus stay native and themed), anchored under the field and
-// as wide as it; the selected item sits on `secondaryContainer` with a
-// trailing `check`. Opening it puts the keyboard away, so it doesn't come
-// back for a text field above once the menu closes.
-import {
-  Box,
-  Icon as ComposeIcon,
-  Text as ComposeText,
-  DropdownMenuGroup,
-  DropdownMenuPopup,
-  SelectableDropdownMenuItem,
-} from "@expo/ui/jetpack-compose";
-import {
-  fillMaxSize,
-  fillMaxWidth,
-  selectable,
-  width,
-} from "@expo/ui/jetpack-compose/modifiers";
 import type { MonthKey } from "@pocket/shared";
-import { motion, size } from "@pocket/tokens";
+import { motion } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -39,10 +17,10 @@ import { FieldFrame } from "./FieldFrame";
 import { useKeyboardFocus } from "./FocusRing";
 import { useFieldFocus } from "./field-focus";
 import { haptic } from "./haptics";
-import { Icon, useSymbolSource } from "./Icon";
-import { PocketHost } from "./PocketHost";
+import { Icon } from "./Icon";
 import { Pressable } from "./Pressable";
-import { selectMenuColors, selectMenuWidth } from "./select-field";
+import { SelectMenu } from "./SelectMenu";
+import { selectMenuWidth } from "./select-field";
 import { useReducedMotion } from "./useReducedMotion";
 
 const TURN_SPRING = springFor(motion.expressive.spatialFast);
@@ -86,9 +64,6 @@ export function SelectField<V extends string>({
   const focusTarget = useFieldFocus();
   const chosen = options.find((o) => o.value === value) ?? null;
   const body = textStyle("bodyLarge");
-  const item = textStyle("labelLarge");
-  const menu = selectMenuColors(theme);
-  const check = useSymbolSource("check", size.iconDense);
   // The menu is as wide as the field (selectMenuWidth).
   const [fieldWidth, setFieldWidth] = useState(0);
   const menuWidth = selectMenuWidth(fieldWidth);
@@ -143,65 +118,14 @@ export function SelectField<V extends string>({
         {!monthAnchor && (
           <>
             {/* The menu anchors to the field and opens under it. */}
-            <PocketHost style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Box modifiers={[fillMaxSize()]}>
-                <DropdownMenuPopup
-                  expanded={open}
-                  onDismissRequest={() => setOpen(false)}
-                >
-                  <DropdownMenuGroup
-                    containerColor={theme.colors.surfaceContainer}
-                    modifiers={
-                      menuWidth === null ? undefined : [width(menuWidth)]
-                    }
-                  >
-                    {options.map((option, index) => {
-                      const selected = option.value === value;
-                      const choose = () => {
-                        setOpen(false);
-                        haptic("segmentTick");
-                        if (option.value !== value) onChange(option.value);
-                      };
-                      return (
-                        <SelectableDropdownMenuItem
-                          key={option.value}
-                          selected={selected}
-                          shapes={{ index, count: options.length }}
-                          onClick={choose}
-                          colors={menu}
-                          // TalkBack says which option is chosen (MP-P3): the
-                          // item's fill and check alone are silent.
-                          modifiers={[
-                            ...(menuWidth === null ? [] : [fillMaxWidth()]),
-                            selectable(selected, choose),
-                          ]}
-                        >
-                          <SelectableDropdownMenuItem.Text>
-                            <ComposeText
-                              style={{
-                                fontFamily: item.fontFamily,
-                                fontSize: item.fontSize,
-                              }}
-                            >
-                              {option.label}
-                            </ComposeText>
-                          </SelectableDropdownMenuItem.Text>
-                          {selected && check ? (
-                            <SelectableDropdownMenuItem.TrailingContent>
-                              <ComposeIcon
-                                source={check}
-                                size={size.iconDense}
-                                tint={menu.selectedTrailingContentColor}
-                              />
-                            </SelectableDropdownMenuItem.TrailingContent>
-                          ) : null}
-                        </SelectableDropdownMenuItem>
-                      );
-                    })}
-                  </DropdownMenuGroup>
-                </DropdownMenuPopup>
-              </Box>
-            </PocketHost>
+            <SelectMenu
+              open={open}
+              value={value}
+              options={options}
+              menuWidth={menuWidth}
+              onChange={onChange}
+              onClose={() => setOpen(false)}
+            />
           </>
         )}
       </Pressable>

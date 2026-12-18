@@ -28,14 +28,14 @@ import {
   moveSheetInput,
 } from "../home/home-model";
 import { SourceBar } from "../objects";
-import { FormError } from "../plan/FormError";
-import { FormSheet, SheetButton } from "../plan/FormSheet";
-import { GroupAvatar } from "../plan/GroupAvatar";
 import { writeErrorMessage } from "../plan/useOnline";
 import { AmountField } from "../system/AmountField";
+import { FormError } from "../system/FormError";
+import { FormSheet, SheetButton } from "../system/FormSheet";
 import { InfoSheet } from "../system/InfoSheet";
 import { RadioGroup } from "../system/RadioGroup";
 import { useTheme } from "../theme";
+import { GroupAvatar } from "./GroupAvatar";
 import { widenSeparators } from "./MoneyText";
 
 /**

@@ -130,6 +130,71 @@ function reads(path: string): string[] {
   return found;
 }
 
+/** The function a node runs in: its name, when it is a component or a hook. */
+function renderingFunction(node: ts.Node): string | null {
+  for (let n = node.parent; n; n = n.parent) {
+    if (
+      ts.isFunctionDeclaration(n) ||
+      ts.isFunctionExpression(n) ||
+      ts.isArrowFunction(n) ||
+      ts.isMethodDeclaration(n)
+    ) {
+      let name: string | undefined;
+      if (ts.isFunctionDeclaration(n) && n.name) name = n.name.text;
+      else if (
+        n.parent &&
+        ts.isVariableDeclaration(n.parent) &&
+        ts.isIdentifier(n.parent.name)
+      )
+        name = n.parent.name.text;
+      return name && /^([A-Z]|use[A-Z])/.test(name) ? name : null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Shared values written in a component's or a hook's own body, as it
+ * renders (`x.value = …`, `x.set(…)`): Reanimated warns, and the write runs
+ * on every render (AS-16). Write in an effect or an event instead.
+ */
+function renderWrites(path: string): string[] {
+  const text = readFileSync(path, "utf8");
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const shared = new Set<string>();
+  const collect = (n: ts.Node) => {
+    if (
+      ts.isVariableDeclaration(n) &&
+      ts.isIdentifier(n.name) &&
+      n.initializer &&
+      ts.isCallExpression(n.initializer)
+    ) {
+      const name = calleeName(n.initializer);
+      if (name && SHARED_VALUE_HOOKS.test(name)) shared.add(n.name.text);
+    }
+    ts.forEachChild(n, collect);
+  };
+  collect(file);
+  const found: string[] = [];
+  const visit = (n: ts.Node) => {
+    const target =
+      ts.isPropertyAccessExpression(n) &&
+      ts.isIdentifier(n.expression) &&
+      shared.has(n.expression.text) &&
+      ((n.name.text === "value" && isWrite(n)) ||
+        (n.name.text === "set" &&
+          ts.isCallExpression(n.parent) &&
+          n.parent.expression === n));
+    if (target && renderingFunction(n)) {
+      const { line } = file.getLineAndCharacterOfPosition(n.getStart());
+      found.push(`${relative(ROOT, path)}:${line + 1} ${n.parent.getText()}`);
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(file);
+  return found;
+}
+
 /** How many arguments each hook takes on native: a dependency list after them is web-only. */
 const NATIVE_ARITY: Record<string, number> = {
   useAnimatedStyle: 1,
@@ -162,6 +227,12 @@ describe("Reanimated hooks on native", () => {
   // ignores the list and rebuilds the worklet on every render.
   it("take no dependency list", () => {
     expect(sources(ROOT).flatMap(dependencyLists)).toEqual([]);
+  });
+});
+
+describe("shared values while rendering", () => {
+  it("are never written in a component's or a hook's body", () => {
+    expect(sources(ROOT).flatMap(renderWrites)).toEqual([]);
   });
 });
 

@@ -71,7 +71,10 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
 });
 vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
   fillMaxSize: () => ({}),
+  fillMaxWidth: () => ({}),
+  selectable: () => ({}),
   size: () => ({}),
+  width: () => ({}),
 }));
 vi.mock("../system/PocketHost", async () => {
   const { View } = await import("@/test/native-host");

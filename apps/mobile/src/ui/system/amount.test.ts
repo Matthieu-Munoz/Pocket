@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInputText, readAmountInput } from "./amount";
+import { amountInputText, groupedAmountText, readAmountInput } from "./amount";
 
 describe("amountInputText", () => {
   it("writes cents as editable text, no grouping, no €", () => {
@@ -8,6 +8,31 @@ describe("amountInputText", () => {
     expect(amountInputText(123456)).toBe("1234,56");
     expect(amountInputText(-1240)).toBe("-12,40");
     expect(amountInputText(null)).toBe("");
+  });
+});
+
+describe("an amount field at rest (AS-25)", () => {
+  it("groups the thousands, as read-only amounts do", () => {
+    expect(amountInputText(240000, { grouped: true })).toBe("2\u00a0400");
+    expect(amountInputText(123456789, { grouped: true })).toBe(
+      "1\u00a0234\u00a0567,89",
+    );
+    expect(amountInputText(-1234500, { grouped: true })).toBe("-12\u00a0345");
+    expect(amountInputText(78565, { grouped: true })).toBe("785,65");
+  });
+
+  it("groups typed text the same way, and leaves what isn't a number", () => {
+    expect(groupedAmountText("2400")).toBe("2\u00a0400");
+    expect(groupedAmountText("1234,5")).toBe("1\u00a0234,5");
+    expect(groupedAmountText("12.50")).toBe("12.50");
+    expect(groupedAmountText("abc")).toBe("abc");
+    expect(groupedAmountText("")).toBe("");
+  });
+
+  it("reads grouped text back to the same cents", () => {
+    expect(readAmountInput(groupedAmountText("2400"))).toEqual({
+      cents: 240000,
+    });
   });
 });
 
