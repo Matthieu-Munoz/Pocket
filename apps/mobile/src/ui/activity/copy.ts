@@ -2,7 +2,13 @@
 // docs/design/screens/activity.md § Copy (never invent a string: add it
 // there first). French typography: U+00A0 before `:`, U+202F before `?` and
 // inside « ». Bracketed parts of the doc are the functions' arguments.
-import { type Cents, formatMoney, NARROW_NBSP, NBSP } from "@pocket/shared";
+import {
+  type Cents,
+  formatMoney,
+  NARROW_NBSP,
+  NBSP,
+  plural,
+} from "@pocket/shared";
 
 export const ACTIVITY_COPY = {
   // § Component copy, Rows and progress: day headers
@@ -75,12 +81,15 @@ export const ACTIVITY_COPY = {
   pot: "Poche",
   /** _Épargne : [ligne], [mois]_ (§ Operation details and meta). */
   savings: "Épargne",
-  /** _Enregistrée toute seule le [date]_. */
-  loggedItself: "Enregistrée toute seule le",
-  /** _Ajoutée le [date] à [heure]_. */
-  addedOn: "Ajoutée le",
   /** The filter a closed month's _Modifié après clôture_ opens (wave 5d). */
   addedAfterClose: "Ajoutée après clôture",
+  /** A row's subtitle after the month's close (activity.md § Closed month). */
+  addedAfterClosing: "ajoutée après la clôture",
+  changedAfterClosing: "modifiée après la clôture",
+  /** A transfer's row: _Vers Voyage_ (09-content § Past transfers). */
+  toward: "Vers",
+  /** A weekly line's header (activity.md § Filtered by a line). */
+  thisWeek: "Cette semaine",
   /** Search's choices before typing (activity.md § Search and filters). */
   linesHeading: "Lignes",
   accountsHeading: "Comptes",
@@ -167,8 +176,7 @@ export const seePlanOf = (month: string) =>
     : `Voir le plan de ${month}`;
 
 /** _12 opérations_, _1 opération_ (09-content § Controls: search result count). */
-export const operationsCount = (n: number) =>
-  n === 1 ? "1 opération" : `${n} opérations`;
+export const operationsCount = (n: number) => `${n} ${plural(n, "opération")}`;
 
 /**
  * _12 opérations, 486,30 € au total_ / _… de dépenses_ (09-content § Search,

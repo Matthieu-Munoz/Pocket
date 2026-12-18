@@ -59,6 +59,19 @@ describe("Button's label", () => {
   });
 });
 
+// The pot's _Viser 3 000 €_ (pot.ts builds it): an amount in a label is
+// widened as the amounts beside it are (RC8), where Android draws it; the
+// native host fails on a digit-flanked U+202F left narrow.
+describe("A label with an amount", () => {
+  it("widens the amount's separator and keeps the words", () => {
+    const label = "Viser 3\u202f000\u00a0€";
+    const tree = render(
+      <Button variant="text" label={label} onPress={() => {}} />,
+    );
+    expect(tree.text(label)).toBeTruthy();
+  });
+});
+
 // _+ Ajouter ▾_ on Comptes (AM17, accounts.md): a button that opens a menu
 // ends on `expand_more`, and TalkBack says it is a menu and whether it is
 // open.

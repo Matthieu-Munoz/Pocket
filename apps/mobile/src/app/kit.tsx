@@ -19,7 +19,7 @@ import { corner, size, space, type } from "@pocket/tokens";
 import { Redirect } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { textStyle } from "@/ui/fonts";
+import { KEY_FAMILY, textStyle } from "@/ui/fonts";
 import { EmptyState } from "@/ui/pocket/EmptyState";
 import { GroupAvatar } from "@/ui/pocket/GroupAvatar";
 import { AddButton } from "@/ui/system/AddButton";
@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   keyDigit: {
-    fontFamily: "PocketKey-Medium",
+    fontFamily: KEY_FAMILY,
     fontSize: type.amount.key.fontSize,
     lineHeight: type.amount.key.lineHeight,
   },

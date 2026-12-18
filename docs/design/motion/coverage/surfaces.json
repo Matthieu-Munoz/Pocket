@@ -111,10 +111,10 @@
   "apps/mobile/src/app/kit.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Kit gallery entries for the new fields and the menu button; the gallery's object presses unchanged",
-    "evidence": "typecheck pass",
+    "reason": "Token only: the keypad digit's family from KEY_FAMILY (RA-03), same font; no motion change",
+    "evidence": "kit-literals.test (now over all of src) passes; tsc clean",
     "area": "controls",
-    "digest": "af329c86c2f6446ed2c8d2a2a85efb4cac7df30378d9dd6b329faf16c0f80b68"
+    "digest": "e954ad426b2fdfa5e09d4ba5781b7392e0f2e8f317208e380960dcfceddc0e31"
   },
   "apps/mobile/src/app/line/[id].tsx": {
     "area": "controls",
@@ -410,12 +410,12 @@
     "baseline": true
   },
   "apps/mobile/src/sync-mode/ElsewhereScreen.tsx": {
-    "decision": "native",
+    "decision": "unchanged",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "Now builds the system ConfirmDialog (Compose AlertDialog); the platform dialog's motion, no change in trigger or outcome",
-    "evidence": "ConfirmDialog.test.tsx and each dialog's tests; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "reason": "Tokens only: the path's family from textFamily(600) and the card border from size.hairline (RA-03); same values, no motion change",
+    "evidence": "kit-literals.test (now over all of src) and src/sync-mode tests pass; tsc clean",
     "area": "sync",
-    "digest": "761cfd4f2198b20b66dbfd0546d4ecca4e6577cea615cd944cc7024d161a0641"
+    "digest": "2493484cc5f4412530dc27bbd83dc75aedde09e1d36c59973a9c5dab302f8ac8"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "decision": "unchanged",
@@ -582,10 +582,10 @@
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
     "decision": "reuse",
     "ids": ["activity.pocket.filter"],
-    "reason": "Navigation: on a line's page the line stays the filter; clearing it closes the page through router.back (the existing Back transition); no new motion",
-    "evidence": "month-board.test.ts filterChange cases pass; activity suite pass (unit only)",
+    "reason": "Outcome fix only: clearing a filter the line's page moved to returns to the line with the same filter motion; clearing the line itself still closes the page as Back",
+    "evidence": "month-board.test (3 new cases) and src/ui/activity 218 passed",
     "area": "activity",
-    "digest": "c45c19fb11d3e6e45bf43fda494aa92b88516c2c8dca43b38bea570d5120e3c3"
+    "digest": "ae9de382a6031a8c6cd56026fee33168c5b226788e1c347d93fe5bf3627e22f0"
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
     "decision": "unchanged",
@@ -757,16 +757,12 @@
     "digest": "9697949841693e359f347be9efee791e62fcd56fe3f9061a6d03601cedd01394"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "ahead.project.preview",
-      "ahead.lines.read",
-      "controls.field.focus-type-in-or-clear-a-text-field"
-    ],
-    "reason": "Cumulative against polish-round: OUTLOOK_COPY.linesMonth and .planned, origin-aware Back that forgets a stale origin when the tab is left; the approved project preview and line reading unchanged",
-    "evidence": "AheadScreen tests; emulator /private/tmp/pocket-shots/v-android/22-24 (À venir from Home, Back on the Plan tab)",
+    "decision": "unchanged",
+    "ids": ["ahead.project.preview", "ahead.lines.read"],
+    "reason": "Resting layout only: Ligne par ligne's icon sits the lock's 6 dp (.yn gap) from its name, the chevron pulled back as the lock's -5px; expand and reader motions untouched",
+    "evidence": "AheadScreen.test gap case; src/ui/ahead 34 passed; emulator shot in lane report",
     "area": "ahead",
-    "digest": "5c57b1dcffe56a9afbd69f4217b690017d12a3959cc790701c22fa6e00acad59"
+    "digest": "4aed8cee95cf04cbbcc43e4439fcb328f23186ad9d91a98e54fcdb6602686f2c"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -1259,10 +1255,10 @@
       "plan.amount.change-provision-amount-or-due-month",
       "controls.result.update"
     ],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Copy only: the Nom label comes from PLAN_COPY (AS-12a); same text, no motion or layout change",
+    "evidence": "vitest src/ui/plan 287 passed",
     "area": "plan",
-    "digest": "4e6ed6274abb3f829ff9bbcd1dd0ca94f4b86245fccf6a9a07f13f473224e639"
+    "digest": "6227361aead58503b25486d8a972b942024d62e733829c39dceed1eb38da2970"
   },
   "apps/mobile/src/ui/pocket/EmptyState.tsx": {
     "decision": "reuse",
@@ -1527,12 +1523,12 @@
     "digest": "9d6b0d8387d2a7a7e20f4e74f3bab9392cfd7ec3b23358ae96794b9773c1c13a"
   },
   "apps/mobile/src/ui/system/Button.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.button.press", "controls.button.cancel"],
-    "reason": "Static trailing expand_more and menu role with expanded state; press face travel unchanged",
-    "evidence": "Button.test.tsx menu cases pass (unit only)",
+    "reason": "Label text only: an amount's U+202F in a label is widened as MoneyInText does (RC8, pot's Viser 3 000 €); the press face, base and target are untouched",
+    "evidence": "Button.test 6 passed (native-host U+202F guard); full mobile vitest 3691 passed; emulator shot of the pot page in lane report",
     "area": "controls",
-    "digest": "f3eeb8cdcc9f72e88152e8928e6501fe313450990eb0f768e915cd646237ba91"
+    "digest": "75ad44ac64448736d8540641869d926be86050161d0791e0fd446d57cbfdc646"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "area": "controls",
@@ -3719,10 +3715,10 @@
   "apps/mobile/src/ui/accounts/ComptesList.tsx": {
     "decision": "reuse",
     "ids": ["accounts.menu.choose-account-pocket-or-loan-from-ajouter"],
-    "reason": "Ajouter keeps its menu; the button only gains the chevron and expanded state",
-    "evidence": "ComptesList.test.tsx pass (unit only)",
+    "reason": "State fix only: Ajouter reports expanded only for a menu it opened; the empty state's kinds menu opens with the same native menu motion",
+    "evidence": "ComptesList.test new case and src/ui/accounts 226 passed",
     "area": "accounts",
-    "digest": "0cc2a9a5bcb2d917fd31cad7542e1f943ee74d40b6580aff123ad5e647cf259d"
+    "digest": "86072756173fc05f75088b4d5887e53ffd41aae7045dc327e06176c12e5b8a2e"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "unchanged",
@@ -4357,12 +4353,12 @@
     "digest": "0c3b797214f1c981c41121f5bd79181948145b69f2e872209aceabc57fcbd0de"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "PlanSplit and PlanBar extracted; the board's motions moved with them",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
+    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
     "area": "plan",
-    "digest": "4546f4a70431328ad2a164e425d9fab0f427342cedea312876022eb9d385fcab"
+    "digest": "3796ed4b1b6fb37557a2ad748eea7a768b6b1440b1cbe1ebf728d2a4b132c06f"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4424,12 +4420,12 @@
     "digest": "1b93876b68797236cb157240b26191c8749af4648d39c36659e44479d4f6707e"
   },
   "apps/mobile/src/ui/activity/ActivityPocketView.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["activity.pocket.filter", "activity.pocket.page"],
-    "reason": "A still week line under the figure in the line's state; the figure count-up, segment share and page motions unchanged",
-    "evidence": "ActivityPocketView.test.tsx; device /private/tmp/pocket-shots/android-today/52-line-courses.png, 52d-line-courses-dark.png, 52f-line-courses-font2.png, 73-history-loan-payments.png, 96-after-close-november.png",
+    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
+    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
     "area": "activity",
-    "digest": "adf5b58b6d8a18d47a9702a93898b8eea77918c96ed899ff8a8a322852bf3c0d"
+    "digest": "dd247d84316436f820ab1cd9bb63c33a399c07373c1c2b2889a429b7d18b59ec"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
     "decision": "reuse",
@@ -4497,10 +4493,10 @@
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; the editor amount groups thousands as typed, no motion",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
+    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
     "area": "ahead",
-    "digest": "6b8500bd66658cc389d1a54618b9105d84d40cd367a73d8a7cc7b9a2c80eb92b"
+    "digest": "a5cf8ffb5144073760bfc89544208ccae99780677647ddae6555a6ff6b718cda"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "unchanged",
@@ -4750,12 +4746,12 @@
     "digest": "b5c29226108c8c0f9eef6426d5934169f80caa00f089e7d36fc930e67893a35d"
   },
   "apps/mobile/src/ui/plan/PlanSplit.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["plan.months.choose"],
-    "reason": "New file split out of PlanBoard: carries the slice-width withTiming (motion.budget.plan) moved unchanged from PlanBoard, so the approved month change keeps its timing; the captions' collision check (captionsCollide) also counts the bar's end; resting frames unchanged",
-    "evidence": "Vitest split-captions (reviewer's 288 dp case), plan suites; emulator shots /private/tmp/pocket-shots/android-plan",
+    "reason": "Content only: the crowded fallback legend leaves out a part at 0, as splitCaptions does; no motion change",
+    "evidence": "split-captions.test splitLegend case; src/ui/plan 288 passed",
     "area": "plan",
-    "digest": "ad857ec15bc43f5fe927edeb08c79d6b676e61684a287b61ff7ae8bd492cfaba"
+    "digest": "8c2aaac7c449039faa85a12d9ab97cf16b91db5a5b68fa22044dfc2110490698"
   },
   "apps/web/src/app/confidentialite/reading-back.tsx": {
     "decision": "unchanged",

@@ -57,6 +57,7 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { euros, monthLabel } from "./board-data";
+import { bandSpoken, changeSpoken } from "./board-spoken";
 import { boardStyle, boardRing as ring } from "./board-style";
 import { PLAN_COPY } from "./copy";
 import { PlanBar } from "./PlanBar";
@@ -484,14 +485,7 @@ function Projection({
             key={change.line.id + change.month + change.hint}
             ring={ring}
             accessibilityRole="button"
-            accessibilityLabel={[
-              monthLabel(change.month),
-              change.line.name,
-              change.hint,
-              change.amountLabel,
-            ]
-              .filter(Boolean)
-              .join(", ")}
+            accessibilityLabel={changeSpoken(change)}
             style={[
               styles.row,
               {
@@ -668,6 +662,7 @@ export function Board({
             <View
               accessible
               accessibilityRole="header"
+              accessibilityLabel={bandSpoken(section)}
               ref={(node) => {
                 targets.current.set(section.kind, {
                   y: targets.current.get(section.kind)?.y ?? 0,

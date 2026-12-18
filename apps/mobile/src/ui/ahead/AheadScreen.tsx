@@ -3,7 +3,6 @@ import {
   capitalize,
   dayOrdinal,
   endOfMonthParts,
-  endOfMonthText,
   formatMoney,
   formatMonth,
   lookout,
@@ -63,6 +62,7 @@ import { TextField } from "../system/TextField";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { endOfMonthSpoken } from "./end-of-month";
 import {
   ForecastBar,
   ForecastPocket,
@@ -362,7 +362,7 @@ function EndOfMonth({ month }: { month: Outlook["months"][number] }) {
   if (!parts) return null;
   return (
     <Text
-      accessibilityLabel={endOfMonthText(month) ?? undefined}
+      accessibilityLabel={endOfMonthSpoken(month) ?? undefined}
       style={[textStyle("bodyLarge"), { color: pocket.ink }]}
     >
       {parts.map((p, i) =>
@@ -464,7 +464,8 @@ function Timeline({
                   ring={ring}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: expanded.includes(r.id) }}
-                  style={[style.row, { width: NAME, gap: space.half }]}
+                  testID="ahead-line-name"
+                  style={[style.row, { width: NAME, gap: NAME_GAP }]}
                   onPress={() =>
                     toggle(
                       expanded.includes(r.id)
@@ -474,16 +475,21 @@ function Timeline({
                   }
                 >
                   {name}
-                  <Icon
-                    name={
-                      expanded.includes(r.id) ? "expand_less" : "expand_more"
-                    }
-                    size={size.iconInline}
-                    color={pocket.ink}
-                  />
+                  <View style={{ marginStart: -space[1] }}>
+                    <Icon
+                      name={
+                        expanded.includes(r.id) ? "expand_less" : "expand_more"
+                      }
+                      size={size.iconInline}
+                      color={pocket.ink}
+                    />
+                  </View>
                 </RingPressable>
               ) : (
-                <View style={[style.row, { width: NAME, gap: space.half }]}>
+                <View
+                  testID="ahead-line-name"
+                  style={[style.row, { width: NAME, gap: NAME_GAP }]}
+                >
                   {name}
                 </View>
               )}
@@ -777,6 +783,8 @@ function Project({
 /** _sur 12 €_: this month's planned amount beside what is spent. */
 /** Ligne par ligne's columns: name, the months' cells, the amount. */
 const NAME = "31%";
+/** The icon to the name: the lock's `.yn` gap; its chevron sits closer (`-5px`). */
+const NAME_GAP = space["1half"];
 const CELLS = "42%";
 const AMOUNT = "27%";
 const cellHeight = space[8];

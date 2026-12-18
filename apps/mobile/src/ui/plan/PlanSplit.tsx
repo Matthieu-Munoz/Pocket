@@ -36,6 +36,7 @@ import {
   captionsCollide,
   type SplitNames,
   splitCaptions,
+  splitLegend,
 } from "./split-captions";
 
 export type SplitMonth = "past" | "current" | "future";
@@ -222,12 +223,7 @@ export function PlanSplit({
   const [crowdedAt, setCrowdedAt] = useState<string | null>(null);
   const planned = splitCaptions(slices, fontScale);
   const names: SplitNames =
-    crowdedAt === shares
-      ? {
-          kind: "legend",
-          items: slices.map((s) => ({ kind: s.kind, label: s.label })),
-        }
-      : planned;
+    crowdedAt === shares ? splitLegend(slices) : planned;
   const inside = month !== "future";
   const limitColor = inside ? pocket.heroSwipe : pocket.highlight;
   return (

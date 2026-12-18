@@ -286,6 +286,17 @@ it("offers the three creations and still reaches each everyday account type", as
   await live(() => host.menu[1]?.onPress());
   expect(host.create).toHaveBeenCalledWith("savings");
 });
+it("keeps _Ajouter_ collapsed when the account kinds open from the pocket's empty state", async () => {
+  await render();
+  await live(() => pocket.onCreateAccount?.());
+  expect(host.menu).toHaveLength(4);
+  expect(host.menus.get("Ajouter")).toEqual({ expanded: false });
+  // Opened from the bar, then on to the kinds: still the bar's menu.
+  await live(() => host.buttons.get("Ajouter")?.());
+  await live(() => host.menu[0]?.onPress());
+  expect(host.menu).toHaveLength(4);
+  expect(host.menus.get("Ajouter")).toEqual({ expanded: true });
+});
 it("asks before removing a loan, and uses the same sheets from the list", async () => {
   await render();
   await live(() => host.view?.onDeleteLoan(X.accounts.pretAuto));

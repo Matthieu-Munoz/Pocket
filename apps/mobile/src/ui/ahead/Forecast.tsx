@@ -31,7 +31,7 @@ import { boardRing, boardStyle } from "../plan/board-style";
 import { PLAN_COPY } from "../plan/copy";
 import { runOn } from "../plan/local-api";
 import { MoneyInText } from "../pocket/MoneyInText";
-import { spokenAmount } from "../pocket/spoken";
+import { spokenAmount, spokenSentence } from "../pocket/spoken";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { RingPressable } from "../system/RingPressable";
@@ -374,7 +374,12 @@ export function ForecastPocket({
               <Reader
                 count={columns.length}
                 label={OUTLOOK_COPY.monthByMonth}
-                value={[label, spokenMoney(amount), note, caption]
+                value={[
+                  label,
+                  spokenMoney(amount),
+                  spokenSentence(note),
+                  caption,
+                ]
                   .filter(Boolean)
                   .join(", ")}
                 index={index ?? (ahead ? 12 : 0)}
