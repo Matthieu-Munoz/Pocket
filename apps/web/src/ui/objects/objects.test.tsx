@@ -58,6 +58,19 @@ describe("Pocket", () => {
     const out = html(<Pocket pages={[page("a")]} line="Total" />);
     expect(out).not.toContain("<button");
     expect(out).toContain("Total");
+    expect(out).not.toContain("data-dots-room");
+  });
+  it("no dots, no line: their room stays under the last row (D16.2)", () => {
+    expect(html(<Pocket pages={[page("a")]} />)).toMatch(
+      /data-dots-room="" class="-mb-9.5 h-11"/,
+    );
+    // A pocket whose filter left one page (Activité, a line selected).
+    const one = html(<Pocket dynamic pages={[page("a")]} />);
+    expect(one).toContain('hidden=""');
+    expect(one).toMatch(/data-dots-room="" class="-mb-9.5 h-11"/);
+    expect(html(<Pocket pages={[page("a"), page("b")]} />)).not.toContain(
+      "data-dots-room",
+    );
   });
 });
 

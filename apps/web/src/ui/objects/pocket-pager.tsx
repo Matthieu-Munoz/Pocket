@@ -65,12 +65,22 @@ export function Pocket({
               <div className="-mb-9.5 flex min-h-11 items-center justify-center px-12 text-center text-body-medium">
                 {line}
               </div>
-            ) : null}
+            ) : (
+              <DotsRoom />
+            )}
           </>
         )}
       </div>
     </div>
   );
+}
+
+/**
+ * Where the dots would be (D16.2): a pocket without them keeps their room,
+ * so its last row stays as far from the arc as on a pocket with pages.
+ */
+function DotsRoom() {
+  return <div aria-hidden data-dots-room="" className="-mb-9.5 h-11" />;
 }
 
 function Pages({ pages }: { pages: readonly PocketPage[] }) {
@@ -231,6 +241,7 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
           />
         ))}
       </div>
+      {pages.length === 1 ? <DotsRoom /> : null}
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
