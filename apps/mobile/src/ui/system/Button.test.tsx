@@ -41,6 +41,8 @@ vi.mock("../theme", async () => {
 
 const { Button } = await import("./Button");
 const { colors } = await import("@pocket/tokens");
+const { textStyle } = await import("../fonts");
+const { separatorSpacing } = await import("../pocket/separator");
 
 describe("Button's label", () => {
   it("centers its lines and may shrink to wrap rather than overflow", () => {
@@ -68,7 +70,20 @@ describe("A label with an amount", () => {
     const tree = render(
       <Button variant="text" label={label} onPress={() => {}} />,
     );
-    expect(tree.text(label)).toBeTruthy();
+    const outer = tree.text(label);
+    expect(outer.text).toBe("Viser 3000\u00a0€");
+    const spans = tree.nodes.filter(
+      (n) => n.type === "Text" && n.parent === outer.id,
+    );
+    expect(spans.map((n) => n.text)).toEqual(["\u202f"]);
+    const fontSize = Number(textStyle("labelLarge").fontSize);
+    expect(spans[0]?.style.letterSpacing).toBe(
+      separatorSpacing(
+        fontSize,
+        Number(textStyle("labelLarge").letterSpacing ?? 0),
+      ),
+    );
+    expect(spans[0]?.style.letterSpacing).toBeGreaterThan(0);
   });
 });
 

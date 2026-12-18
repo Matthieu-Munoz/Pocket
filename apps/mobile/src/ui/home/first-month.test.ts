@@ -23,7 +23,6 @@ import {
 } from "../activity/days";
 import { editedRow, startNote } from "../add/start-note";
 import { savedLineLeft, savedMessage } from "../add/what-rows";
-import { buildAhead } from "../ahead/ahead-model";
 import { checkInView } from "../checkin/checkin-model";
 import { buildCloseState } from "../close/close-bundle";
 import {
@@ -32,7 +31,11 @@ import {
   stepLinesView,
 } from "../close/close-model";
 import { planContextOf, planView } from "../plan/plan-data";
-import { type FirstMonthStore, firstMonthStore } from "./first-month-store";
+import {
+  buildAhead,
+  type FirstMonthStore,
+  firstMonthStore,
+} from "./first-month-store";
 import { localDataOf } from "./local-data";
 
 const d = (date: string) => date as IsoDate;
