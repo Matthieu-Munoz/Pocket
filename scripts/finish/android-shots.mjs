@@ -203,5 +203,12 @@ async function walk() {
 }
 
 console.log(`android shots → ${DIR} (${opt.set}, ${scheme})`);
-await walk();
+// The app follows the system theme: switch the emulator, and back after.
+sh(`cmd uimode night ${opt.dark ? "yes" : "no"}`);
+await sleep(2500);
+try {
+  await walk();
+} finally {
+  if (opt.dark) sh("cmd uimode night no");
+}
 console.log("done");
