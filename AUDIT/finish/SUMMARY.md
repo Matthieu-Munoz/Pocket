@@ -123,8 +123,26 @@ None of these is broken. They are small, and no further round was opened for the
 
 ## Gate
 
-GATE
+Run once on the final code, commit `dbc522e7`, in a clean worktree with the emulator off. Only this section and the next were written after it.
+
+| Check                                                   | Result                           |
+| ------------------------------------------------------- | -------------------------------- |
+| `pnpm verify --docker`                                  | pass, 592 s                      |
+| Web end-to-end tests (part of verify)                   | 530 passed, 56 skipped, 0 failed |
+| Unit and integration tests (part of verify)             | pass                             |
+| Android bundle, Docker images and smoke test (the same) | pass                             |
+| `pnpm motion:check`                                     | pass                             |
+| `pnpm motion:test`                                      | pass                             |
+
+Two end-to-end specs (`accounts`, `activity-pages`) had timed out on "Chargement…" in an earlier run, while the emulator, Metro and the dev server shared the machine. Both passed alone, and in the two full gates run since with those off. No test was changed, skipped or given more time for it.
 
 ## Token cost
 
-COST
+About 59 million weighted tokens, where input counts 1, a cache write 1.25, a cache read 0.1 and output 5.
+
+| Part                               | Cache reads | Output | Weighted |
+| ---------------------------------- | ----------- | ------ | -------- |
+| Coordinator (Opus 5.5)             | 118.5 M     | 0.32 M | 15.1 M   |
+| Opus 5.5 lanes and critics         | 226.8 M     | 1.08 M | 33.7 M   |
+| Sonnet 5.5 agents                  | 63.0 M      | 0.28 M | 10.2 M   |
+| **Total**, 28 subagent transcripts | 408.3 M     | 1.69 M | 59.0 M   |
