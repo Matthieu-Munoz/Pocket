@@ -131,6 +131,11 @@ export type LineEditorProps = EditorPreviewProps & {
   /** Shows _Enregistrer et ajouter_ (setup step 5). */
   saveAndAdd?: boolean;
   /**
+   * In a dialog that holds the title (setup step 5): no pane header, not
+   * the pane's full height, the tray always there and _Annuler_ closes.
+   */
+  hosted?: boolean;
+  /**
    * An existing line in Plan (audit P11): _Montant_ and _Fréquence_ first,
    * then _Nom_, _Genre_ collapsed to one row with _Changer_, _Groupe_.
    * Otherwise a new line's order: _Nom_, _Genre_ and _Quand ?_, _Groupe_,
@@ -228,6 +233,7 @@ export function LineEditor({
   current,
   autoFocus = false,
   saveAndAdd = false,
+  hosted = false,
   amountFirst = false,
   monthAmount,
   menu,
@@ -764,7 +770,7 @@ export function LineEditor({
     </>
   );
   if (input && today) {
-    const showTray = !lineId || dirty;
+    const showTray = hosted || !lineId || dirty;
     const potField =
       form.kind === "savings" ? (
         <>
@@ -791,12 +797,14 @@ export function LineEditor({
       amountError: string | null = null,
     ) => update({ amount, amountError });
     return (
-      <div className={styles.editor}>
-        <EditorHeader
-          title={title ?? "Nouvelle ligne"}
-          menu={menu}
-          close={close}
-        />
+      <div className={styles.editor} data-hosted={hosted || undefined}>
+        {hosted ? null : (
+          <EditorHeader
+            title={title ?? "Nouvelle ligne"}
+            menu={menu}
+            close={close}
+          />
+        )}
         <form
           ref={formRef}
           id={formId}
@@ -961,7 +969,8 @@ export function LineEditor({
             setOnly={scoped ? setOnly : undefined}
             only={skip || only}
             zero={skip}
-            cancel={lineId ? discardChanges : close}
+            cancel={lineId && !hosted ? discardChanges : close}
+            again={saveAndAdd && !lineId ? () => void save(true) : undefined}
           />
         ) : null}
         <DiscardDialog

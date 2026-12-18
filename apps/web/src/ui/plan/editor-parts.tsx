@@ -186,6 +186,8 @@ type TrayProps = {
   saving: boolean;
   add?: boolean;
   cancel: () => void;
+  /** _Enregistrer et ajouter_ (setup step 5): saves, then a fresh form. */
+  again?: () => void;
   disabled?: boolean;
 };
 
@@ -202,6 +204,7 @@ export function EditorTray({
   saving,
   add,
   cancel,
+  again,
   disabled,
 }: TrayProps) {
   // The pane can remain mounted after Save. Withdraw the projection when
@@ -253,9 +256,22 @@ export function EditorTray({
         </Button>
       }
       secondary={
-        <Button variant="text" disabled={saving} onClick={cancel}>
-          Annuler
-        </Button>
+        again ? (
+          // Three actions: the primary keeps its row, the two text
+          // buttons share the next one (setup step 5).
+          <div className="flex basis-full flex-wrap justify-between gap-2">
+            <Button variant="text" disabled={saving} onClick={again}>
+              Enregistrer et ajouter
+            </Button>
+            <Button variant="text" disabled={saving} onClick={cancel}>
+              Annuler
+            </Button>
+          </div>
+        ) : (
+          <Button variant="text" disabled={saving} onClick={cancel}>
+            Annuler
+          </Button>
+        )
       }
     >
       {pocket ? (

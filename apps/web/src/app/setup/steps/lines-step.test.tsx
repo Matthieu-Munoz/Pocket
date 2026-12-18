@@ -1,13 +1,31 @@
-import type { Cents, Line, MonthKey } from "@pocket/shared";
+import {
+  type Cents,
+  type IsoDate,
+  type Line,
+  type MonthKey,
+  monthInputFor,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import { TestStore } from "@pocket/shared/views/testing";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
 import { ResultStrip } from "@/ui/pocket/result-strip";
-import { marginStrip, stepGroups } from "./lines-step";
+import {
+  LinesStep,
+  marginStrip,
+  SetupLineEditor,
+  stepGroups,
+} from "./lines-step";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/setup/lines",
+  useRouter: () => ({ push() {}, replace() {}, refresh() {} }),
+}));
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
 
@@ -77,5 +95,71 @@ describe("step 5's groups, in the owner's order", () => {
 
   it("a group keeps its place when its first line is saved", () => {
     expect(names([])).toEqual(owner);
+  });
+});
+
+// WP-10 (RC16): step 5 reuses Plan's locked parts, the editor's locked
+// branch (amount first, _Enregistrer et ajouter_ in its tray) and Plan's bars.
+describe("step 5 on Plan's locked parts", () => {
+  const TODAY = "2026-12-10" as IsoDate;
+  const DEC = "2026-12" as MonthKey;
+  const local = new TestStore(exampleWorld, TODAY);
+  const input = monthInputFor(local.state, DEC);
+  const data = {
+    today: TODAY,
+    current: DEC,
+    rules: exampleWorld.rules,
+    accounts: [],
+    pots: [],
+    groups: exampleWorld.groups.filter((g) => g.archivedAt === null),
+    lines: input.lines,
+    overrides: [],
+    defaultAccountId: null,
+    input,
+  };
+  const wrap = (node: React.ReactNode) =>
+    plain(renderToStaticMarkup(<WithLocalStore>{node}</WithLocalStore>));
+  const group = data.groups.find((g) => g.name === "Logement");
+  if (!group) throw new Error("no Logement");
+
+  it("a new line opens the locked editor: amount first, no switch", () => {
+    const html = wrap(
+      <SetupLineEditor
+        {...data}
+        editing={{ kind: "new", group, round: 0 }}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    );
+    expect(html.indexOf(">Montant<")).toBeGreaterThan(-1);
+    expect(html.indexOf(">Montant<")).toBeLessThan(html.indexOf(">Nom<"));
+    expect(html).not.toContain('role="switch"');
+    expect(html).toContain("obj-tray");
+    expect(html).toContain(">Enregistrer et ajouter<");
+    expect(html).toContain(">Ajouter au plan<");
+    // The dialog holds the title: no pane header (Retour au plan).
+    expect(html).not.toContain("Retour au plan");
+  });
+
+  it("an existing line opens it too, with a way out before any change", () => {
+    const loyer = input.lines.find((l) => l.name === "Loyer") as Line;
+    const html = wrap(
+      <SetupLineEditor
+        {...data}
+        editing={{ kind: "line", line: loyer }}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    );
+    expect(html).not.toContain('role="switch"');
+    expect(html).toContain(">Annuler<");
+    expect(html).not.toContain(">Enregistrer et ajouter<");
+  });
+
+  it("lists the lines as Plan's bars, the yearly ones with their month", () => {
+    const html = wrap(<LinesStep {...data} />);
+    expect(html).toContain("plan-bar");
+    expect(html).toMatch(/plan-bar[^>]*>[\s\S]*?Loyer/);
+    expect(html).toContain("en juillet");
   });
 });
