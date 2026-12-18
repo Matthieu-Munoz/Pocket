@@ -23,36 +23,13 @@ vi.mock("../system/Button", async () => {
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => motionOff.current,
 }));
-const reveal = vi.hoisted(() => vi.fn());
-vi.mock("../system/screen-scroll", () => ({
-  useRevealAboveDock: () => reveal,
-}));
-// The panel's height is known once it has laid out: 200 here.
-vi.mock("./Unfold", async () => {
-  const { useEffect } = await import("react");
-  return {
-    Unfold: ({
-      open,
-      onOpened,
-      children,
-    }: {
-      open: boolean;
-      onOpened?: (height: number) => void;
-      children: import("react").ReactNode;
-    }) => {
-      useEffect(() => {
-        if (open) onOpened?.(200);
-      }, [open, onOpened]);
-      return open ? children : null;
-    },
-  };
-});
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
 
 const { SourceBar, SpendingBars } = await import("./SpendingBar");
+const { ScreenScrollContext } = await import("../system/screen-scroll");
 const { levelOffset } = await import("./SlantedLevel");
 
 const bar = (id: string, over: Partial<BarView> = {}): BarView => ({
@@ -138,16 +115,32 @@ describe("the spending bars", () => {
     await root.unmount();
   });
 
-  it("an opened line comes out from under the dock (its panel's height)", async () => {
-    reveal.mockClear();
-    const root = await mount(list());
-    expect(reveal).not.toHaveBeenCalled();
+  // `home.lines.open` is figures, months and actions opening under the bar,
+  // nothing more: the screen doesn't scroll (no approved motion does, and
+  // web doesn't). The tab's bottom padding leaves the dock's room, so a line
+  // opened near the bottom is reached by scrolling, as on web. Opening one
+  // while another closes above it used to scroll too far (wave W review).
+  it("opening a line, or another while it closes, never scrolls the screen", async () => {
+    const scrollTo = vi.fn();
+    const measureInWindow = (
+      done: (x: number, y: number, w: number, h: number) => void,
+    ) => done(0, 0, 400, 800);
+    const screen = {
+      scrollY: { get: () => 0, value: 0 },
+      bottomPadding: 120,
+      scroller: { current: { scrollTo, measureInWindow } },
+      bar: 0,
+      setBar: () => {},
+    } as unknown as import("../system/screen-scroll").ScreenScroll;
+    const root = await mount(
+      <ScreenScrollContext.Provider value={screen}>
+        {list()}
+      </ScreenScrollContext.Provider>,
+    );
     await live(() => press(named(/^Courses, reste/)));
-    expect(reveal).toHaveBeenCalledTimes(1);
-    expect(reveal.mock.calls[0]?.[1]).toBe(200);
-    // Closing doesn't scroll.
+    await live(() => press(named("Cadeaux, reste 105 euros")));
     await live(() => press(named(/^Courses, reste/)));
-    expect(reveal).toHaveBeenCalledTimes(1);
+    expect(scrollTo).not.toHaveBeenCalled();
     await root.unmount();
   });
 

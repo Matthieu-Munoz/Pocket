@@ -4064,12 +4064,12 @@
     "digest": "d1cf0949f3873b99bf90704004c15a93c815567525f89fefd4d72a7bc9736491"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.lines.open"],
-    "reason": "Layout only: a source bar's amount no longer shrinks. Wave W: a line opened by a tap near the bottom scrolls out from under the dock (its bar plus panel end space.4 above the dock's room; native scroll, at once under reduced motion); the bar stays in place and keeps focus",
-    "evidence": "SpendingBar and reveal tests pass; emulator /private/tmp/pocket-shots/w-android-layout/home-line-open-near-dock-1.0-light.png and home-line-open-near-dock-2.0-dark.png. Not checked: TalkBack, a physical phone; the scroll is not yet in the catalogue entry",
+    "reason": "Layout only: a source bar's amount no longer shrinks; the bar's open and press unchanged",
+    "evidence": "SpendingBar.test.tsx pass (unit only)",
     "area": "controls",
-    "digest": "daa059d1ead41e4c7af90c03a83a85b0dae4fb02d6cc4d593d2c4a8738b00449"
+    "digest": "ef993a7b91716758b172606ad7f5a03a46f413ec3463b6a2e23687dbd8840be4"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
@@ -4082,10 +4082,10 @@
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
     "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
-    "reason": "The approved opening under its bar; the level keeps its spring. Wave W: onOpened tells once per tapped opening the height it opens to (never when drawn open)",
-    "evidence": "SpendingBar tests pass; emulator /private/tmp/pocket-shots/w-android-layout/home-line-open-near-dock-1.0-light.png",
+    "reason": "The approved opening under its bar; the level keeps its spring",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "2490c6eea6138ebd54c07910ca70b1887e55c484524961194b1d1b0aaaadd476"
+    "digest": "77af5c4752d896cc017b5c59511ea4bed29532552ab20dfea80488df346fc013"
   },
   "apps/mobile/src/ui/objects/testing.tsx": {
     "decision": "unchanged",
@@ -4823,11 +4823,11 @@
     "digest": "8988c2f0665ab57f620a1600d4698b4344a94daace2408948901f4d3d9a321a8"
   },
   "apps/mobile/src/ui/system/screen-scroll.ts": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.lines.open"],
-    "reason": "The screen's scroll context and useRevealAboveDock: scrolls by revealBy, animated unless reduced motion",
-    "evidence": "reveal.test.ts and SpendingBar tests pass; emulator /private/tmp/pocket-shots/w-android-layout/home-line-open-near-dock-2.0-dark.png",
+    "reason": "Refactor only: the screen's scroll context, moved out of Screen.tsx; it moves nothing. Wave W review: the reveal scroll above the dock is removed, home.lines.open stays as approved (no scroll; the tab's bottom padding keeps the dock's room, as on web)",
+    "evidence": "SpendingBar test: opening a line, or another while it closes, never scrolls the screen; mobile vitest",
     "area": "controls",
-    "digest": "979ff458dad8c90bfcbe1ca2f98688fb04cfa2b546cf03256b220cd4311e6e0d"
+    "digest": "removed"
   }
 }
