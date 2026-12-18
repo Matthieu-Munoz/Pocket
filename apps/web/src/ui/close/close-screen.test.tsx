@@ -275,7 +275,10 @@ describe("a closed month as locked", () => {
     expect(html).toContain("Mis dans ta poche Voyage");
     expect(html).toMatch(/126,40 € à virer dans la poche/);
     expect(html).toContain(">C’est fait<");
-    expect(html).toContain("Voyage, sur 3 000 €");
+    // The goal's amount is drawn in tabular figures: its separator in a span.
+    expect(html).toContain(
+      'Voyage, sur 3<span class="money-sep"> </span>000 €',
+    );
     expect(html).toContain("Novembre en détail");
   });
 
