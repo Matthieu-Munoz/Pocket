@@ -65,7 +65,6 @@ export type TallSlipsProps = {
   /** The slip that rises in after a drop (never after an undo). */
   arriving: string | null;
   reduced: boolean;
-  onLayout?: (e: LayoutChangeEvent) => void;
   testID?: string;
 };
 
@@ -76,14 +75,13 @@ export function TallSlips({
   onDropped,
   arriving,
   reduced,
-  onLayout,
   testID,
 }: TallSlipsProps) {
   const [first, ...rest] = slips;
   // The farthest on top, as the stack reads from the back.
   const behind = rest.slice(0, 3).reverse();
   return (
-    <View style={styles.stack} onLayout={onLayout} testID={testID}>
+    <View style={styles.stack} testID={testID}>
       {behind.map((slip, i) => (
         <Behind key={slip.key} name={slip.name} far={i < behind.length - 1} />
       ))}
@@ -221,7 +219,8 @@ export function SlipQuestion({
 /**
  * The pocket and what follows it move up into the place of the slip that
  * went in (FLIP from the slips' height before and after). `arm()` once the
- * slip is in; `onLayout` on the slips.
+ * slip is in; `onLayout` on `SlipsPlace`, which stays when the last slip
+ * goes and the stroke takes its place (so that lift runs too).
  */
 export function useLift(reduced: boolean) {
   const y = useSharedValue(0);
@@ -246,6 +245,21 @@ export function useLift(reduced: boolean) {
     },
     style,
   };
+}
+
+/** Where the slips sit, then the stroke: the lift measures it. */
+export function SlipsPlace({
+  onLayout,
+  children,
+}: {
+  onLayout: (e: LayoutChangeEvent) => void;
+  children: ReactNode;
+}) {
+  return (
+    <View onLayout={onLayout} testID="slips-place">
+      {children}
+    </View>
+  );
 }
 
 /**

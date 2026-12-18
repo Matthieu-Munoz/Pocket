@@ -890,10 +890,10 @@
       "check-in.finish.terminer-the-weekly-review",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Point to the lock: Clôture's tall slips drop, lift, rise; last answer or Plus tard marks the week done with CONFIRM and the stroke; no Terminer; refused write keeps the slip; reduced at once",
-    "evidence": "CheckInScreen.test.tsx (7), point-page.test.ts (8), store-writes.test.ts; emulator API 37 shots in /private/tmp/pocket-shots/x-android-close-point (font 1.0/2.0, light/dark)",
+    "reason": "Point to the lock: Clôture's tall slips drop, lift (SlipsPlace, also after the last slip), rise; last answer or Plus tard marks the week done with CONFIRM and the stroke; no Terminer; refused write keeps the slip; Non, corriger takes any balance; reduced at once",
+    "evidence": "CheckInScreen.answers.test.tsx (7: tile and Laisser hors plan with Annuler, refused write, Oui and Plus tard call markCheckInDone, Non corriger sign any, lift and stroke, reduced), CheckInScreen.test.tsx (7), point-page.test.ts",
     "area": "check-in",
-    "digest": "af0c33c2f0399d83f18aa25ad4f1745a7830aed91e48920a2fd47fb76bef7967"
+    "digest": "445d65143b7f586dbdb3190568ee502fd62c6ffe30b991ccb87394c90dc1577b"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
     "decision": "reuse",
@@ -902,10 +902,10 @@
       "controls.total.disclose",
       "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "Pots' later level via FilledPocketArt (450 ms), bar parts ease to their share, figure counts 450 ms; a slice too narrow for its word puts the labels in the key; detail rows disclose with the amount still; reduced at once",
-    "evidence": "close-page.test.ts (12), CloseScreen.test.tsx (10), CheckInScreen.test.tsx (7); emulator API 37 shots in /private/tmp/pocket-shots/x-android-close-point (font 1.0/2.0, light/dark)",
+    "reason": "Pots' later level via FilledPocketArt (450 ms), bar parts ease to their share, figure counts 450 ms; the first choice takes the ref TalkBack goes to on Choisis d'abord; detail rows disclose with the amount still; reduced at once",
+    "evidence": "CloseScreen.answers.test.tsx (choice, step, bills ticks, first-pot focus), CloseScreen.test.tsx (10), CheckInScreen.test.tsx (7); emulator API 37 shots in /private/tmp/pocket-shots/x-android-close-point from the first pass",
     "area": "close",
-    "digest": "61bdf3310da44398365f54db4016ce6929fad7f0aac1aa2477bbc06a3d79e06c"
+    "digest": "4487a3aaf85d0963614603ee7a7a930ab61a008812ab82986e750af06d0040dd"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
     "decision": "reuse",
@@ -915,10 +915,10 @@
       "close.close.cloturer-the-budget-month",
       "close.dialog.rouvrir-a-closed-month"
     ],
-    "reason": "Clôture to the lock: answers held while the slip falls, CONFIRM on Clôturer only, stroke after the last slip, Rouvrir via ConfirmDialog (native); reduced at once",
-    "evidence": "close-page.test.ts (12), CloseScreen.test.tsx (10), close-actions.test.ts (17), CheckInScreen.test.tsx (7); full mobile suite 3640 passed",
+    "reason": "Clôture to the lock: answers held while the slip falls, the falling leftover slip keeps the open month's words and pots while the store already says closed, Clôturer without a choice says why and moves TalkBack to the first pot, CONFIRM on Clôturer only, lift and stroke after the last slip, Rouvrir via ConfirmDialog (native); reduced at once",
+    "evidence": "CloseScreen.answers.test.tsx (9: Valider/Autre montant/Pas payée with Annuler, several bills split and undo, refused write keeps the slip, no-choice focus, slip words held mid-drop, lift/rise/stroke timings, reduced), CloseScreen.test.tsx (10); device pass of an open month pending",
     "area": "close",
-    "digest": "f84b12c79009823d89fccc596d0c576acd8bd47fe31661a08dadc1b6dafa1db9"
+    "digest": "573a77cfe2ca400d39e6a6bb0951812772c6d9d58f43be5fba7d468156f79cbf"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -4851,10 +4851,10 @@
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "native",
     "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Compose FormSheet with Pocket keys; no own motion",
-    "evidence": "AmountSheet mocked in CloseScreen.test.tsx; device check in lane report",
+    "reason": "Compose FormSheet with Pocket keys; no own motion; the caller's sign rule: above 0 for a payment, any balance with the Solde négatif switch (Pocket Switch, its own motion) for Point",
+    "evidence": "AmountSheet.test.tsx (4: 0 refused for a payment, overdrawn start, Solde négatif, 0 € balance)",
     "area": "close",
-    "digest": "8d1c710f19fd841f2ef9fd5454afe1bc0bc4250b74ba48e6ff547557eec6eefd"
+    "digest": "6ea6a75e0256364736eb7fbcabaf08a26a7b8957b77e5e618ddba8f46f00b187"
   },
   "apps/mobile/src/ui/close/PocketSlips.tsx": {
     "decision": "reuse",
@@ -4862,9 +4862,9 @@
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month"
     ],
-    "reason": "Tall slips (also hosted by the check-in) and the bar title, drop 260 ms exit curve, pocket lift 350 ms FLIP, next slip rises 28 dp in 300 ms, the stroke scaleX from the left 300 ms after 250 ms; reduced: final state at once; undo puts a slip back still",
-    "evidence": "close-page.test.ts (12), CloseScreen.test.tsx (10), close-actions.test.ts (17), CheckInScreen.test.tsx (7); full mobile suite 3640 passed",
+    "reason": "Tall slips: drop 260 ms exit curve, pocket lift 350 ms FLIP measured on SlipsPlace (which stays when the last slip goes and the stroke takes its place, so the lift runs after the last answer too), next slip rises 28 dp in 300 ms, the stroke scaleX from the left 300 ms after 250 ms; reduced: final state at once",
+    "evidence": "CloseScreen.answers.test.tsx (9: drop DROP_MS, rise RISE_MS, lift LIFT_MS after a bill and after Clôturer, stroke STROKE_MS after STROKE_DELAY_MS, reduced: no timed move), CheckInScreen.answers.test.tsx (7: lift and stroke after the last answer); device pass of the lift after the last slip still pending (no open month on the emulator)",
     "area": "close",
-    "digest": "445c893bfbb04ee39844ce925e326c198a8c0bf66f4285d191c425d26deeea5c"
+    "digest": "a78a23c7a8d6ead61c34ce2ce37cae767349398a66dc15591e1cdeb48f2eb3c7"
   }
 }

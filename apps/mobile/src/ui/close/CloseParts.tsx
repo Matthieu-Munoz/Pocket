@@ -19,8 +19,14 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
-import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { type Ref, useEffect, useRef, useState } from "react";
+import {
+  type HostInstance,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -383,6 +389,7 @@ export function ShareChoice({
   nextLabel,
   nextNote,
   error,
+  firstRef,
   onChoose,
   onStep,
 }: {
@@ -393,6 +400,8 @@ export function ShareChoice({
   /** _+4,07 € par jour_, or _6,40 € de plus_ once a pot takes part. */
   nextNote: { text: string; spoken: string };
   error: string | null;
+  /** The first choice, where TalkBack goes on _Choisis d’abord…_. */
+  firstRef?: Ref<HostInstance | null>;
   onChoose: (to: string) => void;
   onStep: (direction: "less" | "more") => void;
 }) {
@@ -414,9 +423,10 @@ export function ShareChoice({
         style={styles.shareGroup}
       >
         <View style={styles.pots}>
-          {pots.map((p) => (
+          {pots.map((p, i) => (
             <View key={p.id} style={{ width: `${100 / columns}%` }}>
               <RingPressable
+                ref={i === 0 ? firstRef : undefined}
                 ring={{ radius: corner.slip, inside: true }}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: p.selected }}
@@ -458,6 +468,7 @@ export function ShareChoice({
           ))}
         </View>
         <RingPressable
+          ref={pots.length === 0 ? firstRef : undefined}
           ring={{ radius: corner.medium, inside: true }}
           accessibilityRole="radio"
           accessibilityState={{ checked: view.nextMonth.selected }}

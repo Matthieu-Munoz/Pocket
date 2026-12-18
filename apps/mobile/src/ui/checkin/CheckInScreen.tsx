@@ -50,6 +50,7 @@ import {
   BarTitle,
   ClosingStroke,
   SlipQuestion,
+  SlipsPlace,
   TallSlips,
   useLift,
 } from "../close/PocketSlips";
@@ -338,23 +339,24 @@ export function PointPage({
         titleContent={<BarTitle {...header} testID="point-title" />}
       >
         <ScreenScrollView contentContainerStyle={styles.content}>
-          {shown.length > 0 ? (
-            <TallSlips
-              slips={shown.map((s) => ({
-                key: slipKey(s),
-                name: pointSlipName(s),
-              }))}
-              front={frontBody}
-              dropping={dropping}
-              onDropped={dropped}
-              arriving={arriving}
-              reduced={reduced}
-              onLayout={lift.onLayout}
-              testID="point-slips"
-            />
-          ) : done ? (
-            <ClosingStroke animate={stroke} />
-          ) : null}
+          <SlipsPlace onLayout={lift.onLayout}>
+            {shown.length > 0 ? (
+              <TallSlips
+                slips={shown.map((s) => ({
+                  key: slipKey(s),
+                  name: pointSlipName(s),
+                }))}
+                front={frontBody}
+                dropping={dropping}
+                onDropped={dropped}
+                arriving={arriving}
+                reduced={reduced}
+                testID="point-slips"
+              />
+            ) : done ? (
+              <ClosingStroke animate={stroke} />
+            ) : null}
+          </SlipsPlace>
           <Animated.View style={[styles.below, lift.style]}>
             <Pocket
               month="current"

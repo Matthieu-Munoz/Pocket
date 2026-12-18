@@ -101,7 +101,7 @@ function sheet(start: Cents | null, sign?: "positive" | "any") {
 const type = async (...keys: string[]) => {
   for (const k of keys) await live(() => seen.key?.(k));
 };
-const save = () => live(() => (seen.button?.onPress as () => void)());
+const save = () => live(() => (seen.button?.onPress as () => void)?.());
 
 beforeEach(() => {
   seen.sign = null;
@@ -138,7 +138,7 @@ describe("Point's _Non, corriger_: any bank balance", () => {
     const root = await mount(el);
     expect(seen.sign?.checked).toBe(false);
     await type("4520");
-    await live(() => (seen.sign?.onChange as (on: boolean) => void)(true));
+    await live(() => (seen.sign?.onChange as (on: boolean) => void)?.(true));
     expect(seen.sheet?.dirty).toBe(true);
     await save();
     expect(done).toHaveBeenCalledWith(-4520);

@@ -104,6 +104,7 @@ import {
   BarTitle,
   ClosingStroke,
   SlipQuestion,
+  SlipsPlace,
   TallSlips,
   useLift,
 } from "./PocketSlips";
@@ -392,9 +393,14 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     }).catch(failed);
 
   // ---- where the leftover goes ----
-  const pots = useMemo(
-    () =>
-      (state.pots ?? [])
+  // The leftover's slip asks from the open month: while it falls after
+  // _Clôturer_ the store already says closed, and the slip keeps its words.
+  const [lastOpen, setLastOpen] = useState(open ? state : null);
+  if (open && lastOpen !== state) setLastOpen(state);
+  const asked = open ? state : held !== null ? lastOpen : null;
+  const potsOf = useCallback(
+    (list: PageState["pots"]) =>
+      (list ?? [])
         .filter((p) =>
           data.pots.some((d) => d.id === p.id && d.archivedAt === null),
         )
@@ -410,14 +416,16 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             goal: p.targetAmount,
           };
         }),
-    [state.pots, data.pots, data.lines, data.groups],
+    [data.pots, data.lines, data.groups],
   );
-  const toChoose = open
-    ? state.preview.leftover - (state.preview.alreadySent?.amount ?? 0)
+  const pots = useMemo(() => potsOf(state.pots), [potsOf, state.pots]);
+  const askedPots = useMemo(() => potsOf(asked?.pots), [potsOf, asked]);
+  const toChoose = asked
+    ? asked.preview.leftover - (asked.preview.alreadySent?.amount ?? 0)
     : 0;
   const shareInput = {
     leftover: toChoose,
-    pots: toChoose < 0 ? pots.filter((p) => p.available > 0) : pots,
+    pots: toChoose < 0 ? askedPots.filter((p) => p.available > 0) : askedPots,
     nextMonthDays: budgetMonthRange(addMonths(month, 1), data.rules).days,
   };
   const [share, setShare] = useState<CloseShareState>(CLOSE_SHARE_START);
@@ -448,13 +456,14 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             over,
           ),
         };
-  const firstPot = useRef<HostInstance | null>(null);
+  /** The first pot (or _En décembre_): TalkBack goes there when none is chosen. */
+  const firstChoice = useRef<HostInstance | null>(null);
   const runClose = () => {
     if (closing || busy.current) return;
     if (shareView.needsChoice) {
       setShareError(C.noChoice);
       AccessibilityInfo.announceForAccessibility(C.noChoice);
-      focusOn(() => firstPot.current);
+      focusOn(() => firstChoice.current);
       return;
     }
     setClosing(true);
@@ -710,6 +719,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             nextLabel={C.inMonth(next)}
             nextNote={nextNote}
             error={shareError}
+            firstRef={firstChoice}
             onChoose={(to) => {
               setShareError(null);
               setShare(closeShareChoose(shareInput, to as Id | "nextMonth"));
@@ -761,20 +771,21 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
         }
       >
         <ScreenScrollView contentContainerStyle={styles.content}>
-          {shown.length > 0 ? (
-            <TallSlips
-              slips={shown}
-              front={frontBody}
-              dropping={dropping}
-              onDropped={dropped}
-              arriving={arriving}
-              reduced={reduced}
-              onLayout={lift.onLayout}
-              testID="close-slips"
-            />
-          ) : answered ? (
-            <ClosingStroke animate={stroke} />
-          ) : null}
+          <SlipsPlace onLayout={lift.onLayout}>
+            {shown.length > 0 ? (
+              <TallSlips
+                slips={shown}
+                front={frontBody}
+                dropping={dropping}
+                onDropped={dropped}
+                arriving={arriving}
+                reduced={reduced}
+                testID="close-slips"
+              />
+            ) : answered ? (
+              <ClosingStroke animate={stroke} />
+            ) : null}
+          </SlipsPlace>
           <Animated.View style={[styles.below, lift.style]}>
             <Pocket
               month="current"
