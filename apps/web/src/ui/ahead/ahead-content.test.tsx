@@ -133,7 +133,9 @@ describe("wave V (v-web-polish)", () => {
     // _Septembre_ was drawn over _787,35 €_ at 195px.
     const out = html();
     const bar = out.slice(out.indexOf('id="month-'));
-    expect(bar).toMatch(/^id="month-[^"]*"[^>]*class="[^"]*max-narrow:flex-wrap/);
+    expect(bar).toMatch(
+      /^id="month-[^"]*"[^>]*class="[^"]*max-narrow:flex-wrap/,
+    );
     expect(bar).toMatch(/<span class="[^"]*max-narrow:basis-full/);
     expect(bar).toMatch(/<strong class="[^"]*max-narrow:ms-auto/);
   });
