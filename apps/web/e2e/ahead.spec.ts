@@ -70,7 +70,7 @@ test("the linked timeline, tickets, all twelve margins and direct Plan entry", a
   await reader.press("Home");
   await reader.press("ArrowRight");
   await expect(
-    page.getByRole("slider", { name: "Mois des lignes" }),
+    page.getByRole("slider", { name: "Mois affiché" }),
   ).toHaveAttribute("aria-valuetext", "Janvier 2027");
   await reader.press("Escape");
   await expectAccessible(page, "À venir");
@@ -85,7 +85,7 @@ test("legacy year links, compact width and keyboard access", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/ahead/year");
-  const slider = page.getByRole("slider", { name: "Mois des lignes" });
+  const slider = page.getByRole("slider", { name: "Mois affiché" });
   await slider.press("End");
   await expect(slider).toHaveAttribute("aria-valuetext", "Décembre 2027");
   await page.getByRole("button", { name: "Revenus", exact: true }).click();
@@ -99,11 +99,11 @@ test("Comptes projections keep the selected pot or loan across months", async ({
   page,
 }) => {
   await page.goto(`/ahead#pot-${exampleIds.pots.voyage}`);
-  await expect(page.getByText(/Voyage · 1.820/)).toBeVisible();
+  await expect(page.getByText(/Voyage\s:\s1.820/)).toBeVisible();
   await page.locator("#month-2027-02").click();
-  await expect(page.getByText(/Voyage · 2.020/)).toBeVisible();
+  await expect(page.getByText(/Voyage\s:\s2.020/)).toBeVisible();
   await page.goto(`/ahead#loan-${exampleIds.accounts.pretAuto}`);
-  await expect(page.getByText(/Prêt auto · 3.024/)).toBeVisible();
+  await expect(page.getByText(/Prêt auto\s:\s3.024/)).toBeVisible();
 });
 test("project preview and write", async ({ page }) => {
   await page.goto("/ahead");
@@ -137,3 +137,63 @@ test("an unaffordable project gives an exact ceiling and cannot be saved", async
     sheet.getByRole("button", { name: "Ajouter au plan" }),
   ).toBeEnabled();
 });
+
+test("Plan's month link opens that month", async ({ page }) => {
+  await page.goto("/ahead?month=2027-03");
+  await expect(page.locator("#month-2027-03")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(page.locator("#month-2027-04")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+});
+
+/** Every Ligne par ligne amount and its _sur_ line on one line each. */
+async function oneLineAmounts(page: Page) {
+  return page.locator("#lines [data-amount] > *").evaluateAll((els) =>
+    els
+      .filter((el) => {
+        const line = Number.parseFloat(getComputedStyle(el).lineHeight);
+        return el.getBoundingClientRect().height > line * 1.5;
+      })
+      .map((el) => el.textContent),
+  );
+}
+
+for (const width of [1024, 375, 360]) {
+  test(`Ligne par ligne keeps its amounts on one line at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/ahead#lines");
+    const slider = page.getByRole("slider", { name: "Mois affiché" });
+    await expect(slider).toBeVisible();
+    for (const key of ["Home", "End"]) {
+      await slider.press(key);
+      expect(await oneLineAmounts(page)).toEqual([]);
+    }
+    await slider.press("Escape");
+    expect(await oneLineAmounts(page)).toEqual([]);
+    // Three columns: the strip and the amount sit beside the name.
+    const rows = page.locator("#lines [data-line]");
+    for (const row of await rows.all()) {
+      const box = await row.boundingBox();
+      expect(box?.height ?? 0).toBeLessThanOrEqual(49);
+    }
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    const dir = shotsDir("web-money");
+    if (!dir) return;
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await settle(page);
+      await page.screenshot({
+        path: `${dir}/ahead-${width}-${scheme}.png`,
+        fullPage: true,
+      });
+    }
+  });
+}
