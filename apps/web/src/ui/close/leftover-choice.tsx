@@ -104,7 +104,7 @@ export function LeftoverChoice({
         aria-describedby={error ? errorId : undefined}
       >
         {tiles.length > 0 ? (
-          <div className="cl-pots @container/pots mt-4 grid grid-cols-2 gap-x-2.5 @min-[15rem]/pots:grid-cols-3">
+          <div className="cl-pots @container/pots mt-4 grid grid-cols-2 gap-x-2.5 @min-object-sm/pots:grid-cols-3">
             {tiles.map(({ share, tile }, i) => (
               <label
                 key={tile.id}

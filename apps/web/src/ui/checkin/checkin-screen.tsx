@@ -549,8 +549,8 @@ function WeekPocket({
               <i className="cl-bar" data-none="" />
             )}
             <small className="pt-1 text-center text-body-small">
-              <span className="@max-[16rem]/pocket:hidden">{c.label}</span>
-              <span className="@min-[16rem]/pocket:hidden">{c.label[0]}</span>
+              <span className="max-narrow:hidden">{c.label}</span>
+              <span className="narrow:hidden">{c.label[0]}</span>
             </small>
           </span>
         ))}
@@ -563,15 +563,15 @@ function WeekPocket({
           </>
         ) : null}
       </p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 max-narrow:flex-col">
         <p className="flex min-w-0 grow flex-col">
-          <b className="wrap-anywhere text-title-large font-semibold num-ink max-narrow:text-title-medium">
+          <b className="text-title-large font-semibold num-ink max-narrow:text-title-medium">
             {formatMoney(forecast, { centsMode: "always" })}
           </b>
           <small className="text-body-medium obj-note">{P.remaining}</small>
         </p>
         <p className="flex min-w-0 grow-[1.2] flex-col">
-          <b className="wrap-anywhere text-title-large font-semibold num-ink max-narrow:text-title-medium">
+          <b className="text-title-large font-semibold num-ink max-narrow:text-title-medium">
             {formatMoney(perDay, { centsMode: "always" })}
           </b>
           <small className="text-body-medium obj-note">{P.perDay}</small>

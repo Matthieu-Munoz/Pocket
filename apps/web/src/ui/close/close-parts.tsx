@@ -177,7 +177,7 @@ function CloseSplit({
               aria-hidden
               className={cx(
                 // Too narrow for the words: the picture alone (its name says them).
-                "obj-note mt-1.75 block min-h-9 text-object-caption-loose @max-[22rem]/pocket:hidden",
+                "obj-note mt-1.75 block min-h-9 text-object-caption-loose max-slim:hidden",
                 part.ratio < 0.13 && part.kind !== "savings" && "invisible",
               )}
             >
