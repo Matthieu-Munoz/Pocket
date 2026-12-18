@@ -308,10 +308,10 @@
   "apps/mobile/src/keys/screens/DevicesScreen.tsx": {
     "decision": "unchanged",
     "ids": ["devices.progress.rotate-keys-after-removal"],
-    "reason": "AM3: drops a nested settings block; resting layout only, no motion touched",
-    "evidence": "DevicesScreen.test AM3; emulator shot 101",
+    "reason": "AM3: one settings block at Réglages' 16 dp inset; resting layout only",
+    "evidence": "DevicesScreen.test AM3; /private/tmp/pocket-shots/android-money/06-devices.png",
     "area": "devices",
-    "digest": "993f3dd36ca7f4b476efdb82b37f9bf13915af74d4fbdba8d45ea7bedb8f8471"
+    "digest": "41b3bc09a05a808537b5ae997c5da60240ba5fd82381903d616487e1812e5ea7"
   },
   "apps/mobile/src/keys/screens/FirstRunScreen.tsx": {
     "area": "devices",
@@ -360,10 +360,10 @@
   "apps/mobile/src/notifications/RemindersSection.tsx": {
     "decision": "unchanged",
     "ids": ["settings.step.repartir-de-tes-soldes-daujourdhui"],
-    "reason": "AM7/AM18: Rappels reuse SettingsSection, value target in the row padding, text button flush; ripple and switch motion unchanged",
-    "evidence": "RemindersSection.test AM7 AM18; emulator Réglages shots",
+    "reason": "AM7/AM18: Rappels in SettingsSection, one 60 dp row height, text button flush; ripple and switch motion unchanged",
+    "evidence": "RemindersSection.test AM7 AM18; android-money/05-settings-rappels.png, 11-settings-dark.png",
     "area": "settings",
-    "digest": "81b51fae082502651846eeb357a656c6c1f1eee83c1ef27fffeac11e1fbd0b69"
+    "digest": "2eb014569b3cc5475c7bc0d1f96d2342e41a4a7af5bf3bcbe48e9108382b0ecb"
   },
   "apps/mobile/src/notifications/TimeDialog.tsx": {
     "area": "settings",
@@ -3672,10 +3672,10 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "controls.button.press"
     ],
-    "reason": "AM12: chevron box and wrapped-line centring; link press unchanged",
-    "evidence": "ComptesSections.test AM12; emulator shot 70",
+    "reason": "AM12: chevron on the total's line, stacked heading at the start; link press unchanged",
+    "evidence": "ComptesSections.test AM12; android-money/02-accounts-scrolled.png, 09-accounts-font2-savings.png",
     "area": "accounts",
-    "digest": "a9e56d5939fa846d0afdc4212131b67864895d9cd499cbb3e0e475906cbbd71c"
+    "digest": "39816e85305f4c6306c3ff65e6fbe4eb53a2a7a7cc88287af2bc38e8f4ff4a3d"
   },
   "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
     "decision": "unchanged",

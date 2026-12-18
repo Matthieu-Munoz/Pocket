@@ -245,14 +245,13 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     marginLeft: -BUTTON_METRICS.paddingHorizontal,
   },
-  // The value under the switch's label, where the close row's supporting
-  // line sits: its target lies in the row's padding, so the three rows are
-  // one height (AM7). It runs from the switch row's bottom padding to the
-  // row's end.
+  // The value right under the switch's label, as the close row's supporting
+  // line: its target lies in the switch row's bottom padding, so the three
+  // rows are one height (AM7): label line 12–36, value 36–56, 4 below.
   value: {
-    marginTop: -space[4],
+    marginTop: -space[3],
     paddingTop: 0,
     paddingHorizontal: space[4],
-    paddingBottom: space[2],
+    paddingBottom: space[1],
   },
 });

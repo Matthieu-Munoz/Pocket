@@ -129,25 +129,28 @@ export function DevicesScreen() {
   return (
     <Page title={C.devicesTitle} onBack={goBack}>
       {progress !== null ? <RotationProgress fraction={progress} /> : null}
-      {/* The section is the block: no second one inside (AM3). */}
-      <SettingsSection>
-        {rows.map((row) => (
+      {/* The section is the block: no second one inside (AM3), 16 dp from
+          the edges as in Réglages (the page pads its content). */}
+      <View testID="devices" style={styles.list}>
+        <SettingsSection>
+          {rows.map((row) => (
+            <SettingsRow
+              key={row.id}
+              icon={row.icon}
+              label={row.label}
+              value={row.meta}
+              spoken={row.spoken}
+              onPress={() => setOpen({ kind: "sheet", row })}
+            />
+          ))}
           <SettingsRow
-            key={row.id}
-            icon={row.icon}
-            label={row.label}
-            value={row.meta}
-            spoken={row.spoken}
-            onPress={() => setOpen({ kind: "sheet", row })}
+            icon="add"
+            label={C.addDevice}
+            disabled={progress !== null}
+            onPress={() => router.push("/pair/scan")}
           />
-        ))}
-        <SettingsRow
-          icon="add"
-          label={C.addDevice}
-          disabled={progress !== null}
-          onPress={() => router.push("/pair/scan")}
-        />
-      </SettingsSection>
+        </SettingsSection>
+      </View>
       {note ? <Para live>{note}</Para> : null}
       {open?.kind === "sheet" ? (
         <RowSheet
@@ -245,6 +248,7 @@ function RowSheet({
 }
 
 const styles = StyleSheet.create({
+  list: { marginHorizontal: -space[4] },
   progress: { gap: space[2] },
   track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
   sheet: { paddingHorizontal: space[4], gap: space[2] },

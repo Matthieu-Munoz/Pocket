@@ -247,9 +247,9 @@ describe("RemindersSectionContent", () => {
       const value = byTestId(tree, `reminder:${kind}`).style;
       // Under the label line, where the close row's supporting line is.
       expect(value).toMatchObject({
-        marginTop: -space[4],
+        marginTop: -space[3],
         paddingTop: 0,
-        paddingBottom: space[2],
+        paddingBottom: space[1],
       });
       expect(value.minHeight).toBeUndefined();
     }

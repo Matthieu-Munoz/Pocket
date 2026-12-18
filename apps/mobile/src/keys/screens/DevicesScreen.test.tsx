@@ -1,5 +1,6 @@
 // _Appareils_ (devices.md; G-18): two devices of one name each say the day
 // they were added, as on the web, so the one to remove can be told.
+import { space } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@/test/live-render";
 
@@ -117,6 +118,12 @@ describe("the devices' rows", () => {
     const root = await mount(<DevicesScreen />);
     expect(said.rows.length).toBeGreaterThan(0);
     expect(said.blocks).toBe(0);
+    // The page pads its content; the block keeps Réglages' 16 dp inset.
+    const { render } = await import("@/test/native-host");
+    const list = render(<DevicesScreen />).nodes.find(
+      (n) => n.props.testID === "devices",
+    );
+    expect(list?.style.marginHorizontal).toBe(-space[4]);
     await root.unmount();
   });
 });

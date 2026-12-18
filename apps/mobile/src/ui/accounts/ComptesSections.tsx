@@ -174,6 +174,7 @@ const styles = StyleSheet.create({
   stacked: {
     flexDirection: "column",
     alignItems: "flex-start",
+    alignContent: "flex-start",
     gap: 0,
     paddingVertical: space[2],
   },

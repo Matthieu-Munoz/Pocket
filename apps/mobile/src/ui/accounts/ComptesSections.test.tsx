@@ -408,3 +408,15 @@ it("sets the Épargne chevron on the total's line, both centred in a touch targe
   // The heading's wrapped lines sit in the middle of its 48 dp, not on top.
   expect(tree.parentOf(total).style.alignContent).toBe("center");
 });
+
+it("keeps the stacked heading at the start at large text (AM12)", () => {
+  device.fontScale = 2;
+  const tree = render(sections());
+  const total = tree.nodes.find((n) => n.text === shown("6\u202F200\u00A0€"));
+  if (!total) throw Error("no total");
+  // A wrapping column would centre its one line across the row.
+  expect(tree.parentOf(total).style).toMatchObject({
+    flexDirection: "column",
+    alignContent: "flex-start",
+  });
+});
