@@ -6,6 +6,7 @@ import {
   type Group,
   type Line,
   type MonthInput,
+  type MonthKey,
   monthName,
   NBSP,
   type PlanBar,
@@ -36,11 +37,12 @@ type LinesData = StepData & { input: MonthInput };
  * One row of step 5 as Plan's bar (WP-10, RC16): the board's bar for the
  * month (a payment the start balances hold already included, _avant
  * Pocket_), or, counted nowhere, a yearly line not due, outlined with the
- * month it falls in (S3).
+ * month it falls in (S3), or one that starts later with its first month.
  */
 export function setupBar(
   row: PlanRow,
   bar: PlanBar | undefined,
+  month: MonthKey,
 ): Pick<PlanBar, "amount" | "hint" | "outline" | "ratio" | "spoken"> {
   if (bar) return bar;
   const spoken = (amount: Cents, hint: string) =>
@@ -58,12 +60,23 @@ export function setupBar(
       spoken: spoken(row.notDue.amount, hint),
     };
   }
+  // A line that starts in a later month says when: _dès mars_, a one-off
+  // _en mars_ (setup.md § Step 5).
+  const { line } = row;
+  const start =
+    line.frequency === "once"
+      ? (line.anchorMonth ?? line.startMonth)
+      : line.startMonth;
+  const hint =
+    start > month
+      ? `${line.frequency === "once" ? "en" : "dès"} ${monthName(parseMonthKey(start)[1], "long")}`
+      : "";
   return {
     amount: row.amount,
-    hint: "",
+    hint,
     outline: true,
     ratio: 0,
-    spoken: spoken(row.amount, ""),
+    spoken: spoken(row.amount, hint),
   };
 }
 
@@ -92,6 +105,7 @@ export function SetupLineEditor({
     input: data.input,
     today: data.today,
     hosted: true,
+    setup: true,
     onClose,
     onSaved,
   };
@@ -230,7 +244,7 @@ export function LinesStep(props: LinesData) {
                     <BudgetBar
                       group={group}
                       name={row.line.name}
-                      {...setupBar(row, bars.get(row.line.id))}
+                      {...setupBar(row, bars.get(row.line.id), current)}
                       onClick={() =>
                         setEditing({ kind: "line", line: row.line })
                       }

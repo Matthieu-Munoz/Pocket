@@ -19,6 +19,7 @@ import {
   LinesStep,
   marginStrip,
   SetupLineEditor,
+  setupBar,
   stepGroups,
 } from "./lines-step";
 
@@ -154,6 +155,8 @@ describe("step 5 on Plan's locked parts", () => {
     expect(html).not.toContain('role="switch"');
     expect(html).toContain(">Annuler<");
     expect(html).not.toContain(">Enregistrer et ajouter<");
+    // setup.md § Step 5: the step never leads out of setup.
+    expect(html).not.toContain("Voir tous les abonnements");
   });
 
   it("lists the lines as Plan's bars, the yearly ones with their month", () => {
@@ -161,5 +164,55 @@ describe("step 5 on Plan's locked parts", () => {
     expect(html).toContain("plan-bar");
     expect(html).toMatch(/plan-bar[^>]*>[\s\S]*?Loyer/);
     expect(html).toContain("en juillet");
+  });
+});
+
+// setup.md § Step 5: a line that starts in a later month says when (the old
+// LineRow's _dès mars_), not an outlined bar with an empty hint.
+describe("step 5's bar for a line not started yet", () => {
+  const DEC = "2026-12" as MonthKey;
+  const loyer = exampleWorld.lines.find((l) => l.name === "Loyer") as Line;
+  const row = (line: Line) => {
+    const view = buildPlanView({
+      month: DEC,
+      current: DEC,
+      ctx: planContext({
+        rules: exampleWorld.rules,
+        groups: exampleWorld.groups,
+        lines: [line],
+        overrides: [],
+        accounts: exampleWorld.accounts,
+      }),
+      showNotStarted: true,
+      showOffMonth: true,
+    });
+    const found = view.groups.flatMap((g) => g.rows)[0];
+    if (!found) throw new Error("no row");
+    return found;
+  };
+
+  it("a monthly line from March: _dès mars_, spoken too", () => {
+    const bar = setupBar(
+      row({ ...loyer, startMonth: "2027-03" as MonthKey }),
+      undefined,
+      DEC,
+    );
+    expect(bar.outline).toBe(true);
+    expect(bar.hint).toBe("dès mars");
+    expect(plain(bar.spoken)).toContain("dès mars");
+  });
+
+  it("a one-off in March: _en mars_", () => {
+    const bar = setupBar(
+      row({
+        ...loyer,
+        frequency: "once",
+        startMonth: "2027-03" as MonthKey,
+        anchorMonth: "2027-03" as MonthKey,
+      }),
+      undefined,
+      DEC,
+    );
+    expect(bar.hint).toBe("en mars");
   });
 });

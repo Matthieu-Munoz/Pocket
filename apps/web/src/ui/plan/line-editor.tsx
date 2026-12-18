@@ -22,6 +22,7 @@ import {
   type Line,
   type LineKind,
   liveClose,
+  type MonthInput,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -136,6 +137,12 @@ export type LineEditorProps = EditorPreviewProps & {
    */
   hosted?: boolean;
   /**
+   * Setup step 5 (setup.md § Step 5): no month scope (an amount changes the
+   * line), no margin in the tray (the step's footer gives the full month's)
+   * and no _Voir tous les abonnements_, so the step never leads out.
+   */
+  setup?: boolean;
+  /**
    * An existing line in Plan (audit P11): _Montant_ and _Fréquence_ first,
    * then _Nom_, _Genre_ collapsed to one row with _Changer_, _Groupe_.
    * Otherwise a new line's order: _Nom_, _Genre_ and _Quand ?_, _Groupe_,
@@ -212,6 +219,42 @@ export function monthAmountFor(
     : monthAmount;
 }
 
+/**
+ * Whether an amount edit can be scoped to the shown month (plan.md § Line
+ * editor): a stored monthly or weekly line planned in an open month, its
+ * schedule untouched. `scoped`: the amount changed, so the tray offers
+ * _Dès [mois] / [Mois] seulement_; `skip`: 0 skips the month (an override).
+ * In setup (setup.md § Step 5) there is no month scope: an amount changes the
+ * line itself, and 0 is not a skipped month.
+ */
+export function lineScope({
+  input,
+  stored,
+  start,
+  form,
+  setup = false,
+}: {
+  input: MonthInput | undefined;
+  stored: Line | undefined;
+  start: LineForm;
+  form: LineForm;
+  setup?: boolean;
+}): { recurring: boolean; scoped: boolean; skip: boolean } {
+  const recurring = Boolean(
+    !setup &&
+      input &&
+      stored &&
+      !liveClose(input.closes, input.month) &&
+      plannedIn(stored, input.month, input) &&
+      !stored.instalmentCount &&
+      form.frequency === start.frequency &&
+      (form.frequency === "monthly" || form.frequency === "weekly") &&
+      form.weekDay === start.weekDay,
+  );
+  const scoped = recurring && start.amount !== form.amount;
+  return { recurring, scoped, skip: scoped && form.amount === 0 };
+}
+
 /** Behind _Plus d’options_ (plan.md § Line editor). */
 const MORE_FIELDS: readonly LineField[] = ["endMonth"];
 
@@ -234,6 +277,7 @@ export function LineEditor({
   autoFocus = false,
   saveAndAdd = false,
   hosted = false,
+  setup = false,
   amountFirst = false,
   monthAmount,
   menu,
@@ -284,18 +328,13 @@ export function LineEditor({
   );
   const [only, setOnly] = useState(false);
   const amountChanged = start.amount !== form.amount;
-  const recurring = Boolean(
-    input &&
-      stored &&
-      !liveClose(input.closes, input.month) &&
-      plannedIn(stored, input.month, input) &&
-      !stored.instalmentCount &&
-      form.frequency === start.frequency &&
-      (form.frequency === "monthly" || form.frequency === "weekly") &&
-      form.weekDay === start.weekDay,
-  );
-  const scoped = recurring && amountChanged;
-  const skip = scoped && form.amount === 0;
+  const { recurring, scoped, skip } = lineScope({
+    input,
+    stored,
+    start,
+    form,
+    setup,
+  });
   // A stored override is the displayed value. Metadata edits must never
   // promote it to a new base or overwrite an unrelated month's amount.
   const forSave = (next: LineForm) =>
@@ -904,14 +943,16 @@ export function LineEditor({
                         update({ subscription: e.target.value === "yes" })
                       }
                     />
-                    <Button
-                      flush="start"
-                      variant="text"
-                      href="/subscriptions"
-                      disabled={saving}
-                    >
-                      Voir tous les abonnements
-                    </Button>
+                    {setup ? null : (
+                      <Button
+                        flush="start"
+                        variant="text"
+                        href="/subscriptions"
+                        disabled={saving}
+                      >
+                        Voir tous les abonnements
+                      </Button>
+                    )}
                     <Select
                       label="Payée par"
                       value={form.paidFromPotId ?? ""}
@@ -966,6 +1007,7 @@ export function LineEditor({
             saving={saving}
             add={!lineId}
             disabled={form.amount === null}
+            margin={!setup}
             setOnly={scoped ? setOnly : undefined}
             only={skip || only}
             zero={skip}

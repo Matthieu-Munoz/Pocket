@@ -1,9 +1,17 @@
-import { type Line, type MonthKey, NARROW_NBSP, NBSP } from "@pocket/shared";
+import {
+  type IsoDate,
+  type Line,
+  type MonthKey,
+  monthInputFor,
+  NARROW_NBSP,
+  NBSP,
+} from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import { TestStore } from "@pocket/shared/views/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
-import { LineEditor, monthAmountFor } from "./line-editor";
+import { LineEditor, lineScope, monthAmountFor } from "./line-editor";
 import { type LineForm, lineFormFromLine } from "./line-form";
 
 const DEC = "2026-12" as MonthKey;
@@ -253,5 +261,74 @@ describe("the sentence names the month's amount (plan.md § Line editor, P10)", 
     expect(monthAmountFor(override, start, { ...start, amount: 13000 })).toBe(
       override,
     );
+  });
+});
+
+// setup.md § Step 5 (D10): in setup the amount changes the line itself, the
+// tray has no margin of its own and nothing leads out to Abonnements.
+describe("the locked editor in setup step 5", () => {
+  const TODAY = "2026-12-10" as IsoDate;
+  const store = new TestStore(exampleWorld, TODAY);
+  const input = monthInputFor(store.state, DEC);
+  const loyer = input.lines.find((l) => l.name === "Loyer") as Line;
+  const edit = (setup: boolean, amount: number) =>
+    plain(
+      renderToStaticMarkup(
+        <WithLocalStore>
+          <LineEditor
+            input={input}
+            today={TODAY}
+            month={DEC}
+            current={DEC}
+            lineId={loyer.id}
+            initial={lineFormFromLine(loyer)}
+            title={loyer.name}
+            accounts={[]}
+            pots={input.pots}
+            rules={input.rules}
+            groups={input.groups}
+            prefillAmount={amount}
+            hosted={setup}
+            setup={setup}
+            onSaved={() => {}}
+            onClose={() => {}}
+          />
+        </WithLocalStore>,
+      ),
+    );
+
+  it("Plan offers the month scope and its margin; setup offers neither", () => {
+    const plan = edit(false, 70000);
+    expect(plan).toContain("Dès décembre");
+    expect(plan).toContain("Marge de décembre");
+    const setup = edit(true, 70000);
+    expect(setup).not.toContain("Dès décembre");
+    expect(setup).not.toContain("Décembre seulement");
+    expect(setup).not.toContain("Marge de");
+    expect(setup).toContain(">Enregistrer<");
+  });
+
+  it("setup never leads out to Abonnements", () => {
+    expect(edit(false, 70000)).toContain("Voir tous les abonnements");
+    expect(edit(true, 70000)).not.toContain("Voir tous les abonnements");
+  });
+
+  it("in setup 0 is not a skipped month: the scope says the line itself changes", () => {
+    const start = lineFormFromLine(loyer);
+    const plan = lineScope({
+      input,
+      stored: loyer,
+      start,
+      form: { ...start, amount: 0 },
+    });
+    expect(plan).toEqual({ recurring: true, scoped: true, skip: true });
+    const setup = lineScope({
+      input,
+      stored: loyer,
+      start,
+      form: { ...start, amount: 0 },
+      setup: true,
+    });
+    expect(setup).toEqual({ recurring: false, scoped: false, skip: false });
   });
 });
