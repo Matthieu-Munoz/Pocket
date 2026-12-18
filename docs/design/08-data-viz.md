@@ -31,12 +31,12 @@ The small columns in an opened bar are a chart: six months from zero, each with 
 
 ### Pencil and ink in charts
 
-| Value                                      | Mark                                                                                                                                                                             |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Real (actual, closed months, logged)       | **Solid** fill in the series color                                                                                                                                               |
-| Planned (plan, future months, projections) | **Pencil**: 1.5dp `pocket.pencilLine` outline + the `pencil` hatch ([Hatches](#hatches)), no fill                                                                                  |
-| Current month                              | Solid for the real part, pencil for the planned remainder stacked after it, so the bar reads "done so far + still expected"                                                      |
-| Overspend                                  | The `over` hatch ([Hatches](#hatches)) on `pocket.overTrack`, past a 2dp plan mark ([Line progress](components/pocket-components.md#line-progress))                               |
+| Value                                      | Mark                                                                                                                                                |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real (actual, closed months, logged)       | **Solid** fill in the series color                                                                                                                  |
+| Planned (plan, future months, projections) | **Pencil**: 1.5dp `pocket.pencilLine` outline + the `pencil` hatch ([Hatches](#hatches)), no fill                                                   |
+| Current month                              | Solid for the real part, pencil for the planned remainder stacked after it, so the bar reads "done so far + still expected"                         |
+| Overspend                                  | The `over` hatch ([Hatches](#hatches)) on `pocket.overTrack`, past a 2dp plan mark ([Line progress](components/pocket-components.md#line-progress)) |
 
 The hatch direction is always bottom-left to top-right. Planned values never use a lighter tint of the series color alone: a pale bar reads as "less", not "planned".
 
@@ -44,13 +44,13 @@ The hatch direction is always bottom-left to top-right. Planned values never use
 
 Every hatch is one of these, named in `tokens.json` (`hatch.*`, findings ledger RC7) and read by both apps (`hatch` from `@pocket/tokens`); on web one module, `ui/pocket/chart-marks.ts`, builds every `repeating-linear-gradient` from them (CSS also has `--hatch-<name>-angle`, `-line`, `-period`). The angle is CSS's (0 = up, clockwise); both 135° and −52° draw lines rising from bottom-left to top-right, −52° steeper.
 
-| Name            | Angle | Line / period | Colour                         | Where                                                                                              |
-| --------------- | ----- | ------------- | ------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `over`          | 135°  | 2 / 5dp       | `pocket.over` on `pocket.overTrack` | Overspend, past the plan mark (`OVER_HATCH` in `@pocket/shared`, the same values)              |
-| `pencil`        | 135°  | 1 / 5dp       | `pocket.pencilHatch`           | Planned values in charts, under a 1.5dp `pocket.pencilLine` outline (Rapports, instalments)        |
-| `object`        | −52°  | 1.5 / 8dp     | ink at 18 %                    | What's over or missing on a Pocket object (a bar's or a month's hatch, the locks' `.hatch`)        |
-| `objectOnBrand` | −52°  | 1.5 / 9dp     | `pocket.onBrand` at 19 %       | The same on the brand pocket (a short figure's frame)                                             |
-| `objectPencil`  | −52°  | 1.5 / 7dp     | `pocket.pencilLine`            | A short month in pencil (a dashed level with nothing in it)                                       |
+| Name            | Angle | Line / period | Colour                              | Where                                                                                       |
+| --------------- | ----- | ------------- | ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| `over`          | 135°  | 2 / 5dp       | `pocket.over` on `pocket.overTrack` | Overspend, past the plan mark (`OVER_HATCH` in `@pocket/shared`, the same values)           |
+| `pencil`        | 135°  | 1 / 5dp       | `pocket.pencilHatch`                | Planned values in charts, under a 1.5dp `pocket.pencilLine` outline (Rapports, instalments) |
+| `object`        | −52°  | 1.5 / 8dp     | ink at 18 %                         | What's over or missing on a Pocket object (a bar's or a month's hatch, the locks' `.hatch`) |
+| `objectOnBrand` | −52°  | 1.5 / 9dp     | `pocket.onBrand` at 19 %            | The same on the brand pocket (a short figure's frame)                                       |
+| `objectPencil`  | −52°  | 1.5 / 7dp     | `pocket.pencilLine`                 | A short month in pencil (a dashed level with nothing in it)                                 |
 
 The objects' stroke is `size.strokeObject` (1.5dp; web `--spacing-stroke-object`), never a literal.
 

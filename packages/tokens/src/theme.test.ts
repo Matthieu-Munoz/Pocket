@@ -562,7 +562,8 @@ describe("polish round, Wave A (findings ledger RC4 to RC7)", () => {
       "rule",
     ] as const;
     for (const scheme of SCHEMES)
-      for (const n of names) expect(pocket[scheme][n]).toMatch(/^#[0-9A-F]{6}$/);
+      for (const n of names)
+        expect(pocket[scheme][n]).toMatch(/^#[0-9A-F]{6}$/);
     // The lock's values (plan.css, avenir.css, cpt.css).
     expect(pocket.light.rule).toBe("#E1DFF1");
     expect(pocket.dark.rule).toBe("#262A4D");

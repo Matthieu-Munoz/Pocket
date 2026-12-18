@@ -208,10 +208,10 @@ Selected item: the yellow `pocket.navIndicator` pill, filled icon. Hover: 8% sta
 
 Two widths below the window size classes, for reflow (findings ledger RC5). They are breakpoints on Android and on web, and container sizes on web, all from `tokens.json` (`breakpoint.narrow`, `breakpoint.compactSmall`):
 
-| Width          | Value             | What it is                                                                   | Web                                                                         |
-| -------------- | ----------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `narrow`       | 300dp (18.75rem)  | A 320 px window or 400 % zoom, after the scrollbar (WCAG 1.4.10 reflow)       | `max-narrow:` (below it), `@max-narrow:` in a container                     |
-| `compactSmall` | 390dp (24.375rem) | A small phone                                                                | `compact-small:` (from it), `max-compact-small:`, `@compact-small:`         |
+| Width          | Value             | What it is                                                              | Web                                                                 |
+| -------------- | ----------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `narrow`       | 300dp (18.75rem)  | A 320 px window or 400 % zoom, after the scrollbar (WCAG 1.4.10 reflow) | `max-narrow:` (below it), `@max-narrow:` in a container             |
+| `compactSmall` | 390dp (24.375rem) | A small phone                                                           | `compact-small:` (from it), `max-compact-small:`, `@compact-small:` |
 
 A part that changes below a small width uses one of these, never a number of its own (`max-[18rem]:`, `min-[24rem]:`, a `max-width` media query in a CSS module): equal parts then switch at the same width. A value a few rem off is remapped to the nearer one after checking the part at 320, 360 and 390 px. CSS modules use `@variant large` (and the others) for the window size classes.
 
@@ -240,17 +240,15 @@ Scrim: `scrim` at 32% opacity (`elevation.scrimOpacity`); behind an [object shee
 
 **Stacking order on web** (WS-18). The layers above are named once, in `apps/web/src/app/globals.css`'s `@theme`, and every `z-*` class or `z-index` outside a local stacking context uses them, from the lowest:
 
-| Name           | Holds                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------- |
-| `--z-raised`   | something lifted inside the page: a sticky day header, the year grid's sticky column   |
-| `--z-sticky`   | the pinned header and month strip                                                      |
-| `--z-dock`     | the dock, Add, the back-to-now accessory, the tray                                     |
-| `--z-snackbar` | snackbars, above the dock                                                              |
-| `--z-gate`     | what covers the whole app: the unlock and first-run gates                              |
+| Name           | Holds                                                                                |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `--z-raised`   | something lifted inside the page: a sticky day header, the year grid's sticky column |
+| `--z-sticky`   | the pinned header and month strip                                                    |
+| `--z-dock`     | the dock, Add, the back-to-now accessory, the tray                                   |
+| `--z-snackbar` | snackbars, above the dock                                                            |
+| `--z-gate`     | what covers the whole app: the unlock and first-run gates                            |
 
 Native `<dialog>` and popovers sit in the top layer and need none. An object's own stack (its level, hatch, figure and press base, −2 to 4 inside the object) stays local and keeps its numbers.
-
-
 
 ## Density
 

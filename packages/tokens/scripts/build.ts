@@ -380,11 +380,7 @@ function readModel(root: Node) {
           ),
         );
     } else if (k.startsWith("scrimOpacity")) {
-      elevation[k] = num(
-        tokenValue(n, `elevation.${k}`),
-        "",
-        `elevation.${k}`,
-      );
+      elevation[k] = num(tokenValue(n, `elevation.${k}`), "", `elevation.${k}`);
     } else if (isNode(n.light) && isNode(n.dark)) {
       schemeShadow[k] = {
         light: String(tokenValue(n.light, `elevation.${k}.light`)),
@@ -500,7 +496,9 @@ function readModel(root: Node) {
     if (!isNode(v)) throw new Error(`tokens.json: ${path} is not a hatch`);
     const c = /^\{color\.pocket\.(\w+)\}$/.exec(String(v.color));
     if (!c)
-      throw new Error(`tokens.json: ${path}.color must reference a Pocket token`);
+      throw new Error(
+        `tokens.json: ${path}.color must reference a Pocket token`,
+      );
     hatch[k] = {
       angle: num(v.angle as Json, "", `${path}.angle`),
       line: num(v.line as Json, "dp", `${path}.line`),
@@ -783,8 +781,12 @@ function tokensCss(m: Model): string {
   // (04-layout § Narrow widths).
   for (const k of REFLOW) {
     const v = m.breakpoint[k];
-    if (v === undefined) throw new Error(`tokens.json: breakpoint.${k} is missing`);
-    theme.push([`--container-${kebab(k)}`, `${Number((v / 16).toFixed(4))}rem`]);
+    if (v === undefined)
+      throw new Error(`tokens.json: breakpoint.${k} is missing`);
+    theme.push([
+      `--container-${kebab(k)}`,
+      `${Number((v / 16).toFixed(4))}rem`,
+    ]);
   }
   for (const [k, v] of Object.entries(m.corner))
     theme.push([`--radius-${kebab(k)}`, v === 9999 ? "9999px" : rem(v)]);
