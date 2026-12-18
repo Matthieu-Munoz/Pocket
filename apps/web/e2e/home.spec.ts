@@ -1497,27 +1497,44 @@ test("WT18: at 1440 the month's title keeps one x on Home and Activité", async 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const titleX = async (path: string) => {
+  // The screen, not its skeleton: the skeleton's header carries the same
+  // title in the same place, and is swapped out under a measure taken too
+  // early (the box of a detached title is null).
+  const loaded = async (path: string) => {
     await page.goto(path);
+    await expect(page.locator("[data-skeleton]")).toHaveCount(0);
+  };
+  const xOf = async (target: Locator) => {
+    let x = -1;
+    await expect
+      .poll(async () => {
+        x = Math.round((await target.boundingBox())?.x ?? -1);
+        return x;
+      })
+      .toBeGreaterThanOrEqual(0);
+    return x;
+  };
+  const titleX = async (path: string) => {
+    await loaded(path);
     const title = page
       .locator("header h1")
       .filter({ hasText: "Décembre", visible: true })
       .first();
     await expect(title).toContainText("Décembre");
-    return Math.round((await title.boundingBox())?.x ?? -1);
+    return xOf(title);
   };
   const home = await titleX("/");
   const activity = await titleX("/activity");
   expect(activity).toBe(home);
   // The pocket starts there too.
   const pocketX = async (path: string) => {
-    await page.goto(path);
+    await loaded(path);
     const pocket = page
       .locator(".obj-pocket")
       .filter({ visible: true })
       .first();
     await expect(pocket).toBeVisible();
-    return Math.round((await pocket.boundingBox())?.x ?? -1);
+    return xOf(pocket);
   };
   expect(await pocketX("/activity")).toBe(await pocketX("/"));
   const dir = shotsDir("web-today");
