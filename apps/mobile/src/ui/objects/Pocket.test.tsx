@@ -183,11 +183,11 @@ describe("the pocket's pages", () => {
         footSpoken="1541 euros 37"
       />,
     );
-    const gap = tree.nodes.find((n) => n.type === "Text" && n.text === "\u202f");
+    const gap = tree.nodes.find(
+      (n) => n.type === "Text" && n.text === "\u202f",
+    );
     expect(Number(gap?.style.letterSpacing)).toBeGreaterThan(0);
-    expect(
-      tree.nodes.some((n) => /\d\u202f\d/.test(n.text)),
-    ).toBe(false);
+    expect(tree.nodes.some((n) => /\d\u202f\d/.test(n.text))).toBe(false);
     expect(named("1541 euros 37 en tout")).toBeDefined();
   });
 
