@@ -94,7 +94,12 @@ export function TypedConfirmSheet({
       </View>
       {links.map((link) => (
         <View key={link.label} style={styles.link}>
-          <Button variant="text" label={link.label} onPress={link.onPress} />
+          <Button
+            variant="text"
+            flush="start"
+            label={link.label}
+            onPress={link.onPress}
+          />
         </View>
       ))}
       <TextField

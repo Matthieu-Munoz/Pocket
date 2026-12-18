@@ -61,7 +61,7 @@ export function FilledPockets({
         ))}
       </View>
       {all && onAll ? (
-        <Button variant="text" label={all} onPress={onAll} />
+        <Button variant="text" flush="start" label={all} onPress={onAll} />
       ) : null}
     </View>
   );

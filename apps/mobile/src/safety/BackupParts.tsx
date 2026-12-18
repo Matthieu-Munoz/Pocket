@@ -175,6 +175,7 @@ export function CloseBackupBlock({
       <View style={styles.blockAction}>
         <Button
           variant="text"
+          flush="start"
           label={C.saveNow}
           loading={busy}
           onPress={onSave}
@@ -224,5 +225,5 @@ const styles = StyleSheet.create({
   },
   blockLine: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
   blockText: { flex: 1, paddingEnd: space[2] },
-  blockAction: { alignItems: "flex-start", marginStart: space[8] },
+  blockAction: { alignItems: "flex-start", marginStart: size.icon + space[4] },
 });

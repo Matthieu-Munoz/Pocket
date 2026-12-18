@@ -137,6 +137,7 @@ function MonthChoices<V extends string>({
               <View style={styles.back}>
                 <Button
                   variant="text"
+                  flush="start"
                   icon="undo"
                   label={MONTH_LIST_COPY.backToNow}
                   onPress={() => choose(back, close)}
@@ -293,7 +294,7 @@ const spent = amountTextStyle("body", "real", true);
 const margin = textStyle("titleMedium");
 
 const styles = StyleSheet.create({
-  back: { alignItems: "flex-start", paddingHorizontal: space[3] },
+  back: { alignItems: "flex-start", paddingHorizontal: space[6] },
   row: {
     flexDirection: "row",
     alignItems: "center",

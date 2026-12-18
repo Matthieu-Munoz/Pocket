@@ -66,7 +66,7 @@ describe("Button's label", () => {
 describe("A flush text button", () => {
   it("takes its padding back at the start, and only when asked", async () => {
     const { space } = await import("@pocket/tokens");
-    const base = (flush?: "start") =>
+    const base = (flush?: "start" | "end") =>
       render(
         <Button
           variant="text"
@@ -77,6 +77,23 @@ describe("A flush text button", () => {
       ).nodes.find((n) => n.props.testID === "press-base")?.style;
     expect(base("start")).toMatchObject({ marginStart: -space[4] });
     expect(base()?.marginStart).toBeUndefined();
+    // Ending a row (_Viser 3 000 €_), the same on the other side (FX-10).
+    expect(base("end")).toMatchObject({ marginEnd: -space[4] });
+    expect(base("end")?.marginStart).toBeUndefined();
+  });
+
+  it("in a header, ends on the 16dp column past the bar's own 4 (FX-04)", async () => {
+    const { space } = await import("@pocket/tokens");
+    const base = render(
+      <Button
+        bar
+        variant="tonal"
+        label="Ligne"
+        icon="add"
+        onPress={() => {}}
+      />,
+    ).nodes.find((n) => n.props.testID === "press-base");
+    expect(Number(base?.style.marginEnd) + space[1]).toBe(space[4]);
   });
 });
 

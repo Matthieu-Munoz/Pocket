@@ -309,6 +309,7 @@ export function ElsewhereScreen() {
       <View style={styles.start}>
         <Button
           variant="text"
+          flush="start"
           label={C.noPhone}
           disabled={busy}
           onPress={() => setAsking("noPhone")}

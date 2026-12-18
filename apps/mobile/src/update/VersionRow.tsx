@@ -84,8 +84,9 @@ export function VersionRowContent({
           <Button
             style={styles.action}
             // Under the label (alone, or stacked under the state), its
-            // label starts on the text's edge.
-            flush={stacked || !view.status ? "start" : undefined}
+            // label starts on the text's edge; beside the state, it ends
+            // the row on it.
+            flush={stacked || !view.status ? "start" : "end"}
             variant="text"
             label={view.action.label}
             onPress={onAction}

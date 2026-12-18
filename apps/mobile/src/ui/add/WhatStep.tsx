@@ -147,6 +147,7 @@ export function WhatStep(p: WhatStepProps) {
             <View style={styles.allLines}>
               <Button
                 variant="text"
+                flush="start"
                 label={ADD_COPY.allLines}
                 onPress={p.onAllLines}
                 testID="what-all-lines"
@@ -320,7 +321,7 @@ function Row({
         ) : null}
       </Pressable>
       {textButton ? (
-        <View style={[styles.line, !stacked && styles.actions]}>
+        <View style={stacked ? null : styles.actions}>
           <Button
             variant="text"
             label={ADD_COPY.emojiTitle}
@@ -392,8 +393,7 @@ const styles = StyleSheet.create({
   afterAvatar: {
     paddingStart: space[4] - (size.touchTarget - size.avatar) / 2,
   },
-  line: { paddingEnd: space[2] },
-  allLines: { paddingHorizontal: space[2], paddingVertical: space[1] },
+  allLines: { paddingHorizontal: space[4], paddingVertical: space[1] },
   bottom: { paddingTop: space[2] },
   save: { paddingHorizontal: space[4] },
 });

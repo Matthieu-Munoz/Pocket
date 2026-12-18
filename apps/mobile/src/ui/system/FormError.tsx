@@ -44,6 +44,7 @@ export function FormError({
         <View style={styles.actions}>
           <Button
             variant="text"
+            flush="end"
             label={FAILURE_COPY.retry}
             loading={retrying}
             onPress={onRetry}
@@ -57,13 +58,12 @@ export function FormError({
 const styles = StyleSheet.create({
   box: {
     borderRadius: corner.large,
-    paddingStart: space[4],
-    paddingEnd: space[2],
+    paddingHorizontal: space[4],
     paddingVertical: space[3],
     minHeight: size.listOneLine,
     gap: space[1],
   },
   text: { flexDirection: "row", alignItems: "center", gap: space[3] },
-  message: { flex: 1, paddingEnd: space[2] },
+  message: { flex: 1 },
   actions: { flexDirection: "row", justifyContent: "flex-end" },
 });

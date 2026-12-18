@@ -524,6 +524,7 @@ function Front({
         {retry ? (
           <Button
             variant="text"
+            flush="start"
             label={retry.label}
             accessibilityLabel={retry.label}
             onPress={retry.press}

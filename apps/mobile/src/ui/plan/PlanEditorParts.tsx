@@ -358,6 +358,8 @@ export function LineMeaning({
             <Button
               disabled={disabled}
               variant="text"
+              flush="end"
+              style={styles.suggestion}
               label={goal?.label ?? EDITOR_COPY.plan(euros(suggestion))}
               // Spoken from the cents: the label's U+202F reads the digit
               // groups apart (AS-05). Button doesn't widen it yet (gap).
@@ -438,6 +440,7 @@ export function EditorTray({
         </View>
         <Button
           variant="text"
+          flush="end"
           disabled={saving}
           label={PLAN_COPY.cancel}
           onPress={onCancel}
@@ -457,6 +460,8 @@ const styles = StyleSheet.create({
     gap: space["1half"],
     minHeight: size.touchTarget + space.half,
   },
+  // At the row's end, on a line of its own too.
+  suggestion: { marginStart: "auto" },
   entry: { minHeight: space[16], flexWrap: "wrap" },
   step: {
     width: size.touchTarget - space.half,

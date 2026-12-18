@@ -221,7 +221,6 @@ function RowSheet({
           <Text
             style={[
               textStyle("bodyMedium"),
-              styles.meta,
               { color: colors.onSurfaceVariant },
             ]}
           >
@@ -229,6 +228,7 @@ function RowSheet({
           </Text>
           <Button
             variant="text"
+            flush="start"
             icon="edit"
             label={C.rename}
             onPress={onRename}
@@ -236,6 +236,7 @@ function RowSheet({
           {row.isThis ? null : (
             <Button
               variant="text"
+              flush="start"
               icon="delete"
               label={C.revoke}
               onPress={onRevoke}
@@ -251,7 +252,6 @@ const styles = StyleSheet.create({
   list: { marginHorizontal: -space[4] },
   progress: { gap: space[2] },
   track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
-  sheet: { paddingHorizontal: space[4], gap: space[2] },
-  // On the title's edge.
-  meta: { paddingHorizontal: space[2] },
+  // Its words and its buttons on the title's edge.
+  sheet: { paddingHorizontal: space[6], gap: space[2] },
 });

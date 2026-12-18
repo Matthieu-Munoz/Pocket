@@ -235,6 +235,7 @@ function List({ view: v }: { view: Renewals }) {
         v.rows.length || v.stopped.length ? (
           <Button
             object
+            bar
             variant="tonal"
             icon="add"
             label={C.newShort}
@@ -314,6 +315,7 @@ function List({ view: v }: { view: Renewals }) {
                 </View>
                 <Button
                   variant="text"
+                  flush="end"
                   label={C.resume}
                   onPress={() => save({ kind: "resume", id: r.line.id })}
                 />
