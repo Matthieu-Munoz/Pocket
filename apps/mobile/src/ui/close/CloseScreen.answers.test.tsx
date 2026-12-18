@@ -529,6 +529,26 @@ describe("several bills, a write refused partway", () => {
   });
 });
 
+describe("several bills, a write refused partway and its undo refused too", () => {
+  it("says which bills stay validated (CLOTURE_COPY.rollbackFailed, as on web)", async () => {
+    const [a, b] = BILLS;
+    if (!a || !b) throw new Error("two bills needed");
+    vi.mocked(writes.validateDue)
+      .mockResolvedValueOnce({ transactionId: "tx-first" } as never)
+      .mockRejectedValueOnce(new Error("refusé"));
+    vi.mocked(writes.undoValidate).mockRejectedValueOnce(new Error("encore"));
+    const p = await page(open([due(a.id, 6800), due(b.id, 2999)]));
+    await p.press("close-bills-validate");
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.undoValidate).toHaveBeenCalledWith("tx-first");
+    expect(snack()?.message).toBe(
+      `Tout n’a pas pu être annulé\u00a0: ${a.name} reste validée.`,
+    );
+    expect(timed(DROP_MS)).toHaveLength(0);
+    await p.unmount();
+  });
+});
+
 describe("a bill with no account to pay from", () => {
   const [a, b] = BILLS;
   if (!a || !b) throw new Error("two bills needed");

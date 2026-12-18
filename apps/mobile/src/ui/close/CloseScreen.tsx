@@ -120,6 +120,17 @@ function leave() {
 type PageState = Extract<CloseScreenState, { kind: "open" | "closed" }>;
 
 /** The close or reopen once the phone is caught up (Cloud Sync on). */
+/**
+ * _Valider les N_: undoing what it wrote failed too. Its message is the
+ * sentence that names the bills still answered; `cause` the step's failure.
+ */
+class HalfUndone extends Error {
+  constructor(sentence: string, cause: unknown) {
+    super(sentence, { cause });
+    this.name = "HalfUndone";
+  }
+}
+
 const caughtUpFirst = <T,>(write: () => Promise<T>) =>
   whenCaughtUp(writes.caughtUp, write);
 
@@ -369,16 +380,14 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const validateBills = (items: CloseSlip & { kind: "bills" }) =>
     void answer(async () => {
       const plan = billsAnswer(items.items, { off, amounts });
+      // What was written, in order, each with how to undo it.
       const done: {
-        tx: Id[];
-        skips: {
-          body: { lineId: Id; month: MonthKey };
-          previous: Cents | null;
-        }[];
-      } = { tx: [], skips: [] };
+        lineId: Id;
+        validated: boolean;
+        undo: () => Promise<unknown>;
+      }[] = [];
       const undo = async () => {
-        for (const id of done.tx) await writes.undoValidate(id);
-        for (const s of done.skips) await writes.undoSkip(s.body, s.previous);
+        for (const d of done) await d.undo();
       };
       // Every bill's account first: nothing is written if one has none.
       const paying = plan.validate.map((v) => ({
@@ -389,16 +398,33 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
       try {
         for (const v of paying) {
           const r = await writes.validateDue(v);
-          done.tx.push(r.transactionId);
+          done.push({
+            lineId: v.lineId,
+            validated: true,
+            undo: () => writes.undoValidate(r.transactionId),
+          });
         }
         for (const body of plan.skip) {
           const r = await writes.skipDue(body);
-          done.skips.push({ body, previous: r.previous });
+          done.push({
+            lineId: body.lineId,
+            validated: false,
+            undo: () => writes.undoSkip(body, r.previous),
+          });
         }
       } catch (e) {
-        // Refused partway: what was written goes back, the slip stays.
-        await undo().catch(() => {});
-        throw e;
+        // Refused partway: what was written goes back, the last first, and
+        // the slip stays. An undo refused too is said: the bills that stay
+        // as answered, by name (D14 XV2), never half-applied silently.
+        const stayed: typeof done = [];
+        for (const d of [...done].reverse())
+          await d.undo().catch(() => stayed.unshift(d));
+        if (stayed.length === 0) throw e;
+        const names = (validated: boolean) =>
+          stayed
+            .filter((d) => d.validated === validated)
+            .map((d) => nameOf(d.lineId));
+        throw new HalfUndone(C.rollbackFailed(names(true), names(false)), e);
       }
       snackbar.show({
         message: C.validateBills(plan.validate.length, items.items.length),
@@ -407,7 +433,11 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
           onPress: () => settle(undo()),
         },
       });
-    }).catch(failed);
+    }).catch((e) =>
+      e instanceof HalfUndone
+        ? snackbar.show({ message: e.message })
+        : failed(e),
+    );
 
   // ---- where the leftover goes ----
   // The leftover's slip asks from the open month: while it falls after
