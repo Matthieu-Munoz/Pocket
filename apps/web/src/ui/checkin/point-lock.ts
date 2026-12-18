@@ -309,17 +309,20 @@ export const dateOf = (date: IsoDate) => dayOrdinal(dayOf(date));
 
 /**
  * The week finished, or not (weekly-check-in.md § As locked; D14 XV):
- * `checkIn.done` is written only once the last slip was answered here,
- * never on arrival, and then the stroke draws in (`new`) whether the write
- * landed before the slip's fall ended or after. Nothing to answer on arrival:
- * the pocket shut as it was. An undone answer brings its slip back: open.
+ * the last slip answered here draws the stroke in (`new`) at once, but
+ * `checkIn.done` is written only once that answer is `settled` (its
+ * _Annuler_ gone, or the page left): a done week has no slips
+ * (`pointView`), so a write before then would keep an undone answer's slip
+ * from coming back. Undone, its slip is back and the week open. Nothing to
+ * answer on arrival: the pocket shut as it was, no write.
  */
 export function weekFinish(
   slipsLeft: number,
   answeredHere: number,
   done: boolean,
+  settled: boolean,
 ): { write: boolean; shut: false | "new" | "done" } {
   if (slipsLeft > 0) return { write: false, shut: false };
-  if (answeredHere > 0) return { write: !done, shut: "new" };
+  if (answeredHere > 0) return { write: settled && !done, shut: "new" };
   return { write: false, shut: "done" };
 }

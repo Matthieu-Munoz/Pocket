@@ -72,6 +72,13 @@ type Slip = Data["point"]["slips"][number];
 
 const P = POINT_COPY;
 const SLIP_TITLE = "point-slip";
+/** How often the last answer's _Annuler_ is looked for while it shows. */
+const UNDO_POLL = 300;
+
+/** A snackbar still offers its action (_Annuler_): not leaving, with a button. */
+const undoOffered = () =>
+  document.querySelector(".pocket-snackbar:not([data-leaving]) button") !==
+  null;
 
 /** The loading state's page. */
 export function CheckInPage({ children }: { children: React.ReactNode }) {
@@ -122,13 +129,51 @@ export function CheckInScreen({ data }: { data: Data }) {
   const front = point.slips.find((s) => slipId(s) === slips[0]?.id) ?? null;
   const done = review.doneAt !== null;
 
-  // The last slip answered here: the week is done (never on arrival), and
-  // the stroke draws in however late the write lands.
-  const finish = weekFinish(slips.length, answered.size, done);
+  // The last slip answered here: the stroke draws in at once, however late
+  // the write lands; the week is written done (never on arrival) once that
+  // answer can't be undone any more: its _Annuler_ gone (a hover or a focus
+  // keeps it), or the page left. Undone before, its slip comes back.
+  const [settled, setSettled] = useState(false);
+  const [finishedAt, setFinishedAt] = useState<string | null>(null);
+  const offset = useClockOffset();
+  const finish = weekFinish(slips.length, answered.size, done, settled);
+  const pending = finish.shut === "new" && !done;
+  const markDone = () =>
+    run({ type: "checkIn.done", body: { week: review.week.start } });
+  const leaving = useRef<(() => void) | null>(null);
+  leaving.current = pending ? () => void markDone().catch(() => {}) : null;
+  useEffect(() => {
+    if (!pending) {
+      setSettled(false);
+      return;
+    }
+    setFinishedAt(new Date(Date.now() + offset).toISOString());
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = (ms: number) => {
+      timer = setTimeout(
+        () => (undoOffered() ? wait(UNDO_POLL) : setSettled(true)),
+        ms,
+      );
+    };
+    wait(UNDO_POLL);
+    return () => clearTimeout(timer);
+  }, [pending, offset]);
+  // Leaving with the last answer still undoable: the week is done.
+  useEffect(() => {
+    const left = () => {
+      leaving.current?.();
+      leaving.current = null;
+    };
+    window.addEventListener("pagehide", left);
+    return () => {
+      window.removeEventListener("pagehide", left);
+      left();
+    };
+  }, []);
   useEffect(() => {
     if (!finish.write || finishing.current) return;
     finishing.current = true;
-    run({ type: "checkIn.done", body: { week: review.week.start } }).then(
+    markDone().then(
       () => {
         finishing.current = false;
       },
@@ -227,7 +272,8 @@ export function CheckInScreen({ data }: { data: Data }) {
       returnAfterClose(previousEntryUrl(), window.location.origin),
     );
 
-  const header = pointHeader(review.week, review.doneAt);
+  const doneAt = review.doneAt ?? (pending ? finishedAt : null);
+  const header = pointHeader(review.week, doneAt);
   const shut = finish.shut;
   const monthEnded = data.monthEnded
     ? checkInMonthEnded(data.monthEnded)
@@ -239,9 +285,9 @@ export function CheckInScreen({ data }: { data: Data }) {
         <LockHeader
           title={header.title}
           sub={header.sub}
-          done={done}
+          done={doneAt !== null}
           onLeave={leave}
-          leaveLabel={done ? CLOTURE_COPY.back : CLOTURE_COPY.close}
+          leaveLabel={doneAt !== null ? CLOTURE_COPY.back : CLOTURE_COPY.close}
         />
       }
       pocket={
