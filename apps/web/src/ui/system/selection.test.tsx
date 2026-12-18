@@ -351,3 +351,18 @@ describe("selection control states (pocket-controls § Selection controls)", () 
     expect(bad).toContain(">error<");
   });
 });
+
+describe("Chip's shape (FZ-07)", () => {
+  it("keeps small corners, and full ones for a pill (Add's tags)", () => {
+    expect(renderToStaticMarkup(<Chip>Courses</Chip>)).toContain(
+      "rounded-small",
+    );
+    const pill = renderToStaticMarkup(
+      <Chip pill onRemove={() => {}}>
+        Anniversaire Léa
+      </Chip>,
+    );
+    expect(pill).toContain("rounded-full border-");
+    expect(pill).not.toContain("rounded-small");
+  });
+});
