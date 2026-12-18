@@ -4,6 +4,7 @@
 // them (where the money went); the emoji sheet's recents. Pure.
 import {
   type Account,
+  ADD_NONAME_COPY,
   budgetMonthOf,
   type Cents,
   countedMonthOf,
@@ -16,6 +17,7 @@ import {
   isCounted,
   type Line,
   type LineProgress,
+  lineIcon,
   lineLeft,
   lineMonthOf,
   lineProgress,
@@ -101,11 +103,17 @@ function rowOf(
 ): WhatRow {
   const line =
     p.lineId === null ? undefined : opts.lines.find((l) => l.id === p.lineId);
-  const group = line ? groups.find((g) => g.id === line.groupId) : undefined;
+  const owner = line ? groups.find((g) => g.id === line.groupId) : undefined;
+  // The line's own icon on its group's colour (D14.6).
+  const group =
+    line && owner ? { ...owner, icon: lineIcon(line, owner) } : undefined;
 
   const sub: string[] = [];
   if (opts.refund) sub.push(ADD_COPY.refund);
   if (p.lead) sub.push(line ? line.name : ADD_COPY.unplanned);
+  // _Sans nom_ with its emoji (D14.7): _Hors plan · avec 🍕_.
+  if (p.key === "none" && p.emoji !== null)
+    sub.push(ADD_NONAME_COPY.withEmoji(p.emoji));
   const savesOn = opts.savesOn(p.pick);
   const account =
     savesOn !== null && savesOn !== opts.accountId
@@ -205,7 +213,32 @@ export function withEmoji(row: WhatRow, emoji: string | null): WhatRow {
     row.pick.kind === "name"
       ? { ...row.pick, memory: { ...row.pick.memory, emoji } }
       : { ...row.pick, emoji };
-  return { ...row, avatar, pick };
+  if (row.key !== "none") return { ...row, avatar, pick };
+  // _Sans nom_ says it under its title (D14.7): _Hors plan · avec 🍕_.
+  const base = (row.subtitle?.split(" · ") ?? []).filter(
+    (part) => part !== NONAME_HORS_PLAN && !part.startsWith(NONAME_WITH),
+  );
+  // Where `rowOf` says it: after _Remboursement_, before the account.
+  const at = base[0] === ADD_COPY.refund ? 1 : 0;
+  const subtitle =
+    [
+      ...base.slice(0, at),
+      ...(emoji === null ? [] : [ADD_NONAME_COPY.withEmoji(emoji)]),
+      ...base.slice(at),
+    ].join(" · ") || null;
+  return { ...withSubtitle(row, subtitle), avatar, pick };
+}
+
+/** _Hors plan_ and _avec _, the two parts of `ADD_NONAME_COPY.withEmoji`. */
+const [NONAME_HORS_PLAN = "", NONAME_WITH = ""] =
+  ADD_NONAME_COPY.withEmoji("").split(" · ");
+
+/** The row with another subtitle, said where the old one was. */
+function withSubtitle(row: WhatRow, subtitle: string | null): WhatRow {
+  const said = (s: string | null) =>
+    s ? `, ${s.split(" · ").join(", ")}` : "";
+  const rest = row.spoken.slice(row.title.length + said(row.subtitle).length);
+  return { ...row, subtitle, spoken: row.title + said(subtitle) + rest };
 }
 
 /** The suggestions as rows, in their order. */

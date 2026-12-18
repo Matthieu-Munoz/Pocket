@@ -4,6 +4,7 @@ import {
   GROUP_ICONS,
   groupIconLabel,
   isGroupIcon,
+  lineIcon,
 } from "./group-icons";
 
 describe("group icons (07-iconography § Group icons, R15)", () => {
@@ -77,5 +78,19 @@ describe("group icons (07-iconography § Group icons, R15)", () => {
       "request_quote",
     ])
       expect(isGroupIcon(icon), icon).toBe(true);
+  });
+});
+
+describe("lineIcon (D14)", () => {
+  it("a line's own icon, else its group's", () => {
+    const group = { icon: "cottage" };
+    expect(lineIcon({ icon: "pets" }, group)).toBe("pets");
+    expect(lineIcon({ icon: null }, group)).toBe("cottage");
+    expect(lineIcon({}, group)).toBe("cottage");
+  });
+  it("no line at all: the group's", () => {
+    const group = { icon: "cottage" };
+    expect(lineIcon(undefined, group)).toBe("cottage");
+    expect(lineIcon(null, group)).toBe("cottage");
   });
 });

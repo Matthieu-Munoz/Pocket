@@ -71,6 +71,7 @@ describe("the kit's homes", () => {
       "ui/plan/PlanScreen.tsx",
       "ui/ahead/AheadScreen.tsx",
       "ui/subscriptions/SubscriptionsScreen.tsx",
+      "ui/reports/ReportsScreen.tsx",
       "ui/accounts/ComptesList.tsx",
       "ui/accounts/ComptesDetail.tsx",
       "ui/close/CloseScreen.tsx",
@@ -93,6 +94,7 @@ describe("the kit's homes", () => {
     const own = {
       "ui/home/HomeScreen.tsx": "ui/home/HomeScreen.test.tsx",
       "ui/ahead/AheadScreen.tsx": "ui/ahead/AheadScreen.test.tsx",
+      "ui/reports/ReportsScreen.tsx": "ui/reports/ReportsScreen.test.tsx",
     } as Record<string, string>;
     const shared = readFileSync(join(SRC, "ui/store-failed.test.tsx"), "utf8");
     const roots = [
@@ -104,6 +106,7 @@ describe("the kit's homes", () => {
       "ui/plan/PlanScreen.tsx",
       "ui/ahead/AheadScreen.tsx",
       "ui/subscriptions/SubscriptionsScreen.tsx",
+      "ui/reports/ReportsScreen.tsx",
       "ui/accounts/ComptesList.tsx",
       "ui/accounts/ComptesDetail.tsx",
       "ui/close/CloseScreen.tsx",

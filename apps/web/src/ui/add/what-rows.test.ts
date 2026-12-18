@@ -159,6 +159,18 @@ describe("whatRows (add.md § Screen 2)", () => {
     );
   });
 
+  it("a line with its own icon: its row's avatar shows it (D14.6)", () => {
+    const data = dataWith(carrefour);
+    const own = {
+      ...data,
+      lines: data.lines.map((l) =>
+        l.id === L.courses ? { ...l, icon: "bakery_dining" } : l,
+      ),
+    };
+    const row = byTitle(rowsOf(own), "Carrefour");
+    expect(row.avatar).toMatchObject({ kind: "group", icon: "bakery_dining" });
+  });
+
   it("a remembered name on a line: its line under it, the account that differs, its emoji in the group's colour", () => {
     const rows = rowsOf(dataWith(carrefour));
     const row = byTitle(rows, "Carrefour");
@@ -204,6 +216,34 @@ describe("whatRows (add.md § Screen 2)", () => {
     });
     expect(pharmacie[0]?.pick).toMatchObject({ kind: "create", emoji: "💊" });
     expect(emojiKeyOf("name:boulangerie", "x")).toBe("name:boulangerie");
+  });
+
+  describe("Sans nom, hors plan's emoji (D14.7)", () => {
+    const picked = new Map([[emojiKeyOf("none", ""), "🍕"]]);
+    it("the row shows it: Hors plan · avec 🍕, in the dashed circle", () => {
+      const none = rowsOf(dataWith(), { emojis: picked }).at(-1);
+      expect(none).toMatchObject({
+        key: "none",
+        subtitle: "Hors plan · avec 🍕",
+        emoji: "🍕",
+        avatar: { kind: "unplanned", emoji: "🍕" },
+        pick: { kind: "none", emoji: "🍕" },
+      });
+      // A refund says so first.
+      expect(
+        rowsOf(dataWith(), { emojis: picked, mode: "refund" }).at(-1)?.subtitle,
+      ).toBe("Remboursement · Hors plan · avec 🍕");
+    });
+    it("is not remembered: a saved one leaves no name and the next Sans nom has none", () => {
+      const saved = tx({ name: "", emoji: "🍕" });
+      const rows = rowsOf(dataWith(saved));
+      expect(rows.filter((r) => r.emoji === "🍕")).toEqual([]);
+      expect(rows.at(-1)).toMatchObject({
+        key: "none",
+        subtitle: null,
+        emoji: null,
+      });
+    });
   });
 
   it("a bare line has no name: no emoji button", () => {

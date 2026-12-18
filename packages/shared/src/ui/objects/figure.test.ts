@@ -93,4 +93,24 @@ describe("figureView", () => {
       opens: "close",
     });
   });
+  it("a shared leftover says both amounts (D14)", () => {
+    const shared = {
+      snapshot: { leftover: 12640 },
+      leftoverChoice: { kind: "pot", potId: "p", amount: 8000 },
+      leftoverSplit: { pot: 8000, nextMonth: 4640 },
+    } as unknown as FigureInput["close"];
+    expect(view({ kind: "closed", close: shared }).under).toEqual([
+      "Partis dans la poche Voyage : 80 €",
+      "Reporté sur janvier : +46,40 €",
+    ]);
+    const over = {
+      snapshot: { leftover: -7360 },
+      leftoverChoice: { kind: "pot", potId: "p", amount: -5000 },
+      leftoverSplit: { pot: -5000, nextMonth: -2360 },
+    } as unknown as FigureInput["close"];
+    expect(view({ kind: "closed", close: over }).under).toEqual([
+      "Couverts par la poche Voyage : 50 €",
+      "Reporté sur janvier : −23,60 €",
+    ]);
+  });
 });

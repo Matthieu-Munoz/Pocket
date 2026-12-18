@@ -202,6 +202,98 @@ describe("line.patch", () => {
   });
 });
 
+describe("a line's own icon (D14)", () => {
+  it("none by default: the group's; set at create, changed, cleared by a patch", () => {
+    const a = s.ok({ type: "line.create", body: courses() });
+    expect(a.icon ?? null).toBeNull();
+    const b = s.ok({
+      type: "line.create",
+      body: { ...courses(), name: "Pharmacie", icon: "pets" },
+    });
+    expect(b.icon).toBe("pets");
+    expect(
+      s.ok({ type: "line.patch", id: b.id, body: { icon: "redeem" } }).icon,
+    ).toBe("redeem");
+    expect(
+      s.ok({ type: "line.patch", id: b.id, body: { icon: null } }).icon,
+    ).toBeNull();
+  });
+
+  it("refuses an icon outside the curated list (400)", () => {
+    expect(
+      s.run({
+        type: "line.create",
+        body: { ...courses(), icon: "not_an_icon" },
+      }),
+    ).toMatchObject({ error: "invalid" });
+    const a = s.ok({ type: "line.create", body: courses() });
+    expect(
+      s.run({ type: "line.patch", id: a.id, body: { icon: "nope" } }),
+    ).toMatchObject({ error: "invalid" });
+  });
+});
+
+describe("the surprises line (D14, catchesUnplanned)", () => {
+  const surprises = () => ({
+    groupId: quotidien.id,
+    name: "Achats ponctuels",
+    kind: "spending" as const,
+    amount: 44000,
+    frequency: "monthly" as const,
+    startMonth: "2027-01",
+    catchesUnplanned: true,
+  });
+
+  it("a monthly spending line with no rollover takes the flag", () => {
+    const a = s.ok({ type: "line.create", body: surprises() });
+    expect(a.catchesUnplanned).toBe(true);
+    // A line from before has none.
+    expect(
+      s.ok({ type: "line.create", body: courses() }).catchesUnplanned ?? false,
+    ).toBe(false);
+  });
+
+  it("refuses the flag on a weekly, a rolled-over or a dated line (400)", () => {
+    for (const body of [
+      { ...surprises(), frequency: "weekly" as const },
+      { ...surprises(), rollover: true },
+      { ...loyer(), catchesUnplanned: true },
+    ]) {
+      expect(s.run({ type: "line.create", body })).toMatchObject({
+        error: "invalid",
+      });
+    }
+    const a = s.ok({ type: "line.create", body: surprises() });
+    expect(
+      s.run({ type: "line.patch", id: a.id, body: { rollover: true } }),
+    ).toMatchObject({ error: "invalid" });
+  });
+
+  it("at most one live: a second is a conflict; once the first is archived, allowed", () => {
+    const a = s.ok({ type: "line.create", body: surprises() });
+    expect(
+      s.run({ type: "line.create", body: { ...surprises(), name: "Autre" } }),
+    ).toMatchObject({ error: "conflict" });
+    const b = s.ok({ type: "line.create", body: courses() });
+    expect(
+      s.run({
+        type: "line.patch",
+        id: b.id,
+        body: { frequency: "monthly", catchesUnplanned: true },
+      }),
+    ).toMatchObject({ error: "conflict" });
+    s.ok({ type: "line.archive", id: a.id });
+    expect(
+      s.ok({ type: "line.create", body: { ...surprises(), name: "Autre" } })
+        .catchesUnplanned,
+    ).toBe(true);
+    // Unarchiving the first would make two: refused.
+    expect(s.run({ type: "line.unarchive", id: a.id })).toMatchObject({
+      error: "conflict",
+    });
+  });
+});
+
 describe("archive, unarchive and the list", () => {
   it("archive sets archivedAt and drops it from the default list; unarchive clears it", () => {
     const line = s.ok({ type: "line.create", body: loyer() });

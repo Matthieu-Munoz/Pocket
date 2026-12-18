@@ -16,12 +16,14 @@ import type {
   TransactionType,
 } from "../domain/transactions";
 import type { PendingTransferKind } from "../domain/transfers";
+import { leftoverSplitOf } from "../engine/close";
 import { capitalize, weekDayName } from "../format/dates";
 import { ACCOUNT_KIND_LABELS } from "../ui/accounts";
 import {
   GROUP_COLOR_LABELS,
   groupIconLabel,
   isGroupIcon,
+  lineIcon,
 } from "../ui/group-icons";
 import { LINE_KIND_LABELS } from "../ui/line-kind";
 import { FREQUENCY_LABELS } from "../ui/schedule";
@@ -154,11 +156,21 @@ export function csvFiles(data: ExportJson): Record<CsvFileName, string> {
   const pot = named(data.pots);
   const group = named(data.groups);
   const line = named(data.lines);
+  // The icon a line shows (D14.6): its own, else its group's.
+  const lineIconOf = (l: ExportJson["lines"][number]): string => {
+    const g = data.groups.find((g) => g.id === l.groupId);
+    return g ? icon(lineIcon(l, g)) : l.icon ? icon(l.icon) : "";
+  };
 
+  // A shared leftover (D14) gives both amounts: _Poche Voyage 80,00 ; gardé 46,40_.
   const choice = (close: MonthClose): string => {
     const c = close.leftoverChoice;
     if (!c) return "";
-    return c.kind === "carry" ? "Gardé" : `Poche ${pot(c.potId)}`;
+    if (c.kind === "carry") return "Gardé";
+    const split = leftoverSplitOf(close, data.pendingTransfers, data.carried);
+    if (split.pot === 0 || split.nextMonth === 0)
+      return `Poche ${pot(c.potId)}`;
+    return `Poche ${pot(c.potId)} ${csvAmount(Math.abs(split.pot))} ; gardé ${csvAmount(split.nextMonth)}`;
   };
 
   return {
@@ -208,6 +220,7 @@ export function csvFiles(data: ExportJson): Record<CsvFileName, string> {
       [
         "Groupe",
         "Nom",
+        "Icône",
         "Genre",
         "Montant",
         "Fréquence",
@@ -231,6 +244,7 @@ export function csvFiles(data: ExportJson): Record<CsvFileName, string> {
       data.lines.map((l) => [
         group(l.groupId),
         l.name,
+        lineIconOf(l),
         LINE_KIND_LABELS[l.kind],
         csvAmount(l.amount),
         FREQUENCY_LABELS[l.frequency],

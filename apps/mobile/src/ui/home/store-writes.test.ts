@@ -28,7 +28,7 @@ import {
 } from "@/data/local-store/test-support";
 import { upsertBody } from "@/data/test-fixtures";
 import { type HeroState, heroChange } from "../objects/roll";
-import { createWrites, type Writes } from "./store-writes";
+import { CAUGHT_UP_WAIT_MS, createWrites, type Writes } from "./store-writes";
 
 vi.mock("@/data/local-store", () => ({}));
 
@@ -226,6 +226,18 @@ describe("today's writes on the local store", () => {
     expect(store.state.get("transaction", id)?.lineId).toBeNull();
   });
 
+  it("_Laisser hors plan_ is remembered (D14), and its undo forgets it", async () => {
+    const id = "01939a00-0000-7000-8000-0000000c0004" as Id;
+    await writes.saveTransaction(id, upsertBody({ date: today, lineId: null }));
+    const kept = () =>
+      store.state.all("unplannedKept").some((k) => k.transactionId === id);
+    await writes.keepUnplanned(id);
+    expect(kept()).toBe(true);
+    expect(store.state.get("transaction", id)?.lineId).toBeNull();
+    await writes.unkeepUnplanned(id);
+    expect(kept()).toBe(false);
+  });
+
   it("_C’est fait_ on a pending transfer dates it today at the latest; undo reopens the row", async () => {
     const pending = store.state
       .all("pendingTransfer")
@@ -301,6 +313,25 @@ describe("caughtUp (the close with Cloud Sync on)", () => {
       status = { ...status, state: "syncOff", lastSyncedAt: fresh };
     };
     expect(await writes.caughtUp()).toBe(false);
+  });
+});
+
+describe("caughtUp with the relay unreachable", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives up after CAUGHT_UP_WAIT_MS: not caught up, never an endless wait", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    refresh = () => new Promise<void>(() => {});
+    let answer: boolean | null = null;
+    void writes.caughtUp().then((a) => {
+      answer = a;
+    });
+    await vi.advanceTimersByTimeAsync(CAUGHT_UP_WAIT_MS - 1);
+    expect(answer).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answer).toBe(false);
   });
 });
 

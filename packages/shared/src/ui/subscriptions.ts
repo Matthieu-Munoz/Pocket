@@ -103,7 +103,7 @@ export const SUBSCRIPTIONS_COPY = {
     `Pense à ${plural(n, "le", "les")} résilier de ton côté.`,
   /** _Arrêter Netflix_, _Arrêter ces 3_. */
   stopAll: (n: number, name: string) =>
-    n < 2 ? `Arrêter ${name}` : `Arrêter ces ${n}`,
+    plural(n, `Arrêter ${name}`, `Arrêter ces ${n}`),
   /** Snackbars: _Netflix s’arrête après le 15 déc._, _Netflix arrêté_. */
   stopsAfter: (name: string, date: string) =>
     `${name} s’arrête après le ${date}`,

@@ -6,6 +6,7 @@ import {
   ACCOUNTS_COPY,
   countedMonthOf,
   type IsoDate,
+  lineIcon,
   NBSP,
   type PendingTransfer,
   potPaymentLine,
@@ -74,12 +75,12 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
 
   const rows: DetailRow[] = [];
   // A named operation on a line is titled by its name: _Ligne_ says which
-  // line, with its group's icon (the avatar shows the name's emoji).
+  // line, with its icon (its own, else its group's) (the avatar shows the name's emoji).
   const line = world.lines.find((l) => l.id === tx.lineId);
   if (line && rowNameOf(tx, world)?.lead === line.name) {
     const group = world.groups.find((g) => g.id === line.groupId);
     rows.push({
-      icon: (group?.icon ?? "receipt_long") as IconName,
+      icon: (group ? lineIcon(line, group) : "receipt_long") as IconName,
       label: "Ligne",
       value: line.name,
     });

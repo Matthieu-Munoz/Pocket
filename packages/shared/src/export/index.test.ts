@@ -5,6 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { type ExportJson, exportJsonSchema } from "../api/export";
 import { exampleWorld } from "../fixtures/example-world";
+import { groupIconLabel } from "../ui/group-icons";
 import {
   CSV_FILES,
   csvAmount,
@@ -157,6 +158,51 @@ describe("the files", () => {
   it("are named with the Paris date", () => {
     expect(exportFileName("2026-12-10" as never, "zip")).toBe(
       "pocket-export-2026-12-10.zip",
+    );
+  });
+
+  it("mois.csv: a shared leftover gives both amounts in Choix (D14)", () => {
+    const data = worldExport();
+    const nov = data.closes.find((c) => c.month === "2026-11");
+    if (!nov) throw new Error("no novembre");
+    const potId = (nov.leftoverChoice as { potId: string }).potId;
+    const shared: ExportJson = {
+      ...data,
+      pendingTransfers: [],
+      carried: [],
+      closes: data.closes.map((c) =>
+        c.id === nov.id
+          ? {
+              ...c,
+              leftoverChoice: { kind: "pot", potId, amount: 8000 },
+              leftoverSplit: { pot: 8000, nextMonth: 4640 },
+            }
+          : c,
+      ),
+    } as ExportJson;
+    const rows = parseCsv(csvFiles(shared)["mois.csv"].replace(/^\uFEFF/, ""));
+    const row = rows.find((r) => r[0] === "2026-11");
+    const pot = data.pots.find((p) => p.id === potId)?.name;
+    expect(row?.[10]).toBe(`Poche ${pot} 80,00 ; gardé 46,40`);
+  });
+
+  it("lignes.csv: Icône after Nom, the line's own else its group's (D14.6)", () => {
+    const data = worldExport();
+    const [first, second] = data.lines;
+    if (!first || !second) throw new Error("no lines");
+    const own: ExportJson = {
+      ...data,
+      lines: data.lines.map((l) =>
+        l.id === first.id ? { ...l, icon: "movie" } : l,
+      ),
+    };
+    const rows = parseCsv(csvFiles(own)["lignes.csv"].replace(/^\uFEFF/, ""));
+    expect(rows[0]?.slice(0, 4)).toEqual(["Groupe", "Nom", "Icône", "Genre"]);
+    const byId = (id: string) => rows.find((r) => r.at(-1) === id);
+    expect(byId(first.id)?.[2]).toBe("Cinéma");
+    const groupIcon = data.groups.find((g) => g.id === second.groupId)?.icon;
+    expect(byId(second.id)?.[2]).toBe(
+      groupIcon ? groupIconLabel(groupIcon) : "",
     );
   });
 

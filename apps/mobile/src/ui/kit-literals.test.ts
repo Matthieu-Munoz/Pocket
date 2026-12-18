@@ -19,9 +19,7 @@ const SRC = join(UI, "..");
  * Ratchet: folders a Wave B lane (or the parallel objects lane) still
  * sweeps, with the most literals each may hold. A cap only comes down.
  */
-const PENDING: Record<string, { lane: string; max: number }> = {
-  "objects/": { lane: "android-objects (AS-10b)", max: 107 },
-};
+const PENDING: Record<string, { lane: string; max: number }> = {};
 
 const KEYS = [
   "width",
@@ -65,6 +63,11 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|rgba?\(/g;
 
 /** What stays a number, and why. */
 const ALLOWED: Record<string, string> = {
+  // Point and Clôture as locked (D14): a font-scale cap and a share, not sizes.
+  "checkin/CheckInParts.tsx: const CAPTION_CAP = 1.4":
+    "seven day captions side by side, as Home's history",
+  "close/CloseParts.tsx: const NARROW_SHARE = 0.18":
+    "a slice too narrow for its word sends the labels to the key",
   // The bars spec's own numbers, drawn once (bars design § Header, § Dock).
   "bars/MonthHeading.tsx: const OVERHANG = 3": "the highlighter's overhang",
   "bars/MonthHeading.tsx: const SWIPE_RADIUS = 3": "the highlighter's ends",
@@ -104,6 +107,8 @@ const ALLOWED: Record<string, string> = {
   // Not dp: off-screen measuring rooms, a hidden anchor, a stacking order.
   "system/Tooltip.tsx: width: 1000": "an off-screen room to measure text in",
   "bars/Dock.tsx: width: 1000": "an off-screen room to measure labels in",
+  "objects/FigureButton.tsx: left: -9999": "an off-screen measure (AS-10b)",
+  "objects/FigureButton.tsx: width: 4000": "an off-screen measure (AS-10b)",
   "system/DateField.tsx: width: 1": "the native picker's invisible anchor",
   "system/DateField.tsx: height: 1": "the native picker's invisible anchor",
   "system/FormSheet.tsx: width: 1": "the native sheet's invisible anchor",
@@ -135,14 +140,11 @@ const ALLOWED: Record<string, string> = {
   "add/keypad-size.ts: const TALL_WINDOW = 800": "a window's height",
   "add/keypad-size.ts: const ROWS = 4": "rows",
   "add/lines.ts: const MAX_CHIPS = 5": "chips",
-  "checkin/checkin-model.ts: const CHIP_COUNT = 2": "chips",
   "settings/open-export.ts: const GRANT_READ_URI = 1": "an Android intent flag",
   "system/add-button.ts: const COLLAPSE_AFTER_DP = 8": "a scroll distance",
   "system/Pressable.tsx: const MOVE_SLOP = 8": "a finger's distance",
   "system/selection-look.ts: const CHIP_LABEL_MAX = 24": "characters",
   "pocket/separator.ts: const SEPARATOR_WIDEN_EM = 0.12": "em, not dp",
-  "pocket/line-bar.ts: const MIN_FILL = 6": "the shortest fill drawn",
-  "pocket/line-bar.ts: const MIN_MARK = 8": "the plan mark's least place",
   "system/AddButtonSecond.tsx: const ICON = 22": "the second action's icon",
   "system/add-button-hold.ts: const SLOP = 8": "Android's touch slop",
   "system/add-button-hold.ts: const REACH = 8": "a finger on the pill's edge",

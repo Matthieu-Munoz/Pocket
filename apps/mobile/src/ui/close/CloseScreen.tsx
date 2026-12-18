@@ -1,107 +1,115 @@
-// `/close/[month]` on Android (month-close.md; Phase 5 plan, Task MC1): the
-// close's steps for a past open month, the read-only summary of a closed one
-// (_Rouvrir_ in the overflow, the reopen dialog), and the states in between
-// (month not over, an earlier month open, loading). Everything reads the
-// phone's local store (`closeBundle`), offline as online, and the close and
-// the reopen are commands run on it. With Cloud Sync on they wait until the
-// phone is caught up (it sends and pulls first); offline they say _Disponible
-// en ligne_ (local-first, Task RMT1). With sync off they work offline.
-
+// `/close/[month]` on Android as locked (D14; cloture-point lock › Clôture;
+// month-close.md § As locked): one page, open or closed. Open: × leaves and
+// keeps what is done; the slips ask what the month still needs (a bill, the
+// bills, where the leftover goes), front one tall; the pocket says what is
+// left, with Plan's bar of what really happened; _Novembre en détail_ under
+// it. Closed: the same page with a back arrow, where the money went, the
+// transfer to make with _C’est fait_, the detail, _Rouvrir_ in the menu.
+// Everything reads the phone's store (`closeBundle`); the close and the
+// reopen wait until the phone is caught up with Cloud Sync on.
+//
+// Motion: `close.step.continue-or-return-through-the-review` (the slip goes
+// in, the pocket moves up, the next one rises), `close.radio.choose-what-
+// happens-to-the-leftover` (the pots' levels), `close.close.cloturer-the-
+// budget-month` (the stroke). Reduced: everything at once.
 import { LoadingIndicator } from "@expo/ui/jetpack-compose";
 import {
-  CLOSE_COPY as C,
-  dueBodyText,
-  dueSkippedMessage,
-  dueValidatedMessage,
+  ApiError,
+  addMonths,
+  budgetMonthRange,
+  CLOTURE_COPY as C,
+  type Cents,
+  CLOSE_COPY,
+  CLOSE_SHARE_START,
+  type CloseShareState,
+  COMPTES_COPY,
+  closeShareChoose,
+  closeShareStep,
+  closeShareView,
   ERROR_MESSAGES,
+  formatMoney,
   type Id,
   type IsoDate,
   type LocalState,
   type MonthKey,
+  potColor,
+  reopenFirstText,
+  spokenMoney,
 } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
-import { router, useFocusEffect } from "expo-router";
+import { size, space } from "@pocket/tokens";
+import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  BackHandler,
-  type ScrollViewInstance,
+  type HostInstance,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import Animated, { useSharedValue } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { accountsFrom } from "@/data/accounts-data";
 import { syncLocalNow, useRelaySync } from "@/data/local-store";
-import { deviceToday } from "@/data/today";
+import { dayOf, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { CloseBackupOffer } from "@/safety";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
-import { openAfterClose } from "../activity/routes";
-import { potLookup } from "../add/pot-payment";
-import { textStyle } from "../fonts";
-import {
-  type HomeUpcomingRow,
-  homeContext,
-  upcomingRowFor,
-} from "../home/home-model";
+import { amountTextStyle, textStyle } from "../fonts";
 import { useStoreData, useTodayStore } from "../home/store-data";
 import { writes } from "../home/writes";
-import { UpcomingRow } from "../pocket/BudgetRows";
+import { FilledPocketArt } from "../objects/FilledPocket";
+import { focusOn } from "../objects/focus";
+import { Pocket } from "../objects/Pocket";
+import { writeErrorMessage } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
-import { widenSeparators } from "../pocket/MoneyText";
-import { ValidateSheet } from "../pocket/ValidateSheet";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { settle } from "../settle";
-import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
-import { FormError } from "../system/FormError";
 import { haptic } from "../system/haptics";
-import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../system/OverflowMenu";
 import { PocketHost } from "../system/PocketHost";
-import { Pressable } from "../system/Pressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
+import { AmountSheet } from "./AmountSheet";
 import {
-  CloseBarTitle,
-  LeftoverBlock,
-  LeftoverChoice,
-  LinesContent,
-  stepEntering,
+  BillsList,
+  CloseDetail,
+  ClosePocketPage,
+  ShareChoice,
+  SlipAmount,
+  SlipAnswers,
 } from "./CloseParts";
 import {
   canSync,
   closedSummaryActions,
-  leavingOnce,
   runCloseRequest,
   whenCaughtUp,
 } from "./close-actions";
 import { buildCloseState } from "./close-bundle";
+import type { CloseScreenState } from "./close-model";
 import {
-  type CloseScreenState,
-  type CloseStep,
-  closedSummaryView,
-  closeLabel,
-  closeRequest,
-  closeSteps,
-  closeTitle,
-  coverNote,
-  type LeftoverView,
-  leftoverView,
-  moreActionsLabel,
-  potAfterText,
-  reopenTitle,
-  stepLinesView,
-  stepSpoken,
-  stepText,
-} from "./close-model";
+  billsAnswer,
+  type CloseSlip,
+  closeDetailView,
+  closeHeader,
+  closePocketView,
+  closeSlips,
+  dueText,
+  lateLines,
+  monthWord,
+  sharePots,
+} from "./close-page";
 import { CLOSE_ANDROID_COPY as A } from "./copy";
+import {
+  BarTitle,
+  ClosingStroke,
+  SlipQuestion,
+  SlipsPlace,
+  TallSlips,
+  useLift,
+} from "./PocketSlips";
 
 /** Back to where the close was opened (Home in most cases). */
 function leave() {
@@ -109,11 +117,18 @@ function leave() {
   else router.replace("/");
 }
 
-function openLine(lineId: Id | "unplanned", month: MonthKey) {
-  router.push({ pathname: "/line/[id]", params: { id: lineId, month } });
-}
+type PageState = Extract<CloseScreenState, { kind: "open" | "closed" }>;
 
-type OpenState = Extract<CloseScreenState, { kind: "open" }>;
+/**
+ * _Valider les N_: undoing what it wrote failed too. Its message is the
+ * sentence that names the bills still answered; `cause` the step's failure.
+ */
+class HalfUndone extends Error {
+  constructor(sentence: string, cause: unknown) {
+    super(sentence, { cause });
+    this.name = "HalfUndone";
+  }
+}
 
 /** The close or reopen once the phone is caught up (Cloud Sync on). */
 const caughtUpFirst = <T,>(write: () => Promise<T>) =>
@@ -126,12 +141,7 @@ export function CloseScreen({ month }: { month: string }) {
     [month],
   );
   const { data: built, failed } = useTodayStore(build);
-  const live = built ?? { kind: "loading" as const };
-  // The store writes the close into the cache before its answer returns:
-  // the flow stays on screen while its own close lands, instead of the
-  // summary flashing in before the screen leaves.
-  const [pinned, setPinned] = useState<OpenState | null>(null);
-  if (failed && !pinned)
+  if (failed)
     return (
       <Screen title={A.close} onBack={leave} navIcon="close">
         <StoreFailed />
@@ -139,10 +149,9 @@ export function CloseScreen({ month }: { month: string }) {
     );
   return (
     <CloseStateView
-      state={pinned ?? live}
+      state={built ?? { kind: "loading" }}
       data={data}
       param={month}
-      onClosing={setPinned}
     />
   );
 }
@@ -152,16 +161,13 @@ export function CloseStateView({
   state,
   data,
   param,
-  onClosing,
 }: {
   state: CloseScreenState;
   data: LocalData | null;
   param: string;
-  /** The flow's close started (its state, kept on screen) or failed (null). */
-  onClosing?: (state: OpenState | null) => void;
 }) {
   const title = /^\d{4}-\d{2}$/.test(param)
-    ? closeTitle(param as MonthKey)
+    ? C.title(monthWord(param as MonthKey))
     : A.close;
   switch (state.kind) {
     case "loading":
@@ -211,11 +217,8 @@ export function CloseStateView({
         </Screen>
       );
     case "closed":
-      return data ? <ClosedSummary state={state} data={data} /> : null;
     case "open":
-      return data ? (
-        <CloseFlow state={state} data={data} onClosing={onClosing} />
-      ) : null;
+      return data ? <ClosePage state={state} data={data} /> : null;
   }
 }
 
@@ -236,734 +239,790 @@ function Loading() {
         <Text
           style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
         >
-          {C.loading}
+          {CLOSE_COPY.loading}
         </Text>
       ) : null}
     </View>
   );
 }
 
-// ---- the steps ----
-
-function CloseFlow({
-  state,
-  data,
-  onClosing,
-}: {
-  state: OpenState;
-  data: LocalData;
-  onClosing?: (state: OpenState | null) => void;
-}) {
-  const { preview } = state;
-  const month = preview.month;
-  const online = canSync(useRelaySync());
-  const snackbar = useSnackbar();
+/** The bar's title: _Clôturer novembre_ over _Du 5 novembre au 4 décembre_. */
+function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const { pots } = useMemo(() => accountsFrom(data, true), [data]);
+  const snackbar = useSnackbar();
+  const online = canSync(useRelaySync());
   const today = deviceToday();
+  const open = state.kind === "open";
+  const snapshot = open ? state.preview : state.close.snapshot;
+  const month = snapshot.month;
+  const word = monthWord(month);
+  const next = monthWord(addMonths(month, 1));
+  const header = closeHeader(snapshot, open ? null : state.close.closedAt);
 
-  // The steps are fixed when the flow opens: resolving the due items in
-  // step 1 doesn't take the step away under the owner.
-  const [steps] = useState<CloseStep[]>(() =>
-    closeSteps(preview.unresolved.length > 0),
+  // A sync now brings the other devices' changes in before the figures are read.
+  useEffect(() => {
+    if (online && open) void syncLocalNow();
+  }, [online, open]);
+
+  // ---- the slips and their drop ----
+  const live = useMemo(
+    () => (open ? closeSlips(state.preview, data.lines) : []),
+    [open, state, data.lines],
   );
-  const [index, setIndex] = useState(0);
-  const direction = useSharedValue(0);
-  const step = steps[index] ?? "lines";
-  // Whether a step move was made: the step the flow opens on doesn't slide,
-  // so it gets no entering animation at all (a layout animation registered
-  // for it left step 1 blank once on the device, gate 5c).
-  const [moved, setMoved] = useState(false);
-  const go = (to: number) => {
-    direction.set(to > index ? 1 : -1);
-    setMoved(true);
-    setIndex(to);
+  const [held, setHeld] = useState<CloseSlip[] | null>(null);
+  const [dropping, setDropping] = useState(false);
+  const [landing, setLanding] = useState(false);
+  const [arriving, setArriving] = useState<string | null>(null);
+  const [stroke, setStroke] = useState(false);
+  const busy = useRef(false);
+  const question = useRef<HostInstance | null>(null);
+  const lift = useLift(reduced);
+  const shown = held ?? live;
+  const front = shown[0];
+  if (landing) {
+    setLanding(false);
+    setArriving(live[0]?.key ?? null);
+    if (live.length === 0) setStroke(!reduced);
+  }
+  useEffect(() => {
+    if (arriving !== null) focusOn(() => question.current);
+  }, [arriving]);
+
+  /** Writes the answer; saved, the slip goes in. Rejected: it stays. */
+  const answer = (write: () => Promise<unknown>): Promise<void> => {
+    if (busy.current || !front) return Promise.resolve();
+    busy.current = true;
+    setHeld(shown);
+    setArriving(null);
+    return write().then(
+      () => setDropping(true),
+      (e) => {
+        busy.current = false;
+        setHeld(null);
+        throw e;
+      },
+    );
   };
-  // After the close, the flow leaves once: when the pause runs out, or at
-  // once on back; the pause's timer goes with the screen.
-  const [leaving] = useState(() =>
-    leavingOnce(leave, {
-      set: (run, ms) => setTimeout(run, ms),
-      clear: (timer) => clearTimeout(timer),
-    }),
-  );
-  useEffect(() => leaving.dispose, [leaving]);
-  const [done, setDone] = useState(false);
-  const back = () => (done || index === 0 ? leaving.leave() : go(index - 1));
+  const failed = (e: unknown) =>
+    snackbar.show({ message: writeErrorMessage(e) });
+  const dropped = () => {
+    lift.arm();
+    setDropping(false);
+    setHeld(null);
+    setLanding(true);
+    busy.current = false;
+  };
 
-  // Every write is in the store: nothing waits on the phone. A sync now
-  // brings the other devices' changes in before the figures are read, and
-  // the close itself sends and pulls first (`caughtUp`).
-  useEffect(() => {
-    if (online) void syncLocalNow();
-  }, [online]);
-
-  // Hardware back is the flow's own only while it is the focused screen: a
-  // line opened from step 2 pops itself (RN calls the newest listener first,
-  // so one left registered under a pushed screen took its back).
-  const backRef = useRef(back);
-  backRef.current = back;
-  useFocusEffect(
-    useCallback(() => {
-      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        backRef.current();
-        return true;
+  // ---- one bill ----
+  // Only an open account pays: an archived one is never offered.
+  const payable = (id: Id | null | undefined): Id | null =>
+    data.accounts.some(
+      (a) => a.id === id && a.archivedAt === null && a.kind !== "loan",
+    )
+      ? (id as Id)
+      : null;
+  const payer = (lineId: Id): Id | null =>
+    payable(data.lines.find((l) => l.id === lineId)?.defaultAccountId) ??
+    payable(data.settings?.defaultAccountId) ??
+    data.accounts.find((a) => a.archivedAt === null && a.kind !== "loan")?.id ??
+    null;
+  const nameOf = (lineId: Id) =>
+    data.lines.find((l) => l.id === lineId)?.name ?? "";
+  /** Where a bill is paid from; none left to pay from is said, not skipped. */
+  const payerOf = (lineId: Id): Id => {
+    const accountId = payer(lineId);
+    if (!accountId)
+      throw new ApiError(404, "not_found", COMPTES_COPY.goneAccount);
+    return accountId;
+  };
+  const validate = (lineId: Id, m: MonthKey, amount: Cents, date: IsoDate) =>
+    answer(async () => {
+      const accountId = payerOf(lineId);
+      const { transactionId } = await writes.validateDue({
+        lineId,
+        month: m,
+        amount,
+        accountId,
+        date,
       });
-      return () => sub.remove();
-    }, []),
+      snackbar.show({
+        message: C.paidSnack(nameOf(lineId), formatMoney(amount)),
+        action: {
+          label: C.cancel,
+          onPress: () => settle(writes.undoValidate(transactionId)),
+        },
+      });
+    });
+  const notPaid = (lineId: Id, m: MonthKey) =>
+    void answer(async () => {
+      const body = { lineId, month: m };
+      const { previous } = await writes.skipDue(body);
+      snackbar.show({
+        message: C.notPaidSnack(nameOf(lineId), word),
+        action: {
+          label: C.cancel,
+          onPress: () => settle(writes.undoSkip(body, previous)),
+        },
+      });
+    }).catch(failed);
+
+  // ---- several bills ----
+  const [off, setOff] = useState<ReadonlySet<Id>>(new Set());
+  const [amounts, setAmounts] = useState<Record<Id, Cents>>({});
+  const [paying, setPaying] = useState<{
+    lineId: Id;
+    month: MonthKey;
+    planned: Cents;
+    single: boolean;
+  } | null>(null);
+  const validateBills = (items: CloseSlip & { kind: "bills" }) =>
+    void answer(async () => {
+      const plan = billsAnswer(items.items, { off, amounts });
+      // What was written, in order, each with how to undo it.
+      const done: {
+        lineId: Id;
+        validated: boolean;
+        undo: () => Promise<unknown>;
+      }[] = [];
+      const undo = async () => {
+        for (const d of done) await d.undo();
+      };
+      // Every bill's account first: nothing is written if one has none.
+      const paying = plan.validate.map((v) => ({
+        ...v,
+        accountId: payerOf(v.lineId),
+        date: items.items.find((i) => i.lineId === v.lineId)?.dueDate ?? today,
+      }));
+      try {
+        for (const v of paying) {
+          const r = await writes.validateDue(v);
+          done.push({
+            lineId: v.lineId,
+            validated: true,
+            undo: () => writes.undoValidate(r.transactionId),
+          });
+        }
+        for (const body of plan.skip) {
+          const r = await writes.skipDue(body);
+          done.push({
+            lineId: body.lineId,
+            validated: false,
+            undo: () => writes.undoSkip(body, r.previous),
+          });
+        }
+      } catch (e) {
+        // Refused partway: what was written goes back, the last first, and
+        // the slip stays. An undo refused too is said: the bills that stay
+        // as answered, by name (D14 XV2), never half-applied silently.
+        const stayed: typeof done = [];
+        for (const d of [...done].reverse())
+          await d.undo().catch(() => stayed.unshift(d));
+        if (stayed.length === 0) throw e;
+        const names = (validated: boolean) =>
+          stayed
+            .filter((d) => d.validated === validated)
+            .map((d) => nameOf(d.lineId));
+        throw new HalfUndone(C.rollbackFailed(names(true), names(false)), e);
+      }
+      snackbar.show({
+        message: C.validateBills(plan.validate.length, items.items.length),
+        action: {
+          label: C.cancel,
+          onPress: () => settle(undo()),
+        },
+      });
+    }).catch((e) =>
+      e instanceof HalfUndone
+        ? snackbar.show({ message: e.message })
+        : failed(e),
+    );
+
+  // ---- where the leftover goes ----
+  // The leftover's slip asks from the open month: while it falls after
+  // _Clôturer_ the store already says closed, and the slip keeps its words.
+  const [lastOpen, setLastOpen] = useState(open ? state : null);
+  if (open && lastOpen !== state) setLastOpen(state);
+  const asked = open ? state : held !== null ? lastOpen : null;
+  const potsOf = useCallback(
+    (list: PageState["pots"], { archived = false } = {}) =>
+      (list ?? [])
+        .filter(
+          (p) =>
+            archived ||
+            data.pots.some((d) => d.id === p.id && d.archivedAt === null),
+        )
+        .map((p) => {
+          const pot = data.pots.find((d) => d.id === p.id);
+          return {
+            id: p.id,
+            name: p.name,
+            balance: p.balance,
+            available: p.available,
+            icon: pot?.icon ?? "savings",
+            color: potColor(p.id, { lines: data.lines, groups: data.groups }),
+            goal: p.targetAmount,
+          };
+        }),
+    [data.pots, data.lines, data.groups],
   );
-
-  const spoken = stepSpoken(index, steps.length, step);
-  useEffect(() => {
-    if (direction.get() !== 0)
-      AccessibilityInfo.announceForAccessibility(spoken);
-  }, [spoken, direction]);
-
-  // Each step opens at its top, not at the last step's scroll offset.
-  const scroller = useRef<ScrollViewInstance | null>(null);
-  useEffect(() => {
-    if (index >= 0) scroller.current?.scrollTo({ y: 0, animated: false });
-  }, [index]);
-
-  // Step 1.
-  const ctx = useMemo(() => homeContext(data, today), [data, today]);
-  const dueRows = useMemo(
-    () =>
-      preview.unresolved
-        .map((item) => upcomingRowFor(item, ctx))
-        .filter((r): r is HomeUpcomingRow => r !== null),
-    [preview.unresolved, ctx],
-  );
-  const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
-
-  // Step 2.
-  const [expanded, setExpanded] = useState(false);
-  // The items still _à valider_ as _Pas ce mois-ci_ rows (C3), from the live
-  // preview: one skipped in step 1 is resolved already, and the close won't
-  // record it, so step 2 drops it as the closed summary will.
-  const lines = useMemo(
-    () =>
-      stepLinesView(preview, {
-        lines: data.lines,
-        groups: data.groups,
-        firstMonth: state.firstMonth,
-        rules: data.rules,
-        overrides: state.overrides ?? data.overrides,
-      }),
-    [
-      preview,
-      data.lines,
-      data.groups,
-      data.rules,
-      data.overrides,
-      state.overrides,
-      state.firstMonth,
-    ],
-  );
-
-  // Step 3.
-  const leftover = useMemo(
-    () =>
-      leftoverView(preview, {
-        pots: data.pots,
-        lines: data.lines,
-        closes: data.closes,
-      }),
-    [preview, data.pots, data.lines, data.closes],
-  );
-  const [choice, setChoice] = useState<"pot" | "carry" | null>(null);
-  const [potId, setPotId] = useState<Id | null>(null);
-  const [choiceError, setChoiceError] = useState<string | null>(null);
+  const askedPots = useMemo(() => potsOf(asked?.pots), [potsOf, asked]);
+  const toChoose = asked
+    ? asked.preview.leftover - (asked.preview.alreadySent?.amount ?? 0)
+    : 0;
+  const shareInput = {
+    leftover: toChoose,
+    pots: toChoose < 0 ? askedPots.filter((p) => p.available > 0) : askedPots,
+    nextMonthDays: budgetMonthRange(addMonths(month, 1), data.rules).days,
+  };
+  const [share, setShare] = useState<CloseShareState>(CLOSE_SHARE_START);
+  const [shareError, setShareError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
-  const chosenPotId = potId ?? leftover.pots[0]?.id ?? null;
-  const chosenPot = data.pots.find((p) => p.id === chosenPotId) ?? null;
-  const potNote =
-    choice !== "pot" || !chosenPot
-      ? null
-      : leftover.toChoose < 0
-        ? coverNote(chosenPot, leftover.toChoose, month)
-        : potAfterText(chosenPot, leftover.toChoose);
-
+  const shareView = closeShareView(shareInput, share);
+  const potViews = sharePots(shareView.pots, shareInput.pots);
+  const over = shareView.kind === "short";
+  const nextNote =
+    shareView.step && shareView.nextMonth.rest !== 0
+      ? {
+          text: C.restChange(
+            formatMoney(Math.abs(shareView.nextMonth.rest)),
+            over,
+          ),
+          spoken: C.restChange(
+            spokenMoney(Math.abs(shareView.nextMonth.rest)),
+            over,
+          ),
+        }
+      : {
+          text: C.perDay(
+            formatMoney(Math.abs(shareView.nextMonth.perDay)),
+            over,
+          ),
+          spoken: C.perDay(
+            spokenMoney(Math.abs(shareView.nextMonth.perDay)),
+            over,
+          ),
+        };
+  /** The first pot (or _En décembre_): TalkBack goes there when none is chosen. */
+  const firstChoice = useRef<HostInstance | null>(null);
   const runClose = () => {
-    let request: ReturnType<typeof closeRequest>;
-    try {
-      request = closeRequest(leftover.toChoose, choice, chosenPotId);
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      setChoiceError(message);
-      AccessibilityInfo.announceForAccessibility(message);
+    if (closing || busy.current) return;
+    if (shareView.needsChoice) {
+      setShareError(C.noChoice);
+      AccessibilityInfo.announceForAccessibility(C.noChoice);
+      focusOn(() => firstChoice.current);
       return;
     }
     setClosing(true);
-    runCloseRequest(month, {
-      send: () => caughtUpFirst(() => writes.closeMonth(month, request)),
-      show: snackbar.show,
-      closed: () => {
-        haptic("confirm");
-        setDone(true);
-      },
-      leave: leaving.leave,
-      later: leaving.later,
-      pin: (on) => onClosing?.(on ? state : null),
-      retry: runClose,
-      settled: () => setClosing(false),
-    });
+    void answer(
+      () =>
+        new Promise<void>((resolve, reject) =>
+          runCloseRequest(month, {
+            send: () =>
+              caughtUpFirst(() => writes.closeMonth(month, shareView.choice)),
+            show: snackbar.show,
+            closed: () => {
+              haptic("confirm");
+              resolve();
+            },
+            failed: () => reject(new Error("refused")),
+            retry: runClose,
+            undo: () => settle(caughtUpFirst(() => writes.reopenMonth(month))),
+            settled: () => setClosing(false),
+          }),
+        ),
+    ).catch(() => {});
   };
 
-  const validate = async (
-    row: HomeUpcomingRow,
-    r: { amount: number; date: IsoDate; accountId: Id },
-  ) => {
-    await writes.validateDue({
-      lineId: row.item.lineId,
-      month: row.item.month,
-      amount: r.amount,
-      accountId: r.accountId,
-      date: r.date,
-    });
-    haptic("confirm");
-    snackbar.show({ message: dueValidatedMessage(row.line.name, r.amount) });
-  };
-  const skip = (row: HomeUpcomingRow) => {
-    const body = { lineId: row.item.lineId, month: row.item.month };
-    settle(writes.skipDue(body), {
-      done: ({ previous }) =>
-        snackbar.show({
-          message: dueSkippedMessage(row.line.name),
-          action: {
-            label: C.cancel,
-            onPress: () => settle(writes.undoSkip(body, previous)),
-          },
-        }),
-      failed: () => snackbar.show({ message: ERROR_MESSAGES.network }),
-    });
-  };
-
-  const entering = moved ? stepEntering(direction, reduced) : undefined;
-  const last = index === steps.length - 1;
-
-  return (
-    <View style={styles.root}>
-      <Screen
-        onBack={back}
-        navIcon={index === 0 ? "close" : "back"}
-        titleContent={
-          <CloseBarTitle
-            title={closeTitle(month)}
-            subtitle={stepText(index, steps.length)}
-            spoken={spoken}
-            done={done}
-            reduced={reduced}
-          />
-        }
-      >
-        <ScreenScrollView
-          ref={scroller}
-          contentContainerStyle={[
-            styles.content,
-            step === "lines" ? styles.underPinned : null,
-          ]}
-        >
-          <Animated.View
-            key={step}
-            entering={entering}
-            style={styles.step}
-            testID="close-step"
-          >
-            {step === "due" ? (
-              <DueStepContent
-                rows={dueRows}
-                onValidate={setValidating}
-                onSkip={skip}
-              />
-            ) : step === "lines" ? (
-              <>
-                <StepHeading title={C.steps.lines} body={lines.range} small />
-                <LinesContent
-                  view={lines}
-                  expanded={expanded}
-                  resultFirst
-                  onExpand={() => setExpanded(true)}
-                  onLine={(id) => openLine(id, month)}
-                  onUnplanned={() => openLine("unplanned", month)}
-                />
-              </>
-            ) : (
-              <LeftoverStepContent
-                view={leftover}
-                online={online}
-                choice={choice}
-                potId={chosenPotId}
-                potNote={potNote}
-                error={choiceError}
-                closing={closing}
-                onChoice={(value) => {
-                  setChoice(value);
-                  setChoiceError(null);
-                }}
-                onPot={setPotId}
-              />
-            )}
-          </Animated.View>
-        </ScreenScrollView>
-        <CloseStepBar
-          last={last}
-          closeLabel={closeLabel(month)}
-          online={online}
-          closing={closing || done}
-          onContinue={() => go(index + 1)}
-          onClose={runClose}
-        />
-      </Screen>
-      {validating ? (
-        <ValidateSheet
-          named
-          row={validating}
-          ctx={ctx}
-          accounts={data.accounts}
-          pots={potLookup(pots, data.pendingTransfers)}
-          onClose={() => setValidating(null)}
-          onValidate={(r) => validate(validating, r)}
-        />
-      ) : null}
-    </View>
-  );
-}
-
-function StepHeading({
-  title,
-  body,
-  small = false,
-}: {
-  title: string;
-  body: string;
-  small?: boolean;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.heading}>
-      <Text
-        accessibilityRole="header"
-        style={[textStyle("titleMedium"), { color: colors.onSurface }]}
-      >
-        {title}
-      </Text>
-      <Text
-        style={[
-          textStyle(small ? "bodySmall" : "bodyMedium"),
-          { color: colors.onSurfaceVariant },
-        ]}
-      >
-        {body}
-      </Text>
-    </View>
-  );
-}
-
-type RetryAction = {
-  label: string;
-  loading: boolean;
-  onPress: () => void;
-} | null;
-
-/** Step 1: _Toujours à valider_, each due item with _Pas ce mois-ci_ and _Valider_. */
-export function DueStepContent({
-  rows,
-  onValidate,
-  onSkip,
-}: {
-  rows: HomeUpcomingRow[];
-  onValidate: (row: HomeUpcomingRow) => void;
-  onSkip: (row: HomeUpcomingRow) => void;
-}) {
-  return (
-    <>
-      {/* C5: one sentence, what closing does to them. */}
-      <StepHeading title={C.steps.due} body={dueBodyText(rows.length)} />
-      {rows.map((row) => (
-        <View key={row.item.lineId} testID="close-due-row">
-          <View style={styles.dueBleed} testID="close-due-bleed">
-            <UpcomingRow
-              row={{ ...row, view: { ...row.view, validate: false } }}
-              onPress={() => onValidate(row)}
-              onLongPress={() => onValidate(row)}
-              onValidate={() => onValidate(row)}
-            />
-          </View>
-          <View style={styles.dueActions}>
-            <Button
-              variant="text"
-              label={C.skip}
-              accessibilityLabel={`${C.skip}, ${row.view.name}`}
-              onPress={() => onSkip(row)}
-              testID="close-due-skip"
-            />
-            <Button
-              variant="text"
-              label={C.validate}
-              accessibilityLabel={row.view.validateSpoken}
-              onPress={() => onValidate(row)}
-              testID="close-due-validate"
-            />
-          </View>
-        </View>
-      ))}
-    </>
-  );
-}
-
-/**
- * Step 3: _Reste du mois_ (amount.display, ink, no highlighter), how it's
- * computed, what a previous close already sent, then the choice (or _Rien
- * à reporter._). Offline, the note that the close happens online.
- */
-export function LeftoverStepContent({
-  view,
-  online,
-  choice,
-  potId,
-  potNote,
-  error,
-  closing,
-  onChoice,
-  onPot,
-}: {
-  view: LeftoverView;
-  online: boolean;
-  choice: "pot" | "carry" | null;
-  potId: Id | null;
-  potNote: string | null;
-  error: string | null;
-  closing: boolean;
-  onChoice: (value: "pot" | "carry") => void;
-  onPot: (id: Id) => void;
-}) {
-  const theme = useTheme();
-  return (
-    <>
-      <FormError message={online ? null : A.offline} icon="cloud_off" />
-      <LeftoverBlock
-        text={view.text}
-        spoken={view.spoken}
-        testID="close-leftover"
-      />
-      <Text
-        accessibilityLabel={view.explanationSpoken}
-        style={[textStyle("bodyMedium"), { color: theme.colors.onSurface }]}
-      >
-        {widenSeparators(view.explanation, textStyle("bodyMedium"))}
-      </Text>
-      {view.already ? (
-        <Text
-          accessibilityLabel={view.alreadySpoken ?? undefined}
-          style={[
-            textStyle("bodyMedium"),
-            { color: theme.colors.onSurfaceVariant },
-          ]}
-          testID="close-already"
-        >
-          {view.already}
-        </Text>
-      ) : null}
-      {view.options.length > 0 ? (
-        <LeftoverChoice
-          view={view}
-          choice={choice}
-          potId={potId}
-          potNote={potNote}
-          error={error}
-          disabled={closing}
-          onChoice={onChoice}
-          onPot={onPot}
-          onCreatePot={() => router.push("/pots/new")}
-        />
-      ) : (
-        <Text
-          style={[textStyle("titleMedium"), { color: theme.colors.onSurface }]}
-          testID="close-nothing"
-        >
-          {view.title}
-        </Text>
-      )}
-      {/* Sync off, the last backup and _Sauvegarder maintenant_ (backup.md). */}
-      <CloseBackupOffer />
-    </>
-  );
-}
-
-/**
- * The step's bottom button: _Continuer_, nothing under it (step 1 says what
- * the close does to the items left up front, C5), or _Clôturer novembre_ on
- * the last step, disabled offline with _Disponible en ligne_, and while ops
- * are still unsent (their note under it: the close waits for them).
- */
-export function CloseStepBar({
-  last,
-  closeLabel: label,
-  online,
-  closing,
-  unsent = null,
-  retry = null,
-  onContinue,
-  onClose,
-}: {
-  last: boolean;
-  closeLabel: string;
-  online: boolean;
-  closing: boolean;
-  /** _[n] opérations pas encore envoyées…_, or null when none are. */
-  unsent?: string | null;
-  /** _Réessayer_ under the waiting button when one of them failed. */
-  retry?: RetryAction;
-  onContinue: () => void;
-  onClose: () => void;
-}) {
-  const { colors } = useTheme();
-  const note = last ? (online ? unsent : A.online) : null;
-  const noteId = online ? "close-unsent" : "close-online-only";
-  return (
-    <BottomBar>
-      {last ? (
-        <Button
-          variant="primary"
-          label={label}
-          fullWidth
-          loading={closing}
-          disabled={!online || unsent !== null}
-          onPress={onClose}
-          testID="close-submit"
-        />
-      ) : (
-        <Button
-          variant="primary"
-          label={C.next}
-          fullWidth
-          onPress={onContinue}
-          testID="close-continue"
-        />
-      )}
-      {note ? (
-        <Text
-          style={[
-            textStyle("bodySmall"),
-            styles.center,
-            { color: colors.onSurfaceVariant },
-          ]}
-          testID={noteId}
-        >
-          {note}
-        </Text>
-      ) : null}
-      {last && online && unsent !== null && retry ? (
-        <Button
-          variant="text"
-          label={retry.label}
-          loading={retry.loading}
-          onPress={retry.onPress}
-          testID="close-bar-retry"
-        />
-      ) : null}
-    </BottomBar>
-  );
-}
-
-// ---- the closed summary ----
-
-function ClosedSummary({
-  state,
-  data,
-}: {
-  state: Extract<CloseScreenState, { kind: "closed" }>;
-  data: LocalData;
-}) {
-  const { close } = state;
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const online = canSync(useRelaySync());
-  const snackbar = useSnackbar();
+  // ---- closed: the pot, the transfer, Rouvrir ----
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const reopening = useRef(false);
-  const view = useMemo(
-    () =>
-      closedSummaryView(close, {
-        pots: data.pots,
-        lines: data.lines,
-        groups: data.groups,
-        carried: data.carried,
-        closes: data.closes,
-        pendingTransfers: data.pendingTransfers,
-        accounts: data.accounts,
-        firstMonth: state.firstMonth,
-        rules: data.rules,
-        lateChange: state.lateChange,
-      }),
-    [close, data, state.firstMonth, state.lateChange],
-  );
-
-  // A reopen refused because the phone isn't caught up: sync again.
-  const retryUnsent = () => void syncLocalNow();
-
+  // The pot the closed month's leftover went to, archived since or not
+  // (a closed month's bundle lists the archived pots too).
+  const choice = !open ? state.close.leftoverChoice : null;
+  const closedPot =
+    choice?.kind === "pot"
+      ? (potsOf(state.pots, { archived: true }).find(
+          (p) => p.id === choice.potId,
+        ) ?? null)
+      : null;
+  const split = !open
+    ? (state.split ?? {
+        pot:
+          state.close.leftoverChoice?.kind === "pot"
+            ? state.close.snapshot.leftover
+            : 0,
+        nextMonth:
+          state.close.leftoverChoice?.kind === "carry"
+            ? state.close.snapshot.leftover
+            : 0,
+      })
+    : null;
+  const transfer = !open
+    ? ((state.transfers ?? []).find(
+        (t) =>
+          t.sourceMonth === month &&
+          (t.kind === "leftoverToPot" || t.kind === "coverFromPot") &&
+          t.doneAt === null &&
+          t.deletedAt === null,
+      ) ?? null)
+    : null;
+  const later = data.closes
+    .filter((c) => c.reopenedAt === null && c.month > month)
+    .map((c) => c.month)
+    .sort();
+  const blockedBy = later[later.length - 1] ?? null;
   const actions = closedSummaryActions({
-    month: close.month,
-    reopen: view.reopen,
+    month,
+    reopen: {
+      label: blockedBy ? reopenFirstText(blockedBy) : C.reopen(word),
+      blockedBy,
+    },
     online,
     show: snackbar.show,
     setMenu,
     setAsking,
     send: (m) => caughtUpFirst(() => writes.reopenMonth(m)),
     busy: reopening,
-    retryUnsent,
+    retryUnsent: () => void syncLocalNow(),
   });
+  const markDone = () => {
+    if (!transfer) return;
+    settle(writes.markTransferDone(transfer.id, today), {
+      done: ({ transactionId }) =>
+        snackbar.show({
+          message: C.movedSnack(
+            formatMoney(transfer.amount),
+            transfer.kind === "leftoverToPot"
+              ? (closedPot?.name ?? null)
+              : null,
+          ),
+          action: {
+            label: C.cancel,
+            onPress: () => settle(writes.undoTransferDone(transactionId)),
+          },
+        }),
+      failed,
+    });
+  };
 
+  // ---- the views ----
+  const pocketView = closePocketView(
+    open ? state.preview : state.close.snapshot,
+    {
+      closed:
+        open || !split
+          ? null
+          : {
+              potName: closedPot?.name ?? null,
+              split,
+              carry: state.close.leftoverChoice?.kind === "carry",
+            },
+    },
+  );
+  const range = snapshot.range;
+  const inMonth = (date: IsoDate) => date >= range.start && date <= range.end;
+  const unplanned = data.transactions
+    .filter(
+      (t) =>
+        t.deletedAt === null &&
+        t.lineId === null &&
+        t.type === "expense" &&
+        !t.beforePocket &&
+        inMonth(t.countsFor ? range.start : t.date) &&
+        (t.countsFor === null || t.countsFor === month),
+    )
+    .map((t) => ({
+      id: t.id,
+      name: t.name ?? t.description ?? C.split.unplanned,
+      amount: t.amount,
+    }));
+  const detail = closeDetailView(snapshot, {
+    lines: data.lines,
+    unplanned,
+    unresolved: open ? state.preview.unresolved : [],
+    skipped: open ? [] : state.close.effects.skippedLineIds,
+  });
+  const late = open
+    ? []
+    : lateLines(
+        data.transactions
+          .filter(
+            (t) =>
+              t.deletedAt === null &&
+              inMonth(t.date) &&
+              t.createdAt > state.close.closedAt,
+          )
+          .map((t) => ({
+            id: t.id,
+            name: t.name ?? t.description ?? nameOf(t.lineId ?? ("" as Id)),
+            amount: t.amount,
+            createdOn: dayOf(t.createdAt),
+          })),
+        addMonths(month, 1),
+      );
+
+  // The front slip's question and answers.
+  const frontBody = (() => {
+    if (!front) return null;
+    if (front.kind === "bill") {
+      const { item } = front;
+      return (
+        <>
+          <SlipQuestion
+            title={front.name}
+            sub={dueText(item)}
+            titleRef={question}
+          />
+          <SlipAmount cents={item.planned} planned />
+          <SlipAnswers
+            primary={{
+              label: C.validate(formatMoney(item.planned)),
+              spoken: C.validate(spokenMoney(item.planned)),
+              onPress: () =>
+                void validate(
+                  item.lineId,
+                  item.month,
+                  item.planned,
+                  item.dueDate,
+                ).catch(failed),
+            }}
+            second={{
+              label: C.otherAmount,
+              onPress: () =>
+                setPaying({
+                  lineId: item.lineId,
+                  month: item.month,
+                  planned: item.planned,
+                  single: true,
+                }),
+            }}
+            third={{
+              label: C.notPaidIn(word),
+              onPress: () => notPaid(item.lineId, item.month),
+            }}
+          />
+        </>
+      );
+    }
+    if (front.kind === "bills") {
+      const ticked = front.items.filter((i) => !off.has(i.lineId)).length;
+      return (
+        <>
+          <SlipQuestion
+            title={C.billsTitle}
+            sub={C.billsSub}
+            titleRef={question}
+          />
+          <BillsList
+            rows={front.items.map((i) => ({
+              lineId: i.lineId,
+              name: nameOf(i.lineId),
+              amount: amounts[i.lineId] ?? i.planned,
+              changed: amounts[i.lineId] !== undefined,
+              on: !off.has(i.lineId),
+            }))}
+            onTick={(lineId, on) =>
+              setOff((s) => {
+                const n = new Set(s);
+                if (on) n.delete(lineId as Id);
+                else n.add(lineId as Id);
+                return n;
+              })
+            }
+            onAmount={(lineId) => {
+              const i = front.items.find((x) => x.lineId === lineId);
+              if (i)
+                setPaying({
+                  lineId: i.lineId,
+                  month: i.month,
+                  planned: i.planned,
+                  single: false,
+                });
+            }}
+          />
+          <Button
+            object
+            variant="primary"
+            fullWidth
+            label={C.validateBills(ticked, front.items.length)}
+            onPress={() => validateBills(front)}
+            testID="close-bills-validate"
+          />
+        </>
+      );
+    }
+    const title =
+      shareView.kind === "none"
+        ? C.nothingLeft
+        : over
+          ? C.whereFrom(formatMoney(shareView.amount))
+          : C.whereTo(formatMoney(shareView.amount));
+    return (
+      <>
+        <SlipQuestion title={title} titleRef={question} />
+        {shareView.kind === "none" ? null : (
+          <ShareChoice
+            view={shareView}
+            pots={potViews}
+            nextLabel={C.inMonth(next)}
+            nextNote={nextNote}
+            error={shareError}
+            firstRef={firstChoice}
+            onChoose={(to) => {
+              setShareError(null);
+              setShare(closeShareChoose(shareInput, to as Id | "nextMonth"));
+            }}
+            onStep={(d) => setShare((s) => closeShareStep(shareInput, s, d))}
+          />
+        )}
+        {online ? null : (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: theme.colors.onSurfaceVariant },
+            ]}
+            testID="close-offline"
+          >
+            {A.offline}
+          </Text>
+        )}
+        <Button
+          object
+          variant="primary"
+          fullWidth
+          label={online ? C.closeMonth(word) : A.online}
+          loading={closing}
+          disabled={!online}
+          onPress={runClose}
+          testID="close-submit"
+        />
+      </>
+    );
+  })();
+
+  const answered = !open || live.length === 0;
   return (
     <View style={styles.root}>
       <Screen
         onBack={leave}
-        titleContent={
-          <CloseBarTitle
-            title={view.title}
-            subtitle={view.subtitle}
-            spoken={view.subtitle}
-          />
-        }
+        navIcon={open ? "close" : "back"}
+        titleContent={<BarTitle {...header} />}
         actions={
-          <IconButton
-            icon="more_vert"
-            label={moreActionsLabel(close.month)}
-            onPress={() => setMenu(true)}
-          />
+          open ? null : (
+            <IconButton
+              icon="more_horiz"
+              label={C.moreActions}
+              onPress={() => setMenu(true)}
+              testID="close-more"
+            />
+          )
         }
       >
         <ScreenScrollView contentContainerStyle={styles.content}>
-          {view.lateChange ? (
-            // Opens Activity on _Ajoutée après clôture_ (decision 1).
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint={A.lateChangeHint}
-              onPress={() => openAfterClose(close)}
-              android_ripple={{
-                color: withOpacity(
-                  theme.colors.onSurface,
-                  motion.stateLayer.pressed,
-                ),
-              }}
-              style={styles.late}
-              testID="close-late-change"
-            >
-              <Icon
-                name="edit_calendar"
-                size={size.iconInline}
-                color={theme.colors.onSurfaceVariant}
+          <SlipsPlace onLayout={lift.onLayout}>
+            {shown.length > 0 ? (
+              <TallSlips
+                slips={shown}
+                front={frontBody}
+                dropping={dropping}
+                onDropped={dropped}
+                arriving={arriving}
+                reduced={reduced}
+                testID="close-slips"
               />
-              <Text
-                style={[
-                  textStyle("labelSmall"),
-                  { color: theme.colors.onSurfaceVariant },
-                ]}
-              >
-                {view.lateChange}
-              </Text>
-            </Pressable>
-          ) : null}
-          {/* C1: step 3's block, the screen's one big figure; its transfer
-              ignored (round 2, item 9) says the money wasn't moved. */}
-          <LeftoverBlock
-            text={view.leftover}
-            spoken={`${view.leftoverSpoken}${view.choice ? ` ${view.choice}.` : ""}${view.ignored ? ` ${view.ignored}` : ""}`}
-            testID="close-summary-leftover"
-            sentence={view.choice}
-            note={
-              view.ignored
-                ? { text: view.ignored, testID: "close-summary-ignored" }
-                : null
-            }
-          />
-          <LinesContent
-            view={view.lines}
-            expanded={expanded}
-            onExpand={() => setExpanded(true)}
-            onLine={(id) => openLine(id, close.month)}
-            onUnplanned={() => openLine("unplanned", close.month)}
-          />
+            ) : answered ? (
+              <ClosingStroke animate={stroke} />
+            ) : null}
+          </SlipsPlace>
+          <Animated.View style={[styles.below, lift.style]}>
+            <Pocket
+              month="current"
+              pages={[
+                {
+                  key: "close",
+                  name: header.title,
+                  content: (
+                    <ClosePocketPage view={pocketView} reduced={reduced} />
+                  ),
+                },
+              ]}
+            />
+            {!open && closedPot && split && split.pot !== 0 ? (
+              <ClosedPot
+                pot={closedPot}
+                transfer={
+                  transfer
+                    ? {
+                        amount: transfer.amount,
+                        cover: transfer.kind === "coverFromPot",
+                      }
+                    : null
+                }
+                onDone={markDone}
+              />
+            ) : null}
+            <CloseDetail view={detail} late={late} />
+          </Animated.View>
         </ScreenScrollView>
       </Screen>
-      <OverflowMenu
-        open={menu}
-        onClose={() => setMenu(false)}
-        anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
-        groups={[[{ label: view.reopen.label, onPress: actions.menuItem }]]}
-      />
+      {paying ? (
+        <AmountSheet
+          title={C.paidTitle(nameOf(paying.lineId))}
+          label={C.amountField}
+          start={amounts[paying.lineId] ?? paying.planned}
+          hint={(c) =>
+            c === null || c === paying.planned
+              ? null
+              : C.diffPlanned(
+                  formatMoney(Math.abs(c - paying.planned)),
+                  c > paying.planned,
+                )
+          }
+          button={C.validateButton}
+          onDone={async (c) => {
+            if (paying.single) {
+              const item = open
+                ? state.preview.unresolved.find(
+                    (u) => u.lineId === paying.lineId,
+                  )
+                : undefined;
+              await validate(
+                paying.lineId,
+                paying.month,
+                c,
+                item?.dueDate ?? today,
+              );
+            } else {
+              setAmounts((a) => ({ ...a, [paying.lineId]: c }));
+              setOff((s) => {
+                const n = new Set(s);
+                n.delete(paying.lineId);
+                return n;
+              });
+            }
+          }}
+          onClose={() => setPaying(null)}
+        />
+      ) : null}
+      {open ? null : (
+        <OverflowMenu
+          open={menu}
+          onClose={() => setMenu(false)}
+          anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarSmall }]}
+          groups={[[{ label: C.reopen(word), onPress: actions.menuItem }]]}
+        />
+      )}
       {asking ? (
-        <ReopenDialog
-          month={close.month}
-          onReopen={actions.confirm}
-          onCancel={actions.cancel}
+        <ConfirmDialog
+          title={C.reopenTitle(word)}
+          body={C.reopenBody(transfer ? formatMoney(transfer.amount) : null)}
+          confirm={C.reopenButton}
+          cancel={C.cancel}
+          onConfirm={actions.confirm}
+          onClose={actions.cancel}
         />
       ) : null}
     </View>
   );
 }
 
-/**
- * _Rouvrir novembre ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois
- * sera recalculé._ / _Rouvrir_, _Annuler_ (Compose's AlertDialog, its own
- * text buttons).
- */
-export function ReopenDialog({
-  month,
-  onReopen,
-  onCancel,
+/** Closed: the pot with its new balance, and the transfer to make with _C’est fait_. */
+function ClosedPot({
+  pot,
+  transfer,
+  onDone,
 }: {
-  month: MonthKey;
-  onReopen: () => void;
-  onCancel: () => void;
+  pot: {
+    id: Id;
+    name: string;
+    icon: string;
+    color: ReturnType<typeof potColor>;
+    balance: Cents;
+    goal: Cents | null;
+  };
+  transfer: { amount: Cents; cover: boolean } | null;
+  onDone: () => void;
 }) {
+  const { colors, pocket } = useTheme();
+  const big = amountTextStyle("title", "real");
+  const view = {
+    id: pot.id,
+    name: pot.name,
+    icon: pot.icon,
+    color: pot.color,
+    amount: formatMoney(pot.balance),
+    goal: "",
+    level:
+      pot.goal === null ? 1 : Math.max(0, Math.min(1, pot.balance / pot.goal)),
+    spoken: "",
+  };
   return (
-    <ConfirmDialog
-      title={reopenTitle(month)}
-      body={C.reopenBody}
-      confirm={C.reopen}
-      cancel={C.cancel}
-      onConfirm={onReopen}
-      onClose={onCancel}
-    />
+    <View style={styles.sent} testID="close-sent">
+      <View
+        accessible
+        accessibilityLabel={`${spokenMoney(pot.balance)}, ${pot.goal === null ? pot.name : C.potGoal(pot.name, spokenMoney(pot.goal))}`}
+        style={styles.sentPot}
+      >
+        <View style={styles.sentArt}>
+          <FilledPocketArt variant="detail" view={view} />
+        </View>
+        <View style={styles.grow}>
+          <MoneyInText style={[big, { color: colors.onSurface }]}>
+            {formatMoney(pot.balance)}
+          </MoneyInText>
+          <MoneyInText
+            style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+          >
+            {pot.goal === null
+              ? pot.name
+              : C.potGoal(pot.name, formatMoney(pot.goal))}
+          </MoneyInText>
+        </View>
+      </View>
+      {transfer ? (
+        <View style={styles.loose}>
+          <MoneyInText
+            accessibilityLabel={C.toMove(
+              spokenMoney(transfer.amount),
+              transfer.cover,
+            )}
+            style={[
+              textStyle("bodyMedium"),
+              styles.grow,
+              { color: colors.onSurface },
+            ]}
+          >
+            {C.toMove(formatMoney(transfer.amount), transfer.cover)}
+          </MoneyInText>
+          <Button
+            variant="tonal"
+            label={C.done}
+            onPress={onDone}
+            testID="close-done"
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   indicator: { width: size.loadingIndicator, height: size.loadingIndicator },
-  center: { textAlign: "center" },
-  content: {
-    paddingHorizontal: space[4],
-    paddingBottom: space[6],
-    gap: space[3],
-  },
-  // Step 2's list ends the height of the pinned _Continuer_ (its 56dp and
-  // the bar's margins) above the bottom, so the button never covers the
-  // equation's first rows (audit question 11).
-  underPinned: { paddingBottom: size.buttonMedium + space[3] + space[4] },
-  step: { gap: space[3] },
-  heading: { gap: space[1], paddingTop: space[2] },
   loading: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: space[3],
   },
-  // The row carries its own list inset; bleed it back to the screen edge.
-  dueBleed: { marginHorizontal: -space[4] },
-  dueActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: space[2],
-  },
-  late: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[1],
-    minHeight: size.touchTarget,
-  },
+  content: { paddingHorizontal: space[4], paddingBottom: space[10] },
+  below: { gap: space[5] },
+  sent: { gap: space[3] },
+  sentPot: { flexDirection: "row", alignItems: "center", gap: space[4] },
+  sentArt: { width: size.potPage + space[6] },
+  grow: { flex: 1 },
+  loose: { flexDirection: "row", alignItems: "center", gap: space[3] },
 });

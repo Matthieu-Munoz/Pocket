@@ -31,7 +31,10 @@ import type {
   TransferDoneResponse,
 } from "../api";
 import { accountCorrectRequestSchema } from "../api/accounts";
-import { checkInDoneRequestSchema } from "../api/checkin";
+import {
+  checkInDoneRequestSchema,
+  unplannedKeepRequestSchema,
+} from "../api/checkin";
 import { closeRequestSchema } from "../api/close";
 import { exportJsonSchema } from "../api/export";
 import { instalmentRequestSchema, setAsideRequestSchema } from "../api/lines";
@@ -59,7 +62,7 @@ import {
   groupCreateSchema,
   groupPatchSchema,
 } from "../domain/groups";
-import type { CheckIn } from "../domain/habits";
+import type { CheckIn, UnplannedKept } from "../domain/habits";
 import {
   type Line,
   type LineOverride,
@@ -320,6 +323,11 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("automatic.materialize", {}),
   /** The first-run migration: the legacy server's `export.json` as records, ids kept. */
   command("legacy.import", { body: exportJsonSchema }),
+
+  // D14, local-first only (checkin.ts, lines.ts)
+  /** _Laisser hors plan_, remembered, and its undo. */
+  command("checkIn.keepUnplanned", { body: unplannedKeepRequestSchema }),
+  command("checkIn.unkeepUnplanned", { body: unplannedKeepRequestSchema }),
 ]);
 
 /** A command as the store runs it (defaults applied). */
@@ -379,6 +387,8 @@ export type CommandResults = {
   "month.close": CloseResponse;
   "month.reopen": ReopenResponse;
   "checkIn.done": CheckIn;
+  "checkIn.keepUnplanned": UnplannedKept;
+  "checkIn.unkeepUnplanned": Ok;
   "account.monthStart": Account;
   "account.star": Account;
   "month.begin": MonthBeginResponse;

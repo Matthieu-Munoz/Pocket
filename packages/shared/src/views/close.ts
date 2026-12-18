@@ -5,7 +5,7 @@ import type { PotWithBalance } from "../api/pots";
 import { ledgerCalendar } from "../commands/late-changes";
 import type { Group } from "../domain/groups";
 import type { Line } from "../domain/lines";
-import type { MonthClose } from "../domain/months";
+import type { LeftoverSplit, MonthClose } from "../domain/months";
 import {
   type Id,
   type IsoDate,
@@ -16,7 +16,7 @@ import {
 import type { PendingTransfer } from "../domain/transfers";
 import { type CalendarContext, monthOverAfter } from "../engine/account-months";
 import { addMonths, type MonthStartRule } from "../engine/calendar";
-import { closePreview, liveClose } from "../engine/close";
+import { closePreview, leftoverSplitOf, liveClose } from "../engine/close";
 import { potAvailable } from "../engine/pots";
 import { monthName } from "../format/dates";
 import type { Cents } from "../format/money";
@@ -114,6 +114,11 @@ export type CloseBundle =
       lines: Line[];
       pots: ClosePot[];
       close: MonthClose;
+      /**
+       * The close's two amounts (D14): `leftoverSplitOf`. Always set by
+       * `closeBundle`; optional only so a bundle built by hand still compiles.
+       */
+      split?: LeftoverSplit;
       lateChange: Cents | null;
       transfers: PendingTransfer[];
       accounts: { id: Id; name: string }[];
@@ -189,6 +194,11 @@ function closeBundleOnce(
       lines,
       pots: [...pots, ...listPotsOf(state, { archived: true }).map(closePot)],
       close: summary.close,
+      split: leftoverSplitOf(
+        summary.close,
+        allPendingTransfersOf(state),
+        state.all("carriedEntry"),
+      ),
       lateChange: summary.lateChange,
       transfers: allPendingTransfersOf(state).filter(
         (t) => t.sourceMonth === month,

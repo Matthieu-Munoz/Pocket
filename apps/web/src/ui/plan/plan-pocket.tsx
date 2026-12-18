@@ -2,6 +2,7 @@
 import {
   capitalize,
   formatMoney,
+  lineIcon,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -215,6 +216,7 @@ export function BudgetPocket({
               <BudgetBar
                 key={bar.line.id}
                 group={group}
+                icon={lineIcon(bar.line, group)}
                 name={bar.line.name}
                 amount={bar.amount}
                 ratio={bar.amount / (board.cover[0]?.amount || 1)}

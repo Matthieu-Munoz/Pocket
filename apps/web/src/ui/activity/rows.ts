@@ -13,6 +13,7 @@ import {
   type IsoDate,
   isCounted,
   type Line,
+  lineIcon,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -141,7 +142,8 @@ export function rowAvatar(tx: Transaction, world: ActivityWorld): RowAvatar {
     return {
       kind: "group",
       color: group.color,
-      icon: group.icon,
+      icon: lineIcon(line, group),
+      ...(emoji ? { emoji } : {}),
     };
   }
   if (tx.beforePocket) return { kind: "beforePocket" };

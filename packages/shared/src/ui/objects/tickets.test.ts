@@ -123,6 +123,21 @@ describe("tickets", () => {
     });
   });
 
+  it("a line's own icon, else its group's (D14.6)", () => {
+    const lines = W.lines.map((l) =>
+      l.id === L.netflix ? { ...l, icon: "movie" } : l,
+    );
+    const view = tickets({ lines });
+    const all = view.days.flatMap((x) => x.tickets);
+    expect(all.find((t) => t.lineId === L.netflix)?.icon).toBe("movie");
+    // No icon of its own: its group's, looked up.
+    const telephone = W.lines.find((l) => l.id === L.telephone);
+    const group = W.groups.find((g) => g.id === telephone?.groupId);
+    expect(telephone?.icon ?? null).toBeNull();
+    expect(group?.icon).toBeTruthy();
+    expect(all.find((t) => t.lineId === L.telephone)?.icon).toBe(group?.icon);
+  });
+
   it("income has its plus", () => {
     const { ticket } = single(
       item(L.salaire, "2026-12-31", 240000, { kind: "income" }),

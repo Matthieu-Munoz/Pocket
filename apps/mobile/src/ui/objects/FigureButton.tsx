@@ -10,7 +10,7 @@
 //   (`home.objects.press`); a scroll that begins on it lets go.
 // - The size is found while the figure is laid out, unseen, then drawn.
 import type { FigureView } from "@pocket/shared";
-import { hatch, motion, size, space } from "@pocket/tokens";
+import { hatch, lock, motion, size, space } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
 import {
   type Ref,
@@ -63,10 +63,10 @@ const FADE_IN = springLayout(
 const PRESS = springFor(motion.expressive.spatialFast);
 
 /** How far the pressed stroke goes back, and how far it comes from. */
-const TRAVEL = 5;
-const MARGIN = 30;
+const TRAVEL = lock.size.figureTravel;
+const MARGIN = lock.size.figureMargin;
 /** Above and below the digits; between the digits, the chevron and the end. */
-const PAD = 17;
+const PAD = lock.size.figurePad;
 const GAP = space["1half"];
 const CHEVRON = size.icon - GAP;
 const OVERDRAW = space[3];
@@ -172,7 +172,7 @@ function useFigureFit(view: FigureView) {
 }
 
 /** The rolling cents' line, of their size: their digits with some room. */
-const CENTS_LINE = 1.2;
+const CENTS_LINE = lock.ratio.centsLine;
 /** A short figure's frame: `hatch.objectOnBrand` (08-data-viz § Hatches). */
 const ON_BRAND = hatch.objectOnBrand;
 
@@ -454,7 +454,7 @@ function Stroke({ short, focused }: { short: boolean; focused: boolean }) {
                 y={5}
                 width={w - MARGIN - 13}
                 height={height - 10}
-                rx={10}
+                rx={lock.corner.figure}
                 fill="none"
                 stroke={short ? pocket.onBrand : pocket.onHeroSwipe}
                 strokeWidth={size.fieldBorderFocus}
@@ -469,7 +469,7 @@ function Stroke({ short, focused }: { short: boolean; focused: boolean }) {
 
 const styles = StyleSheet.create({
   label: {
-    paddingTop: 13,
+    paddingTop: lock.space.cardTop,
     paddingHorizontal: space[5],
   },
   measure: {
@@ -492,13 +492,17 @@ const styles = StyleSheet.create({
     paddingRight: space[5],
   },
   roomy: { marginVertical: -OVERDRAW },
-  chevron: { marginRight: -GAP, opacity: 0.7 },
+  chevron: { marginRight: -GAP, opacity: lock.opacity.figureChevron },
   ring: {
     ...StyleSheet.absoluteFill,
     margin: space["1half"],
     borderWidth: size.fieldBorderFocus,
     borderRadius: space[3],
   },
-  firstUnder: { marginTop: 10 },
-  under: { fontSize: 15, lineHeight: 21, paddingHorizontal: space[5] },
+  firstUnder: { marginTop: lock.space.inner },
+  under: {
+    fontSize: lock.fontSize.figureUnder,
+    lineHeight: lock.lineHeight.figureUnder,
+    paddingHorizontal: space[5],
+  },
 });

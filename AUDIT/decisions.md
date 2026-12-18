@@ -93,3 +93,35 @@ Wave A0 turned the colours the locks draw outside the palette (Plan's bar segmen
   - `editor.module.css`'s fluid `clamp()` sizes stay as literals. They are the lock's own, and each is listed with its reason.
   - The web words guard allows four whole-sentence plurals. Moving them to `plural()` is a follow-up.
 - **`ui/ahead/layout.ts` is deleted** (no importer left). Android's `ahead-model.ts` is deleted too, and `buildAhead` moved into the test support file.
+
+## D14: The owner's answers to the open questions (18 Dec, after the ship)
+
+The owner answered every open question in `AUDIT/SUMMARY.md` § Limitations. Each one supersedes the deferral it names.
+
+1. **D2 is lifted.** Rapports, Clôture and Point de la semaine are built to their locks. The two data model changes they need are approved, with migrations under the usual rule and a backup at deploy (supersedes D2 and D3 for these screens):
+   - Clôture: a closed month stores its two amounts.
+   - Point: _Laisser hors plan_ is remembered.
+2. **Rapports comes to Android,** opened from Plan as the prototype README proposes.
+3. **The surprises line works as locked.** _Prévoir_ on _Achats ponctuels_ creates a line at the monthly average of unplanned spending, and purchases outside the plan count in it. _Reste à dépenser_ therefore starts lower every month.
+4. **Home's opened line scrolls above the dock.** This is a new motion extending `home.lines.open`, on web and Android, with a reduced-motion fallback (supersedes the D13 note).
+5. **Ligne par ligne stacks under 300 px.** Each name sits above its strip and amount, with no sideways scroll; the scrubber overlay is reworked for it (supersedes D12's first point).
+6. **Lines get their own icon** (AM13, RA-07). It is an optional field that defaults to the group's icon, with a picker in the line editor on both apps (supersedes D3 for this field).
+7. **_Sans nom, hors plan_ keeps its emoji button** (WT6b). `add.md` is updated, and the row's design must make sense: it should be clear what the emoji is for and what it changes.
+8. **Android's off-grid lock values become named lock tokens** with their exact values. There is no visual change, and the `objects/` ratchet ends at 0 (AS-10b, supersedes D13's first point).
+9. **Every locked screen's changed motions are approved as in the locks:** Home, Comptes, Plan, Activité, À venir, Rapports, Clôture/Point and Abonnements. They are built on web and Android with reduced-motion fallbacks (supersedes D4 for these motions).
+
+MoveMoneySheet's web owner stays `ui/home/cover-sheet.tsx` (D10): the motion and the outcome are the same.
+
+## D15: Calls made while building D14 (18 Dec, X1 → XV)
+
+The X1 lanes raised questions that are the owner's in principle. The owner asked for no stops, so these follow the existing locks and parts. Each can be reversed in a word.
+
+- **Point's _Non, corriger_ takes a signed amount the same way Comptes does.** Android Comptes already corrects a balance with the _Changer de signe_ key and a signed figure (09-content § Amount field). Point reuses that, not the _Solde négatif_ switch the lane added, so the figure and TalkBack show the sign.
+- **The line editor's icon field is _Icône_, and the choice that keeps the group's icon is _Celle du groupe_** (spoken _Celle du groupe, Voiture_). Both go into 09-content.
+- **Under 300 px, À venir's month track spans the full width** above the stacked rows. The strip column is about 60 px at 195 px, too narrow for two month captions. This follows D14.5's stacked layout.
+- **Clôturer's slip falls to the end before the closed summary replaces the screen.** The approved motion is the slip dropping into the pocket. A route swap that cuts it is a defect, not a design choice.
+- **The Rapports e2e figures are checked against the lock's world.** They differ from the lock by novembre's 12 € purchase after the close. If the e2e world is meant to be the lock's, the seed is fixed; if not, the e2e keeps its own figures and says why.
+- **WP-19 and AS-18 come back into scope** (supersedes D11 on both): the owner asked for every remaining finding to be fixed. WP-19 is split with the Plan E2E as its net. AS-18 gets the `Refreshable` fix; if the library still logs, its upstream cause is recorded.
+- **`home-line-row.tsx` is deleted on web.** x-web-close-point replaced its last user, and no file imports it.
+- **Point's _Oui_ gets an _Annuler_ too** (weekly-check-in.md § Slips: every answer can be undone). With no correction written, undoing it brings the balance slip back. _Plus tard_ defers rather than answers, so it has no snackbar.
+- **Point's _Ranger dans_ tiles go one a row from the same large-text threshold Clôture uses** (`lock.ratio.twoARowAt`, 1.6). They are the same kind of tile row, so one token serves both.

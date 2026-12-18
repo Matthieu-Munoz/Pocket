@@ -54,6 +54,17 @@ describe("archivedLineItems", () => {
     expect(sport?.group?.id).toBe("Sorties");
   });
 
+  it("draws each line's own icon, else its group's (D14.6)", () => {
+    const own = [
+      { ...line("Box", "Logement", true), icon: "bolt" } as Line,
+      line("Sport", "Sorties", true),
+    ];
+    const [box, sport] = archivedLineItems(own, groups);
+    expect(box?.avatar).toEqual({ icon: "bolt", color: "ardoise" });
+    expect(sport?.avatar).toEqual({ icon: "home", color: "ardoise" });
+    expect(box?.group?.icon).toBe("home");
+  });
+
   it("is empty with nothing archived", () => {
     expect(
       archivedLineItems([line("Loyer", "Logement", false)], groups),

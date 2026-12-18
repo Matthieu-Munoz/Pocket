@@ -13,7 +13,11 @@ import { publicKeySchema } from "../api/relay";
 import { accountSchema } from "../domain/accounts";
 import { hasNoNul, NO_NUL, rowFields, timestampSchema } from "../domain/common";
 import { groupSchema } from "../domain/groups";
-import { checkInSchema, closedMonthEditSchema } from "../domain/habits";
+import {
+  checkInSchema,
+  closedMonthEditSchema,
+  unplannedKeptSchema,
+} from "../domain/habits";
 import { lineOverrideSchema, lineSchema } from "../domain/lines";
 import {
   carriedEntrySchema,
@@ -110,6 +114,8 @@ export const recordSchemas = {
   meta: metaRecordSchema,
   /** The singleton, `idFor("firstMonth", [])`: what the first month starts from (owner round 4). */
   firstMonth: firstMonthSchema,
+  /** `idFor("unplannedKept", [transactionId])`: _Laisser hors plan_, remembered (D14). */
+  unplannedKept: unplannedKeptSchema,
 } as const satisfies Record<RecordKind, z.ZodType>;
 
 /** A record kind's data, as its schema outputs it (defaults applied). */
@@ -134,6 +140,7 @@ export const RECORD_VERSION = {
   device: 1,
   meta: 1,
   firstMonth: 1,
+  unplannedKept: 1,
 } as const satisfies Record<RecordKind, number>;
 
 /**

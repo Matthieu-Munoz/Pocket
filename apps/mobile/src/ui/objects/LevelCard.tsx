@@ -2,7 +2,7 @@
 // out of what is there today, as a level at the card's foot. Below zero there
 // is no level but the hatch, and the amount has its minus.
 import type { Id, LevelCardView } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
@@ -124,22 +124,22 @@ const styles = StyleSheet.create({
   cards: { flexDirection: "row", flexWrap: "wrap", gap: size.objectGap },
   card: {
     minHeight: size.levelCard,
-    paddingTop: 13,
-    paddingHorizontal: 14,
-    paddingBottom: 14,
+    paddingTop: lock.space.cardTop,
+    paddingHorizontal: lock.space.card,
+    paddingBottom: lock.space.card,
     borderRadius: corner.large,
     overflow: "hidden",
   },
   half: { flexBasis: "40%", flexGrow: 1 },
   wide: { flexBasis: "100%" },
-  name: { flexDirection: "row", alignItems: "center", gap: 7 },
+  name: { flexDirection: "row", alignItems: "center", gap: lock.space.gap },
   // The label's size at the name's weight, as the lock sets it.
   nameText: {
     ...objectSize("label"),
     flexShrink: 1,
     fontFamily: textCut(500),
   },
-  amount: { marginTop: 3 },
+  amount: { marginTop: lock.space.tight },
   level: {
     height: size.level,
     marginTop: "auto",

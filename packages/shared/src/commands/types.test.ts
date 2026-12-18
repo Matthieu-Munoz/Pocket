@@ -228,6 +228,8 @@ const EXAMPLES: CommandInput[] = [
       closedMonthEdits: [],
     },
   },
+  { type: "checkIn.keepUnplanned", body: { transactionId: id } },
+  { type: "checkIn.unkeepUnplanned", body: { transactionId: id } },
 ] as CommandInput[];
 
 describe("Command", () => {
@@ -242,6 +244,8 @@ describe("Command", () => {
       "future.save",
       "automatic.materialize",
       "legacy.import",
+      "checkIn.keepUnplanned",
+      "checkIn.unkeepUnplanned",
     ]);
     for (const type of COMMAND_TYPES) {
       expect(type).toMatch(/^[a-z][A-Za-z]*\.[a-z][A-Za-z]*$/);

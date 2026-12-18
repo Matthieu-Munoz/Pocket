@@ -8,6 +8,8 @@
 // sync). Sync off and an expired session say nothing here: the data-home
 // screen and the sign-in redirect speak for them.
 
+import { plural } from "@pocket/shared";
+
 /** pocket-components § Sync status: _Sending (over 300ms)_. */
 export const SENDING_SHOWN_AFTER_MS = 300;
 
@@ -24,14 +26,10 @@ export type NavSyncView = {
 };
 
 const notSentYet = (n: number) =>
-  n === 1
-    ? "1 opération pas encore envoyée"
-    : `${n} opérations pas encore envoyées`;
+  `${n} ${plural(n, "opération")} pas encore ${plural(n, "envoyée")}`;
 
 const couldNotSend = (n: number) =>
-  n === 1
-    ? "1 opération n’a pas pu être envoyée."
-    : `${n} opérations n’ont pas pu être envoyées.`;
+  `${n} ${plural(n, "opération")} ${plural(n, "n’a", "n’ont")} pas pu être ${plural(n, "envoyée")}.`;
 
 /**
  * What the item shows. `online` is `useOnline()`; `sync` the store's sync

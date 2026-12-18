@@ -12,8 +12,12 @@ const SOURCES = readdirSync(src, { recursive: true, encoding: "utf8" })
   .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
   .map((file) => ({ file, text: readFileSync(new URL(file, src), "utf8") }));
 
-/** The shared guard's pattern: a comparison with 1 or 2, then a quoted word. */
-const HAND_RULE = /(?:[!=]==\s*1|>\s*1|<\s*2|>=\s*2)\s*\)?\s*\?\s*["']/g;
+/**
+ * A comparison with 1 or 2, then a quoted word or a template: a whole
+ * sentence picked by hand (`n === 1 ? \`…\` : \`…\``) is plural() too, its
+ * verb and participle included (D14).
+ */
+const HAND_RULE = /(?:[!=]==\s*1|>\s*1|<\s*2|>=\s*2)\s*\)?\s*\?\s*["'`]/g;
 
 /**
  * Comparisons that pick no word for a count. Never raise a count or add a
@@ -25,16 +29,27 @@ const KNOWN: Record<string, number> = {
   "app/setup/steps/start-day-step.tsx": 1,
   // A stepper's direction (+1 or −1): its label and its sign.
   "ui/plan/editor-parts.tsx": 2,
-  // Whole-sentence variants (the verb agrees too), as the shared guard's
-  // quarantineLine: n === 1 ? "1 opération n’a pas pu…" : `${n} …`.
-  "sync-mode/logic.ts": 1,
-  "ui/system/nav-sync.ts": 2,
-  "ui/plan/plan-copy.ts": 1,
+  // Says nothing for one field: no count word for one.
+  "ui/system/form-errors.ts": 1,
 };
 
 describe("plural and dayOrdinal guard on the web app (RC15)", () => {
   it("scans the web sources", () => {
     expect(SOURCES.length).toBeGreaterThan(200);
+  });
+
+  it("catches the shapes it is meant to catch, templates too", () => {
+    for (const bad of [
+      'd === 1 ? "1er" : d',
+      'n === 1 ? "compte" : "comptes"',
+      "n !== 1 ? 's' : ''",
+      "n === 1\n    ? `Supprimer cette modification` : `Supprimer ces modifications`",
+      'lines > 1 ? `et ses lignes` : "et sa ligne"',
+    ]) {
+      expect([...bad.matchAll(HAND_RULE)].length, bad).toBe(1);
+    }
+    expect([...'plural(n, "compte")'.matchAll(HAND_RULE)]).toEqual([]);
+    expect([..."n === 10 ? `a` : b".matchAll(HAND_RULE)]).toEqual([]);
   });
 
   it("finds no hand-written singular/plural or 1er rule", () => {

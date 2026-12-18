@@ -52,6 +52,8 @@ export type LineForm = {
   loanAccountId: string | null;
   instalmentTotal: Cents | null;
   instalmentCount: number | null;
+  /** The line's own icon, or null for its group's (D14.6, `lineIcon`). */
+  icon: string | null;
   /** What the chosen kind can't hold, for coming back to it (`formWithKind`). */
   kept?: KeptByKind;
 };
@@ -111,6 +113,7 @@ export function emptyLineForm({
     loanAccountId: null,
     instalmentTotal: null,
     instalmentCount: null,
+    icon: null,
   };
 }
 
@@ -140,6 +143,7 @@ export function lineFormFromLine(line: Line): LineForm {
     loanAccountId: line.loanAccountId,
     instalmentTotal: line.instalmentTotal,
     instalmentCount: line.instalmentCount,
+    icon: line.icon ?? null,
   };
 }
 
@@ -192,6 +196,7 @@ export function lineBody(form: LineForm): LineBody {
     loanAccountId: (form.loanAccountId as Id | null) ?? null,
     instalmentTotal: form.instalmentTotal,
     instalmentCount: form.instalmentCount,
+    icon: form.icon,
   };
 }
 

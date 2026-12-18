@@ -12,6 +12,55 @@ const registry = `${dir}/coverage/surfaces.json`;
 const decisions = ["reuse", "extend", "unchanged", "native", "none"];
 export const digest = (source) =>
   createHash("sha256").update(source).digest("hex");
+/**
+ * The IDs a new receipt keeps: the file's earlier ones, then the new ones,
+ * each once. A receipt records what was consulted for one change, so a later
+ * change never erases an earlier one's IDs unless `replace` says so.
+ */
+export function receiptIds(old, ids, { replace = false } = {}) {
+  return [...new Set([...(replace ? [] : (old?.ids ?? [])), ...(ids ?? [])])];
+}
+/**
+ * A `native` or `none` receipt must match every ID's platform decision.
+ * When the clash comes from an ID merged in from the earlier receipt (not
+ * one given now), says so and names `--replace`; null otherwise.
+ */
+export function replaceHint(path, receipt, old, rowOf) {
+  if (receipt.replace || !["native", "none"].includes(receipt.decision))
+    return null;
+  const k = platform(path);
+  const given = new Set(receipt.ids ?? []);
+  const clash = (old?.ids ?? []).filter(
+    (id) =>
+      !given.has(id) && k && rowOf(id) && rowOf(id)[k] !== receipt.decision,
+  );
+  return clash.length
+    ? `${path} keeps ${clash.join(", ")} from its earlier receipt, which can't take a ${receipt.decision} decision. Pass --replace to record only the IDs given now, and say in --reason why the earlier ones left.`
+    : null;
+}
+/** Per file still in `after`, the IDs it had in `before` and no longer has. */
+export function droppedIds(before, after) {
+  const out = {};
+  for (const [path, entry] of Object.entries(after)) {
+    const now = new Set(entry?.ids ?? []);
+    const lost = (before[path]?.ids ?? []).filter((id) => !now.has(id));
+    if (lost.length) out[path] = lost;
+  }
+  return out;
+}
+function registryAt(commit) {
+  try {
+    return JSON.parse(
+      execFileSync("git", ["show", `${commit}:${registry}`], {
+        encoding: "utf8",
+        maxBuffer: 24 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "ignore"],
+      }),
+    );
+  } catch {
+    return {};
+  }
+}
 export function candidates() {
   return git(
     "ls-files",
@@ -125,17 +174,11 @@ export function assess(a, path, hash, r) {
 export function impact(a, { base, record, check = false } = {}) {
   const entries = JSON.parse(read(registry)),
     files = new Set(candidates());
+  const since = base ? git("merge-base", base, "HEAD")[0].trim() : null;
   const changed = new Set(
-    base
+    since
       ? [
-          ...git(
-            "diff",
-            "--name-only",
-            "--no-renames",
-            "-z",
-            git("merge-base", base, "HEAD")[0].trim(),
-            "--",
-          ),
+          ...git("diff", "--name-only", "--no-renames", "-z", since, "--"),
           ...git(
             "ls-files",
             "--others",
@@ -201,8 +244,18 @@ export function impact(a, { base, record, check = false } = {}) {
     }
     if (record && scope.delete(path)) {
       const { files: _, ...receipt } = record;
-      const next = { ...receipt, area, digest: hash };
+      const { replace, ...kept } = receipt;
+      const next = {
+        ...kept,
+        ids: receiptIds(old, receipt.ids, { replace }),
+        area,
+        digest: hash,
+      };
       if (content && risk(content).length) next.legacy = risk(content);
+      const hint = replaceHint(path, receipt, old, (id) =>
+        a.rows.find((t) => t.id === id),
+      );
+      if (hint) throw Error(hint);
       assess(a, path, hash, next);
       entries[path] = next;
     } else if (check) {
@@ -216,6 +269,13 @@ export function impact(a, { base, record, check = false } = {}) {
       }
     }
   }
+  if (since)
+    for (const [path, ids] of Object.entries(
+      droppedIds(registryAt(since), entries),
+    ))
+      lines.push(
+        `${path} · dropped ${ids.join(", ")} since ${base} · check the receipt`,
+      );
   if (scope.size)
     failures.push(`not a motion surface: ${[...scope].join(", ")}`);
   if ((check || record) && failures.length)

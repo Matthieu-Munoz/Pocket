@@ -1,4 +1,4 @@
-import type { Group, Id, Line } from "@pocket/shared";
+import { type Group, type Id, type Line, lineIcon } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
@@ -79,11 +79,15 @@ export function Choices({
 export function lineItems(lines: Line[], ctx: RowContext) {
   return lines
     .filter((l) => !l.archivedAt && l.kind === "spending")
-    .map((line) => ({
-      id: line.id,
-      name: line.name,
-      group: ctx.groups.get(line.groupId),
-    }));
+    .map((line) => {
+      const group = ctx.groups.get(line.groupId);
+      return {
+        id: line.id,
+        name: line.name,
+        // The tile draws the line's own icon (D14.6).
+        group: group ? { ...group, icon: lineIcon(line, group) } : undefined,
+      };
+    });
 }
 export function LineChoices({
   lines,

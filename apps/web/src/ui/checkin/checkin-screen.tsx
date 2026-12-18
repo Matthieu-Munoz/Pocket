@@ -2,271 +2,279 @@
 
 import {
   type Cents,
-  CHECKIN_COPY,
-  checkInAssigned,
-  checkInBalanceTitle,
-  checkInDoneText,
-  checkInFirstWeekText,
-  checkInLateChangeText,
+  CLOTURE_COPY,
   checkInMonthEnded,
-  checkInPerDayText,
-  checkInRangeText,
-  checkInShortText,
-  checkInStraddleText,
-  checkInTotalSpoken,
-  checkInWeekTitle,
-  correctedMessage,
-  correctPreview,
-  type Group,
+  formatMoney,
+  HOME_COPY,
   type Id,
-  type Line,
-  lineMonthOf,
+  POINT_COPY,
+  type PointChip,
+  spokenMoney,
   type Transaction,
-  type UpcomingView,
-  upcomingView,
+  ticketsView,
 } from "@pocket/shared";
-import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
+  type PointerEvent,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useClockOffset } from "@/local/react";
-import { lineActivityHref } from "@/ui/activity/links";
-import { activityHref, EMPTY_QUERY } from "@/ui/activity/query";
-import { RowAvatarView } from "@/ui/activity/row-avatar";
-import type { ActivityWorld } from "@/ui/activity/rows";
-import { LinePickerDialog } from "@/ui/add/line-picker";
+import { rawCents, rawFromCents } from "@/ui/add/amount";
+import { SlipFigure } from "@/ui/close/bills-slip";
+import {
+  LOCK_TITLE,
+  LockHeader,
+  LockPage,
+  SlipTitle,
+} from "@/ui/close/close-parts";
 import {
   closeHref,
   previousEntryUrl,
   returnAfterClose,
 } from "@/ui/close/close-view";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
-import { GroupAvatar } from "@/ui/plan/group-avatar";
-import { planLineHref } from "@/ui/pocket/budget-rows";
-import { HomeLineRow, ROW_TARGET } from "@/ui/pocket/home-line-row";
-import { MoneyText } from "@/ui/pocket/money-text";
+import { SlipPocket, useCountTo, useSlipDrop } from "@/ui/close/slip-pocket";
+import { AmountEntry } from "@/ui/objects/amount-entry";
+import { groupVars, iconOf } from "@/ui/objects/look";
+import { ObjectSheet } from "@/ui/objects/sheet";
+import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { SpendingBar } from "@/ui/objects/spending-bar";
+import { Tickets } from "@/ui/objects/ticket";
+import { TotalFigure } from "@/ui/objects/total-figure";
 import { Button } from "@/ui/system/button";
-import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
-import { MoneyField } from "@/ui/system/money-field";
-import { clockValue } from "@/ui/system/motion-clock";
-import { nextIndex } from "@/ui/system/segmented-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { CheckInLoading } from "./checkin-loading";
+import { assignUpsert, type CheckInData, checkInDataOf } from "./checkin-view";
 import {
-  type AssignedPhase,
-  assignUpsert,
-  type CheckInData,
-  checkInDataOf,
-  checkInFigureTitle,
-  hasPace,
-  type UnplannedRowView,
-  unplannedRows,
-  unplannedRowView,
-  weeklyLineView,
-} from "./checkin-view";
+  chipViews,
+  dayRows,
+  dayTitle,
+  nextWeekLeft,
+  pointHeader,
+  pointPocketView,
+  pointSlips,
+  purchaseView,
+  slipId,
+  weekBars,
+  weekFinish,
+} from "./point-lock";
 
 type Data = Extract<CheckInData, { kind: "review" }>;
+type Slip = Data["point"]["slips"][number];
 
-/** How long _Rangée dans Courses_ and its _Annuler_ stay before the row collapses. */
-const UNDO_MS = 2000;
+const P = POINT_COPY;
+const SLIP_TITLE = "point-slip";
+/** How often the last answer's _Annuler_ is looked for while it shows. */
+const UNDO_POLL = 300;
 
-/** The reading page (weekly-check-in.md § Web layout): 720px, four sections in one scroll. */
+/** A snackbar still offers its action (_Annuler_): not leaving, with a button. */
+const undoOffered = () =>
+  document.querySelector(".pocket-snackbar:not([data-leaving]) button") !==
+  null;
+
+/** The loading state's page. */
 export function CheckInPage({ children }: { children: React.ReactNode }) {
   return (
-    <div className="@container/main mx-auto flex w-full flex-col gap-8 px-4 pt-2 pb-24 medium:max-w-180 medium:px-6 medium:pt-10 expanded:px-8">
+    <div className="mx-auto flex w-full flex-col gap-8 px-4 pt-2 pb-24 medium:max-w-180 medium:px-6 medium:pt-10 expanded:px-8">
       {children}
     </div>
   );
 }
 
-/** A row's chip assignment: shown with _Annuler_ for 2 s, then collapsed. */
-type Assigned = { lineId: Id; lineName: string; phase: AssignedPhase };
-
 /**
- * _Le point de la semaine_ on the web (weekly-check-in.md): one reading
- * page, _Cette semaine_, _Hors plan à ranger_ (chips as a toolbar, the
- * inline _Annuler_), _La semaine prochaine_, the default account's balance
- * (_Corriger_, _C’est le bon_), then _Terminer_ (or _Fermer_ once
- * done), which returns to where it was opened. Every write goes to the
- * browser's store, offline too (local-first plan, Task WM1).
+ * _Point de la semaine_ as locked (D14; prototypes/cloture-point): one slip
+ * per purchase without a line, then the bank balance, each dropping into
+ * the pocket when answered (every answer undone from the snackbar). The
+ * pocket holds the week's days, _Reste à dépenser_ and the amount per day,
+ * which count to the engine's new value. The last slip finishes the week:
+ * no _Terminer_; the pocket closes with the yellow stroke. Every write goes
+ * to the browser's store, offline too.
  */
 export function CheckInScreen({ data }: { data: Data }) {
-  const { review, today } = data;
+  const { review, point } = data;
   const router = useRouter();
   const snackbar = useSnackbar();
   const run = useRun();
-  const [assigned, setAssigned] = useState<Record<string, Assigned>>({});
-  const [picking, setPicking] = useState<Transaction | null>(null);
-  // Keyed by count: every assignment adds its own node to the polite
-  // region, so _Rangée dans Courses._ twice is said twice.
-  const [announcement, setAnnouncement] = useState({ text: "", n: 0 });
-  const announce = (text: string) =>
-    setAnnouncement((a) => ({ text, n: a.n + 1 }));
-  // The row whose controls swap on this render (chips ⇄ _Annuler_): focus
-  // goes to what replaces them. After the dialogs' own effects (a child's
-  // effects run first), so it wins over the picker's focus return.
-  const refocus = useRef<string | null>(null);
-  const unplannedHeading = useRef<HTMLHeadingElement>(null);
+  const drop = useSlipDrop();
+  // What was answered here and the store doesn't say (the balance, _Plus
+  // tard_), and what it says a moment later (a purchase filed).
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const [read, setRead] = useState<number | null>(null);
+  const [fixing, setFixing] = useState(false);
+  const finishing = useRef(false);
+
+  const answer = (id: string) => setAnswered((s) => new Set(s).add(id));
+  const unanswer = (id: string) =>
+    setAnswered((s) => {
+      const next = new Set(s);
+      next.delete(id);
+      return next;
+    });
+  const failed = (problem: unknown) => snackbar.show(apiErrorMessage(problem));
+  // An _Annuler_ in flight: its snackbar has left but its slip isn't back
+  // yet, so the last answer isn't settled and the week isn't written done.
+  const undoing = useRef(0);
+  const undoable = (text: string, undo: () => Promise<unknown>) =>
+    snackbar.show(text, {
+      label: HOME_COPY.undo,
+      onAction: () => {
+        undoing.current += 1;
+        void undo()
+          .catch(failed)
+          .finally(() => {
+            undoing.current -= 1;
+          });
+      },
+    });
+
+  const slips = pointSlips(point, answered);
+  const front = point.slips.find((s) => slipId(s) === slips[0]?.id) ?? null;
+  const done = review.doneAt !== null;
+
+  // The last slip answered here: the stroke draws in at once, however late
+  // the write lands; the week is written done (never on arrival) once that
+  // answer can't be undone any more: its _Annuler_ gone (a hover or a focus
+  // keeps it), or the page left. Undone before, its slip comes back.
+  const [settled, setSettled] = useState(false);
+  const [finishedAt, setFinishedAt] = useState<string | null>(null);
+  const offset = useClockOffset();
+  const finish = weekFinish(slips.length, answered.size, done, settled);
+  const pending = finish.shut === "new" && !done;
+  const markDone = () =>
+    run({ type: "checkIn.done", body: { week: review.week.start } });
+  const leaving = useRef<(() => void) | null>(null);
+  leaving.current = pending ? () => void markDone().catch(() => {}) : null;
   useEffect(() => {
-    const id = refocus.current;
-    if (id === null) return;
-    refocus.current = null;
-    rowControl(id)?.focus();
-  });
-  const [finishing, setFinishing] = useState(false);
-  // Two activations may arrive before the loading state is painted.
-  const finishStarted = useRef(false);
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  // An assignment's PUT still in flight (true once it landed), and the rows
-  // whose Annuler came first: undo waits for the PUT, and a cancelled
-  // assignment arms no collapse.
-  const inFlight = useRef(new Map<string, Promise<boolean>>());
-  const undone = useRef(new Set<string>());
-  // Every hors plan row seen: one assigned stays until its window ends,
-  // even after a refresh no longer lists it.
-  const known = useRef(new Map<string, Transaction>());
-  for (const tx of review.unplanned) known.current.set(tx.id, tx);
+    if (!pending) {
+      setSettled(false);
+      finishing.current = false;
+      return;
+    }
+    setFinishedAt(new Date(Date.now() + offset).toISOString());
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = (ms: number) => {
+      timer = setTimeout(
+        () =>
+          undoOffered() || undoing.current > 0
+            ? wait(UNDO_POLL)
+            : setSettled(true),
+        ms,
+      );
+    };
+    wait(UNDO_POLL);
+    return () => clearTimeout(timer);
+  }, [pending, offset]);
+  // Leaving with the last answer still undoable: the week is done.
   useEffect(() => {
-    const pending = timers.current;
+    const left = () => {
+      leaving.current?.();
+      leaving.current = null;
+    };
+    window.addEventListener("pagehide", left);
     return () => {
-      for (const timer of pending.values()) clearTimeout(timer);
+      window.removeEventListener("pagehide", left);
+      left();
     };
   }, []);
+  // Written once per finish: a failure says so once and isn't retried on
+  // every render; the guard lifts when the finish is undone or lands.
+  useEffect(() => {
+    if (!finish.write || finishing.current || undoing.current > 0) return;
+    finishing.current = true;
+    markDone().catch(failed);
+  });
 
-  const lineOf = (id: string | null) =>
-    id === null ? undefined : data.lines.find((l) => l.id === id);
-  const groupOf = (line: Line | undefined) =>
-    line ? data.groups.find((g) => g.id === line.groupId) : undefined;
-  const world: ActivityWorld = useMemo(
-    () => ({
-      today,
-      rules: data.rules,
-      lines: data.lines,
-      groups: data.groups,
-      accounts: data.accounts,
-      pots: data.pots,
-      defaultAccountId: data.defaultAccountId,
-    }),
-    [data, today],
-  );
-  const chipNames = data.chips.map((c) => c.name);
-  const planned = useMemo(
-    () => new Map(data.planned as [Id, Cents][]),
-    [data.planned],
-  );
+  // After an answer, the next slip's question takes the focus; the last
+  // one, the title.
+  const refocus = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once the slip is in
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    const to =
+      document.getElementById(SLIP_TITLE) ??
+      document.getElementById(LOCK_TITLE);
+    to?.focus();
+  }, [drop.round]);
 
-  // The store's rows, plus those assigned here until they have collapsed.
-  const rows = unplannedRows(review.unplanned, assigned, known.current);
-
-  // A row collapsing with the focus: the next row still listed takes it
-  // (the one before, at the end), else the section's heading.
-  const focusAfter = (id: string) => {
-    const order = [
-      ...document.querySelectorAll<HTMLElement>("[data-checkin-row]"),
-    ]
-      .filter((row) => !row.inert || row.dataset.checkinRow === id)
-      .map((row) => row.dataset.checkinRow ?? "");
-    const at = order.indexOf(id);
-    const next = order[at + 1] ?? order[at - 1];
-    const target = next ? rowControl(next) : null;
-    (target ?? unplannedHeading.current)?.focus();
-  };
-
-  const clearTimer = (id: string) => {
-    const timer = timers.current.get(id);
-    if (timer) clearTimeout(timer);
-    timers.current.delete(id);
-  };
-
-  // The 2 s window, then the row collapses and the page takes it in.
-  const armCollapse = (tx: Transaction) => {
-    clearTimer(tx.id);
-    timers.current.set(
-      tx.id,
-      setTimeout(() => {
-        timers.current.delete(tx.id);
-        const row = document.querySelector(`[data-checkin-row="${tx.id}"]`);
-        const hadFocus = row?.contains(document.activeElement) ?? false;
-        if (hadFocus) focusAfter(tx.id);
-        setAssigned((s) => {
-          const a = s[tx.id];
-          return a ? { ...s, [tx.id]: { ...a, phase: "collapsing" } } : s;
-        });
-        // Out of the list once closed up (inert meanwhile).
-        setTimeout(() => {
-          setAssigned((s) => {
-            const a = s[tx.id];
-            return a ? { ...s, [tx.id]: { ...a, phase: "gone" } } : s;
-          });
-        }, clockValue("--duration-standard-spatial-default"));
-        // The window over, the region empties (the next assignment adds anew).
-        setAnnouncement((a) => ({ text: "", n: a.n }));
-      }, UNDO_MS),
-    );
-  };
-
-  const assign = async (tx: Transaction, line: { id: Id; name: string }) => {
-    const text = checkInAssigned(line.name);
-    undone.current.delete(tx.id);
-    clearTimer(tx.id);
-    refocus.current = tx.id;
-    setAssigned((s) => ({
-      ...s,
-      [tx.id]: { lineId: line.id, lineName: line.name, phase: "shown" },
-    }));
-    announce(text.announcement);
-    const put = run({
-      type: "transaction.upsert",
-      id: tx.id,
-      body: assignUpsert(tx, line.id),
-    }).then(
-      () => true,
-      (problem: unknown) => {
-        refocus.current = tx.id;
-        setAssigned(({ [tx.id]: _, ...rest }) => rest);
-        announce("");
-        snackbar.show(apiErrorMessage(problem));
-        return false;
-      },
-    );
-    inFlight.current.set(tx.id, put);
-    const landed = await put;
-    if (inFlight.current.get(tx.id) === put) inFlight.current.delete(tx.id);
-    if (landed && !undone.current.has(tx.id)) armCollapse(tx);
-  };
-
-  const undo = async (tx: Transaction) => {
-    undone.current.add(tx.id);
-    clearTimer(tx.id);
-    // Annuler pressed before the assignment landed: its PUT goes first, so
-    // the server ends on the cancel. A failed assignment has nothing to undo.
-    const pending = inFlight.current.get(tx.id);
-    if (pending && !(await pending)) return;
+  const dropThen = async (id: string, write: () => Promise<unknown>) => {
     try {
+      refocus.current = true;
+      // Answered within the drop: the next slip shows once this one is in.
+      await drop.drop(async () => {
+        await write();
+        answer(id);
+      });
+    } catch (problem) {
+      refocus.current = false;
+      failed(problem);
+    }
+  };
+
+  const file = (tx: Transaction, chip: { lineId: Id; name: string }) =>
+    dropThen(tx.id, async () => {
       await run({
         type: "transaction.upsert",
         id: tx.id,
-        body: assignUpsert(tx, null),
+        body: assignUpsert(tx, chip.lineId),
       });
-      refocus.current = tx.id;
-      setAssigned(({ [tx.id]: _, ...rest }) => rest);
-      announce("");
-    } catch (problem) {
-      // The assignment stands: its window runs again.
-      undone.current.delete(tx.id);
-      snackbar.show(apiErrorMessage(problem));
-      armCollapse(tx);
-    }
+      undoable(P.filed(purchaseView(tx, data).title, chip.name), async () => {
+        await run({
+          type: "transaction.upsert",
+          id: tx.id,
+          body: assignUpsert(tx, null),
+        });
+        unanswer(tx.id);
+      });
+    });
+
+  const keep = (tx: Transaction) =>
+    dropThen(tx.id, async () => {
+      await run({
+        type: "checkIn.keepUnplanned",
+        body: { transactionId: tx.id },
+      });
+      undoable(P.kept(purchaseView(tx, data).title), async () => {
+        await run({
+          type: "checkIn.unkeepUnplanned",
+          body: { transactionId: tx.id },
+        });
+        unanswer(tx.id);
+      });
+    });
+
+  const balanceSlip = front?.kind === "balance" ? front : null;
+  const correct = (id: string, accountId: Id, balance: Cents, was: Cents) =>
+    dropThen(id, async () => {
+      const { transaction } = await run({
+        type: "account.correct",
+        id: accountId,
+        body: { balance },
+      });
+      const gap = balance - was;
+      if (!transaction) {
+        // Nothing to take back in the store (the balance was right): the
+        // slip comes back to be answered again.
+        undoable(P.checked, async () => unanswer(id));
+        return;
+      }
+      undoable(P.corrected(formatMoney(Math.abs(gap))), async () => {
+        await run({ type: "transaction.delete", id: transaction.id });
+        unanswer(id);
+      });
+    });
+
+  const later = (id: string) => {
+    refocus.current = true;
+    void drop.drop(async () => answer(id));
   };
 
   const leave = () =>
@@ -274,584 +282,580 @@ export function CheckInScreen({ data }: { data: Data }) {
       returnAfterClose(previousEntryUrl(), window.location.origin),
     );
 
-  const finish = async () => {
-    if (finishStarted.current) return;
-    if (review.doneAt !== null) {
-      leave();
-      return;
-    }
-    finishStarted.current = true;
-    setFinishing(true);
-    try {
-      await run({ type: "checkIn.done", body: { week: review.week.start } });
-      leave();
-    } catch (problem) {
-      snackbar.show(apiErrorMessage(problem));
-      finishStarted.current = false;
-      setFinishing(false);
-    }
-  };
-
-  const done = checkInDoneText(review.doneAt);
-  const straddle = checkInStraddleText(review.straddle);
-  const firstWeek = checkInFirstWeekText(review.firstWeek);
+  const doneAt = review.doneAt ?? (pending ? finishedAt : null);
+  const header = pointHeader(review.week, doneAt);
+  const shut = finish.shut;
   const monthEnded = data.monthEnded
     ? checkInMonthEnded(data.monthEnded)
     : null;
-  const { monthReminder } = review;
-  const balanceAccount = review.balanceCheck
-    ? data.accounts.find((a) => a.id === review.balanceCheck?.accountId)
-    : undefined;
 
   return (
-    <CheckInPage>
-      <header className="flex min-w-0 items-start gap-1">
-        <span className="-ms-2 pt-1 medium:hidden">
-          <IconButton icon="close" label={CHECKIN_COPY.close} onClick={leave} />
-        </span>
-        <span className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-headline-small text-on-surface medium:text-headline-large">
-            {CHECKIN_COPY.title}
-          </h1>
-          <p className="text-body-medium text-on-surface-variant">
-            {checkInWeekTitle(review.week)}
-          </p>
-          {done ? (
-            <p className="text-body-medium text-on-surface-variant">{done}</p>
-          ) : null}
-        </span>
-      </header>
-
-      {monthEnded && data.monthEnded ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-large bg-surface-container-low py-2 ps-4 pe-2">
-          <Icon
-            name="event_available"
-            className="shrink-0 text-on-surface-variant"
-          />
-          <p className="min-w-0 flex-1 text-body-large text-on-surface">
-            {monthEnded.text}
-          </p>
-          <Button variant="text" href={closeHref(data.monthEnded)}>
-            {monthEnded.action}
-          </Button>
-        </div>
-      ) : null}
-
-      <Section title={CHECKIN_COPY.sections.week}>
-        {review.spent === 0 ? (
-          <p className="text-body-large text-on-surface-variant">
-            {CHECKIN_COPY.nothingSpent}
-          </p>
-        ) : (
-          <p className="flex flex-col gap-1 expanded:flex-row expanded:flex-wrap expanded:items-baseline expanded:gap-x-2">
-            <span className="sr-only">
-              {checkInTotalSpoken(review.spent, review.week)}
-            </span>
-            <span aria-hidden className="text-amount-title num-ink text-ink">
-              <MoneyText cents={review.spent} size="title" inRow />
-            </span>
-            <span aria-hidden className="text-body-medium text-on-surface">
-              {checkInRangeText(review.week)}
-            </span>
-          </p>
-        )}
-        {firstWeek ? (
-          <p className="text-body-medium text-on-surface-variant">
-            {firstWeek}
-          </p>
-        ) : null}
-        {review.weeklyLines.length > 0 ? (
-          <ul className="-mx-4 flex flex-col">
-            {review.weeklyLines.map((row) => {
-              const line = lineOf(row.lineId);
-              if (!line) return null;
-              // The month the line is in: its account's own.
-              const lineMonth = lineMonthOf(line, data.today, data);
-              return (
-                <HomeLineRow
-                  key={row.lineId}
-                  line={line}
-                  group={groupOf(line)}
-                  view={weeklyLineView(
-                    row,
-                    line,
-                    review.week,
-                    monthReminder.month,
-                  )}
-                  href={lineActivityHref(line.id as Id, lineMonth)}
-                  onMove={null}
-                />
-              );
-            })}
-          </ul>
-        ) : null}
-        <div className="flex flex-col gap-0.5">
-          {monthReminder.forecast < 0 ? (
-            <p className="text-body-medium text-on-surface">
-              {checkInShortText(monthReminder.forecast, monthReminder.month)}
-            </p>
-          ) : (
-            <p className="flex items-baseline justify-between gap-4 max-narrow:flex-wrap max-narrow:gap-y-0 text-body-medium text-on-surface">
-              <span>{checkInFigureTitle(monthReminder.month, data.rules)}</span>
-              <MoneyText cents={monthReminder.forecast} />
-            </p>
-          )}
-          {hasPace(monthReminder) ? (
-            <p className="text-body-small text-on-surface-variant">
-              {checkInPerDayText(monthReminder.perDay, monthReminder.monthEnd)}
-            </p>
-          ) : null}
-        </div>
-        {straddle ? (
-          <p className="text-body-medium text-on-surface-variant">{straddle}</p>
-        ) : null}
-        {review.lateChanges.map((change) => (
-          <p
-            key={`${change.fromMonth}-${change.intoMonth}`}
-            className="text-body-medium text-on-surface-variant"
-          >
-            {checkInLateChangeText(change)}
-          </p>
-        ))}
-      </Section>
-
-      <Section
-        title={CHECKIN_COPY.sections.unplanned}
-        headingRef={unplannedHeading}
-      >
-        {rows.length === 0 ? (
-          <p className="text-body-large text-on-surface-variant">
-            {CHECKIN_COPY.nothingToTidy}
-          </p>
-        ) : (
-          <>
-            <p className="-mt-2 text-body-small text-pencil">
-              {CHECKIN_COPY.unplannedHint}
-            </p>
-            <ul className="-mx-4 flex flex-col">
-              {rows.map((tx) => (
-                <UnplannedRow
-                  key={tx.id}
-                  tx={tx}
-                  view={unplannedRowView(tx, world, chipNames)}
-                  chips={data.chips}
-                  assigned={assigned[tx.id] ?? null}
-                  onAssign={(line) => void assign(tx, line)}
-                  onOther={() => setPicking(tx)}
-                  onUndo={() => void undo(tx)}
-                />
-              ))}
-            </ul>
-          </>
-        )}
-        <p className="sr-only" aria-live="polite">
-          {announcement.text === "" ? null : (
-            <span key={announcement.n}>{announcement.text}</span>
-          )}
-        </p>
-      </Section>
-
-      <Section title={CHECKIN_COPY.sections.nextWeek}>
-        {review.dueNextWeek.length === 0 ? (
-          <p className="text-body-large text-on-surface-variant">
-            {CHECKIN_COPY.nothingDue}
-          </p>
-        ) : (
-          <ul className="-mx-4 flex flex-col">
-            {review.dueNextWeek.map((item) => {
-              const line = lineOf(item.lineId);
-              if (!line) return null;
-              return (
-                <NextWeekRow
-                  key={`${item.lineId}-${item.dueDate}`}
-                  line={line}
-                  group={groupOf(line)}
-                  view={upcomingView(item, line, today)}
-                  href={planLineHref(line.id as Id, item.month, data.current)}
-                />
-              );
-            })}
-          </ul>
-        )}
-      </Section>
-
-      {review.balanceCheck && balanceAccount ? (
-        <BalanceSection
-          accountId={review.balanceCheck.accountId as Id}
-          accountName={balanceAccount.name}
-          balance={review.balanceCheck.balance}
+    <LockPage
+      header={
+        <LockHeader
+          title={header.title}
+          sub={header.sub}
+          done={doneAt !== null}
+          onLeave={leave}
+          leaveLabel={doneAt !== null ? CLOTURE_COPY.back : CLOTURE_COPY.close}
         />
-      ) : null}
-
-      <Button
-        variant="primary"
-        size="medium"
-        fullWidth
-        className="medium:w-auto medium:self-end"
-        loading={finishing}
-        onClick={() => void finish()}
-      >
-        {review.doneAt === null ? CHECKIN_COPY.finish : CHECKIN_COPY.close}
-      </Button>
-
-      <LinePickerDialog
-        open={picking !== null}
-        data={{
-          groups: data.groups,
-          lines: data.lines,
-          today,
-          rules: data.rules,
-          accounts: data.accounts,
-        }}
-        mode="expense"
-        planned={planned}
-        offerUnplanned={false}
-        onClose={() => setPicking(null)}
-        onPick={(lineId) => {
-          const tx = picking;
-          setPicking(null);
-          const line = lineOf(lineId);
-          if (tx && line)
-            void assign(tx, { id: line.id as Id, name: line.name });
+      }
+      pocket={
+        <SlipPocket
+          control={drop}
+          slips={slips}
+          frontLabel={SLIP_TITLE}
+          shut={shut}
+          front={
+            front?.kind === "purchase" ? (
+              <PurchaseSlip
+                slip={front}
+                data={data}
+                onFile={(chip) => void file(front.transaction, chip)}
+                onKeep={() => void keep(front.transaction)}
+              />
+            ) : front?.kind === "balance" ? (
+              <BalanceSlip
+                balance={front.balance}
+                onSame={() =>
+                  void correct(
+                    slipId(front),
+                    front.accountId,
+                    front.balance,
+                    front.balance,
+                  )
+                }
+                onFix={() => setFixing(true)}
+                onLater={() => later(slipId(front))}
+              />
+            ) : null
+          }
+        >
+          <WeekPocket
+            data={data}
+            answered={answered}
+            read={read}
+            onRead={setRead}
+          />
+        </SlipPocket>
+      }
+      detail={
+        <>
+          {monthEnded && data.monthEnded ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-large bg-surface-container-low py-2 ps-4 pe-2">
+              <p className="min-w-0 flex-1 text-body-large text-on-surface">
+                {monthEnded.text}
+              </p>
+              <Button variant="text" href={closeHref(data.monthEnded)}>
+                {monthEnded.action}
+              </Button>
+            </div>
+          ) : null}
+          <Underneath data={data} read={read} answered={answered} />
+        </>
+      }
+    >
+      <FixSheet
+        open={fixing && balanceSlip !== null}
+        balance={balanceSlip?.balance ?? (0 as Cents)}
+        onClose={() => setFixing(false)}
+        onFix={(typed) => {
+          setFixing(false);
+          if (!balanceSlip) return;
+          void correct(
+            slipId(balanceSlip),
+            balanceSlip.accountId,
+            typed,
+            balanceSlip.balance,
+          );
         }}
       />
-    </CheckInPage>
+    </LockPage>
+  );
+}
+
+/** A purchase: its lines as tiles (_Ranger dans_), then _Laisser hors plan_. */
+function PurchaseSlip({
+  slip,
+  data,
+  onFile,
+  onKeep,
+}: {
+  slip: Extract<Slip, { kind: "purchase" }>;
+  data: Data;
+  onFile: (chip: { lineId: Id; name: string }) => void;
+  onKeep: () => void;
+}) {
+  const view = purchaseView(slip.transaction, data);
+  const chips = chipViews(slip.chips as readonly PointChip[], data);
+  return (
+    <>
+      <SlipTitle id={SLIP_TITLE} end={view.amount}>
+        {view.title}
+      </SlipTitle>
+      <p className="mt-0.5 text-body-large text-on-surface-variant">
+        {view.sub}
+      </p>
+      {/* biome-ignore lint/a11y/useSemanticElements: a set of answers, not fields */}
+      <div
+        role="group"
+        aria-label={P.fileIn}
+        className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2"
+      >
+        {chips.map((chip) => (
+          <button
+            key={chip.lineId}
+            type="button"
+            style={groupVars(chip.color)}
+            className="cl-tile state-layer relative flex min-h-12 items-center gap-2.5 px-3 py-1.5 text-start"
+            onClick={() => onFile(chip)}
+          >
+            <Icon name={iconOf(chip.icon)} className="shrink-0" />
+            <span className="flex min-w-0 flex-col">
+              <span className="wrap-break-word text-label-large">
+                {chip.name}
+                <span className="sr-only">, </span>
+              </span>
+              <small className="text-body-small text-on-surface-variant">
+                {chip.left}
+              </small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex justify-center">
+        <Button variant="text" onClick={onKeep}>
+          {P.keep}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** _Ta banque affiche ce solde ?_: _Oui_, _Non, corriger_, _Plus tard_. */
+function BalanceSlip({
+  balance,
+  onSame,
+  onFix,
+  onLater,
+}: {
+  balance: Cents;
+  onSame: () => void;
+  onFix: () => void;
+  onLater: () => void;
+}) {
+  return (
+    <>
+      <SlipTitle id={SLIP_TITLE}>{P.balanceTitle}</SlipTitle>
+      <p className="mt-0.5 text-body-large text-on-surface-variant">
+        {P.balanceSub}
+      </p>
+      <span className="sr-only">{spokenMoney(balance)}</span>
+      <SlipFigure cents={balance} pencil={false} />
+      <div className="mt-4 flex flex-wrap gap-2 [&>*]:min-w-36 [&>*]:flex-1">
+        <Button variant="primary" onClick={onSame}>
+          {P.yes}
+        </Button>
+        <Button variant="tonal" aria-haspopup="dialog" onClick={onFix}>
+          {P.fix}
+        </Button>
+      </div>
+      <div className="mt-2 flex justify-center">
+        <Button variant="text" onClick={onLater}>
+          {P.later}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** _Non, corriger_: _Ta banque affiche_, the amount, _Corriger le solde_. */
+function FixSheet({
+  open,
+  balance,
+  onClose,
+  onFix,
+}: {
+  open: boolean;
+  balance: Cents;
+  onClose: () => void;
+  onFix: (balance: Cents) => void;
+}) {
+  return (
+    <ObjectSheet open={open} onClose={onClose} title={P.fixTitle}>
+      {open ? <FixForm key={balance} balance={balance} onFix={onFix} /> : null}
+    </ObjectSheet>
+  );
+}
+
+function FixForm({
+  balance,
+  onFix,
+}: {
+  balance: Cents;
+  onFix: (balance: Cents) => void;
+}) {
+  const { raw, onRaw, onKey } = useSheetAmount(
+    rawFromCents(Math.max(0, balance) as Cents),
+  );
+  const typed = rawCents(raw);
+  const gap = typed === null ? 0 : typed - balance;
+  return (
+    <form
+      noValidate
+      className="flex flex-col"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (typed === null) return;
+        onFix(typed);
+      }}
+    >
+      <p className="text-center text-body-medium text-on-surface-variant">
+        {P.inPocket(formatMoney(balance))}
+      </p>
+      <AmountEntry raw={raw} onRaw={onRaw} ink />
+      <p
+        aria-live="polite"
+        className="min-h-5 text-center text-body-medium text-pencil"
+      >
+        {typed === null
+          ? ""
+          : gap === 0
+            ? P.same
+            : P.diffPocket(formatMoney(Math.abs(gap)), gap < 0)}
+      </p>
+      <Button
+        type="submit"
+        variant="primary"
+        fullWidth
+        className="mt-4"
+        disabled={typed === null}
+      >
+        {P.fixButton}
+      </Button>
+      <SheetKeypad onKey={onKey} />
+    </form>
   );
 }
 
 /**
- * A row's control that takes the focus: its chip with the tab stop, else
- * its _Annuler_; null once it has collapsed (inert).
+ * The pocket: _Dépensé cette semaine_ (or the day read), one column per
+ * day with its yellow part still to file, then _Reste à dépenser_ and the
+ * amount per day, counting to the engine's new value.
  */
-function rowControl(id: string): HTMLElement | null {
-  const row = document.querySelector<HTMLElement>(`[data-checkin-row="${id}"]`);
-  if (!row || row.inert) return null;
+function WeekPocket({
+  data,
+  answered,
+  read,
+  onRead,
+}: {
+  data: Data;
+  answered: ReadonlySet<string>;
+  read: number | null;
+  onRead: (day: number | null) => void;
+}) {
+  const view = pointPocketView(data.point, answered, read);
+  const forecast = useCountTo(data.point.forecast);
+  const perDay = useCountTo(data.point.perDay);
+  const reader = useDayReader(read, onRead);
   return (
-    row.querySelector<HTMLElement>('[role="toolbar"] [tabindex="0"]') ??
-    row.querySelector<HTMLElement>("[data-checkin-undo]")
+    <div className="px-pocket-inset pt-3.25">
+      <div className="flex min-h-12 items-center justify-between gap-2">
+        <p className="text-object-name">{view.label}</p>
+        {read !== null ? (
+          <span className="-me-2">
+            <IconButton
+              icon="close"
+              label={P.backToWeek}
+              onClick={() => onRead(null)}
+            />
+          </span>
+        ) : null}
+      </div>
+      <div aria-hidden>
+        <TotalFigure amount={view.amount} tone="ink" />
+      </div>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={P.dayReader}
+        aria-valuemin={0}
+        aria-valuemax={7}
+        aria-valuenow={read ?? 7}
+        aria-valuetext={view.valueText}
+        data-reading={read !== null || undefined}
+        className="cl-days focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-brand"
+        {...reader}
+      >
+        {view.columns.map((c, i) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: the week's seven days
+            key={i}
+            className="cl-day"
+            data-on={i === read || undefined}
+          >
+            {c.toSort > 0 ? (
+              <i
+                className="cl-bar"
+                data-to-sort=""
+                style={{ blockSize: `max(${c.sortHeight * 80}%, 4px)` }}
+              />
+            ) : null}
+            {c.height > 0 ? (
+              <i
+                className="cl-bar"
+                style={{ blockSize: `max(${c.height * 80}%, 4px)` }}
+              />
+            ) : c.toSort > 0 ? null : (
+              <i className="cl-bar" data-none="" />
+            )}
+            <small className="pt-1 text-center text-body-small">
+              <span className="max-narrow:hidden">{c.label}</span>
+              <span className="narrow:hidden">{c.label[0]}</span>
+            </small>
+          </span>
+        ))}
+      </div>
+      <p className="mt-2 flex min-h-5 items-center gap-1.5 text-object-detail">
+        {view.key ? (
+          <>
+            <i aria-hidden className="cl-key" />
+            {view.key}
+          </>
+        ) : null}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 max-narrow:flex-col">
+        <p className="flex min-w-0 grow flex-col">
+          <b className="text-title-large font-semibold num-ink max-narrow:text-title-medium">
+            {formatMoney(forecast, { centsMode: "always" })}
+          </b>
+          <small className="text-body-medium obj-note">{P.remaining}</small>
+        </p>
+        <p className="flex min-w-0 grow-[1.2] flex-col">
+          <b className="text-title-large font-semibold num-ink max-narrow:text-title-medium">
+            {formatMoney(perDay, { centsMode: "always" })}
+          </b>
+          <small className="text-body-medium obj-note">{P.perDay}</small>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Tap, drag, the arrows, Home and End read a day; the same day or Escape, the week. */
+function useDayReader(
+  read: number | null,
+  onRead: (day: number | null) => void,
+) {
+  const drag = useRef<{ x: number; moved: boolean; was: number | null } | null>(
+    null,
+  );
+  const dayAt = (event: PointerEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const at = Math.floor(((event.clientX - box.left) / box.width) * 7);
+    const day = Math.max(0, Math.min(6, at));
+    return getComputedStyle(event.currentTarget).direction === "rtl"
+      ? 6 - day
+      : day;
+  };
+  return {
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.button) return;
+      drag.current = { x: event.clientX, moved: false, was: read };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      const d = drag.current;
+      if (!d || (!d.moved && Math.abs(event.clientX - d.x) <= 6)) return;
+      d.moved = true;
+      const day = dayAt(event);
+      if (day !== read) onRead(day);
+    },
+    onPointerUp: (event: PointerEvent<HTMLElement>) => {
+      const d = drag.current;
+      drag.current = null;
+      if (!d || d.moved) return;
+      const day = dayAt(event);
+      onRead(day === d.was ? null : day);
+    },
+    onPointerCancel: () => {
+      drag.current = null;
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      const step = (
+        { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<
+          string,
+          number
+        >
+      )[event.key];
+      if (event.key === "Escape") {
+        if (read === null) return;
+        event.preventDefault();
+        onRead(null);
+        return;
+      }
+      if (!step && event.key !== "Home" && event.key !== "End") return;
+      event.preventDefault();
+      const at = read ?? 7;
+      const next = step ? at + step : event.key === "Home" ? 0 : 7;
+      onRead(next >= 7 ? null : Math.max(0, next));
+    },
+  };
+}
+
+/**
+ * Under the pocket: a day's purchases while one is read; else _Budget de
+ * la semaine_, _Tes achats_ on a computer, then _La semaine prochaine_.
+ */
+function Underneath({
+  data,
+  read,
+  answered,
+}: {
+  data: Data;
+  read: number | null;
+  answered: ReadonlySet<string>;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState<string | null>(null);
+  const bars = weekBars(data);
+  const rows = dayRows(data.point, data, read, answered);
+  const left = nextWeekLeft(data);
+  const tickets = useMemo(
+    () =>
+      ticketsView({
+        due: data.review.dueNextWeek,
+        today: data.today,
+        monthEnd: data.review.week.end,
+        lines: data.lines,
+        groups: data.groups,
+        accounts: data.accounts,
+        defaultAccountId: data.defaultAccountId,
+      }),
+    [data],
+  );
+  const list = <PurchaseList rows={rows} />;
+  if (read !== null)
+    return (
+      <Section title={dayTitle(data.point, read)}>
+        {rows.length ? (
+          list
+        ) : (
+          <p className="text-body-medium text-on-surface-variant">
+            {P.nothingSpent}
+          </p>
+        )}
+      </Section>
+    );
+  return (
+    <>
+      {bars.length ? (
+        <Section title={P.weekBudget}>
+          <ul className="flex flex-col gap-2">
+            {bars.map((bar) => (
+              <li key={bar.id}>
+                <SpendingBar
+                  bar={bar}
+                  open={open === bar.id}
+                  onToggle={() =>
+                    setOpen((o) => (o === bar.id ? null : bar.id))
+                  }
+                >
+                  <p className="text-body-medium">{bar.sentence}</p>
+                </SpendingBar>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {rows.length ? (
+        <div className="max-expanded:hidden">
+          <Section title={P.purchases}>{list}</Section>
+        </div>
+      ) : null}
+      <Section
+        title={P.nextWeek}
+        end={
+          tickets.count ? (
+            <b className="num-pencil text-pencil">
+              {formatMoney(
+                data.review.dueNextWeek.reduce((a, d) => a + d.planned, 0),
+              )}
+            </b>
+          ) : null
+        }
+      >
+        {tickets.count ? (
+          <>
+            <Tickets
+              view={tickets}
+              allHref="/ahead"
+              onOpen={() => router.push("/ahead")}
+            />
+            {left ? (
+              <p className="text-body-medium text-on-surface-variant">{left}</p>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-body-medium text-on-surface-variant">
+            {P.nothingPlanned}
+          </p>
+        )}
+      </Section>
+    </>
   );
 }
 
 function Section({
   title,
-  headingRef,
+  end,
   children,
 }: {
   title: string;
-  /** Lets the heading take the focus (tabIndex −1), by this ref. */
-  headingRef?: React.Ref<HTMLHeadingElement>;
+  end?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2
-        id={id}
-        ref={headingRef}
-        tabIndex={headingRef ? -1 : undefined}
-        className="text-title-medium text-on-surface focus:outline-none"
-      >
-        {title}
-      </h2>
+    <section className="flex flex-col gap-3">
+      <header className="flex items-baseline justify-between gap-2">
+        <h2 className="text-title-medium text-on-surface">{title}</h2>
+        {end}
+      </header>
       {children}
     </section>
   );
 }
 
-/**
- * A _Hors plan à ranger_ row: the expense (its tap opens its detail), then
- * the chips as a toolbar (arrow keys between chips, `Enter` assigns): the
- * two suggested lines and _Autre…_ (the line picker). Assigned, it reads
- * _Rangée dans Courses_ with _Annuler_ for 2 s, then collapses. At expanded
- * width the chips sit on the expense's line.
- */
-function UnplannedRow({
-  tx,
-  view,
-  chips,
-  assigned,
-  onAssign,
-  onOther,
-  onUndo,
-}: {
-  tx: Transaction;
-  view: UnplannedRowView;
-  chips: { id: Id; name: string }[];
-  assigned: Assigned | null;
-  onAssign: (line: { id: Id; name: string }) => void;
-  onOther: () => void;
-  onUndo: () => void;
-}) {
-  const [active, setActive] = useState(0);
-  const count = chips.length + 1;
-  const toolbar = useRef<HTMLDivElement>(null);
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
-      if (event.key !== "Home" && event.key !== "End") return;
-    }
-    const next = nextIndex(active, event.key, count);
-    if (next === null) return;
-    event.preventDefault();
-    setActive(next);
-    toolbar.current?.querySelectorAll("button")[next]?.focus();
-  };
-  const gone = assigned?.phase === "collapsing";
+function PurchaseList({ rows }: { rows: ReturnType<typeof dayRows> }) {
   return (
-    <li
-      data-checkin-row={tx.id}
-      className={cx(
-        "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default",
-        gone ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
-      )}
-      inert={gone}
-    >
-      {/* The padding sits inside the collapsing box: on it, the 0fr track
-          would stop at 24px and the list jump when the row leaves. */}
-      <div className="min-h-0 overflow-hidden">
-        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-small px-4 py-3 expanded:flex-nowrap">
-          <Link
-            href={activityHref(EMPTY_QUERY, { tx: tx.id as Id })}
-            aria-label={view.spoken}
-            className={ROW_TARGET}
-          />
-          <span
-            aria-hidden
-            className="flex min-w-0 flex-1 basis-56 items-center gap-4 max-narrow:flex-wrap max-narrow:gap-y-0"
-          >
-            <RowAvatarView avatar={view.avatar} size="row" />
-            <span className="flex min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-3.5rem)]">
-              <span className="truncate text-body-large text-on-surface max-compact-small:wrap-break-word max-compact-small:whitespace-normal">
-                {view.title}
-              </span>
-              <span className="truncate text-body-medium text-on-surface-variant max-compact-small:wrap-break-word max-compact-small:whitespace-normal">
-                {view.meta}
-              </span>
-            </span>
-            <MoneyText
-              cents={view.amount}
-              inRow
-              className="text-amount-body max-narrow:ms-14"
-            />
+    <ul className="flex flex-col">
+      {rows.map((row) => (
+        <li
+          key={row.id}
+          className="flex min-h-12 items-center gap-3 border-b border-outline-variant last:border-b-0"
+        >
+          <span className="min-w-0 flex-1 truncate text-body-large text-on-surface">
+            {row.name}
+            {row.tag ? (
+              <small
+                className={cx(
+                  "ms-2 text-body-small text-on-surface-variant",
+                  row.tag === P.toSortTag && "text-on-surface",
+                )}
+              >
+                {row.tag}
+              </small>
+            ) : null}
           </span>
-          <div className="relative z-10 flex min-h-touch-target w-full items-center ps-14 max-narrow:ps-0 expanded:w-auto expanded:ps-0">
-            {assigned ? (
-              <span className="flex items-center gap-2">
-                <span className="text-body-medium text-on-surface">
-                  {checkInAssigned(assigned.lineName).text}
-                </span>
-                <Button variant="text" data-checkin-undo onClick={onUndo}>
-                  {CHECKIN_COPY.undo}
-                </Button>
-              </span>
-            ) : (
-              <div
-                ref={toolbar}
-                role="toolbar"
-                aria-label={CHECKIN_COPY.tidyIn}
-                className="flex flex-wrap gap-2"
-                onKeyDown={onKeyDown}
-              >
-                {chips.map((chip, i) => (
-                  <Chip
-                    key={chip.id}
-                    tabIndex={i === active ? 0 : -1}
-                    onFocus={() => setActive(i)}
-                    onClick={() => onAssign(chip)}
-                  >
-                    {chip.name}
-                  </Chip>
-                ))}
-                <Chip
-                  tabIndex={active === chips.length ? 0 : -1}
-                  aria-haspopup="dialog"
-                  onFocus={() => setActive(chips.length)}
-                  onClick={onOther}
-                >
-                  {CHECKIN_COPY.other}
-                </Chip>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </li>
-  );
-}
-
-/** A bill or income due next week (Upcoming row, reading only): its tap opens the line editor. */
-function NextWeekRow({
-  line,
-  group,
-  view,
-  href,
-}: {
-  line: Line;
-  group: Group | undefined;
-  view: UpcomingView;
-  href: string;
-}) {
-  const g = group;
-  const dashed = view.ring === "dashed";
-  return (
-    <li className="relative flex items-start gap-4 rounded-small px-4 py-3 max-narrow:flex-wrap max-narrow:gap-y-0">
-      <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
-      <span className="relative shrink-0 p-0.5" aria-hidden>
-        {g ? (
-          <GroupAvatar color={g.color} icon={g.icon} />
-        ) : (
-          <span className="block size-avatar" />
-        )}
-        {dashed ? (
-          <span className="absolute -inset-0.5 rounded-full border-(length:--spacing-field-border) border-dashed border-pencil-line" />
-        ) : null}
-      </span>
-      <span
-        aria-hidden
-        className="flex min-w-0 flex-1 flex-col pt-1 max-narrow:basis-[calc(100%-3.75rem)]"
-      >
-        <span className="truncate text-body-large text-on-surface max-compact-small:wrap-break-word max-compact-small:whitespace-normal">
-          {line.name}
-        </span>
-        <span className="text-body-medium text-on-surface-variant">
-          {view.metaStart}
-          {view.icon ? (
-            <Icon
-              name={view.icon}
-              size={18}
-              className="ms-1 inline-block align-[-0.25em]"
-            />
+          {row.day ? (
+            <small className="text-body-small text-on-surface-variant">
+              {row.day}
+            </small>
           ) : null}
-          {view.metaEnd}
-        </span>
-      </span>
-      <span
-        aria-hidden
-        className="pt-1 max-narrow:ms-15 text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)"
-      >
-        {view.amount}
-      </span>
-    </li>
-  );
-}
-
-/**
- * The balance check (weekly-check-in.md § Web layout, § Interactions):
- * Pocket's balance of the default account, the bank's figure with the live
- * _Ajustement de −12,40 €_ as its description and its own _Corriger_
- * (`Enter` submits), and _C’est le bon_, which records the check.
- * Either collapses the section to _Solde vérifié_.
- */
-function BalanceSection({
-  accountId,
-  accountName,
-  balance,
-}: {
-  accountId: Id;
-  accountName: string;
-  balance: Cents;
-}) {
-  const run = useRun();
-  const snackbar = useSnackbar();
-  const [typed, setTyped] = useState<Cents | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState<"correct" | "same" | null>(null);
-  const [checked, setChecked] = useState(false);
-  const preview = correctPreview(balance, typed ?? balance);
-
-  const save = async (kind: "correct" | "same") => {
-    if (saving) return;
-    if (kind === "correct" && (typed === null || error)) return;
-    setSaving(kind);
-    try {
-      const { transaction } = await run({
-        type: "account.correct",
-        id: accountId,
-        body: { balance: kind === "same" ? balance : (typed ?? balance) },
-      });
-      setChecked(true);
-      if (transaction) {
-        snackbar.show(correctedMessage(preview.gap), {
-          label: CHECKIN_COPY.undo,
-          onAction: async () => {
-            try {
-              await run({ type: "transaction.delete", id: transaction.id });
-            } catch (problem) {
-              snackbar.show(apiErrorMessage(problem));
-            }
-          },
-        });
-      }
-    } catch (problem) {
-      snackbar.show(apiErrorMessage(problem));
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  return (
-    <Section title={checkInBalanceTitle(accountName)}>
-      {checked ? (
-        <p className="flex items-center gap-2 text-body-large text-on-surface">
-          <Icon name="check" className="text-on-surface-variant" />
-          {CHECKIN_COPY.balanceChecked}
-        </p>
-      ) : (
-        <>
-          <p className="flex items-baseline justify-between gap-4 max-narrow:flex-wrap max-narrow:gap-y-0 text-body-large text-on-surface">
-            {CHECKIN_COPY.balanceInPocket}
-            <MoneyText cents={balance} />
-          </p>
-          <form
-            noValidate
-            className="flex flex-col gap-2 expanded:flex-row expanded:items-start expanded:gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save("correct");
-            }}
-          >
-            <MoneyField
-              label={CHECKIN_COPY.bankBalance}
-              // weekly-check-in.md § Web layout: dense on mouse-first web.
-              dense
-              value={typed}
-              allowZero
-              allowNegative
-              readOnly={saving !== null}
-              errorText={error}
-              supportingText={typed === null ? undefined : preview.adjustment}
-              className="expanded:flex-1"
-              onValueChange={(cents, problem) => {
-                setTyped(cents);
-                setError(cents === null && problem ? problem : null);
-              }}
-            />
-            {/* _C’est le bon_ beside _Corriger_, level with the field
-                (WX12); alone, flush on the page's edge. */}
-            <div className="flex flex-wrap items-center gap-2 expanded:mt-6 pointer-fine:expanded:mt-0">
-              {typed !== null ? (
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  loading={saving === "correct"}
-                >
-                  {CHECKIN_COPY.correct}
-                </Button>
-              ) : null}
-              <Button
-                flush={typed === null ? "start" : undefined}
-                // Beside the field at expanded: the row's gap, not the edge.
-                className={typed === null ? "expanded:ms-0" : undefined}
-                variant="text"
-                loading={saving === "same"}
-                onClick={() => void save("same")}
-              >
-                {CHECKIN_COPY.sameBalance}
-              </Button>
-            </div>
-          </form>
-        </>
-      )}
-    </Section>
+          <b className="num-ink text-body-large">{row.amount}</b>
+        </li>
+      ))}
+    </ul>
   );
 }
 

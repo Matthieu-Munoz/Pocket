@@ -11,8 +11,6 @@ import {
   type CalendarContext,
   checkInMonthTitle,
   checkInReviewOf,
-  checkInUnplannedMeta,
-  checkInUnplannedSpoken,
   checkInWeek,
   clockOn,
   type DateRange,
@@ -22,19 +20,17 @@ import {
   type IsoDate,
   isoDateSchema,
   type Line,
-  type LineProgressView,
   type LocalState,
   ledgerCalendar,
-  likelyLines,
-  lineProgressView,
   listMonthsOf,
   type MonthInfo,
   type MonthKey,
   type MonthStartRule,
   monthOverAfter,
-  type PlanContext,
   POCKET_TIME_ZONE,
+  type PointBundle,
   type Pot,
+  pointBundle,
   progressToday,
   recentCheckIns,
   settingsResponseOf,
@@ -42,15 +38,10 @@ import {
   type Transaction,
   type TransactionUpsert,
   todayIn,
+  transactionsDatedBetweenOf,
   type WeekReview,
 } from "@pocket/shared";
-import {
-  type ActivityWorld,
-  type RowAvatar,
-  rowAvatar,
-  rowNameOf,
-} from "@/ui/activity/rows";
-import { type AddData, planContextOf, plannedByLine } from "@/ui/add/add-view";
+import type { AddData } from "@/ui/add/add-view";
 
 /** What the check-in page reads (`checkInDataOf`). */
 export type CheckInData =
@@ -68,12 +59,12 @@ export type CheckInData =
       accounts: Account[];
       pots: Pick<Pot, "id" | "name" | "accountId">[];
       defaultAccountId: Id | null;
-      /** The two suggested lines on every hors plan row. */
-      chips: { id: Id; name: string }[];
-      /** The picker's plan for this month, by line. */
-      planned: [Id, number][];
       /** _Décembre est terminé._: a month that ended in the week, not closed. */
       monthEnded: MonthKey | null;
+      /** The locked page's slips, days and figures (`pointBundle`). */
+      point: NonNullable<PointBundle>;
+      /** The week's operations, for the day read and _Tes achats_. */
+      transactions: Transaction[];
     };
 
 /** Add's data as the line picker and the chips read it (`load-add.ts`'s shape). */
@@ -136,7 +127,8 @@ export function checkInDataOf(
         setupDay,
       ).start;
   const review = checkInReviewOf(state, { today, week });
-  if (!review) return { kind: "setup" };
+  const point = pointBundle(state, { today, week });
+  if (!review || !point) return { kind: "setup" };
   const add = addDataOf(addBundle(state, { today }));
   const months = listMonthsOf(state, today)?.months ?? [];
   const month = review.monthReminder.month;
@@ -156,14 +148,18 @@ export function checkInDataOf(
     })),
     defaultAccountId:
       review.balanceCheck?.accountId ?? settings.defaultAccountId ?? null,
-    chips: chipLines(planContextOf(add), today),
-    planned: [...plannedByLine(add)],
     monthEnded: monthEndedInWeek(
       months,
       ledgerCalendar(state, rules),
       review.week,
       today,
     ),
+    point,
+    transactions: transactionsDatedBetweenOf(
+      state,
+      review.week.start,
+      review.week.end,
+    ).filter((t) => t.deletedAt === null),
   };
 }
 
@@ -176,79 +172,6 @@ export function checkInFigureTitle(
   return since
     ? `${checkInMonthTitle(month)}, ${since}`
     : checkInMonthTitle(month);
-}
-
-/**
- * Whether the month's pace shows, as on Home: not when nothing is left, nor on
- * the month's last day (there the pace is the whole figure).
- */
-export const hasPace = ({
-  forecast,
-  perDay,
-}: WeekReview["monthReminder"]): boolean => forecast > 0 && perDay < forecast;
-
-/** How many suggested lines a hors plan row offers before _Autre…_. */
-const CHIP_LINES = 2;
-
-/**
- * The chips' lines (weekly-check-in.md § Data, _Chip suggestions_): the two
- * most used spending lines by the line picker's ranking (likely lines over
- * the last 30 days, then plan order), never guessed from the description.
- */
-export function chipLines(
-  ctx: PlanContext,
-  today: IsoDate,
-): { id: Id; name: string }[] {
-  const month = budgetMonthOf(today, ctx.rules);
-  return likelyLines({ mode: "expense", month, today, ctx })
-    .filter((l) => l.line.kind === "spending")
-    .slice(0, CHIP_LINES)
-    .map((l) => ({ id: l.line.id as Id, name: l.line.name }));
-}
-
-export type UnplannedRowView = {
-  id: Id;
-  /** The expense's name, else its description, else _Hors plan_. */
-  title: string;
-  /** _Mercredi 9 décembre_, _Samedi 12 décembre, Espèces_. */
-  meta: string;
-  amount: Transaction["amount"];
-  avatar: RowAvatar;
-  /** _Pharmacie, 7 euros 40, mercredi 9 décembre, hors plan. Ranger dans : Courses, Animaux, Autre._ */
-  spoken: string;
-};
-
-/**
- * A _Hors plan à ranger_ row. Titled by `rowName` when the expense has a
- * name; an unnamed one (the seed's _Pharmacie_ is a description) by its
- * description, since every row here is hors plan already. The account shows
- * only when it isn't the default one.
- */
-export function unplannedRowView(
-  tx: Transaction,
-  world: ActivityWorld,
-  chips: string[],
-): UnplannedRowView {
-  const named = rowNameOf(tx, world);
-  const title =
-    tx.name?.trim() || tx.description?.trim() || named?.primary || "";
-  const other =
-    tx.accountId === world.defaultAccountId
-      ? null
-      : (world.accounts.find((a) => a.id === tx.accountId)?.name ?? null);
-  return {
-    id: tx.id as Id,
-    title,
-    meta: checkInUnplannedMeta(tx.date, other),
-    amount: tx.amount,
-    avatar: rowAvatar(tx, world),
-    spoken: checkInUnplannedSpoken({
-      name: title,
-      amount: tx.amount,
-      date: tx.date,
-      chips,
-    }),
-  };
 }
 
 /**
@@ -274,43 +197,6 @@ export function assignUpsert(
     emoji: tx.emoji,
     paidFromPotId: tx.paidFromPotId,
     tags: tx.tags,
-  };
-}
-
-/**
- * A weekly line in _Cette semaine_: Home's line row for its week (the week
- * bar, _34,50 € sur 35 €_, round 2's overspend look and _8 € de plus cette
- * semaine_), without Home's month line, _Cette semaine_ label or _Prendre
- * sur une autre ligne_; spoken for the week only.
- */
-export function weeklyLineView(
-  row: WeekReview["weeklyLines"][number],
-  line: Pick<Line, "name">,
-  week: DateRange,
-  month: MonthKey,
-): LineProgressView {
-  const over = Math.max(0, row.spent - row.planned);
-  const view = lineProgressView(
-    {
-      lineId: row.lineId,
-      month,
-      planned: row.planned,
-      carried: 0,
-      spent: row.spent,
-      over,
-      week: { ...week, planned: row.planned, spent: row.spent, over },
-    },
-    line,
-    { kind: "current", month },
-  );
-  // Home's sentence is _[week]. Ce mois-ci [month]._: the week's alone here.
-  const [weekPart] = view.spoken.split(". Ce mois-ci");
-  return {
-    ...view,
-    weekLabel: null,
-    monthLine: null,
-    move: null,
-    spoken: weekPart?.endsWith(".") ? weekPart : `${weekPart}.`,
   };
 }
 
@@ -348,35 +234,4 @@ export function checkInBannerTarget(week: IsoDate): {
   storage: "checkIn";
 } {
   return { href: "/check-in", key: `checkIn:${week}`, storage: "checkIn" };
-}
-
-/**
- * Where a row assigned here is: in its 2 s window with _Annuler_
- * (`shown`), closing up (`collapsing`, inert), then out of the list (`gone`).
- */
-export type AssignedPhase = "shown" | "collapsing" | "gone";
-
-/**
- * The _Hors plan à ranger_ rows: the store's, plus those assigned here
- * until they have collapsed (the store no longer lists them once they have
- * a line), by date. A row leaves only after its collapse, so the list
- * closes up instead of jumping.
- */
-export function unplannedRows(
-  unplanned: readonly Transaction[],
-  assigned: Readonly<Record<string, { phase: AssignedPhase }>>,
-  known: ReadonlyMap<string, Transaction>,
-): Transaction[] {
-  const listed = new Set<string>(unplanned.map((tx) => tx.id));
-  return [
-    ...unplanned,
-    ...Object.entries(assigned)
-      .filter(([id, a]) => !listed.has(id) && a.phase !== "gone")
-      .flatMap(([id]) => {
-        const tx = known.get(id);
-        return tx ? [tx] : [];
-      }),
-  ].sort((a, b) =>
-    a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? -1 : 1,
-  );
 }

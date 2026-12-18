@@ -35,6 +35,7 @@ import {
 import { formatMoney } from "../format/money";
 import { dayOrdinal, plural } from "../format/words";
 import type { LocalState } from "../local/types";
+import { lineIcon } from "../ui/group-icons";
 import { currentPlan } from "./outlook";
 
 export const renewalChoices = [
@@ -237,8 +238,11 @@ export function renewals(state: LocalState, today: IsoDate) {
         corrected: final ? null : corrected,
         previous,
         date: (final ? "dernier paiement, " : "") + date,
-        icon:
-          input.groups.find((g) => g.id === line.groupId)?.icon ?? "autorenew",
+        icon: lineIcon(line, {
+          icon:
+            input.groups.find((g) => g.id === line.groupId)?.icon ??
+            "autorenew",
+        }),
         paid: payments.reduce(
           (a, t) => a + (t.type === "refund" ? -t.amount : t.amount),
           0,

@@ -8,6 +8,7 @@ import {
   formatMoney,
   type Id,
   type IsoDate,
+  lineIcon,
   type MonthKey,
   newId,
   type Transaction,
@@ -107,7 +108,9 @@ function LineChoices({
             style={group ? groupVars(group.color) : undefined}
             onClick={() => choose(selected === line.id ? null : line.id)}
           >
-            {group ? <Icon name={iconOf(group.icon)} size={20} /> : null}
+            {group ? (
+              <Icon name={iconOf(lineIcon(line, group))} size={20} />
+            ) : null}
             {line.name}
           </button>
         );

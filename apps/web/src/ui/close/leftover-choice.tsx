@@ -1,174 +1,279 @@
 "use client";
 
-import type { Id } from "@pocket/shared";
-import { type Ref, useId } from "react";
+import {
+  type Cents,
+  CLOTURE_COPY,
+  type CloseShareView,
+  formatMoney,
+  type ObjectPot,
+} from "@pocket/shared";
+import { type Ref, useId, useLayoutEffect, useRef } from "react";
+import { PocketDrawing } from "@/ui/objects/filled-pocket";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { Icon } from "@/ui/system/icon";
-import { Select } from "@/ui/system/select";
-import { CLOSE_TEXT } from "./close-copy";
-import type { LeftoverChoiceView, LeftoverOptionValue } from "./close-view";
+import { usePressKey } from "@/ui/system/press-key";
+import { potTileView } from "./close-lock";
+import { SlipTitle } from "./close-parts";
 
-export type LeftoverSelection = {
-  option: LeftoverOptionValue | null;
-  potId: Id | null;
-};
+const C = CLOTURE_COPY;
 
 /**
- * The leftover choice (pocket-components § Leftover choice): a radio group
- * labelled by its title (_Que faire des 126,40 € ?_), one card per option
- * with its consequence; the chosen card fills with `secondaryContainer` and
- * shows the pot select. Nothing is pre-selected. Arrow keys move between the
- * cards (native radios); the pot select follows in tab order. `error`
- * (_Choisis quoi faire du reste_) is announced and set on the group.
+ * _Où vont les 126,40 € ?_ (over: _Où prendre les 150 € ?_), as locked
+ * (`close.radio.choose-what-happens-to-the-leftover`): Comptes' filled pots
+ * in a radiogroup, each at its later level and balance once chosen (the
+ * level moves over 450 ms; reduced, at once), or _En décembre_ with what it
+ * adds per day. Nothing is chosen in advance. With a pot, − and + move its
+ * share by 10 €, the rest goes to the next month. _Clôturer novembre_
+ * without a choice says so and puts focus on the first pot. Nothing left:
+ * one sentence and _Clôturer novembre_.
  */
 export function LeftoverChoice({
+  titleId,
   view,
-  value,
-  onChange,
+  pots,
+  month,
+  nextMonth,
   error,
   firstRef,
-  disabled = false,
+  disabled,
+  closing,
+  note,
+  onChoose,
+  onStep,
+  onClose,
 }: {
-  view: LeftoverChoiceView;
-  value: LeftoverSelection;
-  onChange: (value: LeftoverSelection) => void;
-  error: string | null;
-  /** The first card's radio: focus moves there on the error. */
-  firstRef?: Ref<HTMLInputElement>;
-  disabled?: boolean;
+  titleId: string;
+  view: CloseShareView;
+  /** Each pot's look, in the share's order. */
+  pots: readonly ObjectPot[];
+  /** _novembre_. */
+  month: string;
+  /** _décembre_. */
+  nextMonth: string;
+  error: boolean;
+  firstRef: Ref<HTMLInputElement>;
+  /** Offline with Cloud Sync on: _Disponible en ligne_. */
+  disabled: boolean;
+  closing: boolean;
+  /** Under the button: the sync's word. */
+  note: React.ReactNode;
+  onChoose: (to: string) => void;
+  onStep: (direction: "less" | "more") => void;
+  onClose: () => void;
 }) {
   const name = useId();
-  const titleId = `${name}-title`;
-  const errorId = `${name}-error`;
-  const chosenPot =
-    view.pots.find((p) => p.id === value.potId) ?? view.pots[0] ?? null;
-  const potLine = chosenPot ? view.potLine(chosenPot) : null;
-  return (
-    <div
-      role="radiogroup"
-      aria-labelledby={titleId}
-      aria-invalid={error ? true : undefined}
-      aria-describedby={error ? errorId : undefined}
-      className="flex flex-col gap-3"
+  const errorId = useId();
+  const { lessRef, moreRef, step } = useStepFocus(onStep, view.step?.put);
+  const over = view.kind === "short";
+  const closeButton = (
+    <Button
+      variant="primary"
+      fullWidth
+      className="mt-4"
+      loading={closing}
+      disabled={disabled}
+      onClick={onClose}
     >
-      <h3 id={titleId} className="text-title-medium text-on-surface">
-        <MoneyInText text={view.title} />
-      </h3>
-      <p
-        id={errorId}
-        role="alert"
-        className="flex min-h-0 items-center gap-1 text-body-small text-error empty:hidden"
+      {C.closeMonth(month)}
+    </Button>
+  );
+  if (view.kind === "none")
+    return (
+      <>
+        <SlipTitle id={titleId}>{C.nothingLeft}</SlipTitle>
+        {closeButton}
+        {note}
+      </>
+    );
+  const amount = formatMoney(view.amount);
+  const chosen = view.pots.find((p) => p.selected);
+  const chosenPot = pots.find((p) => p.id === chosen?.id);
+  const tiles = view.pots.flatMap((p) => {
+    const pot = pots.find((x) => x.id === p.id);
+    return pot ? [{ share: p, tile: potTileView(pot, p.after as Cents) }] : [];
+  });
+  return (
+    <>
+      <SlipTitle id={titleId}>
+        {over ? C.whereFrom(amount) : C.whereTo(amount)}
+      </SlipTitle>
+      <div
+        role="radiogroup"
+        aria-label={over ? C.whereFromGroup : C.whereToGroup}
+        aria-invalid={error || undefined}
+        aria-describedby={error ? errorId : undefined}
       >
-        {error ? (
-          <>
-            <Icon name="error" size={16} />
-            {error}
-          </>
-        ) : null}
-      </p>
-      {view.options.map((option, index) => {
-        const selected = value.option === option.value;
-        const optionId = `${name}-${option.value}`;
-        return (
-          <div
-            key={option.value}
-            className={cx(
-              "flex flex-col gap-3 rounded-large p-4",
-              // Dark: secondaryContainer is a near-neutral grey on the navy
-              // page; a selection that isn't a row takes primaryContainer
-              // (02-color § Dark theme), so the card stays in the palette.
-              selected
-                ? "bg-secondary-container text-on-secondary-container dark:bg-primary-container dark:text-on-primary-container"
-                : "border border-outline-variant bg-object text-on-surface",
-            )}
-          >
-            <label
-              htmlFor={optionId}
-              className={cx(
-                "state-layer -m-2 flex items-start gap-4 rounded-medium p-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
-                option.disabled ? "cursor-default" : "cursor-pointer",
-              )}
-            >
-              <span className="relative mt-0.5 inline-flex size-5 shrink-0">
+        {tiles.length > 0 ? (
+          <div className="cl-pots @container/pots mt-4 grid grid-cols-2 gap-x-2.5 @min-object-sm/pots:grid-cols-3">
+            {tiles.map(({ share, tile }, i) => (
+              <label
+                key={tile.id}
+                className="cl-pot state-layer flex min-w-0 cursor-pointer flex-col items-center text-center text-body-medium text-on-surface"
+              >
                 <input
-                  ref={index === 0 ? firstRef : undefined}
-                  id={optionId}
+                  ref={i === 0 ? firstRef : undefined}
                   type="radio"
                   name={name}
-                  value={option.value}
-                  checked={selected}
-                  disabled={option.disabled || disabled}
-                  onChange={() =>
-                    onChange({
-                      option: option.value,
-                      potId: value.potId ?? view.pots[0]?.id ?? null,
-                    })
-                  }
-                  className="peer absolute inset-0 size-full cursor-[inherit] appearance-none rounded-full border-2 border-on-surface-variant bg-field outline-none transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast) checked:border-primary disabled:border-on-surface/38"
+                  className="sr-only"
+                  checked={share.selected}
+                  aria-label={tile.spoken}
+                  onChange={() => onChoose(tile.id)}
                 />
+                <span className="mb-2 w-full">
+                  <PocketDrawing pot={tile} size="tile" />
+                </span>
                 <span
                   aria-hidden
-                  className="radio-dot pointer-events-none absolute inset-1.25 rounded-full bg-primary peer-disabled:bg-on-surface/38"
-                />
-              </span>
-              <span
-                className={cx(
-                  "flex flex-col",
-                  option.disabled && "text-on-surface/38",
-                )}
-              >
-                <span className="text-body-large font-medium">
-                  {option.label}
+                  className="max-w-full text-balance wrap-anywhere"
+                >
+                  {tile.name}
                 </span>
-                <span className="text-body-medium">
-                  <MoneyInText text={option.note ?? option.consequence} />
-                </span>
-              </span>
-            </label>
-            {option.disabled && option.value === "pot" ? (
-              <Button
-                flush="start"
-                variant="text"
-                href="/accounts"
-                className="self-start"
-              >
-                {CLOSE_TEXT.createPot}
-              </Button>
-            ) : null}
-            {selected && option.value === "pot" && view.pots.length > 0 ? (
-              <div className="flex flex-col gap-2 ps-9">
-                <Select
-                  label={CLOSE_TEXT.pot}
-                  options={view.pots.map((p) => ({
-                    value: p.id,
-                    label: p.name,
-                  }))}
-                  value={chosenPot?.id ?? ""}
-                  disabled={disabled}
-                  onChange={(event) =>
-                    onChange({
-                      option: "pot",
-                      potId: event.target.value as Id,
-                    })
-                  }
-                />
-                {potLine ? (
-                  <p className="flex items-start gap-1 text-body-medium">
-                    {view.amount < 0 ? (
-                      <Icon name="info" size={18} className="mt-0.5" />
-                    ) : null}
-                    <span>
-                      <MoneyInText text={potLine} />
-                    </span>
-                  </p>
+                <b
+                  aria-hidden
+                  className="text-title-medium font-semibold whitespace-nowrap num-ink"
+                >
+                  {tile.amount}
+                </b>
+                {tile.goal ? (
+                  <span
+                    aria-hidden
+                    className="text-body-small text-on-surface-variant"
+                  >
+                    {tile.goal}
+                  </span>
                 ) : null}
-              </div>
-            ) : null}
+              </label>
+            ))}
           </div>
-        );
-      })}
-    </div>
+        ) : null}
+        <label className="cl-choice state-layer mt-3 flex min-h-12 cursor-pointer items-center justify-between gap-2 px-3.5 text-body-large font-[550] text-on-surface">
+          <input
+            ref={tiles.length === 0 ? firstRef : undefined}
+            type="radio"
+            name={name}
+            className="sr-only"
+            checked={view.nextMonth.selected}
+            onChange={() => onChoose("nextMonth")}
+          />
+          <span>{C.inMonth(nextMonth)}</span>
+          <small className="text-body-medium font-normal whitespace-nowrap text-on-surface-variant">
+            <MoneyInText
+              text={
+                chosen && view.nextMonth.rest !== 0
+                  ? C.restChange(
+                      formatMoney(Math.abs(view.nextMonth.rest)),
+                      over,
+                    )
+                  : C.perDay(formatMoney(Math.abs(view.nextMonth.perDay)), over)
+              }
+            />
+          </small>
+        </label>
+      </div>
+      {view.step && chosenPot ? (
+        <div className="mt-3 flex min-h-12 items-center gap-1.5">
+          <span className="min-w-0 flex-1 text-body-large font-medium">
+            {chosenPot.name}
+          </span>
+          <StepButton
+            ref={lessRef}
+            label={C.less}
+            glyph="−"
+            disabled={!view.step.canLess}
+            onClick={() => step("less")}
+          />
+          <b
+            aria-live="polite"
+            className="min-w-19 text-center text-title-medium font-semibold whitespace-nowrap num-ink"
+          >
+            {formatMoney(view.step.put)}
+          </b>
+          <StepButton
+            ref={moreRef}
+            label={C.more}
+            glyph="+"
+            disabled={!view.step.canMore}
+            onClick={() => step("more")}
+          />
+        </div>
+      ) : null}
+      {error ? (
+        <p
+          id={errorId}
+          role="alert"
+          className="mt-3 text-body-large font-semibold text-on-surface"
+        >
+          {C.noChoice}
+        </p>
+      ) : null}
+      {closeButton}
+      {note}
+    </>
   );
+}
+
+/**
+ * − and + under the chosen pot: Pocket's key (the press base Plan's
+ * amount steps use), 10 € a press. The one pressed to its end hands the
+ * focus to the other one (`useStepFocus`).
+ */
+function StepButton({
+  ref,
+  label,
+  glyph,
+  disabled,
+  onClick,
+}: {
+  ref: Ref<HTMLButtonElement>;
+  label: string;
+  glyph: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const { pressed, ...keys } = usePressKey();
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      className={cx(
+        "press press-base-key press-animate touch-target relative grid h-9.5 w-11 place-items-center rounded-medium bg-slip text-title-large text-on-surface disabled:opacity-40",
+        pressed && "press-down",
+      )}
+      {...keys}
+      onClick={onClick}
+    >
+      {glyph}
+    </button>
+  );
+}
+
+/**
+ * As locked: a step that reaches its end disables its own key while it
+ * has the focus, which would drop the focus on the page; it goes to the
+ * other key instead.
+ */
+function useStepFocus(
+  onStep: (direction: "less" | "more") => void,
+  put: number | undefined,
+) {
+  const lessRef = useRef<HTMLButtonElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const pressed = useRef<"less" | "more" | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: after each step
+  useLayoutEffect(() => {
+    const was = pressed.current;
+    pressed.current = null;
+    if (!was) return;
+    const key = (was === "less" ? lessRef : moreRef).current;
+    const other = (was === "less" ? moreRef : lessRef).current;
+    if (key?.disabled) other?.focus({ preventScroll: true });
+  }, [put]);
+  const step = (direction: "less" | "more") => {
+    pressed.current = direction;
+    onStep(direction);
+  };
+  return { lessRef, moreRef, step };
 }

@@ -1,0 +1,125 @@
+"use client";
+// Plan's dialogs (WP-19: out of app/(app)/plan/plan-screen.tsx, unchanged):
+// the group editor, _Archiver le groupe_'s and _Supprimer la ligne_'s asks
+// from `usePlanActions`, and the screen's unsaved-changes ask.
+import { Button } from "@/ui/system/button";
+import { Dialog } from "@/ui/system/dialog";
+import { DiscardDialog } from "@/ui/system/discard-dialog";
+import { GroupEditorDialog } from "./group-editor";
+import {
+  archiveGroupTitle,
+  deleteLineBody,
+  deleteLineTitle,
+} from "./plan-copy";
+import type { PlanActions } from "./use-plan-actions";
+
+export function PlanDialogs({
+  actions,
+  leaving,
+  onStay,
+  onLeave,
+}: {
+  actions: PlanActions;
+  /** Unsaved changes asked about before leaving. */
+  leaving: boolean;
+  onStay: () => void;
+  onLeave: () => void;
+}) {
+  const {
+    groupEditor,
+    setGroupEditor,
+    saveGroup,
+    archiveAsk,
+    setArchiveAsk,
+    archiveGroup,
+    deleteAsk,
+    setDeleteAsk,
+    archiveLine,
+    deleteLine,
+  } = actions;
+  return (
+    <>
+      <GroupEditorDialog
+        open={groupEditor !== null}
+        isNew={groupEditor?.group === null}
+        initial={
+          groupEditor?.look ?? { name: "", icon: "cottage", color: "ardoise" }
+        }
+        onClose={() => setGroupEditor(null)}
+        onSave={saveGroup}
+      />
+
+      <Dialog
+        open={archiveAsk !== null}
+        alert
+        onClose={() => setArchiveAsk(null)}
+        title={
+          archiveAsk
+            ? archiveGroupTitle(archiveAsk.group.name, archiveAsk.lines)
+            : ""
+        }
+        actions={
+          <>
+            <Button
+              variant="text"
+              autoFocus
+              onClick={() => setArchiveAsk(null)}
+            >
+              Annuler
+            </Button>
+            <Button
+              variant="text"
+              onClick={() => {
+                const group = archiveAsk?.group;
+                setArchiveAsk(null);
+                if (group) void archiveGroup(group);
+              }}
+            >
+              Archiver
+            </Button>
+          </>
+        }
+      />
+
+      <Dialog
+        open={deleteAsk !== null}
+        alert
+        onClose={() => setDeleteAsk(null)}
+        title={deleteAsk ? deleteLineTitle(deleteAsk.line.name) : ""}
+        actions={
+          <>
+            <Button
+              variant="text"
+              autoFocus
+              onClick={() => {
+                const line = deleteAsk?.line;
+                setDeleteAsk(null);
+                if (line) void archiveLine(line);
+              }}
+            >
+              Archiver
+            </Button>
+            <Button
+              variant="text"
+              destructive
+              onClick={() => {
+                const line = deleteAsk?.line;
+                setDeleteAsk(null);
+                if (line) void deleteLine(line, false);
+              }}
+            >
+              Supprimer
+            </Button>
+            <Button variant="text" onClick={() => setDeleteAsk(null)}>
+              Annuler
+            </Button>
+          </>
+        }
+      >
+        {deleteAsk ? deleteLineBody(deleteAsk.count) : null}
+      </Dialog>
+
+      <DiscardDialog open={leaving} onContinue={onStay} onDiscard={onLeave} />
+    </>
+  );
+}

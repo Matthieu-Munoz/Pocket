@@ -6,6 +6,7 @@ import {
   formatMoney,
   type GroupColor,
   type Id,
+  lineIcon,
   type MonthKey,
   type MoveOffer,
   type MoveSheetView,
@@ -71,7 +72,7 @@ export function coverView(offer: MoveOffer, data: HomeMonth): CoverView {
     return {
       id: row.lineId,
       name: row.name,
-      icon: group?.icon ?? "more_horiz",
+      icon: group ? lineIcon(line, group) : "more_horiz",
       color: group?.color ?? ("ardoise" as const),
       level: planned > 0 ? Math.min(1, row.room / planned) : 1,
       amount: formatMoney(row.room),

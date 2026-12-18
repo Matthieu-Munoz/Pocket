@@ -419,6 +419,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
               bars={lines.bars}
               unplanned={lines.unplanned}
               onAction={onBar}
+              reveal
             />
           </Section>
         </div>

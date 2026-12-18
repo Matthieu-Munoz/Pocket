@@ -1,0 +1,267 @@
+// Plan's detail pane (WP-19: out of app/(app)/plan/plan-screen.tsx,
+// unchanged): _Groupes_, the instalment and set-aside forms, a line's editor
+// or a new line's. Drawn in place (a function, not a component), so the pane
+// keeps the screen's tree and an empty pane shows the months instead.
+import {
+  type AccountWithBalance,
+  type Group,
+  type Id,
+  type IsoDate,
+  type Line,
+  type LineKind,
+  type LineOverride,
+  type MonthInput,
+  type MonthKey,
+  type MonthStartRule,
+  monthClosedMessage,
+  type PlanBoard,
+  type PlanPocket,
+  type PotWithBalance,
+  type savingsLinePrefill,
+  startingKind,
+} from "@pocket/shared";
+import type { ReactNode } from "react";
+import { Button } from "@/ui/system/button";
+import { Menu, type MenuItem, type MenuSection } from "@/ui/system/menu";
+import { EditorHeader } from "./editor-parts";
+import { GroupAvatar } from "./group-avatar";
+import { InstalmentDialog } from "./instalment-dialog";
+import type { instalmentViews } from "./instalment-meta";
+import { InstalmentProgress } from "./instalment-progress";
+import { LineEditor } from "./line-editor";
+import { emptyLineForm, lineFormFromLine } from "./line-form";
+import { OverridesSection } from "./overrides-section";
+import type { PlanView } from "./plan-view";
+import { SetAsideDialog } from "./set-aside-dialog";
+import {
+  emptySetAsideForm,
+  offersSetAside,
+  type SetAsideContext,
+  setAsideFromBill,
+} from "./set-aside-form";
+
+export type PlanSelection =
+  | { kind: "line"; line: Line; transactionCount: number }
+  | {
+      kind: "new";
+      groupId: Id;
+      savings?: NonNullable<ReturnType<typeof savingsLinePrefill>>;
+    }
+  | null;
+
+export type PlanDetailInput = {
+  month: MonthKey;
+  current: MonthKey;
+  today: IsoDate;
+  panel?: string;
+  newKind?: LineKind;
+  selection: PlanSelection;
+  /** The pane's key: a new one starts its form again. */
+  detailKey: string;
+  view: PlanView;
+  board: PlanBoard;
+  input: MonthInput;
+  rules: MonthStartRule[];
+  closedMonths: readonly MonthKey[];
+  groups: Group[];
+  accounts: AccountWithBalance[];
+  pots: PotWithBalance[];
+  overrides: LineOverride[];
+  defaultAccountId: Id | null;
+  instalments: ReturnType<typeof instalmentViews>;
+  setAsideCtx: SetAsideContext;
+  /** The editor whose first field takes focus, or null. */
+  focusDetail: Id | null;
+  onPreview: (value: PlanPocket | null) => void;
+  onDirtyChange: (value: boolean) => void;
+  onSaved: (line: Line) => void;
+  closeDetail: (id: Id | null) => void;
+  /** Escape in a line's editor. */
+  onEscape: (id: Id) => void;
+  /** _Mettre de côté chaque mois_. */
+  onSetAside: (id: Id) => void;
+  newGroup: () => void;
+  groupMenu: (group: Group) => MenuItem[];
+  lineMenu: (line: Line, count: number | null) => MenuSection[];
+};
+
+/** The pane's content, or null when there is none (a new line without a group). */
+export function planDetail(p: PlanDetailInput): ReactNode {
+  const { panel, selection, month, current, detailKey, view, board, groups } =
+    p;
+  const previewProps = {
+    input: p.input,
+    today: p.today,
+    onPreview: p.onPreview,
+    onDirtyChange: p.onDirtyChange,
+  };
+  const editorCommon = {
+    ...previewProps,
+    groups,
+    accounts: p.accounts,
+    pots: p.pots,
+    current,
+    onSaved: p.onSaved,
+  };
+  if (panel === "groups") {
+    return (
+      <>
+        <EditorHeader title="Groupes" close={() => p.closeDetail(null)} />
+
+        <Button
+          className="my-3"
+          icon="add"
+          variant="tonal"
+          onClick={p.newGroup}
+        >
+          Nouveau groupe
+        </Button>
+        <ul className="divide-y divide-divider">
+          {groups.map((group) => (
+            <li key={group.id} className="flex min-h-14 items-center gap-3">
+              <GroupAvatar color={group.color} icon={group.icon} size="dense" />
+              <span className="min-w-0 flex-1 wrap-anywhere">{group.name}</span>
+              <Menu
+                label={`Plus d’actions pour ${group.name}`}
+                items={p.groupMenu(group)}
+              />
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+  if (panel === "split") {
+    return (
+      <InstalmentDialog
+        key={month}
+        {...previewProps}
+        current={current}
+        groups={groups}
+        accounts={p.accounts}
+        defaultAccountId={p.defaultAccountId}
+        onClose={() => p.closeDetail(null)}
+        onSaved={p.onSaved}
+      />
+    );
+  }
+  if (panel === "provision") {
+    return (
+      <SetAsideDialog
+        key={detailKey}
+        {...previewProps}
+        initial={
+          selection?.kind === "line"
+            ? setAsideFromBill(selection.line, p.setAsideCtx)
+            : emptySetAsideForm(p.setAsideCtx)
+        }
+        ctx={p.setAsideCtx}
+        onClose={() => p.closeDetail(null)}
+        onSaved={(made) => p.onSaved(made.bill)}
+      />
+    );
+  }
+  if (selection?.kind === "line") {
+    const { line, transactionCount } = selection;
+    const progress = p.instalments.get(line.id);
+    const lineGroup = groups.find((g) => g.id === line.groupId);
+    // plan.md § Set-aside: a non-monthly bill not yet paid from a pot, with
+    // an occurrence left.
+    const canSetAside = offersSetAside(line, current);
+    // The row it was opened from: _Rattraper_ prefills from its amount.
+    const shownRow = view.groups
+      .flatMap((g) => g.rows)
+      .find((r) => r.line.id === line.id && r.occurs && !r.notDue);
+    return (
+      <LineEditor
+        key={`${detailKey}-${line.updatedAt}-${shownRow?.override}`}
+        prefillAmount={
+          panel === "cover" &&
+          shownRow &&
+          board.cover.some((r) => r.line.id === line.id)
+            ? Math.max(
+                0,
+                shownRow.amount - shownRow.carried + board.pocket.margin,
+              )
+            : undefined
+        }
+        {...editorCommon}
+        lineId={line.id}
+        initial={lineFormFromLine(line)}
+        title={line.name}
+        autoFocus={p.focusDetail === line.id}
+        menu={line.archivedAt ? undefined : p.lineMenu(line, transactionCount)}
+        onClose={() => p.closeDetail(line.id)}
+        // From large, Escape goes back to the row and keeps the selection.
+        onEscape={() => p.onEscape(line.id)}
+      >
+        {p.closedMonths.includes(month) ? (
+          // plan.md § States: editing still changes the months to come.
+          <p className="mt-4 text-body-medium text-on-surface-variant">
+            {monthClosedMessage(month)}
+          </p>
+        ) : null}
+        {progress && lineGroup ? (
+          <InstalmentProgress
+            view={progress.full}
+            color={lineGroup.color}
+            className="mt-6"
+          />
+        ) : null}
+        {canSetAside ? (
+          <Button
+            variant="text"
+            icon="savings"
+            className="mt-4 self-start"
+            onClick={() => p.onSetAside(line.id)}
+          >
+            Mettre de côté chaque mois
+          </Button>
+        ) : null}
+        {(line.frequency !== "monthly" && line.frequency !== "weekly") ||
+        line.instalmentCount ||
+        p.overrides.some((o) => o.lineId === line.id) ? (
+          <OverridesSection
+            line={line}
+            overrides={p.overrides}
+            month={month}
+            current={current}
+            closedMonths={p.closedMonths}
+            today={p.today}
+            rules={p.rules}
+          />
+        ) : null}
+      </LineEditor>
+    );
+  }
+  if (selection?.kind === "new") {
+    const group = groups.find((g) => g.id === selection.groupId) ?? groups[0];
+    if (!group) return null;
+    return (
+      <LineEditor
+        key={detailKey}
+        {...editorCommon}
+        initial={{
+          ...emptyLineForm({
+            groupId: group.id,
+            ...(p.newKind ? { kind: p.newKind } : startingKind(group)),
+            startMonth: [month, current].sort()[1] ?? current,
+            defaultAccountId: p.defaultAccountId,
+          }),
+          ...selection.savings,
+        }}
+        title={
+          {
+            income: "Nouveau revenu",
+            bill: "Nouvelle dépense à date fixe",
+            spending: "Nouvelle dépense au fil du mois",
+            savings: "Nouvelle épargne",
+          }[p.newKind ?? startingKind(group).kind]
+        }
+        autoFocus
+        onClose={() => p.closeDetail(null)}
+      />
+    );
+  }
+  return null;
+}

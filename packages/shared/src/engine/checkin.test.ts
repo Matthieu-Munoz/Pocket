@@ -9,7 +9,8 @@ import type { PendingTransfer } from "../domain/transfers";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import { changeStartDay, weekOf } from "./calendar";
-import { weekReview } from "./checkin";
+import { assignDelta, weekReview } from "./checkin";
+import { lineProgress } from "./month";
 import type { MonthInput } from "./types";
 
 const DEC = "2026-12" as MonthKey;
@@ -437,5 +438,61 @@ describe("check-in: the first week", () => {
     // The week after isn't the first one.
     const next = "2026-12-20" as IsoDate;
     expect(weekReview(world, weekOf(next), next).firstWeek).toBeNull();
+  });
+});
+
+describe("assignDelta: what giving a purchase a line does to Reste à dépenser (D14)", () => {
+  const remainingOf = (i: MonthInput, lineId: Id) =>
+    lineProgress(i, today).find((p) => p.lineId === lineId);
+
+  it("a line with room left: the forecast goes up by the purchase (Pharmacie 7,40 € into Courses)", () => {
+    const courses = remainingOf(input, L.courses);
+    if (!courses) throw new Error("no Courses");
+    expect(courses.planned - courses.spent).toBeGreaterThanOrEqual(740);
+    expect(assignDelta(input, today, T.pharmacie, L.courses)).toBe(740);
+  });
+
+  it("a line already over: nothing", () => {
+    const over = {
+      ...input,
+      transactions: [
+        ...input.transactions,
+        tx({ amount: 500000, lineId: L.courses }),
+      ],
+    };
+    expect(assignDelta(over, today, T.pharmacie, L.courses)).toBe(0);
+  });
+
+  it("with a surprises line holding the hors plan, moving it frees room there: nothing moves", () => {
+    const courses = W.lines.find((l) => l.id === L.courses);
+    if (!courses) throw new Error("no Courses");
+    const flagged: MonthInput = {
+      ...input,
+      lines: [
+        ...input.lines,
+        {
+          ...courses,
+          id: "01939a00-0000-7000-8000-0000000005ff" as Id,
+          name: "Achats ponctuels",
+          amount: 50000,
+          frequency: "monthly",
+          weekDay: null,
+          rollover: false,
+          catchesUnplanned: true,
+        },
+      ],
+    };
+    expect(assignDelta(flagged, today, T.pharmacie, L.courses)).toBe(0);
+  });
+
+  it("an unknown purchase: 0", () => {
+    expect(
+      assignDelta(
+        input,
+        today,
+        "01939a00-0000-7000-8000-00000000dead" as Id,
+        L.courses,
+      ),
+    ).toBe(0);
   });
 });

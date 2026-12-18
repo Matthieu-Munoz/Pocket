@@ -85,6 +85,35 @@ function homeObjectsOnce(
   const now =
     info.month === current ? shown : monthInputWithRules(state, rules, current);
   const isCurrent = home.monthKind === "current";
+  const bars = spendingBars({
+    kind: home.monthKind,
+    progress: progressShown(summary),
+    kinds: home.lineKinds,
+    lines,
+    groups,
+    calendar: shown,
+    history: new Map(
+      isCurrent
+        ? summary.lines.map((p) => [
+            p.lineId,
+            lineHistory(shown, p.lineId, today),
+          ])
+        : [],
+    ),
+    unplanned: unplannedShown(summary),
+    unplannedRows: unplannedRows(shown),
+  });
+  const tickets = isCurrent
+    ? ticketsView({
+        due: summary.due,
+        today,
+        monthEnd: info.range.end,
+        lines,
+        groups,
+        accounts: home.allAccounts,
+        defaultAccountId: home.defaultAccountId,
+      })
+    : null;
   return {
     figure: figureView({
       ...summary,
@@ -96,35 +125,8 @@ function homeObjectsOnce(
       ...slipFacts(state, home, forecast),
       ...(isCurrent ? { renewals: renewalSlips(now, today) } : {}),
     },
-    lines: spendingBars({
-      kind: home.monthKind,
-      progress: progressShown(summary),
-      kinds: home.lineKinds,
-      lines,
-      groups,
-      calendar: shown,
-      history: new Map(
-        isCurrent
-          ? summary.lines.map((p) => [
-              p.lineId,
-              lineHistory(shown, p.lineId, today),
-            ])
-          : [],
-      ),
-      unplanned: unplannedShown(summary),
-      unplannedRows: unplannedRows(shown),
-    }),
-    tickets: isCurrent
-      ? ticketsView({
-          due: summary.due,
-          today,
-          monthEnd: info.range.end,
-          lines,
-          groups,
-          accounts: home.allAccounts,
-          defaultAccountId: home.defaultAccountId,
-        })
-      : null,
+    lines: bars,
+    tickets,
     accounts: isCurrent ? accountsOf(home, shown) : null,
     pots: isCurrent ? potsOf(home, shown) : null,
     purchase: {

@@ -795,6 +795,8 @@ function example(c) {
       return secondAction(c);
     case "slip":
       return slipStack(c);
+    case "pocketClose":
+      return pocketClose(c);
     case "objectPress":
       return objectPress(c);
     case "readDay":
@@ -1900,6 +1902,42 @@ function slipStack(c) {
   }
   draw();
   return script(putAway, 1100, () => bring(1), 1000, putAway, 1000);
+}
+
+// The pocket closes (D14): the stroke of + is drawn across its top, from the
+// left, once the last slip has dropped in.
+function pocketClose(c) {
+  const { show, q, motion, fade, script } = c;
+  let shut = false;
+  function draw() {
+    show(
+      '<div class="hero mouthPocket closingPocket">' +
+        (shut ? '<i class="closeStroke" aria-hidden="true"></i>' : "") +
+        "<small>Reste de novembre</small>" +
+        '<b class="num">126,40 €</b><small>' +
+        (shut ? "Mis dans ta poche Voyage" : "sur 582,35 € de marge prévue") +
+        "</small></div>" +
+        base(shut ? "Rouvrir novembre" : "Clôturer novembre"),
+      "stack",
+    );
+    q("button").onclick = toggle;
+  }
+  function toggle() {
+    shut = !shut;
+    draw();
+    if (!shut) return fade(q(".mouthPocket"));
+    if (reduced) return;
+    motion(
+      q(".closeStroke"),
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      "standard",
+      250,
+      300,
+      true,
+    )?.effect.updateTiming({ fill: "backwards" });
+  }
+  draw();
+  return script(toggle, 1600, toggle, 900);
 }
 
 function objectPress(c) {

@@ -4,9 +4,11 @@ import {
   type Group,
   type Line,
   type LineKind,
+  lineIcon,
   type MonthKey,
   type PlanBoard,
   type PlanCluster,
+  REPORTS_COPY,
   spokenMoney,
 } from "@pocket/shared";
 import { corner, motion, objectType, size, space } from "@pocket/tokens";
@@ -281,7 +283,8 @@ function Bar({
     <View>
       <PlanBar
         focusTarget={focusTarget}
-        group={group}
+        // A line's own icon on its group's colour (D14.6).
+        group={row ? { ...group, icon: lineIcon(row.line, group) } : group}
         name={name}
         hint={hint}
         amount={euros(amount)}
@@ -532,6 +535,8 @@ function Projection({
         {(
           [
             ["autorenew", PLAN_COPY.subscriptions, "/subscriptions"],
+            // Rapports opens from Plan on Android (D14.2), a view of the tab.
+            ["bar_chart", REPORTS_COPY.title, "/reports"],
             ["inventory_2", PLAN_COPY.archivedLines, "/plan/archived"],
           ] as const
         ).map(([icon, label, path]) => (
@@ -543,7 +548,9 @@ function Projection({
             onPress={() =>
               path === "/subscriptions"
                 ? router.setParams({ view: "subscriptions" })
-                : router.push(path)
+                : path === "/reports"
+                  ? router.setParams({ view: "reports" })
+                  : router.push(path)
             }
           >
             <Icon name={icon} size={size.iconDense} color={pocket.pencil} />
@@ -734,7 +741,7 @@ export function Board({
               <SourceBar
                 key={row.line.id}
                 name={row.line.name}
-                icon={group.icon}
+                icon={lineIcon(row.line, group)}
                 color={group.color}
                 level={row.amount / Math.max(1, board.cover[0]?.amount ?? 0)}
                 amount={euros(row.amount)}

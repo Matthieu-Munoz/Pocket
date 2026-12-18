@@ -1,525 +1,528 @@
-// The two reports (reports.md; 08-data-viz § Income, spending, saved per
-// month, § Spending by group): what each bar, row and label shows, from the
-// store's reports (`monthlyReportOf`, `groupsReportOf`). Pure.
+// Rapports' page on the web, from the shared screen model (@pocket/shared
+// views/rapports.ts, x-data) and its words (REPORTS_COPY, x-design): the
+// lock in docs/design/prototypes/rapports. Pure: the components draw what
+// these return and decide nothing.
 import {
   addMonths,
-  budgetMonthOf,
-  type Cents,
+  REPORTS_COPY as C,
   capitalize,
-  countedMonthOf,
+  euroAverage,
   formatMoney,
-  type Group,
   type GroupColor,
-  type GroupSpending,
-  groupsReportOf,
   type Id,
   type IsoDate,
-  isCounted,
   type LocalState,
-  lateChangeNote,
-  liveClose,
-  type MonthClose,
   type MonthKey,
-  type MonthlyTotal,
-  type MonthStartRule,
-  monthInputWithRules,
-  monthKeySchema,
-  monthlyReportOf,
   monthName,
-  type PlannedLine,
   parseMonthKey,
-  planFor,
-  type RowContext,
-  settingsResponseOf,
-  sinceMonth,
-  spokenMoney,
-  type Transaction,
+  purchaseKey,
+  type RapportsBundle,
+  type RapportsColumn,
+  type RapportsView,
+  type ReportBar,
+  rapportsBarLines,
+  rapportsBundle,
+  type SpentMode,
+  type UnplannedHabit,
 } from "@pocket/shared";
-import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
-import { bands } from "@/ui/pocket/chart-marks";
-
-/** The page's fixed strings (09-content; reports.md § Copy). */
-export const REPORTS_COPY = {
-  title: "Rapports",
-  monthly: "Entrées, dépenses et épargne par mois",
-  groups: "Dépenses par groupe",
-  income: "Entrées",
-  spending: "Dépenses",
-  saved: "Épargné",
-  leftover: "Reste du mois",
-  month: "Mois",
-  range6: "6 mois",
-  range12: "12 mois",
-  current: "en cours",
-  unplanned: "Hors plan",
-  total: "Total",
-  empty: "Les rapports apparaissent après ton premier mois clôturé",
-  axis: "en €",
-} as const;
-
-export type Series = "income" | "spending" | "saved";
-/** The bars' order in each month, and the legend's. */
-export const SERIES: readonly Series[] = ["income", "spending", "saved"];
+import { REPORTS_WEB_COPY } from "./copy";
 
 /**
- * Each series' fill (08-data-viz § Series colors; audit R1): _Épargné_ is
- * the only colored series; _Entrées_ (`outlineVariant`, with a 1px
- * `outline` edge so the light bars hold 3:1 against the page) and
- * _Dépenses_ (`secondary`) are neutral greys.
+ * _janvier_: a month's name, no year. Written here, not taken from
+ * `@pocket/shared`, whose `monthWord` is Outlook's and brings the projection
+ * engine into the page's first load (e2e/first-load.spec.ts).
  */
-export const SERIES_LOOK: Record<Series, string> = {
-  income: "bg-outline-variant shadow-[inset_0_0_0_1px_var(--color-outline)]",
-  spending: "bg-secondary",
-  saved: "bg-group-mimosa-accent",
-};
-
-/**
- * _Épargné_'s pattern (08-data-viz § Series colors): _Dépenses_ and
- * _Épargné_ are too close in greyscale (1.5:1 in light, 1.3:1 in dark), so _Épargné_ is
- * banded across its bar, 4px of accent and 2px of the page; `up` for a
- * vertical bar and the legend, `along` for a horizontal one. Straight
- * across: 135 degrees is the plan's hatch and the overspend's.
- */
-const banded = (direction: "top" | "right") => ({
-  backgroundImage: bands(direction),
-});
-export const SERIES_STRIPES: Partial<
-  Record<Series, Record<"up" | "along", { backgroundImage: string }>>
-> = { saved: { up: banded("top"), along: banded("right") } };
-
-/**
- * Report 1's figures in the table and the compact rows (reports.md
- * § Content hierarchy, audit R1): the answer first, _Épargné_ and _Reste du
- * mois_, heavier (`strong`: `amount.body` at weight 600), then _Entrées_
- * and _Dépenses_ at the usual weight.
- */
-export const MONTHLY_COLUMNS: readonly {
-  key: "saved" | "leftover" | "income" | "spending";
-  label: string;
-  strong: boolean;
-}[] = [
-  { key: "saved", label: REPORTS_COPY.saved, strong: true },
-  { key: "leftover", label: REPORTS_COPY.leftover, strong: true },
-  { key: "income", label: REPORTS_COPY.income, strong: false },
-  { key: "spending", label: REPORTS_COPY.spending, strong: false },
-];
-
-export type ReportBar = {
-  series: Series;
-  /** Real, as a fraction of the scale. */
-  value: number;
-  /** The current month's plan (the dashed, hatched outline); null otherwise. */
-  planned: number | null;
-};
-
-export type ReportMonth = {
-  month: MonthKey;
-  /** _nov._ on the axis. */
-  label: string;
-  current: boolean;
-  changed: boolean;
-  bars: ReportBar[];
-  /** _Novembre : entrées 2580 euros, dépenses 2106 euros 43, épargné 455 euros 57_ */
-  spoken: string;
-  /** The tooltip's lines: the three exact figures and _Reste du mois_. */
-  tooltip: string[];
-  /** _En novembre : 2 580,00 € entrés, 2 106,43 € dépensés, 455,57 € épargnés._ */
-  sentence: string;
-  /** Report 2 on that month. */
-  href: string;
-};
-
-export type ReportRow = {
-  monthKey: MonthKey;
-  /** _Novembre_ */
-  month: string;
-  current: boolean;
-  income: string;
-  spending: string;
-  saved: string;
-  leftover: string | null;
-  /** _Modifié après clôture : −12 €_; null when unchanged. */
-  lateChange: string | null;
-  /** _depuis le 15 décembre_: the first month, started from its balances. */
-  partial: string | null;
-};
-
-export type MonthlyReportView = {
-  /** No closed month yet (_Les rapports apparaissent après ton premier mois clôturé_). */
-  empty: boolean;
-  /** The scale's top, in cents (the last tick). */
-  max: Cents;
-  /** Gridlines, in cents, from 0. */
-  ticks: Cents[];
-  months: ReportMonth[];
-  rows: ReportRow[];
-  /** The chart's accessible summary. */
-  summary: string;
-};
-
-/** Round steps from 0 covering `max`, at most 4 lines (08-data-viz § Axes). */
-export function axisTicks(max: Cents): Cents[] {
-  if (max <= 0) return [0];
-  const rough = max / 3;
-  const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step =
-    [1, 2, 2.5, 5, 10].map((k) => k * magnitude).find((s) => s >= rough) ??
-    10 * magnitude;
-  const count = Math.ceil(max / step);
-  return Array.from({ length: count + 1 }, (_, i) => i * step);
-}
-
-/** The current month's plan: income, bills (not pot-paid) and spending, savings. */
-export function currentPlanned(planned: PlannedLine[]): {
-  income: Cents;
-  spending: Cents;
-  saved: Cents;
-} {
-  let income = 0;
-  let spending = 0;
-  let saved = 0;
-  for (const { line, planned: amount } of planned) {
-    if (line.kind === "income") income += amount;
-    else if (line.kind === "savings") saved += amount;
-    else if (!(line.kind === "bill" && line.paidFromPotId !== null)) {
-      spending += amount;
-    }
-  }
-  return { income, spending, saved };
-}
-
-/** Real amounts keep their cents (pocket-components § Money). */
-const real = (c: Cents) => formatMoney(c, { centsMode: "always" });
-
-const longMonth = (month: MonthKey) =>
+export const monthWord = (month: MonthKey) =>
   monthName(parseMonthKey(month)[1], "long");
 
-const groupsHref = (month: MonthKey, range: 6 | 12) =>
-  `/reports?month=${month}${range === 12 ? "&range=12" : ""}#groups`;
+/**
+ * A habit's line in the plan: its amount a month, and the month it starts
+ * at that amount (_dès janvier_), or null for a line already in the plan
+ * at that amount.
+ */
+export type PlannedHabit = { amount: number; from: MonthKey | null };
 
-/** Report 1: the bars, the table, the words. */
-export function monthlyReport(
-  months: MonthlyTotal[],
-  plan: { income: Cents; spending: Cents; saved: Cents },
-  range: 6 | 12 = 6,
-  rules: MonthStartRule[] = [],
-): MonthlyReportView {
-  const values = months.flatMap((m) => [
-    m.income,
-    m.spending,
-    m.saved,
-    ...(m.current ? [plan.income, plan.spending, plan.saved] : []),
-  ]);
-  const ticks = axisTicks(Math.max(0, ...values));
-  const max = ticks.at(-1) ?? 0;
-  const frac = (c: Cents) => (max > 0 ? Math.max(0, c) / max : 0);
-  const first = months[0];
-  const last = months.at(-1);
-  const summary =
-    first && last
-      ? `Entrées, dépenses et épargne de ${longMonth(first.month)} à ${longMonth(last.month)}. Détail dans le tableau suivant.`
-      : "";
+export type ReportsData = {
+  bundle: NonNullable<RapportsBundle>;
+  /** Today's budget month. */
+  current: MonthKey;
+  /** Every line, archived too, by id: its name and its group's colour. */
+  lines: ReadonlyMap<Id, { name: string; color: GroupColor | null }>;
+  /** What is in the plan already: `oneOff` (the surprises line), or a habit's key. */
+  planned: ReadonlyMap<string, PlannedHabit>;
+  /** Where _Prévoir_ puts a new line (`prevoirGroup`). */
+  groupId: Id | null;
+};
+
+/** Rapports' data; null before setup (no month rules). */
+export function reportsData(
+  state: LocalState,
+  today: IsoDate,
+): ReportsData | null {
+  const bundle = rapportsBundle(state, { today });
+  if (!bundle) return null;
+  const current = bundle.months.at(-1)?.month ?? bundle.nextMonth.month;
+  const next = bundle.nextMonth.month;
+  const groups = new Map(state.all("group").map((g) => [g.id, g]));
+  const lines = new Map(
+    state
+      .all("line")
+      .map((l) => [
+        l.id,
+        { name: l.name, color: groups.get(l.groupId)?.color ?? null },
+      ]),
+  );
+  const overrides = state.all("lineOverride");
+  // What the plan gives the line in a month: its override there, if any.
+  const amountIn = (
+    l: { id: Id; amount: number; frequency: string },
+    m: MonthKey,
+  ) =>
+    (l.frequency === "monthly"
+      ? overrides.find((o) => o.lineId === l.id && o.month === m)?.amount
+      : undefined) ?? l.amount;
+  // The first month from `m` the line's own amount holds again (no
+  // one-month override), within two years.
+  const lastingFrom = (l: Parameters<typeof amountIn>[0], m: MonthKey) => {
+    for (let i = 0, at = m; i < 24; i++, at = addMonths(at, 1))
+      if (amountIn(l, at) === l.amount) return at;
+    return null;
+  };
+  // What the month before this one planned for each line, as Rapports
+  // reads it (a closed month's frozen amount, else the plan's).
+  const before = new Map(
+    bundle.months
+      .find((m) => m.month === addMonths(current, -1))
+      ?.lines.map((r) => [r.lineId, r.planned]) ?? [],
+  );
+  const planned = new Map<string, PlannedHabit>();
+  for (const l of state.all("line")) {
+    if (l.archivedAt !== null || l.kind !== "spending") continue;
+    // _dès_ only for a lasting change, at the amount every month gets from
+    // then (D14 XV2): a line new to the plan, from its first month, or one
+    // whose own amount changed from the next month, from the first month it
+    // holds. Such a change (Prévoir raising the surprises line, Plan's
+    // _À partir de janvier_) keeps this month and the month before at the
+    // old amount; a one-month override (_Ce mois-ci seulement_) leaves the
+    // month before at the line's own amount and is not a new monthly amount.
+    // A line the month before didn't plan can't tell them apart: lasting.
+    const wasBefore = before.get(l.id);
+    const from =
+      l.startMonth > current
+        ? l.startMonth
+        : amountIn(l, current) !== l.amount &&
+            (wasBefore === undefined || wasBefore !== l.amount)
+          ? lastingFrom(l, next)
+          : null;
+    const at = { amount: from ? l.amount : amountIn(l, next), from };
+    if (l.catchesUnplanned) planned.set("oneOff", at);
+    else planned.set(purchaseKey(l.name), at);
+  }
   return {
-    empty: !months.some((m) => m.leftover !== null),
-    max,
-    ticks,
-    summary,
-    months: months.map((m) => {
-      const name = capitalize(longMonth(m.month));
-      const since = sinceMonth(m.month, rules);
-      const titled = since ? `${name}, ${since}` : name;
-      const tooltip = [
-        titled,
-        `${REPORTS_COPY.income} ${real(m.income)}`,
-        `${REPORTS_COPY.spending} ${real(m.spending)}`,
-        `${REPORTS_COPY.saved} ${real(m.saved)}`,
-      ];
-      if (m.leftover !== null) {
-        tooltip.push(`${REPORTS_COPY.leftover} ${real(m.leftover)}`);
-      }
-      const note = lateChangeNote(m.lateChange);
-      if (note) tooltip.push(note);
-      return {
-        month: m.month,
-        label: monthName(parseMonthKey(m.month)[1], "short"),
-        current: m.current,
-        changed: m.lateChange !== null,
-        bars: [
-          { series: "income", value: frac(m.income), planned: null },
-          { series: "spending", value: frac(m.spending), planned: null },
-          { series: "saved", value: frac(m.saved), planned: null },
-        ].map((b) => ({
-          ...b,
-          series: b.series as Series,
-          planned: m.current ? frac(plan[b.series as Series]) : null,
-        })),
-        spoken: `${titled} : entrées ${spokenMoney(m.income)}, dépenses ${spokenMoney(m.spending)}, épargné ${spokenMoney(m.saved)}`,
-        tooltip,
-        sentence: `En ${longMonth(m.month)}${since ? `, ${since}` : ""} : ${real(m.income)} entrés, ${real(m.spending)} dépensés, ${real(m.saved)} épargnés.`,
-        href: groupsHref(m.month, range),
-      };
-    }),
-    rows: months.map((m) => ({
-      monthKey: m.month,
-      month: capitalize(longMonth(m.month)),
-      current: m.current,
-      income: real(m.income),
-      spending: real(m.spending),
-      saved: real(m.saved),
-      leftover: m.leftover === null ? null : real(m.leftover),
-      lateChange: lateChangeNote(m.lateChange),
-      partial: sinceMonth(m.month, rules),
-    })),
+    bundle,
+    current,
+    lines,
+    planned,
+    groupId: prevoirGroup(state),
   };
 }
 
-// ---- report 2 ----
+/**
+ * Where _Prévoir_ puts a new line (the lock doesn't say): the group that
+ * holds the most live spending lines, the first in plan order on a tie.
+ */
+export function prevoirGroup(state: LocalState): Id | null {
+  const count = new Map<Id, number>();
+  for (const l of state.all("line"))
+    if (l.archivedAt === null && l.kind === "spending")
+      count.set(l.groupId, (count.get(l.groupId) ?? 0) + 1);
+  const groups = state
+    .all("group")
+    .filter((g) => g.archivedAt === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  let best: Id | null = groups[0]?.id ?? null;
+  let most = 0;
+  for (const g of groups) {
+    const n = count.get(g.id) ?? 0;
+    if (n > most) {
+      best = g.id;
+      most = n;
+    }
+  }
+  return best;
+}
 
-export type GroupBar = {
-  key: string;
-  kind: "group" | "unplanned";
-  name: string;
-  /** Null for Hors plan (the neutral unplanned color). */
-  color: GroupColor | null;
-  /** The solid part, up to the plan, as a fraction of the scale. */
-  fill: number;
-  /** The stripes past the plan. */
-  overWidth: number;
-  /** The plan tick; null for Hors plan. */
-  tick: number | null;
-  /** _851,20 € sur 848 €_ (Hors plan: _524,05 €_). */
-  text: string;
-  real: string;
-  planned: string | null;
-  /** _3,20 € de plus que prévu_; null within plan. */
-  over: string | null;
-  changed: boolean;
-  spoken: string;
-  href: string;
+const money = (cents: number) => formatMoney(cents);
+
+// ---- the pocket ----
+
+export type PocketWords = {
+  label: string;
+  amount: number;
+  sentence: string;
+  /** The yellow key under the columns, or null. */
+  key: string | null;
+  /** The slider's value text. */
+  value: string;
 };
 
-export type GroupsReportView = {
-  bars: GroupBar[];
-  /** _2 106,43 € sur 1 663,48 € prévus, hors plan compris_ */
-  total: string;
-};
-
-export type GroupsNames = {
-  groups: Pick<Group, "id" | "name" | "color">[];
-  lines: { id: Id; groupId: Id }[];
-  /** What changed after the month's close (`changedAfterClose`); null when not closed. */
-  changed: { lines: Id[]; unplanned: boolean } | null;
-};
-
-/** Report 2: bars sorted by real amount, Hors plan last; the plan tick, the stripes past it. */
-export function groupsReport(
-  report: {
-    month: MonthKey;
-    groups: GroupSpending[];
-    unplanned: Cents;
-  },
-  names: GroupsNames,
-): GroupsReportView {
-  const groups = new Map(names.groups.map((g) => [g.id, g]));
-  const scale = Math.max(
-    1,
-    report.unplanned,
-    ...report.groups.map((g) => Math.max(g.amount, g.planned)),
-  );
-  const sorted = [...report.groups].sort((a, b) => b.amount - a.amount);
-  const bars: GroupBar[] = sorted.map((g) => {
-    const group = groups.get(g.groupId);
-    const name = group?.name ?? "";
-    const within = Math.max(0, Math.min(g.amount, g.planned));
-    const past = Math.max(0, g.amount - g.planned);
-    const realText = real(g.amount);
-    const planned = formatMoney(g.planned, { centsMode: "hideZero" });
-    const over = past > 0 ? `${real(past)} de plus que prévu` : null;
-    const lineIds = names.lines
-      .filter((l) => l.groupId === g.groupId)
-      .map((l) => l.id);
+export function pocketWords(view: RapportsView): PocketWords {
+  const { pocket, columns, span } = view;
+  const sentOf = (list: readonly RapportsColumn[]) =>
+    list.reduce((a, c) => a + c.sent, 0);
+  if (pocket.kind === "all") {
+    const left = sentOf(columns.filter((c) => c.status === "closed"));
     return {
-      key: g.groupId,
-      kind: "group",
+      label: span
+        ? C.savedRange(monthWord(span.from), monthWord(span.to))
+        : C.title,
+      amount: pocket.saved,
+      sentence: C.perMonthShare(money(pocket.perMonth), pocket.incomeShare),
+      key: left > 0 ? C.leftovers(money(left), true) : null,
+      value: C.readerValue(null, money(pocket.saved)),
+    };
+  }
+  const name = monthWord(pocket.month);
+  const left = sentOf(columns.filter((c) => c.month === pocket.month));
+  return {
+    label: C.savedIn(name),
+    amount: pocket.saved,
+    sentence:
+      pocket.kind === "closed"
+        ? C.monthShare(pocket.incomeShare, pocket.best)
+        : pocket.status === "current"
+          ? C.current(money(pocket.plannedSavings))
+          : C.notClosed(money(pocket.plannedSavings)),
+    key: left > 0 ? C.leftovers(money(left), false) : null,
+    value: C.readerValue(name, money(pocket.saved)),
+  };
+}
+
+/** Under the columns: _juil._ while there are fewer than eight, else initials. */
+export function columnLabels(
+  columns: readonly RapportsColumn[],
+  initials = false,
+): string[] {
+  const few = !initials && columns.length < 8;
+  return columns.map((c) => {
+    const n = parseMonthKey(c.month)[1];
+    return few
+      ? monthName(n, "short")
+      : (monthName(n, "long")[0]?.toUpperCase() ?? "");
+  });
+}
+
+// ---- Où sont passés tes 2 580 € ----
+
+const BAR_LOOK: Record<ReportBar, { icon: string; color: GroupColor | null }> =
+  {
+    fixed: { icon: "event_repeat", color: "ardoise" },
+    everyday: { icon: "shopping_cart", color: "menthe" },
+    unplanned: { icon: "more_horiz", color: null },
+    saved: { icon: "savings", color: "mimosa" },
+  };
+
+export type BarRow = {
+  bar: ReportBar;
+  name: string;
+  icon: string;
+  /** Null: _Hors plan_'s grey. */
+  color: GroupColor | null;
+  amount: string;
+  /** _d’habitude 484 €_, or null. */
+  usual: string | null;
+  /** The button's name. */
+  label: string;
+  /** Its length, a share of the longest. */
+  level: number;
+};
+
+export function barRows(view: RapportsView): BarRow[] {
+  const max = Math.max(1, ...view.bars.map((b) => b.amount));
+  const perMonth = view.reading === null;
+  return view.bars.map((b) => {
+    const name = C.bars[b.bar];
+    const amount = money(b.amount);
+    const usual = b.far ? money(b.usual) : null;
+    return {
+      bar: b.bar,
       name,
-      color: group?.color ?? null,
-      fill: (g.amount > g.planned ? g.planned : within) / scale,
-      overWidth: past / scale,
-      tick: g.planned > 0 ? g.planned / scale : null,
-      text: `${realText} sur ${planned}`,
-      real: realText,
-      planned,
-      over,
-      changed: names.changed?.lines.some((id) => lineIds.includes(id)) ?? false,
-      spoken: `${name}, ${spokenMoney(g.amount)} sur ${spokenMoney(g.planned, { planned: true })}${
-        past > 0 ? `, ${spokenMoney(past)} de plus que prévu` : ""
-      }.`,
-      href: linesActivityHref(lineIds, report.month),
+      ...BAR_LOOK[b.bar],
+      amount,
+      usual: usual ? C.usual(usual) : null,
+      label: C.barLabel(name, amount, perMonth, usual),
+      level: Math.max(0, b.amount) / max,
     };
   });
-  const unplannedReal = real(report.unplanned);
-  bars.push({
-    key: "unplanned",
-    kind: "unplanned",
-    name: REPORTS_COPY.unplanned,
-    color: null,
-    fill: report.unplanned / scale,
-    overWidth: 0,
-    tick: null,
-    text: unplannedReal,
-    real: unplannedReal,
-    planned: null,
-    over: null,
-    changed: names.changed?.unplanned ?? false,
-    spoken: `${REPORTS_COPY.unplanned}, ${spokenMoney(report.unplanned)}.`,
-    href: unplannedActivityHref(report.month),
-  });
-  const realTotal =
-    report.unplanned + report.groups.reduce((s, g) => s + g.amount, 0);
-  const plannedTotal = report.groups.reduce((s, g) => s + g.planned, 0);
-  return {
-    bars,
-    total: `${real(realTotal)} sur ${formatMoney(plannedTotal, { centsMode: "hideZero" })} prévus, hors plan compris`,
-  };
 }
 
-/**
- * What a closed month's rows changed after its close (the engine's late
- * delta, per line): a row created after it and still live, or one created
- * before it and deleted after. A row with no line is Hors plan.
- */
-export function changedAfterClose(
-  transactions: Transaction[],
-  close: Pick<MonthClose, "month" | "closedAt">,
-  ctx: RowContext,
-): { lines: Id[]; unplanned: boolean } {
-  const at = Date.parse(close.closedAt);
-  const lines = new Set<Id>();
-  let unplanned = false;
-  for (const tx of transactions) {
-    const month = countedMonthOf(tx, ctx);
-    if (month !== close.month || !isCounted(tx, ctx)) continue;
-    const created = Date.parse(tx.createdAt);
-    const deleted = tx.deletedAt === null ? null : Date.parse(tx.deletedAt);
-    const late =
-      (created > at && deleted === null) ||
-      (created <= at && deleted !== null && deleted > at);
-    if (!late) continue;
-    if (tx.lineId) lines.add(tx.lineId);
-    else if (tx.type === "expense" || tx.type === "refund") unplanned = true;
-  }
-  return { lines: [...lines], unplanned };
+/** _Où sont passés tes 2 580 €_: the income a month (whole euros), or the month's. */
+export function whereTitle(
+  data: Pick<ReportsData, "bundle">,
+  view: RapportsView,
+): string {
+  const { months } = data.bundle;
+  const read = months.find((m) => m.month === view.reading);
+  const closed = months.filter((m) => m.status === "closed");
+  return C.where(
+    money(
+      read
+        ? read.income
+        : euroAverage(
+            closed.map((m) => m.income),
+            closed.length,
+          ),
+    ),
+  );
 }
 
-/**
- * Report 2's marks on a closed month (decision 3): its group bars are the
- * close's snapshot, so no group bar changed; every late change, on a line
- * or not, is counted in Hors plan, which carries the mark alone.
- */
-export function closedMonthChanged(
-  rows: { lines: Id[]; unplanned: boolean },
-  lateCarried: boolean,
-): { lines: Id[]; unplanned: boolean } {
-  return {
-    lines: [],
-    unplanned: rows.unplanned || rows.lines.length > 0 || lateCarried,
-  };
+/** _2 135 € dépensés par mois, 18 € gardés pour décembre._ */
+export function footText(view: RapportsView): string {
+  const { foot } = view;
+  const mode: SpentMode = foot.perMonth
+    ? "average"
+    : foot.soFar
+      ? "open"
+      : "closed";
+  const parts = [C.spent(money(foot.spent), mode)];
+  const k = foot.kept;
+  if (k?.kind === "kept")
+    parts.push(C.keptFor(money(k.amount), monthWord(k.into)));
+  else if (k?.kind === "fromBefore")
+    parts.push(C.cameFrom(money(k.amount), monthWord(k.from)));
+  else if (k?.kind === "over") parts.push(C.overIncome(money(k.amount)));
+  return C.foot(parts);
 }
 
-/** Report 2's month switcher, from the first month to today's. */
-export function monthSwitch(
-  month: MonthKey,
-  first: MonthKey,
-  current: MonthKey,
-  range: 6 | 12 = 6,
-): { label: string; prev: string | null; next: string | null } {
-  const [year] = parseMonthKey(month);
-  const [currentYear] = parseMonthKey(current);
-  const name = capitalize(longMonth(month));
-  const prev = addMonths(month, -1);
-  const next = addMonths(month, 1);
-  return {
-    label: year === currentYear ? name : `${name} ${year}`,
-    prev: prev >= first ? groupsHref(prev, range) : null,
-    next: next <= current ? groupsHref(next, range) : null,
-  };
-}
-
-export type ReportsPage = {
-  view: MonthlyReportView;
-  groupsView: GroupsReportView;
-  range: 6 | 12;
-  /** `?month=` when it names a budget month up to today's, else null. */
-  month: MonthKey | null;
-  /** The month report 2 shows. */
-  groupsMonth: MonthKey;
-  switcher: ReturnType<typeof monthSwitch>;
-  /** Report 2's month named as partial (_depuis le 15 décembre_), or null. */
-  partial: string | null;
+/** A bar opened: one row per line, each month a small column. */
+export type BarLineRow = {
+  key: string;
+  name: string;
+  /** Its group's colour; null: Hors plan's grey, or _Restes du mois_' yellow. */
+  color: GroupColor | null;
+  amount: string;
+  /** _sur 155 €_ when the plan differs. */
+  planned: string | null;
+  columns: {
+    month: MonthKey;
+    /** Its height, a share of the line's tallest month. */
+    height: number;
+    /** How much of it is filled: the month in progress, what is spent so far. */
+    fill: number;
+    /** Another month than the one read. */
+    dim: boolean;
+  }[];
 };
 
-/**
- * Rapports from the local state: report 1 over `?range=` (12, else 6)
- * months to today's, report 2 on `?month=` (default the last ended month).
- * A closed month's group bars are its snapshot (decision 3): every late
- * change is counted in Hors plan, the only bar that carries edit_calendar.
- * Null before setup's start day.
- */
-export function reportsPage(
-  state: LocalState,
-  query: { today: IsoDate; range?: string; month?: string },
-): ReportsPage | null {
-  const { today } = query;
-  const { rules } = settingsResponseOf(state);
-  const first = rules[0]?.fromMonth;
-  if (!first) return null;
-  const current = budgetMonthOf(today, rules);
-  const range: 6 | 12 = query.range === "12" ? 12 : 6;
-  const asked = monthKeySchema.safeParse(query.month);
-  const month =
-    asked.success && asked.data >= first && asked.data <= current
-      ? asked.data
-      : null;
-  const monthly = monthlyReportOf(
-    state,
-    { from: addMonths(current, 1 - range) },
-    today,
+export function barLineRows(
+  data: ReportsData,
+  bar: ReportBar,
+  reading: MonthKey | null,
+): BarLineRow[] {
+  const { months } = data.bundle;
+  const closed = months.filter((m) => m.status === "closed");
+  const row = (
+    key: string,
+    name: string,
+    color: GroupColor | null,
+    real: (m: (typeof months)[number]) => number,
+    plan: (m: (typeof months)[number]) => number,
+    amount: number,
+    planned: number | null,
+  ): BarLineRow => {
+    const values = months.map((m) => ({
+      m,
+      real: Math.max(0, real(m)),
+      plan: Math.max(0, plan(m)),
+    }));
+    const max = Math.max(1, ...values.flatMap((v) => [v.real, v.plan]));
+    return {
+      key,
+      name,
+      color,
+      amount: money(amount),
+      planned: planned === null ? null : C.planned(money(planned)),
+      columns: values.map(({ m, real, plan }) => {
+        const now = m.status === "current";
+        return {
+          month: m.month,
+          height: Math.max(real, now ? plan : 0) / max,
+          fill: now ? real / Math.max(real, plan, 1) : 1,
+          dim: reading !== null && m.month !== reading,
+        };
+      }),
+    };
+  };
+  const read = reading ? months.find((m) => m.month === reading) : undefined;
+  const pick = (f: (m: (typeof months)[number]) => number) =>
+    read ? f(read) : euroAverage(closed.map(f), closed.length);
+  if (bar === "unplanned")
+    return [
+      row(
+        "unplanned",
+        C.bars.unplanned,
+        null,
+        (m) => m.unplanned,
+        () => 0,
+        pick((m) => m.unplanned),
+        null,
+      ),
+    ];
+  const rows = rapportsBarLines(months, bar, reading).map((l) =>
+    row(
+      l.lineId,
+      data.lines.get(l.lineId)?.name ?? "",
+      data.lines.get(l.lineId)?.color ?? null,
+      (m) => l.months.find((x) => x.month === m.month)?.real ?? 0,
+      (m) => l.months.find((x) => x.month === m.month)?.planned ?? 0,
+      l.amount,
+      l.planned,
+    ),
   );
-  const groups = groupsReportOf(state, { month: month ?? undefined }, today);
-  if (!monthly || "error" in monthly || !groups || "error" in groups) {
-    return null;
-  }
-  const input = monthInputWithRules(state, rules, current);
-  const view = monthlyReport(
-    monthly.months,
-    currentPlanned(planFor(current, input)),
-    range,
-    rules,
-  );
-  const close = liveClose(input.closes, groups.month);
-  const changed = close
-    ? closedMonthChanged(
-        changedAfterClose(
-          monthInputWithRules(state, rules, groups.month).transactions,
-          close,
-          input,
-        ),
-        input.carried.some(
-          (c) => c.reason === "lateChange" && c.fromMonth === groups.month,
-        ),
-      )
-    : null;
+  if (bar === "saved")
+    rows.push(
+      row(
+        "leftover",
+        C.leftoverRow,
+        null,
+        (m) => m.sentToPot,
+        () => 0,
+        pick((m) => m.sentToPot),
+        null,
+      ),
+    );
+  return rows;
+}
+
+// ---- Ce qui n’était pas prévu ----
+
+export type HabitRow = {
+  /** `oneOff`, or the habit's name as `purchaseKey` reads it. */
+  key: string;
+  habit: UnplannedHabit;
+  name: string;
+  /** _15 en 5 mois_, _5 mois sur 5_. */
+  meta: string;
+  /** Its cost a month, in whole euros. */
+  amount: string;
+  level: number;
+  /** Opened: the five largest (a one-off's month beside it), or a habit's months. */
+  purchases: {
+    key: string;
+    name: string;
+    month: string | null;
+    amount: string;
+  }[];
+  /** _Prévoir 440 € par mois_, or null once planned. */
+  plan: string | null;
+  /** _440 € par mois dans ton plan dès janvier._ */
+  inPlan: string | null;
+};
+
+export function habitKey(habit: Pick<UnplannedHabit, "kind" | "name">) {
+  return habit.kind === "oneOff" || habit.name === null
+    ? "oneOff"
+    : purchaseKey(habit.name);
+}
+
+export function unplannedRows(
+  view: RapportsView,
+  data: Pick<ReportsData, "planned">,
+): {
+  share: { bold: string; rest: string } | null;
+  rows: HabitRow[];
+} | null {
+  const u = view.unplanned;
+  if (!u || u.habits.length === 0) return null;
+  const perMonth = (h: UnplannedHabit) => Math.round(h.perMonth / 100) * 100;
+  const max = Math.max(1, ...u.habits.map(perMonth));
   return {
-    view,
-    groupsView: groupsReport(groups, {
-      groups: input.groups,
-      lines: input.lines,
-      changed,
+    share: u.marginShare === null ? null : C.marginShare(u.marginShare),
+    rows: u.habits.map((h) => {
+      const key = habitKey(h);
+      const one = h.kind === "oneOff";
+      const planned = data.planned.get(key) ?? null;
+      const purchases = [...h.purchases]
+        .sort((a, b) =>
+          one
+            ? b.amount - a.amount
+            : a.month < b.month
+              ? 1
+              : a.month > b.month
+                ? -1
+                : 0,
+        )
+        .slice(0, 5)
+        .map((p) => ({
+          key: p.transactionId,
+          name: one
+            ? (p.name ?? REPORTS_WEB_COPY.unnamed)
+            : capitalize(monthWord(p.month)),
+          month: one ? monthWord(p.month) : null,
+          amount: money(p.amount),
+        }));
+      return {
+        key,
+        habit: h,
+        name: one ? C.oneOffs : (h.name ?? ""),
+        meta: one
+          ? C.oneOffsMeta(h.count, view.closedCount)
+          : C.habitMeta(h.months, view.closedCount),
+        amount: money(perMonth(h)),
+        level: perMonth(h) / max,
+        purchases,
+        // An old line: the surprises line's amount is what _Prévoir_
+        // changes; a habit's own line is not offered twice.
+        plan:
+          !planned || (one && planned.from === null)
+            ? C.planButton(money(h.suggested))
+            : null,
+        inPlan: planned?.from
+          ? C.inPlanFrom(money(planned.amount), monthWord(planned.from))
+          : null,
+      };
     }),
-    range,
-    month,
-    groupsMonth: groups.month,
-    switcher: monthSwitch(groups.month, first, current, range),
-    partial: sinceMonth(groups.month, rules),
   };
 }
+
+/** _Pas prévu en octobre_: the four largest, then the others together. */
+export function monthUnplannedRows(view: RapportsView): {
+  title: string;
+  rows: { key: string; name: string; amount: string }[];
+  late: string | null;
+} | null {
+  const m = view.monthUnplanned;
+  if (!m || m.top.length === 0) return null;
+  const rows = m.top.map((p) => ({
+    key: p.transactionId as string,
+    name: p.name ?? REPORTS_WEB_COPY.unnamed,
+    amount: money(p.amount),
+  }));
+  if (m.others)
+    rows.push({
+      key: "others",
+      name: C.others(m.others.count),
+      amount: money(m.others.amount),
+    });
+  return {
+    title: C.notPlannedIn(monthWord(m.month)),
+    rows,
+    late: m.late > 0 ? C.lateAdded(money(m.late)) : null,
+  };
+}
+
+// ---- the reader (ui/ahead/month-reader) ----
+
+/** `?month=` read only if it is one of the columns. */
+export function readingOf(
+  months: readonly { month: MonthKey }[],
+  asked: string | undefined,
+): MonthKey | null {
+  return months.find((m) => m.month === asked)?.month ?? null;
+}
+
+/**
+ * The close's URL for a month (as `closeHref` in ui/close/close-view.ts,
+ * whose module brings the close's words into this page's first load).
+ */
+export const closeUrl = (month: MonthKey) => `/close/${month}`;

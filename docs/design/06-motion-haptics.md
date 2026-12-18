@@ -258,7 +258,7 @@ Each card links to its design section and playable examples. [All interactions, 
 | [BottomSheets](components/system-components.md#bottom-sheets) | [Bottom sheet](#containers), [drag](#touch-reactions) | [Bottom sheet](motion-library.html#sample-sheet) |
 | [Buttons](components/pocket-controls.md#buttons) | [Press-down](#touch-reactions) (primary, secondary), [state layers](#touch-reactions), [button progress](#loading) | [Primary press](motion-library.html#sample-press), [Save confirmation](motion-library.html#sample-save), [Continue arrow](motion-library.html#sample-next), [Pending action](motion-library.html#sample-pending), [Unavailable action](motion-library.html#sample-disabled), [Finish a review](motion-library.html#sample-finish), [Retry an error](motion-library.html#sample-retry) |
 | [Cards](components/system-components.md#cards) | [State layers](#touch-reactions), [arrival](#screen-arrival) | [Back gesture](motion-library.html#sample-back), [Pairing code](motion-library.html#sample-code) |
-| [Chips](components/pocket-controls.md#chips) | [Chip select](#touch-reactions), [state layers](#touch-reactions) | [Filter chips](motion-library.html#sample-chip) |
+| [Chips](components/pocket-controls.md#chips) | [Chip select](#touch-reactions), [state layers](#touch-reactions) | [Filter chips](motion-library.html#sample-chip), [Plan after saving](motion-library.html#sample-planSave) |
 | [CloseLineRow](components/pocket-components.md#close-line-row) | [Month close steps](#other-changes), [arrival](#screen-arrival) | [List to detail](motion-library.html#sample-detail), [Month close](motion-library.html#sample-close) |
 | [ComingMonthRow](components/pocket-components.md#coming-month-row) | [Progress bars](#other-changes) grow on first display, [view switch](#transitions-between-screens) | [Save confirmation](motion-library.html#sample-save), [Disclosure](motion-library.html#sample-expand), [List to detail](motion-library.html#sample-detail), [Bottom sheet](motion-library.html#sample-sheet), [Budget progress](motion-library.html#sample-bar), [Open a spending line](motion-library.html#sample-lineOpen), [Read a budget month](motion-library.html#sample-readMonth), [Read across lines](motion-library.html#sample-monthMarker), [Background update](motion-library.html#sample-quiet) |
 | [DatePickers](components/system-components.md#date-and-time-pickers) | [Dialog](#containers), [bottom sheet](#containers), time wheel haptic | [Date picker](motion-library.html#sample-calendar), [Reminder time](motion-library.html#sample-time) |
@@ -311,10 +311,10 @@ Each card links to its design section and playable examples. [All interactions, 
 | [TotalRow](components/pocket-components.md#total-row) | Parent disclosure and menu only. The label and total stay still. | [Disclosure](motion-library.html#sample-expand) |
 | [ResultStrip](components/pocket-components.md#result-strip) | Computed value fades. Polite speech after typing pauses. No roll or highlighter. | [Background update](motion-library.html#sample-quiet) |
 | [HomePages](screens/home.md#accounts-in-the-pocket) | Only the account strip pages. Keep the budget and lists fixed. | [Account pages](motion-library.html#sample-pager), [Bottom sheet](motion-library.html#sample-sheet) |
-| [PocketPager](components/pocket-objects.md#pocket-with-pages) | Shared by every screen that shows it | [Pocket pages](motion-library.html#sample-pocketPages) |
+| [PocketPager](components/pocket-objects.md#pocket-with-pages) | Shared by every screen that shows it | [Pocket pages](motion-library.html#sample-pocketPages), [Read a budget month](motion-library.html#sample-readMonth), [The pocket closes](motion-library.html#sample-pocketClose) |
 | [FigureButton](components/pocket-objects.md#figure-button) | [Signature](#the-signature-moment-the-number-settles) | [Pressing an object](motion-library.html#sample-objectPress) |
-| [SlipStack](components/pocket-objects.md#slip) | Shared by every screen that shows it | [Slip into the pocket](motion-library.html#sample-slip) |
-| [SpendingBar](components/pocket-objects.md#spending-bar) | Shared by every screen that shows it | [Open a spending line](motion-library.html#sample-lineOpen) |
+| [SlipStack](components/pocket-objects.md#slip) | Shared by every screen that shows it | [Plan after saving](motion-library.html#sample-planSave), [Slip into the pocket](motion-library.html#sample-slip) |
+| [SpendingBar](components/pocket-objects.md#spending-bar) | Shared by every screen that shows it | [Budget progress](motion-library.html#sample-bar), [Open a spending line](motion-library.html#sample-lineOpen), [Read a budget month](motion-library.html#sample-readMonth) |
 | [Ticket](components/pocket-objects.md#ticket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress) |
 | [FilledPocket](components/pocket-objects.md#filled-pocket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress), [A pot’s later level](motion-library.html#sample-laterLevel) |
 | [AddSecondAction](components/pocket-objects.md#second-action) | A tap still opens Add | [Second action behind Add](motion-library.html#sample-holdAdd) |
@@ -976,9 +976,9 @@ Draw the acknowledgement as the action completes, then reveal the destination. H
 
 ### Month close
 
-[close](motion-library.html#sample-close) · approved · spatial-default · [Uses](motion/coverage.md#sample-close)
+[close](motion-library.html#sample-close) · retired · spatial-default · [Uses](motion/coverage.md#sample-close)
 
-Draw a closed mark next to the month after confirmation. The outcome appears beneath it. Haptics belong to the qualifying action only. Never add one for the decorative effect.
+Draw a closed mark next to the month after confirmation. The outcome appears beneath it. Retired on 18 December 2026 (D14): the month close now ends with the pocket closing (pocketClose). Haptics belong to the qualifying action only.
 
 **Reduced motion** — Fade the final mark in place. Skip the step slide. **Android feedback** — CONFIRM.
 
@@ -1005,6 +1005,14 @@ Hold the locked state through the system prompt. Release the lock only on succes
 Once saved, the front slip goes down behind the pocket and the next one takes its place. Choosing a slip behind brings it to the front. Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel.
 
 **Reduced motion** — The slip is replaced at once. **Android feedback** — CONFIRM.
+
+### The pocket closes
+
+[pocketClose](motion-library.html#sample-pocketClose) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-pocketClose)
+
+Once the last answer is saved, the yellow stroke of + is drawn across the pocket's top, from the left, after the last slip has dropped in. Approved by the owner on 18 December 2026 (D14.9), from the Clôture and Point de la semaine lock. Haptics belong to the qualifying action only.
+
+**Reduced motion** — The stroke is drawn at once. **Android feedback** — CONFIRM.
 
 ### Quick Add
 

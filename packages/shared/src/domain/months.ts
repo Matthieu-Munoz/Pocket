@@ -28,11 +28,32 @@ export const carriedEntrySchema = z.object({
 });
 export type CarriedEntry = z.infer<typeof carriedEntrySchema>;
 
-/** What to do with the leftover: to a pot (or, negative, from it) or carried into the next month. */
+/**
+ * What to do with the leftover: to a pot (or, negative, from it) or carried
+ * into the next month. A pot's `amount` is its share (D14, the lock's
+ * _Sharing_): positive to the pot, negative covered from it, the same sign as
+ * the leftover, the rest carried into the next month. Absent, the pot takes
+ * the whole remainder (every close before D14 reads so).
+ */
 export const leftoverChoiceSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("pot"), potId: idSchema }),
+  z.object({
+    kind: z.literal("pot"),
+    potId: idSchema,
+    amount: centsSchema.optional(),
+  }),
   z.object({ kind: z.literal("carry") }),
 ]);
+
+/**
+ * A closed month's two amounts, frozen at close (D14): the part to (+) or
+ * from (−) the pot, and the part carried into the next month. `pot +
+ * nextMonth` is the leftover the close chose for (after `alreadySent`).
+ */
+export const leftoverSplitSchema = z.object({
+  pot: centsSchema,
+  nextMonth: centsSchema,
+});
+export type LeftoverSplit = z.infer<typeof leftoverSplitSchema>;
 export type LeftoverChoice = z.infer<typeof leftoverChoiceSchema>;
 
 export const budgetMonthRangeSchema = z.object({
@@ -181,6 +202,14 @@ export const monthCloseSchema = z.object({
   reopenedAt: timestampSchema.nullable(),
   /** Null when the leftover was 0 (nothing to choose). */
   leftoverChoice: leftoverChoiceSchema.nullable(),
+  /**
+   * The two amounts the choice gave (D14), written by every close since.
+   * Null when nothing was chosen; absent on a close from before D14 (and on
+   * the legacy server's rows), the same as null: `leftoverSplitOf` derives
+   * it from the close's transfer and carry. Optional rather than defaulted so
+   * a close built by hand before D14 still type-checks.
+   */
+  leftoverSplit: leftoverSplitSchema.nullable().optional(),
   snapshot: monthSnapshotSchema,
   /** Defaults so a cache from before Phase 5 still parses. */
   effects: closeEffectsSchema.default(EMPTY_CLOSE_EFFECTS),

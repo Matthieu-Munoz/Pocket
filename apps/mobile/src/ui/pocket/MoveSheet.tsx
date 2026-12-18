@@ -10,6 +10,7 @@ import {
   HOME_COPY,
   type Id,
   type LocalState,
+  lineIcon,
   type MonthInput,
   type MonthKey,
   mayHaveLanded,
@@ -98,7 +99,10 @@ function TakeSheet({
   const look = (lineId: Id) => {
     const line = ctx.lines.find((l) => l.id === lineId);
     const group = ctx.groups.find((g) => g.id === line?.groupId);
-    return { icon: group?.icon ?? "payments", color: group?.color ?? "mimosa" };
+    return {
+      icon: line && group ? lineIcon(line, group) : "payments",
+      color: group?.color ?? "mimosa",
+    };
   };
   /** What is left of the month's plan; a savings line not paid yet is whole. */
   const level = (lineId: Id, room: Cents) => {
@@ -205,9 +209,11 @@ function AskSheet({
   const [formError, setFormError] = useState<string | null>(null);
   const model = moveSheetInput(input, ctx, target, { selected, amount: asked });
   const { view } = model;
+  // The line's tile: its group's colour, its own icon (D14.6).
   const groupOf = (lineId: Id) => {
     const line = ctx.lines.find((l) => l.id === lineId);
-    return ctx.groups.find((g) => g.id === line?.groupId) ?? null;
+    const group = ctx.groups.find((g) => g.id === line?.groupId);
+    return line && group ? { ...group, icon: lineIcon(line, group) } : null;
   };
   const options = (rows: NonNullable<typeof view.spending>["rows"]) =>
     rows.map((r) => {

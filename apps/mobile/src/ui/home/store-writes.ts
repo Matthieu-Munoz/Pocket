@@ -52,6 +52,13 @@ const STATUS: Record<CommandErrorCode, number> = {
   conflict: 409,
 };
 
+/**
+ * How long the close (or reopen) waits for the sync that catches it up: no
+ * answer by then (the relay unreachable) is not caught up, and the button
+ * says _Disponible en ligne_ instead of spinning on.
+ */
+export const CAUGHT_UP_WAIT_MS = 10_000;
+
 export type Writes = ReturnType<typeof createWrites>;
 
 export function createWrites(deps: WritesDeps) {
@@ -237,7 +244,7 @@ export function createWrites(deps: WritesDeps) {
       return result;
     },
 
-    /** _Terminer_ on the check-in of the week holding `day`. */
+    /** The check-in of the week holding `day` is done: after its last slip (D14). */
     async markCheckInDone(day: IsoDate): Promise<{ queuedOffline: boolean }> {
       await run({ type: "checkIn.done", body: { week: day } });
       return { queuedOffline: queuedOffline() };
@@ -260,6 +267,16 @@ export function createWrites(deps: WritesDeps) {
         body: { ...previous, lineId },
       });
       return { previous, queuedOffline: queuedOffline() };
+    },
+
+    /** _Laisser hors plan_ (D14): the check-in won't ask about it again. */
+    async keepUnplanned(transactionId: Id): Promise<void> {
+      await run({ type: "checkIn.keepUnplanned", body: { transactionId } });
+    },
+
+    /** _Annuler_ after `keepUnplanned`. */
+    async unkeepUnplanned(transactionId: Id): Promise<void> {
+      await run({ type: "checkIn.unkeepUnplanned", body: { transactionId } });
     },
 
     /** _Annuler_ after `assignLine`. */
@@ -289,11 +306,21 @@ export function createWrites(deps: WritesDeps) {
      */
     async caughtUp(): Promise<boolean> {
       if (deps.status().state === "local") return true;
-      try {
-        await deps.refresh();
-      } catch {
-        return false;
-      }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const answered = await Promise.race([
+        // A refresh that throws before it returns a promise is no answer either.
+        Promise.resolve()
+          .then(() => deps.refresh())
+          .then(
+            () => true,
+            () => false,
+          ),
+        new Promise<false>((resolve) => {
+          timer = setTimeout(() => resolve(false), CAUGHT_UP_WAIT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (!answered) return false;
       const s = deps.status();
       if (s.state !== "idle" || s.outbox > 0 || s.lastSyncedAt === null) {
         return false;

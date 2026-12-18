@@ -349,10 +349,11 @@ function Timeline({
         <span className="line-clamp-2 min-w-0 break-words">{r.name}</span>
       </>
     );
+    // Under 300px the name has the row above its strip and amount.
     return r.children ? (
       <button
         type="button"
-        className="flex min-h-12 min-w-0 items-center gap-1 pe-1.5 text-start"
+        className="flex min-h-12 min-w-0 items-center gap-1 pe-1.5 text-start max-narrow:col-span-full"
         aria-expanded={expanded.includes(r.id)}
         onClick={() =>
           toggle(
@@ -370,29 +371,35 @@ function Timeline({
         />
       </button>
     ) : (
-      <span className="flex min-w-0 items-center gap-1 pe-1.5">{content}</span>
+      <span className="flex min-w-0 items-center gap-1 pe-1.5 max-narrow:col-span-full max-narrow:min-h-8">
+        {content}
+      </span>
     );
   }
   // One grid for every row (the lock's `.yb`/`.yl`): the name in the lock's
   // 118px, 150px once the section itself is 390 wide; the amount as wide as
   // its longest, never wrapping; the strip takes the rest. Below 350px the
   // lock's 96px name and 84px amount, wider only for an amount with cents
-  // that doesn't fit (_sur 1 188,48 €_). At 200 % zoom (under 300px) that
-  // leaves the strips no room: the grid keeps its 320px layout and scrolls
-  // sideways in its section (a chart, WCAG 1.4.10's exception). The scrubber
-  // covers the strips' column; the axis sits under it.
+  // that doesn't fit (_sur 1 188,48 €_). The scrubber covers the strips'
+  // column; the axis sits under it. At 200 % zoom (under 300px, D14.5) each
+  // name takes the row above its strip and amount, nothing scrolls sideways,
+  // and the scrubber is its own track above the rows (an overlay would cover
+  // the names' buttons), its months under it; each strip outlines the month.
+  const rowVars = (row: number) =>
+    ({ "--row": row + 1, "--stacked": 2 * row + 3 }) as CSSProperties;
   return (
     <section id="lines" className="@container order-last min-w-0 scroll-mt-20">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2">
         <h2 className={HEADING}>{C.byLine}</h2>
         <b>{label}</b>
       </div>
-      <div className="max-narrow:overflow-x-auto">
+      <div>
         <div
-          className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)] max-narrow:min-w-72"
+          className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] grid-rows-[repeat(var(--rows),auto)] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)] max-narrow:grid-cols-[minmax(0,1fr)_max-content] max-narrow:grid-rows-[auto_auto_repeat(var(--stacked-rows),auto)]"
           style={
             {
-              gridTemplateRows: `repeat(${rows.length}, auto)`,
+              "--rows": rows.length,
+              "--stacked-rows": rows.length * 2,
             } as CSSProperties
           }
         >
@@ -415,12 +422,12 @@ function Timeline({
               <div
                 key={r.id}
                 data-line=""
-                className="col-span-full grid min-h-12 grid-cols-subgrid items-center border-t border-rule first:border-t-0"
+                className="col-span-full grid min-h-12 grid-cols-subgrid items-center border-t border-rule first:border-t-0 [grid-row:var(--row)] max-narrow:[grid-row:var(--stacked)/span_2] max-narrow:grid-rows-subgrid max-narrow:pb-1.5"
                 // Placed, so the scrubber's rows are the lines' rows.
-                style={{ ...groupVars(r.color), gridRow: row + 1 }}
+                style={{ ...groupVars(r.color), ...rowVars(row) }}
               >
                 {name(r)}
-                <div className="flex h-8 items-end" aria-hidden>
+                <div className="relative flex h-8 items-end" aria-hidden>
                   {r.cells.map((p, i) => (
                     <span
                       key={p.month}
@@ -442,8 +449,20 @@ function Timeline({
                       ) : null}
                     </span>
                   ))}
+                  {/* Under 300px: the month shown, outlined on each strip. */}
+                  <span
+                    data-strip-month=""
+                    className="absolute inset-y-0 hidden rounded-extra-small border border-primary max-narrow:block motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
+                    style={{
+                      left: percent(index / t.months.length),
+                      width: percent(1 / t.months.length),
+                    }}
+                  />
                 </div>
-                <span data-amount="" className="ps-2 text-end max-slim:ps-0">
+                <span
+                  data-amount=""
+                  className="ps-2 text-end max-slim:ps-0 max-narrow:ps-2"
+                >
                   {actual != null ? (
                     <b className="block text-object-label font-semibold whitespace-nowrap">
                       {formatMoney(actual)}
@@ -471,12 +490,12 @@ function Timeline({
           })}
           <Reader
             label={C.linesMonth}
-            months={t.months}
+            count={t.months.length}
             index={index}
             value={label}
             onRead={read}
             clear={index === t.current ? undefined : () => read(t.current)}
-            className="col-start-2 row-span-full"
+            className="col-start-2 row-span-full max-narrow:col-span-full max-narrow:row-start-1 max-narrow:row-end-auto max-narrow:h-8 max-narrow:border-b max-narrow:border-rule"
           >
             <span
               className="absolute inset-y-0 rounded-extra-small border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
@@ -488,8 +507,8 @@ function Timeline({
           </Reader>
           <div
             aria-hidden
-            className="col-start-2 mt-1 flex justify-between gap-x-1 text-object-caption text-pencil"
-            style={{ gridRow: rows.length + 1 }}
+            className="col-start-2 mt-1 flex justify-between gap-x-1 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
+            style={{ "--axis": rows.length + 1 } as CSSProperties}
           >
             {[t.months[0], t.months.at(-1)].map((m) =>
               m ? (

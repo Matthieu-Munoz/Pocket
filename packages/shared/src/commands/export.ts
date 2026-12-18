@@ -86,6 +86,9 @@ export function exportDataFrom(
       .map(withoutBaseline)
       .sort(byKeys((c) => c.month)),
     checkIns: [...state.all("checkIn")].sort(byKeys((c) => c.week)),
+    unplannedKept: [...state.all("unplannedKept")].sort(
+      byKeys((k) => k.transactionId),
+    ),
     closedMonthEdits: [...state.all("closedMonthEdit")].sort(
       byKeys(
         (e) => e.month,

@@ -28,9 +28,15 @@ const RING = size.fieldBorder;
 export function ActivityAvatar({
   avatar,
   tile,
+  glyph = "more_horiz",
 }: {
   avatar: RowAvatar;
   tile?: boolean;
+  /**
+   * The unplanned circle's glyph while it holds no emoji: Add's _Sans nom_
+   * shows `add_reaction`, its emoji button (D14.7).
+   */
+  glyph?: SymbolName;
 }) {
   const theme = useTheme();
   const { colors, pocket } = theme;
@@ -113,7 +119,7 @@ export function ActivityAvatar({
         {avatar.emoji ? (
           <Emoji emoji={avatar.emoji} size={size.icon} />
         ) : (
-          <Icon name="more_horiz" color={colors.onSurfaceVariant} />
+          <Icon name={glyph} color={colors.onSurfaceVariant} />
         )}
       </View>
     );

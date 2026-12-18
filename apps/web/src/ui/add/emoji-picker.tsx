@@ -202,6 +202,10 @@ export type EmojiPickerDialogProps = {
   anchor?: string;
   /** Read-only while the form saves: picks close without changing. */
   disabled?: boolean;
+  /** Its title; _Émoji_ unless the row says what this one is for (D14.7). */
+  title?: string;
+  /** A line under the title saying what the emoji does (D14.7). */
+  supporting?: string;
 };
 
 /**
@@ -226,11 +230,14 @@ export function EmojiPickerDialog({
   recent = [],
   anchor,
   disabled = false,
+  title = "Émoji",
+  supporting,
 }: EmojiPickerDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const supportingId = useId();
   const recentId = useId();
   const [query, setQuery] = useState("");
   const content = emojiPickerContent(query, recent);
@@ -366,6 +373,7 @@ export function EmojiPickerDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      aria-describedby={supporting ? supportingId : undefined}
       // As wide as it needs, over or under its trigger (globals.css).
       data-wide=""
       aria-hidden={open ? undefined : true}
@@ -414,12 +422,20 @@ export function EmojiPickerDialog({
             id={titleId}
             className="flex-1 text-headline-small text-on-surface medium:text-title-small"
           >
-            Émoji
+            {title}
           </h2>
           <span className="medium:hidden">
             <IconButton icon="close" label="Fermer" onClick={shut} />
           </span>
         </div>
+        {supporting ? (
+          <p
+            id={supportingId}
+            className="px-6 pb-2 text-body-medium text-on-surface-variant medium:px-4"
+          >
+            {supporting}
+          </p>
+        ) : null}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: keys bubble from the search field inside */}
         <div
           ref={searchRef}
@@ -542,6 +558,73 @@ export function EmojiPicker({
           recent={recent}
           anchor={anchor}
           disabled={disabled}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * _Sans nom, hors plan_'s emoji (add.md § Sans nom, D14.7): the row's avatar
+ * is the button, its own 48px target. The dashed unplanned circle shows the
+ * chosen emoji, or a quiet `add_reaction` when there is none; it opens the
+ * picker titled for this one expense.
+ */
+export function AvatarEmojiPicker({
+  label,
+  title,
+  supporting,
+  value,
+  onChange,
+  recent = [],
+  disabled = false,
+}: {
+  /** The button's spoken name. */
+  label: string;
+  title: string;
+  supporting: string;
+  value: string | null;
+  onChange: (emoji: string | null) => void;
+  recent?: readonly string[];
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const anchor = `--emoji${id.replace(/[^a-zA-Z0-9]/g, "")}`;
+  const [open, setOpen] = useState<boolean | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open === true}
+        onClick={() => setOpen(true)}
+        disabled={disabled}
+        className="state-layer relative inline-flex size-touch-target shrink-0 cursor-pointer items-center justify-center rounded-full disabled:cursor-default disabled:opacity-38"
+        style={{ anchorName: anchor } as CSSProperties}
+      >
+        <span
+          aria-hidden
+          className="inline-flex size-avatar items-center justify-center rounded-full border-(length:--spacing-field-border) border-dashed border-pencil-line bg-unplanned-container text-on-surface-variant"
+        >
+          {value ? (
+            <Emoji emoji={value} size={24} />
+          ) : (
+            <Icon name="add_reaction" size={24} />
+          )}
+        </span>
+      </button>
+      {open !== null ? (
+        <EmojiPickerDialog
+          open={open}
+          onClose={() => setOpen(false)}
+          value={value}
+          onChange={onChange}
+          recent={recent}
+          anchor={anchor}
+          disabled={disabled}
+          title={title}
+          supporting={supporting}
         />
       ) : null}
     </>

@@ -9,7 +9,6 @@ import {
   type IsoDate,
   type MonthClose,
   type MonthKey,
-  type PendingTransfer,
 } from "@pocket/shared";
 import {
   exampleIds,
@@ -27,22 +26,21 @@ import {
   worldWithNovembre,
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
+  allOrNothing,
   appScreenOf,
   type ClosePot,
   closeDataOf,
   closedPlanAmounts,
+  closeHold,
   closeTable,
   differenceText,
-  focusAfterDue,
-  keptOrSentText,
-  lateChangeHref,
-  leftoverChoiceView,
+  HalfUndone,
   openSkipped,
   potsLastUsedFirst,
   previousEntryUrl,
   reopenedHref,
   returnAfterClose,
-  stepsOf,
+  rollbackText,
   titleFocusRequested,
 } from "./close-view";
 
@@ -206,168 +204,6 @@ describe("differences in words (pocket-components § Close line row)", () => {
   });
 });
 
-describe("the leftover choice (pocket-components § Leftover choice)", () => {
-  it("positive: Mettre dans une poche, then Garder pour décembre; nothing pre-selected", () => {
-    const view = leftoverChoiceView({
-      leftover: 12640 as Cents,
-      alreadySent: null,
-      month: NOV,
-      pots: [voyage],
-    });
-    expect(s(view.title)).toBe("Que faire des 126,40 € ?");
-    expect(
-      s(s(view.options.map((o) => [o.value, o.label, o.consequence]))),
-    ).toEqual([
-      [
-        "pot",
-        "Mettre dans une poche",
-        "Un virement à faire du compte courant vers la poche.",
-      ],
-      [
-        "carry",
-        "Garder pour décembre",
-        "126,40 € de plus à dépenser en décembre.",
-      ],
-    ]);
-    expect(s(view.potLine(voyage))).toBe("Voyage : 1 800,00 € sur 3 000 €");
-    // The seed on 10 December: 180 € still to take back from Voyage. The
-    // line is its balance after the move (month-close.md step 3, as on the
-    // pot tile), the same figure as Android, not what it can still cover.
-    expect(
-      s(
-        view.potLine({
-          ...voyage,
-          balance: 392400 as Cents,
-          available: 374400 as Cents,
-        }),
-      ),
-    ).toBe("Voyage : 4 050,40 € sur 3 000 €");
-  });
-
-  it("negative: Garder first, then Couvrir avec une poche; a short pot covers what it has", () => {
-    const view = leftoverChoiceView({
-      leftover: -15000 as Cents,
-      alreadySent: null,
-      month: NOV,
-      pots: [voyage, provision],
-    });
-    expect(s(view.title)).toBe("Comment couvrir ces 150 € ?");
-    expect(s(view.options.map((o) => o.label))).toEqual([
-      "Garder pour décembre",
-      "Couvrir avec une poche",
-    ]);
-    expect(s(view.options[0]?.consequence)).toBe(
-      "150,00 € de moins à dépenser en décembre.",
-    );
-    expect(s(view.potLine(provision))).toBe(
-      "La poche Provision assurance auto couvre 116,68 €, les 33,32 € restants sont gardés pour décembre.",
-    );
-    expect(s(view.potLine(voyage))).toBeNull();
-  });
-
-  it("zero: Rien à reporter, no choice", () => {
-    const view = leftoverChoiceView({
-      leftover: 0 as Cents,
-      alreadySent: null,
-      month: NOV,
-      pots: [voyage],
-    });
-    expect(s(view.title)).toBe("Rien à reporter.");
-    expect(view.options).toEqual([]);
-  });
-
-  it("no pots: the pot option is disabled with Crée d’abord une poche", () => {
-    const view = leftoverChoiceView({
-      leftover: 12640 as Cents,
-      alreadySent: null,
-      month: NOV,
-      pots: [],
-    });
-    expect(view.options[0]).toMatchObject({
-      value: "pot",
-      disabled: true,
-      note: "Crée d’abord une poche",
-    });
-  });
-
-  it("a reclose after a done transfer chooses only the difference", () => {
-    const view = leftoverChoiceView({
-      leftover: 13640 as Cents,
-      alreadySent: { potId: P.voyage as Id, amount: 12640 as Cents },
-      month: NOV,
-      pots: [voyage],
-    });
-    expect(s(view.alreadySent)).toBe(
-      "Déjà mis dans la poche Voyage : 126,40 €",
-    );
-    expect(view.amount).toBe(1000);
-    expect(s(view.title)).toBe("Que faire des 10 € ?");
-  });
-
-  it("a reclose after a done cover reads Déjà couvert par la poche (wave 5d)", () => {
-    const view = leftoverChoiceView({
-      leftover: -5000 as Cents,
-      alreadySent: { potId: P.voyage as Id, amount: -15000 as Cents },
-      month: NOV,
-      pots: [voyage],
-    });
-    expect(s(view.alreadySent)).toBe(
-      "Déjà couvert par la poche Voyage : 150,00 €",
-    );
-    expect(view.amount).toBe(10000);
-  });
-});
-
-describe("the closed summary's leftover line", () => {
-  const close = exampleWorld.closes.find((c) => c.month === NOV) as MonthClose;
-  it("Mis dans la poche Voyage / Gardé pour décembre : 126,40 €", () => {
-    expect(s(keptOrSentText(close, [voyage]))).toBe("Mis dans la poche Voyage");
-    expect(
-      s(s(keptOrSentText({ ...close, leftoverChoice: { kind: "carry" } }, []))),
-    ).toBe("Gardé pour décembre : 126,40 €");
-    expect(keptOrSentText({ ...close, leftoverChoice: null }, [])).toBeNull();
-  });
-
-  it("closed again after a done transfer: Gardé pour décembre says only the difference", () => {
-    const sent = {
-      id: "01939a00-0000-7000-8000-0000000009f1" as Id,
-      createdAt: "2026-12-05T09:00:00.000Z",
-      updatedAt: "2026-12-07T09:00:00.000Z",
-      kind: "leftoverToPot" as const,
-      fromAccountId: null,
-      fromPotId: null,
-      toAccountId: null,
-      toPotId: P.voyage as Id,
-      amount: 10000 as Cents,
-      sourceTransactionId: null,
-      sourceMonth: NOV,
-      doneAt: "2026-12-07T09:00:00.000Z",
-      transferTransactionId: null,
-      deletedAt: null,
-    } as unknown as PendingTransfer;
-    const again = {
-      ...close,
-      closedAt: "2026-12-09T09:00:00.000Z",
-      leftoverChoice: { kind: "carry" as const },
-    };
-    // 126,40 − 100 already in Voyage.
-    expect(s(keptOrSentText(again, [], [sent]))).toBe(
-      "Gardé pour décembre : 26,40 €",
-    );
-    // Not done, deleted, another month's, or this close's own: not counted.
-    for (const other of [
-      { ...sent, doneAt: null },
-      { ...sent, deletedAt: "2026-12-08T09:00:00.000Z" },
-      { ...sent, sourceMonth: "2026-10" },
-      { ...sent, createdAt: "2026-12-09T09:00:00.000Z" },
-    ] as PendingTransfer[]) {
-      expect(s(keptOrSentText(again, [], [other]))).toBe(
-        "Gardé pour décembre : 126,40 €",
-      );
-    }
-  });
-});
-
 describe("pots for the select", () => {
   it("the pot the last close used first", () => {
     expect(
@@ -376,17 +212,6 @@ describe("pots for the select", () => {
     expect(
       potsLastUsedFirst([provision, voyage], null).map((p) => p.id),
     ).toEqual([P.provision, P.voyage]);
-  });
-});
-
-describe("steps", () => {
-  it("three with due items, two without", () => {
-    expect(stepsOf(1)).toEqual([
-      "Toujours à valider",
-      "Lignes",
-      "Reste du mois",
-    ]);
-    expect(stepsOf(0)).toEqual(["Lignes", "Reste du mois"]);
   });
 });
 
@@ -496,26 +321,12 @@ describe("after the close (wave 5d, decision 5)", () => {
   });
 });
 
-describe("focus on the close's steps (wave 5d)", () => {
-  it("the last due item leaving step 1 puts focus on Lignes' heading", () => {
-    expect(focusAfterDue(3, 0, true)).toBe("close-lines");
-  });
-  it("not while items are left, nor when there were none, nor over a focused control", () => {
-    expect(focusAfterDue(3, 2, true)).toBeNull();
-    expect(focusAfterDue(0, 0, true)).toBeNull();
-    expect(focusAfterDue(1, 0, false)).toBeNull();
-  });
+describe("focus after a reopen (wave 5d)", () => {
   it("a reopen asks that month's steps, once, to focus their h1", () => {
     expect(reopenedHref(NOV)).toBe("/close/2026-11?reopened=1");
     expect(titleFocusRequested(new URLSearchParams("reopened=1"))).toBe(true);
     expect(titleFocusRequested(new URLSearchParams(""))).toBe(false);
     expect(titleFocusRequested(new URLSearchParams("reopened=0"))).toBe(false);
-  });
-});
-
-describe("the late change's link (wave 5d, decision 1)", () => {
-  it("opens Activity on the month's operations added after its close", () => {
-    expect(lateChangeHref(NOV)).toBe("/activity?month=2026-11&afterClose=1");
   });
 });
 
@@ -758,5 +569,104 @@ describe("closeDataOf (the close page on the local store)", () => {
     expect(
       voyageFirst.kind === "open" && voyageFirst.pots.map((p) => p.id),
     ).toEqual([P.voyage, P.provision]);
+  });
+});
+
+describe("Valider les N: all of them or none (D14 XV)", () => {
+  const steps = (log: string[], failAt: number) =>
+    [0, 1, 2].map((i) => async () => {
+      if (i === failAt) throw new Error(`step ${i}`);
+      log.push(`do ${i}`);
+      return async () => {
+        log.push(`undo ${i}`);
+      };
+    });
+
+  it("runs every step in order", async () => {
+    const log: string[] = [];
+    await allOrNothing(steps(log, -1));
+    expect(log).toEqual(["do 0", "do 1", "do 2"]);
+  });
+
+  it("a step that fails undoes the ones before it, last first, and rejects", async () => {
+    const log: string[] = [];
+    await expect(allOrNothing(steps(log, 2))).rejects.toThrow("step 2");
+    expect(log).toEqual(["do 0", "do 1", "undo 1", "undo 0"]);
+  });
+
+  it("an undo that fails too is reported with the first failure, the others still undone", async () => {
+    const log: string[] = [];
+    const run = [
+      async () => async () => {
+        log.push("undo 0");
+      },
+      async () => async () => {
+        throw new Error("undo 1");
+      },
+      async () => {
+        throw new Error("step 2");
+      },
+    ];
+    const failure = await allOrNothing(run).catch((e: unknown) => e);
+    expect((failure as HalfUndone).cause).toEqual(new Error("step 2"));
+    expect(log).toEqual(["undo 0"]);
+  });
+
+  it("an undo that fails says which steps stay written (D14 XV2)", async () => {
+    const fails = async () => {
+      throw new Error("undo");
+    };
+    const run = [
+      async () => fails,
+      async () => async () => {},
+      async () => fails,
+      async () => {
+        throw new Error("step 3");
+      },
+    ];
+    const failure = await allOrNothing(run).catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(HalfUndone);
+    expect((failure as HalfUndone).stayed).toEqual([0, 2]);
+    expect((failure as HalfUndone).cause).toEqual(new Error("step 3"));
+  });
+
+  it("every undo done: the step's own failure, nothing stays", async () => {
+    const failure = await allOrNothing(steps([], 1)).catch((e: unknown) => e);
+    expect(failure).not.toBeInstanceOf(HalfUndone);
+  });
+});
+
+describe("rollbackText: the bills a failed undo leaves as answered (D14 XV2)", () => {
+  it("names the validated and the unticked, in the slip's order", () => {
+    const items = [
+      { lineId: "a", ticked: true },
+      { lineId: "b", ticked: false },
+      { lineId: "c", ticked: true },
+    ];
+    const names: Record<string, string> = { a: "Loyer", b: "Box", c: "Eau" };
+    expect(
+      rollbackText(items, [0, 1, 2], (id) => names[id] ?? "").replace(
+        /\u00a0/g,
+        " ",
+      ),
+    ).toBe(
+      "Tout n’a pas pu être annulé : Loyer et Eau restent validées, Box non payée.",
+    );
+    expect(
+      rollbackText(items, [2], (id) => names[id] ?? "").replace(/\u00a0/g, " "),
+    ).toBe("Tout n’a pas pu être annulé : Eau reste validée.");
+  });
+});
+
+describe("the hold before the closed summary (D15, D14 XV2)", () => {
+  const open = { data: "open novembre" };
+  it("closing with motion: the open month as it was, until the slip is in", () => {
+    expect(closeHold(true, open, false)).toBe(open);
+  });
+  it("reduced motion: no fall, nothing held, the swap is immediate", () => {
+    expect(closeHold(true, open, true)).toBeNull();
+  });
+  it("done closing: nothing held", () => {
+    expect(closeHold(false, open, false)).toBeNull();
   });
 });

@@ -1,24 +1,135 @@
-// Rapports on the example world (Phase 5, Task WA4), the clock pinned to
-// Thursday 10 December 2026, on its own copy of the seed (the seeded
-// project, e2e/world.ts): report 1 to the cent of
-// reports.md § The example, report 2 on décembre (real so far, from the
-// rows) and on novembre (closed: from its snapshot, wave 5d decision 3),
-// with axe and the screenshots.
+// Rapports to its lock (docs/design/prototypes/rapports; screens/reports.md)
+// on the example world, the clock pinned to Thursday 10 December 2026, with
+// the lock's own purchases outside the plan in juillet to novembre (they
+// are the prototype's invention: the closed months' figures are their
+// stored closes, so the purchases add names and nothing to the sums). The
+// pocket and the bars to the cent of the lock, reading a month
+// (reports.chart.select-a-month), the bars that ease to it
+// (reports.month.change-the-breakdown-month), a bar opened in place
+// (reports.detail.choose-a-group-bar-or-hors-plan), _Prévoir_ and its
+// _Annuler_, reduced motion, axe and the screenshots.
+//
+// Checked against the lock's world (rapports/checks/behaviour.mjs, D15):
+// the pocket, the bars, the foot and the month lists match it to the cent.
+// What wasn't planned differs by one purchase on purpose: the example
+// world's 12 € with no name, added after novembre's close, is a purchase
+// outside the plan like the others, so it counts among _Achats ponctuels_
+// (16 en 5 mois, 441 €, _Prévoir 450 €_) and in _Pas prévu en novembre_
+// (3 autres). The lock's prototype lists it only as _Dont 12 € ajoutés
+// après la clôture_, which says it is one of them. The lock's own 15,
+// 439 € and 440 € are pinned on its purchases alone in
+// ui/reports/reports-view.test.ts.
 
 import type { Locator, Page } from "@playwright/test";
-import { motion } from "@pocket/tokens";
+import type { Transaction } from "@pocket/shared";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import {
   expect,
   expectAccessible,
+  expectNoSidewaysScroll,
   shotsDir,
   skipShots,
+  synced,
   test,
 } from "./store-world";
 
 test.describe.configure({ mode: "serial" });
 
+/** The lock's purchases outside the plan, juillet to novembre (rapports/app.js). */
+const BOUGHT: [string, [string, number][]][] = [
+  [
+    "2026-07-10",
+    [
+      ["Réparation de la voiture", 19972],
+      ["Concert", 13800],
+      ["Valise", 8990],
+      ["Pharmacie", 1840],
+      ["Pressing", 1650],
+      ["Parking", 900],
+    ],
+  ],
+  [
+    "2026-08-10",
+    [
+      ["Tente", 15900],
+      ["Chaussures", 13575],
+      ["Location de vélos", 6200],
+      ["Pharmacie", 2310],
+      ["Parking", 1450],
+    ],
+  ],
+  [
+    "2026-09-10",
+    [
+      ["Lave-linge", 42900],
+      ["Manteau", 13990],
+      ["Fournitures", 5175],
+      ["Pharmacie", 3120],
+      ["Pressing", 1850],
+      ["Parking", 1000],
+    ],
+  ],
+  [
+    "2026-10-10",
+    [
+      ["Entretien de la chaudière", 13400],
+      ["Dentiste", 12000],
+      ["Livres", 5195],
+      ["Pharmacie", 1990],
+      ["Pressing", 1700],
+      ["Parking", 850],
+    ],
+  ],
+  [
+    "2026-11-10",
+    [
+      ["Lunettes", 26400],
+      ["Plombier", 12765],
+      ["Réparation du vélo", 8990],
+      ["Pressing", 1850],
+      ["Parking", 1200],
+      ["Pharmacie", 1200],
+    ],
+  ],
+];
+
+const template = exampleWorld.transactions.find(
+  (t) =>
+    t.type === "expense" &&
+    t.lineId === null &&
+    t.paidFromPotId === null &&
+    t.source === "manual",
+) as Transaction;
+
+let n = 0;
+const bought: Transaction[] = BOUGHT.flatMap(([date, items]) =>
+  items.map(([name, amount]) => {
+    n += 1;
+    const at = `${date}T18:00:00.000Z` as Transaction["createdAt"];
+    return {
+      ...template,
+      id: `01939a00-0000-7000-8000-${(0xe000 + n).toString(16).padStart(12, "0")}` as Transaction["id"],
+      name,
+      amount,
+      date: date as Transaction["date"],
+      tags: [],
+      description: null,
+      countsFor: null,
+      clientOpId: null,
+      createdAt: at,
+      updatedAt: at,
+    };
+  }),
+);
+
+test.use({
+  storeWorld: {
+    ...exampleWorld,
+    transactions: [...exampleWorld.transactions, ...bought],
+  },
+});
+
 async function settle(page: Page) {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
   });
@@ -26,352 +137,390 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** The screen as it stands at 390, 600 and 1280, light and dark. */
+/** The screen at the lock's widths, light and dark, and at 200 % zoom. */
 async function shoot(page: Page, name: string) {
-  const dir = shotsDir("audit-web-months");
-  if (!dir) return skipShots(page, { width: 1280, height: 900 });
-  for (const width of [390, 600, 1280]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  const dir = shotsDir("x-web-reports");
+  // No shots: leave the test at its own size (a phone test checks the dock
+  // after its shot, so it must stay a phone).
+  if (!dir) return skipShots(page);
+  const size = page.viewportSize() ?? { width: 1440, height: 900 };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [
+    [195, 422],
+    [320, 640],
+    [360, 780],
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     for (const scheme of ["light", "dark"] as const) {
+      if (width === 195 && scheme === "dark") continue;
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
-        path: `${dir}/${name}-${width}-${scheme}.png`,
+        path: `${dir}/${name}-${width === 195 ? "zoom200" : width}-${scheme}.png`,
         fullPage: true,
       });
     }
   }
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: null });
+  await page.setViewportSize(size);
 }
 
 const main = (page: Page) => page.locator("main");
-
-const report = (page: Page, name: string) =>
-  main(page).getByRole("region", { name, exact: true });
-
-const MONTHLY = "Entrées, dépenses et épargne par mois";
-
-/** Report 1's table row of a month. */
-function tableRow(page: Page, month: string): Locator {
-  return report(page, MONTHLY)
-    .getByRole("table")
-    .getByRole("row")
-    .filter({
-      has: page.getByRole("rowheader", { name: new RegExp(`^${month}`) }),
-    });
+const reader = (page: Page) => main(page).getByRole("slider", { name: "Mois" });
+const where = (page: Page) =>
+  main(page).getByRole("region", { name: /^Où sont passés tes/ });
+const bar = (page: Page, name: RegExp) =>
+  where(page).getByRole("button", { name });
+const plain = (s: string) => s.replace(/[  ]/g, " ");
+/** The text, its narrow and no-break spaces as plain ones, comes to hold `words`. */
+async function says(l: Locator, words: string) {
+  // biome-ignore lint/performance/useDomNodeTextContent: what shows, not what a closed panel holds
+  await expect.poll(async () => plain(await l.innerText())).toContain(words);
+}
+async function text(l: Locator) {
+  // biome-ignore lint/performance/useDomNodeTextContent: what shows
+  return plain((await l.innerText()).trim());
 }
 
-/** A month's figures in report 1's table: each cell's amount (its first line). */
-async function figures(page: Page, month: string): Promise<string[]> {
-  const texts = await tableRow(page, month).getByRole("cell").allInnerTexts();
-  return texts.map((t) => t.split("\n")[0]?.replace(/[  ]/g, " ").trim() ?? "");
+/** Taps the column of month `i` (of `count`) in the reader. */
+async function tapColumn(page: Page, i: number, count = 6) {
+  const box = await reader(page).boundingBox();
+  if (!box) throw new Error("no reader");
+  await page.mouse.click(
+    box.x + (box.width * (i + 0.5)) / count,
+    box.y + box.height / 3,
+  );
 }
 
-/** Report 2's bars (one link each), in order. */
-function bars(page: Page): Locator {
-  return report(page, "Dépenses par groupe")
-    .getByRole("listitem")
-    .getByRole("link");
+async function open(page: Page, url = "/reports") {
+  await page.goto(url);
+  await expect(reader(page)).toBeVisible();
+  await synced(page);
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize({ width: 1440, height: 900 });
 });
 
-test("report 1: juillet to décembre, to the cent of reports.md", async ({
-  page,
-}) => {
-  await page.goto("/reports");
+test("all the closed months, to the cent of the lock", async ({ page }) => {
+  await open(page);
   await expect(
     page.getByRole("heading", { level: 1, name: "Rapports" }),
   ).toBeVisible();
-  const monthly = report(page, MONTHLY);
-  await expect(
-    monthly.getByRole("heading", { level: 2, name: MONTHLY }),
-  ).toBeVisible();
-
-  expect(await figures(page, "Juillet")).toEqual([
-    "440,00 €",
-    "140,00 €",
-    "2 580,00 €",
-    "2 140,00 €",
-  ]);
-  expect(await figures(page, "Août")).toEqual([
-    "329,17 €",
-    "188,00 €",
-    "2 580,00 €",
-    "2 062,83 €",
-  ]);
-  expect(await figures(page, "Septembre")).toEqual([
-    "424,17 €",
-    "95,00 €",
-    "2 580,00 €",
-    "2 343,83 €",
-  ]);
-  expect(await figures(page, "Octobre")).toEqual([
-    "560,17 €",
-    "231,00 €",
-    "2 580,00 €",
-    "2 019,83 €",
-  ]);
-  // Novembre: the snapshot's 2 094,43 € plus the 12 € added after close;
-  // its leftover stays the close day's, marked changed after close.
-  expect(await figures(page, "Novembre")).toEqual([
-    "455,57 €",
-    "126,40 €",
-    "2 580,00 €",
-    "2 106,43 €",
-  ]);
-  await expect(
-    tableRow(page, "Novembre")
-      .getByText("Modifié après clôture : −12 €", { exact: true })
-      .first(),
-  ).toBeAttached();
-  // Décembre so far: Loyer, Prêt auto and the 294,70 € spent; Voyage and
-  // Épargne générale saved.
-  expect(await figures(page, "Décembre")).toEqual([
-    "300,00 €",
-    "",
-    "2 580,00 €",
-    "1 290,70 €",
-  ]);
-  await expect(
-    monthly.getByRole("rowheader", { name: /^Décembre/ }),
-  ).toContainText("en cours");
-
-  // The answer leads (R1): Épargné and Reste du mois first, weight 600.
-  await expect(monthly.getByRole("columnheader")).toHaveText([
-    "Mois",
-    "Épargné",
-    "Reste du mois",
-    "Entrées",
-    "Dépenses",
-  ]);
-  const weights = await tableRow(page, "Juillet")
-    .getByRole("cell")
-    .evaluateAll((cells) => cells.map((c) => getComputedStyle(c).fontWeight));
-  expect(weights.slice(0, 2)).toEqual(["600", "600"]);
-  for (const w of weights.slice(2)) expect(Number(w)).toBeLessThan(600);
-  // The chart: Épargné the only accent, Entrées and Dépenses neutral greys,
-  // the light Entrées with an outline edge (08-data-viz § Series colors).
-  const swatches = await monthly
-    .getByRole("listitem")
-    .filter({ hasText: /^(Entrées|Dépenses|Épargné)$/ })
-    .locator("span[aria-hidden]")
-    .evaluateAll((spans) =>
-      spans.map((s) => {
-        const style = getComputedStyle(s);
-        return [style.backgroundColor, style.boxShadow !== "none"];
-      }),
-    );
-  expect(swatches).toHaveLength(3);
-  expect(swatches[0]?.[1]).toBe(true);
-  expect(swatches[1]?.[1]).toBe(false);
-  expect(new Set(swatches.map((s) => s[0])).size).toBe(3);
-
-  // The chart: one link per month, named with its figures, to report 2.
-  await expect(
-    monthly.getByRole("link", { name: /^Juillet/ }),
-  ).toHaveAccessibleName(
-    /^Juillet : entrées 2580 euros, dépenses 2140 euros, épargné 440 euros/,
+  const pocket = main(page).locator(".obj-front");
+  await expect(pocket).toContainText("Épargné de juillet à novembre");
+  expect(await text(pocket.locator(".obj-total .sr-only"))).toBe("2 209,08 €");
+  await says(pocket, "442 € par mois, 17 % de tes revenus");
+  await says(pocket, "dont 592,40 € de restes du mois");
+  await expect(reader(page)).toHaveAttribute(
+    "aria-valuetext",
+    /^tous les mois clôturés, 2\s209,08\s€ épargnés$/,
   );
+  // No × while all the months are read.
+  await expect(
+    pocket.getByRole("button", { name: "Revenir à tous les mois" }),
+  ).toHaveCount(0);
+
+  // The four bars, largest average first; Au fil du mois open on a computer.
+  const bars = where(page).getByRole("button", { expanded: undefined });
+  const names = (
+    await where(page)
+      .locator("button[aria-expanded]")
+      .evaluateAll((els) =>
+        els.map((e) => e.querySelector(".sr-only")?.textContent ?? ""),
+      )
+  ).map(plain);
+  expect(names).toEqual([
+    "À date fixe, 1 189 € par mois",
+    "Hors plan, 484 € par mois",
+    "Au fil du mois, 461 € par mois",
+    "Épargné, 442 € par mois",
+  ]);
+  await expect(bars.first()).toBeVisible();
+  await expect(bar(page, /^Au fil du mois/)).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await says(where(page), "Courses");
+  await says(where(page), "sur 153 €");
+  await says(
+    where(page),
+    "2 135 € dépensés par mois, 18 € gardés pour décembre.",
+  );
+
+  // Ce qui n’était pas prévu: the margin's share, then what comes back.
+  const unplanned = main(page).getByRole("region", {
+    name: "Ce qui n’était pas prévu",
+  });
+  await says(unplanned, "82 % de ta marge y passe.");
+  const habits = unplanned.locator("button[aria-expanded]");
+  expect(
+    (await habits.allInnerTexts()).map((t) =>
+      plain(t).replace(/\s+/g, " ").trim(),
+    ),
+  ).toEqual([
+    // The lock's 15, and novembre's 12 € with no name added after its
+    // close (see the top of this file).
+    "Achats ponctuels 16 en 5 mois 441 €",
+    "Pharmacie 5 mois sur 5 21 €",
+    "Pressing 4 mois sur 5 14 €",
+    "Parking 5 mois sur 5 11 €",
+  ]);
+
+  // Desktop: the pocket and what wasn't planned on the left, the bars on the right.
+  const left = await unplanned.boundingBox();
+  const right = await where(page).boundingBox();
+  expect(left && right && left.x < right.x).toBe(true);
 
   await expectAccessible(page, "Rapports");
-
-  // Compact: report 1 is one row per month with its four figures, all in
-  // the viewport (nothing scrolls sideways), and still accessible.
-  await page.setViewportSize({ width: 375, height: 812 });
-  const compact = monthly.getByRole("listitem").filter({ hasText: /^Juillet/ });
-  await expect(compact).toBeVisible();
-  for (const figure of ["440,00 €", "140,00 €", "2 580,00 €", "2 140,00 €"]) {
-    await expect(compact.getByText(figure, { exact: true })).toBeInViewport({
-      ratio: 1,
-    });
+  for (const width of [320, 360, 390]) {
+    await expectNoSidewaysScroll(page, `Rapports at ${width}`, width);
   }
-  // In the table's order, the answer first.
-  await expect(compact.locator("dt")).toHaveText([
-    "Épargné",
-    "Reste du mois",
-    "Entrées",
-    "Dépenses",
-  ]);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
-  await expectAccessible(page, "Rapports, compact");
-  // Medium's narrowest: the table, whole, and the page doesn't scroll
-  // sideways (report 2's hidden _Mois suivant_ tooltip stays inside).
-  await page.setViewportSize({ width: 600, height: 900 });
-  const table = monthly.getByRole("table");
-  await expect(table).toBeInViewport({ ratio: 1 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
-  await expectAccessible(page, "Rapports, medium");
-  await page.setViewportSize({ width: 1280, height: 900 });
-
   await shoot(page, "reports");
-
-  // 12 mois: still juillet first (no month before Pocket's first).
-  await monthly.getByRole("radio", { name: "12 mois" }).click();
-  await expect(page).toHaveURL(/range=12/);
-  const months = monthly.getByRole("table").getByRole("rowheader");
-  await expect(months).toHaveCount(6);
-  await expect(months.first()).toHaveText("Juillet");
 });
 
-test("report 2 on décembre: groups by real amount, Hors plan last", async ({
+test("reading a month: tap, keys, ×, Escape and the same month again", async ({
   page,
 }) => {
-  await page.goto("/reports");
-  // A month of report 1 sets report 2 to it.
-  await report(page, MONTHLY)
-    .getByRole("link", { name: /^Décembre/ })
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const pocket = main(page).locator(".obj-front");
+
+  await tapColumn(page, 3);
+  await expect(page).toHaveURL(/[?&]month=2026-10/);
+  await expect(pocket).toContainText("Épargné en octobre");
+  await says(pocket, "22 % de tes revenus, ton meilleur mois");
+  await says(pocket, "dont 231 € de reste du mois");
+  await expect(reader(page)).toHaveAttribute(
+    "aria-valuetext",
+    /^octobre, 560,17\s€ épargnés$/,
+  );
+  // The bars keep their order, to the cent, _d’habitude_ beside the far ones.
+  const names = (
+    await where(page)
+      .locator("button[aria-expanded]")
+      .evaluateAll((els) =>
+        els.map((e) => e.querySelector(".sr-only")?.textContent ?? ""),
+      )
+  ).map(plain);
+  expect(names).toEqual([
+    "À date fixe, 1 188,48 €",
+    "Hors plan, 351,35 €, d’habitude 484 €",
+    "Au fil du mois, 480 €",
+    "Épargné, 560,17 €, d’habitude 442 €",
+  ]);
+  await says(where(page), "2 019,83 € dépensés.");
+  const month = main(page).getByRole("region", {
+    name: "Pas prévu en octobre",
+  });
+  expect(
+    (await month.getByRole("listitem").allInnerTexts()).map((t) =>
+      plain(t).replace(/\s+/g, " ").trim(),
+    ),
+  ).toEqual([
+    "Entretien de la chaudière 134 €",
+    "Dentiste 120 €",
+    "Livres 51,95 €",
+    "Pharmacie 19,90 €",
+    "2 autres 25,50 €",
+  ]);
+  await expectAccessible(page, "Rapports, octobre");
+  await shoot(page, "reports-october");
+
+  // The keys: → reads novembre, then past the last comes back to all.
+  await reader(page).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/[?&]month=2026-11/);
+  await expect(pocket).toContainText("Épargné en novembre");
+  // Novembre's 12 € came after its close: one of the month's purchases.
+  await says(main(page), "Dont 12 € ajoutés après la clôture.");
+  expect(
+    (
+      await main(page)
+        .getByRole("region", { name: "Pas prévu en novembre" })
+        .getByRole("listitem")
+        .allInnerTexts()
+    ).map((t) => plain(t).replace(/\s+/g, " ").trim()),
+  ).toEqual([
+    "Lunettes 264 €",
+    "Plombier 127,65 €",
+    "Réparation du vélo 89,90 €",
+    "Pressing 18,50 €",
+    "3 autres 36 €",
+  ]);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(pocket).toContainText("Épargné de juillet à novembre");
+  await expect(page).not.toHaveURL(/month=/);
+  // ← from all reads the last month; Home the first; End all of them.
+  await page.keyboard.press("ArrowLeft");
+  await expect(pocket).toContainText("Épargné en décembre");
+  await says(pocket, "En cours, 300 € prévus");
+  await says(where(page), "1 290,70 € dépensés jusqu’ici.");
+  await page.keyboard.press("Home");
+  await expect(pocket).toContainText("Épargné en juillet");
+  await page.keyboard.press("End");
+  await expect(pocket).toContainText("Épargné de juillet à novembre");
+
+  // ×: back to all, the focus on the columns.
+  await tapColumn(page, 1);
+  await expect(pocket).toContainText("Épargné en août");
+  await pocket.getByRole("button", { name: "Revenir à tous les mois" }).click();
+  await expect(pocket).toContainText("Épargné de juillet à novembre");
+  await expect(reader(page)).toBeFocused();
+  // Escape, from anywhere on the page.
+  await tapColumn(page, 2);
+  await expect(pocket).toContainText("Épargné en septembre");
+  await says(where(page), "188 € venaient d’août.");
+  await page.locator("body").press("Escape");
+  await expect(pocket).toContainText("Épargné de juillet à novembre");
+  // The same month tapped again.
+  await tapColumn(page, 4);
+  await expect(pocket).toContainText("Épargné en novembre");
+  await tapColumn(page, 4);
+  await expect(pocket).toContainText("Épargné de juillet à novembre");
+
+  // A drag across the columns reads the month under the finger.
+  const box = await reader(page).boundingBox();
+  if (!box) throw new Error("no reader");
+  const y = box.y + box.height / 3;
+  await page.mouse.move(box.x + box.width * 0.05, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.4, y, { steps: 5 });
+  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(pocket).toContainText("Épargné en octobre");
+
+  // A month read from the URL.
+  await open(page, "/reports?month=2026-09");
+  await expect(pocket).toContainText("Épargné en septembre");
+});
+
+test("a bar opens in place, one at a time; the way back to Plan on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  // Nothing opens by itself on a phone.
+  await expect(where(page).locator('[aria-expanded="true"]')).toHaveCount(0);
+  await bar(page, /^Hors plan/).click();
+  await expect(bar(page, /^Hors plan/)).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(bar(page, /^Hors plan/)).toBeFocused();
+  const link = where(page).getByRole("link", { name: "Voir les opérations" });
+  await expect(link.first()).toBeVisible();
+  await bar(page, /^Épargné/).click();
+  await expect(bar(page, /^Hors plan/)).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await says(where(page), "Restes du mois");
+  await expectAccessible(page, "Rapports, Épargné open");
+  await shoot(page, "reports-saved-open");
+
+  // The dock keeps Plan; the arrow goes back to it.
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "Plan" }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "Retour au plan", exact: true }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+});
+
+test("Prévoir the one-offs: the margin it leaves, then Annuler", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const unplanned = main(page).getByRole("region", {
+    name: "Ce qui n’était pas prévu",
+  });
+  const oneOffs = unplanned.getByRole("button", { name: /^Achats ponctuels/ });
+  await oneOffs.click();
+  const panel = page.locator(
+    `[id="${await oneOffs.getAttribute("aria-controls")}"]`,
+  );
+  expect(
+    (await panel.getByRole("listitem").allInnerTexts())
+      .slice(0, 2)
+      .map((t) => plain(t).replace(/\s+/g, " ").trim()),
+  ).toEqual(["Lave-linge septembre 429 €", "Lunettes novembre 264 €"]);
+  await unplanned
+    .getByRole("button", { name: /^Prévoir 450\s€ par mois$/ })
     .click();
-  await expect(page).toHaveURL(/month=2026-12/);
-  const groups = report(page, "Dépenses par groupe");
-  await expect(groups).toContainText("Décembre");
-
-  // Sorted by real amount, Hors plan last; Cadeaux's plan includes the
-  // +30 € carried from novembre. The total equals report 1's décembre.
-  const spoken = [
-    "Logement, 780 euros sur 848 euros prévus.",
-    "Prêts, 216 euros sur 311 euros prévus.",
-    "Sorties, 80 euros sur 60 euros prévus, 20 euros de plus que prévu.",
-    "Courses, 64 euros 30 sur 155 euros prévus.",
-    "Transport, 50 euros sur 80 euros prévus.",
-    "Cadeaux, 45 euros sur 150 euros prévus.",
-    "Animaux, 12 euros 90 sur 40 euros prévus.",
-    "Abonnements, 0 euro sur 29 euros 48 prévus.",
-    "Santé, 0 euro sur 25 euros prévus.",
-    "Hors plan, 42 euros 50.",
-  ];
-  await expect(bars(page)).toHaveCount(spoken.length);
-  for (const [i, name] of spoken.entries()) {
-    await expect(bars(page).nth(i)).toHaveAccessibleName(name);
-  }
-  // Over plan: the stripes are written out too.
-  await expect(bars(page).nth(2)).toContainText("20,00 € de plus que prévu");
-  await expect(groups).toContainText(
-    "1 290,70 € sur 1 698,48 € prévus, hors plan compris",
-  );
-
-  await expectAccessible(page, "Rapports, décembre");
-  await shoot(page, "reports-december");
-
-  // A bar opens Activity on the month: Hors plan, filtered to hors plan.
-  await bars(page).last().click();
-  await expect(page).toHaveURL(/\/activity\?/);
-  expect(new URL(page.url()).searchParams.get("month")).toBe("2026-12");
-  expect(new URL(page.url()).searchParams.get("unplanned")).toBe("1");
-});
-
-test("report 2 on novembre, closed: its snapshot, the late 12 € in Hors plan", async ({
-  page,
-}) => {
-  await page.goto("/reports?month=2026-11");
-  const groups = report(page, "Dépenses par groupe");
-  await expect(groups).toContainText("Novembre");
-
-  // Each group's real and plan from the snapshot's lines; Hors plan is the
-  // snapshot's 512,05 € plus the 12 € added after close, as report 1.
-  const spoken = [
-    "Logement, 851 euros 20 sur 848 euros prévus, 3 euros 20 de plus que prévu.",
-    "Prêts, 311 euros sur 311 euros prévus.",
-    "Courses, 141 euros 30 sur 150 euros prévus.",
-    "Cadeaux, 90 euros sur 120 euros prévus.",
-    "Transport, 72 euros sur 80 euros prévus.",
-    "Sorties, 48 euros 50 sur 60 euros prévus.",
-    "Animaux, 38 euros 90 sur 40 euros prévus.",
-    "Abonnements, 29 euros 48 sur 29 euros 48 prévus.",
-    "Santé, 0 euro sur 25 euros prévus.",
-  ];
-  await expect(bars(page)).toHaveCount(spoken.length + 1);
-  for (const [i, name] of spoken.entries()) {
-    await expect(bars(page).nth(i)).toHaveAccessibleName(name);
-  }
-  const unplanned = bars(page).last();
-  await expect(unplanned).toHaveAccessibleName(/^Hors plan, 524 euros/);
-  await expect(unplanned).toContainText("524,05 €");
-  // Changed after close: the late change lands in Hors plan.
-  await expect(unplanned).toContainText("edit_calendar");
-  // The total equals report 1's novembre.
-  await expect(groups).toContainText(
-    "2 106,43 € sur 1 663,48 € prévus, hors plan compris",
-  );
-
-  for (const width of [375, 600, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-      `no sideways scroll at ${width}`,
-    ).toBe(true);
-    // Every bar has the same track, an over-plan row's longer text included
-    // (Logement's track collapsed at 600).
-    const tracks = await bars(page)
-      .locator("span.h-3")
-      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-    expect(new Set(tracks).size, `one track width at ${width}`).toBe(1);
-    expect(tracks[0], `a visible track at ${width}`).toBeGreaterThan(80);
-    await expectAccessible(page, `Rapports, novembre, ${width}`);
-  }
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await shoot(page, "reports-november");
+  const sheet = page.getByRole("dialog", { name: "Prévoir les imprévus" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("Par mois, dès janvier");
+  await says(sheet, "Ta marge prévue passe de 582,35 € à 132,35 €.");
+  await sheet.getByRole("button", { name: "Plus", exact: true }).click();
+  await says(sheet, "460 €");
+  await sheet.getByRole("button", { name: "Moins", exact: true }).click();
+  await says(sheet, "132,35 €");
+  await expectAccessible(page, "Rapports, Prévoir");
+  await shoot(page, "reports-prevoir");
+  // A window that changes size past 600 px closes a sheet: open it again.
+  if (!(await sheet.isVisible()))
+    await unplanned
+      .getByRole("button", { name: /^Prévoir 450\s€ par mois$/ })
+      .click();
+  await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
+  await expect(sheet).toBeHidden();
+  const snack = page
+    .getByRole("status")
+    .filter({ hasText: /Imprévus, 450\s€ par mois dès janvier/ });
+  await expect(snack).toBeVisible();
+  await says(unplanned, "450 € par mois dans ton plan dès janvier.");
+  await snack.getByRole("button", { name: "Annuler" }).click();
+  await expect(
+    unplanned.getByRole("button", { name: /^Prévoir 450\s€ par mois$/ }),
+  ).toBeVisible();
 });
 
 for (const reduced of [false, true])
-  test(`report bars respect the entry stagger, reduced motion ${reduced}`, async ({
+  test(`the bars ease to the month read, reduced motion ${reduced}`, async ({
     page,
   }) => {
     await page.emulateMedia({
       reducedMotion: reduced ? "reduce" : "no-preference",
       colorScheme: reduced ? "dark" : "light",
     });
-    await page.addInitScript(() => {
-      const original = Element.prototype.animate;
-      const events: number[] = [];
-      Object.assign(window, { barEvents: events });
-      Element.prototype.animate = function (...args) {
-        const animation = original.apply(this, args);
-        if (this.hasAttribute("data-bar"))
-          events.push(Number(animation.effect?.getComputedTiming().endTime));
-        return animation;
-      };
-    });
-    await page.goto("/reports");
-    await expect(
-      report(page, MONTHLY).getByRole("heading", { level: 2, name: MONTHLY }),
-    ).toBeVisible();
-    await expect(page.locator("[data-bar]").first()).toBeAttached();
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            document
-              .getAnimations()
-              .filter((a) =>
-                (a.effect as KeyframeEffect)?.target?.hasAttribute("data-bar"),
-              ).length,
-        ),
-      )
-      .toBe(0);
-    const events = await page.evaluate(
-      () => (window as unknown as { barEvents: number[] }).barEvents,
-    );
-
-    if (reduced) expect(events).toHaveLength(0);
-    else {
-      expect(events.length).toBeGreaterThan(0);
-      expect(Math.max(...events)).toBe(
-        motion.webStandard.spatialDefault.duration +
-          (motion.stagger.cap - 1) * motion.stagger.list,
-      );
+    await open(page);
+    // Opening: at rest, nothing grows.
+    expect(
+      await page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((a) =>
+              (a.effect as KeyframeEffect | null)?.target?.matches(
+                "[data-level]",
+              ),
+            ).length,
+      ),
+    ).toBe(0);
+    const level = where(page).locator('[data-level="unplanned"]');
+    const before = await level.evaluate((e) => e.getBoundingClientRect().width);
+    await tapColumn(page, 3);
+    // Right after the tap: an eased length (450 ms), or the final one at once.
+    const moving = await level.evaluate((e) => ({
+      duration: getComputedStyle(e).transitionDuration,
+      running: e.getAnimations().length,
+      width: e.getBoundingClientRect().width,
+    }));
+    if (reduced) {
+      expect(moving.running).toBe(0);
+    } else {
+      expect(moving.duration).toContain("0.45s");
+      expect(moving.running).toBeGreaterThan(0);
     }
+    await expect
+      .poll(() => level.evaluate((e) => e.getAnimations().length))
+      .toBe(0);
+    const after = await level.evaluate((e) => e.getBoundingClientRect().width);
+    expect(after).toBeLessThan(before);
+    // The amount changed at once.
+    await expect(bar(page, /^Hors plan/)).toHaveAccessibleName(/351,35/);
   });

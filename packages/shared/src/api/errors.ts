@@ -194,6 +194,8 @@ export const CONFLICT_MESSAGES = {
    * restarted, another tab took over): what undo needs is not kept on disk.
    */
   moveDone: "Ce montant est déjà déplacé",
+  /** D14: a second live surprises line (`catchesUnplanned`). Wording to confirm (x-design). */
+  surprisesLineExists: "Tes achats hors plan ont déjà leur ligne",
 } as const;
 
 /**

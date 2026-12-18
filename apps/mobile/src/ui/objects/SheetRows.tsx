@@ -15,7 +15,7 @@ import {
   type TicketChoice,
   type TicketView,
 } from "@pocket/shared";
-import { corner, objectType, size, space } from "@pocket/tokens";
+import { corner, lock, objectType, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
@@ -176,8 +176,8 @@ export function RestBody({
   const { colors, pocket } = useTheme();
   const total = {
     ...sheetAmountStyle("title", "real", "bold"),
-    fontSize: 24,
-    lineHeight: 26,
+    fontSize: lock.fontSize.sheetTotal,
+    lineHeight: lock.lineHeight.sheetTotal,
   };
   return (
     <View style={styles.inset}>
@@ -703,12 +703,12 @@ const styles = StyleSheet.create({
   label: { flexGrow: 1, flexShrink: 1 },
   amount: { marginLeft: "auto", textAlign: "right" },
   note: { marginTop: space[3] },
-  caption: { marginBottom: 10 },
+  caption: { marginBottom: lock.space.inner },
   below: { marginTop: space[2] },
-  leftOn: { marginTop: 18, marginBottom: space[1] },
-  opens: { minHeight: 50, columnGap: space["1half"] },
+  leftOn: { marginTop: lock.space.sheetCaption, marginBottom: space[1] },
+  opens: { minHeight: lock.size.sheetRow, columnGap: space["1half"] },
   turned: { transform: [{ rotate: "180deg" }] },
-  details: { paddingLeft: 26, paddingBottom: space[2] },
+  details: { paddingLeft: lock.space.detailIndent, paddingBottom: space[2] },
   detail: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -722,10 +722,10 @@ const styles = StyleSheet.create({
   highlight: {
     marginLeft: "auto",
     paddingVertical: space.half,
-    paddingHorizontal: 10,
-    borderTopLeftRadius: 3,
+    paddingHorizontal: lock.space.inner,
+    borderTopLeftRadius: lock.corner.chipTight,
     borderTopRightRadius: corner.small,
-    borderBottomRightRadius: 5,
+    borderBottomRightRadius: lock.corner.chipLoose,
     borderBottomLeftRadius: space[1],
   },
   // The buttons' own 48dp target takes the rest of the 12 over them.
@@ -739,11 +739,11 @@ const styles = StyleSheet.create({
   measure: {
     flexDirection: "row",
     alignItems: "center",
-    columnGap: 10,
+    columnGap: lock.space.inner,
     minHeight: space[10],
   },
   wraps: { flexWrap: "wrap", paddingVertical: space[1] },
-  month: { minHeight: 36 },
+  month: { minHeight: lock.size.sheetMonth },
   bar: { flex: 1 },
   measured: { flexShrink: 0 },
   // Under the label and the amount, the whole width.
@@ -758,6 +758,6 @@ const styles = StyleSheet.create({
     borderRadius: space[1],
     overflow: "hidden",
   },
-  verdict: { minHeight: 50, justifyContent: "center" },
+  verdict: { minHeight: lock.size.sheetRow, justifyContent: "center" },
   answer: { textAlign: "center" },
 });

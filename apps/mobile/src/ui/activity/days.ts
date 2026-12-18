@@ -30,6 +30,7 @@ import {
   isCounted,
   isoWeekday,
   type Line,
+  lineIcon,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -375,7 +376,13 @@ function avatarOf(
   if (tx.type === "transfer") return { kind: "transfer" };
   if (tx.type === "adjustment") return { kind: "adjustment" };
   const group = line ? ctx.groups.get(line.groupId) : undefined;
-  if (group) return { kind: "group", group, emoji: named?.emoji ?? null };
+  // The line's own icon on its group's colour (D14.6).
+  if (line && group)
+    return {
+      kind: "group",
+      group: { ...group, icon: lineIcon(line, group) },
+      emoji: named?.emoji ?? null,
+    };
   return tx.beforePocket
     ? { kind: "beforePocket" }
     : { kind: "unplanned", emoji: named?.emoji ?? null };

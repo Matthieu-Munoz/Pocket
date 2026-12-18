@@ -6,8 +6,8 @@
 // _Montant_, _Fréquence_ and what hangs off it, then _Nom_, _Genre_ collapsed
 // to one row (the kind's name and _Changer_, which opens the radio group in
 // place, TalkBack's focus on the chosen kind), _Groupe_. Then the kind's own switches, then _Plus d’options_
-// expanding in place: _À partir de_ / _Jusqu’à_, _Automatique_, _Report_,
-// _Compte par défaut_. The state and its checks are `line-form`'s.
+// expanding in place: in the line editor _Icône_ (D14.6), then _À partir de_
+// / _Jusqu’à_, _Automatique_, _Report_, _Compte par défaut_. The state and its checks are `line-form`'s.
 import {
   type AccountWithBalance,
   addMonths,
@@ -51,6 +51,7 @@ import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { PLAN_COPY as C, PLAN_SCREENS_COPY as PS } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
+import { LineIconField } from "./LineIconField";
 import {
   type LineErrors,
   type LineFieldOrder,
@@ -167,6 +168,8 @@ export function LineFields({
   // An existing line's _Genre_ is one row until _Changer_ opens the group.
   const [kindOpen, setKindOpen] = useState(order === "new");
   const inline = useContext(InlineFields);
+  // A line's own icon falls back on its group's (D14.6, `lineIcon`).
+  const group = groups.find((g) => g.id === form.groupId);
 
   const nameField = (
     <FieldAnchor name="name">
@@ -434,6 +437,15 @@ export function LineFields({
           <>
             {order === "existing" ? nameField : null}
             {form.kind === "savings" ? groupField : null}
+            {group ? (
+              <LineIconField
+                value={form.icon}
+                groupIcon={group.icon}
+                name={form.name}
+                disabled={readOnly}
+                onChange={(icon) => set({ icon })}
+              />
+            ) : null}
             {form.frequency !== "once" ? (
               <>
                 <SelectField<MonthKey>

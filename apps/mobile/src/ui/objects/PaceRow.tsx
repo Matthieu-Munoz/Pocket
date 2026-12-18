@@ -2,7 +2,7 @@
 // worth, under its stroke. One button for the row, that opens _Ton rythme_;
 // in a month to come, pencil words and no button.
 import { PACE_COPY, type PaceView } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle } from "../fonts";
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 44,
+    minHeight: lock.size.objectRow,
     marginTop: space[2],
     marginHorizontal: space[2],
     paddingVertical: space[2],
@@ -102,5 +102,5 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: "column", gap: space[1] },
   column: { flexGrow: 1, flexBasis: 0 },
   wide: { flexGrow: 1.2, flexBasis: 0 },
-  chevron: { opacity: 0.75 },
+  chevron: { opacity: lock.opacity.chevron },
 });

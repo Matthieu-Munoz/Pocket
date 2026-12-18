@@ -254,6 +254,23 @@ describe("copy", () => {
       "3 modifications n’ont pas pu être envoyées.",
     );
     expect(unsentCard(1, null)).toBe("1 modification n’a pas pu être envoyée.");
+    // 0 takes the singular, verb and participle too (09-content § Numbers).
+    expect(unsentCard(0, null)).toBe("0 modification n’a pas pu être envoyée.");
+  });
+
+  it("the other unsent sentences agree with the count, 0 and 1 in the singular", () => {
+    const N = "\u202f";
+    expect(unsentMayMiss(2, "Pixel 8")).toBe(
+      "2 modifications n’ont peut-être pas atteint Pixel 8.",
+    );
+    expect(unsentMayMiss(1, "Pixel 8")).toBe(
+      "1 modification n’a peut-être pas atteint Pixel 8.",
+    );
+    expect(unsentMayMiss(0, "Pixel 8")).toBe(
+      "0 modification n’a peut-être pas atteint Pixel 8.",
+    );
+    expect(unsentDeleteTitle(3)).toBe(`Supprimer ces 3 modifications${N}?`);
+    expect(unsentDeleteTitle(1)).toBe(`Supprimer cette modification${N}?`);
     expect(unsentDeleteTitle(3)).toBe("Supprimer ces 3 modifications ?");
     expect(unsentDeleteTitle(1)).toBe("Supprimer cette modification ?");
   });

@@ -24,7 +24,8 @@ const json = <T>(v: T): unknown => JSON.parse(JSON.stringify(v));
 
 describe("exportDataFrom (JSON)", () => {
   it("holds every row of every table, as the database export", () => {
-    expect(json(local())).toEqual(dbExport);
+    // The database has no unplannedKept (D14, local-first only).
+    expect(json(local())).toEqual({ ...dbExport, unplannedKept: [] });
   });
 
   it("parses with exportJsonSchema, amounts in integer cents", () => {

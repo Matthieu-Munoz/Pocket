@@ -1,6 +1,12 @@
 "use client";
 
-import { formatMoney, type Group, type Id, type Line } from "@pocket/shared";
+import {
+  formatMoney,
+  type Group,
+  type Id,
+  type Line,
+  lineIcon,
+} from "@pocket/shared";
 import { useState } from "react";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { EmptyState } from "@/ui/pocket/empty-state";
@@ -47,7 +53,7 @@ export function ArchivedLines({
                 {group ? (
                   <GroupAvatar
                     color={group.color}
-                    icon={group.icon}
+                    icon={lineIcon(line, group)}
                     size="dense"
                   />
                 ) : null}

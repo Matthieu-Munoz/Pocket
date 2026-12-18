@@ -1,6 +1,6 @@
 # Weekly check-in (Point de la semaine)
 
-[Motion decisions](../motion/coverage.md#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · [Play the reference](../motion-library.html#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · `pnpm motion:find check-in`
+[Motion decisions](../motion/references/reports-close-redesign.md) · [Play the reference](../motion-library.html#interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill) · `pnpm motion:find check-in`
 
 **Answers:** how did this week go, and is anything left to tidy before the next one?
 
@@ -29,7 +29,28 @@ Dimanche 13 décembre, 19:05. Week _Semaine du 7 déc._ (7 → 13 décembre), al
 - Due next week (14 → 20 déc.): _Netflix_ 13,49 € le 15, _Prêt étudiant_ 95 € le 15, both automatic.
 - Compte courant in Pocket: 1 395,16 € (Thursday's 1 482,35 € − Électricité 71,20 € − Téléphone 15,99 € on the 12th; the week's other expenses were on the meal-voucher card and in cash).
 
+## As locked (D14)
+
+Built to the [Point de la semaine lock](../prototypes/README.md#cloture-point) (17 December 2026; D14, 18 December 2026), on web and Android; the prototype is [cloture-point/index.html](../prototypes/cloture-point/index.html) and wins where this page differs (D1). Its words are `POINT_COPY` ([09-content § Weekly check-in](../09-content.md#weekly-check-in)). It replaces the sections, the chips with _Autre…_ and _Terminer_ below; the sections after this one keep only the rules the lock didn't draw (a week across two months, offline).
+
+**Layout.** Header: × while open, what is done is kept; _Point de la semaine_ over _Du 7 au 13 décembre_. Once done, a back arrow and _Fait dimanche à 19:05_. No dock on a phone. On a computer, the slips and the pocket on the left, the week on the right.
+
+**Slips.** One per unplanned purchase, then the bank balance, as on Clôture: the front one tall, the others show their name, no count. An answer drops the slip into the pocket, and every answer can be undone from the snackbar.
+
+- **A purchase:** _Pharmacie_ with its amount, _Mercredi 9, pas dans ton plan_ (_, en espèces_ when paid so). Every everyday line is a chip (_Ranger dans_), each with what it has left this month (_reste 78,20 €_) or _dépassé_. Choosing one sets _Reste à dépenser_ to the engine's figure after the assignment (x-data's `catchesUnplanned` rules, [the surprises line](plan.md#the-surprises-line)), never a change worked out on screen. With no surprises line it rises by what that line still had planned, at most the purchase's amount. With a live _Imprévus_ line the purchase already counted in it, so moving it frees _Imprévus_' room and uses the chosen line's: the figure may not move, or may go down (_Imprévus_ 440 €, _Pharmacie_ 20 €, _Courses_ _reste 78 €_: no change; _Courses_ _dépassé_: 20 € down). It counts to the new value in the pocket, up or down. _Laisser hors plan_ is an answer too, and it is remembered: the purchase isn't asked about again (D14.1).
+- **The balance:** _Ta banque affiche ce solde ?_, _Compte courant, dans Pocket_, the balance; _Oui_, _Non, corriger_ (the correction sheet: _Ta banque affiche_, _Dans Pocket : [montant]_, _Corriger le solde_), _Plus tard_.
+
+**Finishing.** The check-in is done after the last slip, _Plus tard_ on the balance included. There is no _Terminer_. The pocket closes with the yellow stroke, as on Clôture.
+
+**Pocket.** _Dépensé cette semaine_ with one column per day; yellow is what has no line yet (_11,60 € à ranger_). Tap, drag or the arrow keys read a day (_Dépensé mardi 8_), and its purchases are listed under the pocket; the same day, × or Escape comes back to the week. Under it, _Reste à dépenser_ and the amount per day.
+
+**Under the pocket.** _Budget de la semaine_: one of Home's bars per weekly line (_reste 0,50 €_, or _8 € de plus_). _La semaine prochaine_: Home's tickets, then _Il restera [montant] sur ton compte courant._ (_Rien de prévu._ when nothing is due). On a computer, _Tes achats_ lists the week's purchases with their line, _à ranger_ or _hors plan_.
+
+**Motion.** `check-in.chip.assign-a-line-to-an-unplanned-transaction` (what can be spent counts to its new value), `check-in.finish.terminer-the-weekly-review` (the stroke closes the pocket), with the slip's drop of `close.step.continue-or-return-through-the-review`. Approved on web and Android on 18 December 2026 ([decisions](../motion/references/reports-close-redesign.md)); with reduced motion everything goes straight to its final state.
+
 ## Android layout
+
+Superseded by [As locked](#as-locked-d14); kept for the rules the lock didn't draw.
 
 One scrolling page with four short sections, not a wizard: the whole check-in is visible at a glance and any section can be ignored.
 
@@ -86,6 +107,8 @@ One scrolling page with four short sections, not a wizard: the whole check-in is
 - _Terminer_ marks the week's check-in as done (the slip disappears) and returns to where the check-in was opened. Closing with `✕` doesn't mark it done; the assignments and the balance check already made are kept.
 
 ## Web layout
+
+Superseded by [As locked](#as-locked-d14); kept for the rules the lock didn't draw.
 
 Reading page, 720px. Same four sections in the same order. At expanded width the _Hors plan à ranger_ rows put the chips on the same line as the expense, and the balance field and _Corriger_ sit on one line. On mouse-first web the balance field is the dense 40px field (`size.textFieldDense`), its label _Solde affiché par ta banque_ inline before the value ([Text fields](../components/pocket-controls.md#text-field-family)); on touch it is the standard 56px field.
 
@@ -179,7 +202,7 @@ No highlighter on this screen: nothing needs pointing at.
 
 ## Motion
 
-Assigned hors plan rows collapse after their inline undo window, as a deleted row does. Progress bars use the standard spring. Nothing else moves. See [Other changes](../06-motion-haptics.md#other-changes).
+As locked: see [As locked § Motion](#as-locked-d14). Rows no longer collapse in place: each purchase is a slip that drops into the pocket.
 
 ## Accessibility
 

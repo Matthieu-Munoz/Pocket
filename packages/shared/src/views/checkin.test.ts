@@ -12,6 +12,7 @@ import {
   clockOn,
 } from "./checkin";
 import { homeBundle } from "./home";
+import { pointBundle } from "./point";
 import { logAutomaticForTest, TestStore, txRow } from "./testing";
 
 const A = X.accounts;
@@ -209,6 +210,128 @@ describe("the review (checkin.test)", () => {
     const s = new TestStore(null, sunday);
     expect(checkInReviewOf(s.state, { today: sunday })).toBeNull();
     expect(checkInBundle(s.state, { today: sunday })).toBeNull();
+  });
+});
+
+describe("Laisser hors plan, remembered (D14)", () => {
+  it("a kept purchase leaves the review and Home's count; undo brings it back", () => {
+    const { s, boulangerie } = exampleWeek();
+    const kept = s.ok({
+      type: "checkIn.keepUnplanned",
+      body: { transactionId: T.pharmacie },
+    });
+    expect(kept).toMatchObject({
+      id: idFor("unplannedKept", [T.pharmacie]),
+      transactionId: T.pharmacie,
+    });
+    expect(review(s, sunday, sunday).unplanned.map((tx) => tx.id)).toEqual([
+      boulangerie,
+    ]);
+    // Still counted in what the week spent.
+    expect(review(s, sunday, sunday).spent).toBe(18900);
+    s.ok({
+      type: "checkIn.unkeepUnplanned",
+      body: { transactionId: T.pharmacie },
+    });
+    expect(review(s, sunday, sunday).unplanned.map((tx) => tx.id)).toEqual([
+      T.pharmacie,
+      boulangerie,
+    ]);
+  });
+
+  it("kept twice, or on two devices: one record, the same id", () => {
+    const a = exampleWeek().s;
+    const b = exampleWeek().s;
+    const body = { transactionId: T.pharmacie };
+    const wa = a.run({ type: "checkIn.keepUnplanned", body });
+    const wb = b.run({ type: "checkIn.keepUnplanned", body });
+    expect("writes" in wa && wa.writes.map((w) => w.id)).toEqual(
+      "writes" in wb && wb.writes.map((w) => w.id),
+    );
+    expect(a.run({ type: "checkIn.keepUnplanned", body })).toMatchObject({
+      writes: [],
+    });
+    expect(a.all("unplannedKept")).toHaveLength(1);
+  });
+
+  it("refuses a purchase that doesn't exist (404) or already has a line (400); undo of nothing writes nothing", () => {
+    const { s } = exampleWeek();
+    expect(
+      s.run({
+        type: "checkIn.keepUnplanned",
+        body: { transactionId: nextId() },
+      }),
+    ).toMatchObject({ error: "not_found" });
+    expect(
+      s.run({
+        type: "checkIn.keepUnplanned",
+        body: { transactionId: T.sortiesResto },
+      }),
+    ).toMatchObject({ error: "invalid" });
+    expect(
+      s.run({
+        type: "checkIn.unkeepUnplanned",
+        body: { transactionId: T.pharmacie },
+      }),
+    ).toMatchObject({ writes: [] });
+  });
+});
+
+describe("Point de la semaine's model (D14)", () => {
+  it("one slip per purchase outside the plan, then the balance; the days add up to the week", () => {
+    const { s, boulangerie } = exampleWeek();
+    const p = pointBundle(s.state, { today: sunday });
+    if (!p) throw new Error("no point");
+    expect(p.done).toBe(false);
+    expect(
+      p.slips.map((x) => (x.kind === "purchase" ? x.transaction.id : x.kind)),
+    ).toEqual([T.pharmacie, boulangerie, "balance"]);
+    expect(p.slips[2]).toEqual({
+      kind: "balance",
+      accountId: A.compteCourant,
+      balance: 139516,
+    });
+    expect(p.days).toHaveLength(7);
+    expect(p.days.reduce((a, d) => a + d.spent, 0)).toBe(18900);
+    expect(p.days.find((d) => d.date === "2026-12-09")?.unfiled).toBe(740);
+    expect(p.days.find((d) => d.date === "2026-12-12")?.unfiled).toBe(420);
+    expect(p).toMatchObject({ forecast: 50045, perDay: 2175 });
+  });
+
+  it("a purchase's chips: the everyday lines, what each has left, what choosing it adds", () => {
+    const { s } = exampleWeek();
+    const p = pointBundle(s.state, { today: sunday });
+    const slip = p?.slips[0];
+    if (slip?.kind !== "purchase") throw new Error("no purchase slip");
+    const courses = slip.chips.find((c) => c.lineId === L.courses);
+    expect(courses?.left).toBeGreaterThan(740);
+    expect(courses?.delta).toBe(740);
+    for (const c of slip.chips) {
+      expect(c.delta).toBe(Math.min(740, Math.max(0, c.left)));
+    }
+    // Filed, Reste à dépenser goes up by that delta.
+    const pharmacie = s.get("transaction", T.pharmacie);
+    if (!pharmacie) throw new Error("no Pharmacie");
+    s.put("transaction", { ...pharmacie, lineId: L.courses });
+    expect(pointBundle(s.state, { today: sunday })?.forecast).toBe(50045 + 740);
+  });
+
+  it("kept out of the plan: no slip; done: no slips at all", () => {
+    const { s, boulangerie } = exampleWeek();
+    s.ok({
+      type: "checkIn.keepUnplanned",
+      body: { transactionId: T.pharmacie },
+    });
+    expect(
+      pointBundle(s.state, { today: sunday })?.slips.map((x) =>
+        x.kind === "purchase" ? x.transaction.id : x.kind,
+      ),
+    ).toEqual([boulangerie, "balance"]);
+    s.ok({ type: "checkIn.done", body: { week: sunday } });
+    expect(pointBundle(s.state, { today: sunday })).toMatchObject({
+      done: true,
+      slips: [],
+    });
   });
 });
 

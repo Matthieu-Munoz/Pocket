@@ -86,7 +86,7 @@
   "CloseLineRow": {
     "guide": "components/pocket-components.md#close-line-row",
     "owners": {
-      "web": "apps/web/src/ui/close/close-table.tsx",
+      "web": "apps/web/src/ui/close/close-parts.tsx",
       "android": "apps/mobile/src/ui/close/CloseParts.tsx"
     },
     "rules": "[Month close steps](#other-changes), [arrival](#screen-arrival)"
@@ -235,7 +235,7 @@
     "guide": "components/pocket-components.md#line-progress",
     "owners": {
       "web": "apps/web/src/ui/pocket/line-bar.tsx",
-      "android": "apps/mobile/src/ui/pocket/LineBar.tsx"
+      "android": "apps/mobile/src/ui/objects/SpendingBar.tsx"
     },
     "rules": "[Progress bars](#other-changes), overspend stripes"
   },

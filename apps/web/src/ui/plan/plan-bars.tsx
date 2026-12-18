@@ -15,6 +15,7 @@ import { Icon } from "@/ui/system/icon";
 
 export function BudgetBar({
   group,
+  icon,
   name,
   spoken,
   hint,
@@ -24,6 +25,8 @@ export function BudgetBar({
   ...button
 }: {
   group: Group;
+  /** A line's icon (`lineIcon`); a group's own bar draws the group's. */
+  icon?: string;
   name: string;
   spoken?: string;
   hint?: string;
@@ -41,7 +44,10 @@ export function BudgetBar({
           style={{ inlineSize: percent(ratio) }}
         />
       )}
-      <Icon name={iconOf(group.icon)} className="[--icon-size:1.375rem]!" />
+      <Icon
+        name={iconOf(icon ?? group.icon)}
+        className="[--icon-size:1.375rem]!"
+      />
       <span className="flex min-w-0 flex-1 basis-20 flex-wrap items-baseline gap-x-2 text-object-name font-[550] wrap-anywhere">
         {name}
         {hint ? (

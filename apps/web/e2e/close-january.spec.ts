@@ -1,102 +1,60 @@
-// Décembre's close on the example world as the visual hierarchy audit opened
-// it, the clock on Wednesday 6 January 2027 (its own server: the clock is a
-// worker's): Électricité and Provision assurance auto left à valider, step
-// 1's one sentence (C5), the two as rows of their kind at 0 € (C3), Hors
-// plan with rien de prévu, the equation 2 580 + 18 − 1 120,48 − 252,20 − 300
-// − 42,50 − 105 = 777,82 € on the Réel column, step 3's Reste du mois said
-// once (C7), and step 2 stacked below 600 px (C4). Axe, no sideways scroll,
-// screenshots at 390 and 1280, light and dark (audit round, Review Focus 2).
-
-import {
-  dueRow,
-  expectDueBody,
-  expectEquation,
-  expectNoSidewaysScroll,
-  expectStackedRows,
-  shoot,
-} from "./close-kit";
+// Décembre's close as locked (month-close.md § As locked; D14), the clock
+// on Wednesday 6 January 2027 (its own server: the clock is a worker's):
+// Électricité and Provision assurance auto still to confirm on one slip,
+// _Il devrait rester_ in pencil without them, both unticked (_Rien n’est
+// passé_), then the leftover's slip with 777,82 € in ink: 2 580 + 18 −
+// 1 120,48 − 252,20 − 300 − 42,50 − 105. Axe, no sideways scroll,
+// screenshots at 320, 360, 390 and 1440, light and dark.
+import { expectNoSidewaysScroll, shoot } from "./close-kit";
 import { expect, expectAccessible, test } from "./store-world";
 
 const DEC = "/close/2026-12";
 
 test.use({ world: "seeded", today: "2027-01-06" });
 
-test("Électricité and the provision left à valider, the equation down to 777,82 €", async ({
+test("two bills to confirm on one slip, neither paid: 777,82 € to share", async ({
   page,
 }) => {
   await page.goto(DEC);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Clôture de décembre" }),
+    page.getByRole("heading", { level: 1, name: "Clôturer décembre" }),
   ).toBeVisible();
-  // Step 1: one sentence, what closing does to them (C5).
-  expect(await expectDueBody(page)).toBe(2);
-  await expect(dueRow(page, "Électricité")).toBeVisible();
-  await expect(dueRow(page, "Provision assurance auto")).toBeVisible();
-
-  // Step 2: the two as rows of their kind, 0 € in both columns (C3).
-  const table = page.getByRole("table");
-  const electricite = table.getByRole("row").filter({ hasText: "Électricité" });
-  await expect(electricite).toContainText("0,00 €");
-  await expect(electricite).toContainText("Pas ce mois-ci");
-  await expect(electricite).toContainText("68 € d’habitude");
+  await expect(page.getByText("Du 5 décembre au 4 janvier")).toBeVisible();
+  const front = page.locator(".cl-pk [data-slip-front]");
+  const pocket = page.locator(".cl-pk");
   await expect(
-    table.getByRole("row").filter({ hasText: "Provision assurance auto" }),
-  ).toContainText("29,17 € d’habitude");
-  await expect(
-    table.getByRole("row").filter({ hasText: "Hors plan" }),
-  ).toContainText("rien de prévu");
-  await expectEquation(
-    page,
-    [
-      ["Revenus", "2 580,00 €"],
-      ["Reporté de novembre", "+ 18,00 €"],
-      ["Dépenses à date fixe", "− 1 120,48 €"],
-      ["Dépenses au fil du mois", "− 252,20 €"],
-      ["Épargne", "− 300,00 €"],
-      ["Hors plan", "− 42,50 €"],
-      ["Reporté sur janvier", "− 105,00 €"],
-      ["Reste du mois", "777,82 €"],
-    ],
-    "Revenus 2580 euros, plus reporté de novembre 18 euros, moins dépenses à date fixe 1120 euros 48, moins dépenses au fil du mois 252 euros 20, moins épargne 300 euros, moins hors plan 42 euros 50, moins reporté sur janvier 105 euros, reste du mois 777 euros 82.",
-  );
-
-  // Step 3: Reste du mois said once, as the figure's label (C7).
-  const step3 = page.getByRole("region", { name: /Reste du mois/ });
-  await expect(
-    step3.getByRole("heading", {
-      level: 2,
-      name: "Étape 3 sur 3 : Reste du mois",
-    }),
+    front.getByRole("heading", { level: 2, name: /^Tu as bien payé ça/ }),
   ).toBeVisible();
-  const said = await step3.evaluate((el) => {
-    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let n = 0;
-    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
-      if (t.parentElement?.closest(".sr-only")) continue;
-      n += (t.textContent ?? "").split("Reste du mois").length - 1;
-    }
-    return n;
+  const electricite = front.getByRole("checkbox", { name: /^Électricité/ });
+  const provision = front.getByRole("checkbox", {
+    name: /^Provision assurance auto/,
   });
-  expect(said, "Reste du mois on screen in step 3").toBe(1);
+  await expect(electricite).toBeChecked();
+  await expect(provision).toBeChecked();
   await expect(
-    page.getByText("Reste du mois de décembre : 777 euros 82."),
-  ).toBeAttached();
-  await expect(
-    page.getByText(
-      "882,82 € restaient le 4 janvier, moins 105 € reportés sur Cadeaux.",
-    ),
+    front.getByRole("button", { name: "Valider les 2" }),
   ).toBeVisible();
-  await expectAccessible(page, "Close, décembre on 6 January");
+  await expect(pocket).toContainText("Il devrait rester");
+  await expect(page.getByText("Décembre en détail")).toBeVisible();
+  await expect(page.getByText("Reporté de novembre")).toBeVisible();
+  await expectAccessible(page, "Close, décembre's bills");
   await expectNoSidewaysScroll(page);
-  await shoot(page, "decembre-steps");
+  await shoot(page, "decembre-bills");
 
-  // Compact: step 2 stacked as on Android (C4), the equation at its end.
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Continuer" }).first().click();
+  await electricite.uncheck();
   await expect(
-    page.getByRole("heading", { level: 2, name: "Étape 2 sur 3 : Lignes" }),
-  ).toBeFocused();
-  await expectAccessible(page, "Close, décembre compact step 2");
-  await expectStackedRows(page, "Courses", "de moins que prévu");
-  await shoot(page, "decembre-step2-compact");
+    front.getByRole("button", { name: "Valider celui-là" }),
+  ).toBeVisible();
+  await provision.uncheck();
+  await front.getByRole("button", { name: "Rien n’est passé" }).click();
+  await expect(
+    front.getByRole("heading", { level: 2, name: "Où vont les 777,82 € ?" }),
+  ).toBeVisible();
+  await expect(pocket).toContainText("Reste de décembre");
+  await expect(pocket).toContainText("777,82 €");
+  await expect(
+    page.locator("details").filter({ hasText: "À date fixe" }),
+  ).toContainText("pas ce mois-ci");
+  await expectAccessible(page, "Close, décembre's leftover");
+  await shoot(page, "decembre-leftover");
 });

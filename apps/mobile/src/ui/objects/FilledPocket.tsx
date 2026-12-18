@@ -3,7 +3,7 @@
 // (`home.objects.press`).
 import type { FilledPocketView, Id } from "@pocket/shared";
 import { pocketPath } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useEffect, useId, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -30,7 +30,7 @@ const PROJECTION = {
   duration: motion.duration.potProjection,
   easing: Easing.bezier(0.2, 0, 0, 1),
 };
-const TWO_A_ROW_AT = 1.6;
+const TWO_A_ROW_AT = lock.ratio.twoARowAt;
 
 export type FilledPocketsProps = {
   pots: readonly FilledPocketView[];
@@ -126,14 +126,14 @@ type ArtProps = {
 const shapes = {
   home: { width: W, height: H, topRadius: 10, depth: 30, icon: size.icon },
   list: {
-    width: 113,
-    height: 84,
+    width: lock.size.filledPocketWidth,
+    height: lock.size.filledPocketHeight,
     topRadius: corner.medium,
     depth: 30,
     icon: 22,
   },
   detail: {
-    width: 150,
+    width: lock.size.filledPocketWide,
     height: size.potPage,
     topRadius: corner.large,
     depth: 40,
@@ -320,7 +320,12 @@ const styles = StyleSheet.create({
     borderRadius: corner.extraSmall,
     transform: [{ rotate: "-2deg" }],
   },
-  reached: { top: -9, left: "4%", right: "4%", height: size.potLid },
+  reached: {
+    top: lock.size.potLidLift,
+    left: "4%",
+    right: "4%",
+    height: size.potLid,
+  },
   homeLid: {
     top: 0,
     left: space["1half"],
@@ -328,7 +333,7 @@ const styles = StyleSheet.create({
     height: space["1half"],
     borderRadius: corner.full,
   },
-  name: { lineHeight: 18, textAlign: "center" },
+  name: { lineHeight: lock.lineHeight.tight, textAlign: "center" },
   amount: { textAlign: "center" },
   goal: { ...objectTextStyle("captionLoose"), textAlign: "center" },
 });

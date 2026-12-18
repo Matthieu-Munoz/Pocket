@@ -6,7 +6,7 @@
 // (`home.pocket.turn-the-page`). The blue itself isn't pressable. The page
 // isn't remembered: the pocket opens on its first one.
 import { OBJECTS_COPY, pageLabel, pocketPath } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
 import {
   type ComponentRef,
@@ -76,7 +76,7 @@ export type PocketProps = {
 const DOT = springFor(motion.standard.spatialFast);
 const OUTLINE = size.fieldBorder;
 /** A screen change is over by then. */
-const OUT_OF_SIGHT = 500;
+const OUT_OF_SIGHT = lock.size.outOfSight;
 
 /** The page a scroll of `x` rests on, with `count` pages `width` wide. */
 export function pageAt(x: number, width: number, count: number): number {
@@ -365,12 +365,34 @@ export function PocketSkeleton() {
       importantForAccessibility="no-hide-descendants"
       style={styles.skeleton}
     >
-      <View style={[styles.block, block, { width: 120, height: space[4] }]} />
-      <View style={[styles.block, block, { width: 220, height: space[16] }]} />
+      <View
+        style={[
+          styles.block,
+          block,
+          { width: lock.size.skeletonShort, height: space[4] },
+        ]}
+      />
+      <View
+        style={[
+          styles.block,
+          block,
+          { width: lock.size.skeletonLong, height: space[16] },
+        ]}
+      />
       <View style={styles.blocks}>
-        <View style={[styles.block, block, { width: 88, height: space[10] }]} />
         <View
-          style={[styles.block, block, { width: 120, height: space[10] }]}
+          style={[
+            styles.block,
+            block,
+            { width: lock.size.skeletonTiny, height: space[10] },
+          ]}
+        />
+        <View
+          style={[
+            styles.block,
+            block,
+            { width: lock.size.skeletonShort, height: space[10] },
+          ]}
         />
       </View>
     </View>
@@ -386,15 +408,15 @@ const styles = StyleSheet.create({
   dots: {
     flexDirection: "row",
     justifyContent: "center",
-    minHeight: 44,
-    marginBottom: -38,
+    minHeight: lock.size.objectRow,
+    marginBottom: lock.size.pocketBelowOverlap,
   },
   // What the dots take under the last row: one page or two, the same height.
   noDots: { height: space["1half"] },
   foot: { alignItems: "center", paddingHorizontal: space[10] },
   dotTarget: {
     width: space[10],
-    height: 44,
+    height: lock.size.objectRow,
     alignItems: "center",
     justifyContent: "center",
   },

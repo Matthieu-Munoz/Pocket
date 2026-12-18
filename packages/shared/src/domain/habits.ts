@@ -16,6 +16,19 @@ export const checkInSchema = z.object({
 export type CheckIn = z.infer<typeof checkInSchema>;
 
 /**
+ * _Laisser hors plan_, remembered per purchase (D14): the check-in doesn't
+ * ask about it again. `idFor("unplannedKept", [transactionId])`, so two
+ * devices keeping the same purchase write one record; undo is a tombstone.
+ * A record of its own, not a transaction field, so it never clashes with an
+ * edit of the purchase nor logs a closed month's edit.
+ */
+export const unplannedKeptSchema = z.object({
+  ...rowFields,
+  transactionId: idSchema,
+});
+export type UnplannedKept = z.infer<typeof unplannedKeptSchema>;
+
+/**
  * added: a new operation counted in the closed month.
  * edited: an operation of the month changed (and still counted in it).
  * movedOut: an operation re-dated or re-counted out of the month.

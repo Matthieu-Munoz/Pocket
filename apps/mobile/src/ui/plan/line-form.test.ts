@@ -204,6 +204,8 @@ describe("lineFormFromLine", () => {
       const stored: Record<string, unknown> = {
         ...line,
         anchorMonth: anchored ? line.anchorMonth : null,
+        // No icon of its own is the group's (D14.6): sent as null.
+        icon: line.icon ?? null,
       };
       expect(body, line.name).toEqual(
         Object.fromEntries(Object.keys(body).map((k) => [k, stored[k]])),
@@ -242,6 +244,32 @@ describe("lineFormFromLine", () => {
     const start = lineFormFromLine(byName("Loyer"));
     expect(formChanged(start, { ...start })).toBe(false);
     expect(formChanged(start, { ...start, name: "Loyer " })).toBe(true);
+  });
+});
+
+describe("a line's own icon (D14.6, plan.md § Line editor)", () => {
+  it("a new line has none: it shows its group's", () => {
+    expect(
+      emptyLineForm({ groupId: G.logement, kind: "bill", startMonth: DEC })
+        .icon,
+    ).toBe(null);
+  });
+
+  it("lineFormFromLine copies the stored icon, and its absence", () => {
+    const loyer = byName("Loyer");
+    expect(lineFormFromLine({ ...loyer, icon: "bolt" }).icon).toBe("bolt");
+    expect(lineFormFromLine({ ...loyer, icon: null }).icon).toBe(null);
+    const { icon: _icon, ...old } = loyer;
+    expect(lineFormFromLine(old as Line).icon).toBe(null);
+  });
+
+  it("lineBody sends it, null for the group's; a change is a change", () => {
+    const start = lineFormFromLine(byName("Loyer"));
+    expect(lineBody({ ...start, icon: "bolt" }).icon).toBe("bolt");
+    expect(lineBody(start).icon).toBe(null);
+    expect(formChanged(start, { ...start, icon: "bolt" })).toBe(true);
+    const own = { ...start, icon: "bolt" };
+    expect(formChanged(own, { ...own, icon: null })).toBe(true);
   });
 });
 
