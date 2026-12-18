@@ -113,12 +113,12 @@ export function SlipTitle({
         id={id}
         tabIndex={-1}
         data-slip-title=""
-        className="min-w-0 focus:outline-none"
+        className="min-w-min flex-1 focus:outline-none"
       >
         {children}
       </h2>
       {end ? (
-        <span className="shrink-0 num-ink whitespace-nowrap">{end}</span>
+        <span className="ms-auto shrink-0 num-ink whitespace-nowrap">{end}</span>
       ) : null}
     </div>
   );

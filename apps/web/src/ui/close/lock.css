@@ -70,8 +70,10 @@
 
   .cl-slip-title {
     display: flex;
-    /* A long name wraps in its own room; the amount keeps the first line's end. */
-    flex-wrap: nowrap;
+    /* A long name wraps in its own room; the amount keeps the first line's
+       end, and steps under it only when the name's longest word leaves it
+       no room (200 % zoom: nothing drawn over). */
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0 0.75rem;
