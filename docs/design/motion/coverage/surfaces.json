@@ -4868,7 +4868,7 @@
     "reason": "The screen wires the approved Rapports motions through ReportsPocket and ReportsBars; nothing moves on opening",
     "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
     "area": "reports",
-    "digest": "0aa36b5ba55bbd1ef39045b53e9f90cae027c080d531a45c068af44dc71e804a"
+    "digest": "1ecb4f8dbe8162624760cfa3767f92d4cc1ac23c19b206d0377dcea7c8631967"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",

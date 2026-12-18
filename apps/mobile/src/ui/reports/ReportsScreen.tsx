@@ -139,7 +139,10 @@ export function Reports({
   };
   return (
     <Refreshable>
-      <ScreenScrollView contentContainerStyle={styles.content}>
+      <ScreenScrollView
+        nestedScrollEnabled
+        contentContainerStyle={styles.content}
+      >
         <ReportsPocket
           view={view}
           text={pocketWords}
