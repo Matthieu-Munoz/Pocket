@@ -4761,15 +4761,15 @@
     "digest": "ad857ec15bc43f5fe927edeb08c79d6b676e61684a287b61ff7ae8bd492cfaba"
   },
   "apps/web/src/app/confidentialite/reading-back.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Retour is a Pocket text button; focus moves to the title with no animation",
-    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
+    "reason": "Import moved only: the return-screen helpers come from a dependency-free module; the Retour button and its focus are unchanged",
+    "evidence": "close-view.test.ts passes; e2e first-load.spec /confidentialite 272.6 kB (was 304.5)",
     "area": "controls",
-    "digest": "bb9120f20939fb093dd2c5d99dd460143b0d7c94a280c19c14858344d8f9f5cc"
+    "digest": "f114e3d0e2127f8ea209aaa45043d9efcfda188a28bb911a08e57dfdfc29bbd8"
   },
   "apps/web/src/ui/activity/editor-skeleton.tsx": {
     "decision": "reuse",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { appScreenOf, previousEntryUrl } from "@/ui/close/close-view";
+import { appScreenOf, previousEntryUrl } from "@/ui/close/app-screen";
 import { Button } from "@/ui/system/button";
 
 /** _Retour_ (09-content § Back a step). */
