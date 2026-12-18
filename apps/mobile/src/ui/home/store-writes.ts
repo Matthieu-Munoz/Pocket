@@ -237,7 +237,7 @@ export function createWrites(deps: WritesDeps) {
       return result;
     },
 
-    /** _Terminer_ on the check-in of the week holding `day`. */
+    /** The check-in of the week holding `day` is done: after its last slip (D14). */
     async markCheckInDone(day: IsoDate): Promise<{ queuedOffline: boolean }> {
       await run({ type: "checkIn.done", body: { week: day } });
       return { queuedOffline: queuedOffline() };
@@ -260,6 +260,16 @@ export function createWrites(deps: WritesDeps) {
         body: { ...previous, lineId },
       });
       return { previous, queuedOffline: queuedOffline() };
+    },
+
+    /** _Laisser hors plan_ (D14): the check-in won't ask about it again. */
+    async keepUnplanned(transactionId: Id): Promise<void> {
+      await run({ type: "checkIn.keepUnplanned", body: { transactionId } });
+    },
+
+    /** _Annuler_ after `keepUnplanned`. */
+    async unkeepUnplanned(transactionId: Id): Promise<void> {
+      await run({ type: "checkIn.unkeepUnplanned", body: { transactionId } });
     },
 
     /** _Annuler_ after `assignLine`. */

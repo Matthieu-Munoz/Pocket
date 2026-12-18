@@ -1,0 +1,561 @@
+// Clôture's answers, live (D14; month-close.md § As locked; cloture-point
+// lock › Both): each answer writes, shows its snackbar with _Annuler_, and
+// the slip goes in (`close.step.continue-or-return-through-the-review`: it
+// falls 260 ms, the pocket moves up 350 ms into its place, the next slip
+// rises 300 ms); the last one draws the stroke
+// (`close.close.cloturer-the-budget-month`). A refused write keeps the slip.
+// _Clôturer_ without a choice says why and moves TalkBack to the first pot.
+// Reduced motion: everything in place at once. No _Terminer_.
+import type { Id } from "@pocket/shared";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { bootstrapFixture, date, month } from "@/data/test-fixtures";
+import type { LocalData } from "@/data/view";
+import { live, mount } from "@/test/live-render";
+import { drawn, focused, spokenOut } from "../objects/testing";
+
+type Props = Record<string, unknown>;
+type Snack = {
+  message: string;
+  action?: { label: string; onPress: () => void };
+};
+const local = vi.hoisted(() => ({
+  reduced: false,
+  shows: [] as Snack[],
+  /** Every timed move, with its duration and its delay. */
+  moves: [] as { to: unknown; duration?: number; delay?: number }[],
+  /** The moves' end callbacks, run by `land()`. */
+  ends: [] as ((finished: boolean) => void)[],
+  sheet: null as Props | null,
+}));
+
+vi.mock("react-native", () =>
+  import("../objects/testing").then((m) => m.reactNative),
+);
+vi.mock("react-native-reanimated", async () => {
+  const m = await (await import("../objects/testing")).reanimated();
+  return {
+    ...m,
+    withTiming: (
+      to: unknown,
+      cfg?: { duration?: number },
+      end?: (finished: boolean) => void,
+    ) => {
+      local.moves.push({ to, duration: cfg?.duration });
+      if (end) local.ends.push(end);
+      return to;
+    },
+    withDelay: (delay: number, to: unknown) => {
+      const last = local.moves[local.moves.length - 1];
+      if (last) last.delay = delay;
+      return to;
+    },
+  };
+});
+vi.mock("react-native-worklets", () => ({
+  scheduleOnRN: (fn: (...a: unknown[]) => void, ...a: unknown[]) => fn(...a),
+}));
+vi.mock("react-native-svg", () =>
+  import("../objects/testing").then((m) => m.svg),
+);
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+vi.mock("@expo/ui/jetpack-compose", () => ({ LoadingIndicator: () => null }));
+vi.mock("expo-router", () => ({
+  router: {
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    navigate: vi.fn(),
+    canGoBack: () => true,
+  },
+  useFocusEffect: () => {},
+  useIsFocused: () => true,
+}));
+vi.mock("@/data/local-store", () => ({
+  useRelaySync: () => ({
+    state: "idle",
+    outbox: 0,
+    quarantine: 0,
+    lastSyncedAt: null,
+    error: null,
+  }),
+  syncLocalNow: vi.fn(() => Promise.resolve()),
+}));
+vi.mock("../home/store-data", () => ({
+  useStoreData: () => ({ data: null, loading: true, error: null }),
+  useTodayStore: () => ({ data: null, failed: false }),
+}));
+vi.mock("../home/writes", () => ({
+  writes: {
+    closeMonth: vi.fn(async () => ({ pendingTransfer: null })),
+    reopenMonth: vi.fn(async () => ({})),
+    skipDue: vi.fn(async () => ({ previous: null })),
+    undoSkip: vi.fn(async () => ({})),
+    validateDue: vi.fn(async () => ({ transactionId: "tx-paid" })),
+    undoValidate: vi.fn(async () => ({})),
+    markTransferDone: vi.fn(),
+    undoTransferDone: vi.fn(),
+    caughtUp: vi.fn(async () => true),
+  },
+}));
+vi.mock("@/data/today", async (actual) => ({
+  ...(await actual<typeof import("@/data/today")>()),
+  deviceToday: () => "2026-12-10",
+}));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({ show: (s: Snack) => local.shows.push(s) }),
+}));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => local.reduced,
+}));
+vi.mock("../system/OverflowMenu", () => ({
+  BAR_MENU_ANCHOR: {},
+  OverflowMenu: () => null,
+}));
+vi.mock("../system/PocketHost", () => ({
+  PocketHost: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/IconButton", async () => {
+  const { reactNative: RN } = await import("../objects/testing");
+  return {
+    IconButton: (p: Props) => (
+      <RN.Pressable
+        testID={p.testID}
+        accessibilityLabel={p.label}
+        onPress={p.onPress}
+        disabled={p.disabled}
+      />
+    ),
+  };
+});
+// TalkBack's focus lands on what the ref holds: the element's label here.
+vi.mock("../system/RingPressable", async () => {
+  const { useImperativeHandle } = await import("react");
+  const { reactNative: RN } = await import("../objects/testing");
+  return {
+    RingPressable: ({
+      ref,
+      ...p
+    }: Props & { ref?: import("react").Ref<unknown> }) => {
+      useImperativeHandle(ref, () => ({ label: p.accessibilityLabel }));
+      return <RN.Pressable {...p} />;
+    },
+  };
+});
+vi.mock("../system/Checkbox", async () => {
+  const { reactNative: RN } = await import("../objects/testing");
+  return {
+    Checkbox: (p: {
+      accessibilityLabel: string;
+      checked: boolean;
+      onChange: (on: boolean) => void;
+      trailing?: ReactNode;
+    }) => (
+      <RN.Pressable
+        testID="checkbox"
+        accessibilityLabel={p.accessibilityLabel}
+        checked={p.checked}
+        onPress={() => p.onChange(!p.checked)}
+      >
+        {p.trailing}
+      </RN.Pressable>
+    ),
+  };
+});
+vi.mock("../system/Button", async () => {
+  const { reactNative: RN } = await import("../objects/testing");
+  return {
+    Button: (p: Props & { label: string }) => (
+      <RN.Pressable
+        testID={p.testID}
+        disabled={p.disabled}
+        onPress={p.onPress}
+        accessibilityLabel={p.accessibilityLabel ?? p.label}
+      >
+        <RN.Text>{p.label}</RN.Text>
+      </RN.Pressable>
+    ),
+  };
+});
+vi.mock("../system/Screen", async () => {
+  const { reactNative: RN } = await import("../objects/testing");
+  return {
+    Screen: (p: { navIcon?: string; children: ReactNode }) => (
+      <RN.View testID="screen" navIcon={p.navIcon ?? "back"}>
+        {p.children}
+      </RN.View>
+    ),
+    ScreenScrollView: ({ children }: { children: ReactNode }) => children,
+  };
+});
+vi.mock("../objects/Pocket", async () => {
+  const { reactNative: RN } = await import("../objects/testing");
+  return {
+    Pocket: (p: { pages: { key: string; content: ReactNode }[] }) => (
+      <RN.View testID="pocket">
+        {p.pages.map((x) => (
+          <RN.View key={x.key}>{x.content}</RN.View>
+        ))}
+      </RN.View>
+    ),
+  };
+});
+vi.mock("../objects/FilledPocket", () => ({ FilledPocketArt: () => null }));
+vi.mock("../objects/Dashes", () => ({ Dashes: () => null }));
+vi.mock("./AmountSheet", () => ({
+  AmountSheet: (p: Props) => {
+    local.sheet = p;
+    return null;
+  },
+}));
+vi.mock("../plan/useOnline", () => ({
+  writeErrorMessage: (e: unknown) => String(e),
+}));
+vi.mock("@/ui/system/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { CloseStateView } = await import("./CloseScreen");
+const { writes } = await import("../home/writes");
+const { DROP_MS, LIFT_MS, RISE_MS, STROKE_DELAY_MS, STROKE_MS } = await import(
+  "./PocketSlips"
+);
+
+globalThis.requestAnimationFrame ??= ((cb: () => void) =>
+  setTimeout(cb, 0)) as unknown as typeof requestAnimationFrame;
+globalThis.cancelAnimationFrame ??= ((id: number) =>
+  clearTimeout(id)) as unknown as typeof cancelAnimationFrame;
+
+const NOV = month("2026-11");
+const plain = (s: unknown) => String(s ?? "").replace(/[  ]/g, " ");
+function words(children: unknown): string {
+  if (typeof children === "string" || typeof children === "number")
+    return String(children);
+  if (Array.isArray(children)) return children.map(words).join("");
+  if (children && typeof children === "object" && "props" in children)
+    return words((children as { props: Props }).props.children);
+  return "";
+}
+
+function seed(): LocalData {
+  const b = bootstrapFixture() as LocalData;
+  b.closes = b.closes.map((c) =>
+    c.month === NOV ? { ...c, reopenedAt: "2026-12-09T09:00:00.000Z" } : c,
+  );
+  b.carried = b.carried.filter((c) => c.fromMonth !== NOV);
+  return b;
+}
+const DATA = seed();
+const BILLS = DATA.lines.filter((l) => l.kind === "bill");
+const due = (lineId: Id, planned: number) => ({
+  lineId,
+  kind: "bill",
+  month: NOV,
+  dueDate: date("2026-11-10"),
+  planned,
+  actual: null,
+  status: "due",
+  automatic: false,
+  transactionId: null,
+});
+
+/** Novembre open, as the store reads it: 126,40 € left. */
+function open(unresolved: unknown[] = []) {
+  const pot = DATA.pots[0];
+  if (!pot) throw new Error("no pot");
+  return {
+    kind: "open" as const,
+    firstMonth: false,
+    pots: [
+      {
+        id: pot.id,
+        name: pot.name,
+        balance: 167360,
+        available: 167360,
+        targetAmount: 300000,
+      },
+    ],
+    preview: {
+      month: NOV,
+      range: { start: date("2026-11-05"), end: date("2026-12-04"), days: 30 },
+      income: 258000,
+      carriedIn: 0,
+      bills: 119168,
+      savings: 32917,
+      spending: 39070,
+      unplanned: 51205,
+      unplannedCount: 6,
+      leftToSpend: 15640,
+      rolloverCarried: 3000,
+      leftover: 12640,
+      planned: {
+        income: 258000,
+        bills: 118848,
+        savings: 32917,
+        spending: 47500,
+      },
+      lines: [],
+      unresolved,
+      closeFirst: null,
+      alreadySent: null,
+      lateChange: 0,
+    },
+  };
+}
+/** Novembre once closed into the first pot (the store's answer). */
+function closed() {
+  const o = open();
+  return {
+    kind: "closed" as const,
+    pots: o.pots,
+    close: {
+      month: NOV,
+      closedAt: "2026-12-10T10:00:00.000Z",
+      leftoverChoice: { kind: "pot", potId: o.pots[0]?.id },
+      snapshot: { ...o.preview, unresolved: undefined },
+      effects: { skippedLineIds: [] },
+    },
+    transfers: [],
+    split: null,
+  };
+}
+
+async function page(state: unknown) {
+  let now = state;
+  const el = () => (
+    <CloseStateView state={now as never} data={DATA} param={NOV} />
+  );
+  const root = await mount(el());
+  const look = async () => {
+    drawn.length = 0;
+    await root.rerender(el());
+    return [...drawn];
+  };
+  const byId = async (id: string) =>
+    (await look()).findLast((d) => d.props.testID === id)?.props;
+  const text = async () =>
+    (await look())
+      .filter((d) => d.type === "Text")
+      .map((d) => plain(words(d.props.children)));
+  /** The words on the front slip (drawn after it, before the pocket). */
+  const front = async () => {
+    const all = await look();
+    const from = all.findIndex((d) => d.props.testID === "slip-front");
+    if (from < 0) return [];
+    const to = all.findIndex((d, i) => i > from && d.props.testID === "pocket");
+    return all
+      .slice(from, to < 0 ? undefined : to)
+      .filter((d) => d.type === "Text")
+      .map((d) => plain(words(d.props.children)));
+  };
+  const press = async (id: string, nth = -1) => {
+    const all = (await look()).filter((d) => d.props.testID === id);
+    const found = nth < 0 ? all[all.length + nth] : all[nth];
+    if (!found) throw new Error(`nothing to press: ${id}`);
+    await live(() => (found.props.onPress as () => void)());
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+  };
+  return {
+    look,
+    byId,
+    text,
+    front,
+    press,
+    /** The store moves on: the page reads `next`. */
+    becomes: (next: unknown) => {
+      now = next;
+      return look();
+    },
+    unmount: () => root.unmount(),
+  };
+}
+/** The slips' place, as Android lays it out. */
+async function layout(p: Awaited<ReturnType<typeof page>>, height: number) {
+  const place = await p.byId("slips-place");
+  if (!place) throw new Error("no place for the slips");
+  await live(() =>
+    (place.onLayout as (e: unknown) => void)({
+      nativeEvent: { layout: { height } },
+    }),
+  );
+}
+/** The moves now running reach their end. */
+const land = () =>
+  live(() => {
+    for (const end of local.ends.splice(0)) end(true);
+  });
+const timed = (ms: number) => local.moves.filter((m) => m.duration === ms);
+const snack = () => local.shows[local.shows.length - 1];
+
+beforeEach(() => {
+  local.reduced = false;
+  local.shows.length = 0;
+  local.moves.length = 0;
+  local.ends.length = 0;
+  local.sheet = null;
+  focused.length = 0;
+  spokenOut.length = 0;
+  vi.clearAllMocks();
+});
+
+describe("one bill", () => {
+  const bill = BILLS[0];
+  if (!bill) throw new Error("no bill");
+  const one = () => open([due(bill.id, 6800)]);
+
+  it("_Valider_ pays it; _Annuler_ undoes the payment; the slip falls, the pocket moves up, the leftover rises", async () => {
+    const p = await page(one());
+    await layout(p, 640);
+    await p.press("slip-primary");
+    expect(writes.validateDue).toHaveBeenCalledWith(
+      expect.objectContaining({ lineId: bill.id, month: NOV, amount: 6800 }),
+    );
+    expect(snack()?.action?.label).toBe("Annuler");
+    await live(() => snack()?.action?.onPress());
+    expect(writes.undoValidate).toHaveBeenCalledWith("tx-paid");
+    // The slip falls by its height.
+    expect(timed(DROP_MS)).toHaveLength(1);
+    await p.becomes(open());
+    await land();
+    // The leftover's slip rises; the pocket moves up into the bill's place.
+    expect(timed(RISE_MS).length).toBeGreaterThan(0);
+    await layout(p, 360);
+    expect(timed(LIFT_MS)).toHaveLength(1);
+    expect(await p.front()).toContain("Où vont les 126,40 € ?");
+    await p.unmount();
+  });
+
+  it("_Pas payée en novembre_ skips it; _Annuler_ puts it back", async () => {
+    const p = await page(one());
+    await p.press("slip-third");
+    expect(writes.skipDue).toHaveBeenCalledWith({
+      lineId: bill.id,
+      month: NOV,
+    });
+    await live(() => snack()?.action?.onPress());
+    expect(writes.undoSkip).toHaveBeenCalledWith(
+      { lineId: bill.id, month: NOV },
+      null,
+    );
+    await p.unmount();
+  });
+
+  it("_Autre montant_ pays what is typed", async () => {
+    const p = await page(one());
+    await p.press("slip-second");
+    expect(local.sheet?.start).toBe(6800);
+    expect(local.sheet?.sign ?? "positive").toBe("positive");
+    await live(() => (local.sheet?.onDone as (c: number) => unknown)?.(7120));
+    expect(writes.validateDue).toHaveBeenCalledWith(
+      expect.objectContaining({ lineId: bill.id, amount: 7120 }),
+    );
+    await p.unmount();
+  });
+
+  it("a refused write keeps the slip, still, and says why", async () => {
+    vi.mocked(writes.validateDue).mockRejectedValueOnce(new Error("refusé"));
+    const p = await page(one());
+    await p.press("slip-primary");
+    expect(snack()?.message).toBe("Error: refusé");
+    expect(timed(DROP_MS)).toHaveLength(0);
+    expect(await p.front()).toContain("Valider 68 €");
+    await p.unmount();
+  });
+
+  it("reduced motion: the slip goes at once, nothing moves", async () => {
+    local.reduced = true;
+    const p = await page(one());
+    await layout(p, 640);
+    await p.press("slip-primary");
+    await p.becomes(open());
+    await layout(p, 360);
+    expect(local.moves.filter((m) => m.duration !== undefined)).toEqual([]);
+    expect(await p.front()).toContain("Où vont les 126,40 € ?");
+    await p.unmount();
+  });
+});
+
+describe("several bills", () => {
+  const [a, b] = BILLS;
+  if (!a || !b) throw new Error("two bills needed");
+
+  it("validates what stays ticked, skips the rest, and _Annuler_ undoes both", async () => {
+    const p = await page(open([due(a.id, 6800), due(b.id, 2999)]));
+    // Untick the second.
+    const boxes = (await p.look()).filter((d) => d.props.testID === "checkbox");
+    await live(() => (boxes[1]?.props.onPress as () => void)?.());
+    expect((await p.byId("close-bills-validate"))?.accessibilityLabel).toBe(
+      "Valider celui-là",
+    );
+    await p.press("close-bills-validate");
+    expect(writes.validateDue).toHaveBeenCalledTimes(1);
+    expect(writes.validateDue).toHaveBeenCalledWith(
+      expect.objectContaining({ lineId: a.id, amount: 6800 }),
+    );
+    expect(writes.skipDue).toHaveBeenCalledWith({ lineId: b.id, month: NOV });
+    await live(() => snack()?.action?.onPress());
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.undoValidate).toHaveBeenCalledWith("tx-paid");
+    expect(writes.undoSkip).toHaveBeenCalledWith(
+      { lineId: b.id, month: NOV },
+      null,
+    );
+    await p.unmount();
+  });
+});
+
+describe("where the leftover goes, and _Clôturer_", () => {
+  it("without a choice: _Choisis d’abord une poche ou décembre_, said, and TalkBack on the first pot", async () => {
+    const p = await page(open());
+    await p.press("close-submit");
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.closeMonth).not.toHaveBeenCalled();
+    expect(spokenOut).toContain("Choisis d’abord une poche ou décembre");
+    expect(
+      (await p.text()).includes("Choisis d’abord une poche ou décembre"),
+    ).toBe(true);
+    const pot = (await p.byId("close-pot"))?.accessibilityLabel;
+    expect(focused).toContainEqual([{ label: pot }, "focus"]);
+    await p.unmount();
+  });
+
+  it("_En décembre_ then _Clôturer_: the slip goes in, the pocket moves up into its place, the stroke is drawn", async () => {
+    const p = await page(open());
+    await layout(p, 520);
+    await p.press("close-next-month");
+    await p.press("close-submit");
+    expect(writes.closeMonth).toHaveBeenCalledWith(NOV, { kind: "carry" });
+    await p.becomes(closed());
+    await land();
+    // Nothing left to answer: the stroke in the slips' place.
+    expect(await p.byId("pocket-stroke")).toBeDefined();
+    expect(timed(STROKE_MS).at(-1)?.delay).toBe(STROKE_DELAY_MS);
+    await layout(p, 20);
+    expect(timed(LIFT_MS)).toHaveLength(1);
+    expect(await p.text()).not.toContain("Terminer");
+    await p.unmount();
+  });
+
+  it("the falling slip keeps its words and pots while the store already says closed", async () => {
+    const p = await page(open());
+    const pots = await p.look();
+    const first = pots.find((d) => d.props.testID === "close-pot");
+    await live(() => (first?.props.onPress as () => void)?.());
+    await p.press("close-submit");
+    await p.becomes(closed());
+    // Still falling: what it asked stays.
+    const words = await p.front();
+    expect(words).toContain("Où vont les 126,40 € ?");
+    expect(words).not.toContain("Il ne reste rien à répartir");
+    expect(await p.byId("close-pot")).toBeDefined();
+    await land();
+    expect(await p.byId("slip-front")).toBeUndefined();
+    await p.unmount();
+  });
+});

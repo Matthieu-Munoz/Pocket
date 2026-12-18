@@ -7,16 +7,18 @@
 //   answers the stored close). A refusal (a 4xx, or ops still queued) says
 //   its sentence, with no retry. Nothing here touches the choice: the screen
 //   keeps it.
-// - The flow stays pinned on screen while its own close lands (the store
-//   writes the close into the cache before the answer returns); a failure
-//   releases it.
+// - Closed, the page stays (D14): the last slip goes in, the stroke closes
+//   the pocket, and the snackbar's _Annuler_ reopens the month.
 import {
   ApiError,
   CLOSE_COPY as C,
+  CLOTURE_COPY,
   type CloseResponse,
-  closeSnackbar,
   ERROR_MESSAGES,
+  formatMoney,
   type MonthKey,
+  monthName,
+  parseMonthKey,
 } from "@pocket/shared";
 import { QUEUED_AT_CLOSE } from "@/data/close";
 import { type Report, settle } from "../settle";
@@ -52,9 +54,6 @@ export async function whenCaughtUp<T>(
   return write();
 }
 
-/** After a close, the header's `task_alt` shows this long before leaving. */
-export const CLOSED_PAUSE_MS = 600;
-
 /** No answer, a server error, or not the API's error at all: worth a retry. */
 function mayRetry(e: unknown): boolean {
   return (
@@ -71,33 +70,36 @@ function failureMessage(e: unknown): string {
 export type CloseRun = {
   send: () => Promise<CloseResponse>;
   show: (request: SnackbarRequest) => void;
-  /** CONFIRM and the header's `task_alt`. */
+  /** CONFIRM, the last slip in and the stroke (close.close). */
   closed: () => void;
-  leave: () => void;
-  later: (run: () => void, ms: number) => void;
-  /** The flow kept on screen (true) while the close runs, released (false) when it fails. */
-  pin: (on: boolean) => void;
+  /** Refused or no answer: the slip stays, with its choice. */
+  failed: () => void;
   retry: () => void;
+  /** _Annuler_ on the snackbar: the month is reopened. */
+  undo: () => void;
   /** After either: the button's spinner stops. */
   settled: () => void;
   report?: Report;
 };
 
-/** `POST close` and what the screen does with its answer. */
+/** `month.close` and what the page does with its answer: it stays, closed. */
 export function runCloseRequest(month: MonthKey, run: CloseRun): void {
-  run.pin(true);
   settle(
     run.send(),
     {
       done: (answer) => {
         run.closed();
+        const amount = answer.pendingTransfer?.amount ?? null;
         run.show({
-          message: closeSnackbar(month, answer.pendingTransfer?.amount ?? null),
+          message: CLOTURE_COPY.closedSnack(
+            monthName(parseMonthKey(month)[1], "long"),
+            amount === null ? null : formatMoney(amount),
+          ),
+          action: { label: CLOTURE_COPY.cancel, onPress: run.undo },
         });
-        run.later(run.leave, CLOSED_PAUSE_MS);
       },
       failed: (e) => {
-        run.pin(false);
+        run.failed();
         run.show({
           message: failureMessage(e),
           action: mayRetry(e)
@@ -109,45 +111,6 @@ export function runCloseRequest(month: MonthKey, run: CloseRun): void {
     },
     run.report,
   );
-}
-
-/**
- * Leaving the flow at most once: after a close it leaves when the pause runs
- * out, or at once on back, and the pause's timer is cleared then and when
- * the screen goes (`dispose`).
- */
-export function leavingOnce<T>(
-  leave: () => void,
-  timers: {
-    set: (run: () => void, ms: number) => T;
-    clear: (timer: T) => void;
-  },
-) {
-  let left = false;
-  let timer: { id: T } | null = null;
-  const dispose = () => {
-    if (timer) timers.clear(timer.id);
-    timer = null;
-  };
-  return {
-    leave: () => {
-      if (left) return;
-      left = true;
-      dispose();
-      leave();
-    },
-    later: (run: () => void, ms: number) => {
-      if (left) return;
-      dispose();
-      timer = {
-        id: timers.set(() => {
-          timer = null;
-          run();
-        }, ms),
-      };
-    },
-    dispose,
-  };
 }
 
 /** The closed summary's overflow item and its dialog's buttons. */

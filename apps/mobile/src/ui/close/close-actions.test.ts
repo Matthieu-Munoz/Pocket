@@ -15,10 +15,8 @@ import { describe, expect, it, vi } from "vitest";
 import { QUEUED_AT_CLOSE, queuedAtCloseText } from "@/data/close";
 import { bootstrapFixture, month } from "@/data/test-fixtures";
 import {
-  CLOSED_PAUSE_MS,
   canSync,
   closedSummaryActions,
-  leavingOnce,
   runCloseRequest,
   whenCaughtUp,
 } from "./close-actions";
@@ -45,31 +43,29 @@ function closeRun(send: () => Promise<CloseResponse>) {
     send: vi.fn(send),
     show: vi.fn(),
     closed: vi.fn(),
-    leave: vi.fn(),
-    later: vi.fn(),
-    pin: vi.fn(),
+    failed: vi.fn(),
     retry: vi.fn(),
+    undo: vi.fn(),
     settled: vi.fn(),
     report: quiet,
   };
 }
 
 describe("runCloseRequest", () => {
-  it("closed: CONFIRM and task_alt, _Novembre clôturé. Virement à faire : 126,40 €._, then leaves after 600 ms", async () => {
+  it("closed (D14): CONFIRM and the stroke, _Novembre clôturé, 126,40 € à virer_ with _Annuler_, which reopens; the page stays", async () => {
     const run = closeRun(() => Promise.resolve(answer(12640)));
     runCloseRequest(NOV, run);
-    expect(run.pin).toHaveBeenCalledWith(true);
     await flush();
     expect(run.closed).toHaveBeenCalledOnce();
     expect(run.show).toHaveBeenCalledOnce();
-    expect(run.show.mock.calls[0]?.[0].message.replace(/[  ]/g, " ")).toBe(
-      "Novembre clôturé. Virement à faire : 126,40 €.",
+    const shown = run.show.mock.calls[0]?.[0];
+    expect(shown?.message.replace(/[\u00a0\u202f]/g, " ")).toBe(
+      "Novembre clôturé, 126,40 € à virer",
     );
-    expect(run.show.mock.calls[0]?.[0].action).toBeUndefined();
-    expect(run.later).toHaveBeenCalledWith(run.leave, CLOSED_PAUSE_MS);
-    expect(CLOSED_PAUSE_MS).toBe(600);
-    // Stays pinned: the screen leaves with the flow on it.
-    expect(run.pin).not.toHaveBeenCalledWith(false);
+    expect(shown?.action?.label).toBe("Annuler");
+    shown?.action?.onPress();
+    expect(run.undo).toHaveBeenCalledOnce();
+    expect(run.failed).not.toHaveBeenCalled();
     expect(run.settled).toHaveBeenCalledOnce();
   });
 
@@ -91,8 +87,7 @@ describe("runCloseRequest", () => {
       runCloseRequest(NOV, run);
       await flush();
       expect(run.closed).not.toHaveBeenCalled();
-      expect(run.later).not.toHaveBeenCalled();
-      expect(run.pin).toHaveBeenLastCalledWith(false);
+      expect(run.failed).toHaveBeenCalledOnce();
       expect(run.show).toHaveBeenCalledOnce();
       const shown = run.show.mock.calls[0]?.[0];
       expect(shown?.message).toBe(ERROR_MESSAGES.network);
@@ -116,7 +111,7 @@ describe("runCloseRequest", () => {
       message: "2 opérations pas encore envoyées seront comptées à l’envoi.",
       action: undefined,
     });
-    expect(run.pin).toHaveBeenLastCalledWith(false);
+    expect(run.failed).toHaveBeenCalledOnce();
   });
 
   it("a refusal (409 _Clôture d’abord octobre._): its message, no retry", async () => {
@@ -168,7 +163,7 @@ describe("the close with Cloud Sync on (local-first: caught up first)", () => {
       message: "Disponible en ligne",
       action: undefined,
     });
-    expect(run.pin).toHaveBeenLastCalledWith(false);
+    expect(run.failed).toHaveBeenCalledOnce();
   });
 
   it("caught up: the close is written, then the usual snackbar", async () => {
@@ -289,66 +284,5 @@ describe("closedSummaryActions, ops still unsent", () => {
     shown.action.onPress();
     expect(retryUnsent).toHaveBeenCalledOnce();
     expect(run.busy.current).toBe(false);
-  });
-});
-
-describe("leavingOnce", () => {
-  // The flow leaves 600 ms after its close, or sooner on back: once only, and
-  // the pause's timer goes with the screen.
-  const timers = () => {
-    const pending = new Map<number, () => void>();
-    let next = 0;
-    return {
-      pending,
-      set: vi.fn((run: () => void, _ms: number) => {
-        next += 1;
-        pending.set(next, run);
-        return next;
-      }),
-      clear: vi.fn((id: number) => {
-        pending.delete(id);
-      }),
-      fire: () => {
-        for (const [id, run] of [...pending]) {
-          pending.delete(id);
-          run();
-        }
-      },
-    };
-  };
-
-  it("the pause runs out: leaves once; a back afterwards leaves no more", () => {
-    const t = timers();
-    const leave = vi.fn();
-    const l = leavingOnce(leave, t);
-    l.later(l.leave, CLOSED_PAUSE_MS);
-    expect(t.set).toHaveBeenCalledWith(expect.any(Function), CLOSED_PAUSE_MS);
-    t.fire();
-    l.leave();
-    expect(leave).toHaveBeenCalledOnce();
-  });
-
-  it("back during the pause: leaves at once, the timer cleared, so it doesn't leave again", () => {
-    const t = timers();
-    const leave = vi.fn();
-    const l = leavingOnce(leave, t);
-    l.later(l.leave, CLOSED_PAUSE_MS);
-    l.leave();
-    expect(leave).toHaveBeenCalledOnce();
-    expect(t.clear).toHaveBeenCalledOnce();
-    expect(t.pending.size).toBe(0);
-    t.fire();
-    expect(leave).toHaveBeenCalledOnce();
-  });
-
-  it("the screen goes during the pause: the timer is cleared", () => {
-    const t = timers();
-    const leave = vi.fn();
-    const l = leavingOnce(leave, t);
-    l.later(l.leave, CLOSED_PAUSE_MS);
-    l.dispose();
-    expect(t.pending.size).toBe(0);
-    t.fire();
-    expect(leave).not.toHaveBeenCalled();
   });
 });

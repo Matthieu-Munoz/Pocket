@@ -4551,7 +4551,7 @@ The fill changes up to the plan mark
 Ease the fill between the two real values without passing the target.
 
 - web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- android — custom · partial · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -4570,7 +4570,7 @@ Monthly progress is displayed
 Ease the fill between the two real values without passing the target.
 
 - web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
+- android — custom · unverified · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -4613,7 +4613,7 @@ Hatching identifies the excess
 Grow the striped excess from the plan boundary, keeping the planned part solid.
 
 - web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- android — custom · partial · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Show the final hatch and plan mark immediately.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none

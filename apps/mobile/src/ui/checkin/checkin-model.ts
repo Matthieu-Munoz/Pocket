@@ -9,11 +9,9 @@
 // bootstrap's default account and its balance (as `GET check-in` answers),
 // the engine's own pick only when there is none.
 import {
-  budgetMonthOf,
   type Cents,
   CHECKIN_COPY,
   type CheckInBanner,
-  checkInBalanceTitle,
   checkInBanner,
   checkInDoneText,
   checkInFirstWeekText,
@@ -25,32 +23,24 @@ import {
   checkInShortText,
   checkInStraddleText,
   checkInTotalSpoken,
-  checkInUnplannedMeta,
-  checkInUnplannedSpoken,
   checkInWeek,
   checkInWeekTitle,
   formatMoney,
-  type Id,
   type IsoDate,
   isoDateSchema,
-  type Line,
   type LineProgress,
-  likelyLines,
   lineProgressView,
   type MonthKey,
   monthOverAfter,
   POCKET_TIME_ZONE,
   sinceMonth,
   spokenMoney,
-  type Transaction,
   type WeekReview,
 } from "@pocket/shared";
 import { localWeekReview } from "@/data/checkin";
 import { monthToCloseFor } from "@/data/close";
 import { dayOf, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
-import { type RowText, rowContext, rowText } from "../activity/days";
-import { type PickerSection, pickerSections } from "../add/lines";
 import {
   type HomeLineRow,
   type HomeUpcomingRow,
@@ -349,142 +339,4 @@ export function checkInView(
     notes,
     nextWeek,
   };
-}
-
-// ---- Hors plan à ranger ----
-
-/** Two chips, then _Autre…_ (weekly-check-in.md § Data: never guessed from the description). */
-export const CHIP_COUNT = 2;
-
-/**
- * The two most used spending lines, by the line picker's ranking
- * (`likelyLines`: use over the last 30 days, ties in plan order), among the
- * lines of the expense's budget month.
- */
-export function chipLines(
-  tx: Pick<Transaction, "date">,
-  data: LocalData,
-  today: IsoDate,
-): Line[] {
-  if (data.rules.length === 0) return [];
-  return likelyLines({
-    mode: "expense",
-    month: budgetMonthOf(tx.date, data.rules),
-    today,
-    ctx: data,
-  })
-    .filter((c) => c.line.kind === "spending")
-    .slice(0, CHIP_COUNT)
-    .map((c) => c.line);
-}
-
-/**
- * _Autre…_'s line picker for a hors plan expense: the lines of the
- * expense's own budget month, as its chips (a week across a month's start
- * holds expenses of both), in plan order, searched.
- */
-export function otherLineSections(
-  tx: Pick<Transaction, "date">,
-  data: LocalData,
-  today: IsoDate,
-  query: string,
-): PickerSection[] {
-  if (data.rules.length === 0) return [];
-  return pickerSections({
-    type: "expense",
-    refund: false,
-    month: budgetMonthOf(tx.date, data.rules),
-    today,
-    ctx: data,
-    query,
-  });
-}
-
-export type UnplannedRowView = {
-  tx: Transaction;
-  /** The Transaction row's text: the day (and the account when not the default one) as its meta. */
-  text: RowText;
-  chips: Line[];
-  spoken: string;
-};
-
-/** A hors plan expense of the week, as its row reads (_Mercredi 9 décembre_; _Samedi 12 décembre, Espèces_). */
-export function unplannedRow(
-  tx: Transaction,
-  data: LocalData,
-  today: IsoDate,
-  chips: Line[] = chipLines(tx, data, today),
-): UnplannedRowView {
-  const base = rowText(tx, rowContext(data, today));
-  const other =
-    tx.accountId !== data.settings.defaultAccountId
-      ? (data.accounts.find((a) => a.id === tx.accountId)?.name ?? null)
-      : null;
-  const meta = checkInUnplannedMeta(tx.date, other);
-  // The day takes the meta line, so the words lead: the name (`rowName`),
-  // else the description (_Pharmacie_), else _Hors plan_.
-  const primary = tx.name?.trim() || tx.description?.trim() || base.primary;
-  return {
-    tx,
-    text: {
-      ...base,
-      primary,
-      lines: [[{ text: meta, icon: null, iconFirst: false, tone: "default" }]],
-    },
-    chips,
-    spoken: checkInUnplannedSpoken({
-      name: primary,
-      amount: tx.amount,
-      date: tx.date,
-      chips: chips.map((l) => l.name),
-    }),
-  };
-}
-
-// ---- the balance step ----
-
-export type BalanceStep = {
-  accountId: Id;
-  /** _Solde du compte courant_. */
-  title: string;
-  /** _Solde dans Pocket_: the cache's balance (the queue applied). */
-  balance: Cents;
-};
-
-/**
- * The default account (`settings.defaultAccountId`) and its balance, as the
- * server's `GET check-in` answers; the engine's pick only without one.
- */
-export function balanceStep(
-  review: Pick<WeekReview, "balanceCheck">,
-  data: Pick<LocalData, "settings" | "accounts">,
-): BalanceStep | null {
-  const id =
-    data.settings.defaultAccountId ?? review.balanceCheck?.accountId ?? null;
-  if (id === null) return null;
-  const account = data.accounts.find((a) => a.id === id);
-  if (!account) return null;
-  return {
-    accountId: account.id,
-    title: checkInBalanceTitle(account.name),
-    balance: account.balance,
-  };
-}
-
-/**
- * The hors plan rows shown: the engine's, plus the ones assigned from here
- * while their inline _Annuler_ lasts (the cache already gives them a line),
- * each once, by date then creation, as the engine orders them.
- */
-export function withHeld(
-  unplanned: readonly Transaction[],
-  held: readonly Transaction[],
-): Transaction[] {
-  const listed = new Set(unplanned.map((t) => t.id));
-  return [...unplanned, ...held.filter((t) => !listed.has(t.id))].sort(
-    (a, b) =>
-      a.date.localeCompare(b.date) ||
-      a.createdAt.localeCompare(b.createdAt) ||
-      a.id.localeCompare(b.id),
-  );
 }

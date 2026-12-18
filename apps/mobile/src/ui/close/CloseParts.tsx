@@ -1,619 +1,542 @@
-// The month close's pieces on Android (month-close.md § Android layout;
-// pocket-components § Close line row, § Group header, § Leftover choice):
-// the bar's title with the step under it, the kind headers, the close line
-// rows, step 2's content (also the closed summary's) and the leftover
-// choice. Real amounts ink, planned pencil; differences are words,
-// never a color.
-import { CLOSE_COPY as C, type Id, NBSP } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import type {
-  EntryAnimationsValues,
-  SharedValue,
+// Clôture's parts as locked (D14; cloture-point lock › Clôture): the pocket's
+// page (the figure, what it is, Plan's bar with what really happened), the
+// slips' answers (one bill, several bills, where the leftover goes) and
+// _Novembre en détail_. Pure views from `close-page.ts`.
+//
+// - `close.radio.choose-what-happens-to-the-leftover`: Comptes' filled pots
+//   in a radio group; the chosen pot's level eases to where the share takes
+//   it (`FilledPocketArt`'s later level, 450 ms in the lock; reduced: at
+//   once). − and + move the share by 10 €.
+// - The figure counts from its painted value to a new one (`useCount`, 450
+//   ms; reduced: at once) when a bill is confirmed.
+// - `controls.total.disclose`: a detail row opens on its lines; the amount
+//   stays still.
+import {
+  CLOTURE_COPY as C,
+  type Cents,
+  type CloseShareView,
+  formatMoney,
+  spokenMoney,
+} from "@pocket/shared";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
+import { type Ref, useEffect, useRef, useState } from "react";
+import {
+  type HostInstance,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
 } from "react-native-reanimated";
-import Animated, { ReduceMotion, withSpring } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
-import { amountFamily, amountTextStyle, textFamily, textStyle } from "../fonts";
-import { springFor } from "../motion";
-import { GroupAvatar } from "../pocket/GroupAvatar";
+import { amountTextStyle, textStyle } from "../fonts";
+import { Dashes } from "../objects/Dashes";
+import { FilledPocketArt } from "../objects/FilledPocket";
+import { objectTextStyle } from "../objects/object-type";
+import { PocketFigure } from "../objects/PocketFigure";
+import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
-import { OverTag } from "../pocket/Overspend";
 import { Button } from "../system/Button";
+import { Checkbox } from "../system/Checkbox";
 import { Icon } from "../system/Icon";
-import { Pressable } from "../system/Pressable";
-import { RadioGroup } from "../system/RadioGroup";
-import { SelectField } from "../system/SelectField";
+import { IconButton } from "../system/IconButton";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
 import type {
-  CloseKindSection,
-  CloseLinesView,
-  CloseLineView,
-  LeftoverOption,
-  LeftoverView,
-} from "./close-model";
+  CloseBarView,
+  CloseDetailView,
+  ClosePartKey,
+  ClosePocketView,
+  SharePot,
+} from "./close-page";
 
-// ---- the bar ----
+const LEVEL = {
+  duration: motion.budget.plan,
+  easing: Easing.bezier(0.2, 0, 0, 1),
+};
 
-/** _Clôture de novembre_ over _Étape 1 sur 3_ (the step is spoken with its name). */
-export function CloseBarTitle({
-  title,
-  subtitle,
-  spoken,
-  done = false,
-  reduced = false,
+/** A figure counting from its painted value to `cents` (450 ms); at once reduced. */
+export function useCount(cents: Cents, reduced: boolean): Cents {
+  const [shown, setShown] = useState(cents);
+  const paint = useRef(cents);
+  useEffect(() => {
+    if (reduced || paint.current === cents) {
+      paint.current = cents;
+      setShown(cents);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const from = paint.current;
+    const tick = () => {
+      const t = Math.min(1, (performance.now() - start) / motion.budget.plan);
+      paint.current = Math.round(cents + (from - cents) * (1 - t) ** 3);
+      setShown(paint.current);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [cents, reduced]);
+  return shown;
+}
+
+// ---- the pocket's page ----
+
+export function ClosePocketPage({
+  view,
+  reduced,
 }: {
-  title: string;
-  subtitle: string;
-  spoken: string;
-  /** Closed: `task_alt` after the month's name. */
-  done?: boolean;
-  reduced?: boolean;
+  view: ClosePocketView;
+  reduced: boolean;
 }) {
-  const { colors } = useTheme();
+  const { pocket } = useTheme();
+  const shown = useCount(view.amount, reduced);
+  const label = textStyle("titleMedium");
+  const under = textStyle("bodyMedium");
+  return (
+    <View style={styles.page}>
+      <View accessible accessibilityLabel={view.spoken} testID="close-figure">
+        <Text style={[label, { color: pocket.onBrand }]}>{view.label}</Text>
+        <PocketFigure
+          cents={shown}
+          kind={view.pencil ? "planned" : "real"}
+          color={pocket.onBrand}
+        />
+        {view.under ? (
+          <MoneyInText style={[under, { color: pocket.brandPencil }]}>
+            {view.under}
+          </MoneyInText>
+        ) : null}
+      </View>
+      <CloseBar bar={view.bar} reduced={reduced} />
+    </View>
+  );
+}
+
+function partColor(
+  key: ClosePartKey,
+  pocket: ReturnType<typeof useTheme>["pocket"],
+) {
+  switch (key) {
+    case "fixed":
+      return pocket.planSegmentBill;
+    case "everyday":
+      return pocket.planSegmentSpending;
+    case "savings":
+      return pocket.planSegmentSavings;
+    case "left":
+      return pocket.heroSwipe;
+    case "unplanned":
+      return "transparent";
+  }
+}
+
+/** Below this share of the bar, a slice's label goes in the key under it. */
+const NARROW_SHARE = 0.18;
+
+/** Plan's bar with what really happened: hors plan outlined in dashes, the leftover yellow. */
+export function CloseBar({
+  bar,
+  reduced,
+}: {
+  bar: CloseBarView;
+  reduced: boolean;
+}) {
+  const { pocket } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // A label under a slice narrower than a word would break it: the key instead.
+  const legend =
+    stacksAt(fontScale) ||
+    bar.parts.some((p) => p.label && p.share < NARROW_SHARE);
+  const caption = objectTextStyle("captionLoose");
   return (
     <View
       accessible
-      accessibilityRole="header"
-      accessibilityLabel={`${title}, ${spoken}`}
-      style={styles.barTitle}
-      testID="close-bar-title"
+      accessibilityLabel={bar.spoken}
+      style={bar.income === null ? styles.bar : styles.barOver}
+      testID="close-bar"
     >
-      <View style={styles.barTitleRow}>
-        {/* At 200 % _Clôture de décembre_ takes a second line, not an ellipsis. */}
-        <Text
-          numberOfLines={2}
+      <View style={styles.parts}>
+        {bar.parts.map((p) => (
+          <Part key={p.key} share={p.share} reduced={reduced}>
+            <View
+              style={[
+                styles.slice,
+                { backgroundColor: partColor(p.key, pocket) },
+              ]}
+            >
+              {p.key === "unplanned" ? (
+                <Dashes color={pocket.brandPencil} radius={corner.extraSmall} />
+              ) : null}
+            </View>
+          </Part>
+        ))}
+      </View>
+      {bar.income !== null ? (
+        <View
           style={[
-            textStyle("titleLarge"),
-            styles.barTitleText,
-            { color: colors.onSurface },
+            styles.marker,
+            { left: `${bar.income * 100}%`, backgroundColor: pocket.heroSwipe },
           ]}
         >
-          {title}
-        </Text>
-        {done ? (
-          <View style={styles.markSlot}>
-            <Animated.View
-              testID="close-mark"
-              entering={reduced ? fadeMark : drawMark}
-              style={styles.mark}
-            >
-              <Icon
-                name="task_alt"
-                size={size.iconInline}
-                color={colors.onSurface}
-              />
-            </Animated.View>
+          <Text
+            numberOfLines={1}
+            style={[
+              caption,
+              styles.flag,
+              { backgroundColor: pocket.heroSwipe, color: pocket.onHeroSwipe },
+              bar.income < 0.45 ? { left: 0 } : { right: 0 },
+            ]}
+          >
+            {C.income}
+          </Text>
+        </View>
+      ) : null}
+      {legend ? (
+        <View style={styles.legend}>
+          {bar.parts
+            .filter((p) => p.label)
+            .map((p) => (
+              <View key={p.key} style={styles.legendItem}>
+                <View
+                  style={[
+                    styles.swatch,
+                    { backgroundColor: partColor(p.key, pocket) },
+                    p.key === "unplanned" && {
+                      borderWidth: size.fieldBorder,
+                      borderColor: pocket.brandPencil,
+                    },
+                  ]}
+                />
+                <Text style={[caption, { color: pocket.brandPencil }]}>
+                  {p.label}
+                </Text>
+              </View>
+            ))}
+        </View>
+      ) : (
+        <View style={styles.parts}>
+          {bar.parts.map((p) => (
+            <Part key={p.key} share={p.share} reduced={reduced}>
+              {p.label ? (
+                <Text style={[caption, { color: pocket.brandPencil }]}>
+                  {p.label}
+                </Text>
+              ) : null}
+            </Part>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** A part as wide as its share, easing to a new one (450 ms; at once reduced). */
+function Part({
+  share,
+  reduced,
+  children,
+}: {
+  share: number;
+  reduced: boolean;
+  children: React.ReactNode;
+}) {
+  const grow = useSharedValue(share);
+  useEffect(() => {
+    grow.value = reduced ? share : withTiming(share, LEVEL);
+  }, [grow, share, reduced]);
+  const style = useAnimatedStyle(() => ({ flexGrow: grow.value }));
+  return <Animated.View style={[styles.part, style]}>{children}</Animated.View>;
+}
+
+// ---- the slips' answers ----
+
+/** A big amount on a slip: a bill's plan (pencil), a balance (ink). */
+export function SlipAmount({
+  cents,
+  planned,
+}: {
+  cents: Cents;
+  planned: boolean;
+}) {
+  const { colors, pocket } = useTheme();
+  return (
+    <View style={styles.slipAmount}>
+      <PocketFigure
+        cents={cents}
+        kind={planned ? "planned" : "real"}
+        color={planned ? pocket.pencil : colors.onSurface}
+      />
+    </View>
+  );
+}
+
+/** Two answers side by side, a third under them (_Valider 68 €_, _Autre montant_, _Pas payée…_). */
+export function SlipAnswers({
+  primary,
+  second,
+  third,
+}: {
+  primary: { label: string; spoken?: string; onPress: () => void };
+  second?: { label: string; onPress: () => void };
+  third?: { label: string; onPress: () => void };
+}) {
+  return (
+    <View style={styles.answers}>
+      <View style={styles.pair}>
+        <View style={styles.half}>
+          <Button
+            object
+            variant="primary"
+            fullWidth
+            label={primary.label}
+            accessibilityLabel={primary.spoken}
+            onPress={primary.onPress}
+            testID="slip-primary"
+          />
+        </View>
+        {second ? (
+          <View style={styles.half}>
+            <Button
+              object
+              variant="tonal"
+              fullWidth
+              label={second.label}
+              onPress={second.onPress}
+              testID="slip-second"
+            />
           </View>
         ) : null}
       </View>
-      <Text
-        style={[textStyle("labelMedium"), { color: colors.onSurfaceVariant }]}
-      >
-        {subtitle}
-      </Text>
+      {third ? (
+        <Button
+          variant="text"
+          label={third.label}
+          onPress={third.onPress}
+          testID="slip-third"
+        />
+      ) : null}
     </View>
   );
 }
 
-// ---- step 2 ----
+export type BillRow = {
+  lineId: string;
+  name: string;
+  amount: Cents;
+  /** Its own amount, changed from the plan. */
+  changed: boolean;
+  on: boolean;
+};
 
-/**
- * A total and its label (pocket-components § Total row; audit C2): the label
- * `titleSmall`, the real total `amount.body` at weight 600 as the last thing
- * of the row, on the amount column of the lines it sums. From 130 % the
- * total goes under the label.
- */
-function TotalRow({ label, real }: { label: string; real: string }) {
-  const { colors } = useTheme();
-  const rowTop = useRowTop();
-  return (
-    <View style={rowTop}>
-      <Text
-        style={[
-          textStyle("titleSmall"),
-          styles.grow,
-          { color: colors.onSurface },
-        ]}
-      >
-        {label}
-      </Text>
-      <Text
-        style={[
-          amountTextStyle("body", "real"),
-          styles.semiBoldAmount,
-          { color: colors.onSurface },
-        ]}
-      >
-        {widenSeparators(real, amountTextStyle("body", "real"))}
-      </Text>
-    </View>
-  );
-}
-
-/** _prévu 2 580 €_: the word, then the planned amount in pencil. */
-function PlannedText({ amount }: { amount: string }) {
-  const theme = useTheme();
-  return (
-    <Text
-      style={[
-        textStyle("bodyMedium"),
-        { color: theme.colors.onSurfaceVariant },
-      ]}
-    >
-      {`${C.plannedBefore.line} `}
-      <Text
-        style={[
-          amountTextStyle("body", "planned"),
-          { color: theme.pocket.pencil },
-        ]}
-      >
-        {widenSeparators(amount, amountTextStyle("body", "planned"))}
-      </Text>
-    </Text>
-  );
-}
-
-/**
- * A kind's total over its lines, read as a line is: the real total at the
- * end of its row, _prévu 2 580 €_ under its name.
- */
-function KindHeader({ section }: { section: CloseKindSection }) {
-  return (
-    <View
-      accessible
-      accessibilityRole="header"
-      accessibilityLabel={section.spoken}
-      style={styles.kindHeader}
-      testID={`close-kind-${section.kind}`}
-    >
-      <TotalRow label={section.title} real={section.real} />
-      <PlannedText amount={section.planned} />
-    </View>
-  );
-}
-
-/**
- * A row's name and real amount: side by side, the amount under the name
- * from 130 % (`stacksAt`; 10-accessibility § Text size and zoom).
- */
-function useRowTop() {
-  const { fontScale } = useWindowDimensions();
-  return stacksAt(fontScale)
-    ? [styles.rowTop, styles.rowTopStacked]
-    : styles.rowTop;
-}
-
-/** The pressed state layer of the app's tappable rows (BudgetRows, ComingMonthRow). */
-function useRowPress() {
-  const theme = useTheme();
-  return {
-    android_ripple: {
-      color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
-    },
-  };
-}
-
-/** A Close line row (72dp min): name and real, then _prévu_ and the difference in words. */
-export function CloseLineRow({
-  row,
-  onPress,
+/** _Tu as bien payé ça ?_: every bill ticked; untick what wasn't paid, press an amount to change it. */
+export function BillsList({
+  rows,
+  onTick,
+  onAmount,
 }: {
-  row: CloseLineView;
-  onPress: () => void;
+  rows: readonly BillRow[];
+  onTick: (lineId: string, on: boolean) => void;
+  onAmount: (lineId: string) => void;
 }) {
-  const theme = useTheme();
-  const muted = theme.colors.onSurfaceVariant;
-  const rowPress = useRowPress();
-  const rowTop = useRowTop();
+  const { pocket, colors } = useTheme();
+  const money = amountTextStyle("body", "real");
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={row.spoken}
-      onPress={onPress}
-      {...rowPress}
-      style={styles.row}
-      testID={`close-line-${row.lineId}`}
-    >
-      {row.group ? (
-        <GroupAvatar group={row.group} size="row" />
-      ) : (
-        <View style={styles.avatarFallback} />
-      )}
-      <View style={styles.rowText}>
-        <View style={rowTop}>
+    <View testID="close-bills">
+      {rows.map((r) => (
+        <Checkbox
+          key={r.lineId}
+          label={r.name}
+          accessibilityLabel={`${r.name}, ${spokenMoney(r.amount)}`}
+          checked={r.on}
+          onChange={(on) => onTick(r.lineId, on)}
+          trailing={
+            <RingPressable
+              ring={{ radius: corner.small, inside: true }}
+              accessibilityRole="button"
+              accessibilityLabel={C.changeAmount(r.name, spokenMoney(r.amount))}
+              onPress={() => onAmount(r.lineId)}
+              style={styles.billAmount}
+            >
+              <MoneyInText
+                style={[
+                  money,
+                  {
+                    color: r.on ? colors.onSurface : pocket.pencil,
+                    textDecorationLine: r.on ? "none" : "line-through",
+                  },
+                ]}
+              >
+                {formatMoney(r.amount)}
+              </MoneyInText>
+            </RingPressable>
+          }
+        />
+      ))}
+    </View>
+  );
+}
+
+/** _Où vont les 126,40 € ?_: the pots, _En décembre_, then − and + under a chosen pot. */
+export function ShareChoice({
+  view,
+  pots,
+  nextLabel,
+  nextNote,
+  error,
+  firstRef,
+  onChoose,
+  onStep,
+}: {
+  view: CloseShareView;
+  pots: readonly SharePot[];
+  /** _En décembre_. */
+  nextLabel: string;
+  /** _+4,07 € par jour_, or _6,40 € de plus_ once a pot takes part. */
+  nextNote: { text: string; spoken: string };
+  error: string | null;
+  /** The first choice, where TalkBack goes on _Choisis d’abord…_. */
+  firstRef?: Ref<HostInstance | null>;
+  onChoose: (to: string) => void;
+  onStep: (direction: "less" | "more") => void;
+}) {
+  const { colors, pocket } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const columns =
+    Math.round(fontScale * 100) >= lock.ratio.twoARowAt * 100 ? 2 : 3;
+  const chosen = pots.find((p) => p.selected);
+  const name = textStyle("bodyMedium");
+  const money = amountTextStyle("pot", "real");
+  const caption = objectTextStyle("captionLoose");
+  return (
+    <View style={styles.share}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={
+          view.kind === "short" ? C.whereFromGroup : C.whereToGroup
+        }
+        style={styles.shareGroup}
+      >
+        <View style={styles.pots}>
+          {pots.map((p, i) => (
+            <View key={p.id} style={{ width: `${100 / columns}%` }}>
+              <RingPressable
+                ref={i === 0 ? firstRef : undefined}
+                ring={{ radius: corner.slip, inside: true }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: p.selected }}
+                accessibilityLabel={p.spoken}
+                onPress={() => onChoose(p.id)}
+                style={[
+                  styles.pot,
+                  p.selected && {
+                    borderColor: colors.primary,
+                    borderWidth: size.fieldBorderFocus,
+                  },
+                ]}
+                testID="close-pot"
+              >
+                <FilledPocketArt
+                  variant="detail"
+                  view={p.view}
+                  laterLevel={p.view.laterLevel ?? null}
+                />
+                <Text
+                  style={[name, styles.center, { color: colors.onSurface }]}
+                >
+                  {p.name}
+                </Text>
+                <MoneyInText
+                  style={[money, styles.center, { color: colors.onSurface }]}
+                >
+                  {p.amount}
+                </MoneyInText>
+                {p.goal ? (
+                  <MoneyInText
+                    style={[caption, styles.center, { color: pocket.pencil }]}
+                  >
+                    {p.goal}
+                  </MoneyInText>
+                ) : null}
+              </RingPressable>
+            </View>
+          ))}
+        </View>
+        <RingPressable
+          ref={pots.length === 0 ? firstRef : undefined}
+          ring={{ radius: corner.medium, inside: true }}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: view.nextMonth.selected }}
+          accessibilityLabel={`${nextLabel}, ${nextNote.spoken}`}
+          onPress={() => onChoose("nextMonth")}
+          style={[
+            styles.next,
+            {
+              borderColor: view.nextMonth.selected
+                ? colors.primary
+                : pocket.pencilLine,
+            },
+            view.nextMonth.selected && { borderWidth: size.fieldBorderFocus },
+          ]}
+          testID="close-next-month"
+        >
+          <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+            {nextLabel}
+          </Text>
+          <MoneyInText
+            style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+          >
+            {nextNote.text}
+          </MoneyInText>
+        </RingPressable>
+      </View>
+      {error ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[textStyle("bodyMedium"), { color: colors.onSurface }]}
+          testID="close-share-error"
+        >
+          {error}
+        </Text>
+      ) : null}
+      {chosen && view.step ? (
+        <View style={styles.step} testID="close-step">
           <Text
             style={[
               textStyle("bodyLarge"),
-              styles.grow,
-              { color: theme.colors.onSurface },
+              styles.stepName,
+              { color: colors.onSurface },
             ]}
           >
-            {row.name}
+            {chosen.name}
           </Text>
-          <Text
+          <IconButton
+            icon="remove"
+            label={C.less}
+            disabled={!view.step.canLess}
+            onPress={() => onStep("less")}
+            testID="close-less"
+          />
+          <MoneyInText
+            accessibilityLabel={spokenMoney(view.step.put)}
             style={[
-              amountTextStyle("body", "real"),
-              { color: theme.colors.onSurface },
+              amountTextStyle("title", "real"),
+              { color: colors.onSurface },
             ]}
           >
-            {widenSeparators(row.real, amountTextStyle("body", "real"))}
-          </Text>
-        </View>
-        {/* _prévu_ and the words side by side when they fit, else wrapped. */}
-        <View style={styles.rowMeta}>
-          <View style={styles.planned}>
-            <PlannedText amount={row.plannedAmount} />
-            {row.overTag ? (
-              // Home's `+20 €` tag (round 2, item 7): not spoken on its own,
-              // the row's label says the difference.
-              <OverTag text={row.overTag} />
-            ) : null}
-          </View>
-          <View style={styles.difference}>
-            {row.carry ? (
-              <Icon
-                name="redo"
-                size={size.iconInline}
-                color={row.over ? theme.pocket.over : muted}
-              />
-            ) : null}
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                { color: row.over ? theme.pocket.over : muted },
-              ]}
-            >
-              {row.skipped === null
-                ? widenSeparators(row.difference, textStyle("bodyMedium"))
-                : [
-                    // Skipped at close (C3), as on the web: _Pas ce mois-ci ·
-                    // 68 € d’habitude_, the usual amount in pencil.
-                    `${row.difference} · `,
-                    <Text key="usual" style={{ color: theme.pocket.pencil }}>
-                      {widenSeparators(row.skipped, textStyle("bodyMedium"))}
-                    </Text>,
-                  ]}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </Pressable>
-  );
-}
-
-/**
- * Step 2's content (and the closed summary's): the range, each kind with its
- * lines (the collapsed ones under _Toutes les lignes_), then _Hors plan_.
- */
-export function LinesContent({
-  view,
-  expanded,
-  resultFirst = false,
-  onExpand,
-  onLine,
-  onUnplanned,
-}: {
-  view: CloseLinesView;
-  expanded: boolean;
-  /**
-   * Step 2 on Android: _Reste du mois_ and its figure above the kinds, so
-   * the step shows its figure before any scroll (audit question 11).
-   */
-  resultFirst?: boolean;
-  onExpand: () => void;
-  onLine: (lineId: Id) => void;
-  onUnplanned: () => void;
-}) {
-  const theme = useTheme();
-  const muted = theme.colors.onSurfaceVariant;
-  const rowPress = useRowPress();
-  return (
-    <View style={styles.lines}>
-      {resultFirst ? <EquationResult equation={view.equation} /> : null}
-      {view.sections.map((section) => (
-        <View key={section.kind}>
-          <KindHeader section={section} />
-          {section.rows
-            .filter((r) => expanded || !r.collapsed)
-            .map((row) => (
-              <CloseLineRow
-                key={row.lineId}
-                row={row}
-                onPress={() => onLine(row.lineId)}
-              />
-            ))}
-        </View>
-      ))}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={view.unplanned.spoken}
-        onPress={onUnplanned}
-        {...rowPress}
-        style={styles.unplanned}
-        testID="close-unplanned"
-      >
-        <TotalRow label={C.kinds.unplanned} real={view.unplanned.real} />
-        {/* Where a line has _prévu 68 €_: _rien de prévu_ in pencil (C3). */}
-        <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-          <Text style={{ color: theme.pocket.pencil }}>
-            {view.unplanned.planned}
-          </Text>
-          {` · ${view.unplanned.count}`}
-        </Text>
-      </Pressable>
-      {view.hidden > 0 && !expanded ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: false }}
-          onPress={onExpand}
-          {...rowPress}
-          style={styles.expand}
-          testID="close-all-lines"
-        >
-          <Text
-            style={[
-              textStyle("labelLarge"),
-              styles.grow,
-              { color: theme.colors.onSurface },
-            ]}
-          >
-            {C.allLines}
-          </Text>
-          <Icon name="expand_more" size={size.iconInline} color={muted} />
-        </Pressable>
-      ) : null}
-      <Equation equation={view.equation} />
-      {view.note ? (
-        <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-          {view.note}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-/**
- * The equation that ends the table (month-close.md § Step 2; audit C3): the
- * kind totals, _Hors plan_ and the carries, each on the amount column with
- * its operator, a rule (`outlineVariant`), then _Reste du mois_ at weight
- * 600. Real figures, ink, `amount.body`. One focus stop, read as a list.
- */
-function Equation({ equation }: { equation: CloseLinesView["equation"] }) {
-  const { colors } = useTheme();
-  const ink = { color: colors.onSurface };
-  const amount = amountTextStyle("body", "real");
-  return (
-    <View
-      accessible
-      accessibilityLabel={equation.spoken}
-      style={styles.equation}
-      testID="close-equation"
-    >
-      {equation.terms.map((term) => (
-        <View key={term.label} style={styles.equationRow}>
-          <Text style={[textStyle("bodyMedium"), styles.grow, ink]}>
-            {term.label}
-          </Text>
-          <Text style={[amount, ink]}>
-            {widenSeparators(
-              term.sign === null
-                ? term.amount
-                : `${term.sign}${NBSP}${term.amount}`,
-              amount,
-            )}
-          </Text>
-        </View>
-      ))}
-      <View
-        style={[styles.rule, { backgroundColor: colors.outlineVariant }]}
-        testID="close-equation-rule"
-      />
-      <ResultRow equation={equation} />
-    </View>
-  );
-}
-
-/** _Reste du mois_ at weight 600 and its figure on the amount column. */
-function ResultRow({ equation }: { equation: CloseLinesView["equation"] }) {
-  const { colors } = useTheme();
-  const ink = { color: colors.onSurface };
-  const amount = amountTextStyle("body", "real");
-  return (
-    <View style={styles.equationRow}>
-      <Text
-        style={[textStyle("bodyMedium"), styles.semiBold, styles.grow, ink]}
-      >
-        {equation.label}
-      </Text>
-      <Text style={[amount, styles.semiBoldAmount, ink]}>
-        {widenSeparators(equation.result, amount)}
-      </Text>
-    </View>
-  );
-}
-
-/** Step 2's result up front (audit question 11): one focus stop. */
-function EquationResult({
-  equation,
-}: {
-  equation: CloseLinesView["equation"];
-}) {
-  return (
-    <View
-      accessible
-      accessibilityLabel={equation.resultSpoken}
-      style={styles.resultFirst}
-      testID="close-result"
-    >
-      <ResultRow equation={equation} />
-    </View>
-  );
-}
-
-// ---- step 3 and the summary ----
-
-/**
- * _Reste du mois_ over the month's figure in `amount.display`, ink, no
- * highlighter: the screen's one big figure, the same block in step 3 and
- * the closed summary (month-close.md § Content hierarchy; audit C1). One
- * focus stop; the summary's sentence (_Mis dans la poche Voyage_) and its
- * note sit inside it.
- */
-export function LeftoverBlock({
-  text,
-  spoken,
-  testID,
-  sentence = null,
-  note = null,
-}: {
-  /** _126,40 €_, _−150,00 €_. */
-  text: string;
-  /** _Reste du mois de novembre : 126 euros 40._ with the sentences after. */
-  spoken: string;
-  testID: string;
-  /** _Mis dans la poche Voyage_, _Gardé pour décembre : 126,40 €_. */
-  sentence?: string | null;
-  /** Its transfer ignored: _Mis dans la poche Voyage, virement ignoré : …_. */
-  note?: { text: string; testID: string } | null;
-}) {
-  const { colors } = useTheme();
-  const figure = amountTextStyle("display", "real");
-  return (
-    <View accessible accessibilityLabel={spoken} style={styles.leftover}>
-      <Text
-        accessibilityRole="header"
-        style={[textStyle("labelLarge"), { color: colors.onSurfaceVariant }]}
-      >
-        {C.steps.leftover}
-      </Text>
-      <Text style={[figure, { color: colors.onSurface }]} testID={testID}>
-        {widenSeparators(text, figure)}
-      </Text>
-      {sentence ? (
-        <Text
-          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        >
-          {widenSeparators(sentence, textStyle("bodyMedium"))}
-        </Text>
-      ) : null}
-      {note ? (
-        <Text
-          style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
-          testID={note.testID}
-        >
-          {widenSeparators(note.text, textStyle("bodySmall"))}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-// ---- step 3 ----
-
-/**
- * The Leftover choice: Pocket's radio group as outlined cards
- * (pocket-components § Leftover choice), nothing pre-selected, named by the
- * title; the pot select inside the chosen pot card, with the pot after the
- * move or, `info` first, what a short pot covers. With no pot, the pot
- * option is disabled with _Crée d’abord une poche_ and _Créer une poche_
- * follows.
- */
-export function LeftoverChoice({
-  view,
-  choice,
-  potId,
-  potNote,
-  error,
-  disabled,
-  onChoice,
-  onPot,
-  onCreatePot,
-}: {
-  view: LeftoverView;
-  choice: LeftoverOption["value"] | null;
-  potId: Id | null;
-  /** Under the pot select: _Voyage : 1 800,00 € sur 3 000 €_ or the partial cover. */
-  potNote: string | null;
-  /** _Choisis quoi faire du reste_. */
-  error: string | null;
-  disabled: boolean;
-  onChoice: (value: LeftoverOption["value"]) => void;
-  onPot: (id: Id) => void;
-  onCreatePot: () => void;
-}) {
-  const { colors } = useTheme();
-  // A deficit's pot note is the partial cover, an information line.
-  const covering = view.toChoose < 0;
-  return (
-    <View style={styles.choice} testID="leftover-choice">
-      <Text
-        importantForAccessibility="no"
-        style={[textStyle("titleMedium"), { color: colors.onSurface }]}
-      >
-        {view.title}
-      </Text>
-      <RadioGroup
-        legend={view.titleSpoken}
-        legendHidden
-        variant="card"
-        disabled={disabled}
-        value={choice}
-        onChange={onChoice}
-        errorText={error}
-        options={view.options.map((o) => ({
-          value: o.value,
-          label: o.label,
-          description: o.note ?? o.description,
-          descriptionSpoken: o.note ?? o.descriptionSpoken,
-          disabled: o.disabled,
-          // The pot select inside the chosen card (month-close.md step 3).
-          content:
-            o.value === "pot" && !view.noPots ? (
-              <>
-                <SelectField
-                  label={C.pot}
-                  value={potId}
-                  options={view.pots.map((p) => ({
-                    value: p.id,
-                    label: p.name,
-                  }))}
-                  onChange={onPot}
-                  disabled={disabled}
-                  testID="leftover-pot"
-                />
-                {potNote ? (
-                  <View style={styles.potNote}>
-                    {covering ? (
-                      <Icon
-                        name="info"
-                        size={size.iconInline}
-                        color={colors.onSecondaryContainer}
-                      />
-                    ) : null}
-                    <Text
-                      style={[
-                        textStyle("bodyMedium"),
-                        styles.grow,
-                        { color: colors.onSecondaryContainer },
-                      ]}
-                      testID="leftover-pot-note"
-                    >
-                      {widenSeparators(potNote, textStyle("bodyMedium"))}
-                    </Text>
-                  </View>
-                ) : null}
-              </>
-            ) : undefined,
-        }))}
-      />
-      {view.noPots && view.options.length > 0 ? (
-        <View style={styles.choiceExtra}>
-          <Button
-            variant="text"
-            label={C.createPot}
-            onPress={onCreatePot}
-            testID="leftover-create-pot"
+            {formatMoney(view.step.put)}
+          </MoneyInText>
+          <IconButton
+            icon="add"
+            label={C.more}
+            disabled={!view.step.canMore}
+            onPress={() => onStep("more")}
+            testID="close-more"
           />
         </View>
       ) : null}
@@ -621,113 +544,245 @@ export function LeftoverChoice({
   );
 }
 
-// ---- motion ----
+// ---- Novembre en détail ----
 
-const SPATIAL = springFor(motion.expressive.spatialDefault);
-const EFFECTS = springFor(motion.expressive.effectsDefault);
-const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
-
-// Only the inner clip changes width. Keep the title and glyph at their
-// final sizes throughout the existing pause after a successful close.
-function drawMark() {
-  "worklet";
-  return {
-    initialValues: { width: 0 },
-    animations: { width: withSpring(size.iconInline, SPATIAL) },
-  };
-}
-
-function fadeMark() {
-  "worklet";
-  return {
-    initialValues: { opacity: 0 },
-    animations: { opacity: withSpring(1, REDUCED_EFFECTS) },
-  };
-}
-
-/**
- * Shared axis X between the steps (month-close.md § Motion): forward comes
- * in from the right, back from the left, fading. `direction` is +1 / −1 for
- * the move made, 0 before any (the first step doesn't slide). Reduced
- * motion: the fade alone.
- */
-export function stepEntering(direction: SharedValue<number>, reduced: boolean) {
-  const distance = motion.offset.sharedAxis;
-  return (_values: EntryAnimationsValues) => {
-    "worklet";
-    if (direction.value === 0) return { initialValues: {}, animations: {} };
-    if (reduced)
-      return {
-        initialValues: { opacity: 0 },
-        animations: { opacity: withSpring(1, REDUCED_EFFECTS) },
-      };
-    return {
-      initialValues: {
-        opacity: 0,
-        transform: [{ translateX: direction.value * distance }],
-      },
-      animations: {
-        opacity: withSpring(1, EFFECTS),
-        transform: [{ translateX: withSpring(0, SPATIAL) }],
-      },
-    };
-  };
+export function CloseDetail({
+  view,
+  late,
+}: {
+  view: CloseDetailView;
+  late: readonly { key: string; text: string; spoken: string }[];
+}) {
+  const { colors, pocket } = useTheme();
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const label = textStyle("bodyLarge");
+  const money = amountTextStyle("body", "real");
+  const pencilMoney = amountTextStyle("body", "planned");
+  const small = textStyle("bodySmall");
+  return (
+    <View style={styles.detail} testID="close-detail">
+      <Text
+        accessibilityRole="header"
+        style={[objectTextStyle("sectionTitle"), { color: colors.onSurface }]}
+      >
+        {view.title}
+      </Text>
+      {view.rows.map((row) => {
+        const expanded = open.has(row.key);
+        return (
+          <View
+            key={row.key}
+            style={[styles.detailRow, { borderBottomColor: pocket.divider }]}
+          >
+            <RingPressable
+              ring={{ radius: corner.small, inside: true }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              accessibilityLabel={row.spoken}
+              disabled={row.lines.length === 0}
+              onPress={() =>
+                setOpen((s) => {
+                  const next = new Set(s);
+                  if (next.has(row.key)) next.delete(row.key);
+                  else next.add(row.key);
+                  return next;
+                })
+              }
+              style={styles.sum}
+              testID="close-detail-row"
+            >
+              <Icon
+                name={expanded ? "expand_less" : "expand_more"}
+                size={size.iconInline}
+                color={pocket.pencil}
+              />
+              <Text style={[label, styles.grow, { color: colors.onSurface }]}>
+                {row.label}
+              </Text>
+              <MoneyInText
+                style={[
+                  row.pencil ? pencilMoney : money,
+                  { color: colors.onSurface },
+                ]}
+              >
+                {row.text}
+              </MoneyInText>
+            </RingPressable>
+            {expanded
+              ? row.lines.map((l) => (
+                  <View
+                    key={l.key}
+                    accessible
+                    accessibilityLabel={l.spoken}
+                    style={styles.line}
+                  >
+                    <View style={styles.grow}>
+                      <Text
+                        style={[
+                          textStyle("bodyMedium"),
+                          { color: colors.onSurface },
+                        ]}
+                      >
+                        {l.name}
+                      </Text>
+                      {l.note ? (
+                        <MoneyInText style={[small, { color: pocket.pencil }]}>
+                          {l.note}
+                        </MoneyInText>
+                      ) : null}
+                    </View>
+                    {l.planned ? (
+                      <MoneyInText style={[small, { color: pocket.pencil }]}>
+                        {l.planned}
+                      </MoneyInText>
+                    ) : null}
+                    <MoneyInText
+                      style={[
+                        l.pencil ? pencilMoney : money,
+                        { color: l.pencil ? pocket.pencil : colors.onSurface },
+                      ]}
+                    >
+                      {l.amount}
+                    </MoneyInText>
+                  </View>
+                ))
+              : null}
+          </View>
+        );
+      })}
+      <View
+        accessible
+        accessibilityLabel={view.total.spoken}
+        style={styles.total}
+        testID="close-detail-total"
+      >
+        <Text
+          style={[
+            textStyle("titleMedium"),
+            styles.grow,
+            { color: colors.onSurface },
+          ]}
+        >
+          {view.total.label}
+        </Text>
+        <MoneyInText
+          style={[
+            amountTextStyle("title", "real"),
+            { color: colors.onSurface },
+          ]}
+        >
+          {view.total.text}
+        </MoneyInText>
+      </View>
+      {late.map((l) => (
+        <Text
+          key={l.key}
+          accessibilityLabel={l.spoken}
+          style={[textStyle("bodyMedium"), { color: pocket.pencil }]}
+          testID="close-late"
+        >
+          {widenSeparators(l.text, textStyle("bodyMedium"))}
+        </Text>
+      ))}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  grow: { flex: 1 },
-  barTitle: { flex: 1, justifyContent: "center" },
-  barTitleRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
-  barTitleText: { flexShrink: 1 },
-  markSlot: { width: size.iconInline, height: size.iconInline },
-  mark: { overflow: "hidden" },
-  lines: { gap: space[1] },
-  kindHeader: { gap: space[1], paddingTop: space[4], paddingBottom: space[1] },
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space[4],
-    minHeight: size.listTwoLine,
-    paddingVertical: space[2],
+  page: {
+    paddingHorizontal: size.pocketInset,
+    paddingTop: space[3],
+    gap: space[1],
   },
-  avatarFallback: { width: size.avatar, height: size.avatar },
-  rowText: { flex: 1, gap: space[1] },
-  rowTop: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
-  rowTopStacked: { flexDirection: "column", alignItems: "flex-start", gap: 0 },
-  rowMeta: {
+  bar: { marginTop: space[4], gap: space["1half"] },
+  barOver: { marginTop: space[10] - space.half, gap: space["1half"] },
+  parts: { flexDirection: "row", gap: space.half + size.hairline },
+  part: { flexBasis: 0, minWidth: space.half + size.hairline },
+  slice: {
+    height: space[10] + space[1],
+    borderRadius: corner.extraSmall,
+    overflow: "hidden",
+  },
+  marker: {
+    position: "absolute",
+    top: -space[2],
+    width: space.half,
+    height: space[10] + space[1] + space[4],
+  },
+  flag: {
+    position: "absolute",
+    top: -space[4],
+    paddingHorizontal: space["1half"],
+    borderRadius: corner.extraSmall,
+  },
+  legend: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  swatch: {
+    width: space[3],
+    height: space[3],
+    borderRadius: corner.extraSmall,
+  },
+  slipAmount: { marginTop: space[1] },
+  answers: { gap: space[1], alignItems: "center" },
+  pair: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    columnGap: space[2],
+    gap: space[2],
+    alignSelf: "stretch",
   },
-  planned: {
+  half: { flexGrow: 1, flexBasis: lock.size.kitPage / 2 },
+  billAmount: {
+    minHeight: size.touchTarget,
+    minWidth: size.touchTarget + space[6],
+    justifyContent: "center",
+    alignItems: "flex-end",
+    paddingHorizontal: space[1],
+  },
+  share: { gap: space[3] },
+  shareGroup: { gap: space[3] },
+  pots: { flexDirection: "row", flexWrap: "wrap", rowGap: space[2] },
+  pot: {
+    alignItems: "center",
+    marginHorizontal: space[1],
+    padding: space[1],
+    borderRadius: corner.slip,
+    borderWidth: size.fieldBorder,
+    borderColor: "transparent",
+  },
+  center: { textAlign: "center" },
+  next: {
+    minHeight: size.touchTarget + space[2],
     flexDirection: "row",
     alignItems: "center",
-    gap: space["1half"],
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: space[2],
+    paddingHorizontal: space[3],
+    borderRadius: corner.medium,
+    borderWidth: size.fieldBorder,
   },
-  difference: { flexDirection: "row", alignItems: "center", gap: space[1] },
-  unplanned: {
-    paddingVertical: space[2],
-    gap: space[1],
-    minHeight: size.listTwoLine,
-  },
-  equation: { gap: space[1], paddingTop: space[4] },
-  resultFirst: { paddingBottom: space[2] },
-  equationRow: {
+  step: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  stepName: { flex: 1 },
+  detail: { gap: space[1] },
+  detailRow: { borderBottomWidth: size.hairline },
+  sum: {
+    minHeight: size.touchTarget + space[1],
     flexDirection: "row",
-    alignItems: "baseline",
+    alignItems: "center",
     gap: space[2],
   },
-  rule: { height: size.hairline, marginVertical: space[1] },
-  semiBold: { fontFamily: textFamily(600) },
-  semiBoldAmount: { fontFamily: amountFamily("real", true) },
-  leftover: { gap: space[1], paddingTop: space[2] },
-  expand: {
+  grow: { flex: 1 },
+  line: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: size.touchTarget,
+    gap: space[2],
+    paddingLeft: lock.space.detailIndent,
+    paddingVertical: space[1],
   },
-  choice: { gap: space[3] },
-  choiceExtra: { gap: space[2], paddingLeft: space[2] },
-  potNote: { flexDirection: "row", alignItems: "flex-start", gap: space[1] },
+  total: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: space[3],
+    gap: space[2],
+  },
 });
