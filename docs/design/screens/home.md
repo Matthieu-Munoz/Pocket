@@ -207,6 +207,7 @@ _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Ty
 | An account row, the path, a card      | Tap                           | The account's sheet                                                                                                         |
 | A slip's button, its text, one behind | Tap                           | Does it, its detail, brings it forward                                                                                      |
 | A bar                                 | Tap                           | Opens or closes it. One open at a time                                                                                      |
+| A bar near the dock                   | Tap                           | Opens it, and the page scrolls just enough for its actions to clear the dock (D14.4)                                        |
 | In an open bar                        | _Rattraper_                   | _Rattraper 20 €_: lines with room, as bars with their amount; a tap takes what is needed, with _Annuler_                    |
 |                                       | _Ajouter_, _Opérations_       | Add on that line; Activité filtered on it for the month, where _Modifier la ligne_ is                                       |
 | A ticket                              | Tap                           | Its sheet: day, amount, account; _Valider_ if it waits, _Modifier_, _Pas ce mois-ci_                                        |
@@ -234,8 +235,11 @@ _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Ty
 | A slip put away, brought forward     | `home.slips.put-away`, `home.slips.bring-forward` | Built                                                               |
 | Touching the figure, a ticket, a pot | `home.objects.press`                              | Built                                                               |
 | Opening a line                       | `home.lines.open`                                 | Built                                                               |
+| An opened line clearing the dock     | `home.lines.reveal-above-the-dock`                | Approved 18 December 2026 (D14), to build                           |
 
 The new ones were approved on 16 December 2026. With reduced motion every change is immediate.
+
+**An opened line above the dock** (D14.4, superseding D13's note). When the opened line's panel would end under the floating dock, the page scrolls by the overrun plus `space.4`, so _Rattraper_, _Ajouter_ and _Opérations_ are in view. It never scrolls the bar's top out of view, never scrolls back up, does nothing on closing, and does nothing without a dock (web medium and up). Opening a line while the one above it is still closing measures the settled layout. Only Home does it: Comptes' loans, À venir and the sheets keep their scroll. With reduced motion the scroll happens at once. Focus stays on the bar.
 
 Haptics: `CONFIRM` on _Valider_ and _C’est fait_, `SEGMENT_TICK` on a month change, `LONG_PRESS` when the second action appears.
 

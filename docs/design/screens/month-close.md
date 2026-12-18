@@ -1,6 +1,6 @@
 # Month close (Clôture)
 
-[Motion decisions](../motion/coverage.md#interaction-close.paymentflow.review-an-unconfirmed-bill) · [Play the reference](../motion-library.html#interaction-close.paymentflow.review-an-unconfirmed-bill) · `pnpm motion:find close`
+[Motion decisions](../motion/references/reports-close-redesign.md) · [Play the reference](../motion-library.html#interaction-close.paymentflow.review-an-unconfirmed-bill) · `pnpm motion:find close`
 
 **Answers:** how did last month go, and where does what's left go?
 
@@ -38,7 +38,34 @@ _Novembre_ (5 nov. → 4 déc.), closed on samedi 5 décembre. The wireframes sh
 
 Available on the last day = 2 580 − 1 191,68 − 329,17 − 390,70 − 512,05 = 156,40 €. Leftover = 156,40 − 30 = 126,40 €. The owner put it in the Voyage pot; the pending transfer was done on lundi 7 décembre. On mardi 8 décembre a forgotten 12 € hors plan expense dated 3 décembre was added, so novembre shows _Modifié après clôture : −12 €_, carried into décembre.
 
+## As locked (D14)
+
+Built to the [Clôture lock](../prototypes/README.md#cloture-point) (17 December 2026; D14, 18 December 2026), on web and Android; the prototype is [cloture-point/index.html](../prototypes/cloture-point/index.html) and wins where this page differs (D1). Its words are `CLOTURE_COPY` ([09-content § Month close](../09-content.md#month-close)). It replaces the three steps, their count and the table below; the sections after this one keep only the rules the lock didn't draw: an earlier month still open, no pots yet, a partial first month, the sync gate, _Clôture d’abord_ and the late change.
+
+**Layout.** Header: × (_Fermer_) while open, what is done is kept; _Clôturer novembre_ over _Du 5 novembre au 4 décembre_. No dock on a phone. On a computer, the slips and the pocket on the left, the detail on the right.
+
+**Slips.** Home's slips, the front one tall: one question and its answers. The others show their name (_5 à confirmer_, _Le reste du mois_, _Ce qui manque_). There is no step count: the stack says what is left. An answer drops the slip into the pocket, which moves up to take its place, and the next slip is in front. Every answer can be undone from the snackbar.
+
+- **One bill to confirm:** _Électricité_, _Prévue le 10 novembre, à confirmer_, the planned amount in pencil; _Valider 68 €_, _Autre montant_ (a sheet: _Montant payé, Électricité_, the keypad, _[montant] de plus que prévu_, _Valider_), _Pas payée en novembre_.
+- **Several bills:** one slip, _Tu as bien payé ça ?_ / _Décoche ce qui n’est pas passé_, every bill ticked (a checkbox each). Untick what wasn't paid; press an amount to change it. One button for all: _Valider les 5_, _Valider ces 3_, _Valider celui-là_, _Rien n’est passé_.
+- **The leftover:** _Où vont les 126,40 € ?_ (over: _Où prendre les 150 € ?_). Comptes' filled pots in a radiogroup; choosing one shows its later level and balance. Or _En décembre_, with what it adds per day (_+4,07 € par jour_). Nothing is chosen in advance, and _Clôturer novembre_ without a choice says _Choisis d’abord une poche ou décembre_ and puts focus on the first pot.
+- **Sharing:** with a pot chosen, − and + send part of it to the pot by 10 €; the rest goes to December, with its amount (_6,40 € de plus_ under _En décembre_). A closed month stores both amounts (D14.1).
+- **A month that went over:** _Il a manqué 150 €_. The pots go down instead. A pot that holds less gives what it has, and the rest comes off December.
+- **Nothing left:** _Il ne reste rien à répartir_ and _Clôturer novembre_.
+
+**Pocket.** _Il devrait rester_ in pencil while a bill isn't confirmed, then _Reste de novembre_ in ink, with _sur [montant] de marge prévue_ under it. Then Plan's bar with what really happened: _À date fixe_, _Au fil du mois_ (money carried to the next month counts here), _Hors plan_ with a dashed outline, _Épargne_, and the leftover in yellow; over, the income marker _tes revenus_.
+
+**The end.** After the last slip the pocket closes with the yellow stroke across its top, the same one as on +. The header turns to a back arrow, _Novembre_ over _Clôturé le 5 décembre_. The snackbar: _Novembre clôturé, 126,40 € à virer_, with _Annuler_.
+
+**Novembre en détail.** One sum, from income to the leftover: _Revenus_, _À date fixe_, _Au fil du mois_, _Épargne_, _Hors plan_, _Reporté sur décembre_, then _Reste de novembre_. A row opens on its lines, with the plan in pencil beside the amount only when they differ (_sur 68 €_), and _à confirmer_, _pas ce mois-ci_ or _30 € passent en décembre_ under a line. No links to Activité.
+
+**Closed month.** The same page: where the money went (_Mis dans ta poche Voyage_), the pot with its new balance (_Voyage, sur 3 000 €_), the transfer to make with _C’est fait_, then the detail. _Rouvrir novembre_ is in the more_horiz menu (_Plus d’actions_), with its sheet _Rouvrir novembre ?_ / _Le virement de 126,40 € est annulé et le reste est recalculé._ A late purchase is one line under the sum: _Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre._
+
+**Motion.** `close.step.continue-or-return-through-the-review` (the slip drops, the pocket moves up), `close.radio.choose-what-happens-to-the-leftover` (the pots' levels), `close.close.cloturer-the-budget-month` (the stroke closes the pocket). Approved on web and Android on 18 December 2026 ([decisions](../motion/references/reports-close-redesign.md)); with reduced motion everything goes straight to its final state.
+
 ## Android layout
+
+Superseded by [As locked](#as-locked-d14) for the steps, their count and the table; kept for the rules the lock didn't draw.
 
 Up to three steps, one per screen, in the order of [Month close](../patterns.md#month-close): _Toujours à valider_ (only when due items are unsettled), _Lignes_, _Reste du mois_. The step indicator is the top app bar's subtitle, _Étape 1 sur 3_ (`labelMedium`, `onSurfaceVariant`); without due items the flow has two steps (_Étape 1 sur 2_).
 
@@ -193,6 +220,8 @@ _Modifié après clôture_ shows when operations were added, edited or deleted a
 
 ## Web layout
 
+Superseded by [As locked](#as-locked-d14); kept for the rules the lock didn't draw.
+
 Reading page, 720px, all steps as sections of one scrolling page at medium and up. Compact uses the Android steps.
 
 ```
@@ -316,7 +345,7 @@ A month is over the day after its last day: the budget’s, or the last of an ac
 
 ## Motion
 
-Steps slide in from the right (shared axis X). The closed moment: a filled `task_alt` appears after the month's name in the header (no status dot since D38). No confetti, no highlighter. See [Other changes](../06-motion-haptics.md#other-changes).
+As locked: see [As locked § Motion](#as-locked-d14). The step slide and the `task_alt` mark are retired; the pocket closes with the stroke of +. No confetti.
 
 ## Accessibility
 

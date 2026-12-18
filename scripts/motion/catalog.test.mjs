@@ -241,7 +241,10 @@ test("D14: Rapports, Clôture and Point follow their locks on web and Android", 
     assert.ok(r.reduced && r.access && r.interrupt && r.context, id);
   }
   assert.equal(resolve(c, "reports.chart.select-a-month").preview, "readMonth");
-  assert.equal(resolve(c, "reports.month.change-the-breakdown-month").preview, "bar");
+  assert.equal(
+    resolve(c, "reports.month.change-the-breakdown-month").preview,
+    "bar",
+  );
   assert.equal(
     resolve(c, "reports.detail.choose-a-group-bar-or-hors-plan").preview,
     "lineOpen",
@@ -252,7 +255,11 @@ test("D14: Rapports, Clôture and Point follow their locks on web and Android", 
     "reports.segment.switch-between-six-and-twelve-months",
     "reports.chart.hover-or-focus-a-month",
   ])
-    assert.match(resolve(c, id).gap, /retire.*reports\.chart\.select-a-month/s, id);
+    assert.match(
+      resolve(c, id).gap,
+      /retire.*reports\.chart\.select-a-month/s,
+      id,
+    );
   const stroke = c.samples.find((s) => s.id === "pocketClose");
   assert.equal(stroke?.status, "approved");
   for (const id of [
@@ -269,7 +276,8 @@ test("D14: Rapports, Clôture and Point follow their locks on web and Android", 
     "laterLevel",
   );
   assert.equal(
-    resolve(c, "check-in.chip.assign-a-line-to-an-unplanned-transaction").preview,
+    resolve(c, "check-in.chip.assign-a-line-to-an-unplanned-transaction")
+      .preview,
     "planSave",
   );
   const reveal = resolve(c, "home.lines.reveal-above-the-dock");
