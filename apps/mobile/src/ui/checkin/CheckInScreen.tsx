@@ -32,6 +32,7 @@ import {
   type PointSlip,
   parseIsoDate,
   pointBundle,
+  spokenMoney,
   ticketsView,
   weekDayName,
 } from "@pocket/shared";
@@ -429,6 +430,10 @@ export function PointPage({
         <AmountSheet
           title={P.fixTitle}
           label={P.fixTitle}
+          note={{
+            text: P.inPocket(formatMoney(fixing.balance)),
+            spoken: P.inPocket(spokenMoney(fixing.balance)),
+          }}
           start={fixing.balance}
           hint={(c) =>
             c === null || c === fixing.balance

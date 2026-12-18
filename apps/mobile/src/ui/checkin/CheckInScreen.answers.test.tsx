@@ -448,6 +448,11 @@ describe("the balance, last", () => {
     // TalkBack hears one signed amount, named by the sheet's title (D15),
     // not a second, formatted one.
     expect(local.sheet?.label).toBe("Ta banque affiche");
+    // What Pocket holds, shown and spoken above the amount, as on web.
+    expect(local.sheet?.note).toEqual({
+      text: "Dans Pocket\u00a0: −45,20\u00a0€",
+      spoken: "Dans Pocket\u00a0: moins 45 euros 20",
+    });
     await live(() => (local.sheet?.onDone as (c: number) => unknown)?.(0));
     expect(writes.correctBalance).toHaveBeenCalledWith(ACCOUNT, 0);
     expect(writes.markCheckInDone).toHaveBeenCalledWith(SUNDAY);

@@ -30,6 +30,7 @@ import {
   isCounted,
   isoWeekday,
   type Line,
+  lineIcon,
   type MonthKey,
   type MonthStartRule,
   monthName,
@@ -46,7 +47,6 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import type { Delivery } from "@/data/view";
-import { lineIcon } from "../line-icon";
 import { ACTIVITY_COPY as C } from "./copy";
 
 /** Real amounts always show their cents (03-typography § Money; audit V2). */

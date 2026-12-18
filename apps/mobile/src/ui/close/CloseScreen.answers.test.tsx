@@ -529,6 +529,26 @@ describe("several bills, a write refused partway", () => {
   });
 });
 
+describe("several bills, a write refused partway and its undo refused too", () => {
+  it("says which bills stay validated (CLOTURE_COPY.rollbackFailed, as on web)", async () => {
+    const [a, b] = BILLS;
+    if (!a || !b) throw new Error("two bills needed");
+    vi.mocked(writes.validateDue)
+      .mockResolvedValueOnce({ transactionId: "tx-first" } as never)
+      .mockRejectedValueOnce(new Error("refusé"));
+    vi.mocked(writes.undoValidate).mockRejectedValueOnce(new Error("encore"));
+    const p = await page(open([due(a.id, 6800), due(b.id, 2999)]));
+    await p.press("close-bills-validate");
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.undoValidate).toHaveBeenCalledWith("tx-first");
+    expect(snack()?.message).toBe(
+      `Tout n’a pas pu être annulé\u00a0: ${a.name} reste validée.`,
+    );
+    expect(timed(DROP_MS)).toHaveLength(0);
+    await p.unmount();
+  });
+});
+
 describe("a bill with no account to pay from", () => {
   const [a, b] = BILLS;
   if (!a || !b) throw new Error("two bills needed");
@@ -563,6 +583,49 @@ describe("a bill with no account to pay from", () => {
   });
 });
 
+describe("a bill whose account is archived", () => {
+  const [a] = BILLS;
+  if (!a) throw new Error("a bill needed");
+  // The line's own account and the default are both archived; one current
+  // account is still open: the bill is paid from it, never the archived one.
+  const gone = DATA.accounts.find((x) => x.kind === "current");
+  const other = DATA.accounts.find(
+    (x) => x.kind !== "loan" && x.id !== gone?.id && x.archivedAt === null,
+  );
+  if (!gone || !other) throw new Error("two accounts needed");
+  const data = {
+    ...DATA,
+    settings: DATA.settings && { ...DATA.settings, defaultAccountId: gone.id },
+    lines: DATA.lines.map((l) => ({ ...l, defaultAccountId: gone.id })),
+    accounts: DATA.accounts.map((x) =>
+      x.id === gone.id ? { ...x, archivedAt: "2026-12-01T09:00:00.000Z" } : x,
+    ),
+  } as LocalData;
+
+  it("is paid from an open account, not the archived one", async () => {
+    const p = await page(open([due(a.id, 6800)]), data);
+    await p.press("slip-primary");
+    expect(writes.validateDue).toHaveBeenCalledWith(
+      expect.objectContaining({ lineId: a.id, accountId: other.id }),
+    );
+    await p.unmount();
+  });
+
+  it("with no open account left: says why, writes nothing", async () => {
+    const p = await page(open([due(a.id, 6800)]), {
+      ...data,
+      accounts: data.accounts.map((x) => ({
+        ...x,
+        archivedAt: x.archivedAt ?? "2026-12-01T09:00:00.000Z",
+      })),
+    } as LocalData);
+    await p.press("slip-primary");
+    expect(writes.validateDue).not.toHaveBeenCalled();
+    expect(snack()?.message).toMatch(/Ce compte n’existe plus/);
+    await p.unmount();
+  });
+});
+
 describe("a closed month's pot, archived since", () => {
   it("still names the pot the leftover went to", async () => {
     const pot = DATA.pots[0];
@@ -582,6 +645,23 @@ describe("a closed month's pot, archived since", () => {
 });
 
 describe("where the leftover goes, and _Clôturer_", () => {
+  it("a paid bill moves the pocket's parts over the level's own timing (LEVEL_MS), at once reduced", async () => {
+    const { LEVEL_MS } = await import("./CloseParts");
+    const bill = BILLS[0];
+    if (!bill) throw new Error("no bill");
+    const p = await page(open([due(bill.id, 6800)]));
+    local.moves.length = 0;
+    await p.becomes(open());
+    expect(timed(LEVEL_MS).length).toBeGreaterThan(0);
+    await p.unmount();
+    local.reduced = true;
+    const q = await page(open([due(bill.id, 6800)]));
+    local.moves.length = 0;
+    await q.becomes(open());
+    expect(timed(LEVEL_MS)).toHaveLength(0);
+    await q.unmount();
+  });
+
   it("without a choice: _Choisis d’abord une poche ou décembre_, said, and TalkBack on the first pot", async () => {
     const p = await page(open());
     await p.press("close-submit");
@@ -640,6 +720,25 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await layout(p, 20);
     expect(timed(LIFT_MS)).toHaveLength(1);
     expect(await p.text()).not.toContain("Terminer");
+    await p.unmount();
+  });
+
+  it("the relay unreachable: _Disponible en ligne_ in a snackbar, the spinner stops, no LogBox", async () => {
+    vi.mocked(writes.caughtUp).mockResolvedValueOnce(false);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
+    const p = await page(open());
+    await p.press("close-next-month");
+    await p.press("close-submit");
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.closeMonth).not.toHaveBeenCalled();
+    expect(snack()?.message).toBe("Disponible en ligne");
+    expect(snack()?.action).toBeUndefined();
+    expect(errors).not.toHaveBeenCalled();
+    expect((await p.byId("close-submit"))?.loading).toBeFalsy();
+    expect(await p.byId("slip-front")).toBeDefined();
+    errors.mockRestore();
+    logs.mockRestore();
     await p.unmount();
   });
 

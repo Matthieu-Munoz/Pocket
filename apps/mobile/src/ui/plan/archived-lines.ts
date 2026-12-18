@@ -2,8 +2,7 @@
 // versus delete): the archived lines in Plan's group order, each with its
 // group's avatar, the meta _Archivée_ and _Désarchiver_. A line of an
 // archived group brings its group back first, as the web does.
-import type { Group, Line } from "@pocket/shared";
-import { lineIcon } from "../line-icon";
+import { type Group, type Line, lineIcon } from "@pocket/shared";
 
 export const ARCHIVED_LINES_COPY = {
   title: "Lignes archivées",

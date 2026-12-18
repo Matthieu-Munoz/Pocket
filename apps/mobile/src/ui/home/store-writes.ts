@@ -52,6 +52,13 @@ const STATUS: Record<CommandErrorCode, number> = {
   conflict: 409,
 };
 
+/**
+ * How long the close (or reopen) waits for the sync that catches it up: no
+ * answer by then (the relay unreachable) is not caught up, and the button
+ * says _Disponible en ligne_ instead of spinning on.
+ */
+export const CAUGHT_UP_WAIT_MS = 10_000;
+
 export type Writes = ReturnType<typeof createWrites>;
 
 export function createWrites(deps: WritesDeps) {
@@ -299,11 +306,18 @@ export function createWrites(deps: WritesDeps) {
      */
     async caughtUp(): Promise<boolean> {
       if (deps.status().state === "local") return true;
-      try {
-        await deps.refresh();
-      } catch {
-        return false;
-      }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const answered = await Promise.race([
+        deps.refresh().then(
+          () => true,
+          () => false,
+        ),
+        new Promise<false>((resolve) => {
+          timer = setTimeout(() => resolve(false), CAUGHT_UP_WAIT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (!answered) return false;
       const s = deps.status();
       if (s.state !== "idle" || s.outbox > 0 || s.lastSyncedAt === null) {
         return false;

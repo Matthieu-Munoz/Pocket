@@ -18,7 +18,7 @@ import {
   formatMoney,
   spokenMoney,
 } from "@pocket/shared";
-import { corner, lock, motion, size, space } from "@pocket/tokens";
+import { corner, lock, size, space } from "@pocket/tokens";
 import { type Ref, useEffect, useRef, useState } from "react";
 import {
   type HostInstance,
@@ -56,8 +56,16 @@ import type {
   SharePot,
 } from "./close-page";
 
+/**
+ * `close.radio.choose-what-happens-to-the-leftover`: a chosen pot's level,
+ * the pocket's parts and the balance count move over 450 ms on the standard
+ * curve. The catalogue's own timing, not Plan's budget (`motion.budget.plan`
+ * happens to be 450 too): no token holds it yet, contract request for
+ * `motion.duration.potLevel`.
+ */
+export const LEVEL_MS = 450;
 const LEVEL = {
-  duration: motion.budget.plan,
+  duration: LEVEL_MS,
   easing: Easing.bezier(0.2, 0, 0, 1),
 };
 
@@ -75,7 +83,7 @@ export function useCount(cents: Cents, reduced: boolean): Cents {
     const start = performance.now();
     const from = paint.current;
     const tick = () => {
-      const t = Math.min(1, (performance.now() - start) / motion.budget.plan);
+      const t = Math.min(1, (performance.now() - start) / LEVEL_MS);
       paint.current = Math.round(cents + (from - cents) * (1 - t) ** 3);
       setShown(paint.current);
       if (t < 1) frame = requestAnimationFrame(tick);

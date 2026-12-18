@@ -28,7 +28,7 @@ import {
 } from "@/data/local-store/test-support";
 import { upsertBody } from "@/data/test-fixtures";
 import { type HeroState, heroChange } from "../objects/roll";
-import { createWrites, type Writes } from "./store-writes";
+import { CAUGHT_UP_WAIT_MS, createWrites, type Writes } from "./store-writes";
 
 vi.mock("@/data/local-store", () => ({}));
 
@@ -313,6 +313,25 @@ describe("caughtUp (the close with Cloud Sync on)", () => {
       status = { ...status, state: "syncOff", lastSyncedAt: fresh };
     };
     expect(await writes.caughtUp()).toBe(false);
+  });
+});
+
+describe("caughtUp with the relay unreachable", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives up after CAUGHT_UP_WAIT_MS: not caught up, never an endless wait", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    refresh = () => new Promise<void>(() => {});
+    let answer: boolean | null = null;
+    void writes.caughtUp().then((a) => {
+      answer = a;
+    });
+    await vi.advanceTimersByTimeAsync(CAUGHT_UP_WAIT_MS - 1);
+    expect(answer).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answer).toBe(false);
   });
 });
 

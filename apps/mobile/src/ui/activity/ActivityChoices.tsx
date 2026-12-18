@@ -1,9 +1,8 @@
-import type { Group, Id, Line } from "@pocket/shared";
+import { type Group, type Id, type Line, lineIcon } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { lineIcon } from "../line-icon";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";

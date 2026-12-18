@@ -85,6 +85,39 @@ describe("the slips", () => {
     ]);
     expect(views[0]?.spoken).toBe("Courses, reste 78 euros 20");
   });
+
+  it("shows a line's own icon, else its group's (lineIcon)", () => {
+    const views = pointChipViews(
+      [
+        { lineId: id("courses"), left: 7820, delta: 740 },
+        { lineId: id("sorties"), left: 100, delta: 0 },
+      ],
+      [
+        { id: id("courses"), name: "Courses", groupId: id("g"), icon: null },
+        {
+          id: id("sorties"),
+          name: "Sorties",
+          groupId: id("g"),
+          icon: "local_bar",
+        },
+      ],
+      [{ id: id("g"), icon: "shopping_cart", color: "menthe" }],
+    );
+    expect(views.map((v) => v.icon)).toEqual(["shopping_cart", "local_bar"]);
+    const bars = weekBudgetBars(
+      [{ lineId: id("sorties"), planned: 2000, spent: 100 }],
+      [
+        {
+          id: id("sorties"),
+          name: "Sorties",
+          groupId: id("g"),
+          icon: "local_bar",
+        },
+      ],
+      [{ id: id("g"), icon: "shopping_cart", color: "menthe" }],
+    );
+    expect(bars[0]?.icon).toBe("local_bar");
+  });
 });
 
 describe("dayColumns", () => {

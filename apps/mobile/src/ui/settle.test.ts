@@ -66,6 +66,11 @@ describe("isExpectedRefusal", () => {
     expect(isExpectedRefusal(new ApiError(0, "queued", "x"))).toBe(true);
     expect(isExpectedRefusal(new ApiError(409, "conflict", "x"))).toBe(true);
   });
+  it("the close's _Disponible en ligne_ refusal is a snackbar, not a LogBox", () => {
+    expect(
+      isExpectedRefusal(new ApiError(503, "offline", "Disponible en ligne")),
+    ).toBe(true);
+  });
   it("a server error, no answer or another error is", () => {
     expect(isExpectedRefusal(new ApiError(500, "server", "x"))).toBe(false);
     expect(isExpectedRefusal(new ApiError(0, "network", "x"))).toBe(false);

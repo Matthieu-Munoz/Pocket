@@ -686,10 +686,10 @@
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "D14.7: Sans nom's avatar becomes the emoji button (48dp, borderless ripple, add_reaction glyph when empty); opens the same Émoji sheet with this row's title and supporting line; no new motion",
-    "evidence": "what-rows/WhatStep/EmojiSheet tests (Sans nom avatar button, TalkBack action, subtitle, sheet title and supporting line); vitest src/ui/add 265 passed; typecheck clean; device capture below",
+    "reason": "XV2 Android: lineIcon from @pocket/shared. No trigger, timing, easing or outcome changed",
+    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "add",
-    "digest": "394d973eb4d2b6dd00d4998f9f3ebcece36fa2f10dfbe3cc39a9aaeb7e69acde"
+    "digest": "22561014b6721d63d427577f3c6032ce6ceae6232d377b4cca7a93924439910f"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -902,10 +902,10 @@
       "controls.retry.retry-a-failed-request",
       "check-in.amount.corriger-the-bank-balance"
     ],
-    "reason": "XV: a failed store shows StoreFailed (Réessayer, controls.retry) inside Point's Screen with its close button; Non, corriger opens the sheet with Comptes' signed entry (D15) and names its one signed amount Ta banque affiche; no timing changed",
-    "evidence": "CheckInScreen.test.tsx (store failed in a Screen), CheckInScreen.answers.test.tsx (sheet sign any, label); device: /private/tmp/pocket-shots/xv-android/point-corriger-light-1x.png, point-corriger-signed-{light,dark}-{1x,2x}.png; uiautomator: content-desc 'Ta banque affiche : moins 1525 euros 87' and 'Changer de signe'. Store-failure state not seen on device (not reproducible on demand).",
+    "reason": "XV2 Android: Point's correction sheet shows and speaks Dans Pocket : [montant]; lineIcon from @pocket/shared. No trigger, timing, easing or outcome changed",
+    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "check-in",
-    "digest": "c719e776688695527a07b9ddb5835395f1d20935edd2e9c36225d9624850a4cc"
+    "digest": "e4e3d89c50567dd3eed84e1fe69f6bf308e7e5443013043a6871d66989e91d39"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
     "decision": "unchanged",
@@ -915,10 +915,10 @@
       "close.radio.choose-what-happens-to-the-leftover",
       "controls.total.disclose"
     ],
-    "reason": "XV fix round: the pots and En décembre stay ui/system ChoiceCard (radio, primary ring at fieldBorderFocus, ripple at stateLayer.pressed); layout only, seen on device: En décembre's line centred in its wrapping row and padded when it wraps at 2.0, a pot's amount on one line shrunk to fit (as Comptes' pot balance), the chosen pot's stepper wraps whole under its name. The level ease (450 ms) and the count unchanged; nothing retimed",
-    "evidence": "CloseScreen.answers.test.tsx (16: + middle line, one-line amount, stepper wrap), ChoiceParts.test.tsx (3); device (emulator API 37, pinned today 2027-01-06, open décembre with a leftover): /private/tmp/pocket-shots/xv-android/close-share-light-1x.png, close-{pot,next}-selected-{light,dark}-{1x,2x}.png, close-step-dark-2x.png; ripple clips /private/tmp/pocket-shots/xv-android/close-pot-ripple-light-1x.mp4 (frame close-pot-ripple-frame-light-1x.png: ripple clipped to the card's corners), close-next-ripple-light-1x.mp4. Data restored after. TalkBack not re-checked.",
+    "reason": "XV2 Android: the level and count use their own LEVEL_MS (450 ms, the catalogue's timing) instead of motion.budget.plan; same timing. No trigger, timing, easing or outcome changed",
+    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "close",
-    "digest": "a2466df7885bf6f6e2fe5a2526a82774094254856d88bafa9ac5585267952aa9"
+    "digest": "c63c3e867659a684b6fb1d3a81c337460238b1d655f6acf0d1207176fa6e75d5"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
     "decision": "reuse",
@@ -929,10 +929,10 @@
       "close.radio.choose-what-happens-to-the-leftover",
       "close.dialog.rouvrir-a-closed-month"
     ],
-    "reason": "XV: a bill with no account to pay from is said (Ce compte n'existe plus) and nothing is written; a batch refused partway undoes what it wrote; the slip stays still on a refusal as before; a closed month's archived pot is still named. No timing changed",
-    "evidence": "CloseScreen.answers.test.tsx (no account x2, partway refusal, archived pot); no device capture (no month to close in the emulator's data).",
+    "reason": "XV2 Android: no bill paid from an archived account; Clôturer offline ends in Disponible en ligne; a failed undo of Valider les N names the bills left. No trigger, timing, easing or outcome changed",
+    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "close",
-    "digest": "635a4e73ca57ce339c7e1c6b2890b1465d58e8bad4e3c584dedc75f922f308ca"
+    "digest": "593c7a42ec63b78af68fd6eb2558bce5044e5f8cb998b519d7659b401400df21"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -4189,10 +4189,10 @@
       "home.amount.confirm-a-move-between-two-lines",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "Only the line tiles' icon source changes (lineIcon, D14.6): the take sheet's look and the give/receive sheet's line options",
-    "evidence": "MoveSheet.sync.test.tsx (the line options draw a line's own icon); vitest src/ui; mobile typecheck clean; device: the take sheet in /private/tmp/pocket-shots/x-android-misc (earlier run); the line options not re-captured on device",
+    "reason": "XV2 Android: lineIcon from @pocket/shared. No trigger, timing, easing or outcome changed",
+    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "controls",
-    "digest": "686849b23e8961cd63ce4fa87c43c02db8b9310af42660ac411cf7b24272bde4"
+    "digest": "975e3ae8334f76c19c7e9399b8eb61e593534aa64175b8e89e4b2f9d6959f517"
   },
   "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
     "decision": "unchanged",
@@ -4453,10 +4453,10 @@
       "plan.detail.select-a-line-or-single-line-group",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Merge of x-android-reports (Rapports row, reuses the Abonnements view open) and x-android-misc (lineIcon on the bar, unchanged motion)",
-    "evidence": "Lane evidence: vitest src/ui/reports and LineIconField/LineFields tests; emulator captures in /private/tmp/pocket-shots/x-android-reports",
+    "reason": "XV2 Android: lineIcon from @pocket/shared. No trigger, timing, easing or outcome changed",
+    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "plan",
-    "digest": "8ab9e9edcaa1c4e1613a1a80972b1de7302305039bbb3247c2df4a8dcdc95cff"
+    "digest": "3fed05bf8f9a72871ec3136a8167ed173b681d341297f7f54bef2c9e3da95c8f"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4561,10 +4561,10 @@
       "activity.search.suggest",
       "activity.search.open-search-and-enter-a-query"
     ],
-    "reason": "AS-12a: strings moved to copy; D14.6: a line choice tile draws the line's own icon (lineIcon) on its group's colour; no motion change",
-    "evidence": "copy-only.test.ts; ActivityChoices.test.ts (lineItems carries the line's own icon, else the group's); /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
+    "reason": "XV2 Android: lineIcon from @pocket/shared. No trigger, timing, easing or outcome changed",
+    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "activity",
-    "digest": "57e8ae7c6a6fbf3076727cbba75cbb2f039f718d4f921393a3a98961ff2b5a06"
+    "digest": "b46a8ebb5b663e10af5868ea1427b7d62a2e4fee3e566c89ebbf2a884fc33640"
   },
   "apps/mobile/src/ui/activity/ReturnTint.tsx": {
     "decision": "reuse",
@@ -4989,10 +4989,10 @@
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "native",
     "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "The sheet stays Compose's FormSheet. D15: a bank balance takes Comptes' signed entry (AmountEntry's Changer de signe key, minus on the figure, one signed amount spoken) instead of the Solde négatif switch; -0 never saved",
-    "evidence": "AmountSheet.test.tsx (5), AmountEntry.test.tsx; device: /private/tmp/pocket-shots/xv-android/point-corriger-signed-{light,dark}-{1x,2x}.png",
+    "reason": "XV2 Android: Dans Pocket hint in Point's correction. No trigger, timing, easing or outcome changed",
+    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
     "area": "close",
-    "digest": "a3b955249e6872c898dba9bb95f3acb16740f48223d025c6e56890440a888f12"
+    "digest": "5e2c950e2c50c13eb428fec98d8754595423aadc36506735c7a9cd9c50c2eb0e"
   },
   "apps/mobile/src/ui/close/PocketSlips.tsx": {
     "decision": "unchanged",

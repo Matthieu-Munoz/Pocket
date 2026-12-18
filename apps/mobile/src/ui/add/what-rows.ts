@@ -17,6 +17,7 @@ import {
   isCounted,
   type Line,
   type LineProgress,
+  lineIcon,
   lineLeft,
   lineMonthOf,
   lineProgress,
@@ -31,7 +32,6 @@ import {
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
 import type { RowAvatar } from "../activity/days";
-import { lineIcon } from "../line-icon";
 import { ADD_COPY } from "./copy";
 import { type AddType, lineFits, type WhatPick } from "./draft";
 

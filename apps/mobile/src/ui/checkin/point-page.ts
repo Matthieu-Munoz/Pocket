@@ -15,6 +15,7 @@ import {
   type GroupColor,
   type Id,
   isoWeekday,
+  lineIcon,
   monthName,
   POINT_COPY as P,
   type PointChip,
@@ -79,7 +80,7 @@ export function purchaseView(
   };
 }
 
-type LineRef = { id: Id; name: string; groupId: Id };
+type LineRef = { id: Id; name: string; groupId: Id; icon?: string | null };
 type GroupRef = { id: Id; icon: string; color: GroupColor };
 
 const lookOf = (
@@ -91,7 +92,7 @@ const lookOf = (
   const group = groups.find((g) => g.id === line?.groupId);
   return {
     name: line?.name ?? "",
-    icon: group?.icon ?? "more_horiz",
+    icon: group ? lineIcon(line, group) : (line?.icon ?? "more_horiz"),
     color: group?.color ?? ("ardoise" as GroupColor),
   };
 };

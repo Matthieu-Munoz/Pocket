@@ -4,6 +4,7 @@ import {
   type Group,
   type Line,
   type LineKind,
+  lineIcon,
   type MonthKey,
   type PlanBoard,
   type PlanCluster,
@@ -38,7 +39,6 @@ import Animated, {
 import { aheadOrigin } from "../ahead/open-month";
 import { noteViewSwitch } from "../ahead/view-switch";
 import { textStyle } from "../fonts";
-import { lineIcon } from "../line-icon";
 import { springLayout } from "../motion";
 import { Pocket } from "../objects/Pocket";
 import { PocketFigure } from "../objects/PocketFigure";

@@ -2,8 +2,9 @@
 // hide): their rejection is always handled, never left to surface as an
 // unhandled rejection. The error goes to `console.error` (LogBox in
 // development, the device log in a release build), then the handlers run.
-// A refusal the screen already explains (a 4xx, or the close's and reopen's
-// "ops still unsent") only goes to the log: no LogBox over its snackbar.
+// A refusal the screen already explains (a 4xx, the close's and reopen's
+// "ops still unsent", or their _Disponible en ligne_) only goes to the log:
+// no LogBox over its snackbar.
 import { ApiError } from "@pocket/shared";
 import { QUEUED_AT_CLOSE } from "@/data/close";
 
@@ -14,6 +15,8 @@ export function isExpectedRefusal(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
   return (
     error.code === QUEUED_AT_CLOSE ||
+    // The close's and reopen's _Disponible en ligne_ (not caught up).
+    error.code === "offline" ||
     (error.status >= 400 && error.status < 500)
   );
 }
