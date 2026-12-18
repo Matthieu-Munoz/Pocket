@@ -512,17 +512,20 @@ function Timeline({
           </Reader>
           <div
             aria-hidden
-            className="col-start-2 mt-1 flex justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
+            className="col-start-2 mt-1 flex flex-wrap justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
             style={{ "--axis": rows.length + 1 } as CSSProperties}
           >
             {/* The first month pinned to the strip's start, the last to its
-                end, both inside the column; a narrow one wraps by words
-                (FV-05). */}
+                end, both inside the column: too narrow for both on one
+                line, the last steps under, still at the end (FV-05). */}
             {[t.months[0], t.months.at(-1)].map((m, i) =>
               m ? (
                 <span
                   key={m}
-                  className={cx("min-w-0", i === 0 ? "text-start" : "text-end")}
+                  className={cx(
+                    "max-w-full whitespace-nowrap",
+                    i > 0 && "ms-auto",
+                  )}
                 >
                   {formatMonth(m, "short")}
                 </span>
