@@ -1063,22 +1063,28 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/FormError.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.validate.submit-missing-or-invalid-values"],
+    "reason": "Moved: FormError to ui/system",
+    "evidence": "FormSheet and editor tests",
     "area": "plan",
-    "digest": "675e51017f26ab09f3eb284a2011a9277f9c7022dc1af4e61c0d04bf16d4b6da",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/FormSheet.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.state.layer"],
-    "reason": "Imports, words or shared helpers only; no motion changed",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "Moved: FormSheet to ui/system and AccountSheet renamed BalanceSheet; the new paths carry the record",
+    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx",
     "area": "plan",
-    "digest": "f85cccfe47857ecece419a9cb394e45f0cdc78836e61f80f58dcd72c581f5db4"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupAvatar.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Moved: GroupAvatar to ui/pocket",
+    "evidence": "GroupAvatar importers' tests",
     "area": "plan",
-    "digest": "ecebcd36e8fc7f328524d3dc2433844edafd2cc693a71a1d50fa675d12c398c3",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupEditorSheet.tsx": {
     "decision": "unchanged",
@@ -1168,9 +1174,12 @@
     "digest": "aa0265037b2a569e6e56ee5f92d7cc998aaa93a5cc60a8ae9562c0d221a22651"
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "Deleted: Comptes' detail menu is now the system OverflowMenu (same Compose dropdown)",
+    "evidence": "OverflowMenu.test.tsx, ComptesDetail tests; shot 22/33 for the shared menu",
     "area": "plan",
-    "digest": "f3f34e63dec336986e84f25c9d34849680506fc6858dc50918d6e0b4f61abf8d",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/OverrideSheet.tsx": {
     "decision": "unchanged",
@@ -1181,9 +1190,12 @@
     "digest": "54c77d5d1fbe3e7aff8682ecab0d38ceb03c19cffccc4413ac9dceb592c1f2cb"
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "Deleted: Plan's dialogs are now the system ConfirmDialog (same Compose AlertDialog)",
+    "evidence": "ConfirmDialog.test.tsx, LineEditorScreen and PlanScreen tests",
     "area": "plan",
-    "digest": "dceb1c378b91c6cc36aa4b8b5eadacbd74cb935db76fe92f2f1ce08a1bd6c21d",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanFormScreen.tsx": {
     "decision": "unchanged",
@@ -1266,9 +1278,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/pocket/Placeholder.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Deleted: the placeholder screen had no route left (AS-21)",
+    "evidence": "unused-modules.test.ts",
     "area": "controls",
-    "digest": "a043756a8258b1bb4cce2260e317d77c97a8e80498daab0dc3916e6470f6fbaa",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/pocket/PocketMark.tsx": {
     "area": "controls",
@@ -3584,22 +3599,12 @@
     "digest": "66fd3c224aa34504668981de2a2c83e91d2e9f77ee3ddd1969ad0aae62ac50d5"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
-      "accounts.add.start-virement-from-an-account",
-      "accounts.sheet.review-a-pending-transfer",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.select.choose-an-item-from-a-picker",
-      "controls.result.update",
-      "controls.state.layer",
-      "controls.button.press",
-      "controls.button.cancel"
-    ],
-    "reason": "Reuse sheets, field selection and computed feedback. Confirm haptics only after save.",
-    "evidence": "117 focused tests, including a changed transfer on retry, Undo after another write, Back priority after sync and restoring loan focus. Typecheck and offline motion previews passed. Integrated stack, hardware Back and TalkBack pending.",
+    "decision": "unchanged",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "Moved: FormSheet to ui/system and AccountSheet renamed BalanceSheet; the new paths carry the record",
+    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx",
     "area": "accounts",
-    "digest": "91d07dfa2966983519e31c16d70889a89e93e2941f93543eb79240b42ef0f6ce"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/AccountSheetKeys.tsx": {
     "decision": "unchanged",
@@ -3707,15 +3712,12 @@
     "digest": "ab688cfeec26157d08943e3a4200a4620b30d3e8eab69f135705927d0e7a43b8"
   },
   "apps/mobile/src/ui/accounts/ComptesDetailMenu.tsx": {
-    "decision": "native",
-    "ids": [
-      "accounts.dialog.archive-an-account-or-pocket",
-      "controls.menu.open-more-actions"
-    ],
-    "reason": "Use native choices, toggle semantics and destructive confirmation.",
-    "evidence": "Android detail tests include visibility and archival. Native visual review remains open.",
+    "decision": "unchanged",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "Deleted: Comptes' detail menu is now the system OverflowMenu (same Compose dropdown)",
+    "evidence": "OverflowMenu.test.tsx, ComptesDetail tests; shot 22/33 for the shared menu",
     "area": "accounts",
-    "digest": "47413c20a946824fc3120aacdca5faa59a4419bbd966f8ab61c812d3d2f1394d"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/ComptesDetail.tsx": {
     "decision": "unchanged",
