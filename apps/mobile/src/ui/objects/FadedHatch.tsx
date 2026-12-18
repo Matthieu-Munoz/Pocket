@@ -1,5 +1,7 @@
 // No money left to draw: ink stripes that come in from the end (an overspent
 // line, an account below zero). Decorative: a word and an amount say it.
+
+import { hatch } from "@pocket/tokens";
 import { useId, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, {
@@ -10,8 +12,6 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { useTheme } from "../theme";
-
-const PERIOD = 8;
 
 export function FadedHatch({
   ground,
@@ -28,7 +28,9 @@ export function FadedHatch({
   const { pocket, highContrast } = useTheme();
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [box, setBox] = useState({ width: 0, height: 0 });
-  const period = strong ? PERIOD - 1 : PERIOD;
+  // 08-data-viz § Hatches: `object`, ink at 18 %; strong, `objectPencil`.
+  const look = strong ? hatch.objectPencil : hatch.object;
+  const period = look.period;
   return (
     <View
       pointerEvents="none"
@@ -49,23 +51,25 @@ export function FadedHatch({
             patternUnits="userSpaceOnUse"
             width={period}
             height={period}
-            patternTransform="rotate(38)"
+            // The token's angle is CSS's, a gradient's: its stripes run a
+            // quarter turn from it, as this upright line turned.
+            patternTransform={`rotate(${look.angle + 90})`}
           >
             <Rect
-              width={1.5}
+              width={look.line}
               height={period}
-              fill={strong ? pocket.pencilLine : pocket.over}
-              fillOpacity={strong ? 1 : highContrast ? 0.6 : 0.2}
+              fill={pocket[look.color]}
+              fillOpacity={strong || !highContrast ? look.opacity : 0.6}
             />
           </Pattern>
-          <LinearGradient id={`fade${id}`} x1="0" y1="0" x2="1" y2="0">
+          <LinearGradient id={`edge${id}`} x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0.42" stopColor={ground} stopOpacity={1} />
             <Stop offset="0.8" stopColor={ground} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#stripes${id})`} />
         {whole ? null : (
-          <Rect width="100%" height="100%" fill={`url(#fade${id})`} />
+          <Rect width="100%" height="100%" fill={`url(#edge${id})`} />
         )}
       </Svg>
     </View>
