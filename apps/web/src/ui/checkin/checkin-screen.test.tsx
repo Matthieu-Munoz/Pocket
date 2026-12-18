@@ -1,345 +1,140 @@
-// The check-in page as the server draws it (weekly-check-in.md § Web layout,
-// § States; Phase 6, Task WC1): the example week's figures and every state.
-import {
-  type Cents,
-  type Id,
-  type IsoDate,
-  type MonthKey,
-  type Transaction,
-  weekReviewSchema,
-} from "@pocket/shared";
-import {
-  exampleWorld as W,
-  exampleIds as X,
-} from "@pocket/shared/fixtures/example-world";
+// Point de la semaine as locked (weekly-check-in.md § As locked;
+// prototypes/cloture-point): the example week on Sunday evening, drawn to
+// static markup. The drop, the count and the stroke are e2e's.
+import type { Id, IsoDate } from "@pocket/shared";
+import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { z } from "zod";
 import { LocalStoreProvider } from "@/local";
 import { MonthsStore } from "@/ui/close/months-store";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { CheckInRoute, CheckInScreen } from "./checkin-screen";
-import type { CheckInData } from "./checkin-view";
-
-const actions = vi.hoisted(() => ({
-  finish: () => {},
-  run: vi.fn(),
-  leave: vi.fn(),
-}));
-vi.mock("@/ui/close/months-store", async (original) => ({
-  ...(await original<typeof import("@/ui/close/months-store")>()),
-  useRun: () => actions.run,
-}));
-vi.mock("@/ui/system/button", async (original) => {
-  const button = await original<typeof import("@/ui/system/button")>();
-  return {
-    ...button,
-    Button: (props: import("@/ui/system/button").ButtonProps) => {
-      if (props.children === "Terminer" && props.onClick)
-        actions.finish = props.onClick as () => void;
-      return <button.Button {...props} />;
-    },
-  };
-});
+import { type CheckInData, checkInDataOf } from "./checkin-view";
 
 vi.mock("next/navigation", () => ({
   redirect: () => {
     throw new Error("redirect");
   },
-  useRouter: () => ({ refresh() {}, push() {}, replace: actions.leave }),
+  useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
   usePathname: () => "/check-in",
 }));
 
 type Review = Extract<CheckInData, { kind: "review" }>;
-
 const today = "2026-12-13" as IsoDate;
-const pharmacie = W.transactions.find(
-  (t) => t.id === X.transactions.pharmacie,
-) as Transaction;
-const boulangerie: Transaction = {
-  ...pharmacie,
-  id: "01939a00-0000-7000-8000-00000000b001" as Id,
-  amount: 420 as Cents,
-  date: "2026-12-12" as IsoDate,
-  accountId: X.accounts.especes as Id,
-  description: null,
-  name: "Boulangerie",
-};
+const store = new TestStore(W, today);
+logAutomaticForTest(store, today);
+const week = checkInDataOf(store.state, {
+  today,
+  now: new Date("2026-12-13T18:00:00.000Z"),
+}) as Review;
 
-type ReviewInput = z.input<typeof weekReviewSchema>;
-
-const review: ReviewInput = {
-  week: { start: "2026-12-07", end: "2026-12-13" },
-  weeklyLines: [{ lineId: X.lines.courses, planned: 3500, spent: 3450 }],
-  spent: 18900,
-  unplanned: [pharmacie, boulangerie],
-  dueNextWeek: [
-    {
-      lineId: X.lines.netflix,
-      kind: "bill",
-      month: "2026-12",
-      dueDate: "2026-12-15",
-      planned: 1349,
-      actual: null,
-      status: "upcoming",
-      automatic: true,
-      transactionId: null,
-    },
-    {
-      lineId: X.lines.pretEtudiant,
-      kind: "bill",
-      month: "2026-12",
-      dueDate: "2026-12-15",
-      planned: 9500,
-      actual: null,
-      status: "upcoming",
-      automatic: true,
-      transactionId: null,
-    },
-  ],
-  balanceCheck: { accountId: X.accounts.compteCourant, balance: 139516 },
-  monthReminder: {
-    month: "2026-12",
-    leftToSpend: 76575,
-    forecast: 50045, // 76575 − 26530 still planned
-    perDay: 2175,
-    monthEnd: "2027-01-04",
-  },
-  lateChanges: [],
-  straddle: null,
-  firstWeek: null,
-  doneAt: null,
-};
-
-function data(patch: Partial<ReviewInput> = {}, more: Partial<Review> = {}) {
-  return {
-    kind: "review",
-    today,
-    review: weekReviewSchema.parse({ ...review, ...patch }),
-    current: "2026-12" as MonthKey,
-    rules: W.rules,
-    groups: W.groups,
-    lines: W.lines,
-    accounts: W.accounts,
-    pots: W.pots,
-    defaultAccountId: X.accounts.compteCourant as Id,
-    chips: [
-      { id: X.lines.courses as Id, name: "Courses" },
-      { id: X.lines.sorties as Id, name: "Sorties" },
-    ],
-    planned: [],
-    monthEnded: null,
-    ...more,
-  } as Review;
-}
-
-/** What is seen and said, spaces folded (no-break ones included). */
-const text = (html: string) =>
-  html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[  ]/g, " ")
-    .replace(/&#x27;|&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ");
+const plain = (html: string) =>
+  html.replace(/[  ]/g, " ").replaceAll("<!-- -->", "");
 
 const inStore = (node: React.ReactNode) =>
-  renderToStaticMarkup(
-    <LocalStoreProvider
-      pocketId={"p" as Id}
-      deviceId={"d" as Id}
-      pinnedToday={today}
-    >
-      <MonthsStore>
-        <SnackbarProvider>{node}</SnackbarProvider>
-      </MonthsStore>
-    </LocalStoreProvider>,
+  plain(
+    renderToStaticMarkup(
+      <LocalStoreProvider
+        pocketId={"p" as Id}
+        deviceId={"d" as Id}
+        pinnedToday={today}
+      >
+        <MonthsStore>
+          <SnackbarProvider>{node}</SnackbarProvider>
+        </MonthsStore>
+      </LocalStoreProvider>,
+    ),
   );
-
-function render(d: Review) {
-  return inStore(<CheckInScreen data={d} />);
-}
-
-it("rejects repeated Terminer during the same write and lets a failed week retry", async () => {
-  render(data());
-  vi.stubGlobal("window", { location: { origin: "https://pocket.test" } });
-  try {
-    actions.run
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue(undefined);
-    actions.finish();
-    actions.finish();
-    expect(actions.run).toHaveBeenCalledTimes(1);
-    await Promise.resolve();
-    expect(actions.leave).not.toHaveBeenCalled();
-    actions.finish();
-    await Promise.resolve();
-    expect(actions.run).toHaveBeenCalledTimes(2);
-    expect(actions.leave).toHaveBeenCalledTimes(1);
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
 
 describe("the check-in on the browser's store (local-first plan, Task WM1)", () => {
   it("shows the loading state until the store is open", () => {
     const html = inStore(<CheckInRoute />);
     expect(html).toContain('data-skeleton=""');
     expect(html).toContain("Chargement…");
-    expect(html).not.toContain("Cette semaine");
   });
 });
 
-describe("CheckInScreen, the example week", () => {
-  const html = render(data());
-  const seen = text(html);
+describe("Point de la semaine, the example week", () => {
+  const html = inStore(<CheckInScreen data={week} />);
 
-  it("the title, the week and the four sections as h2", () => {
-    expect(html).toMatch(/<h1[^>]*>Le point de la semaine<\/h1>/);
-    expect(seen).toContain("Semaine du 7 déc.");
-    const h2 = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) =>
-      text(m[1] ?? "").trim(),
+  it("× and the week; no dock on a phone; no Terminer", () => {
+    expect(html).toMatch(/<h1[^>]*>Point de la semaine<\/h1>/);
+    expect(html).toContain("Du 7 au 13 décembre");
+    expect(html).toContain('aria-label="Fermer"');
+    expect(html).toContain("data-plan-detail");
+    expect(html).not.toContain("Terminer");
+  });
+
+  it("Pharmacie in front, Compte courant behind by name", () => {
+    expect(html).toMatch(/obj-slip-behind[^>]*>Compte courant</);
+    expect(html).toMatch(/<h2[^>]*data-slip-title[^>]*>Pharmacie<\/h2>/);
+    expect(html).toContain("Mercredi 9, pas dans ton plan");
+    expect(html).toContain('role="group" aria-label="Ranger dans"');
+    expect(html).toMatch(
+      /Courses<span class="sr-only">, <\/span><\/span><small[^>]*>reste 90,70 €</,
     );
-    expect(h2).toEqual([
-      "Cette semaine",
-      "Hors plan à ranger",
-      "La semaine prochaine",
-      "Solde du compte courant",
-    ]);
-  });
-
-  it("Cette semaine: 189,00 €, the range, Courses 34,50 € sur 35 €, the month in one line", () => {
-    expect(seen).toContain("189,00 €");
-    expect(seen).toContain("dépensés du lundi 7 au dimanche 13 décembre");
-    expect(seen).toContain(
-      "Cette semaine, 189 euros dépensés, du lundi 7 au dimanche 13 décembre.",
+    expect(html).toMatch(
+      /Sorties<span class="sr-only">, <\/span><\/span><small[^>]*>dépassé</,
     );
-    expect(seen).toContain("Courses");
-    expect(seen).toContain("34,50 €");
-    expect(seen).toContain("sur 35 €");
-    expect(seen).not.toContain("ce mois-ci");
-    expect(seen).toContain("Reste à dépenser en décembre");
-    expect(seen).toContain("500,45 €");
-    expect(seen).toContain("21,75 € par jour jusqu’au 4 janvier");
+    expect(html).toContain(">Laisser hors plan<");
   });
 
-  it("a short month: Il manque, alone; nothing left or the last day: no pace", () => {
-    const monthOf = (forecast: number, perDay: number) =>
-      text(
-        render(
-          data({
-            monthReminder: { ...review.monthReminder, forecast, perDay },
-          }),
-        ),
-      );
-    const short = monthOf(-5215, 0);
-    expect(short).toContain("Il manque 52,15 € en décembre");
-    expect(short).not.toContain("Reste à dépenser");
-    expect(short).not.toContain("par jour");
-    expect(monthOf(0, 0)).toContain("Reste à dépenser en décembre");
-    expect(monthOf(0, 0)).not.toContain("par jour");
-    expect(monthOf(50045, 50045)).not.toContain("par jour");
-  });
-
-  it("Hors plan à ranger: each row with its chips as a toolbar, then Autre…", () => {
-    expect(seen).toContain("Donne-leur une ligne si tu veux.");
-    expect(seen).toContain("Pharmacie");
-    expect(seen).toContain("Mercredi 9 décembre");
-    expect(seen).toContain("7,40 €");
-    expect(seen).toContain("Boulangerie");
-    expect(seen).toContain("Samedi 12 décembre, Espèces");
-    const toolbars = [...html.matchAll(/role="toolbar"/g)];
-    expect(toolbars).toHaveLength(2);
-    expect(html).toContain('aria-label="Ranger dans"');
-    expect(seen).toMatch(/Courses Sorties Autre…/);
-    // The row's one focus stop says it all (its link's name).
-    expect(html.replace(/[\u00a0\u202f]/g, " ")).toContain(
-      'aria-label="Pharmacie, 7 euros 40, mercredi 9 décembre, hors plan. Ranger dans : Courses, Sorties, Autre."',
+  it("the pocket: the week's figure, seven days as a slider, the yellow key, the pace", () => {
+    expect(html).toContain("Dépensé cette semaine");
+    expect(html).toMatch(
+      /role="slider" tabindex="0" aria-label="Jour" aria-valuemin="0" aria-valuemax="7" aria-valuenow="7" aria-valuetext="toute la semaine, 172,30 €"/,
     );
+    expect(html.match(/class="cl-day"/g)).toHaveLength(7);
+    expect(html).toContain("7,40 € à ranger");
+    expect(html).toContain("reste à dépenser");
+    expect(html).toContain("par jour");
   });
 
-  it("La semaine prochaine: Netflix and Prêt étudiant, automatic, le 15", () => {
-    expect(seen).toContain("Netflix");
-    expect(seen).toContain("13,49 €");
-    expect(seen).toContain("Prêt étudiant");
-    expect(seen).toContain("95 €");
-    expect(seen).toContain("Le 15, automatique");
-  });
-
-  it("the balance: Pocket's 1 395,16 €, the bank's field, C’est le bon, Terminer", () => {
-    expect(seen).toContain("Solde dans Pocket");
-    expect(seen).toContain("1 395,16 €");
-    expect(seen).toContain("Solde affiché par ta banque");
-    expect(seen).toContain("C’est le bon");
-    expect(seen).toContain("Terminer");
-    expect(seen).not.toContain("Fermer Fait");
+  it("under it: Budget de la semaine, Tes achats, La semaine prochaine", () => {
+    expect(html).toContain("Budget de la semaine");
+    expect(html).toContain("reste 13 €");
+    expect(html).toContain("Tes achats");
+    expect(html).toContain("La semaine prochaine");
+    expect(html).toContain("Il restera 1 357,87 € sur ton compte courant.");
   });
 });
 
-describe("CheckInScreen, states", () => {
-  it("the balance ends on the right edge; C’est le bon sits beside Corriger (WX12)", () => {
-    const html = render(data({}));
-    expect(html.match(/<p[^>]*>Solde dans Pocket/)?.[0]).not.toContain(
-      "justify-start",
-    );
-    expect(html.match(/<form[^>]*>[\s\S]*?<\/form>/)?.[0]).toContain(
-      "C’est le bon",
-    );
-  });
-
-  it("nothing spent, no weekly lines, nothing to tidy, nothing due", () => {
-    const seen = text(
-      render(
-        data({ spent: 0, weeklyLines: [], unplanned: [], dueNextWeek: [] }),
-      ),
-    );
-    expect(seen).toContain("Rien dépensé cette semaine.");
-    expect(seen).not.toContain("189,00");
-    expect(seen).not.toContain("34,50");
-    expect(seen).toContain("Rien à ranger cette semaine.");
-    expect(seen).not.toContain("Donne-leur une ligne");
-    expect(seen).toContain("Rien de prévu la semaine prochaine.");
-  });
-
-  it("already done: Fait dimanche à 19:05 under the title, Fermer", () => {
-    const seen = text(render(data({ doneAt: "2026-12-13T18:05:00.000Z" })));
-    expect(seen).toContain("Fait dimanche à 19:05");
-    expect(seen).not.toContain("Terminer");
-    expect(seen).toContain("Fermer");
-  });
-
-  it("a straddling week, the first week, a late change, a month that ended", () => {
-    const seen = text(
-      render(
-        data(
-          {
-            straddle: [
-              { month: "2026-12", start: "2027-01-01", end: "2027-01-04" },
-              { month: "2027-01", start: "2027-01-05", end: "2027-01-07" },
-            ],
-            firstWeek: "2026-12-09",
-            lateChanges: [
-              { fromMonth: "2026-11", intoMonth: "2026-12", amount: -1200 },
-            ],
+describe("Point de la semaine, the balance and once done", () => {
+  it("the balance slip: Ta banque affiche ce solde ?, Oui, Non, corriger, Plus tard", () => {
+    const html = inStore(
+      <CheckInScreen
+        data={{
+          ...week,
+          point: {
+            ...week.point,
+            slips: week.point.slips.filter((s) => s.kind === "balance"),
           },
-          { monthEnded: "2026-11" as MonthKey },
-        ),
-      ),
+        }}
+      />,
     );
-    expect(seen).toContain(
-      "Du 1er au 4 janvier en décembre, du 5 au 7 en janvier.",
+    expect(html).toMatch(
+      /data-slip-title[^>]*>Ta banque affiche ce solde ?\?<\/h2>/,
     );
-    expect(seen).toContain("Depuis tes premiers pas, mercredi 9.");
-    expect(seen).toContain(
-      "Novembre modifié après clôture : −12 € reportés sur décembre.",
-    );
-    expect(seen).toContain("Novembre est terminé.");
-    expect(seen).toContain("Clôturer novembre");
+    expect(html).toContain("Compte courant, dans Pocket");
+    expect(html).toContain(">Oui<");
+    expect(html).toContain(">Non, corriger<");
+    expect(html).toContain(">Plus tard<");
   });
 
-  it("no default account: no balance step", () => {
-    const html = render(data({ balanceCheck: null }));
-    expect(text(html)).not.toContain("Solde dans Pocket");
-    expect(html).not.toContain("Solde du compte courant");
+  it("done: Fait dimanche à 19:05, a back arrow, the pocket closed", () => {
+    const html = inStore(
+      <CheckInScreen
+        data={{
+          ...week,
+          review: { ...week.review, doneAt: "2026-12-13T18:05:00.000Z" },
+          point: { ...week.point, slips: [] },
+        }}
+      />,
+    );
+    expect(html).toContain("Fait dimanche à 19:05");
+    expect(html).toContain('aria-label="Retour"');
+    expect(html).toMatch(/class="cl-pk[^"]*" data-shut="done"/);
+    expect(html).not.toContain("data-slip-front");
   });
 });

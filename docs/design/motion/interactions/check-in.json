@@ -23,7 +23,7 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "missing",
+      "web": "unverified",
       "android": "missing"
     },
     "status": "approved",
@@ -97,7 +97,7 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "missing",
+      "web": "unverified",
       "android": "missing"
     },
     "gap": "Approved on 18 December 2026 (D14). Replaces the immediate exit. Not built to the lock yet; review retry and speech on device.",

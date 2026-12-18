@@ -2763,12 +2763,15 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.button.press", "controls.pending.submit-a-slow-request"],
-    "reason": "Buttons moved into one row; press and pending states unchanged",
-    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
+    "decision": "extend",
+    "ids": [
+      "check-in.chip.assign-a-line-to-an-unplanned-transaction",
+      "check-in.finish.terminer-the-weekly-review"
+    ],
+    "reason": "Tiles, Laisser hors plan and the balance answers drop the slip (close.step's drop via slip-pocket.tsx), the answer recorded within the drop so the next slip shows once this one is in and takes the focus; Reste à dépenser and par jour count to the store's new value; the last slip finishes the week and draws the stroke; no Terminer",
+    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
     "area": "check-in",
-    "digest": "e52b77b0baab8266a7d2403bbeba3ce87f7784a86b4dff0a964693a526b11df7"
+    "digest": "9805e18aa8f59b2eb2dc10b6d1da371f8032f094c87b5b9271197242c91e36d6"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -2780,31 +2783,31 @@
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
-    "decision": "reuse",
+    "decision": "extend",
     "ids": [
-      "close.close.cloturer-the-budget-month",
-      "close.detail.inspect-a-line-or-hors-plan"
+      "close.step.continue-or-return-through-the-review",
+      "close.close.cloturer-the-budget-month"
     ],
-    "reason": "Closed mark keeps its closedMark reveal at 18px; late-change link is the shared ClosedMonthNote; type size and back glyph alignment only",
-    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
+    "reason": "Answers drop the front slip (held through the fall by slip-pocket.tsx); closing stays on the page and the pocket shuts with the stroke (drawn in only right after closing here); Plan's bar puts items still to confirm on their own kind",
+    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
     "area": "close",
-    "digest": "024a69849add78ad6d294b3ce69439b65b687e1b29a525b60a8a9c65b6b69f9b"
+    "digest": "b9f2a32e38bb2644e96c219d3eaf4dd05d7dfb49e8029985dd5c93956dd6a9d0"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
     "ids": ["close.detail.inspect-a-line-or-hors-plan"],
-    "reason": "Words and shared rows only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "File removed: the D14 lock replaces the close table (no links to Activité; Novembre en détail in close-parts.tsx); no motion carried over",
+    "evidence": "git rm in this lane; close.spec asserts no /activity links on the page",
     "area": "close",
-    "digest": "c953ce35782723efc62402ba7400431e0b811ecc3f71866b0b538b069f3972e7"
+    "digest": "removed"
   },
   "apps/web/src/ui/close/leftover-choice.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "extend",
+    "ids": ["close.radio.choose-what-happens-to-the-leftover"],
+    "reason": "Pots as radio tiles whose later level moves when chosen; − / + by 10 € as press keys, the one pressed to its end hands the focus to the other (as locked); nothing chosen in advance",
+    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
     "area": "close",
-    "digest": "3572c2751b2c99d216047b2fc66da3b2cc935ddc4f6b4ea44dd77ea17b62719b"
+    "digest": "3dc6d20401e379c133bd8faa836c7eadd2d351e2da6e22def18a0b716c8ac698"
   },
   "apps/web/src/ui/close/months-store.tsx": {
     "decision": "unchanged",
@@ -2865,14 +2868,6 @@
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
     "digest": "removed"
-  },
-  "apps/web/src/ui/pocket/home-line-row.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
-    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
-    "area": "home",
-    "digest": "c83ec4f690f5b76a58f9165808610b71e38b8310b6cd86d97fb402630e2703f7"
   },
   "apps/web/src/ui/home/home-pages.tsx": {
     "decision": "extend",
@@ -2940,10 +2935,10 @@
   "apps/web/src/ui/pocket/validate-dialog.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "File removed: only the old check-in's line rows and validate dialog used it; the locked check-in has neither (RC17 unused-module ratchet)",
+    "evidence": "git rm in this lane; tokens-usage RC17 passes",
     "area": "home",
-    "digest": "e14350e6ed3a247ea5101d9e65fdfc4c60f20d208a7a66117b4cd04a4e50f246"
+    "digest": "removed"
   },
   "apps/web/src/ui/plan/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -3542,12 +3537,12 @@
     "digest": "4538fc17ffe2c1929fc94110f61fe29ab1c9b67d357de412f5645478192ef586"
   },
   "apps/web/src/ui/close/close-screen.module.css": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["close.close.cloturer-the-budget-month"],
-    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
-    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
+    "reason": "File removed: the old closed mark's CSS module; the lock's stroke lives in lock.css",
+    "evidence": "git rm in this lane; close.spec asserts data-shut new/done",
     "area": "close",
-    "digest": "6298fd3acf01103671480982f26f22d5eb9d4d00e406930c8efb60604c3b6d3a"
+    "digest": "removed"
   },
   "apps/web/src/ui/add/amount-motion.module.css": {
     "decision": "reuse",
@@ -5020,5 +5015,49 @@
     "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
     "area": "reports",
     "digest": "8834ad67281fa1bddd264be5274d1ceac449322beea842dc56b91bcbab78d0c1"
+  },
+  "apps/web/src/ui/close/bills-slip.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "close.step.continue-or-return-through-the-review",
+      "controls.button.press"
+    ],
+    "reason": "Static slip, pocket and detail parts; motion lives in slip-pocket.tsx and lock.css; buttons are Pocket controls",
+    "evidence": "vitest src/ui/close + src/ui/checkin (101 pass); e2e close, check-in, close-january, close-offline (21 pass) assert data-shut new/done, slip focus after answers, keyboard radios and day reader; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
+    "area": "close",
+    "digest": "f5af24043733423a4eefc6cab3898c5197bdaf38e462b8f9d5834830af353b27"
+  },
+  "apps/web/src/ui/close/close-parts.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "close.step.continue-or-return-through-the-review",
+      "controls.button.press"
+    ],
+    "reason": "Static slip, pocket and detail parts; motion lives in slip-pocket.tsx and lock.css; buttons are Pocket controls",
+    "evidence": "vitest src/ui/close + src/ui/checkin (101 pass) and tokens-usage (29 pass); e2e close, check-in, close-january, close-offline, compact-width, dialogs, first-load pass; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
+    "area": "close",
+    "digest": "7ac3aba0b5484f130cbae896eadc7a07204afd4d28fad4a53f784346c1ae5849"
+  },
+  "apps/web/src/ui/close/slip-pocket.tsx": {
+    "decision": "extend",
+    "ids": [
+      "close.step.continue-or-return-through-the-review",
+      "close.close.cloturer-the-budget-month"
+    ],
+    "reason": "The lock's slip drop (exit easing): the pocket holds what it drew before the answer until the fall ends, then the pocket moves up (FLIP) and the next slip rises 1.75rem, once per answer; the shut stroke; the 450 ms count (useCountTo, shared with check-in.chip.assign-a-line-to-an-unplanned-transaction) retargeting from the painted value",
+    "evidence": "vitest src/ui/close + src/ui/checkin (113 pass, close-lock: pending income/bill/saving on their own kind, closedLateText); e2e close, check-in, close-january, close-offline, dialogs, first-load pass (compact-width: 4 failures on /ahead/year at 200 % zoom, a navigation outside this lane); close.spec and check-in.spec watchDrop at full motion: the front slip stays connected for its whole fall (>250 ms of 296) after the store commits, then the next slip rises with translate 0 1.75rem (red before the fix: 22 ms and 86 ms); close.spec keyboard: + pressed to its end hands the focus to −; reduced: no fall, the next slip at once; screenshots from the first run in /private/tmp/pocket-shots/x-web-close-point (resting UI unchanged)",
+    "area": "close",
+    "digest": "b582b61a2f87319477e93355ce020731e7f3cd453f2597d6c497fc418d30c2c1"
+  },
+  "apps/web/src/ui/close/lock.css": {
+    "decision": "extend",
+    "ids": [
+      "close.close.cloturer-the-budget-month",
+      "close.radio.choose-what-happens-to-the-leftover"
+    ],
+    "reason": "Yellow stroke scaleX after the pot-projection delay (also Point's check-in.finish), pot levels over --budget-plan, reading a day dims the other bars; all still under reduced motion; type roles and token widths",
+    "evidence": "vitest src/ui/close + src/ui/checkin (101 pass) and tokens-usage (29 pass); e2e close, check-in, close-january, close-offline, compact-width, dialogs, first-load pass; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
+    "area": "close",
+    "digest": "290960cace5747ce15519695e651f15fb33c42be8ef7b0344f23d1242163a8a0"
   }
 }

@@ -1,9 +1,7 @@
 // The month close's E2E helpers (close.spec.ts on 10 December,
-// close-january.spec.ts on 6 January): screenshots, the no-sideways-scroll
-// check, step 1's rows and sentence, the table's equation and its stacked
-// rows below 600 px (audit round, lane web-months).
-import type { Locator, Page } from "@playwright/test";
-import { dueBodyText } from "@pocket/shared";
+// close-january.spec.ts on 6 January): screenshots at the lock's widths and
+// the no-sideways-scroll check.
+import type { Page } from "@playwright/test";
 import { expect, shotsDir, skipShots } from "./fixtures";
 
 export async function settle(page: Page) {
@@ -15,12 +13,12 @@ export async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** The screen as it stands at 390 and 1280, light and dark. */
+/** The screen as it stands at 320, 360, 390 and 1440, light and dark. */
 export async function shoot(page: Page, name: string, fullPage = true) {
-  const dir = shotsDir("audit-web-months");
+  const dir = shotsDir("x-web-close-point");
   if (!dir) return skipShots(page, { width: 1280, height: 900 });
-  for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  for (const width of [320, 360, 390, 1440]) {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
@@ -59,93 +57,59 @@ export async function expectNoSidewaysScrollAt(page: Page, width: number) {
   expect(wide, `at ${width} px`).toEqual([]);
 }
 
-export function dueRow(page: Page, name: string): Locator {
-  return page
-    .getByRole("region", { name: /Toujours à valider/ })
-    .getByRole("listitem")
-    .filter({ hasText: name });
-}
+type Drop = { fell: number; rise: string[] };
 
 /**
- * Step 1's one sentence for the items it lists (audit C5): _Pas encore
- * confirmés. Si tu clôtures sans les valider, ils comptent pour 0 €._, and
- * no second line under _Continuer_ saying it again.
+ * Full motion (`close.step.continue-or-return-through-the-review`): watches
+ * the next answer. The front slip must stay until its fall ends, even when
+ * the store commits first, and the next slip must rise in its place.
+ * `dropped` gives how long the old slip stayed after the press and the
+ * next slip's rise keyframes.
  */
-export async function expectDueBody(page: Page): Promise<number> {
-  const rows = page
-    .getByRole("region", { name: /Toujours à valider/ })
-    .getByRole("listitem");
-  await expect(rows.first()).toBeVisible();
-  const n = await rows.count();
-  expect(n).toBeGreaterThan(1);
-  await expect(page.getByText(dueBodyText(n))).toBeVisible();
-  await expect(page.getByText(/ne seront? pas comptés?\./)).toHaveCount(0);
-  await expect(page.getByText(/comptent encore au montant prévu/)).toHaveCount(
-    0,
-  );
-  return n;
+export async function watchDrop(page: Page): Promise<() => Promise<Drop>> {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => {
+    const old = document.querySelector(".cl-pk [data-slip-front]");
+    if (!old) throw new Error("no front slip");
+    let start = 0;
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        start ||= performance.now();
+      },
+      { capture: true, once: true },
+    );
+    (window as unknown as { drop: Promise<Drop> }).drop = new Promise(
+      (done) => {
+        const watch = new MutationObserver(() => {
+          if (old.isConnected) return;
+          watch.disconnect();
+          const next = document.querySelector(".cl-pk [data-slip-front]");
+          done({
+            fell: performance.now() - start,
+            rise: (next?.getAnimations() ?? []).map((a) =>
+              String(
+                (a.effect as KeyframeEffect | null)?.getKeyframes()[0]
+                  ?.translate,
+              ),
+            ),
+          });
+        });
+        watch.observe(document.body, { childList: true, subtree: true });
+      },
+    );
+  });
+  return async () => {
+    const drop = await page.evaluate(
+      () => (window as unknown as { drop: Promise<Drop> }).drop,
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    return drop;
+  };
 }
 
-/**
- * The equation that ends the table (audit C3), on the _Réel_ column: each
- * term's figure right-aligned with the kind totals, the result after a
- * rule; read once as a list.
- */
-export async function expectEquation(
-  page: Page,
-  terms: [string, string][],
-  spoken: string,
-) {
-  await expect(page.getByText(spoken, { exact: true })).toBeAttached();
-  const table = page.locator("table");
-  const kindReal = table
-    .getByRole("row")
-    .filter({ hasText: "Revenus" })
-    .first()
-    .locator("td")
-    .first();
-  const right = await kindReal.evaluate(
-    (el) => el.getBoundingClientRect().right,
-  );
-  const rows = table.locator('tbody[aria-hidden="true"] tr');
-  await expect(rows).toHaveCount(terms.length);
-  for (const [i, [label, amount]] of terms.entries()) {
-    const row = rows.nth(i);
-    await expect(row.locator("td").nth(0)).toHaveText(label);
-    const figure = row.locator("td").nth(1);
-    // toHaveText folds U+202F and U+00A0 into plain spaces.
-    await expect(figure).toHaveText(amount);
-    const at = await figure.evaluate((el) => el.getBoundingClientRect().right);
-    expect(Math.abs(at - right), `${label} on the Réel column`).toBeLessThan(1);
-  }
-}
-
-/**
- * Below 600 px the rows stack as on Android (audit C4): _prévu 68 €_ and the
- * words under the name, on a line as wide as the row, never a narrow cell
- * wrapping word by word.
- */
-export async function expectStackedRows(
-  page: Page,
-  name: string,
-  words: string,
-) {
-  const size = page.viewportSize();
-  await page.setViewportSize({ width: 390, height: 844 });
-  const table = page.locator("table");
-  await expect(
-    table.getByRole("columnheader", { name: "Différence" }),
-  ).toBeHidden();
-  const row = table.getByRole("row").filter({ hasText: name });
-  const box = (l: Locator) =>
-    l.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
-  const label = await box(row.getByRole("link", { name }));
-  const said = row.getByText(words).filter({ visible: true });
-  await expect(said).toBeVisible();
-  const text = await box(said);
-  expect(text.top).toBeGreaterThanOrEqual(label.bottom - 1);
-  // One line of bodyMedium.
-  expect(text.height).toBeLessThan(30);
-  await expect(row.getByText("prévu", { exact: true })).toBeVisible();
-  if (size) await page.setViewportSize(size);
+/** The fall lasts --duration-standard-spatial-slow (296 ms); then the rise. */
+export function expectDropped(drop: Drop) {
+  expect(drop.fell).toBeGreaterThan(250);
+  expect(drop.rise).toContainEqual(expect.stringMatching(/1\.75rem|28px/));
 }

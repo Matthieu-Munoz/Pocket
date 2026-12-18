@@ -1,0 +1,334 @@
+/*
+ * Clôture and Point de la semaine as locked (docs/design/prototypes/
+ * cloture-point, cpt.css and app.css): the tall slip, the pocket that
+ * closes with the yellow stroke, Plan's bar with what really happened, the
+ * month in detail, the pots to choose, the line tiles and the week's days.
+ * Sizes from the lock, colours and timings from @pocket/tokens. Reduced
+ * motion is the default; travel opts in.
+ */
+@layer components {
+  /* ---- the pocket and its slips ---- */
+  .cl-pk {
+    position: relative;
+    isolation: isolate;
+    container: pocket / inline-size;
+  }
+
+  .cl-pk > .obj-front {
+    padding-block-end: 2rem;
+  }
+
+  /* After the last slip: the stroke of + across the pocket's top. */
+  .cl-pk[data-shut]::before {
+    content: "";
+    position: absolute;
+    z-index: 5;
+    inset-inline: 3%;
+    inset-block-start: -0.8125rem;
+    block-size: 0.625rem;
+    border-radius: 0.5625rem;
+    background-color: var(--color-hero-swipe);
+    rotate: -1deg;
+    transform-origin: 0 50%;
+  }
+
+  .cl-slips {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    padding-inline: 0.5rem;
+  }
+
+  /* Farthest first, as the lock stacks them: the nearest one, just above
+     the front slip, is wider and lighter; those further back narrow. */
+  .cl-pk .cl-slips > .obj-slip-behind {
+    z-index: 2;
+    min-block-size: calc(1.875rem + 2.5rem);
+    margin-inline: 0.375rem;
+    padding-inline-start: 0.375rem;
+    background-color: var(--color-slip-behind);
+  }
+
+  .cl-pk .cl-slips > .obj-slip-behind:not(:nth-last-child(2)) {
+    z-index: 1;
+    margin-inline: 0.75rem;
+    padding-inline-start: 0;
+    background-color: var(--color-slip-far);
+  }
+
+  /* The front slip is tall: one question and its answers. */
+  .cl-slip {
+    position: relative;
+    z-index: 3;
+    margin-block-end: -2.375rem;
+    padding: 1rem 1rem 3.75rem;
+    border-radius: 1.125rem 1.125rem 0 0;
+    background-color: var(--color-slip);
+    color: var(--color-on-surface);
+  }
+
+  .cl-slip-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    font-size: var(--text-headline-small-compact);
+    line-height: var(--text-headline-small-compact--line-height);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .cl-big {
+    margin-block: 0.625rem 0.125rem;
+    font-size: var(--text-amount-balance);
+    line-height: var(--text-amount-balance--line-height);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums proportional-nums;
+
+    & small {
+      font-size: var(--text-amount-balance-cents);
+      font-weight: 550;
+      letter-spacing: 0;
+    }
+  }
+
+  /* ---- Plan's bar, with what really happened ---- */
+  .cl-split {
+    position: relative;
+    display: flex;
+    gap: 0.1875rem;
+    margin-block-start: 0.875rem;
+  }
+
+  .cl-split[data-over] {
+    margin-block-start: 2.375rem;
+  }
+
+  .cl-sg {
+    flex: 0 1 auto;
+    min-inline-size: 3px;
+    display: flex;
+    flex-direction: column;
+
+    & > i {
+      display: block;
+      block-size: 2.75rem;
+      background: var(--segment);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+    }
+
+    &:first-child > i {
+      border-start-start-radius: var(--radius-small);
+      border-end-start-radius: var(--radius-small);
+    }
+
+    &:last-child > i {
+      clip-path: none;
+      border-start-end-radius: var(--radius-small);
+      border-end-end-radius: var(--radius-small);
+    }
+
+    & > span {
+      overflow: visible;
+      inline-size: 100%;
+      white-space: nowrap;
+    }
+  }
+
+  .cl-sg[data-kind="fixed"] {
+    --segment: var(--color-plan-segment-bill);
+  }
+
+  .cl-sg[data-kind="everyday"] {
+    --segment: var(--color-plan-segment-spending);
+  }
+
+  .cl-sg[data-kind="savings"] {
+    --segment: var(--color-plan-segment-savings);
+  }
+
+  .cl-sg[data-kind="leftover"] {
+    --segment: var(--color-hero-swipe);
+  }
+
+  /* Hors plan: a dashed outline, nothing filled. */
+  .cl-sg[data-kind="unplanned"] > i {
+    border: var(--spacing-stroke-object) dashed
+      color-mix(in srgb, var(--color-on-brand) 70%, transparent);
+    border-radius: 3px;
+    background: none;
+    clip-path: none;
+  }
+
+  /* ---- the month in detail: one sum ---- */
+  .cl-calc {
+    & details {
+      border-block-end: 1px solid var(--color-outline-variant);
+    }
+
+    & summary {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      min-block-size: 3.125rem;
+      border-radius: var(--radius-small);
+      cursor: pointer;
+      list-style: none;
+    }
+
+    & summary::-webkit-details-marker {
+      display: none;
+    }
+
+    & summary > .icon {
+      color: var(--color-pencil);
+    }
+
+    & details[open] > summary > .icon {
+      rotate: 180deg;
+    }
+  }
+
+  .cl-total {
+    border-radius: 3px 8px 5px 4px;
+    background-color: var(--color-hero-swipe);
+    color: var(--color-on-hero-swipe);
+  }
+
+  /* ---- where the leftover goes ---- */
+  .cl-pots .obj-pot {
+    background-color: var(--box);
+  }
+
+  .cl-choice {
+    border-radius: var(--radius-medium);
+    box-shadow: inset 0 0 0 var(--spacing-stroke-object)
+      var(--color-outline-variant);
+  }
+
+  .cl-choice:has(:checked) {
+    box-shadow: inset 0 0 0 0.15625rem var(--color-primary);
+  }
+
+  .cl-pot {
+    border-radius: var(--radius-medium);
+    padding: 0.25rem;
+  }
+
+  .cl-pot:has(:checked) .obj-pot {
+    outline: 0.15625rem solid var(--color-primary);
+    outline-offset: 0.125rem;
+  }
+
+  .cl-choice:has(:focus-visible),
+  .cl-pot:has(:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* ---- a purchase's lines ---- */
+  .cl-tile {
+    border-radius: var(--radius-small);
+    background-color: color-mix(in srgb, var(--fill) 45%, var(--color-slip));
+    color: var(--color-on-surface);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .cl-tile {
+      background-color: color-mix(in srgb, var(--fill) 62%, var(--color-slip));
+    }
+  }
+
+  /* ---- the week's days in the pocket ---- */
+  .cl-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.375rem;
+    block-size: 7rem;
+    margin-block-start: 0.5rem;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: ew-resize;
+  }
+
+  .cl-day {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    min-block-size: 0;
+  }
+
+  .cl-day > .cl-bar {
+    display: block;
+    transition: opacity var(--duration-effects-default)
+      var(--easing-effects-default);
+    border-radius: 0.25rem 0.25rem 0.125rem 0.125rem;
+    background-color: color-mix(
+      in srgb,
+      var(--color-on-brand) 88%,
+      transparent
+    );
+  }
+
+  .cl-day > .cl-bar[data-to-sort] {
+    background-color: var(--color-hero-swipe);
+  }
+
+  .cl-day > .cl-bar[data-none] {
+    block-size: 2px;
+    background-color: color-mix(
+      in srgb,
+      var(--color-on-brand) 35%,
+      transparent
+    );
+  }
+
+  /* Reading a day dims the others' bars; the labels keep their contrast. */
+  .cl-days[data-reading] .cl-day:not([data-on]) > .cl-bar {
+    opacity: 0.45;
+  }
+
+  .cl-key {
+    display: inline-block;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: 2px;
+    background-color: var(--color-hero-swipe);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cl-pk[data-shut="new"]::before {
+      animation: cl-stroke var(--duration-standard-spatial-slow)
+        var(--easing-standard-spatial-slow) var(--duration-pot-projection)
+        backwards;
+    }
+
+    .cl-pots .obj-pot-level,
+    .cl-pots .obj-pot-later {
+      transition: block-size var(--budget-plan)
+        var(--easing-standard-spatial-slow);
+    }
+
+    .cl-calc summary > .icon {
+      transition: rotate var(--duration-effects-default)
+        var(--easing-effects-default);
+    }
+  }
+
+  @keyframes cl-stroke {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .cl-sg > i,
+    .cl-day > .cl-bar {
+      border: 1px solid CanvasText;
+    }
+  }
+}
