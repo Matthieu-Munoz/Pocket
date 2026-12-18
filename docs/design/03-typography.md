@@ -52,7 +52,7 @@ Notes:
 
 ### Object type scale
 
-The redesigned screens (Home, Comptes, Plan, Activité, À venir, Abonnements; [locked prototypes](prototypes/README.md)) set their objects' text at sizes Material's roles don't have. They are roles of their own, `typography.object.*` in `tokens.json` (findings ledger RC4), measured against the locks: web `text-object-<role>` (`text-object-label`, `text-object-section-title`…), Android `objectType.<role>` from `@pocket/tokens`. No tracking; `ROND 0` like the title and body roles. A literal size on an object is a bug: the web's `tokens-usage` and Android's `kit-literals` tests reject them.
+The redesigned screens (Home, Comptes, Plan, Activité, À venir, Abonnements; [locked prototypes](prototypes/README.md)) set their objects' text at sizes Material's roles don't have. They are roles of their own, `typography.object.*` in `tokens.json` (findings ledger RC4), measured against the locks: web `text-object-<role>` (`text-object-label`, `text-object-section-title`…), Android `objectType.<role>` from `@pocket/tokens`. No tracking; `ROND 0` like the title and body roles, except `object.sectionTitle`, which keeps the lock's `ROND 60` (`.sec h4`). A literal size on an object is a bug: the web's `tokens-usage` and Android's `kit-literals` tests reject them.
 
 | Role                  | Size / line | Weight | The locks' rule                    | Used for                                                                     |
 | --------------------- | ----------- | ------ | ---------------------------------- | ---------------------------------------------------------------------------- |
@@ -67,6 +67,8 @@ The redesigned screens (Home, Comptes, Plan, Activité, À venir, Abonnements; [
 | `object.sheetHero`    | 19 / 25     | 600    | `.verd`, `.pot b`                  | A sheet's verdict line (_Combien ça coûte ?_)                                |
 
 Two amount styles join them: `amount.entrySheet` (54 / 64, 600, `wdth 110`, `ROND 100`, tabular; the `€` at the digits' size), the amount typed in an object sheet (the locks' `.amtin`; Add keeps `amount.entry`), and `amount.pocketFigure` (52 / 58, 600, `wdth 108`, `ROND 100`, −0.02 em, proportional) with `amount.pocketFigureCents` (28, 550), the figure in Plan's, À venir's and Activité's pockets (`plan.css .mar`; Home's figure keeps `amount.figure`). The pencil figure keeps its weight, as every object amount does.
+
+Three more amount steps have no Material size either (WS-04b): `amount.step` (20 / 24, 600), a stepper's value and a pot's goal in a narrow pane; `amount.potGoal` (34 / 40, 600, `ROND 80`), a pot's goal beside its ring in Comptes' detail; and `amount.entryPane` (46 / 60, 600, `wdth 108`, `ROND 100`), the amount typed in Plan's line editor at large width.
 
 ### Amount styles
 

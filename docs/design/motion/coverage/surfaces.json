@@ -2857,10 +2857,10 @@
   "apps/web/src/ui/home/home-screen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Resting layout: below expanded Home's content takes the column's whole width as the header does (the lock caps .one at 540 only in .wide); no motion touched",
-    "evidence": "e2e home.spec 'at 600/700/839 the pocket and the bars end with the header' and the 768 column case (pass); shots /private/tmp/pocket-shots/v-web-polish/home-{600,700,839}-{light,dark}.png",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "home",
-    "digest": "a9573e3ed524defc420192f652a60745f2aa39e2587ee035cc91cb44f6184e04"
+    "digest": "765b34a00aeef069ea59afa3287ada428582cdcaa23a2035ab3ddf000b79bff5"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "unchanged",
@@ -3452,10 +3452,10 @@
   "docs/design/tokens.json": {
     "decision": "unchanged",
     "ids": ["plan.margin.preview", "plan.save.save-a-line-or-group"],
-    "reason": "fb5a6911 adds breakpoint.slim (350dp) and its description only: a static reflow width; no motion token, duration, curve, spring, opacity or state-layer value changed",
-    "evidence": "git diff fb5a6911~1 -- docs/design/tokens.json: 6 insertions, 1 deletion, all under breakpoint; packages/tokens vitest 79/79; pnpm motion:test passed (offline Chromium full + reduced, light + dark)",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "controls",
-    "digest": "62884b6bdd7e7c1d79fb2ec3752e4c53d7e9efc1516017f33621fe02640af4dc"
+    "digest": "52a8637a2d01b922f1be8e99378699aadb21fc29d4e46b8da1c5b037d0922188"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
@@ -3568,10 +3568,10 @@
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
-    "digest": "f83f84fa3f22704b3d7a0ae9c1e213202d95602ab72455aea703c6d1b46209dd"
+    "digest": "afcc544c83dc57588e8f60e1a64a586fac506aff4a8c0ef9a0132e738a3dc113"
   },
   "apps/web/src/ui/accounts/account-sheet.tsx": {
     "decision": "reuse",
@@ -3587,10 +3587,10 @@
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "The narrow balance's literal 349px query becomes the slim breakpoint (@variant max-slim, same width); no transition added or removed",
-    "evidence": "tokens-usage RC5 ratchet emptied (vitest pass); ui/accounts tests pass",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
-    "digest": "bb0ea5c15f66e33ddb8ae0beb70dd8a359c11b4ecc879c62c357f533fe279b90"
+    "digest": "7beee70c3479645ecb51ea0314720c94e0eb3585eca25142624b1a328f0389fd"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
     "decision": "unchanged",
@@ -3636,10 +3636,10 @@
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Static colour and placement only: the rule role, the loan menu moved to the panel's top end; no transition added or removed",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
-    "digest": "33a61ee455b5aef3be06f9991a25c1a2a439bf40eef51d9efdb8c28031c06e6b"
+    "digest": "66025175faaf58a0834d3667476ddc438b766eedeac7ec4ef95d592de1f47956"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
     "decision": "reuse",
@@ -3747,10 +3747,10 @@
   "apps/web/src/ui/accounts/account-day-reader.module.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "accounts",
-    "digest": "99aa76feaf5e37a58eab1f17c56103f089b45ebd346248e4d6127e9110c11184"
+    "digest": "aa1c0322e5dc3e4b2a1c19d380ef7d089e4d835e8122399a21dd574186651bf7"
   },
   "apps/web/src/ui/accounts/account-day-reader.tsx": {
     "decision": "extend",
@@ -4392,10 +4392,10 @@
   "apps/web/src/ui/plan/editor.module.css": {
     "decision": "reuse",
     "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
-    "reason": "Fix round: at 0 the scope choice is not offered (zero skips the month; no disabled segment); setup's dialog hosts the locked editor with Enregistrer et ajouter as a tray text action; no transition, duration or easing changed",
-    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
+    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
+    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
     "area": "plan",
-    "digest": "c6706ae3301a8209cb360e2bc9918a0534ba4583b0915af7177f6433cc69f1de"
+    "digest": "6aba49e055f48a5beb25da274c5fdab6c7b46b7d10cf8791cb46e6292f6dc434"
   },
   "apps/mobile/src/ui/plan/GroupActions.tsx": {
     "decision": "unchanged",

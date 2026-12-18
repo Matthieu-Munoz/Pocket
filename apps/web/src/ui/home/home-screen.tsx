@@ -80,7 +80,7 @@ function Section({
       <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
         <h2
           id={id}
-          className="text-object-section-title text-on-surface [font-variation-settings:var(--text-amount-body--font-variation-settings)]"
+          className="text-object-section-title text-on-surface [font-variation-settings:var(--text-object-section-title--font-variation-settings)]"
         >
           {title}
         </h2>

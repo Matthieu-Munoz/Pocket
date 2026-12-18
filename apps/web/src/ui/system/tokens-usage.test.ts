@@ -533,12 +533,64 @@ describe("RC4: text sizes come from the type roles (03-typography)", () => {
       /font-size:\s*[0-9.]+(rem|px)/g,
     );
     const { "ui/objects/objects.css": _objects, ...rest } = found;
-    // No role at these sizes yet (contract request: an amount step 20/24
-    // and the editor's 46px amount at large); the select's 20px chevron.
-    expect(rest).toEqual({
-      "ui/accounts/comptes-detail.module.css": 2,
-      "ui/plan/editor.module.css": 2,
-    });
+    expect(rest).toEqual({});
+  });
+
+  it("writes no literal size inside a font-size's clamp(), min() or max() (WS-04b)", () => {
+    // Each literal left is a bound no role has, said why.
+    const kept: Record<string, string> = {
+      // The lock's fluid amount (.amtin): 40 to 52px with the window, and
+      // 16 to 32px for a long one; neither end is a type step.
+      "ui/plan/editor.module.css clamp(2.5rem, 13.33vw, 3.25rem)": "fluid",
+      "ui/plan/editor.module.css clamp(var(--text-amount-body), 6.5vw, 2rem)":
+        "fluid",
+      // The typed amount fits the sheet: 16px is the floor a figure stays
+      // legible at, 2rem the narrow container's ceiling.
+      "ui/accounts/account-sheet.module.css min( var(--text-amount-entry-sheet), max( 16px, calc( (100cqi - 2 * var(--sign-space)) / ((var(--amount-chars) + 2) * 0.7) ) ) )":
+        "floor",
+      "ui/accounts/account-sheet.module.css max( 16px, min( 2rem, calc((100cqi - var(--sign-space)) / ((var(--amount-chars) + 2) * 0.7)) ) )":
+        "floor",
+      // 2.5rem is the row's leading slot taken off the width, not a size.
+      "ui/accounts/account-day-reader.module.css max( var(--text-amount-body), min( var(--text-amount-balance), calc((100cqi - 2.5rem) / var(--balance-width)) ) )":
+        "inset",
+    };
+    const found: string[] = [];
+    for (const s of appSources(/\.css$/).filter(
+      (s) => s.file.startsWith("ui/") && s.file !== "ui/objects/objects.css",
+    )) {
+      const plain = s.text.replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const m of plain.matchAll(/font-size:\s*([^;}]*)/g)) {
+        const value = (m[1] ?? "").replace(/\s+/g, " ").trim();
+        if (!/\b(clamp|min|max)\(/.test(value)) continue;
+        const literal = value.replace(/var\([^)]*\)/g, "");
+        if (!/(^|[\s,(])[0-9.]+(rem|px)\b/.test(literal)) continue;
+        const key = `${s.file} ${value}`;
+        if (!(key in kept)) found.push(key);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("gives a text role its own variation axes, never another role's", () => {
+    const borrowed = (group: string) => {
+      const roles = group
+        .split(/\s+/)
+        .map(baseOf)
+        .filter((t) =>
+          /^text-(object|amount|display|headline|title|body|label)-/.test(t),
+        )
+        .map((t) => t.slice("text-".length));
+      if (roles.length === 0) return false;
+      return [
+        ...group.matchAll(
+          /\[font-variation-settings:var\(--text-([\w-]+)--font-variation-settings\)\]/g,
+        ),
+      ].some((m) => !roles.includes(m[1] ?? ""));
+    };
+    const offenders = appSources(/\.tsx$/)
+      .filter((s) => classGroups(s).some(borrowed))
+      .map((s) => s.file);
+    expect(offenders).toEqual([]);
   });
 });
 
