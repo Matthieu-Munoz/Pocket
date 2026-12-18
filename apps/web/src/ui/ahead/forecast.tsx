@@ -14,7 +14,7 @@ import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { TotalFigure } from "@/ui/objects/total-figure";
-import { MoneyInText } from "@/ui/pocket/money-text";
+import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { AHEAD_WEB_COPY } from "./copy";
@@ -68,6 +68,19 @@ export function useFutureSave() {
     /** The failure in the sheet's own look (RW4); the sheet's button retries. */
     error: error ? <SheetError message={error} /> : null,
   };
+}
+
+/** _**8 193,21 €** de marge d'ici là_: À venir's lock sets the amount at 600. */
+function MarginNote({ text }: { text: string }) {
+  return moneyInTextParts(text).map((part) =>
+    part.money ? (
+      <b key={part.text} className="font-semibold">
+        <MoneyInText text={part.text} />
+      </b>
+    ) : (
+      part.text
+    ),
+  );
 }
 
 type Chart = {
@@ -144,7 +157,11 @@ export function ForecastPocket({
                     : chart.selectedSaving)) ? (
                   <span className="me-2 inline-block size-3 rounded-extra-small bg-hero-swipe" />
                 ) : null}
-                <MoneyInText text={note} />
+                {ahead ? (
+                  <MarginNote text={note} />
+                ) : (
+                  <MoneyInText text={note} />
+                )}
               </p>
               <Reader
                 label={OUTLOOK_COPY.monthByMonth}

@@ -481,6 +481,11 @@
     --level-nub: 0.5rem;
     border-radius: var(--radius-extra-small);
     background-color: color-mix(in srgb, var(--color-slip) 65%, transparent);
+
+    /* The lock's `.lv` in dark: a darker shade of its card (FL-08). */
+    @media (prefers-color-scheme: dark) {
+      background-color: color-mix(in srgb, black 30%, transparent);
+    }
   }
 
   /* ---- Filled pocket ---- */

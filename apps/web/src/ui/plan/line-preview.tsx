@@ -209,7 +209,8 @@ export function LinePreview(props: Props) {
           {columns.map((item) => (
             <div
               key={item.key}
-              className="min-w-10 flex-1 basis-auto wrap-anywhere"
+              // Equal columns (the lock's `1fr`), whatever their label.
+              className="min-w-min flex-1 basis-0 wrap-break-word"
               title={formatMoney(item.value)}
             >
               <span

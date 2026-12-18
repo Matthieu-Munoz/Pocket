@@ -468,9 +468,9 @@ export function Editor({
               disabled={busy}
             />
           ) : null}
-          {/* One hairline, the line editor's divider, between every row
-              (FY-05). */}
-          <div className="mt-4 [--pick-rule:var(--color-divider)]">
+          {/* One hairline between every row, the locks' `--rule` (FY-05,
+              FL-11). */}
+          <div className="mt-4">
             {!limited && !transfer ? (
               <PickRow label="Nom" className={STACK}>
                 <input

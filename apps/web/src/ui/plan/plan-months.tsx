@@ -104,7 +104,7 @@ export function PlanMonths({
                 <h3 className="mt-5 mb-1 text-object-pane-subhead">
                   Ce qui change
                 </h3>
-                <ul className="divide-y divide-divider">
+                <ul className="divide-y divide-rule">
                   {changes.map(
                     ({ month: when, line, hint, amountLabel }, index) => (
                       <li key={[when, line.id, hint].join("-")}>
@@ -127,7 +127,9 @@ export function PlanMonths({
                             {line.name}
                             {hint ? <small>{hint}</small> : null}
                           </span>
-                          <b className="num-pencil">{amountLabel}</b>
+                          <b className="num-pencil text-pencil">
+                            {amountLabel}
+                          </b>
                         </button>
                       </li>
                     ),

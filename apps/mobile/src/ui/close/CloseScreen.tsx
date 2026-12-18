@@ -947,7 +947,8 @@ function ClosedPot({
   onDone: () => void;
 }) {
   const { colors, pocket } = useTheme();
-  const big = amountTextStyle("title", "real");
+  // The pot page's own size (PotEditor), as the lock draws both alike.
+  const big = amountTextStyle("display", "real");
   const view = {
     id: pot.id,
     name: pot.name,
@@ -970,7 +971,11 @@ function ClosedPot({
           <FilledPocketArt variant="detail" view={view} />
         </View>
         <View style={styles.grow}>
-          <MoneyInText style={[big, { color: colors.onSurface }]}>
+          <MoneyInText
+            style={[big, { color: colors.onSurface }]}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          >
             {formatMoney(pot.balance)}
           </MoneyInText>
           <MoneyInText

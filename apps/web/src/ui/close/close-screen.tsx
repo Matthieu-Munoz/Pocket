@@ -692,8 +692,15 @@ export function ClosedSummary({
             <section className="flex flex-col">
               <div className="grid grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)] items-center gap-4.5 max-narrow:grid-cols-1">
                 <PocketDrawing pot={tile} size="detail" />
-                <div className="min-w-0">
-                  <b className="block text-headline-medium font-semibold num-ink [font-feature-settings:'lnum','pnum']!">
+                <div className="@container min-w-0">
+                  {/* The lock's 34px, as on a pot's page; a long amount is
+                      set smaller, so it stays whole on one line. */}
+                  <b
+                    className="block text-amount-pot-goal font-semibold num-ink [font-feature-settings:'lnum','pnum']!"
+                    style={{
+                      fontSize: `min(var(--text-amount-pot-goal), ${Math.floor(170 / tile.amount.length)}cqi)`,
+                    }}
+                  >
                     {wideSeparators(tile.amount)}
                   </b>
                   <span className="block text-body-large text-on-surface-variant">

@@ -20,7 +20,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { localController } from "@/data/local-store/device";
-import { textStyle } from "../fonts";
+import { textFamily, textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { FadedHatch } from "../objects/FadedHatch";
 import { LegendLine } from "../objects/LegendLine";
@@ -32,7 +32,7 @@ import { Unfold } from "../objects/Unfold";
 import { boardRing, boardStyle } from "../plan/board-style";
 import { PLAN_COPY } from "../plan/copy";
 import { runOn } from "../plan/local-api";
-import { MoneyInText } from "../pocket/MoneyInText";
+import { widenSeparators } from "../pocket/MoneyText";
 import { spokenAmount, spokenSentence } from "../pocket/spoken";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
@@ -62,6 +62,20 @@ export const style = {
 const chartHeight = space[20] + space[8] - space.half;
 const columnHeight = chartHeight - space[1];
 const columnGap = space.half + size.hairline;
+
+/** _**8 193,21 €** de marge d'ici là_: À venir's lock sets the amount at 600. */
+function marginNote(note: string) {
+  const end = note.indexOf("€") + 1;
+  if (!end) return note;
+  return (
+    <>
+      <Text style={{ fontFamily: textFamily(600) }}>
+        {widenSeparators(note.slice(0, end), textStyle("bodyMedium"))}
+      </Text>
+      {note.slice(end)}
+    </>
+  );
+}
 
 export function useFutureSave() {
   const snackbar = useSnackbar();
@@ -361,7 +375,7 @@ export function ForecastPocket({
                 }
                 style={{ color, minHeight: space[6], marginVertical: space[2] }}
               >
-                {note}
+                {ahead ? marginNote(note) : note}
               </LegendLine>
               <Reader
                 count={columns.length}
@@ -451,7 +465,7 @@ export function ForecastBar({
   hint: string;
   icon?: string;
   ratio: number;
-  /** The amount, set through MoneyInText and spoken from the cents. */
+  /** The amount, its separators widened, spoken from the cents. */
   cents: number;
   /** Shown after the amount (a renewal's ` / an`, `/an`). */
   suffix?: string;
@@ -531,7 +545,7 @@ export function ForecastBar({
             </Text>
           ) : null}
         </View>
-        <MoneyInText
+        <Text
           style={[
             style.money,
             {
@@ -541,8 +555,14 @@ export function ForecastBar({
             },
           ]}
         >
-          {formatMoney(cents) + suffix}
-        </MoneyInText>
+          {widenSeparators(formatMoney(cents), style.money)}
+          {/* The lock's `.end small`: 14, regular, in pencil (FL-09). */}
+          {suffix ? (
+            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+              {suffix}
+            </Text>
+          ) : null}
+        </Text>
       </RingPressable>
       <Unfold open={open}>
         <View style={{ padding: space[3], gap: space[2] }}>{children}</View>

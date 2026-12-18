@@ -48,6 +48,13 @@ import {
   useFutureSave,
 } from "./forecast";
 
+/** A month's column in a strip: whole pixels, so the rhythm never flickers. */
+const monthColumn = (count: number) => `round(down, 100% / ${count}, 1px)`;
+/** The frame around the month shown, on the same whole-pixel columns. */
+const monthFrame = (index: number, count: number): CSSProperties => ({
+  left: `calc(${index} * ${monthColumn(count)})`,
+  width: monthColumn(count),
+});
 /** A section's title (the locks' `.shd h4`), in its text role as is. */
 const HEADING = "text-object-section-title text-on-surface";
 /** The locks' page (`.wide .page`): the month screens' column, 40px under it, 48 from expanded. */
@@ -192,18 +199,22 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                     style={groupVars(t.color)}
                     onClick={() => reveal(t.month)}
                   >
-                    <span className="obj-stub flex w-full items-center gap-1 px-3">
-                      <strong className={TICKET_DATE}>{day}</strong>
-                      {word}
+                    {/* Home's stub (ticket.tsx): the month on the day's baseline. */}
+                    <span className="obj-stub flex w-full items-center gap-1.75 px-3">
+                      <span className="flex min-w-0 items-baseline gap-1.75">
+                        <strong className={TICKET_DATE}>{day}</strong>
+                        <span className="text-object-detail/4.5 font-medium">
+                          {word}
+                        </span>
+                      </span>
                       <Icon
                         name={iconOf(t.icon)}
-                        className="ms-auto"
-                        size={20}
+                        className="ms-auto opacity-80 [--icon-size:1.375rem]!"
                       />
                     </span>
                     <span className="flex flex-1 flex-col p-3 text-object-label-loose">
                       <span className="flex-1 break-words">{t.line.name}</span>
-                      <strong className="num-pencil text-amount-ticket">
+                      <strong className="num-pencil text-amount-ticket text-pencil">
                         {formatMoney(t.amount)}
                       </strong>
                       <small>{t.reason}</small>
@@ -451,7 +462,7 @@ function Timeline({
                       // Whole-pixel columns (the rhythm never flickers).
                       className="relative mx-px h-full min-w-0 shrink-0 grow-0 basis-auto"
                       style={{
-                        inlineSize: `calc(round(down, 100% / ${r.cells.length}, 1px) - 2px)`,
+                        inlineSize: `calc(${monthColumn(r.cells.length)} - 2px)`,
                       }}
                     >
                       {i >= t.current ? (
@@ -474,10 +485,7 @@ function Timeline({
                   <span
                     data-strip-month=""
                     className="absolute inset-y-0 hidden rounded-extra-small border border-primary max-narrow:block motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
-                    style={{
-                      left: percent(index / t.months.length),
-                      width: percent(1 / t.months.length),
-                    }}
+                    style={monthFrame(index, t.months.length)}
                   />
                 </div>
                 <span
@@ -491,7 +499,8 @@ function Timeline({
                   ) : null}
                   {planned != null ? (
                     actual != null ? (
-                      <span className="block text-object-caption text-pencil italic whitespace-nowrap">
+                      // Its slant leans past its box: 2px keep it on the end.
+                      <span className="block pe-0.5 text-object-caption text-pencil italic whitespace-nowrap">
                         <MoneyInText text={C.planned(formatMoney(planned))} />
                       </span>
                     ) : (
@@ -520,10 +529,7 @@ function Timeline({
           >
             <span
               className="absolute inset-y-0 rounded-extra-small border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
-              style={{
-                left: percent(index / t.months.length),
-                width: percent(1 / t.months.length),
-              }}
+              style={monthFrame(index, t.months.length)}
             />
           </Reader>
           <div
