@@ -911,3 +911,107 @@ for (const reduced of [false, true])
     await expect(search(dialog)).toBeFocused();
     await expect(field).toHaveValue("4,20");
   });
+
+/** Light and dark into the lane's folder (E2E_SHOTS=1). */
+async function shootLane(page: Page, name: string) {
+  const dir = shotsDir("web-today");
+  if (!dir) return;
+  await page.addStyleTag({
+    content: "nextjs-portal { display: none !important; }",
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/${name}-${scheme}.png` });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test.describe("Add's options and its dialog (polish round)", () => {
+  test("WC1: Tab past the last control, then one Escape closes Add", async ({
+    app: page,
+  }) => {
+    const dialog = await openAdd(page);
+    for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/plan$/);
+  });
+
+  test("WT3 at 1280: the options are one-line pick rows", async ({
+    app: page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const dialog = await openAdd(page);
+    await page.keyboard.type("8");
+    const rows = dialog.locator(".obj-pick");
+    await expect(rows).toHaveCount(4);
+    for (const box of await rows.evaluateAll((all) =>
+      all.map((el) => el.getBoundingClientRect().height),
+    ))
+      expect(box).toBe(50);
+    await expect(dialog.getByRole("combobox", { name: "Compte" })).toHaveValue(
+      exampleIds.accounts.compteCourant,
+    );
+    await dialog
+      .getByRole("combobox", { name: "Date" })
+      .selectOption({ label: "Hier" });
+    await dialog
+      .getByRole("textbox", { name: "Note (facultatif)" })
+      .fill("Pain");
+    await expect(
+      dialog.getByRole("textbox", { name: "Note (facultatif)" }),
+    ).toHaveValue("Pain");
+    await expectAccessible(page, "Add, option rows");
+    await shootLane(page, "add-rows-1280");
+  });
+
+  test("WT3 at 360: the chip row, each chip opens its sheet", async ({
+    app: page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/add");
+    const dialog = page.getByRole("dialog", { name: "Nouvelle dépense" });
+    await dialog.getByRole("button", { name: "8", exact: true }).click();
+    await dialog.getByRole("button", { name: "Suivant" }).click();
+    await expect(dialog.locator(".obj-pick")).toHaveCount(0);
+    const date = dialog.getByRole("button", { name: "Date : Aujourd’hui" });
+    await expect(
+      dialog.getByRole("button", { name: "Compte : Compte courant" }),
+    ).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Note" })).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Étiquettes" }),
+    ).toBeVisible();
+    // Nothing runs past the window.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await expectAccessible(page, "Add, compact, the chip row");
+    await shootLane(page, "add-chips-360");
+    await date.click();
+    const sheet = page.getByRole("dialog", { name: "Date" });
+    await expect(sheet).toBeVisible();
+    await shootLane(page, "add-chips-date-sheet-360");
+    await sheet
+      .getByRole("combobox", { name: "Date" })
+      .selectOption({ label: "Hier" });
+    await sheet.getByRole("button", { name: "OK" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(
+      dialog.getByRole("button", { name: "Date : Hier" }),
+    ).toBeVisible();
+    // Escape in a sheet closes the sheet only.
+    await dialog.getByRole("button", { name: "Note" }).click();
+    const more = page.getByRole("dialog", { name: "Plus d’options" });
+    await expect(
+      more.getByRole("textbox", { name: "Note (facultatif)" }),
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(more).toBeHidden();
+    await expect(dialog).toBeVisible();
+  });
+});

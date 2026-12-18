@@ -2,6 +2,7 @@
 
 import type { Tag } from "@pocket/shared";
 import { useState } from "react";
+import { PickRow } from "@/ui/objects/pick-row";
 import { Chip } from "@/ui/system/chip";
 import { TextField } from "@/ui/system/text-field";
 
@@ -20,7 +21,8 @@ export function addTag(tags: readonly string[], name: string): string[] {
 /**
  * _Étiquettes_ (pocket-components § Entry options): the chosen tags as input
  * chips, recent tags as suggestion chips, and a field to type a new one
- * (Enter or a comma adds it).
+ * (Enter or a comma adds it). `row`: the field is a pick row (Add's options
+ * from medium, WT3), the chips under it.
  */
 export function TagsField({
   id,
@@ -29,8 +31,13 @@ export function TagsField({
   errorText,
   readOnly,
   onChange,
+  row = false,
+  focusFirst = false,
 }: {
   id: string;
+  row?: boolean;
+  /** The field a sheet focuses first (`data-sheet-focus`). */
+  focusFirst?: boolean;
   tags: string[];
   /** Known tags, newest first. */
   recent: readonly Tag[];
@@ -49,31 +56,59 @@ export function TagsField({
     setText("");
     return true;
   };
+  const type = (value: string) => {
+    if (value.endsWith(",")) {
+      onChange(addTag(tags, value.slice(0, -1)));
+      setText("");
+    } else setText(value);
+  };
   return (
     <div className="flex flex-col gap-2">
-      <TextField
-        id={id}
-        label="Étiquettes"
-        hint="Ajouter une étiquette"
-        value={text}
-        autoComplete="off"
-        autoCapitalize="none"
-        autoCorrect="off"
-        readOnly={readOnly}
-        errorText={errorText}
-        onChange={(event) => {
-          const value = event.target.value;
-          if (value.endsWith(",")) {
-            onChange(addTag(tags, value.slice(0, -1)));
-            setText("");
-          } else setText(value);
-        }}
-        onKeyDown={(event) => {
-          // Enter adds the typed tag; with nothing typed it saves the form.
-          if (event.key === "Enter" && commit()) event.preventDefault();
-        }}
-        onBlur={commit}
-      />
+      {row ? (
+        <>
+          <PickRow label="Étiquettes">
+            <input
+              id={id}
+              placeholder="Ajouter une étiquette"
+              value={text}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              readOnly={readOnly}
+              aria-invalid={errorText ? true : undefined}
+              aria-describedby={errorText ? `${id}-error` : undefined}
+              onChange={(event) => type(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && commit()) event.preventDefault();
+              }}
+              onBlur={commit}
+            />
+          </PickRow>
+          {errorText ? (
+            <p id={`${id}-error`} className="text-body-small text-error">
+              {errorText}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <TextField
+          id={id}
+          label="Étiquettes"
+          hint="Ajouter une étiquette"
+          value={text}
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          readOnly={readOnly}
+          errorText={errorText}
+          data-sheet-focus={focusFirst || undefined}
+          onChange={(event) => type(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && commit()) event.preventDefault();
+          }}
+          onBlur={commit}
+        />
+      )}
       {tags.length > 0 || suggestions.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {tags.map((t) => (

@@ -4,6 +4,7 @@
 // browser's store holds the example world's plan and 60 matching expenses
 // of 10 December, the oldest (1,00 €) last.
 import type { Page } from "@playwright/test";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { expect, test } from "./fixtures";
 import { quietWorld, worldTransaction } from "./store";
 
@@ -102,4 +103,19 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   await expect(summary).toHaveText(/159,47/);
   await expect(row).toHaveAccessibleName(/(^|, )77 euros 77, /);
   await expect(rows).toHaveCount(61);
+});
+
+test("a line's link from Home is the pocket's one-line state: its name, what's left, no old header (WT2)", async ({
+  page,
+}) => {
+  const courses = exampleIds.lines.courses;
+  await page.goto(`/activity?month=2026-12&focus=${courses}&period=counted`);
+  const pocket = page.locator(".obj-pocket");
+  await expect(pocket).toContainText("Courses");
+  await expect(pocket).toContainText(/il reste|de trop/);
+  await expect(pocket).not.toContainText("·");
+  await expect(page.getByText("Détail de la ligne")).toHaveCount(0);
+  await page.getByRole("button", { name: "Tout afficher" }).click();
+  await expect(page).toHaveURL("/activity?month=2026-12");
+  await expect(pocket).toContainText("Dépensé au fil du mois");
 });
