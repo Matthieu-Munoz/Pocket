@@ -12,13 +12,7 @@ import {
 } from "@pocket/shared";
 import { motion, size } from "@pocket/tokens";
 import { router, useIsFocused } from "expo-router";
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   type ScrollViewInstance,
   useWindowDimensions,
