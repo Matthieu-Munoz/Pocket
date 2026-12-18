@@ -39,6 +39,8 @@ import { Dashes } from "../objects/Dashes";
 import { FilledPocketArt } from "../objects/FilledPocket";
 import { objectTextStyle } from "../objects/object-type";
 import { PocketFigure } from "../objects/PocketFigure";
+import { SlantedLevel } from "../objects/SlantedLevel";
+import { SplitCaptions } from "../plan/SplitCaptions";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
@@ -55,6 +57,7 @@ import type {
   ClosePocketView,
   SharePot,
 } from "./close-page";
+import { closeCaptions } from "./close-page";
 
 /**
  * `close.radio.choose-what-happens-to-the-leftover`: a chosen pot's level,
@@ -145,8 +148,10 @@ function partColor(
   }
 }
 
-/** Below this share of the bar, a slice's label goes in the key under it. */
-const NARROW_SHARE = 0.18;
+/** The gap between the bar's parts, as Plan's. */
+const PART_GAP = space.half + size.hairline;
+/** Who keeps its caption when two would overlap. */
+const CAPTION_ORDER = ["fixed", "everyday", "savings", "unplanned"] as const;
 
 /** Plan's bar with what really happened: hors plan outlined in dashes, the leftover yellow. */
 export function CloseBar({
@@ -158,10 +163,8 @@ export function CloseBar({
 }) {
   const { pocket } = useTheme();
   const { fontScale } = useWindowDimensions();
-  // A label under a slice narrower than a word would break it: the key instead.
-  const legend =
-    stacksAt(fontScale) ||
-    bar.parts.some((p) => p.label && p.share < NARROW_SHARE);
+  // Large text doesn't fit under the parts: a key names them instead.
+  const legend = stacksAt(fontScale);
   const caption = objectTextStyle("captionLoose");
   return (
     <View
@@ -173,15 +176,16 @@ export function CloseBar({
       <View style={styles.parts}>
         {bar.parts.map((p) => (
           <Part key={p.key} share={p.share} reduced={reduced}>
-            <View
-              style={[
-                styles.slice,
-                { backgroundColor: partColor(p.key, pocket) },
-              ]}
-            >
+            <View style={styles.slice}>
               {p.key === "unplanned" ? (
                 <Dashes color={pocket.brandPencil} radius={corner.extraSmall} />
-              ) : null}
+              ) : (
+                <SlantedLevel
+                  level={1}
+                  cut={p.key !== "left"}
+                  color={partColor(p.key, pocket)}
+                />
+              )}
             </View>
           </Part>
         ))}
@@ -229,17 +233,13 @@ export function CloseBar({
             ))}
         </View>
       ) : (
-        <View style={styles.parts}>
-          {bar.parts.map((p) => (
-            <Part key={p.key} share={p.share} reduced={reduced}>
-              {p.label ? (
-                <Text style={[caption, { color: pocket.brandPencil }]}>
-                  {p.label}
-                </Text>
-              ) : null}
-            </Part>
-          ))}
-        </View>
+        <SplitCaptions
+          captions={closeCaptions(bar.parts)}
+          color={pocket.brandPencil}
+          gap={PART_GAP}
+          priority={CAPTION_ORDER}
+          parts={bar.parts.length}
+        />
       )}
     </View>
   );
@@ -664,14 +664,17 @@ export function CloseDetail({
         >
           {view.total.label}
         </Text>
-        <MoneyInText
-          style={[
-            amountTextStyle("title", "real"),
-            { color: colors.onSurface },
-          ]}
-        >
-          {view.total.text}
-        </MoneyInText>
+        {/* On the highlighter, as web and the lock. */}
+        <View style={[styles.swipe, { backgroundColor: pocket.heroSwipe }]}>
+          <MoneyInText
+            style={[
+              amountTextStyle("title", view.total.pencil ? "planned" : "real"),
+              { color: pocket.onHeroSwipe },
+            ]}
+          >
+            {view.total.text}
+          </MoneyInText>
+        </View>
       </View>
       {late.map((l) => (
         <Text
@@ -695,8 +698,8 @@ const styles = StyleSheet.create({
   },
   bar: { marginTop: space[4], gap: space["1half"] },
   barOver: { marginTop: space[10] - space.half, gap: space["1half"] },
-  parts: { flexDirection: "row", gap: space.half + size.hairline },
-  part: { flexBasis: 0, minWidth: space.half + size.hairline },
+  parts: { flexDirection: "row", gap: PART_GAP },
+  part: { flexBasis: 0, minWidth: PART_GAP },
   slice: {
     height: space[10] + space[1],
     borderRadius: corner.extraSmall,
@@ -789,6 +792,14 @@ const styles = StyleSheet.create({
     gap: space[2],
     paddingLeft: lock.space.detailIndent,
     paddingVertical: space[1],
+  },
+  swipe: {
+    paddingHorizontal: space[2] + space.half,
+    paddingVertical: space.half + size.hairline,
+    borderTopLeftRadius: corner.extraSmall,
+    borderTopRightRadius: corner.small,
+    borderBottomRightRadius: corner.extraSmall,
+    borderBottomLeftRadius: corner.extraSmall,
   },
   total: {
     flexDirection: "row",

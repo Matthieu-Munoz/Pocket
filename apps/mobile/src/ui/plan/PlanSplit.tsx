@@ -13,8 +13,8 @@
 // both themes (`heroSwipe`, AS-06), the page's highlight outside it.
 import type { LineKind, PlanSlice } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useEffect, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -27,11 +27,8 @@ import { useTheme } from "../theme";
 import type { Theme } from "../theme-map";
 import { boardRing, boardStyle } from "./board-style";
 import { PLAN_COPY } from "./copy";
-import {
-  placeCaptions,
-  type SplitNames,
-  splitCaptions,
-} from "./split-captions";
+import { SplitCaptions } from "./SplitCaptions";
+import { splitCaptions } from "./split-captions";
 
 export type SplitMonth = "past" | "current" | "future";
 
@@ -111,68 +108,6 @@ function Slice({
   );
 }
 
-/** The captions under the parts: one row, a hidden one keeps its room (FZ-01). */
-function Names({ names, month }: { names: SplitNames; month: SplitMonth }) {
-  const { pocket } = useTheme();
-  const color = month === "future" ? pocket.pencil : pocket.brandPencil;
-  const [width, setWidth] = useState(0);
-  const [drawn, setDrawn] = useState<Record<string, number>>({});
-  const { captions } = names;
-  const measured =
-    width > 0 && captions.every((c) => drawn[c.kind] !== undefined);
-  const placed = measured
-    ? placeCaptions(captions, width, drawn, sliceGap)
-    : null;
-  const lineHeight = boardStyle.caption.lineHeight;
-  // One row, as tall as its tallest caption (hidden ones keep the height).
-  const height =
-    Math.max(0, ...captions.map((c) => c.lines.length)) * lineHeight;
-  return (
-    <View
-      testID="split-captions"
-      importantForAccessibility="no-hide-descendants"
-      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      style={{ marginTop: space["1half"], height }}
-    >
-      {captions.map((c, i) => {
-        const at = placed?.[i];
-        return (
-          <View
-            key={c.kind}
-            onLayout={(e: LayoutChangeEvent) => {
-              // Measured whole, from the bar's start, before it is placed.
-              if (placed) return;
-              const w = e.nativeEvent.layout.width;
-              setDrawn((d) => (d[c.kind] === w ? d : { ...d, [c.kind]: w }));
-            }}
-            style={[
-              styles.caption,
-              at === undefined
-                ? { left: 0, opacity: 0 }
-                : {
-                    left: at.left,
-                    top: 0,
-                    opacity: at.hidden ? 0 : 1,
-                    width: drawn[c.kind],
-                  },
-            ]}
-          >
-            {c.lines.map((line) => (
-              <Text
-                key={line}
-                numberOfLines={1}
-                style={[boardStyle.caption, { color }]}
-              >
-                {line}
-              </Text>
-            ))}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 export function PlanSplit({
   slices,
   marker,
@@ -233,7 +168,11 @@ export function PlanSplit({
           </Text>
         </View>
       ) : null}
-      <Names names={names} month={month} />
+      <SplitCaptions
+        captions={names.captions}
+        color={inside ? pocket.brandPencil : pocket.pencil}
+        gap={sliceGap}
+      />
     </View>
   );
 }
@@ -250,7 +189,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: corner.extraSmall,
   },
-  caption: { position: "absolute", top: 0 },
   marker: {
     position: "absolute",
     top: -space[2],

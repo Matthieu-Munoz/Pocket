@@ -5,6 +5,7 @@ import type { ClosePreview, DueItem, Id, MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   billsAnswer,
+  closeCaptions,
   closeDetailView,
   closeHeader,
   closePocketView,
@@ -125,6 +126,20 @@ describe("closePocketView", () => {
     expect(total).toBeCloseTo(1, 5);
     expect(p.bar.income).toBeNull();
     expect(p.bar.spoken).toContain("sur 2580 euros de revenus");
+  });
+
+  it("names each part under it, the yellow not, a narrow part not unless Épargne", () => {
+    const p = closePocketView(preview(), { closed: null });
+    const captions = closeCaptions(p.bar.parts);
+    expect(captions.map((c) => [c.lines.join("/"), c.hidden])).toEqual([
+      ["À date fixe", false],
+      ["Au fil/du mois", false],
+      ["Hors/plan", false],
+      ["Épargne", false],
+    ]);
+    expect(captions[1]?.start).toBeCloseTo(p.bar.parts[0]?.share ?? 0, 5);
+    const thin = closeCaptions(p.bar.parts.map((x) => ({ ...x, share: 0.05 })));
+    expect(thin.map((c) => c.hidden)).toEqual([true, true, true, false]);
   });
 
   it("says what was missing when the month went over, with the income marker", () => {

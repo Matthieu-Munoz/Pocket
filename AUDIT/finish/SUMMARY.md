@@ -1,11 +1,11 @@
 # Finish round: summary (18 Dec)
 
-The visual finish of every screen on web and Android, in regular use: layout, shape, colour and words. The branch is `claude/polish-finish-d72e2a`, cut from `main` at `27d77933`. **Nothing is shipped:** no merge into `main`, no push, no deploy, no APK. The owner decides.
+The visual finish of every screen on web and Android, in regular use: layout, shape, colour and words. The branch is `claude/polish-finish-d72e2a`, cut from `main` at `27d77933`. **The round shipped on 18 December** at the owner's word, then the leftovers were fixed (see [Shipped](#shipped)).
 
 - [matrix.md](matrix.md): every screen and state captured, and the capture conditions that are not defects.
 - [findings.md](findings.md): one row per finding, with its status, cause and crops.
 - [gallery.html](gallery.html): before and after crops per screen. It opens offline and starts with your three examples.
-- [AUDIT/decisions.md](../decisions.md), D16.1 to D16.32: every call made without the owner.
+- [AUDIT/decisions.md](../decisions.md), D16.1 to D16.35: every call made without the owner.
 
 ## The owner's three examples
 
@@ -45,10 +45,9 @@ There are 183 findings: 122 from the first look at every screen, and 61 from fiv
 
 | Status           | Count | Meaning                                                                 |
 | ---------------- | ----- | ----------------------------------------------------------------------- |
-| Fixed            | 154   | Changed on the branch                                                   |
+| Fixed            | 163   | Changed on the branch                                                   |
 | No change        | 12    | The lock or 09-content asks for what the critic saw, or old stored data |
 | Capture artefact | 8     | The screenshot was wrong, not the screen                                |
-| Left over        | 9     | Small, from the closing look, listed below                              |
 
 Besides the three examples, these are the changes you will notice:
 
@@ -79,27 +78,22 @@ Two app bugs surfaced while fixing the end-to-end tests, and both are fixed:
 
 Five fresh critics looked at the fixed main screens, one after another. Major findings per look: 1, 0, 1, 3, then 0. One of the three in the fourth look is what the locks draw (question 4). The rest are fixed.
 
-The closing critic passed every main screen on web and Android at a glance, and found 5 minor and 6 polish points. Two were faults of the screenshots, checked again on the final build. The other nine are below. The pots' icons were raised after that look, then checked on new captures of both apps.
+The closing critic passed every main screen on web and Android at a glance, and found 5 minor and 6 polish points. Two were faults of the screenshots, checked again on the final build. The other nine were left over then, and are fixed now. The pots' icons were raised after that look, then checked on new captures of both apps.
 
-## Left over
+## The leftovers
 
-None of these is broken. They are small, and no further round was opened for them.
+All nine findings left by the closing look are fixed (FL-01 to FL-04 and FL-07 to FL-11 in [findings.md](findings.md)), and so is the size of Clôture's pot amount (34 px, as the lock). One point stays as it is: on web phones under 390 px wide, "+ Ligne" ends 8 px past the column (D16.33).
 
-| ID    | Severity | Where                         | What                                                                             |
-| ----- | -------- | ----------------------------- | -------------------------------------------------------------------------------- |
-| FL-01 | minor    | Web, À venir, Ligne par ligne | The frame of the current month sits about 2 px right of its bar                  |
-| FL-02 | minor    | Web, À venir tickets          | "20mars" reads almost as one word, and the month is not on the number's baseline |
-| FL-04 | minor    | Web, Plan's line editor       | The six month bars have slightly different widths (53 to 63 px)                  |
-| FL-03 | polish   | Web, À venir and Plan         | Planned amounts in "Ce qui change" are slanted but in full ink, not pencil       |
-| FL-07 | polish   | Web, Ligne par ligne          | The slanted "sur …" line ends about 2 px past the amount above it                |
-| FL-08 | polish   | Web, Home in dark             | The empty part of the Titres-restaurant bar is navy on a green card              |
-| FL-09 | polish   | Android, Abonnements          | "/an" is as bold as the amount                                                   |
-| FL-10 | polish   | Both, À venir                 | The amount in "… de marge d'ici là" is not bold as in the lock                   |
-| FL-11 | polish   | Web                           | Row rules come in two greys                                                      |
-| –     | polish   | Web, Plan under 390 px wide   | "+ Ligne" ends 8 px past the column, so that "Septembre" is not cut              |
-| –     | polish   | Web, Clôture                  | The pot's amount is 28 px, and the lock says 34 (30 on a narrow phone)           |
+**Clôture on Android had never been looked at.** It can be reached after all, through a closed month's figure on Home. It had four faults, all fixed:
 
-**Not captured:** Clôture on Android (its link opens Home when no month is left to close, and the test budget has none), and the empty states of Home, Comptes and Plan on Android. Clôture's pots use the same part as Comptes'.
+- **A late purchase with no name read ", 12 €, ajoutée le…".** It now says _Hors plan_, as web does. This was a bug, and it has a test.
+- The bar's parts had straight ends and a dot legend. They now have the lock's slanted ends and captions (D16.34).
+- The total was not on the highlighter.
+- The pot's amount was 22 sp, where the pot's own page uses 34.
+
+The bar's captions, on Plan too, sat 5 to 7 dp to the right of their parts. They now start where their part starts (D16.35).
+
+**Not captured:** the empty states of Home, Comptes and Plan on Android, and the steps that close a month on Android (the test budget has no month left to close).
 
 ## Deferred, because each needs the owner
 
@@ -121,20 +115,13 @@ None of these is broken. They are small, and no further round was opened for the
 - **Visual evidence:** still captures only, on web (390 and 1440) and the Android emulator, light and dark.
 - **Gaps:** no recording of movement on a device. Files with no motion ID of their own were recorded under a related one.
 
-## Gate
+## Shipped
 
-Run once on the final code, commit `dbc522e7`, in a clean worktree with the emulator off. Only this section and the next were written after it.
-
-| Check                                                   | Result                           |
-| ------------------------------------------------------- | -------------------------------- |
-| `pnpm verify --docker`                                  | pass, 592 s                      |
-| Web end-to-end tests (part of verify)                   | 530 passed, 56 skipped, 0 failed |
-| Unit and integration tests (part of verify)             | pass                             |
-| Android bundle, Docker images and smoke test (the same) | pass                             |
-| `pnpm motion:check`                                     | pass                             |
-| `pnpm motion:test`                                      | pass                             |
-
-Two end-to-end specs (`accounts`, `activity-pages`) had timed out on "Chargement…" in an earlier run, while the emulator, Metro and the dev server shared the machine. Both passed alone, and in the two full gates run since with those off. No test was changed, skipped or given more time for it.
+| What    | Commit     | When   | Detail                                                             |
+| ------- | ---------- | ------ | ------------------------------------------------------------------ |
+| Web     | `bb828277` | 18 Dec | Deployed, health check and pages pass; no migration                |
+| Backup  | –          | 18 Dec | `pocket-20261218-173548.sql.gz`, taken by the deploy before it ran |
+| Android | `bb828277` | 18 Dec | APK version code 2787 published (2636 before)                      |
 
 ## Token cost
 

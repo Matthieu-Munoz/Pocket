@@ -8,8 +8,8 @@
 // Never a second row, never a dot legend (`placeCaptions`). Pure.
 import type { PlanSlice } from "@pocket/shared";
 
-export type SplitCaption = {
-  kind: PlanSlice["kind"];
+export type SplitCaption<K extends string = PlanSlice["kind"]> = {
+  kind: K;
   /** The caption's lines, each drawn whole on one line. */
   lines: string[];
   /** Where the part starts on the bar, 0..1. */
@@ -87,24 +87,30 @@ const PRIORITY: PlanSlice["kind"][] = ["margin", "bill", "spending", "savings"];
  * apart), the lower priority is hidden (Marge, À date fixe, Au fil du mois,
  * Épargne). Never a second row.
  */
-export function placeCaptions(
-  captions: SplitCaption[],
+export function placeCaptions<K extends string = PlanSlice["kind"]>(
+  captions: SplitCaption<K>[],
   width: number,
-  drawn: Partial<Record<PlanSlice["kind"], number>>,
+  drawn: Partial<Record<K, number>>,
   gap: number,
+  priority: readonly string[] = PRIORITY,
+  parts = captions.length,
 ): PlacedCaption[] {
-  const out: PlacedCaption[] = captions.map((c) => {
+  // Yoga gives every part its least width (as wide as a gap), then shares
+  // out what the gaps leave: a caption starts exactly where its part does.
+  const shared = width - (2 * parts - 1) * gap;
+  const out: PlacedCaption[] = captions.map((c, i) => {
     const w = drawn[c.kind] ?? 0;
-    const start = c.align === "right" ? width - w : c.start * width;
+    const start =
+      c.align === "right" ? width - w : c.start * shared + i * 2 * gap;
     return {
       left: Math.max(0, Math.min(start, width - w)),
       row: 0,
       hidden: c.hidden === true,
     };
   });
-  const rank = (k: PlanSlice["kind"]) => {
-    const r = PRIORITY.indexOf(k);
-    return r < 0 ? PRIORITY.length : r;
+  const rank = (k: K) => {
+    const r = priority.indexOf(k);
+    return r < 0 ? priority.length : r;
   };
   const kept: number[] = [];
   captions
@@ -116,7 +122,7 @@ export function placeCaptions(
       const w = drawn[c.kind] ?? 0;
       const clash = kept.some((j) => {
         const o = out[j];
-        const ow = drawn[captions[j]?.kind as PlanSlice["kind"]] ?? 0;
+        const ow = drawn[captions[j]?.kind as K] ?? 0;
         return (
           o !== undefined &&
           at.left < o.left + ow + gap &&

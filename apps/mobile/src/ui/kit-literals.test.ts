@@ -66,8 +66,10 @@ const ALLOWED: Record<string, string> = {
   // Point and Clôture as locked (D14): a font-scale cap and a share, not sizes.
   "checkin/CheckInParts.tsx: const CAPTION_CAP = 1.4":
     "seven day captions side by side, as Home's history",
-  "close/CloseParts.tsx: const NARROW_SHARE = 0.18":
-    "a slice too narrow for its word sends the labels to the key",
+  "close/close-page.ts: const ONE_LINE_FROM = 0.34":
+    "the lock's share from which a caption keeps one line, as Plan's",
+  "close/close-page.ts: const CAPTION_FROM = 0.13":
+    "the lock's share under which a caption is hidden, as Plan's",
   // The bars spec's own numbers, drawn once (bars design § Header, § Dock).
   "bars/MonthHeading.tsx: const OVERHANG = 3": "the highlighter's overhang",
   "bars/MonthHeading.tsx: const SWIPE_RADIUS = 3": "the highlighter's ends",

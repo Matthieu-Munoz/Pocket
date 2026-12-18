@@ -773,3 +773,31 @@ function flatStyle(props: Record<string, unknown> | undefined) {
       {},
     );
 }
+
+describe("a purchase added after the close", () => {
+  it("without a name is _Hors plan_, never an empty start", async () => {
+    const first = DATA.transactions[0];
+    if (!first) throw new Error("no transaction");
+    const late = {
+      ...first,
+      id: "tx-late" as Id,
+      lineId: null,
+      name: "  ",
+      description: null,
+      type: "expense" as const,
+      amount: 1200 as Cents,
+      date: date("2026-11-20"),
+      countsFor: null,
+      deletedAt: null,
+      createdAt: "2026-12-12T10:00:00.000Z",
+    };
+    const p = await page(closed(), {
+      ...DATA,
+      transactions: [late],
+    } as LocalData);
+    expect(await p.text()).toContain(
+      "Hors plan, 12 €, ajoutée le 12 décembre : comptée en décembre.",
+    );
+    await p.unmount();
+  });
+});

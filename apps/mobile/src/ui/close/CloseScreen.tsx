@@ -636,7 +636,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     )
     .map((t) => ({
       id: t.id,
-      name: t.name ?? t.description ?? C.split.unplanned,
+      name: t.name?.trim() || t.description?.trim() || C.split.unplanned,
       amount: t.amount,
     }));
   const detail = closeDetailView(snapshot, {
@@ -657,7 +657,12 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
           )
           .map((t) => ({
             id: t.id,
-            name: t.name ?? t.description ?? nameOf(t.lineId ?? ("" as Id)),
+            // Never an empty name: _Hors plan, 12 €, ajoutée le…_, as web.
+            name:
+              t.name?.trim() ||
+              t.description?.trim() ||
+              (t.lineId && nameOf(t.lineId)) ||
+              C.split.unplanned,
             amount: t.amount,
             createdOn: dayOf(t.createdAt),
           })),

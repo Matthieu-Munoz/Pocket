@@ -931,13 +931,13 @@
       "close.radio.choose-what-happens-to-the-leftover",
       "controls.total.disclose"
     ],
-    "reason": "XV2 Android: the level and count use their own LEVEL_MS (450 ms, the catalogue's timing) instead of motion.budget.plan; same timing. No trigger, timing, easing or outcome changed",
-    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
+    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
+    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "close",
-    "digest": "c63c3e867659a684b6fb1d3a81c337460238b1d655f6acf0d1207176fa6e75d5"
+    "digest": "dc84624feec61e66bf1c44c314bb0a011ad748896c4df04334cc0bce0b8602a4"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month",
@@ -945,10 +945,10 @@
       "close.radio.choose-what-happens-to-the-leftover",
       "close.dialog.rouvrir-a-closed-month"
     ],
-    "reason": "XV2: a comment moved back above caughtUpFirst. No trigger, timing, easing or outcome changed",
-    "evidence": "unit tests and check.sh; close e2e in the gate",
+    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
+    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "close",
-    "digest": "140ccfbce2d83a68d81dde0dc9609c3dd664e8d623e735c1dce285b058b94a18"
+    "digest": "5251993d340dd9965967369d00d4a13d47e5758b1186fcaf1b04d22b58af5f29"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -2716,7 +2716,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "ahead",
-    "digest": "c88be42e3ee6f005cc83a27746024036397653ea0d7f37bbd1b77595ea7bf64b"
+    "digest": "0394d33441a0f9f3e844b9fca120d041e0b35882837ff626a2d65c7b22dabc3e"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -2867,7 +2867,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "close",
-    "digest": "8a0ad1df31cfc4704859cb96fd5fc83e66ad18e3eb9640dbe0920ab14dd16649"
+    "digest": "1e057548394180c2325017e3fafb7ea406e9bebd112c3955c803e785e5ab62e9"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -4020,7 +4020,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
-    "digest": "aafa9ef5321b757b4c3532df140466ad45d2fd646c18bc6e74e40ebf2fe9dfa3"
+    "digest": "5921edd4bc421366bc6df2facb4ba2e8114ddbc622311311f0223c5640019e04"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4499,10 +4499,10 @@
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
-    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
+    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
+    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
-    "digest": "b30a7901953670e57ecd6a3d771dbd7a57100d8afb75844af98a593ef40e5078"
+    "digest": "314ac6606c4c3905d53a74a8a352bf5ff5da67b30a3d79114b8a2a2c389d112f"
   },
   "apps/web/src/ui/plan/plan-bars.tsx": {
     "decision": "unchanged",
@@ -4547,7 +4547,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
-    "digest": "26389d82ef84754b54f4f5336973306526d92ce0bac2b25a5e5db48d5f44ea46"
+    "digest": "8962ff5659ef81f02e911158b753ec2396a758b7c5bbbf3042b60d914f2e5446"
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "unchanged",
@@ -4571,7 +4571,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
-    "digest": "307ec43ebc7b6dd0945e20cfdbbfd3eaaa660b0242d3ddfafdfbd04226119fbc"
+    "digest": "224f7015cc9f99ec3e2e263de12176c8c900a01d7b14ca8b3bdf912f6f3f401c"
   },
   "apps/mobile/src/ui/plan/GroupActions.tsx": {
     "decision": "unchanged",
@@ -4628,7 +4628,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "activity",
-    "digest": "4f9ad961f3eace1d662fcbb5c01ca10072a95872d3938ee52731bccc35b97a00"
+    "digest": "ec59174e7bd626f94851f53cd466896451571f04e5984186f50fe57213212931"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",
@@ -4670,7 +4670,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "ahead",
-    "digest": "b69ed940a3c7ba57d8fdcce89e62f1eb201bccb4e6515efe01fe3285f5dffea9"
+    "digest": "04f5b8ebda01bab52797245e9036c3f3a3a38eaf1d86b79d318ce984e3b0abf9"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "unchanged",
@@ -4678,7 +4678,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "ahead",
-    "digest": "85a05f5c61d7eaa89f3e8854be0ad95b3fce3a7f11e1b929b7606c481db68c06"
+    "digest": "774c5642397b87e0a4c339676ca6f4b65ab2f5f14bdb40f1ff6268948622f6f9"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -4925,7 +4925,7 @@
     "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
-    "digest": "6266182628d02144767a6e103b5d4a5125ae5731677d862b28fcf6434170acf7"
+    "digest": "0e2a36b6b92c2c6f0bb837176682266d4cdbffaed835b0da7d909a2ab8309967"
   },
   "apps/web/src/app/confidentialite/reading-back.tsx": {
     "decision": "unchanged",
@@ -5242,5 +5242,13 @@
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "controls",
     "digest": "1bd6920d18f670ac3a71b746936a3495b6e2fec11e9566c4a6ba8fdef47ecf49"
+  },
+  "apps/mobile/src/ui/plan/SplitCaptions.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.button.press"],
+    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
+    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "area": "plan",
+    "digest": "94d84f4db6f5764f27ab336dcfbceb1e0690278d087353e00d4469f67bc9a1be"
   }
 }

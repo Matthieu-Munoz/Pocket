@@ -117,7 +117,12 @@ describe("placeCaptions", () => {
     );
     expect(at).toEqual([
       { left: 0, row: 0, hidden: false },
-      { left: 121.6, row: 0, hidden: false },
+      // 0.38 of what the gaps and the least widths leave, past one of each.
+      {
+        left: expect.closeTo(0.38 * (320 - 5 * GAP) + 2 * GAP, 5),
+        row: 0,
+        hidden: false,
+      },
       { left: 280, row: 0, hidden: false },
     ]);
   });

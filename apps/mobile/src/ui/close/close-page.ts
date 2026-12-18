@@ -30,6 +30,7 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { dayOf as dayAt } from "@/data/today";
+import { captionLines, type SplitCaption } from "../plan/split-captions";
 
 /** _novembre_. */
 export function monthWord(month: MonthKey): string {
@@ -210,6 +211,32 @@ function closeBar(
   };
 }
 
+/** A caption on one line from this share; narrower parts take two. */
+const ONE_LINE_FROM = 0.34;
+/** A part under this share hides its caption (Épargne never), as the lock. */
+const CAPTION_FROM = 0.13;
+
+/** The captions under the bar's parts, as the lock: the yellow has none. */
+export function closeCaptions(
+  parts: readonly ClosePart[],
+): SplitCaption<ClosePartKey>[] {
+  const out: SplitCaption<ClosePartKey>[] = [];
+  let start = 0;
+  for (const { key, label, share } of parts) {
+    if (label)
+      out.push({
+        kind: key,
+        lines: share > ONE_LINE_FROM ? [label] : captionLines(label),
+        start,
+        end: start + share,
+        align: "left",
+        hidden: key !== "savings" && share < CAPTION_FROM,
+      });
+    start += share;
+  }
+  return out;
+}
+
 // ---- the slips ----
 
 export type CloseSlip =
@@ -353,7 +380,8 @@ export type DetailRow = {
 export type CloseDetailView = {
   title: string;
   rows: DetailRow[];
-  total: { label: string; text: string; spoken: string };
+  /** In pencil while a bill waits, like the pocket's figure. */
+  total: { label: string; text: string; pencil: boolean; spoken: string };
 };
 
 const signed = (cents: Cents) =>
@@ -492,6 +520,7 @@ export function closeDetailView(
     total: {
       label,
       text: formatMoney(Math.abs(value), { centsMode: "always" }),
+      pencil: ctx.unresolved.length > 0,
       spoken: `${label} : ${spokenMoney(Math.abs(value))}`,
     },
   };

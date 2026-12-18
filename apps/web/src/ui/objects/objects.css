@@ -878,10 +878,8 @@
   }
 
   /* ---- Pick rows (the locks' .pick and .picks, WS-03) ---- */
-  /* A form can name its rule's role (--pick-rule): the expense editor
-     takes the line editor's divider (FY-05). */
   .obj-picks {
-    border-block-end: 1px solid var(--pick-rule, var(--color-rule));
+    border-block-end: 1px solid var(--color-rule);
   }
   .obj-pick {
     position: relative;
@@ -889,7 +887,7 @@
     grid-template-columns: 7.25rem minmax(0, 1fr) 1.5rem;
     align-items: center;
     block-size: 3.125rem;
-    border-block-start: 1px solid var(--pick-rule, var(--color-rule));
+    border-block-start: 1px solid var(--color-rule);
 
     /* The lock's 100px name column under 350px (plan.css), the slim
        breakpoint (D10). */
