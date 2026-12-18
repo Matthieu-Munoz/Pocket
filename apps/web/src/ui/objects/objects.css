@@ -361,7 +361,7 @@
      lift stays within the strip's own block padding. */
   @variant medium {
     @variant max-expanded {
-      .obj-ticket-strip .obj-object:focus-visible {
+      .obj-ticket-strip :is(.obj-object, .obj-ticket):focus-visible {
         outline-offset: -2px;
       }
     }
@@ -503,10 +503,8 @@
     position: absolute;
     z-index: -1;
     inset: auto 0 0;
-    /* No line at the level: the two tones meet (D16.7). */
     background-color: var(--fill);
   }
-
   .obj-pot-later {
     position: absolute;
     z-index: -2;
@@ -541,6 +539,12 @@
   .obj-pot[data-lid] > .obj-pot-level,
   .obj-pot[data-lid] > .obj-pot-later {
     border-radius: inherit;
+  }
+  /* Home's small pots mark their level (its lock's `.pot .pb::before`,
+     FX-12); Comptes' and Clôture's big ones have no line (D16.7). A full
+     pot has nothing left above to mark off. */
+  .obj-pot[data-pot-size="home"] > .obj-pot-level:not([data-full]) {
+    border-block-start: 2px solid var(--edge);
   }
   .obj-pot-lid {
     position: absolute;
@@ -826,7 +830,6 @@
     margin-block-start: 0.125rem;
     font-weight: var(--text-amount-pocket-figure--font-weight);
     line-height: var(--text-amount-pocket-figure--line-height);
-    letter-spacing: var(--text-amount-pocket-figure--letter-spacing);
     font-variation-settings: var(
       --pencil-amount-pocket-figure-font-variation-settings
     );
@@ -855,6 +858,9 @@
         17cqi,
         calc(100cqi / (var(--digits) * 0.73 + 1.7))
       );
+      /* Here, where the size is: in em it follows the drawn digits, not
+         the paragraph's 16px (FX-08; the locks' `.mar`). */
+      letter-spacing: var(--text-amount-pocket-figure--letter-spacing);
     }
     /* The cents: pocket-figure-cents over pocket-figure (28/52). */
     small {

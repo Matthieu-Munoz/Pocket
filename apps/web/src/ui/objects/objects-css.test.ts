@@ -71,6 +71,24 @@ it("puts the focus ring inside only for the ticket strip's objects, between medi
   const rule = css.match(
     /@variant max-expanded \{\s*([^{]+)\{\s*outline-offset:/,
   );
-  expect(rule?.[1]?.trim()).toBe(".obj-ticket-strip .obj-object:focus-visible");
+  expect(rule?.[1]?.trim()).toBe(
+    ".obj-ticket-strip :is(.obj-object, .obj-ticket):focus-visible",
+  );
   expect(css).not.toContain(":has(> .obj-lift):focus-visible");
+});
+
+it("only Home's pots draw their level line, in the group's edge (FX-12)", () => {
+  expect(css).toMatch(
+    /\.obj-pot\[data-pot-size="home"\] > \.obj-pot-level:not\(\[data-full\]\) \{\s*border-block-start: 2px solid var\(--edge\);/,
+  );
+  expect(css).not.toMatch(/\n {2}\.obj-pot-level \{[^}]*border/);
+});
+
+it("a pocket's total is tracked at its drawn size, not its paragraph's (FX-08)", () => {
+  const total = css.slice(css.indexOf(".obj-total {"));
+  const [paragraph = "", digits = ""] = total.split("> span[aria-hidden] {");
+  expect(paragraph).not.toContain("letter-spacing:");
+  expect(digits.slice(0, digits.indexOf("\n    }"))).toContain(
+    "letter-spacing: var(--text-amount-pocket-figure--letter-spacing)",
+  );
 });
