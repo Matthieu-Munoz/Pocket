@@ -573,7 +573,7 @@ export function activityRow(
     tx.type === "expense" || tx.type === "refund" || tx.type === "income";
   const own = tx.name?.trim() || tx.description?.trim();
   const primary = transfer
-    ? `Vers ${potName(ctx, tx.toPotId) ?? accountName(ctx, tx.toAccountId) ?? "…"}`
+    ? `${C.toward} ${potName(ctx, tx.toPotId) ?? accountName(ctx, tx.toAccountId) ?? "…"}`
     : purchase && own
       ? own
       : row.primary;
@@ -599,8 +599,8 @@ export function activityRow(
   if (closedAt && Date.parse(tx.updatedAt) > Date.parse(closedAt))
     labels.push(
       Date.parse(tx.createdAt) > Date.parse(closedAt)
-        ? "ajoutée après la clôture"
-        : "modifiée après la clôture",
+        ? C.addedAfterClosing
+        : C.changedAfterClosing,
     );
   const subtitle = labels.join(", ");
   const amount = {

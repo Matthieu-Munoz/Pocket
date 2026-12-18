@@ -87,6 +87,13 @@ export const ACTIVITY_COPY = {
   addedOn: "Ajoutée le",
   /** The filter a closed month's _Modifié après clôture_ opens (wave 5d). */
   addedAfterClose: "Ajoutée après clôture",
+  /** A row's subtitle after the month's close (activity.md § Closed month). */
+  addedAfterClosing: "ajoutée après la clôture",
+  changedAfterClosing: "modifiée après la clôture",
+  /** A transfer's row: _Vers Voyage_ (09-content § Past transfers). */
+  toward: "Vers",
+  /** A weekly line's header (activity.md § Filtered by a line). */
+  thisWeek: "Cette semaine",
   /** Search's choices before typing (activity.md § Search and filters). */
   linesHeading: "Lignes",
   accountsHeading: "Comptes",

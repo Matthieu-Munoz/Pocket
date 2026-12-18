@@ -15,15 +15,19 @@ const FRENCH = [
 const comment = /^\s*(?:\/\/|\*|\/\*)/;
 
 describe("Activité's copy", () => {
-  it("has no French string outside copy.ts", () => {
+  it("has no French string outside copy.ts, in a component or a model", () => {
     const found: string[] = [];
     for (const file of readdirSync(DIR)) {
-      if (!file.endsWith(".tsx") || file.endsWith(".test.tsx")) continue;
+      // Components and their models (`.ts`, AS-12a): copy.ts holds the words.
+      if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+      if (file === "copy.ts") continue;
       readFileSync(DIR + file, "utf8")
         .split("\n")
         .forEach((line, i) => {
           if (comment.test(line) || /^\s*import |from "/.test(line)) return;
-          if (FRENCH.some((re) => re.test(line)))
+          // JSX text only in a component: `=> Promise<void>` is a type.
+          const rules = file.endsWith(".tsx") ? FRENCH : FRENCH.slice(0, -1);
+          if (rules.some((re) => re.test(line)))
             found.push(`${file}:${i + 1}: ${line.trim()}`);
         });
     }

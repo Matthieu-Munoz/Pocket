@@ -1255,10 +1255,10 @@
       "plan.amount.change-provision-amount-or-due-month",
       "controls.result.update"
     ],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Copy only: the Nom label comes from PLAN_COPY (AS-12a); same text, no motion or layout change",
+    "evidence": "vitest src/ui/plan 287 passed",
     "area": "plan",
-    "digest": "4e6ed6274abb3f829ff9bbcd1dd0ca94f4b86245fccf6a9a07f13f473224e639"
+    "digest": "6227361aead58503b25486d8a972b942024d62e733829c39dceed1eb38da2970"
   },
   "apps/mobile/src/ui/pocket/EmptyState.tsx": {
     "decision": "reuse",
