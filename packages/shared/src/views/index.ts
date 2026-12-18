@@ -16,6 +16,7 @@ export * from "./months";
 export * from "./outlook";
 export * from "./plan";
 export * from "./plan-board";
+export * from "./rapports";
 export { inReadScope } from "./read-scope";
 export * from "./renewals";
 export * from "./reports";

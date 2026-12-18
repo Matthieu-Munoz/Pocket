@@ -46,7 +46,7 @@ export function monthlyTotals(
         month,
         income: s.income + late.income,
         spending: s.bills + s.spending + s.unplanned + lateSpent,
-        saved: s.savings + late.saved + sentToPot(ctx, month, close),
+        saved: s.savings + late.saved + sentToPotOf(ctx, month, close),
       });
       continue;
     }
@@ -181,7 +181,7 @@ function monthInputOf(ctx: PlanContext, month: MonthKey): MonthInput {
  * them) falls back on its close: its stored split's pot share (D14), else
  * the leftover when it went to a pot.
  */
-function sentToPot(
+export function sentToPotOf(
   ctx: PlanContext,
   month: MonthKey,
   close: Pick<MonthClose, "leftoverChoice" | "leftoverSplit" | "snapshot">,

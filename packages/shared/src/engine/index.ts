@@ -14,6 +14,7 @@ export * from "./month";
 export * from "./pots";
 export * from "./projection";
 export * from "./purchase";
+export * from "./rapports";
 export * from "./reports";
 export * from "./schedule";
 export * from "./types";
