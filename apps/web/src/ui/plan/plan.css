@@ -1,7 +1,7 @@
 @layer components {
   .plan-heading {
-    font-size: 1.125rem;
-    line-height: 1.5rem;
+    font-size: var(--text-object-section-title);
+    line-height: var(--text-object-section-title--line-height);
     font-weight: 600;
     font-variation-settings: var(--text-amount-body--font-variation-settings);
   }
@@ -57,7 +57,7 @@
     }
     @container pocket (max-width: 20rem) {
       & .obj-note {
-        font-size: 0.75rem;
+        font-size: var(--text-body-small);
       }
       &[data-kind="margin"] .obj-note {
         visibility: hidden;
@@ -169,7 +169,7 @@
     & time {
       display: block;
       color: var(--color-pencil);
-      font-size: 0.875rem;
+      font-size: var(--text-object-detail);
       line-height: 1.125rem;
     }
   }

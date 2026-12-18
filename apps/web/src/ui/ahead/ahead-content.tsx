@@ -158,7 +158,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                         size={20}
                       />
                     </span>
-                    <span className="flex flex-1 flex-col p-3 text-[.9375rem]">
+                    <span className="flex flex-1 flex-col p-3 text-object-label-loose">
                       <span className="flex-1">{t.line.name}</span>
                       <strong className="num-pencil text-amount-ticket">
                         {formatMoney(t.amount)}
@@ -211,7 +211,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 <span className="font-semibold">
                   {capitalize(monthWord(m.month))}
                 </span>
-                <span className="min-w-0 flex-1 basis-14 text-[.875rem]">
+                <span className="min-w-0 flex-1 basis-14 text-object-detail">
                   {m.margin < 0
                     ? "Il manque"
                     : m.tickets.map((t) => t.description).join(", ")}
@@ -317,7 +317,7 @@ function Timeline({
           return (
             <div
               key={r.id}
-              className="grid min-h-12 grid-cols-[30%_44%_26%] max-[23rem]:grid-cols-2 items-center border-b border-divider text-[.875rem]"
+              className="grid min-h-12 grid-cols-[30%_44%_26%] max-[23rem]:grid-cols-2 items-center border-b border-divider text-object-detail"
               style={groupVars(r.color)}
             >
               {name(r)}

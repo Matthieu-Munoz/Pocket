@@ -55,7 +55,7 @@ function Split({ pocket }: { pocket: PlanPocket }) {
             <span className="plan-part" />
             <span
               className={cx(
-                "obj-note mt-1.75 block min-h-9 text-[0.8125rem]/[1.0625rem]",
+                "obj-note mt-1.75 block min-h-9 text-object-caption-loose",
                 ((ratio < 0.13 && kind !== "savings") ||
                   (kind === "margin" && ratio <= 0.14)) &&
                   "invisible",
@@ -94,7 +94,7 @@ function Split({ pocket }: { pocket: PlanPocket }) {
           style={{ left: percent(marker) }}
         >
           <b
-            className="absolute -end-0.5 -top-4 rounded-extra-small bg-hero-swipe px-1.75 py-px text-[0.8125rem]/[1.0625rem] font-[550] whitespace-nowrap text-on-hero-swipe"
+            className="absolute -end-0.5 -top-4 rounded-extra-small bg-hero-swipe px-1.75 py-px text-object-caption-loose font-[550] whitespace-nowrap text-on-hero-swipe"
             style={{ translate: marker < 0.4 ? "90% 0" : undefined }}
           >
             {pocket.opening ? "ton budget" : "tes revenus"}
@@ -146,8 +146,8 @@ export function BudgetPocket({
           short ? (
             <div className="obj-slip mx-2 flex items-center justify-between gap-2">
               <div className="min-w-0 wrap-anywhere">
-                <p className="text-[1rem]/[1.3125rem] font-semibold">{title}</p>
-                <p className="text-[0.875rem]/[1.1875rem] text-pencil">
+                <p className="text-object-pane-subhead">{title}</p>
+                <p className="text-object-detail text-pencil">
                   {here
                     ? canCover
                       ? "Prends sur une autre ligne"
@@ -177,13 +177,13 @@ export function BudgetPocket({
             name: label,
             content: (
               <div className="px-pocket-inset pt-3">
-                <p className="text-[1rem]/[1.375rem] font-medium">{label}</p>
+                <p className="text-object-name">{label}</p>
                 <MarginFigure
                   amount={Math.abs(pocket.margin)}
                   animate={animate}
                 />
                 {opening !== undefined ? (
-                  <p className="obj-note mt-1 flex flex-wrap items-baseline justify-between gap-x-2 text-[0.875rem]">
+                  <p className="obj-note mt-1 flex flex-wrap items-baseline justify-between gap-x-2 text-object-detail">
                     <span>{openingLabelOf(rules)}</span>
                     <span className="num-ink font-semibold">
                       {formatMoney(opening)}

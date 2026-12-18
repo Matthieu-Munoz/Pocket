@@ -132,7 +132,7 @@ export function SegmentedButtons<V extends string>({
             className={cx(
               "state-layer touch-target focus-inset inline-flex items-center justify-center",
               plain
-                ? "min-h-11 px-2 py-1 text-center text-[0.9375rem]/[1.25rem]"
+                ? "min-h-11 px-2 py-1 text-center text-object-label"
                 : "text-label-large font-medium whitespace-nowrap",
               plain && (checked ? "font-semibold" : "font-medium"),
               "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",

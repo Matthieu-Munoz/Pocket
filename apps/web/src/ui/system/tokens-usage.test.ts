@@ -537,3 +537,27 @@ describe("RC17: every ui module is used by the app, not only by its test", () =>
     ]);
   });
 });
+
+describe("RC4: text sizes come from the type roles (03-typography)", () => {
+  it("writes no text-[…rem] size in TSX", () => {
+    const found = tally(appSources(/\.tsx$/), strings, /text-\[[.0-9]+rem\]/g);
+    // web-objects moves its own to the object roles (Wave A, WS-04a).
+    for (const file of Object.keys(found))
+      expect(file, file).toMatch(/^ui\/objects\//);
+  });
+
+  it("writes no raw font-size in the ui stylesheets", () => {
+    const found = tally(
+      appSources(/\.css$/).filter((s) => s.file.startsWith("ui/")),
+      whole,
+      /font-size:\s*[0-9.]+(rem|px)/g,
+    );
+    const { "ui/objects/objects.css": _objects, ...rest } = found;
+    // No role at these sizes yet (contract request: an amount step 20/24
+    // and the editor's 46px amount at large); the select's 20px chevron.
+    expect(rest).toEqual({
+      "ui/accounts/comptes-detail.module.css": 2,
+      "ui/plan/editor.module.css": 2,
+    });
+  });
+});

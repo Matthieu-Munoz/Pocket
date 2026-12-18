@@ -195,13 +195,13 @@ export function TransactionRow({
         <span aria-hidden className="contents">
           <Tile avatar={view.avatar} />
           <span className="min-w-0 flex-1 wrap-anywhere max-[21rem]:basis-[calc(100%-3.5rem)]">
-            <span className="block text-[1rem]/[1.3125rem] font-medium">
+            <span className="block text-object-name">
               <Highlighted text={view.primary} query={query} />
             </span>
             {view.secondary.length ? (
               <span
                 className={cx(
-                  "block text-[0.875rem]/[1.125rem]",
+                  "block text-object-detail",
                   !filled && "text-pencil",
                 )}
                 data-meta=""

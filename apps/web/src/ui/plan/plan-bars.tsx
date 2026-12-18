@@ -42,15 +42,15 @@ export function BudgetBar({
         />
       )}
       <Icon name={iconOf(group.icon)} className="[--icon-size:1.375rem]!" />
-      <span className="flex min-w-0 flex-1 basis-20 flex-wrap items-baseline gap-x-2 text-[1rem]/[1.375rem] font-[550] wrap-anywhere">
+      <span className="flex min-w-0 flex-1 basis-20 flex-wrap items-baseline gap-x-2 text-object-name font-[550] wrap-anywhere">
         {name}
         {hint ? (
-          <small className="text-[0.875rem]/[1.125rem] font-normal text-pencil">
+          <small className="text-object-detail font-normal text-pencil">
             {hint}
           </small>
         ) : null}
       </span>
-      <span className="num-pencil ms-auto text-[1rem]/[1.5rem] font-semibold max-narrow:whitespace-normal max-narrow:wrap-break-word">
+      <span className="num-pencil ms-auto text-amount-body font-semibold max-narrow:whitespace-normal max-narrow:wrap-break-word">
         {ownChangeNow() ? (
           formatMoney(amount)
         ) : (
@@ -111,7 +111,7 @@ export function BudgetSection({
           {section.title}
         </h2>
         {empty ? null : (
-          <span className="num-pencil text-[1.125rem]/[1.5rem] font-semibold text-pencil">
+          <span className="num-pencil text-object-section-title text-pencil">
             {ownChangeNow() ? (
               formatMoney(section.total)
             ) : (

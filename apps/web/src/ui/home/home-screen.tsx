@@ -79,12 +79,12 @@ function Section({
       <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
         <h2
           id={id}
-          className="text-[1.125rem]/[1.5rem] font-semibold text-on-surface [font-variation-settings:var(--text-amount-body--font-variation-settings)]"
+          className="text-object-section-title text-on-surface [font-variation-settings:var(--text-amount-body--font-variation-settings)]"
         >
           {title}
         </h2>
         {note ? (
-          <span className="text-[0.875rem]/[1.25rem] text-pencil [font-variation-settings:var(--pencil-font-variation-settings)]">
+          <span className="text-body-medium text-pencil [font-variation-settings:var(--pencil-font-variation-settings)]">
             {note}
           </span>
         ) : null}

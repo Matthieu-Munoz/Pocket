@@ -258,7 +258,7 @@ export function ForecastPocket({
           content: (
             <div className="px-pocket-inset pt-4">
               <div className="flex items-start justify-between">
-                <p className="text-[1rem] font-medium">{label}</p>
+                <p className="text-object-name">{label}</p>
                 {index !== null ? (
                   <button
                     type="button"
@@ -274,7 +274,7 @@ export function ForecastPocket({
                 amount={amount}
                 animate={animate && index === null}
               />
-              <p className="mt-2 min-h-6 text-[.9375rem] tabular">
+              <p className="mt-2 min-h-6 text-object-label-loose tabular">
                 {(ahead && columns.some((c) => c.value) && index !== 0) ||
                 (!ahead &&
                   (index === null
@@ -326,7 +326,7 @@ export function ForecastPocket({
                 </div>
                 <div
                   aria-hidden
-                  className="mt-1 flex justify-between text-[.8125rem] opacity-90"
+                  className="mt-1 flex justify-between text-object-caption opacity-90"
                 >
                   {ahead
                     ? caption || (

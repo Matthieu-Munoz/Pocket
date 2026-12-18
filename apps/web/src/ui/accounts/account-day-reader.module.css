@@ -13,9 +13,9 @@
 .name {
   display: grid;
   padding-inline-end: 1.5rem;
-  font-size: 1rem;
+  font-size: var(--text-object-name);
   font-weight: 500;
-  line-height: 1.375rem;
+  line-height: var(--text-object-name--line-height);
   overflow-wrap: anywhere;
 }
 .name::after,
@@ -110,8 +110,8 @@
   top: var(--planned-top);
   right: var(--spacing-pocket-inset);
   max-width: calc(100% - 2 * var(--spacing-pocket-inset));
-  font-size: 1rem;
-  line-height: 1.375rem;
+  font-size: var(--text-object-pane-subhead);
+  line-height: var(--text-object-pane-subhead--line-height);
   font-weight: 600;
   pointer-events: none;
   overflow-wrap: anywhere;
@@ -124,7 +124,7 @@
   align-items: center;
   min-height: var(--spacing-line-axis);
   padding-inline: var(--spacing-pocket-inset);
-  font-size: 0.8125rem;
+  font-size: var(--text-object-caption);
   line-height: 1.125rem;
   color: var(--color-brand-pencil);
 }
@@ -150,7 +150,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.875rem;
+  font-size: var(--text-object-detail);
   line-height: var(--spacing-line-axis);
   color: var(--color-on-brand);
 }
@@ -188,7 +188,7 @@
     -webkit-box-orient: vertical;
   }
   .forecast {
-    font-size: 0.875rem;
+    font-size: var(--text-object-detail);
   }
 }
 

@@ -400,7 +400,7 @@ export function Editor({
                 if ("raw" in step) update({ amountText: step.raw });
               }}
             />
-            <span aria-hidden className="text-[1.75rem]">
+            <span aria-hidden className="text-amount-key">
               €
             </span>
           </label>

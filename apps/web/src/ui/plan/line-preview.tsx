@@ -237,7 +237,7 @@ export function LinePreview(props: Props) {
         </div>
       ) : null}
       {history || goal ? (
-        <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-x-1 text-[.9375rem] text-on-surface-variant">
+        <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-x-1 text-object-label-loose text-on-surface-variant">
           <p>{history?.sentence ?? goal?.sentence}</p>
           {suggestion != null ? (
             <Button
