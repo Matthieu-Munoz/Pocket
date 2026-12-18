@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, ids } from "@/data/test-fixtures";
 import { render } from "@/test/native-host";
 
-type BoardProps = { month: string; focus?: string | null };
+type BoardProps = { month: string; focus?: string | null; week?: unknown };
 const seen = vi.hoisted(() => ({
   board: null as BoardProps | null,
   menu: [] as { label: string }[][],

@@ -1,7 +1,8 @@
 // Activity filtered by one line for a month (activity.md § Filtered by a
 // line; home.md: "Activité filtered on it for the month, where _Modifier la
 // ligne_ is"), pushed from Home's line rows: Activité's board for the month
-// (`MonthView`) with the pocket in the line's state, the line's name and
+// (`MonthView`) with the pocket in the line's state (a weekly line's week
+// in it, activity.md § Filtered by a line), the line's name and
 // month as the title, and in the ⋮ _Modifier la ligne_, _Changer pour ce
 // mois seulement_ (the month override sheet, month fixed) and, when over,
 // _Prendre sur une autre ligne_ (`lineMenu`). `unplanned` is _Hors plan_.
@@ -208,6 +209,7 @@ function LineActivity({
           bounds={bounds}
           month={month}
           focus={lineId}
+          week={header?.week ?? null}
           key={month}
         />
       </Screen>

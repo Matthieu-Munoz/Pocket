@@ -115,4 +115,48 @@ describe("ActivityPocketView", () => {
   it("has no height of its own with one page and no bar (history, after-close)", () => {
     expect(pageOf(board({}), "").style.minHeight).toBeUndefined();
   });
+
+  it("keeps a weekly line's week in the line's state (activity.md § Filtered by a line)", () => {
+    const week = {
+      label: "Cette semaine",
+      text: "22,00 € sur 35 €",
+      spent: "22,00 €",
+      planned: "35 €",
+      bar: { spent: 2200, planned: 3500, carried: 0 },
+    };
+    const tree = render(
+      <ActivityPocketView
+        board={board({ label: "Courses", hint: "il reste 90,70 €" })}
+        month="current"
+        filter={"l1" as never}
+        onFilter={() => {}}
+        week={week}
+        ctx={{} as never}
+      />,
+    );
+    const line = tree.nodes.find((n) => n.props.testID === "activity-week");
+    expect(line?.text).toContain("Cette semaine");
+    const said = tree.nodes.find((n) =>
+      String(n.props.accessibilityLabel ?? "").includes("Cette semaine"),
+    );
+    expect(String(said?.props.accessibilityLabel)).toMatch(
+      /Cette semaine\u00a0: 22 euros sur 35 euros$/,
+    );
+  });
+
+  it("draws no week without a line in focus", () => {
+    const tree = render(
+      <ActivityPocketView
+        board={board({})}
+        month="current"
+        filter={null}
+        onFilter={() => {}}
+        week={null}
+        ctx={{} as never}
+      />,
+    );
+    expect(
+      tree.nodes.find((n) => n.props.testID === "activity-week"),
+    ).toBeUndefined();
+  });
 });

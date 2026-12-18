@@ -43,6 +43,7 @@ import { useSharedMonth } from "../shared-month";
 import { IconButton } from "../system/IconButton";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { EmptyState } from "../pocket/EmptyState";
 import { Delayed, StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { ActivityPocketView } from "./ActivityPocketView";
@@ -51,8 +52,10 @@ import { ACTIVITY_COPY as C, seePlanOf } from "./copy";
 import { DuplicateSheet } from "./DuplicateSheet";
 import { groupByDay } from "./days";
 import { EmptyMonth } from "./EmptyMonth";
+import type { HeaderProgress } from "./line-header-model";
 import { isSearching, NO_FILTERS, searchContext } from "./filters";
 import { pushDays } from "./list-items";
+import { boardParts } from "./month-board";
 import { activityNote, monthRows } from "./month-rows";
 import { useActivityReturn } from "./ReturnTint";
 import { SearchView } from "./SearchView";
@@ -173,7 +176,8 @@ export function ActivityScreen() {
 
 /**
  * The month's board: its note, the pocket, the days. `focus` opens it in a
- * line's state (a line's operations, pushed from Home).
+ * line's state (a line's operations, pushed from Home), with the line's
+ * `week` when it is a weekly line in its month.
  */
 export function MonthView({
   data,
@@ -182,6 +186,7 @@ export function MonthView({
   bounds,
   month,
   focus = null,
+  week = null,
 }: {
   data: LocalData;
   today: IsoDate;
@@ -189,6 +194,7 @@ export function MonthView({
   bounds: MonthBounds;
   month: MonthKey;
   focus?: ActivityFilter | null;
+  week?: HeaderProgress | null;
 }) {
   const ctx = useMemo(
     () => searchContext({ ...data, rules }, today),
@@ -234,8 +240,14 @@ export function MonthView({
   const items: ReactElement[] = [];
   const text = monthSwitcherText(month, today, rules, { menu: false });
   const note = activityNote(text.note, future, rows?.length ?? 0);
+  const parts = boardParts({
+    monthRows: rows === null ? null : rows.length,
+    days: days.length,
+    focus,
+    filter,
+  });
   if (note && rows?.length) items.push(<MonthNote key="note" note={note} />);
-  if (model && rows?.length)
+  if (model && parts.pocket)
     items.push(
       <ActivityPocketView
         key="board"
@@ -243,6 +255,7 @@ export function MonthView({
         ctx={ctx}
         filter={filter}
         onFilter={setFilter}
+        week={filter !== null && filter === focus ? week : null}
         month={future ? "future" : month < bounds.current ? "past" : "current"}
         duplicate={duplicate}
         compare={compare}
@@ -262,7 +275,11 @@ export function MonthView({
   const sticky: number[] = [];
   if (rows === null) {
     items.push(<ActivitySkeleton key="older" />);
-  } else if (days.length === 0) {
+  } else if (parts.empty === "filtered") {
+    items.push(
+      <EmptyState key="empty" variant="section" title={C.noResultsFilters} />,
+    );
+  } else if (parts.empty === "month") {
     items.push(
       <EmptyMonth
         key="empty"

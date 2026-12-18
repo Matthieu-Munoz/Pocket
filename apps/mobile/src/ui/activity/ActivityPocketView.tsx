@@ -28,8 +28,9 @@ import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { ACTIVITY_COPY as C, segmentSpoken } from "./copy";
+import { ACTIVITY_COPY as C, lineLead, segmentSpoken } from "./copy";
 import { activityRow, type RowContext, spokenDay } from "./days";
+import type { HeaderProgress } from "./line-header-model";
 
 type Props = {
   board: ActivityPocket;
@@ -40,6 +41,11 @@ type Props = {
   duplicate?: ActivityDuplicate;
   ctx: RowContext;
   compare?: (pair: ActivityDuplicate) => void;
+  /**
+   * A weekly line's week, in the line's state (activity.md § Filtered by a
+   * line: "keep their weekly progress"): _Cette semaine : 22,00 € sur 35 €_.
+   */
+  week?: HeaderProgress | null;
 };
 const ring = { radius: corner.small, inside: true };
 const flowIcons = {
@@ -197,7 +203,8 @@ function Spending({
   value,
   animate,
   tall,
-}: Pick<Props, "board" | "filter" | "onFilter"> & {
+  week,
+}: Pick<Props, "board" | "filter" | "onFilter" | "week"> & {
   value: number;
   animate: string | null;
   /** Two pages: the page keeps the pocket's height. */
@@ -223,6 +230,9 @@ function Spending({
             board.label,
             spokenMoney(board.total),
             board.hint,
+            week
+              ? `${lineLead(week.label)}${spokenMoney(week.bar.spent)}${C.editor.on}${spokenMoney(week.bar.planned)}`
+              : null,
           ]
             .filter(Boolean)
             .join(", ")}
@@ -237,6 +247,24 @@ function Spending({
             ) : null}
           </Text>
           <PocketFigure cents={value} kind="real" color={ink.content} />
+          {week && !flow ? (
+            <Text
+              testID="activity-week"
+              style={[textStyle("bodyLarge"), { color: ink.pencil }]}
+            >
+              {lineLead(week.label)}
+              <MoneyInText
+                style={{ color: ink.content }}
+                widenWith={textStyle("bodyLarge")}
+              >
+                {week.spent}
+              </MoneyInText>
+              {C.editor.on}
+              <MoneyInText widenWith={textStyle("bodyLarge")}>
+                {week.planned}
+              </MoneyInText>
+            </Text>
+          ) : null}
         </View>
         {filter ? (
           <IconButton
@@ -325,6 +353,7 @@ export function ActivityPocketView({
   duplicate,
   ctx,
   compare,
+  week = null,
 }: Props) {
   const { pocket } = useTheme();
   const { value, animate } = useFigure(
@@ -337,7 +366,9 @@ export function ActivityPocketView({
       key: "spent",
       name: C.spentThisMonth,
       content: (
-        <Spending {...{ board, filter, onFilter, value, animate, tall }} />
+        <Spending
+          {...{ board, filter, onFilter, value, animate, tall, week }}
+        />
       ),
     },
   ];
