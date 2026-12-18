@@ -3204,12 +3204,12 @@
     "digest": "a6ed7f3652bbc7580390d41b29751ec031a73211ad662a71935e755b344151e6"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Abonnements' skeleton stands in MONTH_COLUMN/LIST_DETAIL with the real Pocket (PocketSkeleton, chart block at the chart's height) and ForecastHeader's back arrow; still frame, no motion",
-    "evidence": "vitest objects/skeletons 'Abonnements loading' pass; shot /private/tmp/pocket-shots/w-web-system/subscriptions-skeleton-390.png vs subscriptions-390.png",
+    "reason": "Header import moved to forecast-header.tsx to keep the forecast pocket out of the first load; same header, same still skeleton, no motion",
+    "evidence": "e2e first-load /subscriptions 380.253 kB (was 393.168); subscriptions.spec.ts",
     "area": "ahead",
-    "digest": "f3519161556b53d4241d005ce69ef64792753648baf44182f75e7acad55900a9"
+    "digest": "3f0c9e1536d7bc9c0d4e10f873dedbf6f5502bf5b2b8b4e120ad245834a6d290"
   },
   "apps/web/src/ui/system/add-button.tsx": {
     "decision": "extend",
@@ -4510,11 +4510,11 @@
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "unchanged",
-    "ids": ["ahead.pocket.read"],
-    "reason": "A gap between the pocket axis' two month labels so they never touch at 200 % zoom; the reading, the bars' height motion and reduced motion are untouched",
-    "evidence": "ahead-content.test.tsx (new case); /private/tmp/pocket-shots/v-e2e/ahead-195-light.png",
+    "ids": ["ahead.pocket.read", "ahead.amount.change-a-subscription"],
+    "reason": "Static axis-row class only: the gap-x-2 now applies to À venir's two-month axis, not Abonnements' twelve initials; ForecastHeader moved out unchanged. No trigger, timing or reduced-motion path touched",
+    "evidence": "subscriptions-screen.test.tsx and ahead-content.test.tsx (31 passed); e2e compact-width 200 % zoom subscriptions at 195/320px; screenshot /private/tmp/pocket-shots/p7-web-last/subscriptions-195.png",
     "area": "ahead",
-    "digest": "f03a42232ce50fff503718ea810506caf15c72f39596a0f69260c2f9c057efd7"
+    "digest": "8fa8e52e7892253e7b8f2c2c3765a38c2c55a1aeabba9db5866601f88feea528"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -4829,5 +4829,13 @@
     "evidence": "SpendingBar test: opening a line, or another while it closes, never scrolls the screen; mobile vitest",
     "area": "controls",
     "digest": "removed"
+  },
+  "apps/web/src/ui/ahead/forecast-header.tsx": {
+    "decision": "unchanged",
+    "ids": ["ahead.project.open", "ahead.subscription.form"],
+    "reason": "ForecastHeader moved verbatim out of forecast.tsx into its own module: the TopAppBar with the way back to Plan and the add action that opens the project or subscription sheet; triggers, sheets and their motion unchanged",
+    "evidence": "tsc and biome clean; subscriptions-screen.test.tsx and ahead-content.test.tsx (31 passed); e2e first-load and subscriptions.spec.ts",
+    "area": "ahead",
+    "digest": "c6073d1d2dbfb1592a7232916466e552e770173647929d40892f1b159388d1ee"
   }
 }
