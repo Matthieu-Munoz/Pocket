@@ -2470,12 +2470,17 @@
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.close-an-edited-form",
-      "add.chip.add-or-remove-an-etiquette"
+      "add.chip.add-or-remove-an-etiquette",
+      "add.toggle.mark-a-reimbursement",
+      "add.select.choose-a-payment-account",
+      "add.calendar.choose-aujourdhui-hier-or-autre-date",
+      "add.field.write-an-optional-note",
+      "add.expand.open-plus-doptions"
     ],
-    "reason": "Add's dialog adopts useModalDialog (one Escape after focus left runs Add's own cancel, WC1); the phone's option chips open ObjectSheets that close by Escape, scrim or OK; chips keep the system Chip's fill and check",
-    "evidence": "e2e add.spec.ts (WC1 Tab x12 + Escape; WT3 chips at 360 and rows at 1280), shots /private/tmp/pocket-shots/web-today/add-*; unit entry-options.test.ts",
+    "reason": "EntryOptions (components.json, owner add-screen.tsx; rules: selected segment, chip select, bottom sheet; Android owner OptionsRow.tsx): on a phone the options are the Android chip row. Remboursement (add.toggle.mark-a-reimbursement) is the system Chip's selected state, the chip-select rule, no new motion; Compte (add.select.choose-a-payment-account), Date (add.calendar.choose-aujourdhui-hier-or-autre-date: native select and date input kept), Note (add.field.write-an-optional-note) and the extras open the shared ObjectSheet, the bottom-sheet rule (controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag). From medium Plus d'options keeps its in-place expand (add.expand.open-plus-doptions, web-only, unchanged motion); on a phone its options sit in the Note sheet. A refused save opens the sheet holding the invalid field and focuses it; a refused day keeps the Date sheet open. Add's dialog close runs through useModalDialog (controls.dialog.close-an-edited-form, WC1).",
+    "evidence": "apps/web/e2e/add.spec.ts (WC1 Tab x12 + Escape; WT3 chips at 360 with Date sheet and Escape; rows at 1280; phone refused day keeps the Date sheet, long note opens its sheet focused): pass; apps/web/src/ui/add/entry-options.test.ts (chips, sheetOfField): pass; shots /private/tmp/pocket-shots/web-today/add-*; Android OptionsRow.tsx compared by source only, no device evidence (emulator not this lane's); reduced motion: sheets use the shared ObjectSheet's reduced path, not re-captured",
     "area": "add",
-    "digest": "a19be84de251ccc0c24d9d1641715e6f6d9c0158f39c29ea4b23a01986067c15"
+    "digest": "34561187208af9bd73a274ee0ad52f70d2bb5d399628bc55e420770ac36b75fe"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "decision": "reuse",
@@ -4427,10 +4432,10 @@
   "apps/web/src/ui/activity/editor.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy and markup only (month column, pick rows, SheetError, euro at digit size, dead prop removed); no transition, timing or haptic changed",
-    "evidence": "unit tests of the files' folders and e2e add, activity, activity-pages, home, home-pages, objects, press, early-click specs (pass)",
+    "reason": "The editor's PickRows stack under the narrow width (200 % zoom) through layout classes only: no transition, trigger or outcome changed",
+    "evidence": "apps/web/e2e/compact-width.spec.ts 'nothing is cut: activity-operation' pass; apps/web/src/ui/activity/editor-rows.test.ts pass",
     "area": "activity",
-    "digest": "063147964d4f3006760892e48419ffde69fbe9e80d7585ed96782b5735e5bb02"
+    "digest": "748a184202167f813a2290815a8a11fc79d11deb0ff1c7dd093e766fdb3763c4"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",

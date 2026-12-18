@@ -1049,6 +1049,7 @@ test.describe("Add on a phone: an invalid save shows its error at the field (WT3
     await expect(sheet).toBeVisible();
     await expect(field).toBeFocused();
     await expect(field).toHaveAttribute("aria-invalid", "true");
+    await shootLane(page, "add-refused-day-360");
     // Leaving the sheet drops the refused day: the kept one saves.
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
