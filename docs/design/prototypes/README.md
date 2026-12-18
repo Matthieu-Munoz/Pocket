@@ -79,7 +79,7 @@ See the [Comptes redesign spec](../../superpowers/specs/2026-12-16-comptes-redes
 | Abonnements | A page inside Plan, by next payment. Its [own prototype](#abonnements), locked later, replaces the short version drawn here |
 | Desktop | The plan on the left, the editor always in view on the right. The pocket follows while typing. With no line selected, the right side shows the months |
 
-Locking the design did not explicitly approve the four motions listed at the bottom of its page (one new, three changed). Get that decision before building them.
+The owner approved the four motions listed at the bottom of its page (one new, three changed) on 17 December 2026. See the [implementation review](../motion/references/plan-redesign.md).
 
 Two decisions change the current [Plan](../screens/plan.md) doc, which is older than the lock: Plan now shows real spending inside a line, and group totals leave the list. The build updates that doc.
 
@@ -167,12 +167,12 @@ The owner locked the page knowing what goes:
 
 These change the [Rapports](../screens/reports.md) doc and its two charts in [08-data-viz.md](../08-data-viz.md), including _Voir en tableau_ for this screen. Both are older than the lock. The build updates them.
 
-Two questions were listed on the page and are still open. Ask before building them:
+The owner answered the two questions listed on the page on 18 December 2026 (D14):
 
-- **Android.** Rapports is web only in the [v1 scope](../../spec/04-v1-scope.md). The design fits a phone, and the proposal is to add it to the app, opened from Plan.
-- **A line for surprises.** _Prévoir_ on _Achats ponctuels_ would create a line of about 440 € a month, and purchases outside the plan would count in it. _Reste à dépenser_ would then start lower every month.
+- **Android.** Rapports comes to the app, opened from Plan, as proposed.
+- **A line for surprises.** _Prévoir_ on _Achats ponctuels_ creates a line at the monthly average of unplanned spending, and purchases outside the plan count in it. _Reste à dépenser_ therefore starts lower every month. See [Plan § The surprises line](../screens/plan.md#the-surprises-line).
 
-Locking the design did not explicitly approve the three changed motions listed at the bottom of its page either.
+The owner approved the three changed motions listed at the bottom of its page on web and Android on 18 December 2026 (D14). See [the motion decisions](../motion/references/reports-close-redesign.md).
 
 <a id="cloture-point"></a>
 
@@ -229,7 +229,7 @@ These change the [Clôture](../screens/month-close.md) and [Point de la semaine]
 
 Not drawn: an earlier month still open, a week across two months, no pots yet, a partial first month. The docs' rules for them stand.
 
-Locking the design did not explicitly approve the four changed motions listed at the bottom of its page. Get that decision before building them.
+The owner approved the four changed motions listed at the bottom of its page on web and Android on 18 December 2026 (D14). The data the lock needs is approved too: a closed month stores its two amounts, and _Laisser hors plan_ is remembered. See [the motion decisions](../motion/references/reports-close-redesign.md).
 
 <a id="abonnements"></a>
 

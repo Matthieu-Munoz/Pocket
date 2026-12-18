@@ -27,16 +27,25 @@
   },
   {
     "id": "close.step.continue-or-return-through-the-review",
-    "preview": "step",
-    "action": "Continue or return through the review",
-    "outcome": "The next or previous step appears",
+    "preview": "slip",
+    "action": "Answer the front slip",
+    "outcome": "The slip drops into the pocket, the pocket moves up to take its place, and the next slip is in front",
     "web": "custom",
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "missing",
+      "android": "missing"
+    },
+    "status": "approved",
+    "components": [
+      "SlipStack"
+    ],
+    "context": "Home's slips, the front one tall with one question and its answers; the others show their name, with no step count. After the answer is saved, the front slip falls by its height (260 ms, exit curve), then the pocket and what follows move up (350 ms, standard spatial) and the next slip rises 28 px (300 ms). Every answer offers Annuler in the snackbar. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "The next slip and the pocket are in place at once; the snackbar still says the answer.",
+    "access": "Focus goes to the next slip's question, or to the title when none is left. The snackbar says the answer once.",
+    "interrupt": "An answer is ignored while a slip falls. Annuler puts the slip back, still, with focus on its question.",
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed."
   },
   {
     "id": "close.expand.afficher-toutes-les-lignes",
@@ -64,24 +73,35 @@
       "web": "unverified",
       "android": "unverified"
     },
-    "components": ["CloseLineRow"]
+    "components": [
+      "CloseLineRow"
+    ]
   },
   {
     "id": "close.radio.choose-what-happens-to-the-leftover",
-    "preview": "radio",
+    "preview": "laterLevel",
     "action": "Choose what happens to the leftover",
-    "outcome": "The relevant pocket selector appears",
+    "outcome": "The chosen pot's level and balance move to what they would be; En décembre says what it adds per day",
     "web": "custom",
     "android": "custom",
     "origin": "own",
-    "owners": {
-      "web": "apps/web/src/ui/system/radio-group.tsx",
-      "android": "apps/mobile/src/ui/system/RadioGroup.tsx"
-    },
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "missing",
+      "android": "missing"
+    },
+    "status": "approved",
+    "components": [
+      "FilledPocket"
+    ],
+    "owners": {
+      "web": "apps/web/src/ui/close/leftover-choice.tsx",
+      "android": "apps/mobile/src/ui/close/CloseParts.tsx"
+    },
+    "context": "Comptes' filled pots in a radiogroup, nothing chosen in advance. Choosing a pot fills its level (or empties it, when the month went over) over 450 ms on the standard spatial curve, and its balance counts. − and + send part to the pot by 10 €; the rest goes to December, with its amount, and the level follows from its painted height. Clôturer with no choice says Choisis d’abord une poche ou décembre and puts focus on the first pot. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "Levels and balances take their final values at once.",
+    "access": "A radiogroup; each pot says its name and its balance after. − and + say Moins and Plus; at a limit focus moves to the other.",
+    "interrupt": "A new choice or step retargets from the painted level.",
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed."
   },
   {
     "id": "close.select.pick-a-destination-pocket",
@@ -98,17 +118,25 @@
   },
   {
     "id": "close.close.cloturer-the-budget-month",
-    "preview": "close",
+    "preview": "pocketClose",
     "action": "Clôturer the budget month",
-    "outcome": "A closed mark and outcome appear",
+    "outcome": "The pocket closes with the yellow stroke across its top, and the page becomes the closed month",
     "web": "custom",
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "partial",
-      "android": "partial"
+      "web": "missing",
+      "android": "missing"
     },
-    "gap": "Verify mark visibility before immediate navigation, reduced settings and device announcement."
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.",
+    "status": "approved",
+    "components": [
+      "PocketPager"
+    ],
+    "context": "After the close is saved, the last slip drops in (close.step), then the stroke, the one on +, scales in on X from the left (300 ms after 250 ms, standard spatial). The header turns to the back arrow and Clôturé le [date]; the snackbar says Novembre clôturé, with the transfer to make, and Annuler. There is no separate mark. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "The stroke is drawn at once.",
+    "access": "Focus goes to the title; the snackbar is said once.",
+    "interrupt": "Annuler or Rouvrir takes the stroke away at once, still."
   },
   {
     "id": "close.detail.view-changes-after-closing",
@@ -153,7 +181,9 @@
       "web": "partial",
       "android": "unverified"
     },
-    "components": ["Progress"],
+    "components": [
+      "Progress"
+    ],
     "owners": {
       "web": "apps/web/src/ui/close/close-loading.tsx",
       "android": "apps/mobile/src/ui/close/CloseScreen.tsx"

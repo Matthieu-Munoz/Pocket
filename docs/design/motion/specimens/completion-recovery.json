@@ -11,8 +11,14 @@
       "status": "approved",
       "curve": "medium",
       "proposal": "Carry a highlighter mark to the next step. Reverse the direction on back.",
-      "states": ["First", "Next", "Back"],
-      "components": ["SetupProgress"],
+      "states": [
+        "First",
+        "Next",
+        "Back"
+      ],
+      "components": [
+        "SetupProgress"
+      ],
       "haptic": "none",
       "reduced": "Cross-fade step and marker at their final positions."
     },
@@ -24,8 +30,14 @@
       "status": "approved",
       "curve": "medium",
       "proposal": "Draw the acknowledgement as the action completes, then reveal the destination.",
-      "states": ["Review", "Complete", "Close"],
-      "components": ["Buttons"],
+      "states": [
+        "Review",
+        "Complete",
+        "Close"
+      ],
+      "components": [
+        "Buttons"
+      ],
       "haptic": "CONFIRM",
       "reduced": "Show the acknowledgement intact, then fade to the destination.",
       "note": "Haptics belong to the qualifying action only. Never add one for the decorative effect."
@@ -35,14 +47,20 @@
       "title": "Month close",
       "trigger": "Close November",
       "scope": "",
-      "status": "approved",
+      "status": "retired",
       "curve": "medium",
       "proposal": "Draw a closed mark next to the month after confirmation. The outcome appears beneath it.",
-      "states": ["Open", "Closed", "Reopen"],
-      "components": ["CloseLineRow"],
+      "states": [
+        "Open",
+        "Closed",
+        "Reopen"
+      ],
+      "components": [
+        "CloseLineRow"
+      ],
       "haptic": "CONFIRM",
       "reduced": "Fade the final mark in place. Skip the step slide.",
-      "note": "Haptics belong to the qualifying action only. Never add one for the decorative effect."
+      "note": "Retired on 18 December 2026 (D14): the month close now ends with the pocket closing (pocketClose). Haptics belong to the qualifying action only."
     },
     {
       "id": "retry",
@@ -52,8 +70,14 @@
       "status": "approved",
       "curve": "fade",
       "proposal": "Preserve the error until a retry starts. Fade through progress to the recovered content.",
-      "states": ["Failed", "Retry", "Recovered"],
-      "components": ["Buttons"],
+      "states": [
+        "Failed",
+        "Retry",
+        "Recovered"
+      ],
+      "components": [
+        "Buttons"
+      ],
       "haptic": "none",
       "reduced": "Swap the error for a static wait, then fade to the outcome."
     },
@@ -65,8 +89,14 @@
       "status": "approved",
       "curve": "medium",
       "proposal": "Hold the locked state through the system prompt. Release the lock only on success.",
-      "states": ["Locked", "Prompt", "Cancel or unlock"],
-      "components": ["IconButtons"],
+      "states": [
+        "Locked",
+        "Prompt",
+        "Cancel or unlock"
+      ],
+      "components": [
+        "IconButtons"
+      ],
       "haptic": "native",
       "reduced": "Keep the cover opaque. Let Android own the prompt. Reveal only after success.",
       "note": "Illustration of a native handoff. Preserve platform presentation and settings. An in-page simulation stands in for the Android system prompt. No device access."
@@ -79,12 +109,41 @@
       "status": "approved",
       "curve": "medium",
       "proposal": "Once saved, the front slip goes down behind the pocket and the next one takes its place. Choosing a slip behind brings it to the front.",
-      "states": ["Waiting", "Saved", "Put away", "Next slip"],
-      "components": ["SlipStack"],
+      "states": [
+        "Waiting",
+        "Saved",
+        "Put away",
+        "Next slip"
+      ],
+      "components": [
+        "SlipStack"
+      ],
       "haptic": "CONFIRM",
       "reduced": "The slip is replaced at once.",
       "timing": "Down with medium, the next one up with fast",
       "note": "Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel."
+    },
+    {
+      "id": "pocketClose",
+      "title": "The pocket closes",
+      "trigger": "Answer the last slip, or Clôturer",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "durationMs": 300,
+      "proposal": "Once the last answer is saved, the yellow stroke of + is drawn across the pocket's top, from the left, after the last slip has dropped in.",
+      "states": [
+        "Open",
+        "Closed",
+        "Reopen"
+      ],
+      "components": [
+        "PocketPager"
+      ],
+      "haptic": "CONFIRM",
+      "reduced": "The stroke is drawn at once.",
+      "timing": "300 ms after 250 ms",
+      "note": "Approved by the owner on 18 December 2026 (D14.9), from the Clôture and Point de la semaine lock. Haptics belong to the qualifying action only."
     }
   ]
 }

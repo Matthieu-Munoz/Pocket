@@ -5,14 +5,15 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-341 approved interactions across 18 areas. 72 registered components.
+342 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 54 partial, 0 missing, 247 unverified.
-- android — 0 verified, 50 partial, 0 missing, 264 unverified.
+- web — 0 verified, 52 partial, 7 missing, 243 unverified.
+- android — 0 verified, 48 partial, 10 missing, 261 unverified.
 
 ## Outside the backlog
 
 - visibility · study · A standalone symbol study. The shipped recovery grid displays the words immediately.
+- close · retired · Retired on 18 December 2026 (D14): the month close now ends with the pocket closing (pocketClose). Haptics belong to the qualifying action only.
 - navigation.header.scroll-under-a-top-bar-and-back · retired · Retired on 16 December 2026 with the Home redesign: the header keeps the page’s colour.
 - home.detail.select-a-line-or-hors-plan · retired · Retired on 16 December 2026 with the Home redesign: a line opens in place; Opérations leads to Activité.
 - home.detail.open-a-scheduled-item · retired · Retired on 16 December 2026 with the Home redesign: a ticket opens its sheet.
@@ -56,7 +57,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Accueil
 
-[home.arrival](#interaction-home.arrival) · [home.balance.local](#interaction-home.balance.local) · [home.sheet.open-reste-a-depenser](#interaction-home.sheet.open-reste-a-depenser) · [home.detail.follow-the-named-item-in-a-negative-balance-explanation](#interaction-home.detail.follow-the-named-item-in-a-negative-balance-explanation) · [home.sheet.inspect-the-daily-or-weekly-figure](#interaction-home.sheet.inspect-the-daily-or-weekly-figure) · [home.bar.record-spending-against-a-line](#interaction-home.bar.record-spending-against-a-line) · [home.over.spend-beyond-a-lines-plan](#interaction-home.over.spend-beyond-a-lines-plan) · [home.sheet.prendre-sur-une-autre-ligne](#interaction-home.sheet.prendre-sur-une-autre-ligne) · [home.amount.confirm-a-move-between-two-lines](#interaction-home.amount.confirm-a-move-between-two-lines) · [home.snack.undo-a-move](#interaction-home.snack.undo-a-move) · [home.paymentflow.valider-an-upcoming-payment](#interaction-home.paymentflow.valider-an-upcoming-payment) · [home.auto.see-an-automatically-recorded-bill](#interaction-home.auto.see-an-automatically-recorded-bill) · [home.badge.open-pending-transfers](#interaction-home.badge.open-pending-transfers) · [home.step.restart-with-current-balances](#interaction-home.step.restart-with-current-balances) · [home.detail.open-reglages](#interaction-home.detail.open-reglages) · [home.refresh.pull-to-refresh-and-release](#interaction-home.refresh.pull-to-refresh-and-release) · [home.sheet.tap-the-account-amount](#interaction-home.sheet.tap-the-account-amount) · [home.detail.open-a-row-in-the-account-recap](#interaction-home.detail.open-a-row-in-the-account-recap) · [home.remove.choose-pas-ce-mois-ci](#interaction-home.remove.choose-pas-ce-mois-ci) · [home.detail.follow-a-balance-breakdown-entry](#interaction-home.detail.follow-a-balance-breakdown-entry) · [home.now.tap-accueil-again-at-the-top-of-a-past-month](#interaction-home.now.tap-accueil-again-at-the-top-of-a-past-month) · [home.balance.zero](#interaction-home.balance.zero) · [home.pocket.turn-the-page](#interaction-home.pocket.turn-the-page) · [home.slips.put-away](#interaction-home.slips.put-away) · [home.slips.bring-forward](#interaction-home.slips.bring-forward) · [home.objects.press](#interaction-home.objects.press) · [home.lines.open](#interaction-home.lines.open)
+[home.arrival](#interaction-home.arrival) · [home.balance.local](#interaction-home.balance.local) · [home.sheet.open-reste-a-depenser](#interaction-home.sheet.open-reste-a-depenser) · [home.detail.follow-the-named-item-in-a-negative-balance-explanation](#interaction-home.detail.follow-the-named-item-in-a-negative-balance-explanation) · [home.sheet.inspect-the-daily-or-weekly-figure](#interaction-home.sheet.inspect-the-daily-or-weekly-figure) · [home.bar.record-spending-against-a-line](#interaction-home.bar.record-spending-against-a-line) · [home.over.spend-beyond-a-lines-plan](#interaction-home.over.spend-beyond-a-lines-plan) · [home.sheet.prendre-sur-une-autre-ligne](#interaction-home.sheet.prendre-sur-une-autre-ligne) · [home.amount.confirm-a-move-between-two-lines](#interaction-home.amount.confirm-a-move-between-two-lines) · [home.snack.undo-a-move](#interaction-home.snack.undo-a-move) · [home.paymentflow.valider-an-upcoming-payment](#interaction-home.paymentflow.valider-an-upcoming-payment) · [home.auto.see-an-automatically-recorded-bill](#interaction-home.auto.see-an-automatically-recorded-bill) · [home.badge.open-pending-transfers](#interaction-home.badge.open-pending-transfers) · [home.step.restart-with-current-balances](#interaction-home.step.restart-with-current-balances) · [home.detail.open-reglages](#interaction-home.detail.open-reglages) · [home.refresh.pull-to-refresh-and-release](#interaction-home.refresh.pull-to-refresh-and-release) · [home.sheet.tap-the-account-amount](#interaction-home.sheet.tap-the-account-amount) · [home.detail.open-a-row-in-the-account-recap](#interaction-home.detail.open-a-row-in-the-account-recap) · [home.remove.choose-pas-ce-mois-ci](#interaction-home.remove.choose-pas-ce-mois-ci) · [home.detail.follow-a-balance-breakdown-entry](#interaction-home.detail.follow-a-balance-breakdown-entry) · [home.now.tap-accueil-again-at-the-top-of-a-past-month](#interaction-home.now.tap-accueil-again-at-the-top-of-a-past-month) · [home.balance.zero](#interaction-home.balance.zero) · [home.pocket.turn-the-page](#interaction-home.pocket.turn-the-page) · [home.slips.put-away](#interaction-home.slips.put-away) · [home.slips.bring-forward](#interaction-home.slips.bring-forward) · [home.objects.press](#interaction-home.objects.press) · [home.lines.open](#interaction-home.lines.open) · [home.lines.reveal-above-the-dock](#interaction-home.lines.reveal-above-the-dock)
 
 ### Nouvelle dépense · Quick Add
 
@@ -1186,24 +1187,6 @@ A selection dot pops into the new ring as the old one empties.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
-<a id="interaction-close.radio.choose-what-happens-to-the-leftover"></a>
-
-### close.radio.choose-what-happens-to-the-leftover
-
-[Choose what happens to the leftover](../motion-library.html#interaction-close.radio.choose-what-happens-to-the-leftover) · [Clôture](../screens/month-close.md) · own · SelectionControls, LeftoverChoice
-
-The relevant pocket selector appears
-
-A selection dot pops into the new ring as the old one empties.
-
-- web — custom · unverified · [radio-group.tsx](<../../../apps/web/src/ui/system/radio-group.tsx>) · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [leftover-choice.tsx](<../../../apps/web/src/ui/close/leftover-choice.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — custom · unverified · [RadioGroup.tsx](<../../../apps/mobile/src/ui/system/RadioGroup.tsx>) · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
-- Reduced — Fade the dot in the stationary ring.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — SEGMENT_TICK
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
-
 <a id="interaction-sync.radio.choose-which-phone-retains-the-data"></a>
 
 ### sync.radio.choose-which-phone-retains-the-data
@@ -1245,24 +1228,6 @@ The group symbol resolves into a check while the selected fill arrives.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-
-<a id="interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction"></a>
-
-### check-in.chip.assign-a-line-to-an-unplanned-transaction
-
-[Assign a line to an unplanned transaction](../motion-library.html#interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction) · [Point de la semaine](../screens/weekly-check-in.md) · own · Chips, Avatars, EntryOptions
-
-The selection offers inline undo before collapse
-
-The group symbol resolves into a check while the selected fill arrives.
-
-- web — custom · unverified · [chip.tsx](<../../../apps/web/src/ui/system/chip.tsx>) · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — custom · unverified · [Chip.tsx](<../../../apps/mobile/src/ui/system/Chip.tsx>) · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [OptionsRow.tsx](<../../../apps/mobile/src/ui/add/OptionsRow.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
-- Reduced — Cross-fade fill and symbol in their original slot.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — SEGMENT_TICK
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>)
 
 <a id="sample-segment"></a>
 
@@ -1417,7 +1382,7 @@ The blue pill stretches into place. The label shifts aside as a check draws in b
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Review production geometry across range reversal, themes, large text and history.
+- Gap — To retire with range-buttons.tsx (D14, 18 December 2026): the Rapports lock replaces 6 mois / 12 mois with the one month reader. x-web-reports retires this ID with replacement reports.chart.select-a-month in the change that removes the buttons, so their receipts stay valid until then.
 
 <a id="sample-picker"></a>
 
@@ -2482,25 +2447,6 @@ Use the same month change and bounds as the header.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
-<a id="interaction-reports.month.change-the-breakdown-month"></a>
-
-### reports.month.change-the-breakdown-month
-
-[Change the breakdown month](../motion-library.html#interaction-reports.month.change-the-breakdown-month) · [Rapports](../screens/reports.md) · navigation · MonthSwitcher
-
-The group comparison updates
-
-Slide the month 30 px along the direction of time. Only the current month carries the yellow mark.
-
-- web — custom · partial · [month-heading.tsx](<../../../apps/web/src/ui/bars/month-heading.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — not applicable
-- Reduced — Cross-fade the new period once. No roll, stagger or horizontal slide.
-- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Review production geometry across range reversal, themes, large text and history.
-
 <a id="sample-months"></a>
 
 ## Month picker
@@ -3033,24 +2979,6 @@ Open its existing Plan editor. Reuse the host treatment once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
-
-<a id="interaction-reports.detail.choose-a-group-bar-or-hors-plan"></a>
-
-### reports.detail.choose-a-group-bar-or-hors-plan
-
-[Choose a group bar or Hors plan](../motion-library.html#interaction-reports.detail.choose-a-group-bar-or-hors-plan) · [Rapports](../screens/reports.md) · navigation · Screen host
-
-Matching transactions open
-
-Carry the selected report filter into Activity. Restore chart selection.
-
-- web — custom · unverified · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — not applicable
-- Reduced — Cross-fade the destination. Restore the source on return without stagger.
-- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
 
 <a id="interaction-accounts.detail.open-an-account-savings-pocket-or-loan"></a>
 
@@ -4649,6 +4577,25 @@ Ease the fill between the two real values without passing the target.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
 
+<a id="interaction-reports.month.change-the-breakdown-month"></a>
+
+### reports.month.change-the-breakdown-month
+
+[Change the breakdown month](../motion-library.html#interaction-reports.month.change-the-breakdown-month) · [Rapports](../screens/reports.md) · own · SpendingBar
+
+The four bars slide to the length of the month being read
+
+Follows reports.chart.select-a-month: each bar's length, and the columns' heights, ease from the painted value to the month's over 450 ms on the standard spatial curve. Amounts change at once. d'habitude [montant] appears beside a bar more than 10 % away from the average. The order of the bars stays. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · partial · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — Final lengths and amounts at once.
+- Access — Each bar's name says its amount, and d'habitude when it shows. Nothing is announced for the slide.
+- Android feedback — none
+- Interruption — A drag across months retargets each bar from its painted length.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed.
+
 <a id="sample-over"></a>
 
 ## Beyond plan
@@ -4704,25 +4651,6 @@ Fill just the segment for the newly paid installment. The remaining segments sta
 
 [Play chart](../motion-library.html#sample-chart) · approved · standard-spatial-default · Baseline → Monthly bars → Selected month
 
-<a id="interaction-reports.chart.open-the-report"></a>
-
-### reports.chart.open-the-report
-
-[Open the report](../motion-library.html#interaction-reports.chart.open-the-report) · [Rapports](../screens/reports.md) · own · Progress
-
-Monthly bars show the selected period
-
-Draw columns from the baseline. Focus or hover reveals exact values. Selecting a month updates the breakdown.
-
-- web — custom · partial · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — not applicable
-- Reduced — Render final values immediately. Keep focus and the accessible data.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Review production geometry across range reversal, themes, large text and history.
-
 <a id="interaction-reports.chart.hover-or-focus-a-month"></a>
 
 ### reports.chart.hover-or-focus-a-month
@@ -4740,26 +4668,7 @@ Draw columns from the baseline. Focus or hover reveals exact values. Selecting a
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Review production geometry across range reversal, themes, large text and history.
-
-<a id="interaction-reports.chart.select-a-month"></a>
-
-### reports.chart.select-a-month
-
-[Select a month](../motion-library.html#interaction-reports.chart.select-a-month) · [Rapports](../screens/reports.md) · own · Progress
-
-The breakdown changes and comes into view
-
-Draw columns from the baseline. Focus or hover reveals exact values. Selecting a month updates the breakdown.
-
-- web — custom · partial · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — not applicable
-- Reduced — Render final values immediately. Keep focus and the accessible data.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
-- Gap — Review production geometry across range reversal, themes, large text and history.
+- Gap — To retire with the old chart (D14, 18 December 2026): in the Rapports lock a month is read only by tap, drag or the arrow keys on the one reader (reports.chart.select-a-month), and hovering a column changes nothing. x-web-reports retires this ID with replacement reports.chart.select-a-month in the change that removes the chart, so the old chart's receipts stay valid until then. Web only.
 
 <a id="sample-year"></a>
 
@@ -4783,7 +4692,7 @@ The bar never changes height, place or length by opening. The page keeps its scr
 
 Its exact figures, last months and two actions open under its bar
 
-The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first.
+The page keeps its scroll position, except when the opened panel would end under the floating dock: then home.lines.reveal-above-the-dock scrolls it clear.
 
 - web — custom · partial · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — custom · partial · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
@@ -4793,6 +4702,25 @@ The bar stays in place. Its details open under it, then what they say fades in. 
 - Interruption — A second tap closes from the current height.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 - Gap — Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.
+
+<a id="interaction-home.lines.reveal-above-the-dock"></a>
+
+### home.lines.reveal-above-the-dock
+
+[Open a spending line near the dock](../motion-library.html#interaction-home.lines.reveal-above-the-dock) · [Accueil](../screens/home.md) · own · SpendingBar
+
+The page scrolls just enough for the opened line's actions to clear the dock
+
+When the opened line's panel would end under the floating dock, the page scrolls by the overrun plus space.4 so its actions clear the dock. It never scrolls the bar's top above the view, never scrolls back up, does nothing on closing, and does nothing when there is no dock (web medium and up). Home only: Comptes' loans, À venir and the sheets keep their scroll. Approved by the owner on 18 December 2026 (D14.4), superseding D13's note.
+
+- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- Reduced — The page scrolls at once.
+- Access — Focus stays on the bar; nothing is announced for the scroll.
+- Android feedback — none
+- Interruption — Opening another line while one above is still closing measures the settled layout, not the collapsing one.
+- Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Android's first version was removed in 512c7500 because it scrolled too far while the line above was closing; to rebuild in x-android-misc and x-web-misc.
 
 <a id="interaction-ahead.detail.open-a-coming-month"></a>
 
@@ -4847,6 +4775,25 @@ Reveal the month, focus its bar and bring it into view. Reuse the host treatment
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-reports.detail.choose-a-group-bar-or-hors-plan"></a>
+
+### reports.detail.choose-a-group-bar-or-hors-plan
+
+[Choose a group bar or Hors plan](../motion-library.html#interaction-reports.detail.choose-a-group-bar-or-hors-plan) · [Rapports](../screens/reports.md) · own · SpendingBar
+
+The bar opens in place on its lines, each with its months as small columns, its amount and the plan when it differs
+
+It no longer leaves for Activité. Home's bar opens under itself (193 ms, height and opacity), and opening another bar closes the first. The panel ends with Voir les opérations, or Voir [mois] dans Activité while a month is read. On a computer Au fil du mois starts open. The bars' order never moves. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — The panel appears and leaves at its final height.
+- Access — The bar says whether it is open; focus stays on it.
+- Android feedback — none
+- Interruption — A second tap closes from the current height.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed.
 
 <a id="interaction-accounts.loan.open-in-place"></a>
 
@@ -4917,6 +4864,25 @@ Only the pale projected level rises or falls over 250 ms, behind the actual fill
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 - Gap — Approved by the owner on 16 December 2026. Check mid-transition reversals on a phone and reduced motion in Safari.
 
+<a id="interaction-close.radio.choose-what-happens-to-the-leftover"></a>
+
+### close.radio.choose-what-happens-to-the-leftover
+
+[Choose what happens to the leftover](../motion-library.html#interaction-close.radio.choose-what-happens-to-the-leftover) · [Clôture](../screens/month-close.md) · own · FilledPocket
+
+The chosen pot's level and balance move to what they would be; En décembre says what it adds per day
+
+Comptes' filled pots in a radiogroup, nothing chosen in advance. Choosing a pot fills its level (or empties it, when the month went over) over 450 ms on the standard spatial curve, and its balance counts. − and + send part to the pot by 10 €; the rest goes to December, with its amount, and the level follows from its painted height. Clôturer with no choice says Choisis d’abord une poche ou décembre and puts focus on the first pot. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · missing · [leftover-choice.tsx](<../../../apps/web/src/ui/close/leftover-choice.tsx>) · [filled-pocket.tsx](<../../../apps/web/src/ui/objects/filled-pocket.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — custom · missing · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- Reduced — Levels and balances take their final values at once.
+- Access — A radiogroup; each pot says its name and its balance after. − and + say Moins and Plus; at a limit focus moves to the other.
+- Android feedback — none
+- Interruption — A new choice or step retargets from the painted level.
+- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.
+
 <a id="sample-planPreview"></a>
 
 ## Plan margin while editing
@@ -4969,6 +4935,25 @@ After a successful line save, count the changed margin and resize bars in 450 ms
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanSplit.test.tsx](<../../../apps/mobile/src/ui/plan/PlanSplit.test.tsx>)
 
+<a id="interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction"></a>
+
+### check-in.chip.assign-a-line-to-an-unplanned-transaction
+
+[Assign a line to an unplanned transaction](../motion-library.html#interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction) · [Point de la semaine](../screens/weekly-check-in.md) · own · Chips, SlipStack
+
+The purchase slip drops into the pocket and Reste à dépenser counts up by what that line still had planned
+
+Every everyday line is a chip with what it has left this month, or dépassé. Choosing one raises Reste à dépenser by the smaller of the amount and what the line still had: the figure and the amount per day count from their painted values over 450 ms (ease-out). The slip drops as in close.step. Laisser hors plan is an answer too and changes no figure. The snackbar offers Annuler. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · missing · [chip.tsx](<../../../apps/web/src/ui/system/chip.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- android — custom · missing · [Chip.tsx](<../../../apps/mobile/src/ui/system/Chip.tsx>) · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- Reduced — Final figures at once; the slip is replaced at once.
+- Access — The chips are a group named Ranger dans; each says its line and what it has left. The snackbar says [achat] dans [ligne] once; the new figure is read in the pocket.
+- Android feedback — none
+- Interruption — A choice is ignored while a slip falls. Annuler restores the figure and the slip, still.
+- Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.
+
 <a id="sample-activityTotal"></a>
 
 ## Spending in Activité
@@ -5020,6 +5005,44 @@ Select or clear the month without a write. Reuse the host treatment once.
 - Android feedback — none
 - Interruption — Retarget from the current position. Cancel on vertical takeover, reset or unmount.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
+
+<a id="interaction-reports.chart.open-the-report"></a>
+
+### reports.chart.open-the-report
+
+[Open the report](../motion-library.html#interaction-reports.chart.open-the-report) · [Rapports](../screens/reports.md) · own · PocketPager, SpendingBar
+
+The pocket says what was saved over the closed months, and the four bars show the average month
+
+Arrives at rest: the columns, the figure and the bars are drawn at their values, with no growth on opening; only a change moves them. A month still to close shows its slip above the pocket. The first month has no pocket: one sentence and one button. On Android it opens from Plan, with a back arrow; on a phone the dock keeps Plan selected. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · partial · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — The same resting page; nothing moves.
+- Access — The title is the page's heading. The columns are one slider named Mois, its value the closed months and what they saved.
+- Android feedback — none
+- Interruption — Leaving before the page is drawn cancels nothing: there is no entrance motion.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed.
+
+<a id="interaction-reports.chart.select-a-month"></a>
+
+### reports.chart.select-a-month
+
+[Select a month](../motion-library.html#interaction-reports.chart.select-a-month) · [Rapports](../screens/reports.md) · own · PocketPager
+
+The pocket's figure follows the finger, the other months fade, and the whole page reads that month
+
+One control replaces 6 mois / 12 mois and the month switcher. Tap, drag or the arrow keys read a month: the figure and its sentence change at once to that month (Épargné en octobre), the other columns dim and the × appears. The same month again, ×, Escape, End or stepping past the last column comes back to all of them. Only what is under the pocket is drawn again, so a drag is never cut. Reuses À venir's reader (ahead.pocket.read). Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · partial · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- Reduced — The final figure, contrast and × at once, without travel.
+- Access — A slider named Mois; its value text says the month and what it saved, or all the closed months. Arrow keys step, Home goes to the first month, End to all of them. Focus stays on the reader; × returns focus to it.
+- Android feedback — none
+- Interruption — A new month retargets from the painted state. Releasing a drag keeps the month under the finger.
+- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed.
 
 <a id="sample-monthMarker"></a>
 
@@ -6189,24 +6212,6 @@ Carry a highlighter mark to the next step. Reverse the direction on back.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeScreen.test.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.test.tsx>)
 
-<a id="interaction-close.step.continue-or-return-through-the-review"></a>
-
-### close.step.continue-or-return-through-the-review
-
-[Continue or return through the review](../motion-library.html#interaction-close.step.continue-or-return-through-the-review) · [Clôture](../screens/month-close.md) · own · SetupProgress
-
-The next or previous step appears
-
-Carry a highlighter mark to the next step. Reverse the direction on back.
-
-- web — custom · unverified · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — custom · unverified · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
-- Reduced — Cross-fade step and marker at their final positions.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
-
 <a id="interaction-settings.step.repartir-de-tes-soldes-daujourdhui"></a>
 
 ### settings.step.repartir-de-tes-soldes-daujourdhui
@@ -6288,51 +6293,13 @@ Draw the acknowledgement as the action completes, then reveal the destination.
 - Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
 - Gap — Immediate exit retained. Review route acknowledgement and speech on device, including retry.
 
-<a id="interaction-check-in.finish.terminer-the-weekly-review"></a>
-
-### check-in.finish.terminer-the-weekly-review
-
-[Terminer the weekly review](../motion-library.html#interaction-check-in.finish.terminer-the-weekly-review) · [Point de la semaine](../screens/weekly-check-in.md) · own · Buttons
-
-The review is marked complete
-
-Draw the acknowledgement as the action completes, then reveal the destination.
-
-- web — custom · partial · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
-- Reduced — Show the acknowledgement intact, then fade to the destination.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — CONFIRM
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
-- Gap — Immediate exit retained. Review route acknowledgement and speech on device, including retry.
-
 <a id="sample-close"></a>
 
 ## Month close
 
-[Play close](../motion-library.html#sample-close) · approved · spatial-default · Open → Closed → Reopen
+[Play close](../motion-library.html#sample-close) · retired · spatial-default · Open → Closed → Reopen
 
-Haptics belong to the qualifying action only. Never add one for the decorative effect.
-
-<a id="interaction-close.close.cloturer-the-budget-month"></a>
-
-### close.close.cloturer-the-budget-month
-
-[Clôturer the budget month](../motion-library.html#interaction-close.close.cloturer-the-budget-month) · [Clôture](../screens/month-close.md) · own · CloseLineRow
-
-A closed mark and outcome appear
-
-Draw a closed mark next to the month after confirmation. The outcome appears beneath it.
-
-- web — custom · partial · [close-table.tsx](<../../../apps/web/src/ui/close/close-table.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — custom · partial · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
-- Reduced — Fade the final mark in place. Skip the step slide.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — CONFIRM
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
-- Gap — Verify mark visibility before immediate navigation, reduced settings and device announcement.
+Retired on 18 December 2026 (D14): the month close now ends with the pocket closing (pocketClose). Haptics belong to the qualifying action only.
 
 <a id="sample-retry"></a>
 
@@ -6643,6 +6610,71 @@ Use home.slips.put-away after a successful local save. Ignore repeated taps. Onl
 - Interruption — Keep the slip through a pending or failed save. Undo restores it in place without travel.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 - Gap — Owner approved on 16 December 2026. Both direct and reviewed transfers use the same stack. Check confirmation and focus on hardware.
+
+<a id="interaction-close.step.continue-or-return-through-the-review"></a>
+
+### close.step.continue-or-return-through-the-review
+
+[Answer the front slip](../motion-library.html#interaction-close.step.continue-or-return-through-the-review) · [Clôture](../screens/month-close.md) · own · SlipStack
+
+The slip drops into the pocket, the pocket moves up to take its place, and the next slip is in front
+
+Home's slips, the front one tall with one question and its answers; the others show their name, with no step count. After the answer is saved, the front slip falls by its height (260 ms, exit curve), then the pocket and what follows move up (350 ms, standard spatial) and the next slip rises 28 px (300 ms). Every answer offers Annuler in the snackbar. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · missing · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- Reduced — The next slip and the pocket are in place at once; the snackbar still says the answer.
+- Access — Focus goes to the next slip's question, or to the title when none is left. The snackbar says the answer once.
+- Android feedback — CONFIRM
+- Interruption — An answer is ignored while a slip falls. Annuler puts the slip back, still, with focus on its question.
+- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.
+
+<a id="sample-pocketClose"></a>
+
+## The pocket closes
+
+[Play pocketClose](../motion-library.html#sample-pocketClose) · approved · standard-spatial-default · Open → Closed → Reopen
+
+Approved by the owner on 18 December 2026 (D14.9), from the Clôture and Point de la semaine lock. Haptics belong to the qualifying action only.
+
+<a id="interaction-check-in.finish.terminer-the-weekly-review"></a>
+
+### check-in.finish.terminer-the-weekly-review
+
+[Answer the last slip](../motion-library.html#interaction-check-in.finish.terminer-the-weekly-review) · [Point de la semaine](../screens/weekly-check-in.md) · own · PocketPager
+
+The check-in is done and the pocket closes with the yellow stroke
+
+There is no Terminer: the check-in is done after the last slip, Plus tard on the balance included. The last slip drops in, then the stroke scales in on X (300 ms after 250 ms, standard spatial), as on Clôture. The header turns to the back arrow and Fait [jour] à [heure]. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · missing · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- Reduced — The stroke is drawn at once.
+- Access — Focus goes to the title; the last answer's snackbar is said once.
+- Android feedback — CONFIRM
+- Interruption — Annuler on the last answer reopens the check-in and takes the stroke away, still.
+- Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Replaces the immediate exit. Not built to the lock yet; review retry and speech on device.
+
+<a id="interaction-close.close.cloturer-the-budget-month"></a>
+
+### close.close.cloturer-the-budget-month
+
+[Clôturer the budget month](../motion-library.html#interaction-close.close.cloturer-the-budget-month) · [Clôture](../screens/month-close.md) · own · PocketPager
+
+The pocket closes with the yellow stroke across its top, and the page becomes the closed month
+
+After the close is saved, the last slip drops in (close.step), then the stroke, the one on +, scales in on X from the left (300 ms after 250 ms, standard spatial). The header turns to the back arrow and Clôturé le [date]; the snackbar says Novembre clôturé, with the transfer to make, and Annuler. There is no separate mark. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
+
+- web — custom · missing · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- Reduced — The stroke is drawn at once.
+- Access — Focus goes to the title; the snackbar is said once.
+- Android feedback — CONFIRM
+- Interruption — Annuler or Rouvrir takes the stroke away at once, still.
+- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
+- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed.
 
 <a id="sample-quickFlow"></a>
 

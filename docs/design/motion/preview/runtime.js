@@ -679,7 +679,7 @@ function drag(ctx, n, axis, move, end) {
 
 /* EXAMPLES */
 const tall = new Set(
-  "expand pager radio keypad validate search select months menu sheet dialog rail header arrival detail balance ink bar over chart year insert remove filter auto highlight reorder skeleton progress code unlock pocketPages headerQuiet holdAdd slip objectPress lineOpen readDay laterLevel".split(
+  "expand pager radio keypad validate search select months menu sheet dialog rail header arrival detail balance ink bar over chart year insert remove filter auto highlight reorder skeleton progress code unlock pocketPages headerQuiet holdAdd slip pocketClose objectPress lineOpen readDay laterLevel".split(
     " ",
   ),
 );

@@ -1,80 +1,117 @@
 [
   {
     "id": "reports.chart.open-the-report",
-    "preview": "chart",
+    "preview": "readMonth",
     "action": "Open the report",
-    "outcome": "Monthly bars show the selected period",
-    "web": "custom",
-    "android": "n/a",
+    "outcome": "The pocket says what was saved over the closed months, and the four bars show the average month",
     "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "approved",
     "implementation": {
-      "web": "partial"
+      "web": "partial",
+      "android": "missing"
     },
-    "gap": "Review production geometry across range reversal, themes, large text and history."
+    "components": [
+      "PocketPager",
+      "SpendingBar"
+    ],
+    "context": "Arrives at rest: the columns, the figure and the bars are drawn at their values, with no growth on opening; only a change moves them. A month still to close shows its slip above the pocket. The first month has no pocket: one sentence and one button. On Android it opens from Plan, with a back arrow; on a phone the dock keeps Plan selected. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "The same resting page; nothing moves.",
+    "access": "The title is the page's heading. The columns are one slider named Mois, its value the closed months and what they saved.",
+    "interrupt": "Leaving before the page is drawn cancels nothing: there is no entrance motion.",
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed."
   },
   {
     "id": "reports.chart.hover-or-focus-a-month",
     "preview": "chart",
     "action": "Hover or focus a month",
     "outcome": "Exact values appear for the month",
+    "origin": "own",
     "web": "custom",
     "android": "n/a",
-    "origin": "own",
     "implementation": {
       "web": "partial"
     },
-    "gap": "Review production geometry across range reversal, themes, large text and history."
+    "gap": "To retire with the old chart (D14, 18 December 2026): in the Rapports lock a month is read only by tap, drag or the arrow keys on the one reader (reports.chart.select-a-month), and hovering a column changes nothing. x-web-reports retires this ID with replacement reports.chart.select-a-month in the change that removes the chart, so the old chart's receipts stay valid until then. Web only."
   },
   {
     "id": "reports.chart.select-a-month",
-    "preview": "chart",
+    "preview": "readMonth",
     "action": "Select a month",
-    "outcome": "The breakdown changes and comes into view",
-    "web": "custom",
-    "android": "n/a",
+    "outcome": "The pocket's figure follows the finger, the other months fade, and the whole page reads that month",
     "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "approved",
     "implementation": {
-      "web": "partial"
+      "web": "partial",
+      "android": "missing"
     },
-    "gap": "Review production geometry across range reversal, themes, large text and history."
+    "components": [
+      "PocketPager"
+    ],
+    "context": "One control replaces 6 mois / 12 mois and the month switcher. Tap, drag or the arrow keys read a month: the figure and its sentence change at once to that month (Épargné en octobre), the other columns dim and the × appears. The same month again, ×, Escape, End or stepping past the last column comes back to all of them. Only what is under the pocket is drawn again, so a drag is never cut. Reuses À venir's reader (ahead.pocket.read). Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "The final figure, contrast and × at once, without travel.",
+    "access": "A slider named Mois; its value text says the month and what it saved, or all the closed months. Arrow keys step, Home goes to the first month, End to all of them. Focus stays on the reader; × returns focus to it.",
+    "interrupt": "A new month retargets from the painted state. Releasing a drag keeps the month under the finger.",
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed."
   },
   {
     "id": "reports.segment.switch-between-six-and-twelve-months",
     "preview": "segment",
     "action": "Switch between six and twelve months",
     "outcome": "The chart range changes",
+    "origin": "own",
     "web": "custom",
     "android": "n/a",
-    "origin": "own",
     "implementation": {
       "web": "partial"
     },
-    "gap": "Review production geometry across range reversal, themes, large text and history."
+    "gap": "To retire with range-buttons.tsx (D14, 18 December 2026): the Rapports lock replaces 6 mois / 12 mois with the one month reader. x-web-reports retires this ID with replacement reports.chart.select-a-month in the change that removes the buttons, so their receipts stay valid until then."
   },
   {
     "id": "reports.detail.choose-a-group-bar-or-hors-plan",
-    "preview": "detail",
+    "preview": "lineOpen",
     "action": "Choose a group bar or Hors plan",
-    "outcome": "Matching transactions open",
+    "outcome": "The bar opens in place on its lines, each with its months as small columns, its amount and the plan when it differs",
+    "origin": "own",
     "web": "custom",
-    "android": "n/a",
-    "origin": "navigation",
-    "context": "Carry the selected report filter into Activity. Restore chart selection.",
+    "android": "custom",
+    "status": "approved",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": [
+      "SpendingBar"
+    ],
+    "context": "It no longer leaves for Activité. Home's bar opens under itself (193 ms, height and opacity), and opening another bar closes the first. The panel ends with Voir les opérations, or Voir [mois] dans Activité while a month is read. On a computer Au fil du mois starts open. The bars' order never moves. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "The panel appears and leaves at its final height.",
+    "access": "The bar says whether it is open; focus stays on it.",
+    "interrupt": "A second tap closes from the current height.",
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed."
   },
   {
     "id": "reports.month.change-the-breakdown-month",
-    "preview": "month",
+    "preview": "bar",
     "action": "Change the breakdown month",
-    "outcome": "The group comparison updates",
+    "outcome": "The four bars slide to the length of the month being read",
+    "origin": "own",
     "web": "custom",
-    "android": "n/a",
-    "origin": "navigation",
+    "android": "custom",
+    "status": "approved",
     "implementation": {
-      "web": "partial"
+      "web": "partial",
+      "android": "missing"
     },
-    "gap": "Review production geometry across range reversal, themes, large text and history."
+    "components": [
+      "SpendingBar"
+    ],
+    "context": "Follows reports.chart.select-a-month: each bar's length, and the columns' heights, ease from the painted value to the month's over 450 ms on the standard spatial curve. Amounts change at once. d'habitude [montant] appears beside a bar more than 10 % away from the average. The order of the bars stays. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "Final lengths and amounts at once.",
+    "access": "Each bar's name says its amount, and d'habitude when it shows. Nothing is announced for the slide.",
+    "interrupt": "A drag across months retargets each bar from its painted length.",
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Test, visual, reduced and device evidence still owed."
   }
 ]

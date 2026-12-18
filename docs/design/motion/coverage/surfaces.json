@@ -3463,11 +3463,11 @@
   },
   "docs/design/tokens.json": {
     "decision": "unchanged",
-    "ids": ["plan.margin.preview", "plan.save.save-a-line-or-group"],
-    "reason": "WS-04b/item 8: sizes from the amount and object roles (amount.step, amount.potGoal, amount.entryPane added; object.sectionTitle gets ROND 60); same sizes, no motion change",
-    "evidence": "vitest tokens-usage RC4 (raw + clamp/min/max scan, borrowed variation) pass; pnpm --filter @pocket/tokens test 79 pass",
+    "ids": ["home.lines.open", "home.slips.put-away", "home.objects.press"],
+    "reason": "AS-10b, D14.8: lock.* tokens added with the exact values of the numbers apps/mobile/src/ui/objects writes today (spacing, sizes, corners, type, opacities, ratios); no existing value and no motion token changed, nothing moves",
+    "evidence": "pnpm tokens regenerated theme.ts; pnpm --filter @pocket/tokens test 80 pass, incl. the lock values test; applying them is x-android-misc's job",
     "area": "controls",
-    "digest": "52a8637a2d01b922f1be8e99378699aadb21fc29d4e46b8da1c5b037d0922188"
+    "digest": "bb4ec7c79c8dd1367aeda4dd8810b5776fd357f67c8c461ce3dbd39c401140ee"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",

@@ -2749,6 +2749,14 @@ html {
   position: absolute;
   inset: auto 0 12px;
 }
+.demo .closingPocket .closeStroke {
+  position: absolute;
+  inset: 0 18px auto;
+  height: 6px;
+  border-radius: 0 0 6px 6px;
+  background: var(--yellow);
+  transform-origin: left center;
+}
 .demo .mouthPocket {
   position: relative;
   z-index: 1;

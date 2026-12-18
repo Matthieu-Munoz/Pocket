@@ -295,7 +295,9 @@
       "web": "partial",
       "android": "partial"
     },
-    "components": ["HomePages"],
+    "components": [
+      "HomePages"
+    ],
     "gap": "Retired on 16 December 2026 with the Home redesign: the pocket has two pages, the figure and the accounts.",
     "status": "retired",
     "replacement": "home.pocket.turn-the-page"
@@ -313,7 +315,9 @@
       "web": "partial",
       "android": "partial"
     },
-    "components": ["HomePages"],
+    "components": [
+      "HomePages"
+    ],
     "gap": "Retired on 16 December 2026 with the Home redesign: the dots choose between the two pages.",
     "status": "retired",
     "replacement": "home.pocket.turn-the-page"
@@ -330,7 +334,9 @@
     "implementation": {
       "web": "partial"
     },
-    "components": ["HomePages"],
+    "components": [
+      "HomePages"
+    ],
     "gap": "Retired on 16 December 2026 with the Home redesign: the arrow keys turn the same two pages.",
     "status": "retired",
     "replacement": "home.pocket.turn-the-page"
@@ -426,7 +432,9 @@
     "web": "none",
     "android": "none",
     "origin": "own",
-    "components": ["HomePages"],
+    "components": [
+      "HomePages"
+    ],
     "context": "Retain selection by ID. With one page omit controls. No budget or list animation.",
     "haptic": "none",
     "implementation": {
@@ -445,7 +453,9 @@
     "web": "custom",
     "android": "native",
     "origin": "own",
-    "components": ["HomePages"],
+    "components": [
+      "HomePages"
+    ],
     "context": "Keep budget fixed and restore the invoking control on return.",
     "haptic": "none",
     "implementation": {
@@ -464,7 +474,9 @@
     "web": "custom",
     "android": "custom",
     "origin": "own",
-    "components": ["HeroAmount"],
+    "components": [
+      "HeroAmount"
+    ],
     "context": "Remove yellow at zero. Preserve the negative hatch and exact signed result. Announce once.",
     "haptic": "none",
     "implementation": {
@@ -486,7 +498,9 @@
       "web": "partial",
       "android": "partial"
     },
-    "components": ["PocketPager"],
+    "components": [
+      "PocketPager"
+    ],
     "context": "Two pages: the month, then the accounts. A vertical scroll that starts on the pocket scrolls the page. Replaces home.accounts.swipe, select and keyboard on approval.",
     "access": "The hidden page is out of the reading order. A page change says its name and position.",
     "interrupt": "A new drag takes the page where it is.",
@@ -505,7 +519,9 @@
       "web": "partial",
       "android": "partial"
     },
-    "components": ["SlipStack"],
+    "components": [
+      "SlipStack"
+    ],
     "context": "After the save succeeds. The last slip leaves an empty mouth and the page moves up by its height once it is gone.",
     "access": "Focus goes to the next slip, or to the figure when none is left. The result is said once.",
     "interrupt": "Undo puts the slip back in its place, still.",
@@ -524,7 +540,9 @@
       "web": "partial",
       "android": "partial"
     },
-    "components": ["SlipStack"],
+    "components": [
+      "SlipStack"
+    ],
     "haptic": "none",
     "access": "Focus stays on the chosen slip.",
     "context": "Nothing is done or lost. The order comes back on the next visit.",
@@ -543,7 +561,11 @@
       "web": "partial",
       "android": "partial"
     },
-    "components": ["FigureButton", "Ticket", "FilledPocket"],
+    "components": [
+      "FigureButton",
+      "Ticket",
+      "FilledPocket"
+    ],
     "context": "The response belongs to the object itself. Pace and account rows keep the shared pressed fill.",
     "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari."
   },
@@ -560,9 +582,34 @@
       "web": "partial",
       "android": "partial"
     },
-    "components": ["SpendingBar"],
+    "components": [
+      "SpendingBar"
+    ],
     "access": "The bar says whether it is open. Focus stays on it.",
     "interrupt": "A second tap closes from the current height.",
-    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari."
+    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.",
+    "context": "The page keeps its scroll position, except when the opened panel would end under the floating dock: then home.lines.reveal-above-the-dock scrolls it clear."
+  },
+  {
+    "id": "home.lines.reveal-above-the-dock",
+    "preview": "lineOpen",
+    "action": "Open a spending line near the dock",
+    "outcome": "The page scrolls just enough for the opened line's actions to clear the dock",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "approved",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": [
+      "SpendingBar"
+    ],
+    "context": "When the opened line's panel would end under the floating dock, the page scrolls by the overrun plus space.4 so its actions clear the dock. It never scrolls the bar's top above the view, never scrolls back up, does nothing on closing, and does nothing when there is no dock (web medium and up). Home only: Comptes' loans, À venir and the sheets keep their scroll. Approved by the owner on 18 December 2026 (D14.4), superseding D13's note.",
+    "reduced": "The page scrolls at once.",
+    "access": "Focus stays on the bar; nothing is announced for the scroll.",
+    "interrupt": "Opening another line while one above is still closing measures the settled layout, not the collapsing one.",
+    "gap": "Approved on 18 December 2026 (D14). Android's first version was removed in 512c7500 because it scrolled too far while the line above was closing; to rebuild in x-android-misc and x-web-misc."
   }
 ]
