@@ -2947,10 +2947,10 @@
   "apps/web/src/ui/plan/icon-picker.tsx": {
     "decision": "reuse",
     "ids": ["plan.picker.choose-an-icon-or-group-color"],
-    "reason": "The line's icon picker reuses the group grid's cells and selection; Celle du groupe is one more cell of the same kind",
-    "evidence": "icon-picker.test.tsx; line-editor.test.tsx",
+    "reason": "The line's icon picker reuses the group grid's cells and selection; Celle du groupe is one more cell of the same kind, with its words beside the icon",
+    "evidence": "icon-picker.test.tsx; e2e plan-rollover.spec.ts 'Carburant takes the train'; shots line-icon-picker-*",
     "area": "plan",
-    "digest": "c1e5eb661c346d16d0fa21f5ab2076395c08f0881a5209c1258d1fb8cdf7dc02"
+    "digest": "6ac06b84b6f4bae4987701733ae4552c985ca20899aa49c0547f8b13dc6344b2"
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
     "decision": "reuse",
@@ -2974,10 +2974,10 @@
       "controls.dialog.close-an-edited-form",
       "plan.picker.choose-an-icon-or-group-color"
     ],
-    "reason": "Icône opens the shared system Dialog with the group icon grid; no motion of its own; the tray and month scope are untouched",
-    "evidence": "line-editor.test.tsx field order and value; icon-picker.test.tsx",
+    "reason": "Icône opens the shared system Dialog with the group icon grid, drawn from its first opening; no motion of its own; the tray and month scope are untouched",
+    "evidence": "line-editor.test.tsx; e2e plan-rollover.spec.ts 'Carburant takes the train'",
     "area": "plan",
-    "digest": "5362dff7ed20b581cc2ebd86efae4aa778fc59a96fcecd633e48b8547b80aea4"
+    "digest": "4a1ebf0ad4fee105419c09643e405500e54958572c0d392393e9515c82720ea3"
   },
   "apps/web/src/ui/plan/local-data.tsx": {
     "decision": "extend",

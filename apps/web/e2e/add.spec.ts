@@ -545,9 +545,17 @@ test.describe("Add", () => {
     await expect(picker).toHaveAccessibleDescription(
       "Il s’affiche dans Activité. Il n’est pas retenu.",
     );
+    const shots = shotsDir("x-web-misc");
+    if (shots)
+      await page.screenshot({ path: `${shots}/add-sans-nom-picker.png` });
     await picker.getByRole("radio", { name: "🥐" }).click();
     await expect(picker).toBeHidden();
     await expect(row(dialog, NONE)).toContainText("Hors plan · avec 🥐");
+    const dir = shotsDir("x-web-misc");
+    for (const scheme of dir ? (["light", "dark"] as const) : []) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({ path: `${dir}/add-sans-nom-${scheme}.png` });
+    }
     await row(dialog, NONE).click();
     const saved = await synced(account.pocketId, (txs) =>
       txs.some((t) => t.amount === 611),

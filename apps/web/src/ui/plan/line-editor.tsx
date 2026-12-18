@@ -285,7 +285,8 @@ export function LineEditor({
   // patterns § Required and optional fields: start and end month, the
   // automatic flag, rollover and the default account wait behind it.
   const [moreOptions, setMoreOptions] = useState(false);
-  const [iconOpen, setIconOpen] = useState(false);
+  // Null until first opened: the grid isn't drawn for nothing.
+  const [iconOpen, setIconOpen] = useState<boolean | null>(null);
   /** What leaving by the editor's own buttons does once _Abandonner_ is pressed. */
   const [confirmLeave, setConfirmLeave] = useState<"close" | "escape" | null>(
     null,
@@ -518,30 +519,32 @@ export function LineEditor({
         disabled={saving}
         onOpen={() => setIconOpen(true)}
       />
-      <Dialog
-        open={iconOpen}
-        onClose={() => setIconOpen(false)}
-        title="Icône"
-        actions={
-          <Button variant="text" autoFocus onClick={() => setIconOpen(false)}>
-            Annuler
-          </Button>
-        }
-      >
-        <IconPicker
-          legend={form.name.trim() || "Icône"}
-          value={(form.icon as IconName | null) ?? null}
-          inherit={{ icon: groupIcon, label: ICON_INHERIT }}
-          onInherit={() => {
-            update({ icon: null });
-            setIconOpen(false);
-          }}
-          onChange={(icon) => {
-            update({ icon });
-            setIconOpen(false);
-          }}
-        />
-      </Dialog>
+      {iconOpen === null ? null : (
+        <Dialog
+          open={iconOpen}
+          onClose={() => setIconOpen(false)}
+          title="Icône"
+          actions={
+            <Button variant="text" autoFocus onClick={() => setIconOpen(false)}>
+              Annuler
+            </Button>
+          }
+        >
+          <IconPicker
+            legend={form.name.trim() || "Icône"}
+            value={(form.icon as IconName | null) ?? null}
+            inherit={{ icon: groupIcon, label: ICON_INHERIT }}
+            onInherit={() => {
+              update({ icon: null });
+              setIconOpen(false);
+            }}
+            onChange={(icon) => {
+              update({ icon });
+              setIconOpen(false);
+            }}
+          />
+        </Dialog>
+      )}
     </>
   );
 

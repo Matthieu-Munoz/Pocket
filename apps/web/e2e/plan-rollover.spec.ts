@@ -186,3 +186,65 @@ test("a shortfall can be covered to the cent after reviewing a one-month reducti
   await expect(rowOf(page, "Carburant")).toContainText("80 €");
   await expect(rowOf(page, "Loyer")).toContainText("780 €");
 });
+
+// A line's own icon (D14.6): Plan's line editor offers _Icône_ behind
+// _Plus d’options_, _Celle du groupe_ until one is chosen; the chosen icon
+// shows on the line's bar in Plan and on Home, and _Celle du groupe_ gives
+// the group's back.
+async function shootIcon(page: Page, name: string) {
+  const dir = shotsDir("x-web-misc");
+  if (!dir) return;
+  const size = page.viewportSize();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${dir}/${name}-${width}-${scheme}.png` });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  if (size) await page.setViewportSize(size);
+}
+
+test("Carburant takes the train, shows it in Plan and on Home, then its group's again", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  // The group's icon to start with.
+  await expect(rowOf(page, "Carburant")).toContainText("directions_car");
+  await rowOf(page, "Carburant").click();
+  const editor = page.getByRole("region", { name: "Détail" });
+  await editor.getByRole("button", { name: "Plus d’options" }).click();
+  const field = editor.getByRole("button", { name: "Icône", exact: true });
+  await expect(field).toHaveText("Celle du groupe");
+  await field.click();
+  const dialog = page.getByRole("dialog", { name: "Icône" });
+  await expect(
+    dialog.getByRole("radio", { name: "Celle du groupe, Voiture" }),
+  ).toBeChecked();
+  await shootIcon(page, "line-icon-picker");
+  await dialog.locator("label[title=Train]").click();
+  await expect(dialog).toBeHidden();
+  await expect(field).toHaveText("Train");
+  await expectAccessible(page, "Plan, line editor with its icon");
+  await editor.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(rowOf(page, "Carburant")).toContainText("train");
+  await expect(rowOf(page, "Carburant")).not.toContainText("directions_car");
+  await page.goto("/");
+  await expect(
+    page.getByRole("region", { name: "Dépenses au fil du mois" }),
+  ).toContainText("train");
+  await shootIcon(page, "line-icon-home");
+
+  // Celle du groupe: the group's icon again.
+  await page.goto("/plan");
+  await rowOf(page, "Carburant").click();
+  await editor.getByRole("button", { name: "Plus d’options" }).click();
+  await field.click();
+  await dialog.locator('label[title="Celle du groupe, Voiture"]').click();
+  await expect(field).toHaveText("Celle du groupe");
+  await editor.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(rowOf(page, "Carburant")).toContainText("directions_car");
+});

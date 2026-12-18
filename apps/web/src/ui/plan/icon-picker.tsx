@@ -40,12 +40,15 @@ export function IconPicker({
     label: string,
     selected: boolean,
     choose: () => void,
+    /** Shown beside the icon (the line's _Celle du groupe_). */
+    text?: string,
   ) => (
     <label
       key={key}
       title={label}
       className={cx(
-        "state-layer relative inline-flex size-12 cursor-pointer items-center justify-center rounded-full has-[:focus-visible]:outline-2",
+        "state-layer relative inline-flex h-12 cursor-pointer items-center justify-center rounded-full has-[:focus-visible]:outline-2",
+        text ? "gap-2 ps-3 pe-4 text-label-large" : "w-12",
         selected
           ? "bg-secondary-container text-on-secondary-container has-[:focus-visible]:outline-on-secondary-container"
           : "text-on-surface-variant has-[:focus-visible]:outline-primary",
@@ -63,6 +66,7 @@ export function IconPicker({
         className="sr-only"
       />
       <Icon name={icon as IconName} filled={selected} />
+      {text ? <span aria-hidden>{text}</span> : null}
       {selected ? (
         <span
           aria-hidden
@@ -87,6 +91,7 @@ export function IconPicker({
               `${inherit.label}, ${groupIconLabel(inherit.icon)}`,
               value === null,
               () => onInherit?.(),
+              inherit.label,
             )}
           </div>
         ) : null}

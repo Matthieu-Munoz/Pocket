@@ -836,6 +836,13 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const after = await page.evaluate(() => window.scrollY);
     expect(after).toBeGreaterThan(before);
     expect((await button.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+    const dir = shotsDir("x-web-misc");
+    for (const scheme of dir ? (["light", "dark"] as const) : []) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({
+        path: `${dir}/home-reveal-375-${reducedMotion}-${scheme}.png`,
+      });
+    }
     // Closing it reveals nothing more (the page may only shorten under it).
     await button.click();
     await expect(button).toHaveAttribute("aria-expanded", "false");
