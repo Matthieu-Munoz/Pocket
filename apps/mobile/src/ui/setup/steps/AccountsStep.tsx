@@ -375,6 +375,7 @@ function NewAccountSheet({
       {!loan ? (
         <Switch
           label={C.defaultAccount}
+          flush
           checked={isDefault}
           disabled={
             saving || (account !== null && account.id === defaultAccountId)

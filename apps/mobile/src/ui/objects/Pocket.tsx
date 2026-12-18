@@ -390,10 +390,10 @@ const styles = StyleSheet.create({
     marginBottom: -38,
   },
   // What the dots take under the last row: one page or two, the same height.
-  noDots: { height: 6 },
+  noDots: { height: space["1half"] },
   foot: { alignItems: "center", paddingHorizontal: space[10] },
   dotTarget: {
-    width: 40,
+    width: space[10],
     height: 44,
     alignItems: "center",
     justifyContent: "center",

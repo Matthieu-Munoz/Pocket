@@ -133,6 +133,8 @@ function PaymentPanel({
                     ...row.menu.map((action) => ({
                       label: action.label,
                       onPress: () => act(action),
+                      // In error, after a divider, as every menu's delete.
+                      danger: action.kind === "delete",
                     })),
                   ],
                 ]}

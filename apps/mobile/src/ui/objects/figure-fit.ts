@@ -3,10 +3,10 @@
 // smaller by steps until the stroke fits, down to 22. Wider still, the cents
 // go under the euros. Nothing is ever cut. Pure.
 import type { Cents } from "@pocket/shared";
-import { type } from "@pocket/tokens";
+import { breakpoint, type } from "@pocket/tokens";
 
 /** Under this width the figure starts smaller. */
-const NARROW = 350;
+const NARROW = breakpoint.slim;
 const LONG: Cents = 100_000;
 const STEP = 2;
 

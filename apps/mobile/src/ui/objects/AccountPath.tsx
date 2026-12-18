@@ -23,7 +23,7 @@ import { objectSize, textCut } from "./object-type";
 
 const LINE = 2.5;
 /** Kept clear over the highest balance, and under the lowest for the words. */
-const TOP = 6;
+const TOP = space["1half"];
 const BOTTOM = space[10];
 
 export type AccountPathProps = {
