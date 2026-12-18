@@ -2739,11 +2739,11 @@
   },
   "apps/web/src/ui/pocket/line-bar.tsx": {
     "decision": "unchanged",
-    "ids": ["home.bar.record-spending-against-a-line"],
-    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["home.over.spend-beyond-a-lines-plan"],
+    "reason": "The over hatch now built by chart-marks.ts from the hatch token, same pixels; no motion change",
+    "evidence": "vitest line-bar and chart-marks pass",
     "area": "home",
-    "digest": "5bc9b9d95baa1e1306341722a7a479cc25166d4cce4b4bbd8ab7699e97d23ebd"
+    "digest": "1d8762bcbdac332f7c344b5ca4d5cf30f93ed2160b6df457284e0c93bd966f8d"
   },
   "apps/web/src/ui/pocket/move-dialog.tsx": {
     "decision": "reuse",
