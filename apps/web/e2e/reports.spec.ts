@@ -8,6 +8,17 @@
 // (reports.month.change-the-breakdown-month), a bar opened in place
 // (reports.detail.choose-a-group-bar-or-hors-plan), _Prévoir_ and its
 // _Annuler_, reduced motion, axe and the screenshots.
+//
+// Checked against the lock's world (rapports/checks/behaviour.mjs, D15):
+// the pocket, the bars, the foot and the month lists match it to the cent.
+// What wasn't planned differs by one purchase on purpose: the example
+// world's 12 € with no name, added after novembre's close, is a purchase
+// outside the plan like the others, so it counts among _Achats ponctuels_
+// (16 en 5 mois, 441 €, _Prévoir 450 €_) and in _Pas prévu en novembre_
+// (3 autres). The lock's prototype lists it only as _Dont 12 € ajoutés
+// après la clôture_, which says it is one of them. The lock's own 15,
+// 439 € and 440 € are pinned on its purchases alone in
+// ui/reports/reports-view.test.ts.
 
 import type { Locator, Page } from "@playwright/test";
 import type { Transaction } from "@pocket/shared";
@@ -250,7 +261,8 @@ test("all the closed months, to the cent of the lock", async ({ page }) => {
       plain(t).replace(/\s+/g, " ").trim(),
     ),
   ).toEqual([
-    // The lock's 15, and novembre's 12 € with no name added after its close.
+    // The lock's 15, and novembre's 12 € with no name added after its
+    // close (see the top of this file).
     "Achats ponctuels 16 en 5 mois 441 €",
     "Pharmacie 5 mois sur 5 21 €",
     "Pressing 4 mois sur 5 14 €",
@@ -322,8 +334,22 @@ test("reading a month: tap, keys, ×, Escape and the same month again", async ({
   await page.keyboard.press("ArrowRight");
   await expect(page).toHaveURL(/[?&]month=2026-11/);
   await expect(pocket).toContainText("Épargné en novembre");
-  // Novembre's 12 € came after its close.
+  // Novembre's 12 € came after its close: one of the month's purchases.
   await says(main(page), "Dont 12 € ajoutés après la clôture.");
+  expect(
+    (
+      await main(page)
+        .getByRole("region", { name: "Pas prévu en novembre" })
+        .getByRole("listitem")
+        .allInnerTexts()
+    ).map((t) => plain(t).replace(/\s+/g, " ").trim()),
+  ).toEqual([
+    "Lunettes 264 €",
+    "Plombier 127,65 €",
+    "Réparation du vélo 89,90 €",
+    "Pressing 18,50 €",
+    "3 autres 36 €",
+  ]);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expect(pocket).toContainText("Épargné de juillet à novembre");

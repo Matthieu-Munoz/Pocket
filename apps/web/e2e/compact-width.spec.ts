@@ -28,6 +28,21 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 async function settled(page: Page, url: string) {
   await page.goto(url);
+  // A screen that sends on (/ahead/year → /ahead#lines) navigates again
+  // after goto: wait for the address to hold still, then for that page.
+  let last = "";
+  await expect
+    .poll(
+      () => {
+        const now = page.url();
+        const still = now === last;
+        last = now;
+        return still;
+      },
+      { intervals: [200] },
+    )
+    .toBe(true);
+  await page.waitForLoadState("load");
   // The screens stream: wait for the content, not the skeleton.
   await expect(page.getByText("Chargement…")).toHaveCount(0);
   await expect(page.locator("main").first()).toBeVisible();
