@@ -1,6 +1,7 @@
 "use client";
 import { formatMoney } from "@pocket/shared";
 import { useLayoutEffect, useRef, useState } from "react";
+import { wideSeparators } from "@/ui/pocket/money-text";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { clockValue } from "@/ui/system/motion-clock";
 import { figureParts } from "./figure";
@@ -8,7 +9,8 @@ import { figureParts } from "./figure";
  * A pocket's total (Plan, Activité, the months ahead; findings ledger WT20):
  * the pocket-figure roles, euros and smaller cents, shrinking to its pocket.
  * In pencil (planned) unless `tone="ink"` (what happened); proportional
- * figures unless `tabular` (a reading that steps through months).
+ * figures unless `tabular` (a reading that steps through months), their
+ * thousands separator widened as in running text (audit R3).
  */
 export function TotalFigure({
   amount,
@@ -72,7 +74,11 @@ export function TotalFigure({
     >
       <span className="sr-only">{full(amount)}</span>
       <span aria-hidden>
-        {animate ? euros : <CrossFade text={euros} quiet />}
+        {animate ? (
+          wideSeparators(euros)
+        ) : (
+          <CrossFade text={euros} quiet draw={wideSeparators} />
+        )}
         <small>{animate ? cents : <CrossFade text={cents} quiet />}</small>
       </span>
     </p>

@@ -3039,12 +3039,15 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/money-text.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.total.static"
+    ],
+    "reason": "The figure's cross-fade and roll are unchanged; CrossFade only gains a draw function so the pocket total widens each U+202F (money-sep) in the resting, outgoing and incoming text alike; reduced motion unchanged",
+    "evidence": "parts.test.tsx (new: animate and still paths), cross-fade and money-text tests; e2e separator.spec passes on /ahead",
     "area": "controls",
-    "digest": "2829161cafe58de171690bc211b2bed22cad50281135d3e0fab26acd95a293b2"
+    "digest": "68c3104d8dac67eef6bf8a400bdded62f7405a4eda53ddcabdc5a8b200ca5b39"
   },
   "apps/web/src/ui/pocket/month-list.tsx": {
     "decision": "unchanged",
@@ -3250,9 +3253,15 @@
     "baseline": true
   },
   "apps/web/src/ui/system/cross-fade.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.total.static"
+    ],
+    "reason": "The figure's cross-fade and roll are unchanged; CrossFade only gains a draw function so the pocket total widens each U+202F (money-sep) in the resting, outgoing and incoming text alike; reduced motion unchanged",
+    "evidence": "parts.test.tsx (new: animate and still paths), cross-fade and money-text tests; e2e separator.spec passes on /ahead",
     "area": "controls",
-    "digest": "d5c8ab345b4a334d0c77acd863fdede065b27deeb88be921cbd79e14944fd322",
-    "baseline": true
+    "digest": "ac6240b007b627a1985d79c23fa39e97786489b070ee31dc063e35c877a04de3"
   },
   "apps/web/src/ui/system/date-field.tsx": {
     "area": "controls",
@@ -4475,12 +4484,15 @@
     "digest": "d469872f8f66513bbd69f71e44011a779c413924875b745a575392cc634370eb"
   },
   "apps/web/src/ui/objects/total-figure.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "decision": "reuse",
+    "ids": [
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.total.static"
+    ],
+    "reason": "The figure's cross-fade and roll are unchanged; CrossFade only gains a draw function so the pocket total widens each U+202F (money-sep) in the resting, outgoing and incoming text alike; reduced motion unchanged",
+    "evidence": "parts.test.tsx (new: animate and still paths), cross-fade and money-text tests; e2e separator.spec passes on /ahead",
     "area": "controls",
-    "digest": "c10511deb3b45f19383101b1f9fa5c412c6527f394fe70267a7114c68f397df4"
+    "digest": "c6d21d9beae6a44e2e16cb20737e63594cc6034decb6724bb1a01aa7db76d41d"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",

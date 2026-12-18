@@ -68,6 +68,7 @@ export function CrossFade({
   scope,
   align = "end",
   quiet = false,
+  draw = (shown) => shown,
 }: {
   text: string;
   scope?: string;
@@ -75,6 +76,8 @@ export function CrossFade({
   align?: "start" | "end" | "center";
   /** Only ever cross-fades: the hero card's one moving number is its figure. */
   quiet?: boolean;
+  /** How a value is drawn (a pocket's total widens its separators); the text is what changes. */
+  draw?: (shown: string) => ReactNode;
 }) {
   const around = useContext(Scope);
   const of = scope ?? around;
@@ -111,7 +114,7 @@ export function CrossFade({
     return () => clearTimeout(timer);
   }, [change]);
 
-  if (change?.text !== text) return text;
+  if (change?.text !== text) return draw(text);
   const last = change.own ? "pocket-amount-lit" : "pocket-fade-in";
   return (
     <span
@@ -140,9 +143,9 @@ export function CrossFade({
           align === "center" && "start-1/2 -translate-x-1/2",
         )}
       >
-        {change.from}
+        {draw(change.from)}
       </span>
-      <span className="m-crossfade">{text}</span>
+      <span className="m-crossfade">{draw(text)}</span>
     </span>
   );
 }
