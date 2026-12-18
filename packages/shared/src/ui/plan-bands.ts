@@ -19,7 +19,7 @@
 //   group of another band: its subtotal still shows (with no group under it),
 //   or the bands wouldn't add up to _Dépenses prévues_.
 import type { Group } from "../domain/groups";
-import type { Line, LineKind } from "../domain/lines";
+import { LINE_KINDS, type Line, type LineKind } from "../domain/lines";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import { parseMonthKey } from "../domain/primitives";
 import { addMonths, type MonthStartRule } from "../engine/calendar";
@@ -35,13 +35,11 @@ import { monthName } from "../format/dates";
 import { formatMoney, spokenMoney } from "../format/money";
 import { openingLabelOf } from "./first-month";
 
-/** The bands in the order of the receipt's terms. */
-export const PLAN_BAND_ORDER: readonly LineKind[] = [
-  "income",
-  "bill",
-  "savings",
-  "spending",
-];
+/**
+ * The bands in Plan's order, the locked prototype's and Plan board's
+ * (`views/plan-board.ts`): the line kinds' own order (AP-06).
+ */
+export const PLAN_BAND_ORDER: readonly LineKind[] = LINE_KINDS;
 
 /** 09-content § Glossary: the bands' titles (h2). */
 export const PLAN_BAND_TITLES: Record<LineKind, string> = {
@@ -89,7 +87,7 @@ function counts(p: PlannedLine): boolean {
 
 /**
  * Plan's bands for a month (plan.md § Android layout notes, P2): income,
- * bill, savings, spending, each with its subtotal and its groups in the
+ * bill, spending, savings, each with its subtotal and its groups in the
  * owner's order; empty bands left out. _Revenus_ equals _Revenus prévus_
  * and the other three add up to _Dépenses prévues_.
  */

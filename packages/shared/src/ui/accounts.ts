@@ -43,6 +43,7 @@ import {
   monthName,
 } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
+import { dayOrdinal, plural } from "../format/words";
 import { withDe } from "./schedule";
 
 // ---- copy ----
@@ -55,6 +56,30 @@ export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
   cash: "Espèces",
   loan: "Prêt",
 };
+
+/**
+ * A form's title (AM15): _Nouveau compte courant_, _Nouvelle carte
+ * titres-restaurant_, _Nouveau prêt_; editing, _Modifier le compte_ or
+ * _Modifier le prêt_.
+ */
+export function accountFormTitle(kind: AccountKind, editing: boolean): string {
+  if (editing)
+    return kind === "loan" ? "Modifier le prêt" : "Modifier le compte";
+  return NEW_ACCOUNT[kind];
+}
+
+const NEW_ACCOUNT: Record<AccountKind, string> = {
+  current: "Nouveau compte courant",
+  savings: "Nouveau compte épargne",
+  mealVoucher: "Nouvelle carte titres-restaurant",
+  cash: "Nouveau compte espèces",
+  loan: "Nouveau prêt",
+};
+
+/** A pot form's title: _Nouvelle poche_, _Modifier la poche_. */
+export function potFormTitle(editing: boolean): string {
+  return editing ? "Modifier la poche" : "Nouvelle poche";
+}
 
 /** Comptes' fixed strings (accounts.md § Copy, 09-content). */
 export const ACCOUNTS_COPY = {
@@ -111,12 +136,12 @@ function singular(cents: Cents): boolean {
   return abs === 0 || abs === 1 || abs === 100;
 }
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+const countOf = (n: number, one: string, many: string) =>
+  `${n} ${plural(n, one, many)}`;
 
 /** _2 paiements sur 4_; 0 and 1 take the singular: _0 paiement sur 4_, _1 paiement sur 48_. */
 function paymentsOf(made: number, total: number): string {
-  return `${made} ${made < 2 ? "paiement" : "paiements"} sur ${total}`;
+  return `${made} ${plural(made, "paiement")} sur ${total}`;
 }
 
 /** _juin_ within a year of `ref`, _juin 2028_ beyond. */
@@ -156,7 +181,7 @@ function parisDate(timestamp: string): IsoDate {
 /** _1er décembre_: a date as a screen reader says it. */
 function spokenDay(date: IsoDate): string {
   const [, month, day] = parseIsoDate(date);
-  return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  return `${dayOrdinal(day)} ${monthName(month, "long")}`;
 }
 
 /** A pending transfer counts until it is done or deleted. */
@@ -341,7 +366,7 @@ export function accountRowView(
   const type = ACCOUNT_KIND_LABELS[account.kind];
   const pots =
     account.kind === "savings" && ctx.potCount > 0
-      ? plural(ctx.potCount, "poche", "poches")
+      ? countOf(ctx.potCount, "poche", "poches")
       : null;
   const archived = account.archivedAt !== null;
 
@@ -690,7 +715,7 @@ export function comptesBadge(pending: PendingTransfer[]): ComptesBadge {
   return {
     count,
     label: count > 9 ? "9+" : String(count),
-    spoken: `${ACCOUNTS_COPY.title}, ${plural(count, "virement à faire", "virements à faire")}`,
+    spoken: `${ACCOUNTS_COPY.title}, ${countOf(count, "virement à faire", "virements à faire")}`,
   };
 }
 

@@ -74,6 +74,12 @@ const NON_TEXT: [Name, Name][] = [
   ["pathLine", "path"],
 ];
 
+/**
+ * The polish round's roles (02-color § Plan and À venir colours): each holds
+ * 3:1 where it is the only carrier, and in high contrast everywhere.
+ */
+const HC: readonly Scheme[] = ["highContrastLight", "highContrastDark"];
+
 describe("contrast", () => {
   it("computes WCAG ratios", () => {
     expect(contrast("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
@@ -139,6 +145,52 @@ describe("contrast", () => {
             `${name} ${what}`,
           ).toBeGreaterThanOrEqual(4.5);
       }
+    });
+  }
+
+  for (const scheme of SCHEMES) {
+    const hc = HC.includes(scheme);
+    it(`Plan's split and month bars hold their marks (${scheme})`, () => {
+      // On the brand pocket: fixed bills and everyday spending always 3:1;
+      // savings, the palest, is named by its caption (in high contrast 3:1).
+      const onBrand = [
+        "planSegmentBill",
+        "planSegmentSpending",
+        ...(hc ? ["planSegmentSavings"] : []),
+      ];
+      for (const fg of onBrand)
+        expect(
+          contrast(color(scheme, fg), color(scheme, "brand")),
+          `${fg} on brand`,
+        ).toBeGreaterThanOrEqual(3);
+      // On the page (a future month, the month list): named by their
+      // captions and months, like a group's track; 3:1 in high contrast.
+      if (hc)
+        for (const fg of [
+          "planSegmentBillFuture",
+          "planSegmentSpendingFuture",
+          "planSegmentSavingsFuture",
+          "monthBar",
+          "monthBarHover",
+          "rule",
+        ])
+          expect(
+            contrast(color(scheme, fg), color(scheme, "surface")),
+            `${fg} on the page`,
+          ).toBeGreaterThanOrEqual(3);
+      // The current month's bar stands out from the others.
+      expect(
+        contrast(color(scheme, "primary"), color(scheme, "monthBar")),
+        "current month against the others",
+      ).toBeGreaterThanOrEqual(hc ? 3 : 2);
+    });
+
+    it(`Mois après mois' level holds its ink (${scheme})`, () => {
+      for (const bg of ["monthLevel", "monthLevelTrack"])
+        expect(
+          contrast(color(scheme, "onSurface"), color(scheme, bg)),
+          `ink on ${bg}`,
+        ).toBeGreaterThanOrEqual(4.5);
     });
   }
 

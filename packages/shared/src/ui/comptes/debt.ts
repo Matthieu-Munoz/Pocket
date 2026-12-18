@@ -8,6 +8,7 @@ import {
 import type { MonthInput } from "../../engine/types";
 import { formatMonth } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
+import { plural } from "../../format/words";
 import type { AccountsBundle } from "../../views/accounts";
 import type { BarView } from "../objects/spending-bars";
 
@@ -71,7 +72,7 @@ function debtView(row: DebtRow, input: MonthInput) {
       : `${name}, reste ${spokenMoney(remaining)} à payer${end ? `, fini en ${formatMonth(end, "long")}` : ""}`;
   const countLabel =
     !loan && made !== null
-      ? `${made} paiement${made > 1 ? "s" : ""} sur ${total}`
+      ? `${made} ${plural(made, "paiement")} sur ${total}`
       : null;
   const result = (style: "short" | "long") =>
     loan && end ? `Fini en ${formatMonth(end, style)}` : null;

@@ -21,3 +21,5 @@ export {
   spokenMoney,
 } from "./money";
 export { amountQuery, SEARCH_FOLD, searchKey } from "./search";
+export { parisTime } from "./time";
+export { dayOrdinal, plural } from "./words";

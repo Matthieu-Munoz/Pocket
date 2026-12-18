@@ -35,6 +35,7 @@ import {
   weekDayName,
 } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
+import { dayOrdinal, plural } from "../format/words";
 import type { Cents } from "../money";
 
 /** The schedule fields the sentence reads (a saved line or the editor's draft). */
@@ -162,7 +163,7 @@ export const OVERRIDE_EXTRA_PLACEHOLDER = "+0";
 
 /** _le 5_, _le 1er_. */
 export function dayLabel(day: number): string {
-  return day === 1 ? "le 1er" : `le ${day}`;
+  return `le ${dayOrdinal(day)}`;
 }
 
 export type ScheduleSegmentKind =
@@ -358,7 +359,7 @@ function usualSentence(
     if (weekDay === null) return sentence;
     const count = occurrencesOfWeekday(range, weekDay);
     // French: 0 and 1 take the singular (_1 dimanche_, _4 mercredis_).
-    const days = `${weekDayName(weekDay)}${count > 1 ? "s" : ""}`;
+    const days = `${plural(count, weekDayName(weekDay))}`;
     return `${sentence} (${count} ${days})`;
   }
   if (line.kind === "bill" && line.paidFromPotId !== null) {

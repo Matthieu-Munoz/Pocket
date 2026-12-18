@@ -4,10 +4,14 @@ import {
   exampleIds as ids,
   exampleWorld as world,
 } from "../fixtures/example-world";
+import { NARROW_NBSP, NBSP } from "../format/money";
 import {
   currentPlan,
+  endOfMonthParts,
+  endOfMonthText,
   lookout,
   outlook,
+  projectionText,
   projectLimit,
   projectOptions,
 } from "./outlook";
@@ -119,6 +123,63 @@ describe("the year ahead", () => {
     expect(s.run({ type: "future.save", action })).toHaveProperty("error");
   });
 });
+describe("the end-of-month sentence (AP-12, avenir index.html:419)", () => {
+  type Month = Parameters<typeof endOfMonthText>[0];
+  const month = (aside: number, debt: number, loans = debt > 0 ? 1 : 0) =>
+    ({
+      aside,
+      debt,
+      loans: Array.from({ length: loans }, () => ({ remaining: debt })),
+    }) as unknown as Month;
+
+  it("says both parts with a colon and a verb-less list, as the lock does", () => {
+    expect(endOfMonthText(month(683336, 344700))).toBe(
+      `À la fin du mois${NBSP}: 6${NARROW_NBSP}833,36${NBSP}€ de côté, 3${NARROW_NBSP}447${NBSP}€ à rembourser.`,
+    );
+    expect(endOfMonthParts(month(683336, 344700))).toEqual([
+      { text: `À la fin du mois${NBSP}: ` },
+      { text: `6${NARROW_NBSP}833,36${NBSP}€`, strong: true },
+      { text: " de côté, " },
+      { text: `3${NARROW_NBSP}447${NBSP}€`, strong: true },
+      { text: " à rembourser." },
+    ]);
+  });
+
+  it("leaves a zero part out", () => {
+    expect(endOfMonthText(month(0, 344700))).toBe(
+      `À la fin du mois${NBSP}: 3${NARROW_NBSP}447${NBSP}€ à rembourser.`,
+    );
+    expect(endOfMonthText(month(12000, 0))).toBe(
+      `À la fin du mois${NBSP}: 120${NBSP}€ de côté.`,
+    );
+  });
+
+  it("says a loan just paid off, and nothing at all when neither part has a value", () => {
+    expect(endOfMonthText(month(12000, 0, 1))).toBe(
+      `À la fin du mois${NBSP}: 120${NBSP}€ de côté, plus rien à rembourser.`,
+    );
+    expect(endOfMonthText(month(0, 0, 1))).toBeNull();
+    expect(endOfMonthParts(month(0, 0))).toBeNull();
+  });
+});
+
+describe("projectionText (AP-12)", () => {
+  it("names the pot or the loan with a colon and what it means", () => {
+    const v = read(newStore());
+    const m = v.months.find((x) => x.pots.length > 0 || x.loans.length > 0);
+    if (!m) throw Error("no pot or loan in the example world");
+    for (const focus of v.projections) {
+      const text = projectionText(m, focus);
+      if (text === null) continue;
+      expect(text).not.toContain("·");
+      expect(text.startsWith(`${focus.name}${NBSP}: `)).toBe(true);
+      expect(text).toMatch(
+        focus.hash.startsWith("#loan-") ? / à rembourser$/ : / de côté$/,
+      );
+    }
+  });
+});
+
 describe("subscription trial", () => {
   it("explains ordinary, yearly and fully removed debits as the month changes", () => {
     const v = subs(newStore());

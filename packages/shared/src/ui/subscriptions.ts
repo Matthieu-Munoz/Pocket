@@ -18,6 +18,7 @@ import { addMonths } from "../engine/calendar";
 import { subscriptionRuns } from "../engine/month";
 import { dueDate, lastMonthOf, plannedIn } from "../engine/schedule";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
+import { dayOrdinal, plural } from "../format/words";
 import {
   joinSegments,
   monthWords,
@@ -25,12 +26,118 @@ import {
   scheduleSegments,
 } from "./schedule";
 
-/** The page's fixed strings (09-content § Empty states, § Screen copy). */
+/**
+ * The page's words, both apps (RW6, WP-06), in the locked prototype's
+ * wording (docs/design/prototypes/abonnements/app.js; 09-content § Empty
+ * states, § Screen copy, Abonnements).
+ */
 export const SUBSCRIPTIONS_COPY = {
   title: "Abonnements",
+  back: "Retour au plan",
+  /** The tonal header button; its accessible name is `newTitle`. */
+  newShort: "Nouveau",
+  newTitle: "Nouvel abonnement",
+  add: "Ajouter un abonnement",
+  /** None yet (the lock's `.nil`): one sentence, one button (`add`). */
+  empty:
+    "Ce qui revient tout seul, avec sa prochaine date et son prix sur un an",
+  /** @deprecated The pre-lock empty state; use `empty`. */
   emptyTitle: "Aucun abonnement",
+  /** @deprecated The pre-lock empty state; use `empty`. */
   emptyBody: `Coche «${NARROW_NBSP}Abonnement${NARROW_NBSP}» sur une dépense à date fixe pour la voir ici.`,
   footer: `Une dépense à date fixe devient un abonnement avec le réglage «${NARROW_NBSP}Abonnement${NARROW_NBSP}».`,
+  close: "Fermer",
+
+  // The pocket
+  perMonthAverage: "Par mois en moyenne",
+  /** _Par mois, sans Netflix_. */
+  perMonthWithout: (names: string) => `Par mois, sans ${names}`,
+  /** _Prélevé en mars_. */
+  takenIn: (month: string) => `Prélevé en ${month}`,
+  /** _162 € en moins par an_; in one month, without _par an_. */
+  less: (amount: string, perYear: boolean) =>
+    `${amount} en moins${perYear ? " par an" : ""}`,
+  nothingToPay: "Rien à payer",
+  /** _3 paiements_, _1 paiement_. */
+  payments: (n: number) => `${n} ${plural(n, "paiement")}`,
+  /** _dont Stockage en ligne, une fois par an_. */
+  including: (names: string) => `dont ${names}, une fois par an`,
+  /** _1 940 € par an, 6,3 % de tes revenus_. */
+  shareOfIncome: (perYear: string, percent: string) =>
+    `${perYear} par an, ${percent}${NBSP}% de tes revenus`,
+  allMonths: "Revenir à tous les mois",
+  /** _Netflix a augmenté_. */
+  rose: (name: string) => `${name} a augmenté`,
+  update: "Mettre à jour",
+
+  // The list
+  /** _D’ici au 4 janvier_. */
+  until: (day: string) => `D’ici au ${day}`,
+  later: "Plus tard",
+  /** A bar's spoken name when tried without: _, mis de côté_. */
+  setAside: "mis de côté",
+  perYear: (amount: string) => `${amount} par an`,
+  perMonthAverageAfter: "par mois en moyenne",
+  /** _26,98 € payés depuis octobre_, _payés en 2026_. */
+  paidSince: (amount: string, since: string, inYear: boolean) =>
+    `${amount} payés ${inYear ? "en" : "depuis"} ${since}`,
+  /** _Passé de 13,49 € à 15,49 €_. */
+  was: (from: string, to: string) => `Passé de ${from} à ${to}`,
+  warn: "Me prévenir",
+  warnOptions: ["Non", "1 semaine avant", "1 mois avant"],
+  trySkip: "Tester sans",
+  keep: "Le garder",
+  keepAll: "Tout garder",
+  edit: "Modifier",
+  stopped: "Arrêtés",
+  resume: "Reprendre",
+
+  // The tray: stopping them
+  when: "Quand",
+  now: "Dès maintenant",
+  /** _Après le 15 déc._ */
+  afterDate: (date: string) => `Après le ${date}`,
+  afterNext: "Après le prochain",
+  /** _Pense à le résilier de ton côté._ / _les_ for several. */
+  cancelReminder: (n: number) =>
+    `Pense à ${plural(n, "le", "les")} résilier de ton côté.`,
+  /** _Arrêter Netflix_, _Arrêter ces 3_. */
+  stopAll: (n: number, name: string) =>
+    n < 2 ? `Arrêter ${name}` : `Arrêter ces ${n}`,
+  /** Snackbars: _Netflix s’arrête après le 15 déc._, _Netflix arrêté_. */
+  stopsAfter: (name: string, date: string) =>
+    `${name} s’arrête après le ${date}`,
+  manyStopAfterNext: (n: number) =>
+    `${n} abonnements s’arrêtent après le prochain paiement`,
+  stoppedOne: (name: string) => `${name} arrêté`,
+  stoppedMany: (n: number) => `${n} abonnements arrêtés`,
+
+  // The sheets
+  /** _Nouveau prix de Netflix_, _d’Apple Music_ (`withDe`). */
+  newPrice: (ofName: string) => `Nouveau prix ${ofName}`,
+  /** _Dès le 15 déc., 24 € de plus par an_. */
+  fromDate: (date: string, amount: string, more: boolean) =>
+    `Dès le ${date}, ${amount} de ${more ? "plus" : "moins"} par an`,
+  currentPrice: "Le prix actuel",
+  changePrice: "Changer le prix",
+  name: "Nom",
+  namePlaceholder: "Musique, sport…",
+  frequency: "Fréquence",
+  monthly: "Tous les mois",
+  yearly: "Tous les ans",
+  day: "Jour",
+  month: "Mois",
+  /** The day select's options: _Le 1er_ … _Le 31_ (RW7). */
+  dayOption: (day: number) => `Le ${dayOrdinal(day)}`,
+  /** _Netflix est déjà dans la liste_. */
+  alreadyListed: (name: string) => `${name} est déjà dans la liste`,
+  /** _Déjà dans ton plan, 13,49 € le 15_; the 1st is _le 1er_. */
+  inPlan: (amount: string, day: number) =>
+    `Déjà dans ton plan, ${amount} le ${dayOrdinal(day)}`,
+  addHere: "L’ajouter ici",
+  missingAmount: "Il manque le montant",
+  missingName: "Il manque le nom",
+  addToPlan: "Ajouter au plan",
 } as const;
 
 /** With the calendar: the list and the totals read each line's own month. */
@@ -282,7 +389,7 @@ export function subscriptionTotalsView(
   totals: { monthly: Cents; yearly: Cents },
   count: number,
 ): SubscriptionTotalsView {
-  const countText = `${count} ${count === 1 ? "abonnement" : "abonnements"}`;
+  const countText = `${count} ${plural(count, "abonnement")}`;
   return {
     monthly: `${formatMoney(totals.monthly)} par mois`,
     yearly: `${formatMoney(totals.yearly)} par an`,

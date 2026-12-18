@@ -1,4 +1,5 @@
 // French money formatting and parsing (docs/design/03-typography.md § Money,
+import { plural } from "./words";
 // pocket-components.md § Money, 10-accessibility.md § Money). Strings are
 // built from digits, not from Intl currency output, which differs across ICU
 // versions (the server, browsers and Hermes would disagree on spaces).
@@ -160,20 +161,20 @@ export function spokenMoney(
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;
   let words: string;
-  let plural: boolean;
+  let many: boolean;
   if (euros === 0 && rest > 0) {
-    words = `${rest} centime${rest > 1 ? "s" : ""}`;
-    plural = rest > 1;
+    words = `${rest} ${plural(rest, "centime")}`;
+    many = rest > 1;
   } else {
-    words = `${euros} euro${euros > 1 ? "s" : ""}`;
-    plural = euros > 1;
+    words = `${euros} ${plural(euros, "euro")}`;
+    many = euros > 1;
     if (rest > 0) {
       words += ` ${String(rest).padStart(2, "0")}`;
-      plural = true;
+      many = true;
     }
   }
   const shown = signOf(cents, sign);
   const prefix = shown === "-" ? "moins " : shown === "+" ? "plus " : "";
-  const suffix = planned ? (plural ? " prévus" : " prévu") : "";
+  const suffix = planned ? (many ? " prévus" : " prévu") : "";
   return `${prefix}${words}${suffix}`;
 }

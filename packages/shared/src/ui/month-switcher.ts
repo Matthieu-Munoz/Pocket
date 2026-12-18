@@ -21,6 +21,7 @@ import {
   spokenRange,
 } from "../format/dates";
 import { formatMoney, NBSP, spokenMoney } from "../format/money";
+import { plural } from "../format/words";
 import type { Cents } from "../money";
 import { monthWords } from "./schedule";
 
@@ -152,6 +153,6 @@ export function rangeSyncText(s: RangeSyncState): string {
     case "sending":
       return "envoi…";
     case "failed":
-      return s.failed === 1 ? "1 non envoyée" : `${s.failed} non envoyées`;
+      return `${s.failed} ${plural(s.failed, "non envoyée", "non envoyées")}`;
   }
 }

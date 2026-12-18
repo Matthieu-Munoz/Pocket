@@ -7,6 +7,7 @@ import {
 import type { Reminders } from "../domain/settings";
 import { capitalize, monthName, weekDayName } from "../format/dates";
 import { NARROW_NBSP } from "../format/money";
+import { dayOrdinal, plural } from "../format/words";
 
 /** A notification's two lines. */
 export type NotificationText = { title: string; body: string };
@@ -79,7 +80,7 @@ export function closeReminder(month: MonthKey): NotificationText {
 /** _4 janvier_, _1er février_. */
 function _dayMonth(date: IsoDate): string {
   const [, month, day] = parseIsoDate(date);
-  return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  return `${dayOrdinal(day)} ${monthName(month, "long")}`;
 }
 
 export type ReminderKind = "daily" | "weekly" | "close";
@@ -105,7 +106,7 @@ export function reminderRowText(
 /** _20 heures 30_, _19 heures_, _1 heure 5_. */
 function spokenTime(time: string): string {
   const [h = 0, m = 0] = time.split(":").map(Number);
-  const hours = `${h} ${h > 1 ? "heures" : "heure"}`;
+  const hours = `${h} ${plural(h, "heure")}`;
   return m === 0 ? hours : `${hours} ${m}`;
 }
 

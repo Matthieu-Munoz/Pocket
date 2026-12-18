@@ -29,6 +29,8 @@ import {
   weekDayName,
 } from "../format/dates";
 import { formatMoney, NBSP, spokenMoney } from "../format/money";
+import { parisTime } from "../format/time";
+import { dayOrdinal } from "../format/words";
 import { accountPhrase } from "./accounts";
 
 /** The check-in's fixed strings (09-content § Weekly check-in, § Screen copy). */
@@ -74,7 +76,7 @@ function dayMonth(date: IsoDate): string {
 }
 
 function dayNumber(day: number): string {
-  return day === 1 ? "1er" : String(day);
+  return dayOrdinal(day);
 }
 
 /** _lundi 7_, _lundi 1er_. */
@@ -166,18 +168,6 @@ export function checkInStraddleText(
 export function checkInFirstWeekText(firstWeek: IsoDate | null): string | null {
   if (firstWeek === null) return null;
   return `Depuis tes premiers pas, ${weekDayAndNumber(firstWeek)}.`;
-}
-
-/** _19:05_ in Paris. */
-function parisTime(at: Date): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: POCKET_TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(at);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value;
-  return `${get("hour")}:${get("minute")}`;
 }
 
 /** _Fait dimanche à 19:05_ under the title (`WeekReview.doneAt`, Paris time); null when not done. */

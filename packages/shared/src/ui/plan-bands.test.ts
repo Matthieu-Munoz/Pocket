@@ -5,7 +5,7 @@
 // 1 188,48 + Épargne 329,17 + Dépenses au fil du mois 510.
 import { describe, expect, it } from "vitest";
 import type { Group } from "../domain/groups";
-import type { Line } from "../domain/lines";
+import { LINE_KINDS, type Line } from "../domain/lines";
 import type { Id, MonthKey } from "../domain/primitives";
 import { planFor, planSummary } from "../engine/schedule";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
@@ -13,6 +13,7 @@ import { buildMonthInput } from "../fixtures/month-input";
 import {
   notDueAmountText,
   notDueLines,
+  PLAN_BAND_ORDER,
   PLAN_BAND_TITLES,
   planBands,
   planReceiptLabel,
@@ -48,18 +49,19 @@ const subtotal = (kind: string) =>
   bands.find((b) => b.kind === kind)?.subtotal ?? 0;
 
 describe("planBands, décembre on the example world", () => {
-  it("four bands in the summary's order: Revenus, Dépenses à date fixe, Épargne, Dépenses au fil du mois", () => {
+  it("four bands in Plan's order (AP-06): Revenus, Dépenses à date fixe, Dépenses au fil du mois, Épargne", () => {
+    expect(PLAN_BAND_ORDER).toBe(LINE_KINDS);
     expect(bands.map((b) => b.kind)).toEqual([
       "income",
       "bill",
-      "savings",
       "spending",
+      "savings",
     ]);
     expect(bands.map((b) => PLAN_BAND_TITLES[b.kind])).toEqual([
       "Revenus",
       "Dépenses à date fixe",
-      "Épargne",
       "Dépenses au fil du mois",
+      "Épargne",
     ]);
   });
 
@@ -271,8 +273,8 @@ describe("planBands, other worlds", () => {
     const pp = planFor(DEC, { ...input, groups, lines });
     const bb = planBands({ groups, lines, planned: pp });
     expect(bb).toEqual([
-      { kind: "savings", subtotal: 2500, groupIds: [] },
       { kind: "spending", subtotal: 5000, groupIds: [mixte.id] },
+      { kind: "savings", subtotal: 2500, groupIds: [] },
     ]);
   });
 });

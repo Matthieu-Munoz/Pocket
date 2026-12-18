@@ -25,12 +25,13 @@ import { firstMonthOf, linesPaidIn, withPaid } from "../engine/first-month";
 import { plannedIn } from "../engine/schedule";
 import { monthName } from "../format/dates";
 import { NARROW_NBSP, NBSP } from "../format/money";
+import { dayOrdinal } from "../format/words";
 import type { LocalState } from "../local/types";
 
 /** _15 décembre_, _1er janvier_. */
 function dayWords(date: IsoDate): string {
   const [, month, day] = parseIsoDate(date);
-  return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  return `${dayOrdinal(day)} ${monthName(month, "long")}`;
 }
 
 const monthWords = (month: MonthKey) =>

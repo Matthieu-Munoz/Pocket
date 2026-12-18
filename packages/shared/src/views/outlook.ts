@@ -7,8 +7,10 @@ import { comingMonths, milestones, yearGrid } from "../engine/projection";
 import { dueDate, lastMonthOf, planFor } from "../engine/schedule";
 import type { MonthInput } from "../engine/types";
 import { capitalize, formatMonth, monthName } from "../format/dates";
-import { formatMoney } from "../format/money";
+import { formatMoney, NBSP } from "../format/money";
 import type { LocalState } from "../local/types";
+import { OUTLOOK_COPY as C } from "../ui/outlook-copy";
+import { PLAN_BAND_TITLES } from "../ui/plan-bands";
 import { monthInputWithRules } from "./month-input";
 import { rulesOf } from "./support";
 
@@ -117,7 +119,7 @@ function timeline(input: MonthInput, today: IsoDate) {
   if (off.some((c) => c.actual))
     rows.push({
       id: "off",
-      name: "Hors plan",
+      name: C.offPlan,
       icon: "more_horiz",
       color: "ardoise",
       cells: off,
@@ -179,12 +181,12 @@ function events(input: MonthInput, month: MonthKey, ends: Id[]) {
         return [];
       const group = input.groups.find((g) => g.id === l.groupId);
       const reason = l.paidFromPotId
-        ? "avec sa poche"
+        ? C.reasons.pot
         : l.frequency === "once"
-          ? "une fois"
+          ? C.reasons.once
           : last
-            ? "dernière fois"
-            : "une fois par an";
+            ? C.reasons.last
+            : C.reasons.yearly;
       return [
         {
           month,
@@ -192,7 +194,7 @@ function events(input: MonthInput, month: MonthKey, ends: Id[]) {
           line: l,
           amount: planned,
           reason,
-          description: l.name + (reason === "dernière fois" ? " s’arrête" : ""),
+          description: reason === C.reasons.last ? C.stops(l.name) : l.name,
           color: group?.color ?? ("ardoise" as GroupColor),
           icon: group?.icon ?? "event",
         },
@@ -228,18 +230,12 @@ export function outlook(state: LocalState, today: IsoDate) {
       notes: notes.flatMap((c) => {
         const name = input.lines.find((l) => l.id === c.lineId)?.name;
         if (c.kind === "potShort")
-          return [
-            name +
-              " · " +
-              formatMoney(c.amount ?? 0) +
-              " restent à payer après la provision.",
-          ];
+          return [C.potShort(name ?? "", formatMoney(c.amount ?? 0))];
         if (c.kind === "potPaysBill")
-          return [`${name} est payé avec sa poche.`];
+          return [C.potPays(name ?? "", formatMoney(c.amount ?? 0))];
         if (c.kind === "potTarget")
           return [
-            input.pots.find((p) => p.id === c.potId)?.name +
-              " atteint son objectif.",
+            C.potTarget(input.pots.find((p) => p.id === c.potId)?.name ?? ""),
           ];
         return [];
       }),
@@ -293,21 +289,21 @@ export type Outlook = Extract<ReturnType<typeof outlook>, { kind: "plan" }>;
 export function lookout(view: Outlook, index: number | null) {
   const c = view.columns[index ?? 12] ?? view.tight;
   return {
-    label:
-      (view.hasPots ? "De côté fin " : "Marge d’ici ") +
+    label: (view.hasPots ? C.asideBy : C.marginBy)(
       formatMonth(c.month, "long"),
+    ),
     amount: view.hasPots ? c.aside : c.cumulative,
     note: !view.hasPots
-      ? "si tu ne dépenses rien de plus"
+      ? C.ifNothingMore
       : index === 0
-        ? "ce mois-ci"
-        : `${formatMoney(c.cumulative)} de marge d’ici là`,
+        ? C.thisMonth
+        : C.marginUntil(formatMoney(c.cumulative)),
     caption:
       index === null
         ? ""
         : c.tickets
             .map((t) =>
-              t.reason === "dernière fois"
+              t.reason === C.reasons.last
                 ? t.description
                 : [t.description, t.reason].join(", "),
             )
@@ -320,25 +316,81 @@ export function lookout(view: Outlook, index: number | null) {
     })),
   };
 }
+/**
+ * A pot or a loan in a month (AP-12): _Voyage : 1 200 € de côté_, _Prêt
+ * auto : 3 024 € à rembourser_; null when it isn't in that month.
+ */
 export function projectionText(
   month: Outlook["months"][number],
   focus: Outlook["projections"][number],
-) {
-  const balance =
-    month.pots.find((p) => p.potId === focus.id)?.balance ??
-    month.loans.find((l) => l.accountId === focus.id)?.remaining;
-  return balance === undefined
-    ? null
-    : `${focus.name} · ${formatMoney(balance)}`;
+): string | null {
+  const pot = month.pots.find((p) => p.potId === focus.id);
+  const loan = month.loans.find((l) => l.accountId === focus.id);
+  if (pot)
+    return `${focus.name}${NBSP}: ${formatMoney(pot.balance)} ${C.aside}`;
+  if (loan)
+    return `${focus.name}${NBSP}: ${formatMoney(loan.remaining)} ${C.toRepay}`;
+  return null;
+}
+
+/** A piece of the end-of-month sentence; the amounts are `strong`. */
+export type SentencePart = { text: string; strong?: true };
+
+/**
+ * _À la fin du mois : 6 833,36 € de côté, 3 447 € à rembourser._ (avenir
+ * `index.html:419`, AP-12): a zero part left out, _plus rien à rembourser_ the
+ * month a loan reaches 0; null when neither part has a value. In parts, so the
+ * apps set the amounts in bold.
+ */
+export function endOfMonthParts(
+  month: Pick<Outlook["months"][number], "aside" | "debt" | "loans">,
+): SentencePart[] | null {
+  if (month.aside === 0 && month.debt === 0) return null;
+  const items: SentencePart[][] = [];
+  if (month.aside !== 0)
+    items.push([
+      { text: formatMoney(month.aside), strong: true },
+      { text: ` ${C.aside}` },
+    ]);
+  if (month.debt !== 0)
+    items.push([
+      { text: formatMoney(month.debt), strong: true },
+      { text: ` ${C.toRepay}` },
+    ]);
+  else if (month.loans.length > 0) items.push([{ text: C.nothingToRepay }]);
+  const parts: SentencePart[] = [{ text: `${C.endOfMonth}${NBSP}: ` }];
+  items.forEach((item, i) => {
+    if (i > 0) parts.push({ text: ", " });
+    parts.push(...item);
+  });
+  parts.push({ text: "." });
+  // Neighbouring plain pieces read as one.
+  return parts.reduce<SentencePart[]>((out, p) => {
+    const last = out.at(-1);
+    if (last && !last.strong && !p.strong) last.text += p.text;
+    else out.push({ ...p });
+    return out;
+  }, []);
+}
+
+/** `endOfMonthParts` as one string (an accessible name, a plain line). */
+export function endOfMonthText(
+  month: Pick<Outlook["months"][number], "aside" | "debt" | "loans">,
+): string | null {
+  return (
+    endOfMonthParts(month)
+      ?.map((p) => p.text)
+      .join("") ?? null
+  );
 }
 
 export function monthDetails(m: Outlook["months"][number]) {
   return (
     [
-      ["Revenus", m.income],
-      ["Dépenses à date fixe", -m.bills],
-      ["Dépenses au fil du mois", -m.spending],
-      ["Épargne", -m.savings],
+      [PLAN_BAND_TITLES.income, m.income],
+      [PLAN_BAND_TITLES.bill, -m.bills],
+      [PLAN_BAND_TITLES.spending, -m.spending],
+      [PLAN_BAND_TITLES.savings, -m.savings],
     ] as const
   ).map(([label, value]) => ({
     label,
@@ -348,7 +400,7 @@ export function monthDetails(m: Outlook["months"][number]) {
 export function timelineLabel(month: MonthKey, current: MonthKey) {
   return capitalize(
     month === current
-      ? `${monthWord(month)}, en cours`
+      ? C.current(monthWord(month))
       : formatMonth(month, "long"),
   );
 }

@@ -56,13 +56,13 @@ describe("buildPlanView", () => {
       "Logement",
       "Abonnements",
       "Prêts",
-      "Épargne",
       "Courses",
       "Transport",
       "Sorties",
       "Santé",
       "Animaux",
       "Cadeaux",
+      "Épargne",
     ]);
   });
 
@@ -289,7 +289,7 @@ describe("buildPlanView's bands (plan.md § Android layout notes, P2)", () => {
     carried: exampleWorld.carried,
   });
 
-  it("décembre: Revenus, Dépenses à date fixe, Épargne, Dépenses au fil du mois, adding up to the receipt", () => {
+  it("décembre: Revenus, Dépenses à date fixe, Dépenses au fil du mois, Épargne (AP-06), adding up to the receipt", () => {
     const view = buildPlanView({ month: DEC, current: DEC, ctx: seeded() });
     expect(view.summary).toEqual({
       income: 258000,
@@ -305,12 +305,12 @@ describe("buildPlanView's bands (plan.md § Android layout notes, P2)", () => {
     ).toEqual([
       ["income", 258000, ["Revenus"]],
       ["bill", 118848, ["Logement", "Abonnements", "Prêts"]],
-      ["savings", 32917, ["Épargne"]],
       [
         "spending",
         51000,
         ["Courses", "Transport", "Sorties", "Santé", "Animaux", "Cadeaux"],
       ],
+      ["savings", 32917, ["Épargne"]],
     ]);
     const [income, ...expenses] = view.bands;
     expect(income?.subtotal).toBe(view.summary.income);
@@ -337,8 +337,8 @@ describe("buildPlanView's bands (plan.md § Android layout notes, P2)", () => {
     expect(view.bands.map((b) => [b.kind, b.subtotal])).toEqual([
       ["income", p.income],
       ["bill", p.bills],
-      ["savings", p.savings],
       ["spending", p.spending],
+      ["savings", p.savings],
     ]);
     expect(view.groups.map((g) => g.group.id)).toEqual(
       view.bands.flatMap((b) => b.groups.map((g) => g.group.id)),
