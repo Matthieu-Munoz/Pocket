@@ -7,6 +7,7 @@ import {
   ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
+  accountFormTitle,
   accountMonthSentence,
   accountStartChoice,
   accountStartDayOf,
@@ -173,10 +174,11 @@ export function AccountDialog({
     sheet === null
       ? ""
       : sheet.mode === "edit"
-        ? ACCOUNTS_COPY.edit
+        ? accountFormTitle(sheet.account.kind, true)
         : sheet.loan
-          ? ACCOUNTS_COPY.addLoan
-          : ACCOUNTS_COPY.addAccount;
+          ? accountFormTitle("loan", false)
+          : // The type is picked in the form: the title can't name it yet.
+            ACCOUNTS_COPY.addAccount;
   return (
     <Dialog open={sheet !== null} onClose={onClose} title={title} form>
       {sheet ? (

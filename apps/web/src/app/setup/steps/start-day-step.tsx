@@ -1,6 +1,10 @@
 "use client";
 
-import type { IsoDate } from "@pocket/shared";
+import {
+  ACCOUNT_MONTH_COPY,
+  ACCOUNT_START_OPTIONS,
+  type IsoDate,
+} from "@pocket/shared";
 import { useState } from "react";
 import { useRun } from "@/ui/plan/local-data";
 import { RadioGroup } from "@/ui/system/radio-group";
@@ -10,10 +14,10 @@ import { StepButtons, useSetupNav } from "./step-frame";
 
 type Choice = "1" | "5" | "other";
 
-const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
-  value: String(i + 1),
-  label: i === 0 ? "Le 1er du mois" : `Le ${i + 1}`,
-}));
+/** _Le 1er du mois_ … _Le 31_: the account form's days, without _Comme le budget_. */
+const DAY_OPTIONS = ACCOUNT_START_OPTIONS.filter((o) => /^\d+$/.test(o.value));
+const dayLabel = (day: number) =>
+  DAY_OPTIONS.find((o) => o.value === String(day))?.label ?? String(day);
 
 /**
  * Step 1, _Début du mois_: _Le 1er du mois_, _Le 5_ (default, one tap) or
@@ -41,13 +45,13 @@ export function StartDayStep({
     <>
       {errorBox}
       <RadioGroup<Choice>
-        legend="Début du mois"
+        legend={ACCOUNT_MONTH_COPY.label}
         className="[&>legend]:sr-only"
         value={choice}
         onChange={setChoice}
         options={[
-          { value: "1", label: "Le 1er du mois" },
-          { value: "5", label: "Le 5" },
+          { value: "1", label: dayLabel(1) },
+          { value: "5", label: dayLabel(5) },
           { value: "other", label: "Un autre jour" },
         ]}
       />
