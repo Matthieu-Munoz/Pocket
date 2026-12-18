@@ -757,16 +757,12 @@
     "digest": "9697949841693e359f347be9efee791e62fcd56fe3f9061a6d03601cedd01394"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "ahead.project.preview",
-      "ahead.lines.read",
-      "controls.field.focus-type-in-or-clear-a-text-field"
-    ],
-    "reason": "Cumulative against polish-round: OUTLOOK_COPY.linesMonth and .planned, origin-aware Back that forgets a stale origin when the tab is left; the approved project preview and line reading unchanged",
-    "evidence": "AheadScreen tests; emulator /private/tmp/pocket-shots/v-android/22-24 (À venir from Home, Back on the Plan tab)",
+    "decision": "unchanged",
+    "ids": ["ahead.project.preview", "ahead.lines.read"],
+    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
+    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
     "area": "ahead",
-    "digest": "5c57b1dcffe56a9afbd69f4217b690017d12a3959cc790701c22fa6e00acad59"
+    "digest": "324e61c53721aea6882c9fc019719de98e9d4c7169109124d3ab938f6e78af58"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -4347,12 +4343,12 @@
     "digest": "0c3b797214f1c981c41121f5bd79181948145b69f2e872209aceabc57fcbd0de"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "PlanSplit and PlanBar extracted; the board's motions moved with them",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
+    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
     "area": "plan",
-    "digest": "4546f4a70431328ad2a164e425d9fab0f427342cedea312876022eb9d385fcab"
+    "digest": "3796ed4b1b6fb37557a2ad748eea7a768b6b1440b1cbe1ebf728d2a4b132c06f"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4414,12 +4410,12 @@
     "digest": "1b93876b68797236cb157240b26191c8749af4648d39c36659e44479d4f6707e"
   },
   "apps/mobile/src/ui/activity/ActivityPocketView.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["activity.pocket.filter", "activity.pocket.page"],
-    "reason": "A still week line under the figure in the line's state; the figure count-up, segment share and page motions unchanged",
-    "evidence": "ActivityPocketView.test.tsx; device /private/tmp/pocket-shots/android-today/52-line-courses.png, 52d-line-courses-dark.png, 52f-line-courses-font2.png, 73-history-loan-payments.png, 96-after-close-november.png",
+    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
+    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
     "area": "activity",
-    "digest": "adf5b58b6d8a18d47a9702a93898b8eea77918c96ed899ff8a8a322852bf3c0d"
+    "digest": "dd247d84316436f820ab1cd9bb63c33a399c07373c1c2b2889a429b7d18b59ec"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
     "decision": "reuse",
@@ -4484,10 +4480,10 @@
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; the editor amount groups thousands as typed, no motion",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
+    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
     "area": "ahead",
-    "digest": "6b8500bd66658cc389d1a54618b9105d84d40cd367a73d8a7cc7b9a2c80eb92b"
+    "digest": "a5cf8ffb5144073760bfc89544208ccae99780677647ddae6555a6ff6b718cda"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "reuse",

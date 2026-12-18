@@ -3,7 +3,6 @@ import {
   capitalize,
   dayOrdinal,
   endOfMonthParts,
-  endOfMonthText,
   formatMoney,
   formatMonth,
   lookout,
@@ -63,6 +62,7 @@ import { TextField } from "../system/TextField";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { endOfMonthSpoken } from "./end-of-month";
 import {
   ForecastBar,
   ForecastPocket,
@@ -362,7 +362,7 @@ function EndOfMonth({ month }: { month: Outlook["months"][number] }) {
   if (!parts) return null;
   return (
     <Text
-      accessibilityLabel={endOfMonthText(month) ?? undefined}
+      accessibilityLabel={endOfMonthSpoken(month) ?? undefined}
       style={[textStyle("bodyLarge"), { color: pocket.ink }]}
     >
       {parts.map((p, i) =>

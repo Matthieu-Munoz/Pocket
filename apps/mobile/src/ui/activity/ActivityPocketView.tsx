@@ -21,6 +21,7 @@ import { Pocket } from "../objects/Pocket";
 import { PocketFigure } from "../objects/PocketFigure";
 import { type PocketMonth, usePocketInk } from "../objects/tone";
 import { MoneyInText } from "../pocket/MoneyInText";
+import { spokenSentence } from "../pocket/spoken";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -229,7 +230,7 @@ function Spending({
           accessibilityLabel={[
             board.label,
             spokenMoney(board.total),
-            board.hint,
+            board.hint && spokenSentence(board.hint),
             week
               ? `${lineLead(week.label)}${spokenMoney(week.bar.spent)}${C.editor.on}${spokenMoney(week.bar.planned)}`
               : null,
