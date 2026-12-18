@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 
 import {
@@ -198,6 +198,18 @@ for (const width of [1440, 1024, 375, 360, 320]) {
   });
 }
 
+/** How far the month's frame is from month `at`'s bar, centre to centre, in px (FL-01). */
+const offBar = (marker: Locator, at: number) =>
+  marker.evaluate((frame, i) => {
+    const centre = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return box.left + box.width / 2;
+    };
+    const bar = frame.parentElement?.children[i];
+    if (!bar || bar === frame) throw new Error(`no bar ${i}`);
+    return Math.abs(centre(frame) - centre(bar));
+  }, at);
+
 for (const width of [280, 195]) {
   test(`at ${width} (200 % zoom) Ligne par ligne stacks each name above its strip, nothing sideways (D14.5)`, async ({
     page,
@@ -245,10 +257,13 @@ for (const width of [280, 195]) {
     const marker = page.locator("#lines [data-strip-month]").first();
     await slider.press("Home");
     await expect(slider).toHaveAttribute("aria-valuenow", "0");
-    await expect(marker).toHaveAttribute("style", /left: 0%/);
+    await expect.poll(() => offBar(marker, 0)).toBeLessThanOrEqual(0.5);
     await slider.press("End");
     const last = await slider.getAttribute("aria-valuemax");
     await expect(slider).toHaveAttribute("aria-valuenow", last ?? "");
+    await expect
+      .poll(() => offBar(marker, Number(last)))
+      .toBeLessThanOrEqual(0.5);
     await slider.press("Escape");
     await expect(slider).not.toHaveAttribute("aria-valuenow", last ?? "");
     const dir = shotsDir("x-web-misc");
