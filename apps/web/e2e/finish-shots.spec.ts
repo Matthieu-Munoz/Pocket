@@ -12,9 +12,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import {
-  exampleIds as X,
   exampleNovembreTransactions,
   exampleWorld,
+  exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
 import { stressWorld } from "@pocket/shared/fixtures/stress-world";
 import { expect, shotsDir, test } from "./fixtures";

@@ -23,6 +23,9 @@ import {
 const uid = (hex: string) =>
   `01939a00-0000-7000-8000-${hex.padStart(12, "0")}` as Id;
 
+/** A deep copy (the fixtures are plain JSON data; no DOM or Node types here). */
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
 export const STRESS = {
   jointName: "Compte joint Banque Populaire",
   lddName: "Livret développement durable",
@@ -38,7 +41,7 @@ export const STRESS = {
 } as const;
 
 export function stressAdditions(): ExampleWorld {
-  const w: ExampleWorld = structuredClone(exampleWorld);
+  const w: ExampleWorld = clone(exampleWorld);
   const courant = w.accounts.find((a) => a.id === X.accounts.compteCourant);
   const livret = w.accounts.find((a) => a.id === X.accounts.livretA);
   const cadeaux = w.lines.find((l) => l.id === X.lines.cadeaux);
@@ -50,14 +53,14 @@ export function stressAdditions(): ExampleWorld {
   const last = Math.max(...w.accounts.map((a) => a.sortOrder));
   w.accounts.push(
     {
-      ...structuredClone(courant),
+      ...clone(courant),
       id: STRESS.ids.joint,
       name: STRESS.jointName,
       startingBalance: -150_000,
       sortOrder: last + 1,
     },
     {
-      ...structuredClone(livret),
+      ...clone(livret),
       id: STRESS.ids.ldd,
       name: STRESS.lddName,
       startingBalance: 12_345_678,
@@ -65,7 +68,7 @@ export function stressAdditions(): ExampleWorld {
     },
   );
   w.lines.push({
-    ...structuredClone(cadeaux),
+    ...clone(cadeaux),
     id: STRESS.ids.line,
     name: STRESS.lineName,
     amount: 40_000,
@@ -79,7 +82,7 @@ export function stressAdditions(): ExampleWorld {
     name: string | null = null,
   ) => {
     w.transactions.push({
-      ...structuredClone(template),
+      ...clone(template),
       id: uid(hex),
       lineId,
       amount,

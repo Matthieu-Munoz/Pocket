@@ -39,7 +39,6 @@ export function DatePickRow({
   className?: string;
 }) {
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the date input is inside
     <label className={cx("obj-pick text-body-large", className)}>
       <span>Date</span>
       <span aria-hidden className="col-start-2 row-start-1 font-medium">

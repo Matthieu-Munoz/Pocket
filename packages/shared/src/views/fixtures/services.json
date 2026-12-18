@@ -2037,9 +2037,7 @@
       "occurrenceMonth": null,
       "deletedAt": null,
       "clientOpId": null,
-      "tags": [
-        "Anniversaire Léa"
-      ]
+      "tags": ["Anniversaire Léa"]
     },
     {
       "id": "01939a00-0000-7000-8000-00000000060e",
@@ -2479,9 +2477,7 @@
             "occurrenceMonth": null,
             "deletedAt": null,
             "clientOpId": null,
-            "tags": [
-              "Anniversaire Léa"
-            ]
+            "tags": ["Anniversaire Léa"]
           },
           {
             "id": "01939a00-0000-7000-8000-00000000060e",
@@ -3754,9 +3750,7 @@
             "occurrenceMonth": null,
             "deletedAt": null,
             "clientOpId": null,
-            "tags": [
-              "Anniversaire Léa"
-            ]
+            "tags": ["Anniversaire Léa"]
           },
           {
             "id": "01939a00-0000-7000-8000-00000000060e",
@@ -4103,9 +4097,7 @@
             "occurrenceMonth": null,
             "deletedAt": null,
             "clientOpId": null,
-            "tags": [
-              "Anniversaire Léa"
-            ]
+            "tags": ["Anniversaire Léa"]
           }
         ],
         "nextCursor": null

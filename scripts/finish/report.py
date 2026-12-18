@@ -133,6 +133,7 @@ for _, title in GROUPS:
             + " |"
         )
 (OUT / "findings.md").write_text("\n".join(md) + "\n")
+subprocess.run(["npx", "biome", "format", "--write", str(OUT / "findings.md")], cwd=ROOT, check=False, capture_output=True)
 
 CSS = """
 body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f4f1ea;color:#1d1b17}

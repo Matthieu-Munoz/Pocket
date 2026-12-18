@@ -1093,9 +1093,7 @@
       "name": null,
       "emoji": null,
       "paidFromPotId": null,
-      "tags": [
-        "Anniversaire Léa"
-      ],
+      "tags": ["Anniversaire Léa"],
       "beforePocket": false,
       "source": "manual",
       "occurrenceMonth": null,

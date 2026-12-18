@@ -18,7 +18,6 @@ import {
   syncedAtText,
 } from "./settings-model";
 
-const NBSP = " ";
 const rule = (fromMonth: string, startDay: number): MonthStartRule => ({
   fromMonth: fromMonth as MonthKey,
   startDay,
