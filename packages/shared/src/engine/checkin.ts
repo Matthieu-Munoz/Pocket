@@ -439,3 +439,28 @@ export function checkInBanner(
   if (setupDay != null && week.end < setupDay) return null;
   return { week: week.start, spent: review.spent };
 }
+
+/**
+ * What giving the purchase `transactionId` the line `lineId` does to _Reste à
+ * dépenser_ (D14, Point's chips): the month's forecast after, less before.
+ * From the engine, so a surprises line (`catchesUnplanned`) that held the
+ * purchase gives its room back and nothing is counted twice. `input` is the
+ * month the purchase counts for; 0 for a purchase it doesn't hold.
+ */
+export function assignDelta(
+  input: MonthInput,
+  today: IsoDate,
+  transactionId: Id,
+  lineId: Id,
+): Cents {
+  if (!input.transactions.some((t) => t.id === transactionId)) return 0;
+  const after: MonthInput = {
+    ...input,
+    transactions: input.transactions.map((t) =>
+      t.id === transactionId ? { ...t, lineId } : t,
+    ),
+  };
+  return (
+    leftToSpend(after, today).forecast - leftToSpend(input, today).forecast
+  );
+}

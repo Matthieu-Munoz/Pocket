@@ -186,8 +186,19 @@ export type MonthPart = {
    * its plan, less what a pot pays. A spending line: its expenses − refunds.
    */
   counted: Cents;
-  /** A planned spending line's plan not spent yet, never below 0; 0 for any other. */
+  /**
+   * A planned spending line's plan not spent yet, never below 0; 0 for any
+   * other. The surprises line (D14, `catchesUnplanned`) also counts the
+   * month's hors plan against it: `max(0, planned − counted − unplanned)`.
+   */
   remaining: Cents;
+  /**
+   * The surprises line only: the month's hors plan it holds (expenses −
+   * refunds on no line, less a pot's part). Those rows stay _Hors plan_
+   * (`loose`); a view adds `counted + unplanned` for the line's real, and
+   * never the hors plan a second time.
+   */
+  unplanned?: Cents;
 };
 
 /** What the month is made of besides its opening and its carried entries. */
@@ -209,7 +220,10 @@ export type MonthParts = {
  *   cover today, `max(0, planned − available)`, bills sharing a pot drawing
  *   on it in plan order (`input.pots`: balances over every row);
  * - spending lines and loose rows count expenses − refunds, less what a pot
- *   pays.
+ *   pays;
+ * - the surprises line (D14: one live spending line with `catchesUnplanned`)
+ *   keeps as remaining only what the month's hors plan hasn't used:
+ *   `spent` and so `leftToSpend` don't move, the forecast does.
  */
 export function monthParts(input: MonthInput): MonthParts {
   const byId = linesById(input);
@@ -234,6 +248,12 @@ export function monthParts(input: MonthInput): MonthParts {
     if (amount !== 0) loose.push({ tx, amount });
   }
 
+  // What the hors plan spent (expenses − refunds, less a pot's part).
+  let unplanned = 0;
+  for (const { tx, amount } of loose)
+    if (tx.type !== "income") unplanned -= amount;
+  let catches = true;
+
   const parts: MonthPart[] = [];
   const planned = new Set<string>();
   const settledPart = (lineId: string, actual: Cents) =>
@@ -245,6 +265,17 @@ export function monthParts(input: MonthInput): MonthParts {
     planned.add(line.id);
     if (line.kind === "spending") {
       const counted = spentByLine.get(line.id) ?? 0;
+      if (line.catchesUnplanned && catches) {
+        catches = false;
+        parts.push({
+          line,
+          planned: total,
+          counted,
+          remaining: Math.max(0, total - counted - unplanned),
+          unplanned,
+        });
+        continue;
+      }
       parts.push({
         line,
         planned: total,

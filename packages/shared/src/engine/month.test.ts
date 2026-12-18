@@ -1685,3 +1685,105 @@ describe("month: pots and loans (Phase 4, engine-pots)", () => {
     ).toBe(8000 + 5000);
   });
 });
+
+describe("month: the surprises line (D14, catchesUnplanned)", () => {
+  const courses = W.lines.find((l) => l.id === L.courses) as Line;
+  /** A monthly surprises line of `amount` in December. */
+  const surprises = (amount: number, base: MonthInput = input): MonthInput => ({
+    ...base,
+    lines: [
+      ...base.lines,
+      {
+        ...courses,
+        id: "01939a00-0000-7000-8000-0000000005ff" as Id,
+        name: "Achats ponctuels",
+        amount,
+        frequency: "monthly",
+        weekDay: null,
+        rollover: false,
+        startMonth: DEC,
+        endMonth: null,
+        catchesUnplanned: true,
+      },
+    ],
+  });
+  const base = leftToSpend(input, today);
+  /** What December's hors plan holds: expenses − refunds with no line. */
+  const horsPlan = (i: MonthInput) =>
+    i.transactions
+      .filter(
+        (t) =>
+          t.deletedAt === null &&
+          t.lineId === null &&
+          !t.beforePocket &&
+          t.date >= i.range.start &&
+          t.date <= i.range.end &&
+          (t.type === "expense" || t.type === "refund"),
+      )
+      .reduce((s, t) => s + (t.type === "expense" ? t.amount : -t.amount), 0);
+  const unplanned = horsPlan(input);
+
+  it("starts Reste à dépenser lower by what the line still plans beyond the hors plan already spent", () => {
+    expect(unplanned).toBeGreaterThan(0);
+    const f = leftToSpend(surprises(20000), today);
+    expect(f.leftToSpend).toBe(base.leftToSpend);
+    expect(f.spent).toBe(base.spent);
+    expect(f.forecast).toBe(base.forecast - (20000 - unplanned));
+  });
+
+  it("hors plan up to the plan doesn't move the forecast; beyond it lowers it", () => {
+    const before = leftToSpend(surprises(20000), today);
+    const within = leftToSpend(
+      withData({ transactions: [tx({ amount: 5000 })] }, surprises(20000)),
+      today,
+    );
+    expect(within.leftToSpend).toBe(before.leftToSpend - 5000);
+    expect(within.forecast).toBe(before.forecast);
+    const beyond = leftToSpend(
+      withData({ transactions: [tx({ amount: 30000 })] }, surprises(20000)),
+      today,
+    );
+    expect(beyond.forecast).toBe(base.forecast - 30000);
+  });
+
+  it("a refund with no line gives room back to the line", () => {
+    const refund = leftToSpend(
+      withData(
+        { transactions: [tx({ type: "refund", amount: 300 })] },
+        surprises(20000),
+      ),
+      today,
+    );
+    expect(refund.forecast).toBe(base.forecast - (20000 - unplanned));
+    expect(refund.leftToSpend).toBe(base.leftToSpend + 300);
+  });
+
+  it("the line's own rows count with the hors plan", () => {
+    const own = leftToSpend(
+      withData(
+        {
+          transactions: [
+            tx({
+              amount: 4000,
+              lineId: "01939a00-0000-7000-8000-0000000005ff" as Id,
+            }),
+          ],
+        },
+        surprises(20000),
+      ),
+      today,
+    );
+    expect(own.forecast).toBe(base.forecast - (20000 - unplanned));
+  });
+
+  it("an ordinary spending line keeps its whole remaining", () => {
+    const plain = surprises(20000);
+    const unflagged = {
+      ...plain,
+      lines: plain.lines.map((l) =>
+        l.catchesUnplanned ? { ...l, catchesUnplanned: false } : l,
+      ),
+    };
+    expect(leftToSpend(unflagged, today).forecast).toBe(base.forecast - 20000);
+  });
+});
