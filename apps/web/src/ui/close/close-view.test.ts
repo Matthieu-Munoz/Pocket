@@ -607,7 +607,8 @@ describe("Valider les N: all of them or none (D14 XV)", () => {
         throw new Error("step 2");
       },
     ];
-    await expect(allOrNothing(run)).rejects.toThrow("step 2");
+    const failure = await allOrNothing(run).catch((e: unknown) => e);
+    expect((failure as HalfUndone).cause).toEqual(new Error("step 2"));
     expect(log).toEqual(["undo 0"]);
   });
 

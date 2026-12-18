@@ -412,14 +412,14 @@ export function closedPlanAmounts(close: MonthClose): Map<Id, Cents> | null {
 
 /**
  * _Valider les N_: undoing what it wrote failed too. `stayed` are the
- * steps still written, in order; the message is the step's own failure.
+ * steps still written, in order; `cause` is the step's own failure.
  */
 export class HalfUndone extends Error {
   constructor(
     readonly stayed: readonly number[],
-    override readonly cause: unknown,
+    cause: unknown,
   ) {
-    super(cause instanceof Error ? cause.message : String(cause));
+    super("Valider les N: undoing failed too", { cause });
     this.name = "HalfUndone";
   }
 }
