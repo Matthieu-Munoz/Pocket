@@ -32,6 +32,13 @@ vi.mock("../system/Screen", async () => {
   const { View } = await import("@/test/native-host");
   return { Screen: View, ScreenScrollView: View };
 });
+// The real section empty state, without the screen variant's drawing.
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+vi.mock("../system/PocketShape", () => ({ PocketShape: () => null }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
 // The archive owns the actions. The shared rows own their layout.
 vi.mock("./parts", () => ({
   AccountRowItem: ({ action }: { action?: ReactNode }) => action ?? null,
@@ -98,4 +105,19 @@ it("goes back to its source or replaces a direct visit with Comptes", () => {
   local.canGoBack.mockReturnValueOnce(false);
   view.back();
   expect(local.replace).toHaveBeenCalledWith("/accounts");
+});
+it("says there is nothing archived once the last item is back (AM9)", () => {
+  const data = bootstrapFixture();
+  local.data = {
+    ...data,
+    accounts: data.accounts.map((a) => ({ ...a, archivedAt: null })),
+    pots: data.pots.map((p) => ({ ...p, archivedAt: null })),
+  };
+  const tree = render(<ArchivedScreen />);
+  expect(tree.text("Aucun compte archivé.")).toBeTruthy();
+  local.data = null;
+  const loading = render(<ArchivedScreen />);
+  expect(loading.nodes.some((n) => n.text === "Aucun compte archivé.")).toBe(
+    false,
+  );
 });

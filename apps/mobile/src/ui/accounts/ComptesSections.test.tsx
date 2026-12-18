@@ -11,6 +11,7 @@ import {
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
+import { size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -384,4 +385,38 @@ it("renders a plan discrepancy once, alongside the computed payoff", () => {
     ),
   ).toHaveLength(1);
   expect(ui.result).toBe("Fini en mars 2028");
+});
+
+it("sets the Épargne chevron on the total's line, both centred in a touch target (AM12)", () => {
+  const tree = render(sections());
+  const total = tree.nodes.find((n) => n.text === shown("6\u202F200\u00A0€"));
+  if (!total) throw Error("no total");
+  const chevron = tree.nodes.find((n) => n.props.testID === "heading-chevron");
+  if (!chevron) throw Error("no chevron");
+  expect(chevron.style).toMatchObject({
+    height: size.touchTarget,
+    justifyContent: "center",
+  });
+  // The link (its pressable) is the row that holds both.
+  const link = ui.buttons.get(`Épargne, ${first.spoken}`) as unknown as {
+    style: object;
+  };
+  expect(link.style).toMatchObject({
+    flexDirection: "row",
+    alignItems: "center",
+  });
+  // The heading's wrapped lines sit in the middle of its 48 dp, not on top.
+  expect(tree.parentOf(total).style.alignContent).toBe("center");
+});
+
+it("keeps the stacked heading at the start at large text (AM12)", () => {
+  device.fontScale = 2;
+  const tree = render(sections());
+  const total = tree.nodes.find((n) => n.text === shown("6\u202F200\u00A0€"));
+  if (!total) throw Error("no total");
+  // A wrapping column would centre its one line across the row.
+  expect(tree.parentOf(total).style).toMatchObject({
+    flexDirection: "column",
+    alignContent: "flex-start",
+  });
 });

@@ -119,3 +119,13 @@ it.each([1, 1.3, 2])(
     );
   },
 );
+
+it("widens the separators of an amount sentence set as the label (RC8)", () => {
+  // The savings' loose line, negative: _1 200,00 € de trop dans les poches_.
+  const label = `${formatMoney(-120000, { centsMode: "always" })} de trop`;
+  expect(label).toContain(" ");
+  const tree = render(<DetailRow label={label} spoken="spoken" />);
+  expect(
+    tree.nodes.some((n) => n.text === " " && Number(n.style.letterSpacing) > 0),
+  ).toBe(true);
+});

@@ -35,6 +35,7 @@ import { textStyle } from "@/ui/fonts";
 import { PocketMark } from "@/ui/pocket/PocketMark";
 import { SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
+import { BUTTON_METRICS } from "@/ui/system/button-look";
 import { Icon } from "@/ui/system/Icon";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";
@@ -277,5 +278,10 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   missingText: { flex: 1 },
-  missingAction: { alignSelf: "flex-start", marginLeft: space[8] },
+  // On the note's text column (past the icon and its gap): the text
+  // button's own padding sits out in the margin (AM18).
+  missingAction: {
+    alignSelf: "flex-start",
+    marginLeft: size.icon + space[4] - BUTTON_METRICS.paddingHorizontal,
+  },
 });

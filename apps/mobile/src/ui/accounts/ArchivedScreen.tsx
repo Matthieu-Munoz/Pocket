@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import { localApi as api, usePocketData } from "../plan/pocket-store";
 import { writeErrorMessage } from "../plan/useOnline";
+import { EmptyState } from "../pocket/EmptyState";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -18,6 +19,7 @@ import {
   unarchivePotSteps,
 } from "./archived-model";
 import { ACCOUNT_ICONS, potAvatar } from "./comptes-model";
+import { COMPTES_SCREEN_COPY } from "./copy";
 import { AccountRowItem } from "./parts";
 
 export function backToAccounts() {
@@ -65,6 +67,13 @@ export function ArchivedScreen() {
   return (
     <Screen title={ACCOUNTS_COPY.sections.archived} onBack={backToAccounts}>
       <ScreenScrollView contentContainerStyle={styles.content}>
+        {data && !entries.length ? (
+          // The last one unarchived: say so, not a blank page (AM9).
+          <EmptyState
+            variant="section"
+            title={COMPTES_SCREEN_COPY.noneArchived}
+          />
+        ) : null}
         {entries.map((entry) => {
           const a = entry.account;
           return (

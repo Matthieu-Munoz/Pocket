@@ -12,10 +12,10 @@
 import {
   ACCOUNT_MONTH_COPY,
   ACCOUNT_START_OPTIONS,
-  ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
   ApiError,
+  accountFormTitle,
   accountMonthSentence,
   accountStartChoice,
   accountStartDayOf,
@@ -28,6 +28,7 @@ import {
   type MonthKey,
   type MonthStartRule,
   newId,
+  potFormTitle,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -64,6 +65,7 @@ import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
+import { COMPTES_SCREEN_COPY } from "./copy";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -367,9 +369,10 @@ function AccountForm({
   };
 
   const readOnly = saving;
+  const isTheDefault = account !== null && account.id === defaultAccountId;
   return (
     <FormFrame
-      title={account ? ACCOUNTS_COPY.edit : ACCOUNT_KIND_LOOK[kind].label}
+      title={accountFormTitle(kind, account !== null)}
       dirty={dirty}
       saving={saving}
       onSave={save}
@@ -459,8 +462,10 @@ function AccountForm({
         <Switch
           label={C.defaultAccount}
           checked={isDefault}
-          disabled={
-            readOnly || (account !== null && account.id === defaultAccountId)
+          disabled={readOnly || isTheDefault}
+          // Why it can't be turned off here (AM19).
+          supportingText={
+            isTheDefault ? COMPTES_SCREEN_COPY.defaultAccountReason : undefined
           }
           onChange={setIsDefault}
         />
@@ -651,7 +656,7 @@ function PotForm({
   const readOnly = saving;
   return (
     <FormFrame
-      title={pot ? C.editPot : C.createPot}
+      title={potFormTitle(pot !== null)}
       dirty={dirty}
       saving={saving}
       onSave={save}
