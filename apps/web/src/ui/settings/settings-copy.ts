@@ -22,6 +22,8 @@ import {
 
 export const SETTINGS_COPY = {
   title: "Réglages",
+  /** Compact only: back to Accueil (settings.md § Android layout, system-components § Top app bars). */
+  back: "Retour",
   sections: { budget: "Budget", reminders: "Rappels", data: "Mes données" },
   startDay: "Début du mois",
   firstOfMonth: "Le 1er du mois",

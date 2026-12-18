@@ -319,7 +319,10 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
           <tr className="border-b border-outline-variant">
             <th
               scope="col"
-              className={cx(head, "sticky start-0 z-10 bg-surface text-start")}
+              className={cx(
+                head,
+                "sticky start-0 z-(--z-raised) bg-surface text-start",
+              )}
             >
               {REPORTS_COPY.month}
             </th>
@@ -335,7 +338,7 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
             <tr key={r.monthKey} className="border-b border-outline-variant/60">
               <th
                 scope="row"
-                className="sticky start-0 z-10 bg-surface px-1 py-2 expanded:px-2 text-start font-normal text-on-surface"
+                className="sticky start-0 z-(--z-raised) bg-surface px-1 py-2 expanded:px-2 text-start font-normal text-on-surface"
               >
                 {r.month}
                 {r.current ? (

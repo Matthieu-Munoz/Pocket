@@ -7,6 +7,20 @@
  * from @pocket/tokens (docs/design/tokens.json); this file only wires them.
  */
 
+/*
+ * The stacking order on web (04-layout § Layers, WS-18), from the lowest.
+ * Every pinned or floating element uses these; an element's own stack (an
+ * object's −2…4, a row's raised actions) stays local. Native dialogs and
+ * popovers sit in the top layer and need none.
+ */
+@theme static {
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-dock: 30;
+  --z-snackbar: 40;
+  --z-gate: 50;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

@@ -128,7 +128,7 @@ export function StepButtons({
       data-pinned={pinned ? "" : undefined}
       className={
         pinned
-          ? "sticky bottom-[var(--keyboard-inset,0px)] z-10 -mx-4 mt-10 flex flex-col border-divider border-t bg-surface px-4 pb-4 medium:-mx-6 medium:px-6 expanded:-mx-8 expanded:px-8"
+          ? "sticky bottom-[var(--keyboard-inset,0px)] z-(--z-sticky) -mx-4 mt-10 flex flex-col border-divider border-t bg-surface px-4 pb-4 medium:-mx-6 medium:px-6 expanded:-mx-8 expanded:px-8"
           : "mt-10 flex flex-col gap-4"
       }
     >

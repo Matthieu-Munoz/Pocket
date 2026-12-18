@@ -385,3 +385,54 @@ describe("RC24: amounts keep their nowrap at every width", () => {
     ]);
   });
 });
+
+describe("WS-18: what is pinned or floats stacks on the named layers", () => {
+  // 04-layout § Layers: --z-raised, --z-sticky, --z-dock, --z-snackbar,
+  // --z-gate in globals.css. An element's own stack (relative z-10 inside a
+  // row, an object's −2…4) stays local and keeps its numbers.
+  it("gives no sticky or fixed element a numeric z-index in TSX", () => {
+    const pinned = (group: string) => {
+      const tokens = group.split(/\s+/).map(baseOf);
+      return (
+        tokens.some((t) => t === "sticky" || t === "fixed") &&
+        tokens.some((t) => /^-?z-\d+$/.test(t))
+      );
+    };
+    const offenders = appSources(/\.tsx$/)
+      .filter((s) => classGroups(s).some(pinned))
+      .map((s) => s.file)
+      .sort();
+    // web-objects moves its own to the layers (Wave A).
+    expect(offenders).toEqual([
+      "ui/bars/back-to-now.tsx",
+      "ui/bars/dock.tsx",
+      "ui/bars/month-header.tsx",
+      "ui/objects/sheet-keypad.tsx",
+    ]);
+  });
+
+  it("gives no sticky or fixed rule a numeric z-index in the CSS modules", () => {
+    const offenders = appSources(/\.css$/)
+      .filter((s) => !s.file.startsWith("ui/objects/"))
+      .filter((s) =>
+        s.text
+          .split("}")
+          .some(
+            (block) =>
+              /position:\s*(sticky|fixed)/.test(block) &&
+              /z-index:\s*-?\d/.test(block),
+          ),
+      )
+      .map((s) => s.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("names the five layers once, from the lowest", () => {
+    const globals = readFileSync(new URL("app/globals.css", src), "utf8");
+    const order = ["raised", "sticky", "dock", "snackbar", "gate"].map((n) =>
+      Number(globals.match(new RegExp(`--z-${n}:\\s*(\\d+)`))?.[1]),
+    );
+    expect(order.every((n) => Number.isFinite(n))).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+});

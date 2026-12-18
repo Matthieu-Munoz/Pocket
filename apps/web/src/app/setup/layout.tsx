@@ -34,7 +34,7 @@ function SetupPage({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-surface">
       <a
         href="#contenu"
-        className="sr-only z-50 rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+        className="sr-only z-(--z-gate) rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
       >
         Aller au contenu
       </a>

@@ -13,7 +13,7 @@
   background: var(--color-surface);
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: var(--z-sticky);
 }
 .header h2 {
   flex: 1;
@@ -186,7 +186,7 @@
 .tray {
   position: sticky;
   bottom: 0;
-  z-index: 3;
+  z-index: var(--z-dock);
   margin: auto -1rem 0;
   padding: 0.875rem 1rem max(1.25rem, env(safe-area-inset-bottom));
   background: var(--color-object);

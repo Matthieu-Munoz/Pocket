@@ -96,7 +96,7 @@ export function NavigationShell({
       <div className="min-h-dvh medium:flex">
         <a
           href="#contenu"
-          className="sr-only z-50 rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+          className="sr-only z-(--z-gate) rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
         >
           Aller au contenu
         </a>
@@ -381,7 +381,7 @@ function Rail({
   return (
     <nav
       aria-label={NAV_LABEL}
-      className="sticky top-0 z-20 hidden h-dvh w-navigation-rail shrink-0 flex-col items-center bg-surface-container-low pt-4 medium:flex expanded:hidden"
+      className="sticky top-0 z-(--z-sticky) hidden h-dvh w-navigation-rail shrink-0 flex-col items-center bg-surface-container-low pt-4 medium:flex expanded:hidden"
     >
       {/* Outside the scrolling part, so its tooltip can open over the page. */}
       <AddButton

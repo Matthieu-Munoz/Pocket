@@ -5,6 +5,7 @@ import {
   formatMonth,
   type MonthKey,
   monthWord,
+  OUTLOOK_COPY,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useRun } from "@/ui/close/months-store";
@@ -29,21 +30,13 @@ export function ForecastHeader({
 }) {
   return (
     <TopAppBar
-      className="max-[22rem]:[&>div:first-child]:flex-wrap max-[22rem]:[&>div:first-child>div:nth-child(3)]:basis-24"
-      titleSlot={
-        <h1 className="text-title-large medium:text-headline-large wrap-anywhere">
-          {title}
-        </h1>
-      }
-      navigation={
-        <span className="medium:hidden">
-          <IconButton href="/plan" icon="arrow_back" label="Retour au plan" />
-        </span>
-      }
+      title={title}
+      back={{ href: "/plan", label: OUTLOOK_COPY.back }}
       actions={
         onClick ? (
           <>
-            <span className="min-[22rem]:hidden">
+            {/* Icon only on a phone narrower than compact-small (390px). */}
+            <span className="compact-small:hidden">
               <IconButton
                 variant="tonal"
                 label={action}
@@ -51,7 +44,7 @@ export function ForecastHeader({
                 onClick={onClick}
               />
             </span>
-            <span className="max-[22rem]:hidden">
+            <span className="max-compact-small:hidden">
               <Button
                 variant="tonal"
                 icon="add"
@@ -313,7 +306,10 @@ export function ForecastPocket({
                       )}
                     >
                       <span
-                        className={cx(size, "rounded-t-extra-small bg-hero-swipe")}
+                        className={cx(
+                          size,
+                          "rounded-t-extra-small bg-hero-swipe",
+                        )}
                         style={{ height: `${(100 * c.yellow) / max}%` }}
                       />
                       <span

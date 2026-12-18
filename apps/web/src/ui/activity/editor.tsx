@@ -313,7 +313,7 @@ export function Editor({
     onSelect: () => leave(onDelete),
   });
   const bar = (
-    <div className="sticky top-0 z-10 flex min-h-14 items-center bg-surface large:static large:min-h-12">
+    <div className="sticky top-0 z-(--z-sticky) flex min-h-14 items-center bg-surface large:static large:min-h-12">
       <span className="-ms-3 large:hidden">
         <IconButton
           icon="arrow_back"
@@ -657,7 +657,7 @@ export function Editor({
           <p className="mt-5 text-body-medium text-pencil">{addedText(tx)}</p>
         </fieldset>
         {changed ? (
-          <div className="sticky bottom-0 z-10 -mx-4 mt-auto rounded-t-large bg-surface-container-lowest p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-tray large:mx-0">
+          <div className="sticky bottom-0 z-(--z-dock) -mx-4 mt-auto rounded-t-large bg-surface-container-lowest p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-tray large:mx-0">
             {!valid.ok ? (
               <p role="alert">{Object.values(valid.errors)[0]}</p>
             ) : null}
