@@ -7,7 +7,6 @@ import {
   formatMonth,
   type Id,
   longDay,
-  matchingBills,
   monthName,
   monthOf,
   type Renewal,
@@ -41,6 +40,7 @@ import { useDialogGuard } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { SegmentedButtons } from "@/ui/system/segmented-buttons";
 import { SCREEN_COPY } from "./copy";
+import { knownBill } from "./known-bill";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
 
 export function SubscriptionList() {
@@ -418,7 +418,7 @@ export function SubscriptionForm({
   useDialogGuard(body, (raw !== start || name.trim() !== "") && !busy, () =>
     askLeave(true),
   );
-  const match = matchingBills(view, name)[0];
+  const match = knownBill(view, name);
   const delta = row
     ? (amount - row.line.amount) * (row.perYear / row.line.amount)
     : 0;
