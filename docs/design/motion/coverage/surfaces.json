@@ -2643,10 +2643,10 @@
   "apps/web/src/ui/bars/dock.tsx": {
     "decision": "reuse",
     "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "Keep the Plan dock destination active on the two child screens.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "WS-18: the dock and its fade stack on the named layers (--z-dock, --z-sticky); same values, no motion change",
+    "evidence": "vitest tokens-usage WS-18 pass; screenshots in /private/tmp/pocket-shots/w-web-system",
     "area": "controls",
-    "digest": "c66457f52e5b0a77222bbdf1a0e747016f2221103811fd465788e05562e8c155"
+    "digest": "e7d4d875ce7c9912dc84d7fb260697fc98f2d697b0a3d0a2246dcc3a6b78e0f0"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -2662,10 +2662,10 @@
   "apps/web/src/ui/bars/month-header.tsx": {
     "decision": "reuse",
     "ids": ["close.detail.view-changes-after-closing"],
-    "reason": "ClosedMonthNote is the same link, now with touch-target; header split threshold (WT1) changes layout only",
-    "evidence": "vitest month-header 23 passed",
+    "reason": "WS-18: sticky header on --z-sticky with TopAppBar's bar; layer only, no motion change",
+    "evidence": "vitest tokens-usage WS-18 pass",
     "area": "navigation",
-    "digest": "4af11fd6b32ed3354371be0b4f456665cb806b1149d2500bcbf0f8974d8f7c0d"
+    "digest": "c8ef76c0301ed599dbdec0d4071973c906e8178a3f2b4322fcb95242d6750a97"
   },
   "apps/web/src/ui/bars/month-heading.tsx": {
     "decision": "reuse",

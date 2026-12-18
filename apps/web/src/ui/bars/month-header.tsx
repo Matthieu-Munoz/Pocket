@@ -30,7 +30,7 @@ const BLEED = "-mx-4 medium:mx-0";
  * text, WT1) the capsule and the actions go to a second row.
  */
 export const HEADER_ROW = cx(
-  "month-header group/mh @container sticky top-0 z-30 flex min-h-month-header items-center bg-surface ps-4 pe-1 max-medium:data-compact:min-h-month-header-compact medium:static medium:bg-transparent medium:px-0 medium:pt-10 medium:pb-6",
+  "month-header group/mh @container sticky top-0 z-(--z-sticky) flex min-h-month-header items-center bg-surface ps-4 pe-1 max-medium:data-compact:min-h-month-header-compact medium:static medium:bg-transparent medium:px-0 medium:pt-10 medium:pb-6",
   BLEED,
 );
 export const HEADER_GRID =

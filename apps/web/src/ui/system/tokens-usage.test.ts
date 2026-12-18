@@ -391,17 +391,18 @@ describe("WS-18: what is pinned or floats stacks on the named layers", () => {
         tokens.some((t) => /^-?z-\d+$/.test(t))
       );
     };
+    // Exempt: a stack local to its own scroller, not a page layer.
+    const exempt: Record<string, string> = {
+      // The keypad is sticky inside its sheet's scroll area; z-1 only lifts
+      // it over the sheet's own rows, the sheet sits in the top layer.
+      "ui/objects/sheet-keypad.tsx": "local to the sheet",
+    };
     const offenders = appSources(/\.tsx$/)
       .filter((s) => classGroups(s).some(pinned))
       .map((s) => s.file)
+      .filter((f) => !(f in exempt))
       .sort();
-    // web-objects moves its own to the layers (Wave A).
-    expect(offenders).toEqual([
-      "ui/bars/back-to-now.tsx",
-      "ui/bars/dock.tsx",
-      "ui/bars/month-header.tsx",
-      "ui/objects/sheet-keypad.tsx",
-    ]);
+    expect(offenders).toEqual([]);
   });
 
   it("gives no sticky or fixed rule a numeric z-index in the CSS modules", () => {
