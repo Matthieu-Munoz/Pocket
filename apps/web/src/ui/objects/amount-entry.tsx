@@ -36,7 +36,7 @@ export function AmountEntry({
       htmlFor={id}
       data-ink={ink || undefined}
       className={cx(
-        "group/entry flex items-baseline justify-center gap-2",
+        "group/entry flex items-baseline justify-center",
         ink ? "text-ink" : "text-pencil",
       )}
       style={{ "--chars": chars + 2 } as CSSProperties}
@@ -53,15 +53,16 @@ export function AmountEntry({
         readOnly={readOnly}
         aria-invalid={error ? true : undefined}
         aria-describedby={error}
-        className="obj-entry max-w-full min-w-[1ch] rounded-small bg-transparent text-end caret-primary [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
+        className="obj-entry max-w-full min-w-[1ch] bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => {
           const step = typeAmount(event.target.value);
           if ("raw" in step) onRaw(step.raw);
         }}
       />
+      {/* _0 €_: the amount's own narrow no-break space, no box (D16.9). */}
       <span aria-hidden className="obj-entry">
-        €
+        {"\u202f€"}
       </span>
     </label>
   );

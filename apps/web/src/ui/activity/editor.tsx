@@ -545,7 +545,7 @@ export function Editor({
                     </select>
                   </PickRow>
                 ) : null}
-                <details className="border-t border-divider">
+                <details className="border-t border-rule">
                   <summary
                     className={cx(
                       "obj-pick cursor-pointer list-none [&::-webkit-details-marker]:hidden",
@@ -571,7 +571,7 @@ export function Editor({
                     onChange={(tags) => update({ tags })}
                   />
                 </details>
-                <details className="border-t border-divider">
+                <details className="border-t border-rule">
                   <summary className="flex min-h-12 cursor-pointer items-center justify-between font-semibold text-primary">
                     Plus d’options
                     <Icon name="expand_more" size={20} />

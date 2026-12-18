@@ -27,7 +27,8 @@ export function LevelCard({
       onClick={onOpen}
     >
       <Spoken name={card.spoken}>
-        <span className="flex items-center gap-1.75 text-object-label font-medium">
+        {/* The icon on the name's first line, however many it takes (FH-10). */}
+        <span className="flex items-start gap-1.75 text-object-label font-medium">
           <Icon name={iconOf(card.icon)} size={20} />
           <span className="min-w-0 wrap-anywhere">{card.name}</span>
         </span>

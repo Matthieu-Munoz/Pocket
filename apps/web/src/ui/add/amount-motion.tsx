@@ -50,7 +50,7 @@ export function AmountLayer({
       style={
         { "--amount-chars": prefix.length + glyphs.length } as CSSProperties
       }
-      className={`absolute top-0 pointer-events-none select-none flex items-baseline gap-2 whitespace-nowrap tabular text-on-surface ${figureClass}`}
+      className={`absolute top-0 pointer-events-none select-none flex items-baseline whitespace-nowrap tabular text-on-surface ${figureClass}`}
     >
       <span>
         <span className={leaving ? "invisible" : undefined}>{prefix}</span>
@@ -64,7 +64,7 @@ export function AmountLayer({
           <span>{glyphs}</span>
         </span>
       </span>
-      <span className="invisible">€</span>
+      <span className="invisible">{"\u202f€"}</span>
     </span>
   );
 }

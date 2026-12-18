@@ -64,7 +64,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
     const row = view(tx(T.pharmacie));
     expect(row.primary).toBe("Pharmacie");
     expect(row.avatar).toEqual({ kind: "unplanned" });
-    expect(segmentsText(row.secondary)).toBe("Hors plan");
+    expect(segmentsText(row.secondary)).toBe("hors plan");
   });
 
   describe("a named expense (owner round, item 4)", () => {
@@ -80,7 +80,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
     it("no line: its name, Hors plan under it, its emoji in the dashed circle", () => {
       const row = named({});
       expect(row.primary).toBe("Pharmacie");
-      expect(row.secondary).toEqual([{ text: "Hors plan" }]);
+      expect(row.secondary).toEqual([{ text: "hors plan" }]);
       expect(row.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
       // Its name, the amount, then hors plan; the emoji isn't spoken.
       expect(row.label).toBe(
@@ -90,7 +90,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
 
     it("with a description: Hors plan, then the description", () => {
       const row = named({ description: "pharmacie de garde" });
-      expect(segmentsText(row.secondary)).toBe("Hors plan, pharmacie de garde");
+      expect(segmentsText(row.secondary)).toBe("hors plan, pharmacie de garde");
       expect(row.label).toBe(
         "Pharmacie, 7 euros 40, hors plan, pharmacie de garde, Compte courant, hier.",
       );
@@ -98,7 +98,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
 
     it("the account only when it isn't the default", () => {
       const row = named({ accountId: exampleIds.accounts.especes as Id });
-      expect(segmentsText(row.secondary)).toBe("Hors plan, Espèces");
+      expect(segmentsText(row.secondary)).toBe("hors plan, Espèces");
     });
 
     it("a name only: more_horiz; an emoji only: Hors plan as today", () => {
@@ -112,7 +112,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
     it("a refund: Remboursement leads, then Hors plan", () => {
       const row = named({ type: "refund" });
       expect(row.primary).toBe("Pharmacie");
-      expect(segmentsText(row.secondary)).toBe("Remboursement, Hors plan");
+      expect(segmentsText(row.secondary)).toBe("Remboursement, hors plan");
     });
 
     it("neither name nor emoji: exactly today's view", () => {
@@ -205,7 +205,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
       });
       expect(row.primary).toBe("Vinted");
       expect(row.avatar).toEqual({ kind: "unplanned", emoji: "👕" });
-      expect(segmentsText(row.secondary)).toBe("Hors plan");
+      expect(segmentsText(row.secondary)).toBe("hors plan");
     });
 
     it("its line deleted: hors plan again under its own name", () => {
@@ -214,7 +214,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
       });
       expect(row.primary).toBe("Pharmacie");
       expect(row.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
-      expect(segmentsText(row.secondary)).toBe("Hors plan");
+      expect(segmentsText(row.secondary)).toBe("hors plan");
     });
   });
 
@@ -266,7 +266,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
   it("a refund: plus sign, secondary starts with Remboursement", () => {
     const row = view({ ...tx(T.pharmacie), type: "refund" });
     expect(row.amount.cents).toBe(740);
-    expect(segmentsText(row.secondary)).toBe("Remboursement, Hors plan");
+    expect(segmentsText(row.secondary)).toBe("Remboursement, hors plan");
   });
 
   it("a transfer: Virement vers the pot, the accounts, unsigned and neutral", () => {
@@ -300,7 +300,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
   it("paid with a pot, counts for another month", () => {
     const train = view(tx(T.billetsDeTrain));
     expect(train.secondary).toEqual([
-      { text: "Hors plan" },
+      { text: "hors plan" },
       { text: "Payée avec la poche Voyage", icon: "savings" },
     ]);
     expect(train.label).toBe(

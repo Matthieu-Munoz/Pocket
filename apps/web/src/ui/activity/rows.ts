@@ -209,7 +209,8 @@ export function rowView(
     if (named?.lead) {
       // A named operation: its line (_Courses, Carte titres-restaurant_) or
       // _Hors plan_ (_Hors plan, pharmacie de garde_) leads.
-      base.push({ text: named.lead });
+      // _hors plan_ in lower case, a subtitle as the lock writes it (FA-09).
+      base.push({ text: line ? named.lead : named.lead.toLowerCase() });
       if (tx.description) base.push({ text: tx.description });
       if (where && tx.accountId !== defaultAccount) base.push({ text: where });
     } else if (tx.description) {

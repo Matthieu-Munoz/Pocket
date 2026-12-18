@@ -696,7 +696,7 @@ function AddForm({
       </label>
       {/* Under 390px a long amount steps down to fit, never cut. */}
       <span
-        className="relative flex max-compact-small:max-w-full items-baseline justify-center gap-2"
+        className="relative flex max-compact-small:max-w-full items-baseline justify-center"
         style={{ "--amount-chars": amountChars } as CSSProperties}
       >
         <input
@@ -752,14 +752,15 @@ function AddForm({
             figureClass,
             ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
             "placeholder:text-pencil placeholder:[font-variation-settings:var(--pencil-amount-entry-font-variation-settings)]",
-            "rounded-small focus-visible:outline-offset-4",
+            // The caret says where it is: no box (D16.9, FH-06).
+            "outline-none",
           )}
         />
         <span
           aria-hidden
           className={cx(figureClass, "text-on-surface-variant")}
         >
-          €
+          {"\u202f€"}
         </span>
         {ink && (
           <AmountLayer

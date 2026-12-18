@@ -67,7 +67,8 @@ export function SpendingBar({
         data-outline={outline || undefined}
         className={cx(
           "obj-bar flex w-full items-center gap-2.75 py-1 ps-3 pe-3.5 text-start text-on-surface",
-          open && level === null && !outline && "rounded-b-none",
+          // Opened, the tile is the head of its card (FH-11).
+          open && "rounded-b-none",
         )}
         onClick={onToggle}
       >
