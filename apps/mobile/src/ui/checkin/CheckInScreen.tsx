@@ -432,6 +432,7 @@ export function PointPage({
                 )
           }
           button={P.fixButton}
+          sign="any"
           onDone={async (c) =>
             checkBalance(fixing.accountId, fixing.balance, c)
           }
