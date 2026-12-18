@@ -8,7 +8,13 @@
 // with a form are submitted once with their text fields emptied. Checks
 // nothing: writes report.json in shotsDir("audit-clicks") (or the system's
 // temp folder).
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { Page } from "@playwright/test";
@@ -625,10 +631,11 @@ async function submitEmpty(
 function record(report: PageReport) {
   const pieces = piecesDir();
   mkdirSync(pieces, { recursive: true });
-  writeFileSync(
-    path.join(pieces, `${report.slug}.json`),
-    JSON.stringify(report),
-  );
+  // Written whole then renamed: parallel workers read every piece, and a
+  // half-written one would fail their JSON.parse.
+  const piece = path.join(pieces, `${report.slug}.json`);
+  writeFileSync(`${piece}.${process.pid}.tmp`, JSON.stringify(report));
+  renameSync(`${piece}.${process.pid}.tmp`, piece);
   const order = PAGES.map((v) => v.slug);
   const pages = readdirSync(pieces)
     .filter((n) => n.endsWith(".json"))
