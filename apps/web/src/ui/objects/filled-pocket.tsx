@@ -4,6 +4,7 @@ import type { FilledPocketView } from "@pocket/shared";
 import Link from "next/link";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { CrossFade } from "@/ui/system/cross-fade";
+import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, percent } from "./look";
 import { Spoken } from "./spoken";
@@ -94,7 +95,16 @@ export function FilledPocket({
         <span className="max-w-full self-start wrap-break-word">
           {pot.name}
         </span>
-        <span className="max-w-full text-amount-pot num-ink max-narrow:break-words max-narrow:whitespace-normal">
+        {/* A long amount (_121 763,18 €_) shrinks one step with its
+            column, so it never comes closer to its neighbour's than the
+            pots' gap (FZ-08). */}
+        <span
+          className={cx(
+            "max-w-full text-amount-pot num-ink max-narrow:break-words max-narrow:whitespace-normal",
+            pot.amount.length > 9 &&
+              "text-[length:min(var(--text-amount-pot),14.5cqi)]",
+          )}
+        >
           <CrossFade quiet text={pot.amount} align="center" />
         </span>
         <span className="max-w-full text-object-caption-loose text-pencil wrap-anywhere">
@@ -126,7 +136,7 @@ export function FilledPockets({
         {pots.map((pot) => (
           <li
             key={pot.id}
-            className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0"
+            className="@container row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0"
           >
             <FilledPocket pot={pot} href={hrefOf(pot)} />
           </li>
