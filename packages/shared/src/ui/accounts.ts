@@ -107,6 +107,11 @@ export const ACCOUNTS_COPY = {
   archive: "Archiver",
   unarchive: "Désarchiver",
   accountArchived: "Compte archivé",
+  /** The archive once nothing is archived (AM9, an `EmptyState` section). */
+  noneArchived: "Aucun compte archivé.",
+  /** Under the checked, disabled _Compte par défaut_ switch (AM19). */
+  defaultAccountReason:
+    "C’est ton compte par défaut. Choisis-en un autre pour le changer.",
   edit: "Modifier",
   correct: {
     title: "Corriger le solde",

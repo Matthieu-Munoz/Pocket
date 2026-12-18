@@ -315,6 +315,8 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 
 **Header:** _Comptes_, _Soldes au 10 déc._, _Soldes au 10 déc. · hors ligne_; _Ajouter_: _Un compte_, _Une poche_, _Un prêt_.
 
+**Account form:** under the checked, disabled _Compte par défaut_ switch, _C’est ton compte par défaut. Choisis-en un autre pour le changer._ (`ACCOUNTS_COPY.defaultAccountReason`).
+
 **Slips** (the transfers' are [Home's](#home))
 
 | Slip               | Title                       | Detail                                               | Button          |
@@ -394,6 +396,7 @@ The amount field says _Montant en euros_. Its keys include _Virgule_, _Effacer_ 
 | Subscriptions, none                                                                    | _Ce qui revient tout seul, avec sa prochaine date et son prix sur un an_ | Button _Ajouter un abonnement_; no pocket (the lock's `.nil`, `EmptyState` variant `lock`; `SUBSCRIPTIONS_COPY.empty`)                   |
 | Reports, first month                                                                   | _Les rapports apparaissent après ton premier mois clôturé_               | none                                                                                                                                     |
 | Plan, archived lines, none                                                             | _Aucune ligne archivée._                                                 | none (section variant)                                                                                                                   |
+| Comptes, archived accounts, none                                                             | _Aucun compte archivé._                                                 | none (section variant)                                                                                                                   |
 | A destination not built yet (placeholder)                                              | _Cet écran arrive bientôt._                                              | none; the destination's icon in the pocket; the top app bar keeps the destination's title, the headline is this sentence                 |
 | Web, page not found                                                                    | _Cette page n’existe pas._                                               | Button _Aller au plan_                                                                                                                   |
 | A screen that can't show itself (a render error on web, the phone's store not opening) | _Cette page n’a pas pu s’afficher. Réessaie._                            | Button _Réessayer_ (`FAILURE_COPY`). Never _Le serveur ne répond pas_: that sentence is only for a request that reached no server (RC21) |

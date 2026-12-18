@@ -187,12 +187,14 @@
   --color-group-lilas-track: #EAE5F8;
   --breakpoint-compact: 0rem;
   --breakpoint-narrow: 18.75rem;
+  --breakpoint-slim: 21.875rem;
   --breakpoint-compact-small: 24.375rem;
   --breakpoint-medium: 37.5rem;
   --breakpoint-expanded: 52.5rem;
   --breakpoint-large: 75rem;
   --breakpoint-extra-large: 100rem;
   --container-narrow: 18.75rem;
+  --container-slim: 21.875rem;
   --container-compact-small: 24.375rem;
   --radius-none: 0;
   --radius-extra-small: 0.25rem;

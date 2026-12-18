@@ -1542,6 +1542,7 @@ export const size = {
 export const breakpoint = {
   compact: 0,
   narrow: 300,
+  slim: 350,
   compactSmall: 390,
   medium: 600,
   expanded: 840,

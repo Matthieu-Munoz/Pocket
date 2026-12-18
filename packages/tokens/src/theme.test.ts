@@ -221,6 +221,7 @@ describe("tokens added by the design-system repass", () => {
     expect(breakpoint).toEqual({
       compact: 0,
       narrow: 300,
+      slim: 350,
       compactSmall: 390,
       medium: 600,
       expanded: 840,

@@ -29,6 +29,14 @@ export const OUTLOOK_COPY = {
   /** _Marge de mars : 552 €_. */
   marginOf: (ofMonth: string, amount: string) =>
     `Marge ${ofMonth}${NBSP}: ${amount}`,
+  /** A spread's margin row, its amount in its own column: _Marge de mars_. */
+  marginRow: (ofMonth: string) => `Marge ${ofMonth}`,
+  /** Under the current month's spent amount in Ligne par ligne: _sur 155 €_. */
+  planned: (amount: string) => `sur ${amount}`,
+  /** The bold head of the project sheet's lead: _75 € par mois_. */
+  perMonth: (amount: string) => `${amount} par mois`,
+  /** The project sheet's pot account (the lock has one account only). */
+  savingsAccount: "Compte d’épargne",
   monthByMonth: "Mois par mois",
   backToAll: "Revenir à tous les mois",
   previousMonth: "Mois précédent",

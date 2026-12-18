@@ -733,7 +733,7 @@ const halfOpacity = (shadow: string) =>
 const shadowVar = (level: string) => `--elevation-shadow-${kebab(level)}`;
 
 /** Breakpoints that are also container sizes (04-layout § Narrow widths). */
-const REFLOW = ["narrow", "compactSmall"] as const;
+const REFLOW = ["narrow", "slim", "compactSmall"] as const;
 
 /** Tailwind 4's box-shadow stack, with fallbacks for when no ring utility registers the --tw-* properties. */
 const SHADOW_STACK = [
