@@ -513,7 +513,13 @@ function Timeline({
           <div
             aria-hidden
             className="col-start-2 mt-1 flex flex-wrap justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
-            style={{ "--axis": rows.length + 1 } as CSSProperties}
+            style={
+              {
+                "--axis": rows.length + 1,
+                // As wide as the strips' whole-pixel cells, not the column.
+                inlineSize: `calc(round(down, 100% / ${t.months.length}, 1px) * ${t.months.length})`,
+              } as CSSProperties
+            }
           >
             {/* The first month pinned to the strip's start, the last to its
                 end, both inside the column: too narrow for both on one
