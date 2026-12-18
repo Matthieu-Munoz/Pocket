@@ -92,3 +92,74 @@ describe("report navigation", () => {
     expect(reportChange(next, page, true)).toBe("quiet");
   });
 });
+
+describe("Rapports polish (WX5–WX8, WS-10, RW9)", () => {
+  const view = monthlyReport(
+    [
+      {
+        month: "2026-11" as MonthKey,
+        income: 250000,
+        spending: 120000,
+        saved: 30000,
+        current: false,
+        lateChange: -1200,
+        leftover: 4000,
+      },
+      {
+        month: "2026-12" as MonthKey,
+        income: 250000,
+        spending: 60000,
+        saved: 0,
+        current: true,
+        lateChange: null,
+        leftover: null,
+      },
+    ],
+    { income: 250000, spending: 150000, saved: 30000 },
+  );
+  const html = renderToStaticMarkup(<MonthlyReport view={view} range={null} />);
+  const chart = html.slice(html.indexOf("<figure"), html.indexOf("</figure>"));
+  const table = html.slice(html.indexOf("<table"));
+  const compact = html.indexOf('<ul class="flex flex-col medium:hidden"');
+  const rows = html.slice(compact, html.indexOf("</ul>", compact));
+
+  it("spreads the months over the chart's width (WX5)", () => {
+    const links = [...chart.matchAll(/<a [^>]*class="([^"]*)"/g)];
+    expect(links).toHaveLength(2);
+    for (const [, cls] of links) expect(cls).toMatch(/\bflex-1\b/);
+  });
+
+  it("keeps the late-change icon out of the figure and the axis label (WX6)", () => {
+    expect(table.match(/data-late-slot/g)).toHaveLength(3);
+    const icon = chart.match(/<span[^>]*>edit_calendar<\/span>/)?.[0];
+    expect(icon).toContain("absolute");
+  });
+
+  it("gives the current month the same slots on compact (WX7)", () => {
+    const items = rows.split("</li>");
+    expect(items[0]?.match(/<dt/g)).toHaveLength(4);
+    expect(items[1]?.match(/<dt/g)).toHaveLength(4);
+  });
+
+  it("draws axis amounts with the money helper (RW9)", () => {
+    expect(chart).toMatch(/>1\u202F\d{3}</);
+  });
+
+  it("names the groups on the column edge and draws the shared over hatch (WX8, WS-10)", () => {
+    const groups = renderToStaticMarkup(
+      <GroupsReport
+        view={groupsReport(
+          {
+            month,
+            groups: [{ groupId: "g" as Id, amount: 7500, planned: 5000 }],
+            unplanned: 0,
+          },
+          { groups: [], lines: [], changed: null },
+        )}
+        month={monthSwitch(month, month, month)}
+      />,
+    );
+    expect(groups.match(/<a [^>]*class="([^"]*)"/)?.[1]).toMatch(/-mx-2/);
+    expect(groups).toContain("var(--color-over) 0 2px, transparent 2px 5px");
+  });
+});

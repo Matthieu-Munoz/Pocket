@@ -27,6 +27,7 @@ import {
   NBSP,
   type PendingTransfer,
   partialCoverText,
+  plural,
   potAfterMoveText,
   type ReplacedOverride,
   rolloverCarryText,
@@ -120,7 +121,36 @@ export function returnAfterClose(
   const screen =
     path === "/" ||
     RETURN_SCREENS.some((s) => path === s || path.startsWith(`${s}/`));
-  return screen ? `${path}${url.search}` : "/";
+  if (!screen) return "/";
+  // The screen, not what was open on it (RC22): an editor's `line`, `tx`
+  // or `panel` would reopen it over the screen.
+  const query = new URLSearchParams(
+    [...url.searchParams].filter(([key]) => RETURN_QUERY.has(key)),
+  ).toString();
+  return query ? `${path}?${query}` : path;
+}
+
+/** The query a screen is returned to with: which month, period and range. */
+const RETURN_QUERY: ReadonlySet<string> = new Set(["month", "period", "range"]);
+
+type NavigationLike = {
+  currentEntry?: { index: number } | null;
+  entries?: () => { url: string | null }[];
+};
+
+/**
+ * The page the close was opened from, by the Navigation API's previous
+ * entry (Chromium, Firefox, Safari 26); null where it is missing. Clôture
+ * and Point de la semaine both return there (RC22).
+ */
+export function previousEntryUrl(
+  nav: NavigationLike | undefined = (
+    globalThis as { navigation?: NavigationLike }
+  ).navigation,
+): string | null {
+  const index = nav?.currentEntry?.index;
+  if (!nav?.entries || index === undefined || index < 1) return null;
+  return nav.entries()[index - 1]?.url ?? null;
 }
 
 // ---- the table ----
@@ -291,7 +321,7 @@ const KIND_ORDER = ["income", "bill", "spending", "savings"] as const;
 
 /** _6 dépenses_ (09-content § Screen copy, _[n] dépenses_). */
 function expensesCount(n: number): string {
-  return n === 1 ? "1 dépense" : `${n} dépenses`;
+  return `${n} ${plural(n, "dépense")}`;
 }
 
 /**

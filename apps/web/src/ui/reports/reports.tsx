@@ -1,6 +1,8 @@
+import { formatMoney } from "@pocket/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
+import { hatchStyle } from "@/ui/pocket/chart-marks";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
 import { CrossFade } from "@/ui/system/cross-fade";
@@ -12,12 +14,6 @@ import {
   TOOLTIP_TRIGGER,
   TOOLTIPS_END,
 } from "@/ui/system/tooltip";
-import {
-  OVER_STRIPES,
-  PENCIL_HATCH,
-  PENCIL_OUTLINE,
-  pct,
-} from "../ahead/pencil";
 import {
   type GroupBar,
   type GroupsReportView,
@@ -39,6 +35,27 @@ const SERIES_LABEL: Record<Series, string> = {
 };
 
 const TIP_LINES = "[&_.pocket-tooltip]:whitespace-pre-line";
+
+/**
+ * The pencil mark of a planned bar (08-data-viz § Pencil and ink in charts):
+ * the shared pencil hatch, inside the 1.5dp dashed `pocket.pencilLine`
+ * outline (the element's border).
+ */
+const PENCIL_HATCH = hatchStyle("pencil");
+const PENCIL_OUTLINE =
+  "border-(length:--spacing-stroke-object) border-dashed border-pencil-line";
+/** `pocket.over` stripes on `pocket.overTrack`: spending past the plan. */
+const OVER_STRIPES = hatchStyle("over");
+
+/** A fraction as a CSS percentage. */
+const pct = (fraction: number) => `${(fraction * 100).toFixed(3)}%`;
+
+/**
+ * The late-change icon's slot (WX6): the same 18px at the end of every
+ * _Reste du mois_ cell and its header, so the figures keep one column
+ * whether a month changed after its close or not.
+ */
+const LATE_SLOT = "inline-flex size-4.5 shrink-0";
 
 /** The legend: three labelled 12px swatches, in the bars' order. */
 function Legend() {
@@ -89,7 +106,7 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
           }}
         >
           <span className="absolute start-0 -translate-y-1/2 text-body-small num-ink text-on-surface-variant">
-            {Math.round(t / 100).toLocaleString("fr-FR")}
+            {formatMoney(t, { centsMode: "euro" })}
           </span>
         </div>
       ))}
@@ -101,7 +118,7 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
             key={m.month}
             href={m.href}
             className={cx(
-              "state-layer relative flex flex-col items-center rounded-small px-1",
+              "state-layer relative flex flex-1 flex-col items-center rounded-small px-1",
               TOOLTIP_TRIGGER,
               TIP_LINES,
               i === view.months.length - 1 && TOOLTIPS_END,
@@ -140,7 +157,9 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
               aria-hidden
               className="mt-2 flex h-8 flex-col items-center text-body-small text-on-surface-variant"
             >
-              <span className="inline-flex items-center gap-0.5">
+              {/* The label centred alone; the late-change icon hangs after
+                  it (WX6). */}
+              <span className="relative">
                 <span
                   className={
                     m.current ? cx(HIGHLIGHTED, "text-on-surface") : undefined
@@ -148,7 +167,13 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
                 >
                   {m.label}
                 </span>
-                {m.changed ? <Icon name="edit_calendar" size={16} /> : null}
+                {m.changed ? (
+                  <Icon
+                    name="edit_calendar"
+                    size={16}
+                    className="absolute start-full top-1/2 ms-0.5 -translate-y-1/2"
+                  />
+                ) : null}
               </span>
               {m.current ? <span>{REPORTS_COPY.current}</span> : null}
             </span>
@@ -251,17 +276,23 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
               <InlineBars index={i} bars={bars.get(r.monthKey) ?? []} />
             </span>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 max-narrow:grid-cols-1">
-              {figures.map((f) =>
-                f.value === null ? null : (
-                  <div key={f.key} className="flex flex-col">
-                    <dt className={label}>{f.label}</dt>
+              {/* Every row the same four slots (WX7): a month still
+                  running says so where its figure will be. */}
+              {figures.map((f) => (
+                <div key={f.key} className="flex flex-col">
+                  <dt className={label}>{f.label}</dt>
+                  {f.value === null ? (
+                    <dd className="text-body-small text-on-surface-variant">
+                      {REPORTS_COPY.current}
+                    </dd>
+                  ) : (
                     <dd className={cx(amount, f.strong ? STRONG : WEAK)}>
                       <CrossFade text={f.value} scope={r.monthKey} quiet />
                       {f.note ? <LateChange note={f.note} /> : null}
                     </dd>
-                  </div>
-                ),
-              )}
+                  )}
+                </div>
+              ))}
             </dl>
           </li>
         );
@@ -294,7 +325,9 @@ function MonthlyCell({
       {column.key === "leftover" ? (
         <span className="inline-flex items-center gap-1">
           <CrossFade text={value ?? ""} scope={row.monthKey} quiet />
-          {row.lateChange ? <LateChange note={row.lateChange} /> : null}
+          <span data-late-slot="" className={LATE_SLOT}>
+            {row.lateChange ? <LateChange note={row.lateChange} /> : null}
+          </span>
         </span>
       ) : (
         <CrossFade text={value ?? ""} scope={row.monthKey} quiet />
@@ -328,7 +361,14 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
             </th>
             {MONTHLY_COLUMNS.map((c) => (
               <th key={c.key} scope="col" className={head}>
-                {c.label}
+                {c.key === "leftover" ? (
+                  <span className="inline-flex items-center gap-1">
+                    {c.label}
+                    <span aria-hidden data-late-slot="" className={LATE_SLOT} />
+                  </span>
+                ) : (
+                  c.label
+                )}
               </th>
             ))}
           </tr>
@@ -416,7 +456,7 @@ function GroupBarRow({ bar, index }: { bar: GroupBar; index: number }) {
           aria-label would leave the visible figures out (WCAG 2.5.3). */}
       <Link
         href={bar.href}
-        className="state-layer grid grid-cols-[8rem_1fr] max-narrow:grid-cols-1 items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 expanded:grid-cols-[10rem_1fr_14rem]"
+        className="state-layer -mx-2 grid grid-cols-[8rem_1fr] max-narrow:grid-cols-1 items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 expanded:grid-cols-[10rem_1fr_14rem]"
       >
         {/* Expanded: the figures' column has one width on every row, so
             the bars share one track (and the scale) whatever the text;

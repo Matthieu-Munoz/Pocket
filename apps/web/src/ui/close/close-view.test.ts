@@ -38,6 +38,7 @@ import {
   leftoverChoiceView,
   openSkipped,
   potsLastUsedFirst,
+  previousEntryUrl,
   reopenedHref,
   returnAfterClose,
   stepsOf,
@@ -407,14 +408,41 @@ describe("Plan on a closed month (plan.md § States)", () => {
   });
 });
 
+describe("the page the close was opened from (RC22)", () => {
+  const entries = [{ url: "http://x/plan" }, { url: "http://x/close" }];
+  it("is the Navigation API's previous entry", () => {
+    expect(
+      previousEntryUrl({ currentEntry: { index: 1 }, entries: () => entries }),
+    ).toBe("http://x/plan");
+  });
+  it("is unknown on the first entry or without the API", () => {
+    expect(
+      previousEntryUrl({ currentEntry: { index: 0 }, entries: () => entries }),
+    ).toBeNull();
+    expect(previousEntryUrl(undefined)).toBeNull();
+  });
+});
+
 describe("after the close (wave 5d, decision 5)", () => {
   const origin = "http://localhost:3000";
   it("returns to the page the close was opened from", () => {
     expect(returnAfterClose(`${origin}/?month=2026-11`, origin)).toBe(
       "/?month=2026-11",
     );
+    expect(
+      returnAfterClose(`${origin}/reports?range=12&period=year`, origin),
+    ).toBe("/reports?range=12&period=year");
+  });
+  it("keeps the screen's month, period and range, never an editor (RC22)", () => {
+    expect(
+      returnAfterClose(`${origin}/plan?month=2026-11&line=abc`, origin),
+    ).toBe("/plan?month=2026-11");
+    expect(
+      returnAfterClose(`${origin}/activity?month=2026-11&tx=t1`, origin),
+    ).toBe("/activity?month=2026-11");
+    expect(returnAfterClose(`${origin}/?panel=add`, origin)).toBe("/");
     expect(returnAfterClose(`${origin}/ahead?view=year`, origin)).toBe(
-      "/ahead?view=year",
+      "/ahead",
     );
   });
   it("Home when it can't tell: no entry, another site, another close", () => {
@@ -426,7 +454,7 @@ describe("after the close (wave 5d, decision 5)", () => {
   it("only the app's own screens: Plan, Activity, Comptes, À venir, reports", () => {
     for (const path of [
       "/plan?month=2026-11",
-      "/activity?month=2026-11&afterClose=1",
+      "/activity?month=2026-11",
       "/accounts",
       "/accounts/abc",
       "/ahead",
