@@ -34,5 +34,6 @@ describe("Plan's dialog copy (09-content § Confirmation dialogs, R1)", () => {
   it("_2 lignes ne commencent qu’en mars_", () => {
     expect(notStartedText(2, "mars")).toBe("2 lignes ne commencent qu’en mars");
     expect(notStartedText(1, "mars")).toBe("1 ligne ne commence qu’en mars");
+    expect(notStartedText(0, "mars")).toBe("0 ligne ne commence qu’en mars");
   });
 });

@@ -20,10 +20,11 @@ const SOURCES = import.meta.glob<string>(
 
 /**
  * `n === 1 ? "…"`, `n !== 1 ? "…"`, `n > 1 ? "…"`, `n < 2 ? "…"`, `n >= 2 ? "…"`
- * with a quoted word after the `?`. Two whole sentences in templates
- * (`n === 1 ? \`Une ligne…\` : \`…\``) are copy variants, not a word rule.
+ * with a quoted word or a template after the `?`. Two whole sentences
+ * (`n === 1 ? \`Une ligne…\` : \`…\``) are plural() too, the verb and the
+ * participle included (D14): only the variants listed in KNOWN stay.
  */
-const HAND_RULE = /(?:[!=]==\s*1|>\s*1|<\s*2|>=\s*2)\s*\)?\s*\?\s*["']/g;
+const HAND_RULE = /(?:[!=]==\s*1|>\s*1|<\s*2|>=\s*2)\s*\)?\s*\?\s*["'`]/g;
 
 /**
  * Sentence variants, not word rules (every word rule moved to plural() and
@@ -33,6 +34,10 @@ const KNOWN: Record<string, number> = {
   // Whole-sentence variants the regex can't tell from a word rule:
   "keys/copy.ts": 1, // quarantineLine: n === 1 ? "1 élément ne peut pas…"
   "views/renewals.ts": 1, // n === 1 ? "demain" : …
+  // Templates (D14), in the orchestrator's copy files; to move to plural():
+  "ui/close.ts": 2, // dueBodyText's sentence; `${n} lignes` against a name
+  "ui/comptes/sheets.ts": 1, // a pot's account, only when two share a name
+  "ui/subscriptions.ts": 1, // stopAll: Arrêter Netflix / Arrêter ces 3
 };
 
 function handRules(): Map<string, number> {
@@ -69,8 +74,9 @@ describe("plural and dayOrdinal guard (RC15)", () => {
     }
     expect([...'plural(n, "compte")'.matchAll(HAND_RULE)]).toEqual([]);
     expect([..."n === 10 ? a : b".matchAll(HAND_RULE)]).toEqual([]);
+    // A whole sentence in templates is caught too (D14).
     expect([
       ..."n === 1 ? `Une ligne.` : `Des lignes.`".matchAll(HAND_RULE),
-    ]).toEqual([]);
+    ]).toHaveLength(1);
   });
 });
