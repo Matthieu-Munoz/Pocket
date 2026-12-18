@@ -57,3 +57,16 @@ export function pocketFigureStyle(
     letterSpacing: t.letterSpacing,
   };
 }
+
+/** A text cut by weight, for words a role sets at another weight. */
+export const textCut = (weight: 400 | 500 | 550 | 600): FontFile =>
+  TEXT_CUT[weight] ?? "PocketText-Regular";
+
+/** A role's size and line alone, where the lock keeps another weight. */
+export function objectSize(role: ObjectTypeRole): {
+  fontSize: number;
+  lineHeight: number;
+} {
+  const t = objectType[role];
+  return { fontSize: t.fontSize, lineHeight: t.lineHeight };
+}

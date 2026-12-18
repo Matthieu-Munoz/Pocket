@@ -6,8 +6,10 @@ import { FONT_FILES } from "../fonts";
 import {
   figureFont,
   objectPencilStyle,
+  objectSize,
   objectTextStyle,
   pocketFigureStyle,
+  textCut,
 } from "./object-type";
 
 describe("objectTextStyle", () => {
@@ -63,4 +65,10 @@ describe("the figure cuts", () => {
       fontSize: type.amount.pocketFigureCents.fontSize,
     });
   });
+});
+
+it("gives a role's size alone, and a cut by weight", () => {
+  expect(objectSize("label")).toEqual({ fontSize: 15, lineHeight: 20 });
+  expect(textCut(550)).toBe("PocketText-Strong");
+  expect(textCut(400)).toBe("PocketText-Regular");
 });

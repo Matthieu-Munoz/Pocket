@@ -12,6 +12,7 @@ import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FadedHatch } from "./FadedHatch";
+import { objectSize, objectTextStyle, textCut } from "./object-type";
 import { SlantedLevel } from "./SlantedLevel";
 
 export type LevelCardsProps = {
@@ -94,11 +95,7 @@ export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
       </Text>
       {view.until ? (
         <Text
-          style={[
-            textStyle("bodyMedium"),
-            styles.until,
-            { color: pocket.pencil },
-          ]}
+          style={[objectTextStyle("captionLoose"), { color: pocket.pencil }]}
         >
           {view.until}
         </Text>
@@ -136,14 +133,13 @@ const styles = StyleSheet.create({
   half: { flexBasis: "40%", flexGrow: 1 },
   wide: { flexBasis: "100%" },
   name: { flexDirection: "row", alignItems: "center", gap: 7 },
+  // The label's size at the name's weight, as the lock sets it.
   nameText: {
+    ...objectSize("label"),
     flexShrink: 1,
-    fontFamily: "PocketText-Medium",
-    fontSize: 15,
-    lineHeight: 20,
+    fontFamily: textCut(500),
   },
   amount: { marginTop: 3 },
-  until: { fontSize: 13, lineHeight: 17 },
   level: {
     height: size.level,
     marginTop: "auto",

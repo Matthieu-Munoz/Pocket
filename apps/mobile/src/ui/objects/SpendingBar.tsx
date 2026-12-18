@@ -15,7 +15,7 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, pencilTextStyle, textStyle } from "../fonts";
+import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
@@ -23,6 +23,12 @@ import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FadedHatch } from "./FadedHatch";
+import {
+  objectPencilStyle,
+  objectSize,
+  objectTextStyle,
+  textCut,
+} from "./object-type";
 import { SlantedLevel } from "./SlantedLevel";
 import { Unfold } from "./Unfold";
 
@@ -317,9 +323,7 @@ function Bar({
           <View style={large ? styles.lines : styles.line}>
             <Text
               style={[
-                pencil
-                  ? pencilTextStyle("titleMedium")
-                  : textStyle("titleMedium"),
+                pencil ? objectPencilStyle("name") : objectTextStyle("name"),
                 styles.name,
                 !pencil && styles.strong,
                 large && styles.nameAbove,
@@ -365,7 +369,9 @@ function Sentence({
   second?: boolean;
 }) {
   const { colors, pocket } = useTheme();
-  const words = [textStyle(second ? "bodyMedium" : "bodyLarge"), styles.words];
+  const words = second
+    ? textStyle("bodyMedium")
+    : objectTextStyle("labelLoose");
   return (
     <Text
       style={[
@@ -435,13 +441,12 @@ function History({ history, color }: { history: BarHistory; color: string }) {
               <Text
                 maxFontSizeMultiplier={CAPTION_CAP}
                 style={[
-                  amountTextStyle("small", "real"),
-                  styles.figure,
+                  CAPTION_AMOUNT,
                   !column.current && styles.past,
                   { color: pocket.pencil },
                 ]}
               >
-                {column.amount}
+                {widenSeparators(column.amount, CAPTION_AMOUNT)}
               </Text>
               <View
                 style={[
@@ -505,16 +510,17 @@ const styles = StyleSheet.create({
     borderWidth: size.fieldBorder,
     borderRadius: corner.small,
   },
-  name: { flexGrow: 1, flexShrink: 1, lineHeight: 22 },
-  strong: { fontFamily: "PocketText-Strong" },
+  name: { flexGrow: 1, flexShrink: 1 },
+  // The lock's bar is 550: its name between the roles' weights.
+  strong: { fontFamily: textCut(550) },
   money: { fontSize: SOURCE.fontSize, lineHeight: SOURCE.lineHeight },
   line: { flex: 1, flexDirection: "row", alignItems: "center", gap: 11 },
   // From 130 % text the state goes under the name, so neither breaks a word.
   lines: { flex: 1 },
   // As tall as its text: grown, it sat higher than its icon.
   nameAbove: { flexGrow: 0 },
-  end: { flexShrink: 1, fontSize: 15, lineHeight: 20, textAlign: "right" },
-  endUnder: { fontSize: 15, lineHeight: 20 },
+  end: { ...objectSize("label"), flexShrink: 1, textAlign: "right" },
+  endUnder: objectSize("label"),
   // The panel's paper, behind the bar's bottom corners.
   behind: {
     position: "absolute",
@@ -533,10 +539,9 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: corner.medium,
   },
   gap: { fontSize: space[3] },
-  words: { fontSize: 15, lineHeight: 22 },
   // The amount's line is 30 high, and Android gives it the words' 22.
   first: { paddingVertical: space[1] },
-  second: { fontSize: 14, lineHeight: 20, marginTop: space.half },
+  second: { marginTop: space.half },
   history: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -549,8 +554,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: space[1],
     borderTopRightRadius: space[1],
   },
-  figure: { fontSize: 13, lineHeight: 16, textAlign: "center" },
-  past: { fontFamily: "PocketText-Regular" },
+  figure: { ...objectSize("caption"), textAlign: "center" },
+  past: { fontFamily: textCut(400) },
   usual: { marginTop: space[2] },
   actions: {
     flexDirection: "row",
@@ -568,3 +573,6 @@ const styles = StyleSheet.create({
   },
   rowName: { flexShrink: 1 },
 });
+
+/** A history column's amount: `amount.small` at the caption's size. */
+const CAPTION_AMOUNT = [amountTextStyle("small", "real"), styles.figure];
