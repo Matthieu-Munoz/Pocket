@@ -6,7 +6,7 @@
 import type { ReactNode, Ref } from "react";
 import { useRef } from "react";
 import { cx } from "@/ui/system/cx";
-import { readerKey } from "./reader-keys";
+import { readerKey, readerPoint } from "./reader-keys";
 
 export function Reader({
   ref,
@@ -100,8 +100,14 @@ export function Reader({
         }
         if (Math.abs(e.clientX - d.x) > 5) d.moved = true;
         if (!d.moved) return;
-        const i = point(e.currentTarget, e.clientX);
-        if (i !== index) onRead(i);
+        const to = readerPoint(point(e.currentTarget, e.clientX), {
+          index,
+          initial: d.initial,
+          moved: true,
+          canClear: false,
+          all,
+        });
+        if (typeof to === "number") onRead(to);
       }}
       onPointerCancel={() => {
         drag.current = null;
@@ -110,9 +116,15 @@ export function Reader({
         const d = drag.current;
         drag.current = null;
         if (!d) return;
-        const i = point(e.currentTarget, e.clientX);
-        if (!d.moved && clear && i === d.initial) clear();
-        else if (i !== index) onRead(i);
+        const to = readerPoint(point(e.currentTarget, e.clientX), {
+          index,
+          initial: d.initial,
+          moved: d.moved,
+          canClear: clear !== undefined,
+          all,
+        });
+        if (to === "clear") clear?.();
+        else if (to !== undefined) onRead(to);
       }}
     >
       {children}

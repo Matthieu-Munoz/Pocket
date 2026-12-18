@@ -361,6 +361,25 @@ test("a read month's × sits at the pocket's top end, clear of its label", async
   await expect(close).toBeHidden();
 });
 
+// ahead.md: tap, drag or the arrow keys read a month. With none read the
+// reader rests on the last column; a tap there reads that month too.
+test("a tap on the resting last column reads its month", async ({ page }) => {
+  await page.goto("/ahead");
+  const reader = page.getByRole("slider", { name: "Mois par mois" });
+  await expect(reader).toBeVisible();
+  const close = page.getByRole("button", { name: "Revenir à tous les mois" });
+  await expect(close).toBeHidden();
+  const box = await reader.boundingBox();
+  if (!box) throw new Error("no reader box");
+  const count = Number(await reader.getAttribute("aria-valuemax")) + 1;
+  await reader.click({
+    position: { x: box.width - box.width / count / 2, y: box.height / 2 },
+  });
+  await expect(close).toBeVisible();
+  await close.click();
+  await expect(close).toBeHidden();
+});
+
 test("Mois après mois names each bar by its month and margin", async ({
   page,
 }) => {

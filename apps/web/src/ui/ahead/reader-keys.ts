@@ -37,3 +37,31 @@ export function readerKey(
 export function readerTap(reading: number | null, at: number): number | null {
   return reading === at ? null : at;
 }
+
+/**
+ * What a tap or drag on month `at` does. A tap that lands on the month read
+ * when it began goes back to rest (`"clear"`, when the reader can). À venir
+ * and Abonnements always read the month pointed at, the resting column too
+ * (`index` is then their resting place, not a month read). With `all`
+ * (Rapports), the month already read isn't read again: `undefined`.
+ */
+export function readerPoint(
+  at: number,
+  {
+    index,
+    initial,
+    moved,
+    canClear,
+    all = false,
+  }: {
+    index: number | null;
+    initial: number | null;
+    moved: boolean;
+    canClear: boolean;
+    all?: boolean;
+  },
+): number | "clear" | undefined {
+  if (!moved && canClear && at === initial) return "clear";
+  if (all && at === index) return undefined;
+  return at;
+}
