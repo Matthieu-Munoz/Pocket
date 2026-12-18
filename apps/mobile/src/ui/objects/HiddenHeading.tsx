@@ -18,5 +18,11 @@ export function HiddenHeading({ children }: { children: string }) {
 }
 
 const styles = StyleSheet.create({
-  hidden: { position: "absolute", top: 0, left: 0, width: size.hairline, height: size.hairline },
+  hidden: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: size.hairline,
+    height: size.hairline,
+  },
 });

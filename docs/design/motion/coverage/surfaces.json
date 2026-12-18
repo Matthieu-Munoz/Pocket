@@ -4000,10 +4000,10 @@
   "apps/mobile/src/ui/objects/HiddenHeading.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed. Wave W: more literals to tokens (space, size, breakpoint, font helpers), same values",
+    "reason": "Draws or lists the parts; moves nothing itself. Wave W (AS-10b): the invisible box is size.hairline, same 1 dp",
     "evidence": "objects tests and kit-literals pass",
     "area": "controls",
-    "digest": "8e49058e3d0665e46d1425d84493c6bd42f56eab5df6a14df1e9968b5f26367a"
+    "digest": "b476286b25aa38d61acf636c8e4ef90d02951f8f069faa97a13fca0eb6ef6220"
   },
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
     "decision": "unchanged",

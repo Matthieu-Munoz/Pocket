@@ -114,9 +114,9 @@ describe("ConfirmDialog", () => {
     expect(tree.text("Rouvrir novembre ?").style).toMatchObject(
       textStyle("headlineSmall"),
     );
-    expect(tree.text("Tu pourras le clôturer à nouveau.").style?.fontSize).not.toBe(
-      textStyle("headlineSmall").fontSize,
-    );
+    expect(
+      tree.text("Tu pourras le clôturer à nouveau.").style?.fontSize,
+    ).not.toBe(textStyle("headlineSmall").fontSize);
   });
 
   it("closes from the dismiss side and from outside", () => {

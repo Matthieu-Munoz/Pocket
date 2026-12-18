@@ -55,7 +55,9 @@ describe("EmptyState, lock variant", () => {
         action={<View testID="the-button" />}
       />,
     );
-    const holder = tree.nodes.find((n) => n.props.testID === "empty-lock-action");
+    const holder = tree.nodes.find(
+      (n) => n.props.testID === "empty-lock-action",
+    );
     expect(holder?.style).toMatchObject({ alignSelf: "center" });
     expect(tree.nodes.some((n) => n.props.testID === "the-button")).toBe(true);
   });
