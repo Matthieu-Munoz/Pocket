@@ -129,7 +129,9 @@ describe("EntryAmountField", () => {
           />,
         ),
       ).style.fontSize;
-    expect(size("12345")).toBe(type.amount.balanceNarrow.fontSize);
+    // _12 345_ at rest counts as typed: five characters keep the lock's 52.
+    expect(size("12345")).toBe(type.amount.pocketFigure.fontSize);
+    expect(size("123456")).toBe(type.amount.balanceNarrow.fontSize);
     expect(size("1234567,8")).toBe(type.amount.path.fontSize);
     device.fontScale = 2;
     expect(size("12")).toBe(type.amount.balanceNarrow.fontSize);
