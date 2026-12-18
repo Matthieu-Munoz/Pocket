@@ -7,6 +7,7 @@ import {
   formatMonth,
   type IsoDate,
   type LocalState,
+  type MonthKey,
   OUTLOOK_COPY,
   outlook,
 } from "@pocket/shared";
@@ -104,10 +105,14 @@ describe("wave V (v-web-polish)", () => {
   it("narrows Ligne par ligne below 350px as the lock does: 96px name, 84px amount, no first icon", () => {
     const out = html();
     expect(out).toContain(
-      "max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_5.25rem]",
+      "max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)]",
     );
+    // The lock's amount column has no inner padding: 84px for the amount.
+    expect(out).toMatch(/data-amount="" class="[^"]*max-slim:ps-0/);
     const line = out.slice(out.indexOf('data-line=""'));
-    expect(line).toMatch(/^[^]*?<span class="[^"]*max-slim:hidden[^"]*"[^>]*>/);
+    expect(line).toMatch(
+      /^[\s\S]*?<span class="[^"]*max-slim:hidden[^"]*"[^>]*>/,
+    );
     // The first icon of the row, not the expand chevron.
     expect(line.indexOf("max-slim:hidden")).toBeLessThan(
       line.indexOf("line-clamp-2"),
@@ -134,10 +139,15 @@ describe("wave V (v-web-polish)", () => {
         m.margin < 0
           ? OUTLOOK_COPY.missingSpoken(formatMoney(-m.margin))
           : OUTLOOK_COPY.plannedMargin(formatMoney(m.margin));
-      expect(out).toMatch(
+      // Spoken from its own words (no aria-label: the drawn ones are hidden).
+      const button = out.slice(out.indexOf(`id="month-${m.month}"`));
+      expect(button).toMatch(
         new RegExp(
-          `id="month-${m.month}"[^>]*aria-label="${formatMonth(m.month, "long")}, ${said}"`,
+          `^[^>]*>\\s*<span class="sr-only">${formatMonth(m.month, "long")}, ${said}[,<]`,
         ),
+      );
+      expect(button.slice(0, button.indexOf("</button>"))).not.toContain(
+        "aria-label",
       );
     }
   });
@@ -155,7 +165,7 @@ describe("wave V (v-web-polish)", () => {
 
 describe("the forecast pocket's × (WM6, RC11)", () => {
   const chart = {
-    columns: [{ month: "2026-12" as const, value: 100, yellow: 0 }],
+    columns: [{ month: "2026-12" as MonthKey, value: 100, yellow: 0 }],
     amount: 100,
     label: "Fin décembre",
     note: "",
@@ -180,7 +190,7 @@ describe("the forecast pocket's × (WM6, RC11)", () => {
     expect(out).toMatch(/<p class="[^"]*\bpe-10\b[^"]*">Fin décembre<\/p>/);
     const start = out.lastIndexOf("<button", close);
     const button = out.slice(start, out.indexOf(">", close));
-    expect(button).toMatch(/absolute end-1 top-1/);
+    expect(button).toMatch(/absolute! end-1 top-1/);
     // The kit's state layer (controls.state.layer), no motion of its own.
     expect(button).toMatch(/\bstate-layer\b/);
   });

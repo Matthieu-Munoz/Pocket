@@ -20,7 +20,7 @@ export function PocketClose({
       icon="close"
       label={label}
       onClick={onClick}
-      className="absolute end-1 top-1 z-1 text-current!"
+      className="absolute! end-1 top-1 z-1 text-current!"
     />
   );
 }

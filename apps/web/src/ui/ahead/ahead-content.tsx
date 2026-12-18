@@ -30,6 +30,7 @@ import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { Spoken } from "@/ui/objects/spoken";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -222,7 +223,18 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
           const projected = projection && projectionText(m, projection);
           const end = endOfMonthParts(m);
           const what = m.tickets.map((t) => t.description).join(", ");
-          const whatId = `month-${m.month}-what`;
+          const shown = m.margin >= 0 && what;
+          // Its spoken name: _mars 2027, marge prévue 552 €_, then what
+          // changes; the drawn words are for the eye.
+          const spoken = [
+            formatMonth(m.month, "long"),
+            m.margin < 0
+              ? C.missingSpoken(formatMoney(-m.margin))
+              : C.plannedMargin(formatMoney(m.margin)),
+            shown ? what : "",
+          ]
+            .filter(Boolean)
+            .join(", ");
           return (
             <div
               key={m.month}
@@ -232,12 +244,6 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 type="button"
                 id={`month-${m.month}`}
                 aria-expanded={active}
-                aria-label={`${formatMonth(m.month, "long")}, ${
-                  m.margin < 0
-                    ? C.missingSpoken(formatMoney(-m.margin))
-                    : C.plannedMargin(formatMoney(m.margin))
-                }`}
-                aria-describedby={m.margin >= 0 && what ? whatId : undefined}
                 onClick={() => setOpen(active ? null : m.month)}
                 className={cx(
                   "obj-bar flex min-h-12 w-full items-center gap-x-2 px-3 py-1 text-start",
@@ -245,33 +251,32 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                   active && "outline-2 outline-primary",
                 )}
               >
-                {m.margin < 0 ? (
-                  <span className="obj-hatch" data-whole />
-                ) : (
-                  <span
-                    className="obj-level bg-month-level"
-                    data-full={m.margin >= max || undefined}
-                    style={{ inlineSize: percent(m.margin / max) }}
-                  />
-                )}
-                <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold">
-                    {capitalize(monthWord(m.month))}
-                  </span>
-                  {m.margin >= 0 && what ? (
+                <Spoken name={spoken}>
+                  {m.margin < 0 ? (
+                    <span className="obj-hatch" data-whole />
+                  ) : (
                     <span
-                      id={whatId}
-                      className="min-w-0 break-words text-object-detail"
-                    >
-                      {what}
+                      className="obj-level bg-month-level"
+                      data-full={m.margin >= max || undefined}
+                      style={{ inlineSize: percent(m.margin / max) }}
+                    />
+                  )}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                    <span className="font-semibold">
+                      {capitalize(monthWord(m.month))}
                     </span>
-                  ) : null}
-                </span>
-                <strong className="num-pencil">
-                  {m.margin < 0
-                    ? C.short(formatMoney(-m.margin))
-                    : formatMoney(m.margin)}
-                </strong>
+                    {shown ? (
+                      <span className="min-w-0 break-words text-object-detail">
+                        {what}
+                      </span>
+                    ) : null}
+                  </span>
+                  <strong className="num-pencil">
+                    {m.margin < 0
+                      ? C.short(formatMoney(-m.margin))
+                      : formatMoney(m.margin)}
+                  </strong>
+                </Spoken>
               </button>
               <Reveal open={active}>
                 {monthDetails(m).map((r) => (
@@ -368,7 +373,8 @@ function Timeline({
   // One grid for every row (the lock's `.yb`/`.yl`): the name in the lock's
   // 118px, 150px once the section itself is 390 wide; the amount as wide as
   // its longest, never wrapping; the strip takes the rest. Below 350px the
-  // lock's 96px name and 84px amount. The scrubber
+  // lock's 96px name and 84px amount, wider only for an amount with cents
+  // that doesn't fit (_sur 1 188,48 €_). The scrubber
   // covers the strips' column; the axis sits under it.
   return (
     <section id="lines" className="@container order-last min-w-0 scroll-mt-20">
@@ -377,7 +383,7 @@ function Timeline({
         <b>{label}</b>
       </div>
       <div
-        className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_5.25rem]"
+        className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)]"
         style={
           { gridTemplateRows: `repeat(${rows.length}, auto)` } as CSSProperties
         }
@@ -426,7 +432,7 @@ function Timeline({
                   </span>
                 ))}
               </div>
-              <span data-amount="" className="ps-2 text-end">
+              <span data-amount="" className="ps-2 text-end max-slim:ps-0">
                 {actual != null ? (
                   <b className="block text-object-label font-semibold whitespace-nowrap">
                     {formatMoney(actual)}

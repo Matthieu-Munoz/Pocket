@@ -185,7 +185,7 @@ for (const width of [1440, 1024, 375, 360, 320]) {
     expect(
       await page.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    const dir = shotsDir("web-money");
+    const dir = shotsDir("v-web-polish");
     if (!dir) return;
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -210,7 +210,25 @@ test("below 350px Ligne par ligne takes the lock's 96px name and 84px amount, wi
   );
   const [name, , amount] = columns.split(" ").map(Number.parseFloat);
   expect(name).toBeCloseTo(96, 0);
-  expect(amount).toBeCloseTo(84, 0);
+  // 84px, wider only for an amount with cents that doesn't fit.
+  expect(amount).toBeGreaterThanOrEqual(84);
+  // Every amount's text stays in its cell: none reaches into the strip or
+  // past the content edge.
+  expect(
+    await page.locator("#lines [data-amount]").evaluateAll((cells) =>
+      cells.flatMap((cell) => {
+        const box = cell.getBoundingClientRect();
+        return [...cell.children]
+          .filter((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const text = range.getBoundingClientRect();
+            return text.left < box.left - 0.5 || text.right > box.right + 0.5;
+          })
+          .map((el) => el.textContent);
+      }),
+    ),
+  ).toEqual([]);
   await expect(row.locator(".icon").first()).toBeHidden();
   // From 350 the icon is back and the name column is the lock's 118px.
   await page.setViewportSize({ width: 360, height: 800 });
@@ -233,14 +251,18 @@ test("from expanded the page is the locks' 1056px column, 1.3fr and 1fr, 44px ap
     const style = getComputedStyle(el);
     return {
       width: el.getBoundingClientRect().width,
-      left: el.getBoundingClientRect().left,
+      page: (el.parentElement as HTMLElement).getBoundingClientRect().width,
+      inset:
+        el.getBoundingClientRect().left -
+        (el.parentElement as HTMLElement).getBoundingClientRect().left,
       columns: style.gridTemplateColumns.split(" ").map(Number.parseFloat),
       gap: style.columnGap,
     };
   });
-  // 1056 less the 32px gutters, centred in 1440.
+  // The 1056px page, its 32px gutters.
+  expect(grid.page).toBeCloseTo(1056, 0);
+  expect(grid.inset).toBeCloseTo(32, 0);
   expect(grid.width).toBeCloseTo(992, 0);
-  expect(grid.left).toBeCloseTo((1440 - 1056) / 2 + 32, 0);
   expect(grid.gap).toBe("44px");
   const [first = 0, second = 0] = grid.columns;
   expect(first / second).toBeCloseTo(1.3, 2);
@@ -265,7 +287,8 @@ test("a read month's × sits at the pocket's top end, clear of its label", async
       pocket: pocket.getBoundingClientRect().toJSON(),
     };
   });
-  expect(button.width).toBeGreaterThanOrEqual(48);
+  // The kit's 40px icon button (its 48px target drawn around it).
+  expect(button.width).toBe(40);
   expect(label.right).toBeLessThanOrEqual(button.left);
   expect(button.top).toBeLessThan(label.bottom);
   expect(pocket.right - button.right).toBeLessThanOrEqual(8);
@@ -278,6 +301,6 @@ test("Mois après mois names each bar by its month and margin", async ({
 }) => {
   await page.goto("/ahead");
   await expect(
-    page.getByRole("button", { name: "mars 2027, marge prévue 552,36 €" }),
+    page.getByRole("button", { name: /^mars 2027, marge prévue 552,36 €/ }),
   ).toBeVisible();
 });

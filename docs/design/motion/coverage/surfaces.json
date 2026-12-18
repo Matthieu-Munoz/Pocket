@@ -2317,15 +2317,15 @@
     "digest": "261380c7b613299fd4a7bfb68b8426b6136e5025587bb41869e922c1caf65f43"
   },
   "apps/web/src/keys/phrase.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "recovery.download.imprimer-le-kit-de-recuperation",
       "controls.button.press"
     ],
-    "reason": "print and shield icons; the kit's on-screen Imprimer and Retour are plain Pocket buttons with the shared press",
-    "evidence": "vitest (reports, close, checkin, settings, keys, confidentialite) and E2E reports/close*/check-in/settings/keys/auth with E2E_SHOTS in /private/tmp/pocket-shots/web-months; web only, Android untouched",
+    "reason": "Layout only: the action row drops its -mx-4 so Imprimer ends on the kit's content edge; Retour is a flush-start text button as in reading-back; the buttons' press is the kit's, untouched",
+    "evidence": "e2e keys.spec 'the kit prints even when the account doesn't answer' (Imprimer right edge = content edge, no sideways scroll; pass)",
     "area": "recovery",
-    "digest": "986676ab6e836c0288d7eacbc2593ab301fe8df75c05a9f59708a385cfd2dc91"
+    "digest": "aff128c98c484d144cc1acfa816923a56f8e134cbd088f9cfddb9eb124366f96"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -2606,10 +2606,10 @@
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Resting layout and names only: the locks' 1056px page with 1.3fr/1fr columns 44px apart, the slim Ligne par ligne columns without the row icon, a text-role section title, spoken names on the Mois après mois bars, shared copy; the scrubber, Reveal and bar behaviour are untouched",
-    "evidence": "ui/ahead/ahead-content.test.tsx (vitest 18 passed); e2e ahead.spec (slim columns at 320/360, 1440 page geometry, bar names); shots /private/tmp/pocket-shots/v-web-polish",
+    "reason": "Resting layout and names only: the locks' 1056px page with 1.3fr/1fr columns 44px apart, the slim Ligne par ligne columns (96px name, 84px amount at least) without the row icon, a text-role section title, spoken names on the Mois après mois bars through Spoken, shared copy; the scrubber, Reveal and bar behaviour are untouched",
+    "evidence": "ui/ahead/ahead-content.test.tsx (vitest 18 passed); e2e ahead.spec 15 passed (slim columns 320/360, 1440 page geometry, bar names, axe); shots /private/tmp/pocket-shots/v-web-polish/ahead-{1440,1024,375,360,320}-{light,dark}.png",
     "area": "ahead",
-    "digest": "ec166340a87182d00978d86f4fd1950f3412251ae196b335e5f6cb8d297c3835"
+    "digest": "4627229fa55df84434a97f86daa3035fb83256c416a357f8e13fd621a89ef17e"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -2862,18 +2862,18 @@
   "apps/web/src/ui/home/home-screen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy and markup only (month column, pick rows, SheetError, euro at digit size, dead prop removed); no transition, timing or haptic changed",
-    "evidence": "unit tests of the files' folders and e2e add, activity, activity-pages, home, home-pages, objects, press, early-click specs (pass)",
+    "reason": "Resting layout: below expanded Home's content takes the column's whole width as the header does (the lock caps .one at 540 only in .wide); no motion touched",
+    "evidence": "e2e home.spec 'at 600/700/839 the pocket and the bars end with the header' and the 768 column case (pass); shots /private/tmp/pocket-shots/v-web-polish/home-{600,700,839}-{light,dark}.png",
     "area": "home",
-    "digest": "5b41695242f9a7bed464e2bd59ff6691c5f70063e82307a415a0996959927297"
+    "digest": "a9573e3ed524defc420192f652a60745f2aa39e2587ee035cc91cb44f6184e04"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Still skeletons (no motion): the editor's bar and amount, Add's screen 1, the month column",
-    "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
+    "reason": "The still skeleton's first column follows Home's new width below expanded; it stays still",
+    "evidence": "e2e home.spec 'the skeleton's header and pocket are the page's own, in place' (pass)",
     "area": "home",
-    "digest": "3a9c1de4c3c75c2aa9dd668d8d310980e530ec9eb508e8290d82948e4a02c291"
+    "digest": "487ba74ede14cebc03f791d7361035028421159ea69bcc1e5593b5fd91d33d9f"
   },
   "apps/web/src/ui/pocket/line-bar.tsx": {
     "decision": "unchanged",
@@ -3868,15 +3868,15 @@
     "digest": "e867145eacda30b7d2384ac94285428f9cd2d419a3003c8d1a958f37c1275297"
   },
   "apps/web/src/ui/objects/objects.css": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.objects.press",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Wave B merge of web-today and web-plan: between medium and expanded a lifted object's focus ring sits inside its scrolling strip (WT7); PickRow, Tray and page-column rules for Plan and Abonnements; lift and press unchanged, no motion added or retimed",
-    "evidence": "e2e home.spec WT7 at 768 (outline-offset -2px, reduced motion); subscriptions.spec, plan.spec; shots /private/tmp/pocket-shots/web-today and web-plan",
+    "reason": "WT7's inside focus ring scoped to the ticket strip (.obj-ticket-strip .obj-object), which it now reaches (the :has(> .obj-lift) form missed tickets and hit other lifted objects); the lift and its transition are untouched",
+    "evidence": "objects-css.test.ts, objects.test.tsx (vitest pass); e2e home.spec 'at 768 only the ticket strip draws its focus inside' (ticket -2px, pot 2px, hovered lift 0 -3px inside the strip; pass); /private/tmp/pocket-shots/v-web-polish/home-768-ticket-lift.png",
     "area": "controls",
-    "digest": "b6ebe788e288a8a8a5a778386ed679f9c8cd815e83f4ac8cfc46f7d2089a50bb"
+    "digest": "04546184155ba11cd1f43e36268d7ac63e1109dcb86137d693a2232b5be93c3f"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4286,11 +4286,14 @@
   },
   "apps/web/src/ui/objects/ticket.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "ids": [
+      "home.objects.press",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "WT7's inside focus ring scoped to the ticket strip (.obj-ticket-strip .obj-object), which it now reaches (the :has(> .obj-lift) form missed tickets and hit other lifted objects); the lift and its transition are untouched",
+    "evidence": "objects-css.test.ts, objects.test.tsx (vitest pass); e2e home.spec 'at 768 only the ticket strip draws its focus inside' (ticket -2px, pot 2px, hovered lift 0 -3px inside the strip; pass); /private/tmp/pocket-shots/v-web-polish/home-768-ticket-lift.png",
     "area": "controls",
-    "digest": "613baefcb88a680d734cccb01dd765725cdd05dd7598d73e87d53054dbd9c1e0"
+    "digest": "d141aa2a740f9f45fd38d533dbbb018777d9380db93eaaa623d03892362b7816"
   },
   "apps/web/src/ui/system/add-button-second.tsx": {
     "decision": "unchanged",
@@ -4591,11 +4594,11 @@
   },
   "apps/web/src/ui/objects/pocket-close.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press"],
-    "reason": "PocketClose is the kit IconButton: its state layer and press feedback, nothing new",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "ids": ["controls.state.layer", "controls.button.press"],
+    "reason": "The × now really sits at the pocket's top end (absolute! over the kit button's own relative); the kit's state layer on a still target, no motion of its own",
+    "evidence": "parts.test.tsx PocketClose, ahead-content.test.tsx (vitest pass); e2e ahead.spec 'a read month's × sits at the pocket's top end', activity.spec, activity-pages.spec (pass)",
     "area": "controls",
-    "digest": "9f9fdb2dc7e5a61672475cabbd65fb0fc1ab1bd0559ab312137c1f9ab32e1f7b"
+    "digest": "149345ed443163cb43366943b89924edda681bc6097faae87b8972f6477d361e"
   },
   "apps/web/src/app/kit/parts.tsx": {
     "decision": "unchanged",

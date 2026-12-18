@@ -7,9 +7,9 @@ import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 
-// As wide as the first column, where the page lands.
-const FIRST =
-  "max-w-135 expanded:w-[calc((100%-2.75rem)*1.3/2.3)] expanded:max-w-none";
+// As wide as the first column, where the page lands: the column's whole
+// width below expanded, as Home's content.
+const FIRST = "expanded:w-[calc((100%-2.75rem)*1.3/2.3)]";
 
 /**
  * Loading: the real header with the month's name, the pocket with blocks

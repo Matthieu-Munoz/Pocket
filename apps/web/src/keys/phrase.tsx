@@ -168,8 +168,8 @@ export function KitPage() {
     <div className="pocket-kit mx-auto max-w-180 bg-object p-8 text-ink">
       {/* On screen only: back to the words, or the print dialog again
           (after a cancel). */}
-      <div className="-mx-4 mb-4 flex flex-wrap justify-between gap-2 print:hidden">
-        <Button variant="text" icon="arrow_back" href="/phrase">
+      <div className="mb-4 flex flex-wrap justify-between gap-2 print:hidden">
+        <Button variant="text" icon="arrow_back" href="/phrase" flush="start">
           {BACK}
         </Button>
         <Button variant="secondary" icon="print" onClick={() => window.print()}>

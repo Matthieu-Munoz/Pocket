@@ -389,6 +389,19 @@ test.describe("the 12 words", () => {
     });
     await again.click();
     await expect.poll(prints).toBe(2);
+    // The row keeps to the kit's content: Imprimer ends on its right edge,
+    // only Retour's text button sits flush at the start (as reading-back).
+    const edges = await again.evaluate((button) => {
+      const kit = button.closest(".pocket-kit") as HTMLElement;
+      const box = kit.getBoundingClientRect();
+      const pad = Number.parseFloat(getComputedStyle(kit).paddingRight);
+      return {
+        right: box.right - pad - button.getBoundingClientRect().right,
+        width: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(Math.abs(edges.right)).toBeLessThanOrEqual(0.5);
+    expect(edges.width).toBeLessThanOrEqual(0);
     // Neither is on the paper.
     await page.emulateMedia({ media: "print" });
     await expect(again).toBeHidden();

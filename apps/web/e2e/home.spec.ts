@@ -210,7 +210,12 @@ test("a phone shows the pocket and the first lines above the dock; from 840 two 
     const pocket = await at(homePocket(page));
     const beside = await at(upcoming);
     if (columns === 1) {
-      expect(pocket.width).toBeLessThanOrEqual(540);
+      // Below expanded the column's whole width, as the header (the lock
+      // caps .one at 540 only in .wide).
+      const header = await at(page.locator("header.month-header").first());
+      expect(
+        Math.abs(pocket.x + pocket.width - (header.x + header.width)),
+      ).toBeLessThanOrEqual(1);
       expect(beside.y).toBeGreaterThan(pocket.y + pocket.height);
     } else {
       expect(beside.x - (pocket.x + pocket.width)).toBeCloseTo(44, 0);
@@ -422,6 +427,101 @@ test("at 768 the tickets stay in the column", async ({ page }) => {
   expect(g.left).toBeGreaterThanOrEqual(-0.5);
   expect(g.right).toBeGreaterThanOrEqual(-0.5);
   expect(g.lastRight).toBeLessThanOrEqual(0.5);
+});
+
+// The lock caps Home's one column at 540px only from expanded (`.wide .one`):
+// below it the pocket and the bars end where the header does.
+for (const width of [600, 700, 839]) {
+  test(`at ${width} the pocket and the bars end with the header`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/");
+    await expect(homeForecast(page)).toContainText("507,85 €");
+    const header = await page
+      .locator("header.month-header")
+      .first()
+      .boundingBox();
+    const pocket = await page.locator(".obj-pocket").first().boundingBox();
+    const bars = await page.locator(".obj-bar").first().boundingBox();
+    if (!header || !pocket || !bars)
+      throw new Error("no header, pocket or bar");
+    expect(
+      Math.abs(pocket.x + pocket.width - (header.x + header.width)),
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(bars.x + bars.width - (header.x + header.width)),
+    ).toBeLessThanOrEqual(1);
+    const dir = shotsDir("v-web-polish");
+    if (dir)
+      for (const scheme of ["light", "dark"] as const) {
+        await page.emulateMedia({
+          colorScheme: scheme,
+          reducedMotion: "reduce",
+        });
+        await page.screenshot({ path: `${dir}/home-${width}-${scheme}.png` });
+      }
+  });
+}
+
+// WT7: between medium and expanded the strip's objects draw their focus
+// ring inside, the strip clipping what lies outside; a pot's stays outside.
+test("at 768 only the ticket strip draws its focus inside, and a lifted ticket stays in it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  // At rest: the ring's arrival would read its offset mid-way.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  const strip = page.locator(".obj-ticket-strip");
+  const ticket = strip.locator("[data-ticket]").first();
+  await ticket.scrollIntoViewIfNeeded();
+  await page.keyboard.press("Shift");
+  await ticket.focus();
+  expect(
+    await ticket.evaluate((el) => [
+      el.matches(":focus-visible"),
+      getComputedStyle(el).outlineOffset,
+    ]),
+  ).toEqual([true, "-2px"]);
+  const pot = page.locator('a.obj-object[href*="/accounts/pots/"]').first();
+  await pot.scrollIntoViewIfNeeded();
+  await pot.focus();
+  expect(
+    await pot.evaluate((el) => [
+      el.matches(":focus-visible"),
+      getComputedStyle(el).outlineOffset,
+    ]),
+  ).toEqual([true, "2px"]);
+  // Hovered, the ticket lifts 3px inside the strip's 4px block padding
+  // (home.objects.press: a lift only when motion is allowed).
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await ticket.scrollIntoViewIfNeeded();
+  await ticket.hover();
+  await expect
+    .poll(() =>
+      ticket.evaluate(
+        (el) =>
+          getComputedStyle(el.querySelector(".obj-lift") as Element).translate,
+      ),
+    )
+    .toBe("0px -3px");
+  const lift = await ticket.evaluate((el) => {
+    const s = el.closest(".obj-ticket-strip") as HTMLElement;
+    const t = (
+      el.querySelector(".obj-lift") as HTMLElement
+    ).getBoundingClientRect();
+    const r = s.getBoundingClientRect();
+    return {
+      top: t.top - r.top,
+      bottom: r.bottom - t.bottom,
+    };
+  });
+  expect(lift.top).toBeGreaterThanOrEqual(0);
+  expect(lift.bottom).toBeGreaterThanOrEqual(0);
+  const dir = shotsDir("v-web-polish");
+  if (dir) await strip.screenshot({ path: `${dir}/home-768-ticket-lift.png` });
 });
 
 /**

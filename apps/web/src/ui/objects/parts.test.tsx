@@ -119,7 +119,8 @@ describe("PocketClose (RC11)", () => {
   });
   it("draws in the pocket's own ink, at its top end", () => {
     expect(out).toContain("text-current!");
-    expect(out).toContain("absolute");
+    // Over the kit button's own `relative`, which Tailwind writes later.
+    expect(out).toMatch(/\babsolute! end-1 top-1\b/);
   });
 });
 
