@@ -6,6 +6,7 @@
 // icon, so nothing else goes before or after it. On a narrower phone (360dp)
 // the segments size to their content, and the check stays (`contentFits`).
 import { size, space } from "@pocket/tokens";
+import { stacksAt } from "../font-scale";
 
 /** The row's end margin, in dp. */
 export const TYPE_ROW_END = space[3];
@@ -13,4 +14,13 @@ export const TYPE_ROW_END = space[3];
 /** What the type has on a `screen` dp wide phone. */
 export function typeRowWidth(screen: number): number {
   return screen - size.touchTarget - TYPE_ROW_END;
+}
+
+/**
+ * The row's top padding: once the types stack (large text), their first
+ * segment would start flush under the status bar. ✕ and the first segment,
+ * both 48dp, stay centred on each other (audit AT-12).
+ */
+export function typeRowTop(fontScale: number): number {
+  return stacksAt(fontScale) ? space[2] : 0;
 }

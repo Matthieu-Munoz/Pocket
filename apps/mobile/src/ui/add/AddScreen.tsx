@@ -167,7 +167,7 @@ import {
   type PotRowItem,
 } from "./sheets";
 import { editedRow, startNote } from "./start-note";
-import { TYPE_ROW_END } from "./type-row";
+import { TYPE_ROW_END, typeRowTop } from "./type-row";
 import { useLatestState } from "./useLatestState";
 import { WhatStep } from "./WhatStep";
 import {
@@ -356,7 +356,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   // it with Add's first frame: until then it lies over the dock, with
   // _Annuler_ on the Add button (G-34). The time between the route's change
   // and that first frame is the snackbar host's to cover.
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
   useLayoutEffect(() => {
     if (stepNow.current !== "amount") return;
     onPanelLayout({
@@ -1039,7 +1039,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   const stepView =
     step === "amount" ? (
       <>
-        <View style={styles.top}>
+        <View style={[styles.top, { paddingTop: typeRowTop(fontScale) }]}>
           <IconButton icon="close" label={ADD_COPY.close} onPress={leave} />
           {typeOptions.length >= 2 && !beforePocket ? (
             <View style={styles.types}>
