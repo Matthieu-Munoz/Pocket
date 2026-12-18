@@ -27,6 +27,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { runOnUISync } from "react-native-worklets";
 import { lateChangeOf } from "@/data/close";
 import { deviceToday } from "@/data/today";
 import { openAfterClose } from "../activity/routes";
@@ -252,6 +253,16 @@ function sharedAxis(
   return { entering, exiting };
 }
 
+/**
+ * Sets the slide's direction on the UI runtime now, not at the next flush of
+ * the JS queue: React renders the pick in the same task, and the removed
+ * content's exit runs on its commit, ahead of a queued write.
+ */
+function writeAxis(axis: SharedValue<number>, step: number) {
+  "worklet";
+  axis.value = step;
+}
+
 function PlanContent({
   source: ctx,
   today,
@@ -318,9 +329,11 @@ function PlanContent({
   }
   // The new content's entrance takes the direction with it; the leaving
   // content's exit reads it from the shared value. That value is written at
-  // the pick, in the shared month's listener, before React renders the
-  // change: the exit runs when Fabric commits the removal, ahead of any
-  // effect (never during the render either: Reanimated's warning, AS-16).
+  // the pick, in the shared month's listener, synchronously on the UI
+  // runtime, before React renders the change: the exit runs when Fabric
+  // commits the removal, ahead of any effect or queued `set` (never during
+  // the render either: Reanimated's warning, AS-16). Checked on the
+  // emulator: the exit read 0, then the previous side, with a queued write.
   const slide = sharedAxis(axis, direction.current, reduced);
   const where = useRef(bounds);
   where.current = bounds;
@@ -330,7 +343,7 @@ function PlanContent({
         sharedMonth,
         () => shown.current,
         (picked) => planMonth(where.current, picked),
-        (step) => axis.set(step),
+        (step) => runOnUISync(writeAxis, axis, step),
       ),
     [axis],
   );

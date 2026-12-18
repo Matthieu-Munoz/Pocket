@@ -58,6 +58,7 @@ vi.mock("./session-store", async (original) => ({
   ],
 }));
 vi.mock("react-native-worklets", () => ({
+  runOnUISync: () => undefined,
   scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) =>
     fn(...args),
   scheduleOnUI: (fn: (...args: unknown[]) => void, ...args: unknown[]) =>

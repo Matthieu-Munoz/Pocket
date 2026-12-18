@@ -57,3 +57,19 @@ describe("the month slide's direction", () => {
     expect(planMonth(null, "2027-03" as MonthKey)).toBeNull();
   });
 });
+
+describe("Plan's wiring", () => {
+  it("writes the direction at the pick, synchronously on the UI runtime", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(
+      decodeURIComponent(new URL("./PlanScreen.tsx", import.meta.url).pathname),
+      "utf8",
+    );
+    expect(source).toMatch(
+      /followMonthAxis\([\s\S]*?runOnUISync\(writeAxis, axis, step\)/,
+    );
+    // A write after the commit (an effect) or queued (`axis.set`) is late.
+    expect(source).not.toMatch(/axis\.set\(/);
+    expect(source).not.toMatch(/useLayoutEffect/);
+  });
+});
