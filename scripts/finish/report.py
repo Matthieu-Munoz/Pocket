@@ -64,11 +64,14 @@ GROUPS = [
     ("g4-activite-avenir", "Activité and À venir"),
     ("g5-other", "Rapports, Clôture, Point, Réglages, setup, sign-in"),
     ("wording", "Words"),
+    ("verify", "Verify look (a fresh critic on the fixed main screens)"),
 ]
 
 findings = []
 for slug, title in GROUPS:
-    for r in rows(before_dir / f"findings-{slug}.md"):
+    table = (after_dir if slug == "verify" else before_dir) / f"findings-{slug}.md"
+    shots = after_dir / "critic-crops" if slug == "verify" else before_dir / "crops"
+    for r in rows(table):
         fid = r["ID"]
         s = status.get(fid, {"status": "open"})
         findings.append(
@@ -80,7 +83,7 @@ for slug, title in GROUPS:
                 "element": r.get("Element") or r.get("Text now", ""),
                 "what": r.get("What a user sees") or r.get("Problem", ""),
                 "severity": r.get("Severity") or r.get("Severity (major/minor/polish)", ""),
-                "before": crops(before_dir / "crops", fid, "before"),
+                "before": crops(shots, fid, "before"),
                 "after": crops(after_dir / "crops", fid, "after"),
                 **s,
             }
