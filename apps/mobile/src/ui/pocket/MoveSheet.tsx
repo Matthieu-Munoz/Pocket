@@ -27,6 +27,7 @@ import {
   type MoveTarget,
   moveSheetInput,
 } from "../home/home-model";
+import { lineIcon } from "../line-icon";
 import { SourceBar } from "../objects";
 import { writeErrorMessage } from "../plan/useOnline";
 import { AmountField } from "../system/AmountField";
@@ -98,7 +99,10 @@ function TakeSheet({
   const look = (lineId: Id) => {
     const line = ctx.lines.find((l) => l.id === lineId);
     const group = ctx.groups.find((g) => g.id === line?.groupId);
-    return { icon: group?.icon ?? "payments", color: group?.color ?? "mimosa" };
+    return {
+      icon: line && group ? lineIcon(line, group) : "payments",
+      color: group?.color ?? "mimosa",
+    };
   };
   /** What is left of the month's plan; a savings line not paid yet is whole. */
   const level = (lineId: Id, room: Cents) => {

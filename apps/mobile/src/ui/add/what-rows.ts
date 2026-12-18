@@ -30,6 +30,7 @@ import {
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
 import type { RowAvatar } from "../activity/days";
+import { lineIcon } from "../line-icon";
 import { ADD_COPY } from "./copy";
 import { type AddType, lineFits, type WhatPick } from "./draft";
 
@@ -101,7 +102,10 @@ function rowOf(
 ): WhatRow {
   const line =
     p.lineId === null ? undefined : opts.lines.find((l) => l.id === p.lineId);
-  const group = line ? groups.find((g) => g.id === line.groupId) : undefined;
+  const owner = line ? groups.find((g) => g.id === line.groupId) : undefined;
+  // The line's own icon on its group's colour (D14.6).
+  const group =
+    line && owner ? { ...owner, icon: lineIcon(line, owner) } : undefined;
 
   const sub: string[] = [];
   if (opts.refund) sub.push(ADD_COPY.refund);

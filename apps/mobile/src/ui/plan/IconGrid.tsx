@@ -16,10 +16,20 @@ export function IconGrid({
   legend,
   value,
   onChange,
+  heading = true,
+  inherit,
 }: {
   legend: string;
-  value: string;
+  /** The chosen icon; null while `inherit` is the choice. */
+  value: string | null;
   onChange: (icon: string) => void;
+  /** The legend drawn as a heading; off under a sheet's title that says it. */
+  heading?: boolean;
+  /**
+   * A line's picker (D14.6): a first cell for no icon of its own, drawn
+   * with the group's and named `label` (_Celle du groupe_).
+   */
+  inherit?: { icon: string; label: string; onPress: () => void };
 }) {
   const { colors } = useTheme();
   return (
@@ -28,12 +38,34 @@ export function IconGrid({
       accessibilityRole="radiogroup"
       accessibilityLabel={legend}
     >
-      <Text
-        accessibilityRole="header"
-        style={[textStyle("titleSmall"), { color: colors.onSurface }]}
-      >
-        {legend}
-      </Text>
+      {heading ? (
+        <Text
+          accessibilityRole="header"
+          style={[textStyle("titleSmall"), { color: colors.onSurface }]}
+        >
+          {legend}
+        </Text>
+      ) : null}
+      {inherit ? (
+        <View style={styles.theme}>
+          <Text
+            style={[
+              textStyle("labelMedium"),
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {inherit.label}
+          </Text>
+          <View style={styles.grid}>
+            <IconCell
+              icon={inherit.icon}
+              name={`${inherit.label}, ${groupIconLabel(inherit.icon)}`}
+              selected={value === null}
+              onPress={inherit.onPress}
+            />
+          </View>
+        </View>
+      ) : null}
       {GROUP_ICON_THEMES.map((theme) => (
         <View key={theme.theme} style={styles.theme}>
           <Text
@@ -62,16 +94,19 @@ export function IconGrid({
 
 function IconCell({
   icon,
+  name,
   selected,
   onPress,
 }: {
   icon: Parameters<typeof groupIconLabel>[0];
+  /** What TalkBack says; the icon's name by default. */
+  name?: string;
   selected: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
   const { focused, focusProps } = useKeyboardFocus();
-  const label = groupIconLabel(icon);
+  const label = name ?? groupIconLabel(icon);
   return (
     <Pressable
       {...focusProps}

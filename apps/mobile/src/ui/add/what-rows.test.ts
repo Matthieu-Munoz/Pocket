@@ -128,6 +128,20 @@ describe("whatRows (add.md § Screen 2)", () => {
     );
   });
 
+  it("a line with its own icon: drawn on its group's colour (D14.6)", () => {
+    const own = {
+      ...opts,
+      lines: opts.lines.map((l) =>
+        l.id === L.courses ? { ...l, icon: "local_cafe" } : l,
+      ),
+    };
+    const [row] = whatRows([courses], progress, W.groups, own);
+    expect(row?.avatar).toMatchObject({
+      kind: "group",
+      group: { icon: "local_cafe", color: groupOf(L.courses).color },
+    });
+  });
+
   it("a line over its plan: the tag _20 € de plus_ (round 2, item 7), spoken as before", () => {
     const [row] = whatRows([sorties], progress, W.groups, opts);
     expect(row?.trailing).toEqual({ text: `20${NBSP}€ de plus`, over: true });

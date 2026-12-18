@@ -89,6 +89,9 @@ export const PLAN_COPY = {
   pot: "Poche",
   overrides: "Montants différents",
   icon: "Icône",
+  // A line's own icon (D14.6): the choice that keeps its group's. The scope
+  // brief's wording (AUDIT/d14), not yet in 09-content: owner to confirm.
+  groupIcon: "Celle du groupe",
   color: "Couleur",
   receivedOn: "Reçu le",
   debitedOn: "Prélevé le",

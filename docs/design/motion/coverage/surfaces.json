@@ -686,10 +686,10 @@
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "AT-12: stacked type row leaves top air at large text; resting layout only, picker motions untouched",
-    "evidence": "type-row.test.ts; /private/tmp/pocket-shots/android-today/146-add-font2.png, /private/tmp/pocket-shots/android-today/64-add-step2.png",
+    "reason": "Only the chip avatar's icon source changes (lineIcon, D14.6)",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
     "area": "add",
-    "digest": "4863c2202903a0d59529536e185d0e659895726ee126ad9fa83e168e2b8a50af"
+    "digest": "611f57461735422ca59ee55ef684ea65d82a14f2265cf945caef4d07e9f2eaf6"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -1027,11 +1027,14 @@
   },
   "apps/mobile/src/ui/plan/ArchivedLinesScreen.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.menu.open-group-or-line-actions"],
-    "reason": "Imports moved kit parts (ConfirmDialog, GroupAvatar, FormSheet); no motion change",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "ids": [
+      "plan.detail.view-archived-lines",
+      "plan.insert.restore-an-archived-line"
+    ],
+    "reason": "Only the avatar's icon source changes (lineIcon, D14.6)",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
     "area": "plan",
-    "digest": "b669281a27aabee9fd904d78a9ea0c1cf26f88ddd6d92a130cbc355f36c26e64"
+    "digest": "5c72864cef69eaec0083ed9949bc65cbc131a5858122f388f0e07976be2df751"
   },
   "apps/mobile/src/ui/plan/Arrival.tsx": {
     "decision": "unchanged",
@@ -1130,9 +1133,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/IconGrid.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.picker.choose-an-icon-or-group-color",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "D14.6 line icon picker reuses the group icon grid (selected cell on secondaryContainer, no new motion) in a FormSheet; Celle du groupe is one more radio cell",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
     "area": "plan",
-    "digest": "7aedecd596f90ffd0c4c94e9b86af5ba1d92b68a56bd123ef6e547e9964d7f33",
-    "baseline": true
+    "digest": "6f723aeed7b166158e794dcef27ac3f98dc2ca194185a43252e68cc758cf8ed8"
   },
   "apps/mobile/src/ui/plan/InstalmentProgress.tsx": {
     "decision": "unchanged",
@@ -1163,18 +1172,15 @@
     "digest": "a5d26df1be2c4921f4af0b29cfa30d6e1fc0c1a8a079090cd8e7365c71d86d35"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
-      "plan.radio.change-this-month-or-all-months",
-      "plan.history.read",
-      "plan.history.apply",
-      "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.picker.choose-an-icon-or-group-color"
     ],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; Genre is FieldRow in the editor, inheriting its press layer",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Adds the static Icône field row under Plus d'options; no motion of its own, the row opens the picker sheet",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
     "area": "plan",
-    "digest": "c7315c1b0ac97ee65279be97872410303251118a10688c39009e808a30a91dd2"
+    "digest": "1e66e7de29fac58ac8ccffffc26dccfed4936dda9b15d07d6cca3a3fedd62caa"
   },
   "apps/mobile/src/ui/plan/OverflowMenu.tsx": {
     "decision": "unchanged",
@@ -4109,10 +4115,10 @@
       "home.amount.confirm-a-move-between-two-lines",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Only the line tile's icon source changes (lineIcon, D14.6)",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
     "area": "controls",
-    "digest": "6429804bb2b696ff768f6e93cc05a85d62a4959051de3b61364cb16a2d1f30f5"
+    "digest": "4df4ec62b0f01176eaa6b8e0842ce013469794017655de598983abf8363908c1"
   },
   "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
     "decision": "unchanged",
@@ -4363,11 +4369,14 @@
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Accessible names only: amounts spoken from cents (D9, AS-05); no motion, layout or resting frame changes",
-    "evidence": "vitest src/ui/{ahead,plan,activity,pocket,subscriptions} 646 passed; spoken.test, board-spoken.test, end-of-month.test; TalkBack labels via uiautomator dump in lane report",
+    "ids": [
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Only the bar's icon source changes (lineIcon, D14.6)",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
     "area": "plan",
-    "digest": "3796ed4b1b6fb37557a2ad748eea7a768b6b1440b1cbe1ebf728d2a4b132c06f"
+    "digest": "5b2a25ea8eb516bb86c0511b67d1fb52881a47aeabe03df861036d85f0e95028"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4837,5 +4846,16 @@
     "evidence": "tsc and biome clean; subscriptions-screen.test.tsx and ahead-content.test.tsx (31 passed); e2e first-load and subscriptions.spec.ts",
     "area": "ahead",
     "digest": "c6073d1d2dbfb1592a7232916466e552e770173647929d40892f1b159388d1ee"
+  },
+  "apps/mobile/src/ui/plan/LineIconField.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "plan.picker.choose-an-icon-or-group-color",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "D14.6 line icon picker reuses the group icon grid (selected cell on secondaryContainer, no new motion) in a FormSheet; Celle du groupe is one more radio cell",
+    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane",
+    "area": "plan",
+    "digest": "04cb074ce6e375151d93379e40e653c8f531ae8875a40dc298b65e74b8006e63"
   }
 }

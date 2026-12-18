@@ -10,7 +10,11 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it, vi } from "vitest";
-import { type HostNode, render } from "@/test/native-host";
+import {
+  type HostNode,
+  render,
+  render as renderTree,
+} from "@/test/native-host";
 import { InlineFields } from "../system/FieldFrame";
 import { LineFields } from "./LineFields";
 import { emptyLineForm, type LineForm, lineBody } from "./line-form";
@@ -90,6 +94,14 @@ vi.mock("../system/Button", async () => {
   return {
     Button: (p: Record<string, unknown>) => (
       <View testID={`button:${p.label as string}`} {...p} />
+    ),
+  };
+});
+vi.mock("./LineIconField", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    LineIconField: (p: Record<string, unknown>) => (
+      <View testID="line-icon" {...p} />
     ),
   };
 });
@@ -421,5 +433,65 @@ describe("LineFields as the line editor's inline rows", () => {
     expect(row.props.value).toBe("Dépense à date fixe");
     expect(row.props.onPress).toBeTypeOf("function");
     expect(f.find("button:Changer")).toBeUndefined();
+  });
+});
+
+// A line's own icon (D14.6): the editor's _Icône_ row under _Plus d’options_,
+// on the line's group's icon; not in setup's quick sheet.
+describe("LineFields: _Icône_", () => {
+  const editor = {
+    amount: null,
+    day: null,
+    more: null,
+    groupLabel: (g: { name: string }) => g.name,
+    placeholder: "",
+  };
+  const render = (form: LineForm, moreOpen: boolean, update = vi.fn()) => {
+    const tree = renderTree(
+      <InlineFields value={true}>
+        <LineFields
+          order="existing"
+          form={form}
+          update={update}
+          errors={{}}
+          readOnly={false}
+          groups={exampleWorld.groups}
+          accounts={[]}
+          pots={[]}
+          current={DEC}
+          moreOpen={moreOpen}
+          onMoreOpen={() => {}}
+          editor={editor}
+        />
+      </InlineFields>,
+    );
+    return tree.nodes.find((n) => n.props.testID === "line-icon");
+  };
+
+  it("shows under _Plus d’options_, on the group's icon", () => {
+    const form = spending({ name: "Courses" });
+    expect(render(form, false)).toBeUndefined();
+    const row = render(form, true);
+    const group = exampleWorld.groups.find((g) => g.id === form.groupId);
+    expect(row?.props.groupIcon).toBe(group?.icon);
+    expect(row?.props.value).toBe(null);
+    expect(row?.props.name).toBe("Courses");
+  });
+
+  it("sets the line's icon, and null for the group's", () => {
+    const update = vi.fn();
+    const row = render(spending({ icon: "bolt" }), true, update);
+    expect(row?.props.value).toBe("bolt");
+    const onChange = row?.props.onChange as (icon: string | null) => void;
+    onChange(null);
+    expect(update).toHaveBeenLastCalledWith({ icon: null });
+    onChange("cottage");
+    expect(update).toHaveBeenLastCalledWith({ icon: "cottage" });
+  });
+
+  it("is not in setup's quick sheet", () => {
+    expect(
+      fields(spending({}), vi.fn(), "existing", true).find("line-icon"),
+    ).toBeUndefined();
   });
 });
