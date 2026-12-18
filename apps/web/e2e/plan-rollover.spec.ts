@@ -51,7 +51,7 @@ test("the margin follows an interrupted draft and returns on cancel", async ({
   await page.goto("/plan");
   await rowOf(page, "Carburant").click();
   const amount = page.getByLabel("Montant", { exact: true });
-  const figure = page.locator(".plan-pocket .plan-figure > [aria-hidden]");
+  const figure = page.locator(".plan-pocket .obj-total > [aria-hidden]");
   await amount.fill("70");
   await amount.fill("75");
   await expect(figure).toHaveText("557,35 €");
@@ -86,8 +86,11 @@ test("keyboard only: override a carried line and keep its existing carry", async
   await expect(amount).toBeFocused();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("200");
-  await tabTo(page, editor.getByRole("button", { name: "Décembre seulement" }));
-  await page.keyboard.press("Enter");
+  await tabTo(page, editor.getByRole("radio", { name: "Dès décembre" }));
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    editor.getByRole("radio", { name: "Décembre seulement" }),
+  ).toHaveAttribute("aria-checked", "true");
   await expect(page.locator(".plan-pocket")).toContainText("472,35 €");
   await tabTo(page, editor.getByRole("button", { name: "Enregistrer" }));
   await page.keyboard.press("Enter");
@@ -158,10 +161,10 @@ test("a shortfall can be covered to the cent after reviewing a one-month reducti
   await page.goto("/plan");
   const detail = page.getByRole("region", { name: "Détail" });
   const save = detail.getByRole("button", { name: "Enregistrer", exact: true });
-  const figure = page.locator(".plan-pocket .plan-figure > [aria-hidden]");
+  const figure = page.locator(".plan-pocket .obj-total > [aria-hidden]");
   await rowOf(page, "Loyer").click();
   await detail.getByLabel("Montant", { exact: true }).fill("1340");
-  await detail.getByRole("button", { name: "Décembre seulement" }).click();
+  await detail.getByRole("radio", { name: "Décembre seulement" }).click();
   await expect(save).toBeInViewport();
   await save.click();
   await expect(page.locator(".plan-pocket")).toContainText("Il manque");
@@ -173,7 +176,7 @@ test("a shortfall can be covered to the cent after reviewing a one-month reducti
     "72,35",
   );
   await expect(rowOf(page, "Carburant")).toContainText("80 €");
-  await detail.getByRole("button", { name: "Décembre seulement" }).click();
+  await detail.getByRole("radio", { name: "Décembre seulement" }).click();
   await expect(figure).toHaveText("0,00 €");
   await save.click();
   await expect(rowOf(page, "Carburant")).toContainText("72,35 €");

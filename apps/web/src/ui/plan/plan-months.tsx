@@ -151,7 +151,7 @@ export function PlanMonths({
       <div className="mt-3.5 border-t border-divider pt-1.5">
         <button
           type="button"
-          className="plan-link large:hidden"
+          className="plan-link medium:hidden"
           onClick={onSubscriptions}
         >
           <Icon name="autorenew" size={20} />
@@ -159,7 +159,7 @@ export function PlanMonths({
           <Icon name="chevron_right" size={20} />
         </button>
         <button type="button" className="plan-link" onClick={onArchives}>
-          <Icon name="archive" size={20} />
+          <Icon name="inventory_2" size={20} />
           Lignes archivées
           <Icon name="chevron_right" size={20} />
         </button>

@@ -42,6 +42,9 @@ import {
 import { apiErrorMessage } from "@/lib/api";
 import "@/ui/plan/plan.css";
 import { HomeHeader } from "@/ui/bars/month-header";
+import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
+import { ArchivedLines } from "@/ui/plan/archived-lines";
+import { EditorHeader } from "@/ui/plan/editor-parts";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { GroupEditorDialog } from "@/ui/plan/group-editor";
 import {
@@ -74,14 +77,12 @@ import {
   offersSetAside,
   setAsideFromBill,
 } from "@/ui/plan/set-aside-form";
-import { EmptyState } from "@/ui/pocket/empty-state";
 import { ownChangeNow } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { LiveAmounts } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
-import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
 import {
   contextMenuHandler,
@@ -92,7 +93,6 @@ import {
 } from "@/ui/system/menu";
 import { clockValue } from "@/ui/system/motion-clock";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { TopAppBar } from "@/ui/system/top-app-bar";
 import { useCompact } from "@/ui/system/use-compact";
 
 export type PlanSelection =
@@ -471,7 +471,7 @@ export function PlanScreen(props: PlanScreenProps) {
     const activeLines = lines.filter((l) => l.groupId === group.id).length;
     return {
       label: "Archiver le groupe",
-      icon: "archive",
+      icon: "inventory_2",
       onSelect: () =>
         activeLines > 0
           ? setArchiveAsk({ group, lines: activeLines })
@@ -669,7 +669,7 @@ export function PlanScreen(props: PlanScreenProps) {
       : []),
     {
       label: "Archiver la ligne",
-      icon: "archive",
+      icon: "inventory_2",
       onSelect: () => void archiveLine(line),
     },
     {
@@ -831,19 +831,19 @@ export function PlanScreen(props: PlanScreenProps) {
     { label: "Épargne", icon: "savings", onSelect: () => newLine("savings") },
     {
       label: "Achat en plusieurs fois",
-      icon: "splitscreen",
+      icon: "call_split",
       onSelect: () => navigate(href({ panel: "split" })),
     },
     {
       label: "Provision pour une facture",
-      icon: "request_quote",
+      icon: "umbrella",
       onSelect: () => navigate(href({ panel: "provision" })),
     },
   ];
   const places: MenuItem[] = [
     {
       label: "Groupes",
-      icon: "tune",
+      icon: "category",
       onSelect: () => navigate(href({ panel: "groups" })),
     },
   ];
@@ -1019,21 +1019,7 @@ export function PlanScreen(props: PlanScreenProps) {
   if (panel === "groups") {
     detail = (
       <>
-        <div className="flex min-h-14 items-center">
-          <IconButton
-            className="large:hidden"
-            label="Retour au plan"
-            icon="arrow_back"
-            onClick={() => closeDetail(null)}
-          />
-          <h2 className="flex-1 text-headline-small">Groupes</h2>
-          <IconButton
-            className="max-large:hidden"
-            label="Fermer"
-            icon="close"
-            onClick={() => closeDetail(null)}
-          />
-        </div>
+        <EditorHeader title="Groupes" close={() => closeDetail(null)} />
 
         <Button className="my-3" icon="add" variant="tonal" onClick={newGroup}>
           Nouveau groupe
@@ -1203,7 +1189,7 @@ export function PlanScreen(props: PlanScreenProps) {
   }
 
   return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8 large:max-w-260">
+    <div className={MONTH_COLUMN}>
       {hasDetail ? <h1 className="sr-only large:hidden">Plan</h1> : null}
       <div className={cx("contents", hasDetail && "max-large:hidden")}>
         <HomeHeader
@@ -1214,7 +1200,9 @@ export function PlanScreen(props: PlanScreenProps) {
               compactLabel
               label="Ajouter une ligne au plan"
               icon="add"
-              className="me-2 gap-1! ps-2! pe-3! medium:me-0"
+              // WT1: under compact-small the lock's spacing, tightened so
+              // _Septembre_ and its check stay whole on a 360 phone.
+              className="gap-0.5! ps-1.5! pe-1.5! compact-small:me-2 compact-small:gap-1! compact-small:ps-2! compact-small:pe-3! medium:me-0"
               items={adds}
               sections={[{ items: places }]}
             />
@@ -1244,7 +1232,7 @@ export function PlanScreen(props: PlanScreenProps) {
         />
       </div>
 
-      <div className="large:grid large:grid-cols-[minmax(0,26.875rem)_minmax(0,1fr)] large:items-start large:gap-16">
+      <div className={LIST_DETAIL}>
         <section
           ref={listRef}
           aria-label="Liste"
@@ -1355,72 +1343,6 @@ export function PlanScreen(props: PlanScreenProps) {
           if (to) router.push(to, { scroll: false });
         }}
       />
-    </div>
-  );
-}
-
-/** _Lignes archivées_ (`?archived=1`): each with _Désarchiver_. */
-function ArchivedLines({
-  groups,
-  lines,
-  onUnarchive,
-}: {
-  groups: Group[];
-  lines: Line[];
-  onUnarchive: (line: Line) => Promise<void>;
-}) {
-  const [busy, setBusy] = useState<Id | null>(null);
-  return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8">
-      <TopAppBar
-        title="Lignes archivées"
-        navigation={
-          <IconButton icon="arrow_back" label="Retour" href="/plan" />
-        }
-      />
-      {lines.length === 0 ? (
-        <EmptyState variant="section" title="Aucune ligne archivée." />
-      ) : (
-        <ul className="flex flex-col">
-          {lines.map((line) => {
-            const group = groups.find((g) => g.id === line.groupId);
-            return (
-              <li
-                key={line.id}
-                className="flex min-h-14 items-center gap-3 px-4 py-2"
-              >
-                {group ? (
-                  <GroupAvatar
-                    color={group.color}
-                    icon={group.icon}
-                    size="dense"
-                  />
-                ) : null}
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body-large text-on-surface-variant max-compact-small:whitespace-normal">
-                    {line.name}
-                  </span>
-                  <span className="text-body-medium text-on-surface-variant">
-                    Archivée
-                  </span>
-                </span>
-                <Button
-                  variant="text"
-                  loading={busy === line.id}
-                  aria-label={`Désarchiver ${line.name}`}
-                  onClick={async () => {
-                    setBusy(line.id);
-                    await onUnarchive(line);
-                    setBusy(null);
-                  }}
-                >
-                  Désarchiver
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </div>
   );
 }

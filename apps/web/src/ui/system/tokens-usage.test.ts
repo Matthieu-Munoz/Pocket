@@ -511,13 +511,12 @@ describe("RC17: every ui module is used by the app, not only by its test", () =>
       "ui/accounts/seed-data.ts",
       // web-today: the search highlight left by the Activité redesign.
       "ui/activity/highlight.ts",
-      // web-plan: parts of the Plan before its redesign.
+      // web-plan: GroupHeader, still the motion catalogue's web owner of
+      // GroupHeader (docs/design/motion/components.json), and the
+      // pre-redesign plan summary, still rendered by
+      // ui/system/shell.test.tsx and ui/first-month/first-month.test.tsx.
       "ui/plan/group-header.tsx",
-      "ui/plan/plan-band.tsx",
       "ui/plan/plan-summary.tsx",
-      // web-plan: Abonnements before its redesign.
-      "ui/subscriptions/subscription-row.tsx",
-      "ui/subscriptions/subscriptions-local.ts",
     ]);
   });
 });

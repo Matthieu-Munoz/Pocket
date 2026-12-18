@@ -2014,10 +2014,10 @@
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
-    "digest": "5f447dc6bb46d16d032f52885e7b7a02483c426422759541c06fe871359bf0ea"
+    "digest": "aa0988806d3446efb726e5264bc20112e33546b3e101fc79b56b7ca7638dba99"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -2181,9 +2181,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/first-run-gate.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "setup",
-    "digest": "0651a09a7bd6472427e75c54a4a937a857799220886cccaa3b01a1a71881ff28",
-    "baseline": true
+    "digest": "0f05122239e771641e1106d1efa49661af28312b559593fc0e7048c130853ad1"
   },
   "apps/web/src/app/setup/groups/page.tsx": {
     "area": "setup",
@@ -2214,9 +2217,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/setup-step.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "WS-02/WP-10 fix round: setup opens Comptes' AccountForm/PotForm and Plan's locked line editor and bars; forms keep Escape blocked mid-save; no transition, duration, easing or trigger added",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "setup",
-    "digest": "fcadb487d2f82084fa4e00059b40d9f2b2e5e4776af7ba49a429b21403897c07",
-    "baseline": true
+    "digest": "5277ac4949728e0d10e4e47a0fc3dfec5a3417cd9420cfd94b80427f68f397e1"
   },
   "apps/web/src/app/setup/start-day/page.tsx": {
     "area": "setup",
@@ -2226,10 +2232,10 @@
   "apps/web/src/app/setup/steps/accounts-step.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "WS-02/WP-10 fix round: setup opens Comptes' AccountForm/PotForm and Plan's locked line editor and bars; forms keep Escape blocked mid-save; no transition, duration, easing or trigger added",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "accounts",
-    "digest": "35fa2955fe0885add348fa512df721677521970f864d2f1abc1a0f49deeb33be"
+    "digest": "d6d80122a8a0eb49a3fba5abe1c4d7e142c08094a93eddd66c43ec88d755db64"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
     "decision": "unchanged",
@@ -2250,23 +2256,26 @@
   "apps/web/src/app/setup/steps/lines-step.tsx": {
     "decision": "unchanged",
     "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "Words and entry points only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "WP-10: rows drawn with Plan's BudgetBar, editor in its locked branch; no new motion",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "setup",
-    "digest": "09c2de87666561ab81c45af459dd74fed265fc675c5a2f46640438b8db1730bb"
+    "digest": "134acfe8a07e8c58ac539cd596cc489fd7efa083e9444f131c3bf1f77ed10411"
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "WS-02/WP-10 fix round: setup opens Comptes' AccountForm/PotForm and Plan's locked line editor and bars; forms keep Escape blocked mid-save; no transition, duration, easing or trigger added",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "accounts",
-    "digest": "8d6ec938c925e9a661201e4a7997bd9d5503aa6d967c9ca4b53d5927a954c4e2"
+    "digest": "6b7524a4d3d9099325bc63bab42975d877db1759657b7a79c2e6c08a8ea48ccc"
   },
   "apps/web/src/app/setup/steps/start-day-step.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "setup",
-    "digest": "f0cc57f7e26d2eaf6f24d6b942474c9bf6e3297eebda67aebbfa4c2745839969",
-    "baseline": true
+    "digest": "ba5bd62ac0944f80754b0fe4e09b10f97a04c21a155b510d213111b78497b255"
   },
   "apps/web/src/app/setup/steps/step-frame.tsx": {
     "decision": "unchanged",
@@ -2422,10 +2431,10 @@
   "apps/web/src/ui/accounts/dialogs.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "WS-02/WP-10 fix round: setup opens Comptes' AccountForm/PotForm and Plan's locked line editor and bars; forms keep Escape blocked mid-save; no transition, duration, easing or trigger added",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "accounts",
-    "digest": "06506d06b7871e23e52c338f529347ca630334e89435b99412b52caa68e30a6c"
+    "digest": "1afbf289567d27d8ccc68013ef43cc2e39cf793c10237b26bb2e17c62be959b5"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
@@ -2930,10 +2939,10 @@
   "apps/web/src/ui/plan/group-header.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
-    "digest": "c6d93e767708af961ffa01cd976a4649196324d9f892a80d9353ac1744e871a6"
+    "digest": "7bed13aaf730d19c0d9f7f0353fa1c562b216ec2827c114c6f4ce553c8c23ac0"
   },
   "apps/web/src/ui/plan/icon-picker.tsx": {
     "area": "plan",
@@ -2951,18 +2960,18 @@
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
-    "digest": "712aa6feb689997931ac7a01593888d6c15c908e1a0a5ed4d063e5fb76c560d1"
+    "digest": "884242b33a681781cbc23dd71e5702e9e7d27ab9560d012acdc4c84550c076f1"
   },
   "apps/web/src/ui/plan/line-editor.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
+    "reason": "Fix round: at 0 the scope choice is not offered (zero skips the month; no disabled segment); setup's dialog hosts the locked editor with Enregistrer et ajouter as a tray text action; no transition, duration or easing changed",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "plan",
-    "digest": "54ae7ff40360fe6d2e2fb983f978c387fee99d6cb5b4b336d3c3c6eb5453a824"
+    "digest": "229495ad76b1b0f3b90f75ea740d06d26474c94fcb2836ded24cc37414a95ced"
   },
   "apps/web/src/ui/plan/line-row.tsx": {
     "decision": "unchanged",
@@ -2994,10 +3003,10 @@
   "apps/web/src/ui/plan/plan-band.tsx": {
     "decision": "unchanged",
     "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "Words and entry points only; no motion changed",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Removed: pre-redesign band with no importer but its test (RC17); Plan's bands and their motion are plan-bars.tsx's, untouched.",
+    "evidence": "tokens-usage RC17 unused-module test",
     "area": "plan",
-    "digest": "8d787fee410d6b305a4ddb81de4bef51040eb173fba4dda4f89ffbe46c9933d7"
+    "digest": "removed"
   },
   "apps/web/src/ui/plan/plan-summary.tsx": {
     "decision": "unchanged",
@@ -3177,10 +3186,10 @@
   "apps/web/src/ui/subscriptions/subscription-row.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Removed: pre-redesign Abonnements row with no importer (RC17); the rows live in subscriptions-screen.tsx, motion unchanged.",
+    "evidence": "tokens-usage RC17 unused-module test",
     "area": "ahead",
-    "digest": "682ea12671a3ea38203505f71b1579744aca508d0ddb4cb50ddc8ce77bfc599a"
+    "digest": "removed"
   },
   "apps/web/src/ui/subscriptions/subscriptions-route.tsx": {
     "decision": "none",
@@ -3193,10 +3202,10 @@
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Known bill matched by the lock's rule (4+ letters, startsWith); no motion change",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "ahead",
-    "digest": "27ca0df08ac4b1eb958f9a15e6da47dd5fa5753365eed4c43908febb207e455c"
+    "digest": "d7aed784599ad56447ae66dcb5eb47b592bd2afa3ddb4f24f3f51d8d905b0faa"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "none",
@@ -3867,15 +3876,12 @@
     "digest": "e867145eacda30b7d2384ac94285428f9cd2d419a3003c8d1a958f37c1275297"
   },
   "apps/web/src/ui/objects/objects.css": {
-    "decision": "reuse",
-    "ids": [
-      "home.objects.press",
-      "controls.focus.tab-or-shift-tab-through-actions"
-    ],
-    "reason": "Between medium and expanded a ticket's focus ring sits inside the scrolling strip; the lift and press are unchanged",
-    "evidence": "e2e home.spec.ts WT7 at 768 (outline-offset -2px, reduced motion)",
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "controls",
-    "digest": "8c2e5b1aa48aced9d74ade8bfc2eafef87abd8ef1495685313a3b3007c4cab16"
+    "digest": "2608e0d8b5aaec8d67f7834fa06bea3cfaddd93ba8d6334df41a8a0c92f48c8a"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4342,10 +4348,10 @@
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
-    "digest": "2823e8349a5dc0a38e22d01ae11504b4a8e297985c1e57b54642d4d4a5396cb9"
+    "digest": "b30a7901953670e57ecd6a3d771dbd7a57100d8afb75844af98a593ef40e5078"
   },
   "apps/web/src/ui/plan/plan-bars.tsx": {
     "decision": "unchanged",
@@ -4374,10 +4380,10 @@
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
-    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
-    "digest": "1a863eb273d68faf97e06b5fb9beade8ed53c4c82633d132b559f4cd4b28aea0"
+    "digest": "c861db8a4fdb919fcc20a5dcaf190e39e2aa76125c87e907c720352555874d37"
   },
   "apps/web/src/ui/plan/line-preview.tsx": {
     "decision": "unchanged",
@@ -4397,25 +4403,19 @@
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "reuse",
-    "ids": [
-      "plan.radio.change-this-month-or-all-months",
-      "plan.history.read",
-      "plan.history.apply",
-      "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
-    ],
-    "reason": "Immediate month choice and still history and tray. Use normal amount controls and approved feedback on save.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
+    "reason": "Fix round: at 0 the scope choice is not offered (zero skips the month; no disabled segment); setup's dialog hosts the locked editor with Enregistrer et ajouter as a tray text action; no transition, duration or easing changed",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "plan",
-    "digest": "a030a939fa0810d919e9178e4486c39a8267a2a7430418f6728f6305f46af46f"
+    "digest": "4f8ca37a605f0dea44d88a7a26fd9f7a668a61ee2f91efc925d7beddd388eaa0"
   },
   "apps/web/src/ui/plan/editor.module.css": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
+    "reason": "Fix round: at 0 the scope choice is not offered (zero skips the month; no disabled segment); setup's dialog hosts the locked editor with Enregistrer et ajouter as a tray text action; no transition, duration or easing changed",
+    "evidence": "apps/web vitest (setup steps, setup-forms, lines-step, editor-parts, subscriptions known-bill) 298+8 pass; E2E plan.spec 8/8 and subscriptions.spec pass; shots /private/tmp/pocket-shots/web-plan (setup-step-5, setup-line-editor, override-loyer)",
     "area": "plan",
-    "digest": "bdb4c1c66345be05a5b45d2db57df485287af0cf182d1987e9953991a64a2a05"
+    "digest": "c6706ae3301a8209cb360e2bc9918a0534ba4583b0915af7177f6433cc69f1de"
   },
   "apps/mobile/src/ui/plan/GroupActions.tsx": {
     "decision": "unchanged",
@@ -4569,11 +4569,11 @@
   },
   "apps/web/src/ui/objects/tray.tsx": {
     "decision": "reuse",
-    "ids": ["plan.tray.reveal"],
-    "reason": "The Tray is still in both modes, as the approved tray; no timeline",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "ids": ["plan.radio.change-this-month-or-all-months", "plan.tray.reveal"],
+    "reason": "The editor tray is the lock's one Tray (RC10): still at the bottom, its scope choice the kit's plain SegmentedButtons (colour change only, no travel; immediate under reduced motion). No timeline added.",
+    "evidence": "editor-parts.test.tsx (radiogroup, obj-tray, no aria-pressed); objects-css.test.ts tray ratchet strict; e2e plan.spec, plan-rollover.spec (radio scope, keyboard ArrowRight); shots /private/tmp/pocket-shots/web-plan/override-loyer-*. Android unchanged, unverified.",
     "area": "controls",
-    "digest": "d2152d0378b9b35c76c3e439d2a5a52ca34b0b8b6e04de30f88856608fbe012e"
+    "digest": "a80e7a264ad3ced4ec1ae08175bb3b533ef0344a03d3a7e82032058bb1abb0ab"
   },
   "apps/web/src/ui/objects/pick-row.tsx": {
     "decision": "reuse",
@@ -4792,5 +4792,13 @@
     "evidence": "unit editor-skeleton.test.tsx, add-skeleton.test.tsx; e2e home.spec.ts, activity.spec.ts",
     "area": "add",
     "digest": "37d0ab1d50fc81bc92d900d2527ee9772223e2e609aabfb14781278417bc8e72"
+  },
+  "apps/web/src/ui/plan/archived-lines.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
+    "reason": "Layout, copy, icon and page-column changes only (lock icons, archived rows, Groupes header, list-detail grid, Abonnements copy/pick rows/Tray, setup words and redirect, account titles); no motion added, removed or retimed. Abonnements' trial tray stays still as before.",
+    "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
+    "area": "plan",
+    "digest": "3c71dffe897bad0e8e2cfe5ffd71b7a30788301a4231414f1c33f32d166e0cec"
   }
 }

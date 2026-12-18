@@ -5,38 +5,16 @@ import {
   type AccountKind,
   type AccountWithBalance,
   accountRowView,
-  type Cents,
   type Id,
-  type MonthKey,
-  newId,
-  SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { useId, useRef, useState } from "react";
-import { apiErrorMessage } from "@/lib/api";
-import {
-  emptyLineForm,
-  loanEndMonthOptions,
-  validateLineForm,
-} from "@/ui/plan/line-form";
-import { useStoreWriter } from "@/ui/plan/local-data";
+import { useId, useState } from "react";
+import { AccountForm, type AccountWrite } from "@/ui/accounts/dialogs";
 import { MoneyText } from "@/ui/pocket/money-text";
-import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
 import { Dialog } from "@/ui/system/dialog";
-import { DiscardDialog } from "@/ui/system/discard-dialog";
-import { invalidFields } from "@/ui/system/form-errors";
-import {
-  FormError,
-  useDialogGuard,
-  useInvalidSubmit,
-} from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
-import { MoneyField } from "@/ui/system/money-field";
-import { Select } from "@/ui/system/select";
-import { Switch } from "@/ui/system/switch";
-import { TextField } from "@/ui/system/text-field";
 import { saveAccount } from "../setup-writes";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
@@ -67,17 +45,6 @@ const KIND_ORDER: readonly AccountKind[] = [
   "cash",
   "loan",
 ];
-
-const DAY_OPTIONS = [
-  { value: "", label: "" },
-  ...Array.from({ length: 31 }, (_, i) => ({
-    value: String(i + 1),
-    label: String(i + 1),
-  })),
-];
-
-/** The sheet's fields in order, for focus on an invalid submit. */
-const FIELD_ORDER = ["name", "balance", "dueDay", "endMonth"] as const;
 
 type Sheet =
   | { mode: "new"; kind: AccountKind }
@@ -201,6 +168,17 @@ export function AccountsStep(props: StepData) {
   );
 }
 
+/** Setup's writer: a starting balance, edited before the first month. */
+const saveSetupAccount: AccountWrite = async (store, save) => {
+  if (save.balance === null) return;
+  await saveAccount(store, { ...save, balance: save.balance });
+};
+
+/**
+ * The chip's sheet, titled with its type (setup.md § Step 2): Comptes' own
+ * account form (WS-02) with the type preset, the balance editable and
+ * setup's writer.
+ */
 function AccountSheet({
   sheet,
   data,
@@ -221,237 +199,19 @@ function AccountSheet({
       {sheet ? (
         <AccountForm
           key={sheet.mode === "edit" ? sheet.account.id : sheet.kind}
-          sheet={sheet}
+          sheet={
+            sheet.mode === "edit"
+              ? sheet
+              : { mode: "new", loan: sheet.kind === "loan" }
+          }
+          preset={sheet.mode === "new" ? sheet.kind : undefined}
+          editBalance
+          monthStart={false}
+          write={saveSetupAccount}
           data={data}
           onDone={onClose}
         />
       ) : null}
     </Dialog>
-  );
-}
-
-function AccountForm({
-  sheet,
-  data,
-  onDone,
-}: {
-  sheet: Sheet;
-  data: StepData;
-  onDone: () => void;
-}) {
-  const store = useStoreWriter();
-  const uid = useId();
-  const formRef = useRef<HTMLFormElement>(null);
-  const invalid = useInvalidSubmit();
-  const account = sheet.mode === "edit" ? sheet.account : null;
-  const kind = account?.kind ?? (sheet.mode === "new" ? sheet.kind : "current");
-  const loan = kind === "loan";
-  const [name, setName] = useState(
-    account?.name ?? ACCOUNT_KIND_LOOK[kind].label,
-  );
-  const [balance, setBalance] = useState<Cents | null>(
-    account?.balance ?? null,
-  );
-  const [balanceError, setBalanceError] = useState<string | null>(null);
-  const [monthly, setMonthly] = useState<Cents | null>(null);
-  const [dueDay, setDueDay] = useState("");
-  const [endMonth, setEndMonth] = useState<MonthKey | "">("");
-  const [isDefault, setIsDefault] = useState(
-    account !== null && account.id === data.defaultAccountId,
-  );
-  const [submitted, setSubmitted] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [confirmLeave, setConfirmLeave] = useState(false);
-  const dirty =
-    name !== (account?.name ?? ACCOUNT_KIND_LOOK[kind].label) ||
-    balance !== (account?.balance ?? null) ||
-    monthly !== null ||
-    dueDay !== "" ||
-    endMonth !== "" ||
-    isDefault !== (account !== null && account.id === data.defaultAccountId);
-  const close = () => (dirty ? setConfirmLeave(true) : onDone());
-  useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
-  // Chosen once per sheet, so a retry after a failure creates nothing twice.
-  const [ids] = useState(() => ({
-    account: newId(),
-    group: newId(),
-    line: newId(),
-  }));
-  const ends = loanEndMonthOptions(data.current);
-
-  const loanLine = (groupId: string) => {
-    const form = {
-      ...emptyLineForm({
-        groupId,
-        kind: "bill",
-        startMonth: data.current,
-        defaultAccountId: data.defaultAccountId,
-      }),
-      name: name.trim(),
-      amount: monthly,
-      dueDay,
-      endMonth: endMonth === "" ? null : endMonth,
-      automatic: true,
-    };
-    return validateLineForm(form);
-  };
-
-  const save = async () => {
-    if (saving) return;
-    setSubmitted(true);
-    setFormError(null);
-    const next: Record<string, string> = {};
-    if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
-    if (balance === null)
-      next.balance = balanceError ?? SCHEMA_MESSAGES.amountMissing;
-    if (loan && monthly !== null) {
-      const check = loanLine(data.groups[0]?.id ?? "");
-      if (!check.ok) {
-        if (check.errors.dueDay) next.dueDay = check.errors.dueDay;
-        if (check.errors.endMonth) next.endMonth = check.errors.endMonth;
-      }
-    }
-    setErrors(next);
-    if (Object.keys(next).length > 0 || balance === null) {
-      invalid.report(
-        invalidFields(FIELD_ORDER, next).map((f) => `${uid}-${f}`),
-      );
-      return;
-    }
-    setSaving(true);
-    try {
-      await saveAccount(store, {
-        ids,
-        account,
-        name: name.trim(),
-        kind,
-        balance,
-        today: data.today,
-        isDefault,
-        defaultAccountId: data.defaultAccountId,
-        loanLine:
-          loan && !account && monthly !== null
-            ? (groupId) => {
-                const line = loanLine(groupId);
-                return line.ok ? line.body : null;
-              }
-            : null,
-      });
-      onDone();
-    } catch (error) {
-      // Part of it may be stored, and shows behind the sheet. Another press
-      // reuses `ids`, so it finishes the job without a second copy.
-      setFormError(apiErrorMessage(error));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form
-      ref={formRef}
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <FormError message={formError} onRetry={() => void save()} />
-      {invalid.region}
-      <TextField
-        id={`${uid}-name`}
-        label="Nom"
-        value={name}
-        readOnly={saving}
-        errorText={errors.name ?? null}
-        onChange={(event) => {
-          setName(event.target.value);
-          if (submitted && errors.name && event.target.value.trim() !== "") {
-            setErrors(({ name: _, ...rest }) => rest);
-          }
-        }}
-      />
-      <MoneyField
-        id={`${uid}-balance`}
-        readOnly={saving}
-        label={loan ? "Reste à payer" : "Solde aujourd’hui"}
-        value={balance}
-        allowZero
-        allowNegative={!loan}
-        errorText={errors.balance ?? null}
-        onValueChange={(cents, error) => {
-          setBalance(cents);
-          setBalanceError(error);
-          if (submitted) {
-            setErrors((e) => {
-              const { balance: _, ...rest } = e;
-              return cents === null
-                ? { ...rest, balance: error ?? SCHEMA_MESSAGES.amountMissing }
-                : rest;
-            });
-          }
-        }}
-      />
-      {loan && !account ? (
-        <>
-          <MoneyField
-            label="Mensualité"
-            value={monthly}
-            readOnly={saving}
-            onValueChange={(cents) => setMonthly(cents)}
-          />
-          <Select
-            id={`${uid}-dueDay`}
-            label="Prélevé le"
-            className="max-w-60"
-            value={dueDay}
-            options={DAY_OPTIONS}
-            errorText={errors.dueDay ?? null}
-            onChange={(event) => {
-              if (!saving) setDueDay(event.target.value);
-            }}
-          />
-          <Select
-            id={`${uid}-endMonth`}
-            label="Jusqu’à"
-            value={endMonth}
-            options={[{ value: "", label: "Sans fin" }, ...ends]}
-            errorText={errors.endMonth ?? null}
-            onChange={(event) => {
-              if (!saving) setEndMonth(event.target.value as MonthKey | "");
-            }}
-          />
-        </>
-      ) : null}
-      {!loan ? (
-        <Switch
-          label="Compte par défaut"
-          checked={isDefault}
-          disabled={account !== null && account.id === data.defaultAccountId}
-          onChange={(on) => {
-            if (!saving) setIsDefault(on);
-          }}
-        />
-      ) : null}
-      <div className="mt-2 flex flex-wrap justify-end gap-2">
-        <Button variant="text" onClick={close}>
-          Annuler
-        </Button>
-        <Button type="submit" loading={saving}>
-          Enregistrer
-        </Button>
-      </div>
-      <DiscardDialog
-        open={confirmLeave}
-        onContinue={() => setConfirmLeave(false)}
-        onDiscard={() => {
-          setConfirmLeave(false);
-          onDone();
-        }}
-      />
-    </form>
   );
 }

@@ -14,6 +14,7 @@ import {
   skippedSteps,
   startDayPreview,
   stepLabel,
+  stepRedirect,
 } from "./setup-steps";
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
@@ -214,5 +215,18 @@ describe("skipped steps (pocket-components § Setup progress)", () => {
   it("announces them by step name with a no-break space before the colon", () => {
     expect(skippedAnnouncement(["pots"])).toBe("Étape passée : Poches.");
     expect(skippedAnnouncement([])).toBe("");
+  });
+});
+
+// WP-12: step 5 with no group (a direct URL, a resume) has nowhere to add a
+// line; it goes back to step 4.
+describe("stepRedirect", () => {
+  const group = { id: "g", archivedAt: null } as unknown as Group;
+  it("sends Lignes without a group to Groupes", () => {
+    expect(stepRedirect("lines", [])).toBe("/setup/groups");
+  });
+  it("leaves Lignes with a group, and every other step, alone", () => {
+    expect(stepRedirect("lines", [group])).toBeNull();
+    expect(stepRedirect("groups", [])).toBeNull();
   });
 });

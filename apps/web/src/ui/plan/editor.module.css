@@ -7,6 +7,10 @@
   min-width: 0;
   color: var(--color-on-surface);
 }
+/* In setup's dialog: the dialog sizes it and holds the title. */
+.editor[data-hosted] {
+  min-height: 0;
+}
 .header {
   display: flex;
   align-items: center;
@@ -185,40 +189,6 @@
       opacity var(--duration-effects-fast) var(--easing-effects-fast);
   }
 }
-.tray {
-  position: sticky;
-  bottom: 0;
-  z-index: var(--z-dock);
-  margin: auto -1rem 0;
-  padding: 0.875rem 1rem max(1.25rem, env(safe-area-inset-bottom));
-  background: var(--color-object);
-  border-radius: 1.25rem 1.25rem 0 0;
-  box-shadow: 0 -8px 24px -12px
-    color-mix(in srgb, var(--color-primary) 25%, transparent);
-}
-.tray fieldset {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: 1.375rem;
-  box-shadow: inset 0 0 0 1px var(--color-divider);
-  margin-bottom: 0.75rem;
-}
-.tray [aria-pressed] {
-  border-radius: 1.375rem 0 0 1.375rem;
-  padding: 0.25rem;
-  font-size: var(--text-object-label);
-  font-weight: 500;
-  min-height: 2.75rem;
-  overflow-wrap: anywhere;
-}
-.tray [aria-pressed]:last-child {
-  border-radius: 0 1.375rem 1.375rem 0;
-}
-.tray [aria-pressed="true"] {
-  color: var(--color-on-primary-container);
-  background-color: var(--color-primary-container);
-  font-weight: 650;
-}
 .editor :is(input, select, button) {
   scroll-margin-block: 4rem 12rem;
 }
@@ -229,17 +199,9 @@
   .fields label:has(+ div) {
     padding-top: 0.5rem;
   }
-  .tray fieldset {
-    grid-template-columns: 1fr;
-    border-radius: 0.75rem;
-  }
-  .tray fieldset button {
-    border-radius: 0.75rem;
-  }
 }
 @media (max-height: 28rem) {
-  .header,
-  .tray {
+  .header {
     position: static;
   }
 }
@@ -255,10 +217,5 @@
   }
   .amount input {
     font-size: 2.875rem;
-  }
-  .tray {
-    margin: 1.25rem 0 0;
-    padding: 1rem;
-    border-radius: 1rem;
   }
 }

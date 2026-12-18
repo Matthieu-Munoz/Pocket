@@ -249,33 +249,31 @@ async function addPot(
   return month;
 }
 
-async function setSwitch(
-  form: Locator,
-  label: string,
-  on: boolean | undefined,
-) {
-  if (on === undefined) return;
-  await form
-    .getByRole("switch", { name: new RegExp(`^${label}`) })
-    .setChecked(on);
-}
-
-/** Fills the quick line form (setup step 5) and saves it. */
+/**
+ * Fills Plan's locked line editor in setup step 5's dialog (WP-10): amount
+ * first, then the name and the schedule, the rest behind _Plus d’options_;
+ * _Ajouter au plan_ closes it.
+ */
 async function addLine(page: Page, line: LineSpec) {
   await page
     .getByRole("button", { name: `Ajouter une ligne dans ${line.group}` })
     .click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", { name: "Nouvelle ligne" });
+  // The locked editor opens on its amount.
+  await expect(dialog.getByLabel("Montant", { exact: true })).toBeFocused();
+  await expect(dialog.getByRole("switch")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Plus d’options" }).click();
   if (line.timing) {
-    // The radio's name goes on with its helper.
     await dialog
-      .getByRole("radio", { name: new RegExp(`^${line.timing}`) })
-      .check();
+      .getByLabel("Genre")
+      .selectOption({ label: "Dépense à date fixe" });
   }
-  await dialog.getByLabel("Nom", { exact: true }).fill(line.name);
   await dialog.getByLabel("Montant", { exact: true }).fill(line.amount);
+  await dialog.getByLabel("Nom", { exact: true }).fill(line.name);
   if (line.frequency) {
-    await dialog.getByLabel("Fréquence").selectOption(line.frequency);
+    await dialog
+      .getByLabel("Quand", { exact: true })
+      .selectOption(line.frequency);
   }
   if (line.yearMonth) {
     await dialog
@@ -283,31 +281,37 @@ async function addLine(page: Page, line: LineSpec) {
       .selectOption(line.yearMonth);
   }
   if (line.dueDay) {
-    await dialog.getByLabel(/^(Prélevé|Reçu|Versé) le$/).fill(line.dueDay);
+    await dialog
+      .getByLabel(/^(Prélevé|Reçu|Versé) le$/)
+      .selectOption(line.dueDay);
+  }
+  if (line.automatic !== undefined) {
+    await dialog
+      .getByLabel("Noté", { exact: true })
+      .selectOption(line.automatic ? "auto" : "manual");
   }
   if (line.pot) {
-    await dialog.getByLabel("Vers la poche").selectOption({ label: line.pot });
+    await dialog.getByLabel("Dans la poche").selectOption({ label: line.pot });
   }
-  await dialog.getByRole("button", { name: "Plus d’options" }).click();
-  await dialog.getByLabel("À partir de").selectOption(MONTH);
+  await dialog.getByLabel("Début").selectOption(MONTH);
   if (line.endMonth) {
-    await dialog.getByLabel("Jusqu’à").selectOption(line.endMonth);
+    await dialog.getByLabel("Fin").selectOption(line.endMonth);
   }
-  await setSwitch(dialog, "Automatique", line.automatic);
   if (line.subscription)
-    await expect(
-      dialog.getByRole("switch", { name: /^Abonnement/ }),
-    ).toBeChecked();
-  await setSwitch(dialog, "Reporter le reste au mois suivant", line.rollover);
+    await expect(dialog.getByLabel("Abonnement")).toHaveValue("yes");
+  if (line.rollover)
+    await dialog.getByLabel("Reporter le reste").selectOption("yes");
   if (line.paidFromPot) {
-    await setSwitch(dialog, "Payé avec une poche", true);
     await dialog
-      .getByLabel("Poche", { exact: true })
-      .selectOption({ label: line.paidFromPot });
+      .getByLabel("Payée par")
+      .selectOption({ label: `La poche ${line.paidFromPot}` });
   }
-  await dialog
-    .getByRole("button", { name: "Enregistrer", exact: true })
-    .click();
+  await expect(
+    dialog.getByRole("button", { name: "Enregistrer et ajouter" }),
+  ).toBeVisible();
+  if (line.name === "Loyer")
+    await shoot(page, "setup-line-editor", [390, 1280]);
+  await dialog.getByRole("button", { name: "Ajouter au plan" }).click();
   await expect(dialog).toBeHidden();
   await expect(setupRowOf(page, line.name)).toBeVisible();
 }
@@ -423,10 +427,21 @@ test.describe
       await discard.getByRole("button", { name: "Abandonner" }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
-      await addAccount(page, "Compte épargne", {
-        name: "Livret A",
-        balance: "6200",
-      });
+      // Comptes' own form (WS-02): Escape during the save does not close
+      // it (patterns § Saving states); the save then closes it.
+      await page
+        .getByRole("button", { name: "Compte épargne", exact: true })
+        .click();
+      const livretSheet = page.getByRole("dialog");
+      await livretSheet.getByLabel("Nom").fill("Livret A");
+      await livretSheet.getByLabel("Solde aujourd’hui").fill("6200");
+      const releaseLivret = await holdStoreWrites(page);
+      await livretSheet.getByRole("button", { name: "Enregistrer" }).click();
+      await page.keyboard.press("Escape");
+      await expect(livretSheet).toBeVisible();
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+      await releaseLivret();
+      await expect(livretSheet).toBeHidden();
       await addAccount(page, "Titres-restaurant", { balance: "143,50" });
       await addAccount(page, "Prêt", {
         name: "Prêt auto",
@@ -559,9 +574,10 @@ test.describe
       await expect(strip).toContainText(/^Marge prévue pour un mois complet\d/);
       await expect(strip).not.toContainText("de plus que les revenus prévus");
       // A yearly line not due this month stays listed with its month (S3).
-      await expect(setupRowOf(page, "Stockage en ligne")).toContainText(
-        "29,99 € · en mars",
-      );
+      const stockage = setupRowOf(page, "Stockage en ligne");
+      await expect(stockage).toContainText("en mars");
+      await expect(stockage).toContainText("29,99 €");
+      await expect(stockage).toHaveAttribute("data-outline", "true");
       await expectAccessible(page, "setup step 5");
       await expectNoSidewaysScroll(page, "setup step 5");
       await expectNothingCutNarrow(page, "setup-step-5");
@@ -884,10 +900,16 @@ test.describe
       await page.goto("/plan?month=2027-01");
       await rowOf(page, "Loyer").click();
       const editor = page.getByRole("region", { name: "Détail" });
-      await editor.getByLabel("Montant", { exact: true }).fill("0");
       await expect(
-        editor.getByRole("button", { name: "Janvier seulement" }),
-      ).toHaveAttribute("aria-pressed", "true");
+        editor.getByRole("radio", { name: "Dès janvier" }),
+      ).toHaveCount(0);
+      await editor.getByLabel("Montant", { exact: true }).fill("700");
+      await expect(
+        editor.getByRole("radio", { name: "Dès janvier" }),
+      ).toBeVisible();
+      // Zero skips the month: no scope to choose, none that would do nothing.
+      await editor.getByLabel("Montant", { exact: true }).fill("0");
+      await expect(editor.getByRole("radiogroup")).toHaveCount(0);
       await expectAccessible(page, "monthly amount");
       await shoot(page, "override-loyer", [390, 1280]);
       await editor.getByRole("button", { name: "Enregistrer" }).click();
@@ -897,5 +919,46 @@ test.describe
       await expect(rowOf(page, "Loyer")).toHaveAccessibleName(
         /^Loyer, 780 euros/,
       );
+    });
+
+    // RC25, WP-14: Plan and its page Abonnements share the list-detail
+    // grid, so the title and the 430px pocket don't move between them.
+    test("at 1440 Plan and Abonnements share one geometry", async ({
+      app: page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      // At rest: no arrival transform in the boxes.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const measure = async () => {
+        const title = page.locator("main h1:visible").first();
+        const pocket = page.locator("main .obj-pocket:visible").first();
+        await expect(pocket).toBeVisible();
+        await page.waitForTimeout(500);
+        const t = await title.boundingBox();
+        const p = await pocket.boundingBox();
+        return {
+          title: Math.round(t?.x ?? -1),
+          pocket: Math.round(p?.x ?? -1),
+          width: Math.round(p?.width ?? -1),
+        };
+      };
+      await page.goto(`/plan?month=${MONTH}`);
+      const plan = await measure();
+      await page.goto("/subscriptions");
+      const subscriptions = await measure();
+      // One column: the pocket starts on the same x at the same 430px.
+      expect(subscriptions.pocket).toBe(plan.pocket);
+      expect(subscriptions.width).toBe(plan.width);
+      expect(plan.width).toBeLessThanOrEqual(430);
+      // The titles: the month heading's box keeps its own 8px inset
+      // (bars' MonthHeading, not this page's; WT18 in web-today).
+      expect(Math.abs(plan.title - subscriptions.title)).toBeLessThanOrEqual(8);
+      // From medium the rail lists Abonnements: no row for it in the plan.
+      await page.goto(`/plan?month=${MONTH}`);
+      await expect(
+        page.getByRole("button", { name: "Abonnements", exact: true }),
+      ).toBeHidden();
+      await page.goto("/plan?archived=1");
+      await expect(page.getByRole("link", { name: "Retour" })).toBeHidden();
     });
   });
