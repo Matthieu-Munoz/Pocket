@@ -190,6 +190,11 @@ function SavingsRow({ account }: { account: Accounts[number] }) {
   );
 }
 
+/** The words after the loose amount, which is set on its own. */
+function looseWords(account: Accounts[number]): string {
+  return account.looseText.slice(formatMoney(account.loose).length);
+}
+
 export function ComptesSavings({
   accounts,
   onCreatePot,
@@ -225,7 +230,7 @@ export function ComptesSavings({
                     >
                       {formatMoney(account.loose)}
                     </MoneyInText>
-                    {account.looseText.slice(formatMoney(account.loose).length)}
+                    {looseWords(account)}
                   </>
                 ) : (
                   <MoneyInText widenWith={styles.label}>

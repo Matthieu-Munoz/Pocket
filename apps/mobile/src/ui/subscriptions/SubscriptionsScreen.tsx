@@ -147,7 +147,8 @@ function List({
               name={l.name}
               hint={r.date}
               icon={r.icon}
-              amount={formatMoney(r.next?.amount ?? l.amount) + r.frequency}
+              cents={r.next?.amount ?? l.amount}
+              suffix={r.frequency}
               ratio={r.barCost / max}
               outline={testing}
               open={open === l.id}
@@ -392,6 +393,11 @@ function List({
   );
 }
 
+/** A bill already in the plan, offered for the new subscription. */
+function alreadyPlanned(l: ReturnType<typeof matchingBills>[number]): string {
+  return `Déjà dans ton plan · ${l.name}, ${formatMoney(l.amount)} le ${l.dueDay}`;
+}
+
 function SubscriptionForm({
   view,
   target,
@@ -477,7 +483,7 @@ function SubscriptionForm({
           supportingText={keys.helper}
         />
         {row ? (
-          <Text style={ink}>
+          <MoneyInText style={ink}>
             {!amount
               ? ""
               : delta
@@ -489,7 +495,7 @@ function SubscriptionForm({
                   (delta > 0 ? "plus" : "moins") +
                   " par an"
                 : "Le prix actuel"}
-          </Text>
+          </MoneyInText>
         ) : target === "new" ? (
           <>
             <View style={style.row}>
@@ -503,10 +509,7 @@ function SubscriptionForm({
             </View>
             {matches.map((l) => (
               <View key={l.id}>
-                <Text style={ink}>
-                  Déjà dans ton plan · {l.name}, {formatMoney(l.amount)} le{" "}
-                  {l.dueDay}
-                </Text>
+                <MoneyInText style={ink}>{alreadyPlanned(l)}</MoneyInText>
                 <Button
                   variant="tonal"
                   label="L’ajouter ici"

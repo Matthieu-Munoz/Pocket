@@ -296,7 +296,7 @@ function Year({
                   ? "Il manque"
                   : m.tickets.map((t) => t.description).join(", ")
               }
-              amount={formatMoney(Math.abs(m.margin))}
+              cents={Math.abs(m.margin)}
               short={m.margin < 0}
               ratio={Math.max(0, m.margin / max)}
               open={open === m.month}
@@ -678,11 +678,13 @@ function Project({
                   monthWord(proposal.ticket.month)
                 : `dès ${monthWord(view.from)}`}
               .{" "}
-              {spread
-                ? `Au lieu de ${formatMoney(amount)} d’un coup.`
-                : "Il te restera au moins " +
-                  formatMoney(option.minimum) +
-                  " de marge."}
+              <MoneyInText widenWith={textStyle("bodyLarge")}>
+                {spread
+                  ? `Au lieu de ${formatMoney(amount)} d’un coup.`
+                  : "Il te restera au moins " +
+                    formatMoney(option.minimum) +
+                    " de marge."}
+              </MoneyInText>
             </Text>
             {spread
               ? option.margins.map((m) => (
