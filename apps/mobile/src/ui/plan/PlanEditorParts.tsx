@@ -19,6 +19,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -105,7 +106,7 @@ function Entry({
   const [focus, setFocus] = useState(false);
   const control = useFieldFocus();
   const { fontScale, width } = useWindowDimensions();
-  const stack = fontScale >= 1.3;
+  const stack = stacksAt(fontScale);
   const size =
     typed.length > 7 ? 30 : width < 360 || typed.length > 5 ? 42 : 52;
   return (

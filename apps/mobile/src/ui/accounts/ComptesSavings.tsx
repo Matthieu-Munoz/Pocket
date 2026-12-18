@@ -8,7 +8,11 @@ import {
 import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { stacksAt } from "../font-scale";
+import {
+  ONE_COLUMN_AT_FONT_SCALE,
+  scaleAtLeast,
+  stacksAt,
+} from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
@@ -83,7 +87,11 @@ function PotGrid({
   const { pocket } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const narrow = width < 350;
-  const columns = fontScale >= 1.7 ? 1 : stacksAt(fontScale) ? 2 : 3;
+  const columns = scaleAtLeast(fontScale, ONE_COLUMN_AT_FONT_SCALE)
+    ? 1
+    : stacksAt(fontScale)
+      ? 2
+      : 3;
   const lines = [];
   for (let i = 0; i < pots.length; i += columns) {
     const row = pots.slice(i, i + columns);

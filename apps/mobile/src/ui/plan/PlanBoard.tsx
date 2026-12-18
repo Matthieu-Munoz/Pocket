@@ -36,6 +36,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { noteViewSwitch } from "../ahead/view-switch";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springLayout } from "../motion";
 import { Pocket } from "../objects/Pocket";
@@ -354,7 +355,7 @@ function Bar({
   onPress: () => void;
 }) {
   const { pocket, group: look, highContrast } = useTheme();
-  const large = useWindowDimensions().fontScale >= 1.3;
+  const large = stacksAt(useWindowDimensions().fontScale);
   const [open, setOpen] = useState(false);
   const tone = look(group.color);
   const mark = useSharedValue(0);

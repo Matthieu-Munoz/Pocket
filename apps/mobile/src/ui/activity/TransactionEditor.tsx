@@ -48,6 +48,7 @@ import {
 } from "../add/lines";
 import { potChoices, potLocked } from "../add/pot-payment";
 import { DateSheet } from "../add/sheets";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
@@ -275,7 +276,7 @@ export function TransactionEditor({
   const body = [textStyle("bodyLarge"), { color: pocket.ink }];
   const sub = [textStyle("bodyLarge"), { color: pocket.pencil }];
   const next = selected?.kind === "spending" ? preview?.line : null;
-  const wide = useWindowDimensions().fontScale >= 1.3;
+  const wide = stacksAt(useWindowDimensions().fontScale);
   const unplanned = "Hors plan";
   const transfer = draft.type === "transfer";
   const forecast = preview?.forecast;
@@ -702,7 +703,7 @@ function Field({
   children?: ReactNode;
 }) {
   const { pocket } = useTheme();
-  const large = useWindowDimensions().fontScale >= 1.3;
+  const large = stacksAt(useWindowDimensions().fontScale);
   const style = [
     styles.field,
     { borderColor: pocket.divider },

@@ -1,6 +1,7 @@
 import type { Group, Id, Line } from "@pocket/shared";
 import { corner, motion } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
@@ -43,7 +44,7 @@ export function Choices({
             style={[
               styles.choice,
               {
-                width: single || fontScale >= 1.3 ? "100%" : "48.5%",
+                width: single || stacksAt(fontScale) ? "100%" : "48.5%",
                 borderWidth: on ? 3 : 1,
                 paddingHorizontal: on ? 9 : 11,
                 borderColor: on
