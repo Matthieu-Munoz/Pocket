@@ -27,7 +27,7 @@ export function stepBand(
 }
 
 /**
- * The label's top: the first of `tops` where `height` of words stays clear
+ * The label's top: the first of `tops` where words that tall stay clear
  * of `band` and inside the chart; else the first, kept inside and backed.
  */
 export function clearTop(

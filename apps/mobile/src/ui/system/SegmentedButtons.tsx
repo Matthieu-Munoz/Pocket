@@ -1,9 +1,9 @@
 // Pocket's segmented buttons (pocket-controls § Segmented buttons): one
 // choice among 2 or 3 (4 or more use radio buttons or a select), a pill row
 // with a 1.5dp outlineVariant border; the selected segment on
-// primaryContainer with a check (dark mode: tonal secondaryContainer, audit
-// P13). TalkBack hears a radio group named by
-// `label`. No base: segments select, they don't press.
+// primaryContainer, tint only, no check mark, as the locks (FC-11, D16.9;
+// dark mode: tonal secondaryContainer, audit P13). TalkBack hears a radio
+// group named by `label`. No base: segments select, they don't press.
 //
 // The 48dp target is layout, not hitSlop: Android drops a touch outside a
 // parent's box (and outside any `overflow: "hidden"` one) before it reads a
@@ -12,20 +12,17 @@
 // on that visible face, no ripple, which would fill the whole target (R20,
 // `target-layout.ts`).
 //
-// Selecting (R21, 06-motion § Selected segment): the check fades and scales
-// in at the label's start while its slot opens, and the label shifts inside
-// an equal segment or widens one sized to its content (`spatial.fast`); the fill changes on
-// `effects.fast`. Reduced motion: the check cross-fades, the slot opens at
-// once. Keyboard focus (R18): an inset 2dp ring, `primary`, or
-// `onPrimaryContainer` on the selected fill, over a 10% focus layer.
+// Selecting (R21, 06-motion § Selected segment): the fill and the label's
+// colour change on `effects.fast`. Keyboard focus (R18): an inset 2dp ring,
+// `primary`, or `onPrimaryContainer` on the selected fill, over a 10% focus
+// layer.
 //
 // Fitting (10-accessibility § Text size and zoom: nothing truncated). Each
 // label's one-line width and the row's are measured on hidden copies
-// (`useSegmentWidths`). Where a label and the check don't fit an equal share,
-// the segments size to their content (`contentFits`: Add's three types
-// beside close on a 360dp screen, G-25); where the check fits neither way it
-// drops, the fill and the checked state still marking the selected one. When a label
-// doesn't fit its share even without the check (`segmentsFit`), the segments
+// (`useSegmentWidths`). Where a label doesn't fit an equal share, the
+// segments size to their content (`contentFits`: Add's three types beside
+// close on a 360dp screen, G-25). When they don't fit that way either
+// (`segmentsFit`), the segments
 // stack, as buttons that don't fit at a large font scale do
 // (system-components § Dialogs): each a 48dp row of the group's full width,
 // its label unclamped, the pill's ends at the top and the bottom. From 130 %
@@ -50,17 +47,15 @@ import { NO_FOCUS_HIGHLIGHT } from "./FocusRing";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
 import { Pressable } from "./Pressable";
-import { checkFits, contentFits, segmentsFit } from "./segment-fit";
+import { contentFits, segmentsFit } from "./segment-fit";
 import { segmentFocusRing, segmentLook } from "./selection-look";
 import { SEGMENT_INSET } from "./target-layout";
-import { useReducedMotion } from "./useReducedMotion";
 import { useSegmentWidths } from "./useSegmentWidths";
 
 const FILL_SPRING = {
   ...springFor(motion.expressive.effectsFast),
   reduceMotion: ReduceMotion.Never,
 };
-const CHECK_SPRING = springFor(motion.expressive.spatialFast);
 /** Stacked, the group's ends keep the pill's rounding: half a segment's height. */
 const STACKED_END = size.touchTarget / 2;
 
@@ -106,10 +101,11 @@ export function SegmentedButtons<V extends string>({
   );
   const widths = options.map((_, i) => labels[i]);
   const icons = options.map((o) => o.icon !== undefined);
-  const even = widths.every((w) => checkFits(row, options.length, w) !== false);
-  // Every label with a check doesn't fit an equal share: sized to their
-  // content, they and the chosen one's check do (G-25).
-  const sized = !even && contentFits(row, widths, icons) === true;
+  // No check mark in the chosen one, the tint says it (FC-11, D16.9).
+  const even = segmentsFit(row, widths, icons) !== false;
+  // Every label doesn't fit an equal share: sized to their content, they
+  // do (G-25).
+  const sized = !even && contentFits(row, widths, icons, false) === true;
   const fit = sized || segmentsFit(row, widths, icons);
   const stacked = stacksAt(fontScale) ? fit !== true : fit === false;
   const labelStyle = textStyle("labelLarge");
@@ -144,10 +140,6 @@ export function SegmentedButtons<V extends string>({
           last={i === last}
           stacked={stacked}
           sized={sized}
-          check={
-            sized ||
-            checkFits(row, stacked ? 1 : options.length, widths[i]) === true
-          }
           disabled={disabled}
           theme={theme}
           onSelect={() => onChange(option.value)}
@@ -164,7 +156,6 @@ function Segment<V extends string>({
   last,
   stacked,
   sized,
-  check: checkFitting,
   disabled,
   theme,
   onSelect,
@@ -177,13 +168,10 @@ function Segment<V extends string>({
   stacked: boolean;
   /** As wide as its content, not an equal share of the row. */
   sized: boolean;
-  /** The check fits beside the label (measured); without it, no slot opens. */
-  check: boolean;
   disabled: boolean;
   theme: Theme;
   onSelect: () => void;
 }) {
-  const reducedMotion = useReducedMotion();
   const [focused, setFocused] = useState(false);
   const look = segmentLook(selected, disabled, theme);
   const rest = segmentLook(false, disabled, theme);
@@ -191,13 +179,9 @@ function Segment<V extends string>({
   const frame = rest.border ?? undefined;
 
   const fill = useSharedValue(selected ? 1 : 0);
-  const check = useSharedValue(selected ? 1 : 0);
   useEffect(() => {
     fill.value = withSpring(selected ? 1 : 0, FILL_SPRING);
-    check.value = reducedMotion
-      ? withSpring(selected ? 1 : 0, FILL_SPRING)
-      : withSpring(selected ? 1 : 0, CHECK_SPRING);
-  }, [selected, reducedMotion, fill, check]);
+  }, [selected, fill]);
 
   const faceColor = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
@@ -208,36 +192,6 @@ function Segment<V extends string>({
   }));
   const labelColor = useAnimatedStyle(() => ({
     color: interpolateColor(fill.value, [0, 1], [rest.content, chosen.content]),
-  }));
-  // An option's own icon keeps its slot; otherwise the check's slot opens
-  // (at once when reduced) where the check fits, and never where it doesn't.
-  const hasSlot = option.icon !== undefined || checkFitting;
-  const slot = useAnimatedStyle(() => ({
-    width: option.icon
-      ? size.iconInline
-      : reducedMotion
-        ? selected
-          ? size.iconInline
-          : 0
-        : Math.min(1, Math.max(0, check.value)) * size.iconInline,
-    marginRight: option.icon
-      ? space[2]
-      : reducedMotion
-        ? selected
-          ? space[2]
-          : 0
-        : Math.min(1, Math.max(0, check.value)) * space[2],
-  }));
-  const checkIn = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, check.value)),
-    // Let the check settle past the target, never the measured slot.
-    transform: [
-      { scale: reducedMotion ? 1 : Math.max(0, check.value) },
-      { rotate: `${reducedMotion ? 0 : (check.value - 1) * 12}deg` as const },
-    ],
-  }));
-  const iconOut = useAnimatedStyle(() => ({
-    opacity: 1 - Math.min(1, Math.max(0, check.value)),
   }));
   const radii = stacked
     ? [first ? styles.top : null, last ? styles.bottom : null]
@@ -284,25 +238,14 @@ function Segment<V extends string>({
             ...radii,
           ]}
         >
-          {hasSlot ? (
-            <Animated.View style={[styles.slot, slot]}>
-              {option.icon ? (
-                <Animated.View style={[StyleSheet.absoluteFill, iconOut]}>
-                  <Icon
-                    name={option.icon}
-                    size={size.iconInline}
-                    color={look.content}
-                  />
-                </Animated.View>
-              ) : null}
-              <Animated.View style={[styles.check, checkIn]}>
-                <Icon
-                  name="check"
-                  size={size.iconInline}
-                  color={chosen.content}
-                />
-              </Animated.View>
-            </Animated.View>
+          {option.icon ? (
+            <View style={styles.slot}>
+              <Icon
+                name={option.icon}
+                size={size.iconInline}
+                color={look.content}
+              />
+            </View>
           ) : null}
           <Animated.Text
             // Stacked, a label has the whole width and is never clamped.
@@ -387,8 +330,11 @@ const styles = StyleSheet.create({
     borderLeftWidth: size.fieldBorder,
     borderRightWidth: size.fieldBorder,
   },
-  slot: { height: size.iconInline, overflow: "hidden" },
-  check: { width: size.iconInline, height: size.iconInline },
+  slot: {
+    width: size.iconInline,
+    height: size.iconInline,
+    marginRight: space[2],
+  },
   first: {
     borderTopLeftRadius: corner.full,
     borderBottomLeftRadius: corner.full,
