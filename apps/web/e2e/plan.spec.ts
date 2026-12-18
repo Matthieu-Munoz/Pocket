@@ -950,25 +950,24 @@ test.describe
           return range.getBoundingClientRect().x;
         });
         const p = await pocket.boundingBox();
+        // From the centre of the drawn page: a page long enough to scroll has
+        // a scrollbar, which moves a centred column by half its width.
+        const centre = await page.evaluate(
+          () => document.documentElement.clientWidth / 2,
+        );
         return {
-          title: Math.round(t),
-          pocket: Math.round(p?.x ?? -1),
+          title: Math.round(t - centre),
+          pocket: Math.round((p?.x ?? -1) - centre),
           width: Math.round(p?.width ?? -1),
         };
       };
       await page.goto(`/plan?month=${MONTH}`);
       const plan = await measure();
       await page.goto("/subscriptions");
-      // One column: the pocket starts on the same x at the same 430px. Measured
-      // until the page has settled: a loaded machine can catch it mid-load,
-      // with a scrollbar for a moment (half its width off the centre).
-      await expect
-        .poll(async () => {
-          const m = await measure();
-          return [m.pocket, m.width];
-        })
-        .toEqual([plan.pocket, plan.width]);
       const subscriptions = await measure();
+      // One column: the pocket starts on the same x at the same 430px.
+      expect(subscriptions.pocket).toBe(plan.pocket);
+      expect(subscriptions.width).toBe(plan.width);
       expect(plan.width).toBeLessThanOrEqual(430);
       // The titles start on the same x (RC25, WP-14).
       expect(Math.abs(plan.title - subscriptions.title)).toBeLessThanOrEqual(1);
