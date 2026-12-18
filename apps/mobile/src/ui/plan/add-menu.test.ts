@@ -1,6 +1,11 @@
 // FV-10: Plan's add menu leads each item with web's icon.
-import { describe, expect, it } from "vitest";
-import { planAddMenu } from "./add-menu";
+import { describe, expect, it, vi } from "vitest";
+
+// board-data's store hooks load Expo; the menu needs only its kind labels.
+vi.mock("./pocket-store", () => ({}));
+vi.mock("./plan-data", () => ({}));
+
+const { planAddMenu } = await import("./add-menu");
 
 const noop = () => {};
 
