@@ -98,6 +98,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   margin: 0xe9bb,
   medical_services: 0xf109,
   medication: 0xf033,
+  menu: 0xe5d2,
   menu_book: 0xea19,
   message: 0xe0c9,
   mobile: 0xe7ba,

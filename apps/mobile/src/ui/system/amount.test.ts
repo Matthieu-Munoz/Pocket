@@ -12,17 +12,11 @@ describe("amountInputText", () => {
 });
 
 describe("an amount field at rest (AS-25)", () => {
-  it("groups the thousands, as read-only amounts do", () => {
-    expect(amountInputText(240000, { grouped: true })).toBe("2\u00a0400");
-    expect(amountInputText(123456789, { grouped: true })).toBe(
-      "1\u00a0234\u00a0567,89",
-    );
-    expect(amountInputText(-1234500, { grouped: true })).toBe("-12\u00a0345");
-    expect(amountInputText(78565, { grouped: true })).toBe("785,65");
-  });
-
-  it("groups typed text the same way, and leaves what isn't a number", () => {
+  it("groups typed text as read-only amounts do, and leaves what isn't a number", () => {
     expect(groupedAmountText("2400")).toBe("2\u00a0400");
+    expect(groupedAmountText("1234567,89")).toBe("1\u00a0234\u00a0567,89");
+    expect(groupedAmountText("-12345")).toBe("-12\u00a0345");
+    expect(groupedAmountText("785,65")).toBe("785,65");
     expect(groupedAmountText("1234,5")).toBe("1\u00a0234,5");
     expect(groupedAmountText("12.50")).toBe("12.50");
     expect(groupedAmountText("abc")).toBe("abc");

@@ -25,6 +25,7 @@ const host = vi.hoisted(() => ({
   view: null as null | ComptesSectionsProps,
   menu: [] as { label: string; onPress: () => void }[],
   buttons: new Map<string, () => void>(),
+  menus: new Map<string, { expanded: boolean } | undefined>(),
   more: vi.fn(),
   create: vi.fn(),
   openArchive: vi.fn(),
@@ -102,8 +103,17 @@ vi.mock("../pocket/EmptyState", () => ({
   EmptyState: ({ action }: { action: ReactNode }) => action,
 }));
 vi.mock("../system/Button", () => ({
-  Button: ({ label, onPress }: { label: string; onPress: () => void }) => {
+  Button: ({
+    label,
+    onPress,
+    menu,
+  }: {
+    label: string;
+    onPress: () => void;
+    menu?: { expanded: boolean };
+  }) => {
     host.buttons.set(label, onPress);
+    host.menus.set(label, menu);
     return null;
   },
 }));
@@ -262,7 +272,10 @@ it("keeps a pending review open until native dismissal and tells the stack which
 it("offers the three creations and still reaches each everyday account type", async () => {
   await render();
   expect(host.buttons.has("Comptes archivés")).toBe(false);
+  // _+ Ajouter ▾_ (AM17): a menu button, open while its menu is.
+  expect(host.menus.get("Ajouter")).toEqual({ expanded: false });
   await live(() => host.buttons.get("Ajouter")?.());
+  expect(host.menus.get("Ajouter")).toEqual({ expanded: true });
   expect(host.menu.map((m) => m.label)).toEqual([
     "Un compte",
     "Une poche",

@@ -17,12 +17,22 @@ vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
 vi.mock("./PressBase", async () => {
   const { View } = await import("@/test/native-host");
   return {
-    PressBase: ({ children }: { children: ReactNode }) => (
-      <View>{children}</View>
+    PressBase: ({
+      children,
+      ...props
+    }: { children: ReactNode } & Record<string, unknown>) => (
+      <View {...props} testID="press-base">
+        {children}
+      </View>
     ),
   };
 });
-vi.mock("./Icon", () => ({ Icon: () => null }));
+vi.mock("./Icon", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    Icon: ({ name }: { name: string }) => <View testID={`icon-${name}`} />,
+  };
+});
 vi.mock("./useReducedMotion", () => ({ useReducedMotion: () => false }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -46,6 +56,40 @@ describe("Button's label", () => {
       textAlign: "center",
       flexShrink: 1,
     });
+  });
+});
+
+// _+ Ajouter ▾_ on Comptes (AM17, accounts.md): a button that opens a menu
+// ends on `expand_more`, and TalkBack says it is a menu and whether it is
+// open.
+describe("A button that opens a menu", () => {
+  it("ends on expand_more and says menu and expanded", () => {
+    const tree = render(
+      <Button
+        variant="tonal"
+        icon="add"
+        label="Ajouter"
+        menu={{ expanded: true }}
+        onPress={() => {}}
+      />,
+    );
+    const ids = tree.nodes.map((n) => n.props.testID).filter(Boolean);
+    expect(ids).toEqual(["press-base", "icon-add", "icon-expand_more"]);
+    const base = tree.nodes.find((n) => n.props.testID === "press-base");
+    expect(base?.props.accessibilityRole).toBe("menu");
+    expect(base?.props.accessibilityState).toMatchObject({ expanded: true });
+  });
+
+  it("is a plain button otherwise: no chevron, no expanded state", () => {
+    const tree = render(
+      <Button variant="tonal" icon="add" label="Ajouter" onPress={() => {}} />,
+    );
+    expect(tree.nodes.some((n) => n.props.testID === "icon-expand_more")).toBe(
+      false,
+    );
+    const base = tree.nodes.find((n) => n.props.testID === "press-base");
+    expect(base?.props.accessibilityRole).toBeUndefined();
+    expect(base?.props.accessibilityState).toEqual({ busy: false });
   });
 });
 

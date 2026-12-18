@@ -111,10 +111,10 @@
   "apps/mobile/src/app/kit.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Kit gallery entries for the new fields and the menu button; the gallery's object presses unchanged",
+    "evidence": "typecheck pass",
     "area": "controls",
-    "digest": "24d93d94b1e18a71b1ca20c7a59f3fb5e76f20342cd8ac36a834918d940eb964"
+    "digest": "af329c86c2f6446ed2c8d2a2a85efb4cac7df30378d9dd6b329faf16c0f80b68"
   },
   "apps/mobile/src/app/line/[id].tsx": {
     "area": "controls",
@@ -1532,18 +1532,12 @@
     "digest": "9d6b0d8387d2a7a7e20f4e74f3bab9392cfd7ec3b23358ae96794b9773c1c13a"
   },
   "apps/mobile/src/ui/system/Button.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "controls.state.layer",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.disabled.try-an-unavailable-action",
-      "controls.pending.submit-a-slow-request"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": ["controls.button.press", "controls.button.cancel"],
+    "reason": "Static trailing expand_more and menu role with expanded state; press face travel unchanged",
+    "evidence": "Button.test.tsx menu cases pass (unit only)",
     "area": "controls",
-    "digest": "b9ff167bc6f074f94696cc80576e18f0d51ca277f366860480cd299919ebef4f"
+    "digest": "f3eeb8cdcc9f72e88152e8928e6501fe313450990eb0f768e915cd646237ba91"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "area": "controls",
@@ -3712,25 +3706,12 @@
     "digest": "0e4eff08c36f789466d831f754f000db9ab8e5a01de58c0e3752d1297def88f9"
   },
   "apps/mobile/src/ui/accounts/ComptesList.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
-      "accounts.loan.open-in-place",
-      "accounts.dialog.archive-an-account-or-pocket",
-      "accounts.insert.restore-from-comptes-archives",
-      "controls.button.press",
-      "controls.button.cancel",
-      "controls.snack.undo-a-recent-change",
-      "controls.retry.retry-a-failed-request",
-      "accounts.line.read-a-day",
-      "accounts.sheet.review-a-pending-transfer",
-      "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": ["accounts.menu.choose-account-pocket-or-loan-from-ajouter"],
+    "reason": "Ajouter keeps its menu; the button only gains the chevron and expanded state",
+    "evidence": "ComptesList.test.tsx pass (unit only)",
     "area": "accounts",
-    "digest": "79be33b78cf63338b914737aa5fee7305401d6b6574b378c8a395a1f2f8c9470"
+    "digest": "0cc2a9a5bcb2d917fd31cad7542e1f943ee74d40b6580aff123ad5e647cf259d"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "unchanged",
@@ -4389,12 +4370,12 @@
     "digest": "4236d8494239ac9c3fb569b7abca906e9b046101d2392dab1fe821fcbc6eaa61"
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; the editor amount groups thousands as typed, no motion",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
+    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
     "area": "plan",
-    "digest": "4e57ace3e2324202f37b4bc402c2f1fa37c21ae3c158670d082ed8c6482bde39"
+    "digest": "df88319983eeeb710aa6eb44a02c7b48a03dbedcb4203b1a2d2c116385bdbf4c"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "reuse",
@@ -4449,16 +4430,11 @@
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "reuse",
-    "ids": [
-      "activity.transaction.edit",
-      "activity.select.choose-a-different-line-during-editing",
-      "controls.select.choose-an-item-from-a-picker",
-      "controls.state.layer"
-    ],
-    "reason": "AS-09: rows are system FieldRow; choices open the native SelectMenu anchored inside the row; Ligne opens Add's line picker sheet; AT-13 line lead copy. The amount, Nom and Note inputs are still raw TextInput: no inline system text or big amount field exists yet (contract request)",
-    "evidence": "TransactionEditor.test.tsx; /private/tmp/pocket-shots/android-today/20-transaction-expense.png, 20d-transaction-dark.png, 20f-transaction-font2.png, 22-transaction-more-menu.png, 22d-transaction-menu-dark.png, 22f-transaction-menu-font2.png, 24-transaction-line-picker.png, 24b-transaction-account-menu.png, 23b-transaction-type-menu.png",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
+    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
     "area": "activity",
-    "digest": "1c6e7bd8fdab6012b4a83f9088dbc175c13c8fce9fc3cb5ceef91a6f11347017"
+    "digest": "59f7e80b45aa866e501d3464968359166d903b58e84c567f936af079308fb832"
   },
   "apps/web/src/ui/activity/editor.tsx": {
     "decision": "unchanged",
@@ -4716,12 +4692,12 @@
     "digest": "d72c88ca9071c68b2b288bf3abdee21f905f830c91a23dd0c6e2764cc8a11a93"
   },
   "apps/mobile/src/ui/system/FieldRow.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "FieldRow, a still row (label, value, chevron) whose press keeps controls.state.layer; MoneyInText, a text span; no motion of their own",
-    "evidence": "FieldRow.test.tsx, MoneyInText.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
+    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
     "area": "controls",
-    "digest": "aa0f5f83cbf3bad4aa7f41cad260cd1d25582bda67a74b57217d5da6b3d9bfa8"
+    "digest": "b8a1b6518bb2512d9426fe7a06c02edb82033071580f75cb2ffc7b1ed9382d1a"
   },
   "apps/mobile/src/ui/objects/PocketFigure.tsx": {
     "decision": "none",
@@ -4795,5 +4771,21 @@
     "evidence": "Unit: archived-lines, subscriptions-screen, group-header, dialog-titles, setup-steps, start-day-step, first-run-gate tests; e2e subscriptions.spec 8/8, plan.spec, WT1 360 check; shots /private/tmp/pocket-shots/web-plan/subscriptions-*, wt1-*. Android not touched.",
     "area": "plan",
     "digest": "3c71dffe897bad0e8e2cfe5ffd71b7a30788301a4231414f1c33f32d166e0cec"
+  },
+  "apps/mobile/src/ui/system/EntryAmountField.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
+    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
+    "area": "controls",
+    "digest": "f9992163bead9d190219f52b46b02b4f59bafa0eef7b2e82e5c8f849ede24cc1"
+  },
+  "apps/mobile/src/ui/system/InlineTextField.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Locked .amtl/.pick focus line shown while focused, no new animation",
+    "evidence": "Unit tests only so far: EntryAmountField.test.tsx, InlineTextField.test.tsx, FieldRow.test.tsx, PlanEditorParts.test.tsx, TransactionEditor.test.tsx pass; device evidence pending",
+    "area": "controls",
+    "digest": "3b52db455bc92d110c8d3c40cbbe9dea37891ac9023af3a7e4b3d84629d5aeec"
   }
 }

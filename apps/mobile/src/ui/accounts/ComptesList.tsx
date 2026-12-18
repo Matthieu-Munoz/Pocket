@@ -166,6 +166,8 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
               label={copy.add}
               icon="add"
               variant="tonal"
+              // _+ Ajouter ▾_: it opens the menu (AM17, accounts.md).
+              menu={{ expanded: menu !== null }}
               onPress={() => setMenu("add")}
               disabled={!view}
             />

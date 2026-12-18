@@ -81,4 +81,18 @@ describe("FieldRow", () => {
     expect(row?.style.flexDirection).toBe("column");
     expect(tree.text("Ligne").style.width).toBe("100%");
   });
+
+  it("keeps the picker cue when it stacks: the chevron ends the value's line", () => {
+    device.fontScale = 2;
+    const tree = render(
+      <FieldRow label="Ligne" value="Courses" onPress={() => {}} />,
+    );
+    const chevron = tree.nodes.find(
+      (n) => n.props.testID === "icon-expand_more",
+    );
+    if (!chevron) throw new Error("no chevron");
+    const line = tree.commonParent(tree.text("Courses"), chevron);
+    expect(line.style.flexDirection).toBe("row");
+    expect(tree.text("Courses").style.flex).toBe(1);
+  });
 });

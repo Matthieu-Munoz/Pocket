@@ -12,16 +12,14 @@ import {
   type LikelyLine,
   type LocalState,
   monthWords,
-  NBSP,
   type Transaction,
 } from "@pocket/shared";
-import { motion, size, space, type } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import {
   Keyboard,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -66,11 +64,13 @@ import { sharedMonth } from "../shared-month";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { DiscardDialog } from "../system/ConfirmDialog";
+import { EntryAmountField } from "../system/EntryAmountField";
 import { FieldRow } from "../system/FieldRow";
 import { FormSheet } from "../system/FormSheet";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { InfoSheet } from "../system/InfoSheet";
+import { InlineTextField } from "../system/InlineTextField";
 import {
   BAR_MENU_ANCHOR,
   type MenuItem,
@@ -128,7 +128,6 @@ export function TransactionEditor({
   const insets = useSafeAreaInsets();
   const today = deviceToday();
   const [tx] = useState(transaction);
-  const [editingAmount, focusAmount] = useState(false);
   const ctx = useMemo(
     () => ({
       ...data,
@@ -330,24 +329,12 @@ export function TransactionEditor({
           contentContainerStyle={styles.content}
         >
           <View style={styles.amount}>
-            <TextInput
-              value={draft.amount}
-              accessibilityLabel={E.amount}
-              keyboardType="decimal-pad"
-              selectTextOnFocus={!editingAmount}
-              onFocus={() => focusAmount(true)}
-              onBlur={() => focusAmount(false)}
-              editable={!busy}
-              onChangeText={(v) => update({ amount: v.replace(".", ",") })}
-              style={[
-                styles.figure,
-                draft.amount.length > 6 || wide ? styles.figureLong : null,
-                { color: pocket.ink },
-              ]}
+            <EntryAmountField
+              label={E.amount}
+              text={draft.amount}
+              onChangeText={(amount) => update({ amount })}
+              disabled={busy}
             />
-            <Text style={[styles.euro, { color: pocket.ink }]}>
-              {`${NBSP}€`}
-            </Text>
           </View>
           {closed ? (
             <Text style={sub}>
@@ -393,15 +380,13 @@ export function TransactionEditor({
           ) : null}
           {!limited && !transfer ? (
             <FieldRow label={E.name}>
-              <TextInput
-                accessibilityLabel={E.name}
-                editable={!busy}
+              <InlineTextField
+                label={E.name}
+                disabled={busy}
                 placeholder={E.optional}
-                placeholderTextColor={pocket.pencil}
                 value={draft.name}
                 onChangeText={(name) => update({ name })}
                 maxLength={EXPENSE_NAME_MAX}
-                style={[body, styles.input]}
               />
             </FieldRow>
           ) : null}
@@ -529,13 +514,12 @@ export function TransactionEditor({
                     </>
                   ) : null}
                   <FieldRow label={E.note}>
-                    <TextInput
+                    <InlineTextField
                       multiline
-                      accessibilityLabel={E.note}
-                      editable={!busy}
+                      label={E.note}
+                      disabled={busy}
                       value={draft.description}
                       onChangeText={(description) => update({ description })}
-                      style={[body, styles.input]}
                     />
                   </FieldRow>
                 </>
@@ -818,37 +802,10 @@ function Split({
     </FormSheet>
   );
 }
-const ENTRY = type.amount.entry;
-const ENTRY_LONG = type.amount.display;
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: space[4], paddingBottom: space[10] },
-  amount: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    marginBottom: space[2] + space.half,
-  },
-  // `amount.entry` (activite `.amtl`), `amount.display` once long or large.
-  figure: {
-    flexShrink: 1,
-    fontFamily: amountFamily("real", true),
-    fontSize: ENTRY.fontSize,
-    lineHeight: ENTRY.lineHeight,
-    padding: 0,
-    minWidth: space[8],
-    minHeight: ENTRY.lineHeight,
-  },
-  figureLong: {
-    fontSize: ENTRY_LONG.fontSize,
-    lineHeight: ENTRY_LONG.lineHeight,
-  },
-  // The lock's € at 30 (`.amtl .eu`): the path amount's size.
-  euro: {
-    fontFamily: amountFamily("real", true),
-    fontSize: type.amount.path.fontSize,
-    lineHeight: type.amount.path.lineHeight,
-  },
-  input: { flex: 1, minHeight: size.touchTarget, padding: 0 },
+  amount: { marginBottom: space[2] + space.half },
   offer: { marginBottom: space[4] },
   between: {
     flexDirection: "row",
