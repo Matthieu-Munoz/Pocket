@@ -129,7 +129,9 @@ async function settle(page: Page) {
 /** The screen at the lock's widths, light and dark, and at 200 % zoom. */
 async function shoot(page: Page, name: string) {
   const dir = shotsDir("x-web-reports");
-  if (!dir) return skipShots(page, { width: 1440, height: 900 });
+  // No shots: leave the test at its own size (a phone test checks the dock
+  // after its shot, so it must stay a phone).
+  if (!dir) return skipShots(page);
   const size = page.viewportSize() ?? { width: 1440, height: 900 };
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [width, height] of [
