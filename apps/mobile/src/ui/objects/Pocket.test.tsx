@@ -174,6 +174,23 @@ describe("the pocket's pages", () => {
     expect(tree.text("une seule page")).toBeDefined();
   });
 
+  it("widens the foot's amount and says it in words (AS-01b)", () => {
+    const tree = render(
+      <Pocket
+        pages={pages.slice(0, 1)}
+        foot={"1\u202f541,37\u00a0€ en tout"}
+        footAmount={"1\u202f541,37\u00a0€"}
+        footSpoken="1541 euros 37"
+      />,
+    );
+    const gap = tree.nodes.find((n) => n.type === "Text" && n.text === "\u202f");
+    expect(Number(gap?.style.letterSpacing)).toBeGreaterThan(0);
+    expect(
+      tree.nodes.some((n) => /\d\u202f\d/.test(n.text)),
+    ).toBe(false);
+    expect(named("1541 euros 37 en tout")).toBeDefined();
+  });
+
   it("the blank blue has no handler", () => {
     const tree = render(<Pocket pages={pages} />);
     const pressed = tree.nodes.filter((n) => n.props.onPress);
