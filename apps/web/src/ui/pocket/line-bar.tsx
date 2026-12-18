@@ -1,7 +1,6 @@
 import {
   type Cents,
   type GroupColor,
-  OVER_HATCH,
   OVER_SWATCH_CORNER,
   OVER_TAG_PADDING_Y,
   PLAN_MARK,
@@ -10,6 +9,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
 import { cx } from "@/ui/system/cx";
 import { barGeometry } from "./budget-rows";
+import { hatchStyle } from "./chart-marks";
 
 /** Lengths move on the standard spring, never past their value (06 § Other changes); reduced motion: instant. */
 const MOVES =
@@ -17,11 +17,9 @@ const MOVES =
 
 /**
  * `pocket.over` stripes on `pocket.overTrack`, 135° (bottom-left to top-right),
- * 2px lines every 5px (round 2, item 7: `OVER_HATCH`).
+ * 2px lines every 5px: the `over` hatch (08-data-viz § Hatches).
  */
-const STRIPES: CSSProperties = {
-  backgroundImage: `repeating-linear-gradient(${OVER_HATCH.angle}deg, var(--color-over) 0 ${OVER_HATCH.line}px, transparent ${OVER_HATCH.line}px ${OVER_HATCH.period}px)`,
-};
+const STRIPES: CSSProperties = hatchStyle("over");
 
 /** The plan mark's halo in the page colour, so it stays visible on the hatch. */
 const HALO: CSSProperties = {

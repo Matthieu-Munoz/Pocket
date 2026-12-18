@@ -38,7 +38,7 @@ export type SheetRow = {
  */
 export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
   return (
-    <ul className="divide-y divide-outline-variant text-[1rem]/[1.5rem] text-on-surface">
+    <ul className="divide-y divide-outline-variant text-body-large text-on-surface">
       {rows.map((row) => (
         <li
           key={row.id}
@@ -58,7 +58,7 @@ export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
             aria-hidden={row.spoken ? true : undefined}
             className={cx(
               "ms-auto",
-              row.end && "text-[1.375rem]/[1.875rem] font-black",
+              row.end && "text-title-large/7.5 font-black",
               row.strong && "font-bold",
               row.planned ? "num-pencil text-pencil" : "num-ink",
             )}
@@ -80,13 +80,13 @@ export function SheetActions({ children }: { children: ReactNode }) {
   );
 }
 
-const NOTE = "text-[0.875rem]/[1.25rem] text-pencil";
+const NOTE = "text-object-detail/5 text-pencil";
 
 /** _D’où vient ton reste_: each row opens on what it is made of. */
 export function RestSheet({ view }: { view: RestBreakdown }) {
   const short = view.total.amount < 0;
   return (
-    <div className="text-[1rem]/[1.5rem] text-on-surface">
+    <div className="text-body-large text-on-surface">
       {view.rows.map((row) => (
         <RestDetails key={row.key} row={row} />
       ))}
@@ -96,7 +96,7 @@ export function RestSheet({ view }: { view: RestBreakdown }) {
         <span
           aria-hidden
           className={cx(
-            "ms-auto text-[1.5rem]/[1.875rem] font-[650] num-ink",
+            "ms-auto text-amount-level font-[650] num-ink",
             !short &&
               "rounded-small bg-hero-swipe px-2.5 py-0.75 text-on-hero-swipe",
           )}
@@ -128,7 +128,7 @@ function RestDetails({ row }: { row: RestRow }) {
           {row.text}
         </span>
       </summary>
-      <ul className="pb-1.5 ps-6.5 text-[0.9375rem]/[1.5rem] text-pencil">
+      <ul className="pb-1.5 ps-6.5 text-object-label-loose/6 text-pencil">
         {row.details.map((d) => (
           <li
             key={`${d.lineId}-${d.label}-${d.amount}`}
@@ -169,7 +169,7 @@ export function PaceSheet({ view, end }: { view: PaceView; end: IsoDate }) {
         ]}
       />
       <h3 className="mt-4.5 mb-1 text-title-medium">{PACE_COPY.leftOn(end)}</h3>
-      <ul className="@container/pace text-[0.9375rem]/[1.5rem]">
+      <ul className="@container/pace text-object-label-loose/6">
         {view.rows.map((row) => (
           <li
             key={row.rate}
@@ -219,7 +219,7 @@ export function AccountSheet({
         }))}
       />
       {view.belowZero ? (
-        <p className="mt-1 text-[0.9375rem]/[1.375rem] font-medium text-on-surface">
+        <p className="mt-1 text-object-label-loose font-medium text-on-surface">
           {view.belowZero}
         </p>
       ) : null}
@@ -243,10 +243,10 @@ export function PaymentSheet({
   const { day, account, choices } = ticket.sheet;
   return (
     <>
-      <ul className="divide-y divide-outline-variant text-[1rem]/[1.5rem] text-on-surface">
+      <ul className="divide-y divide-outline-variant text-body-large text-on-surface">
         <li className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 py-1 font-semibold">
           <span>{day}</span>
-          <span className="ms-auto text-[1.375rem]/[1.875rem] font-black num-pencil text-pencil">
+          <span className="ms-auto text-title-large/7.5 font-black num-pencil text-pencil">
             {ticket.amount}
           </span>
         </li>

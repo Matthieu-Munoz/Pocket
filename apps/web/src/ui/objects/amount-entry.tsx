@@ -53,7 +53,7 @@ export function AmountEntry({
         readOnly={readOnly}
         aria-invalid={error ? true : undefined}
         aria-describedby={error}
-        className="obj-entry max-w-full min-w-[1ch] rounded-small bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        className="obj-entry max-w-full min-w-[1ch] rounded-small bg-transparent text-end caret-primary [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => {
           const step = typeAmount(event.target.value);

@@ -9,7 +9,7 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
-import { expect, expectAccessible, test } from "./fixtures";
+import { expect, expectAccessible, shotsDir, test } from "./fixtures";
 import { runOnRelay } from "./store";
 
 // The example world, in the browser's store.
@@ -649,4 +649,61 @@ test("opening Add or Modifier over a screen doesn't play its arrival again", asy
   await expect(page.getByRole("textbox", { name: /^Montant/ })).toBeVisible();
   await page.waitForTimeout(500);
   expect(await arrivals()).toBe(1);
+});
+
+// WT1 (findings ledger): at 360 the month header is one 66px row at 100 %
+// text, as the locks draw it, and splits only from 115 % text (bars spec
+// § Header). Home on _Septembre_ (the longest name, closed: its check too).
+test.describe("360 px, the header's one row (WT1)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+  });
+
+  const rows = async (page: Page) => {
+    const header = page.locator("header.month-header").first();
+    const name = await header.locator("h1").boundingBox();
+    const next = await header
+      .getByRole("link", { name: "Mois suivant" })
+      .boundingBox();
+    if (!name || !next) throw new Error("no header");
+    return { name, next };
+  };
+
+  for (const path of ["/?month=2026-09", "/activity", "/plan"]) {
+    test(`${path}: one row at 100 %, two at 200 %`, async ({ page }) => {
+      await page.goto(path);
+      await settle(page);
+      const one = await rows(page);
+      // The capsule sits on the name's row, and the name is whole.
+      expect(
+        Math.abs(
+          one.next.y + one.next.height / 2 - (one.name.y + one.name.height / 2),
+        ),
+      ).toBeLessThan(12);
+      const cut = await page
+        .locator("header.month-header h1 .truncate")
+        .first()
+        .evaluate((el) => el.scrollWidth > el.clientWidth);
+      expect(cut).toBe(false);
+      const dir = shotsDir("web-objects");
+      const shot = (text: string) =>
+        dir
+          ? page.screenshot({
+              path: `${dir}/header-360-${path.replace(/\W+/g, "") || "home"}-${text}.png`,
+              clip: { x: 0, y: 0, width: 360, height: 160 },
+            })
+          : null;
+      await shot("100");
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+      });
+      await expect
+        .poll(async () => {
+          const two = await rows(page);
+          return two.next.y >= two.name.y + two.name.height - 1;
+        })
+        .toBe(true);
+      await shot("200");
+    });
+  }
 });

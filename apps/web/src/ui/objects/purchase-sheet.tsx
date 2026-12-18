@@ -63,9 +63,7 @@ export function PurchaseSheet({
         ref={verdict}
         className={cx(
           "grid min-h-12.5 content-center text-center text-balance",
-          view.ready
-            ? "text-[1.1875rem]/[1.5625rem] font-semibold"
-            : "text-[1rem]/[1.5rem] text-pencil",
+          view.ready ? "text-object-sheet-hero" : "text-body-large text-pencil",
         )}
       >
         <span>
@@ -89,7 +87,7 @@ export function PurchaseSheet({
           onChange={setWhen}
         />
       </div>
-      <ul className="@container/months text-[0.9375rem]/[1.5rem]">
+      <ul className="@container/months text-object-label-loose/6">
         {view.months.map((month) => (
           <li
             key={month.label}

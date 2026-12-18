@@ -225,8 +225,8 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
             key={id}
             type="button"
             aria-label={pageLabel(name, i + 1, pages.length)}
-            aria-current={i === page ? "page" : undefined}
-            className="obj-dot grid h-11 w-10 place-items-center rounded-medium focus-visible:-outline-offset-6"
+            aria-current={i === page ? "true" : undefined}
+            className="obj-dot touch-target grid h-11 w-10 place-items-center rounded-medium focus-visible:-outline-offset-6"
             onClick={() => goTo(i)}
           />
         ))}

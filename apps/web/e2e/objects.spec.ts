@@ -2,7 +2,7 @@
 // on the kit: what a server render can't show. Their words and roles:
 // src/ui/objects/objects.test.tsx.
 import type { CDPSession, Locator, Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, shotsDir, test } from "./fixtures";
 
 const TEST = "Tester un achat";
 
@@ -61,12 +61,12 @@ test.describe("on a phone", () => {
     const first = it.getByRole("button", { name: /page 1 sur 2/ });
     const second = it.getByRole("button", { name: /page 2 sur 2/ });
     await second.click();
-    await expect(second).toHaveAttribute("aria-current", "page");
+    await expect(second).toHaveAttribute("aria-current", "true");
     await expect(account).toBeInViewport();
     await expect(pages.nth(0)).toHaveAttribute("inert");
     await second.press("ArrowLeft");
     await expect(first).toBeFocused();
-    await expect(first).toHaveAttribute("aria-current", "page");
+    await expect(first).toHaveAttribute("aria-current", "true");
   });
 
   test("a vertical scroll that starts on the pocket scrolls the page; a sideways one turns it", async ({
@@ -89,7 +89,7 @@ test.describe("on a phone", () => {
       .toBeGreaterThan(before + 100);
     await expect(it.getByRole("button", { name: /page 1/ })).toHaveAttribute(
       "aria-current",
-      "page",
+      "true",
     );
     const at = await center(it.locator("[data-pocket-pages]"));
     await cdp.send("Input.synthesizeScrollGesture", {
@@ -100,7 +100,7 @@ test.describe("on a phone", () => {
     });
     await expect(it.getByRole("button", { name: /page 2/ })).toHaveAttribute(
       "aria-current",
-      "page",
+      "true",
     );
   });
 
@@ -132,7 +132,7 @@ test.describe("on a phone", () => {
     await expect.poll(scrolled).toBe(0);
     await expect(
       pocket(page).getByRole("button", { name: /page 1/ }),
-    ).toHaveAttribute("aria-current", "page");
+    ).toHaveAttribute("aria-current", "true");
   });
 
   test("the pocket turned keeps its page", async ({ page }) => {
@@ -148,7 +148,7 @@ test.describe("on a phone", () => {
       await expect.poll(off).toBeLessThan(1);
       await expect(it.getByRole("button", { name: /page 2/ })).toHaveAttribute(
         "aria-current",
-        "page",
+        "true",
       );
     }
   });
@@ -264,7 +264,7 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       pocket(page).getByRole("button", { name: /page 1/ }),
-    ).toHaveAttribute("aria-current", "page");
+    ).toHaveAttribute("aria-current", "true");
   });
 
   test("a slip is put away once saved, and the focus goes to the next", async ({
@@ -468,3 +468,167 @@ for (const [name, width] of [
       );
     });
   });
+
+// The shared parts measured against the locks' CSS (findings ledger WS-03,
+// RC10, RC13): `.pick` (prototypes/plan/plan.css, cpt.css), `.tray`
+// (plan.css), `.nil` (activite/act.css, abonnements/rap.css).
+test.describe("the parts, as the locks draw them", () => {
+  const style = (target: Locator, props: string[]) =>
+    target.evaluate((el, names) => {
+      const s = getComputedStyle(el);
+      return Object.fromEntries(names.map((n) => [n, s.getPropertyValue(n)]));
+    }, props);
+
+  test("PickRow: 116 | 1fr | 24, 50px high, the rule above; the short one 54 and 52", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openKit(page);
+    const rows = part(page, "PickRow").locator("label");
+    const name = rows.nth(0);
+    const s = await style(name, [
+      "grid-template-columns",
+      "height",
+      "border-top-width",
+      "border-top-color",
+    ]);
+    expect(s["grid-template-columns"]).toMatch(/^116px \d+(\.\d+)?px 24px$/);
+    expect(s.height).toBe("50px");
+    expect(s["border-top-width"]).toBe("1px");
+    const rule = await page.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--color-rule")
+        .trim()
+        .toLowerCase(),
+    );
+    expect(rule).toBe("#e1dff1");
+    expect(s["border-top-color"]).toBe("rgb(225, 223, 241)");
+    // The name in pencil, the value in 500, the select's chevron.
+    await expect(rows.nth(1).getByText("expand_more")).toBeAttached();
+    await expect(name.getByText("expand_more")).toHaveCount(0);
+    // Focus underlines the row in the action ink.
+    await name.locator("input").focus();
+    expect((await style(name, ["box-shadow"]))["box-shadow"]).toContain(
+      "inset",
+    );
+    const short = rows.nth(2);
+    const t = await style(short, ["grid-template-columns", "height"]);
+    expect(t["grid-template-columns"]).toMatch(/^54px /);
+    expect(t.height).toBe("52px");
+  });
+
+  test("Tray: the object fill, 20px top corners and the tray shadow; from 1200, 16 all round", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openKit(page);
+    const tray = part(page, "Tray").locator(".obj-tray");
+    const s = await style(tray, [
+      "border-top-left-radius",
+      "border-bottom-left-radius",
+      "box-shadow",
+      "padding-top",
+      "position",
+    ]);
+    expect(s["border-top-left-radius"]).toBe("20px");
+    expect(s["border-bottom-left-radius"]).toBe("0px");
+    expect(s["box-shadow"]).toMatch(/0px -8px 24px -12px/);
+    expect(s["padding-top"]).toBe("14px");
+    expect(s.position).toBe("sticky");
+    // The choice is the kit's plain segmented buttons, the primary first.
+    await expect(tray.getByRole("radiogroup", { name: "Quand" })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const w = await style(tray, ["border-bottom-left-radius", "padding-top"]);
+    expect(w["border-bottom-left-radius"]).toBe("16px");
+    expect(w["padding-top"]).toBe("16px");
+  });
+
+  test("EmptyState lock: one sentence in pencil, gap 14, padding 56/16, centred", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openKit(page);
+    const nil = page
+      .getByText("Rien ce mois-ci pour l’instant", { exact: true })
+      .locator("..");
+    const s = await style(nil, [
+      "row-gap",
+      "padding-top",
+      "padding-bottom",
+      "padding-left",
+      "text-align",
+      "justify-items",
+      "color",
+    ]);
+    expect(s).toMatchObject({
+      "row-gap": "14px",
+      "padding-top": "56px",
+      "padding-bottom": "56px",
+      "padding-left": "16px",
+      "text-align": "center",
+      "justify-items": "center",
+    });
+    const pencil = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--color-pencil)";
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    });
+    expect(s.color).toBe(pencil);
+  });
+
+  test("PocketClose is a 48dp target; SheetError is an alert with Réessayer; ClosedMonthNote a 48dp link", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openKit(page);
+    const close = part(page, "PocketClose").getByRole("button", {
+      name: "Tout afficher",
+    });
+    await expect(close).toBeVisible();
+    await close.click();
+    await expect(close).toHaveCount(0);
+    const errors = part(page, "SheetError").getByRole("alert");
+    await expect(errors).toHaveCount(2);
+    await expect(errors.first().getByRole("button")).toHaveText("Réessayer");
+    await expect(errors.nth(1).getByRole("button")).toHaveCount(0);
+    const note = part(page, "ClosedMonthNote").getByRole("link");
+    await expect(note).toContainText("Modifié après clôture");
+    await expect(note).toHaveClass(/touch-target/);
+  });
+
+  test("the parts' screenshots, light and dark, 390 and 1280", async ({
+    page,
+  }) => {
+    const dir = shotsDir("web-objects");
+    test.skip(!dir, "E2E_SHOTS is not set");
+    for (const scheme of ["light", "dark"] as const)
+      for (const width of [390, 1280]) {
+        await page.emulateMedia({
+          colorScheme: scheme,
+          reducedMotion: "reduce",
+        });
+        await page.setViewportSize({ width, height: 900 });
+        await openKit(page);
+        for (const name of [
+          "PickRow",
+          "Tray",
+          "PocketClose",
+          "SheetError",
+          "ClosedMonthNote",
+          "PocketSkeleton, MonthHeaderSkeleton",
+        ])
+          await part(page, name).screenshot({
+            path: `${dir}/kit-${name.split(",")[0]}-${width}-${scheme}.png`,
+          });
+        await page
+          .getByText("Rien ce mois-ci pour l’instant", { exact: true })
+          .locator("..")
+          .screenshot({
+            path: `${dir}/kit-EmptyState-lock-${width}-${scheme}.png`,
+          });
+      }
+  });
+});
