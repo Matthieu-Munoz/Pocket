@@ -1397,7 +1397,7 @@ function ArchivedLines({
                   />
                 ) : null}
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body-large text-on-surface-variant max-[24.375rem]:whitespace-normal">
+                  <span className="truncate text-body-large text-on-surface-variant max-compact-small:whitespace-normal">
                     {line.name}
                   </span>
                   <span className="text-body-medium text-on-surface-variant">

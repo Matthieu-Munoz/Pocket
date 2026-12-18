@@ -234,7 +234,7 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
             key={r.monthKey}
             className="flex flex-col gap-2 border-b border-outline-variant/60 py-3"
           >
-            <span className="flex items-center justify-between gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-1">
+            <span className="flex items-center justify-between gap-4 max-narrow:flex-wrap max-narrow:gap-y-1">
               <span className="text-body-large text-on-surface">
                 {r.month}
                 {r.current ? (
@@ -250,7 +250,7 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
               </span>
               <InlineBars index={i} bars={bars.get(r.monthKey) ?? []} />
             </span>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 max-[18.75rem]:grid-cols-1">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 max-narrow:grid-cols-1">
               {figures.map((f) =>
                 f.value === null ? null : (
                   <div key={f.key} className="flex flex-col">
@@ -416,7 +416,7 @@ function GroupBarRow({ bar, index }: { bar: GroupBar; index: number }) {
           aria-label would leave the visible figures out (WCAG 2.5.3). */}
       <Link
         href={bar.href}
-        className="state-layer grid grid-cols-[8rem_1fr] max-[18.75rem]:grid-cols-1 items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 expanded:grid-cols-[10rem_1fr_14rem]"
+        className="state-layer grid grid-cols-[8rem_1fr] max-narrow:grid-cols-1 items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 expanded:grid-cols-[10rem_1fr_14rem]"
       >
         {/* Expanded: the figures' column has one width on every row, so
             the bars share one track (and the scale) whatever the text;
@@ -424,7 +424,7 @@ function GroupBarRow({ bar, index }: { bar: GroupBar; index: number }) {
         <span className="sr-only">{bar.spoken}</span>
         <span
           aria-hidden
-          className="truncate text-body-medium text-on-surface max-[24.375rem]:whitespace-normal"
+          className="truncate text-body-medium text-on-surface max-compact-small:whitespace-normal"
         >
           {bar.name}
         </span>
@@ -465,7 +465,7 @@ function GroupBarRow({ bar, index }: { bar: GroupBar; index: number }) {
         </span>
         <span
           aria-hidden
-          className="col-start-2 max-[18.75rem]:col-start-1 inline-flex flex-wrap items-center gap-x-2 text-body-medium expanded:col-start-3"
+          className="col-start-2 max-narrow:col-start-1 inline-flex flex-wrap items-center gap-x-2 text-body-medium expanded:col-start-3"
         >
           <span className="text-amount-small num-ink text-ink">
             <CrossFade text={bar.real} scope={bar.href} quiet />
@@ -528,7 +528,7 @@ export function GroupsReport({
           />
           <span
             data-report-label=""
-            className="min-w-28 max-[18.75rem]:min-w-0 text-center text-title-small text-on-surface"
+            className="min-w-28 max-narrow:min-w-0 text-center text-title-small text-on-surface"
           >
             <CrossFade text={month.label} scope="report" quiet align="center" />
             {partial ? (

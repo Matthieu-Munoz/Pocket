@@ -105,10 +105,10 @@ export function LineRow({
         <GroupAvatar color={group.color} icon={group.icon} size="dense" />
         {/* Below 600px the name over the meta; from 600px three columns, the
             names' one width, the metas, the amounts (P9). */}
-        <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-2.75rem)] medium:flex-row medium:items-center medium:gap-3">
+        <span className="flex min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-2.75rem)] medium:flex-row medium:items-center medium:gap-3">
           <span
             className={cx(
-              "max-medium:truncate max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal text-body-large medium:w-52 medium:shrink-0 large:w-40 medium:line-clamp-2",
+              "max-medium:truncate max-compact-small:wrap-break-word max-compact-small:whitespace-normal text-body-large medium:w-52 medium:shrink-0 large:w-40 medium:line-clamp-2",
               filled
                 ? "text-on-secondary-container"
                 : row.archived
@@ -121,8 +121,8 @@ export function LineRow({
           <span
             ref={metaRef}
             className={cx(
-              "flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-body-medium max-[18.75rem]:block max-[18.75rem]:whitespace-normal medium:flex-1",
-              wraps && "max-[24.375rem]:wrap-break-word",
+              "flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-body-medium max-narrow:block max-narrow:whitespace-normal medium:flex-1",
+              wraps && "max-compact-small:wrap-break-word",
               filled ? "text-on-secondary-container" : "text-pencil",
             )}
           >
@@ -133,9 +133,9 @@ export function LineRow({
                   key={i}
                   // Joined to the icon before it: no space before its comma (S11).
                   className={cx(
-                    "shrink-0 whitespace-pre max-[18.75rem]:whitespace-normal",
+                    "shrink-0 whitespace-pre max-narrow:whitespace-normal",
                     wraps &&
-                      "max-[24.375rem]:min-w-0 max-[24.375rem]:shrink max-[24.375rem]:whitespace-pre-wrap",
+                      "max-compact-small:min-w-0 max-compact-small:shrink max-compact-small:whitespace-pre-wrap",
                     piece.joined && "-ms-1",
                   )}
                 >
@@ -150,7 +150,7 @@ export function LineRow({
                   // all of it: trimmed to its ink, _automatique ⚡, jusqu’à_
                   // spaces as _à valider ⏲, jusqu’à_ does (S11).
                   className={cx(
-                    "shrink-0 max-[18.75rem]:mx-1 max-[18.75rem]:inline-block max-[18.75rem]:align-[-0.25em]",
+                    "shrink-0 max-narrow:mx-1 max-narrow:inline-block max-narrow:align-[-0.25em]",
                     piece.icon === "bolt" && "-mx-[0.15em]",
                   )}
                 />
@@ -164,7 +164,7 @@ export function LineRow({
             className={cx(
               // Under 390px _en juillet_ may go under its amount, so the
               // schedule's icons beside it aren't cut.
-              "shrink-0 whitespace-nowrap text-body-medium max-[24.375rem]:max-w-20 max-[24.375rem]:whitespace-normal max-[24.375rem]:text-end max-[18.75rem]:ms-11 max-[18.75rem]:max-w-none max-[18.75rem]:shrink max-[18.75rem]:text-start",
+              "shrink-0 whitespace-nowrap text-body-medium max-compact-small:max-w-20 max-compact-small:whitespace-normal max-compact-small:text-end max-narrow:ms-11 max-narrow:max-w-none max-narrow:shrink max-narrow:text-start",
               filled ? "text-on-secondary-container" : "text-pencil",
             )}
           >
@@ -177,7 +177,7 @@ export function LineRow({
           // Counted nowhere: the balances given at the start hold it already.
           <span
             className={cx(
-              "flex shrink-0 flex-col items-end whitespace-nowrap text-body-medium max-[18.75rem]:ms-11 max-[18.75rem]:items-start",
+              "flex shrink-0 flex-col items-end whitespace-nowrap text-body-medium max-narrow:ms-11 max-narrow:items-start",
               filled ? "text-on-secondary-container" : "text-pencil",
             )}
           >
@@ -189,7 +189,7 @@ export function LineRow({
             cents={row.amount}
             style="pencil"
             inRow
-            className={cx("shrink-0 max-[18.75rem]:ms-11", onFill)}
+            className={cx("shrink-0 max-narrow:ms-11", onFill)}
           />
         )}
       </span>
@@ -198,7 +198,7 @@ export function LineRow({
   );
 
   const classes = cx(
-    "state-layer flex min-h-list-two-line w-full cursor-pointer items-center gap-3 rounded-small px-4 py-2 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-start focus-inset medium:min-h-list-one-line medium:py-0",
+    "state-layer flex min-h-list-two-line w-full cursor-pointer items-center gap-3 rounded-small px-4 py-2 max-narrow:flex-wrap max-narrow:gap-y-0 text-start focus-inset medium:min-h-list-one-line medium:py-0",
     "transition-[background-color] duration-(--duration-effects-slow) ease-effects-slow",
     filled
       ? "bg-secondary-container focus-visible:outline-on-secondary-container"

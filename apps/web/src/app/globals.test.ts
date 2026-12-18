@@ -313,7 +313,7 @@ describe("globals.css", () => {
 
     it("stays off from medium, where no header sticks", () => {
       expect(bars()).toMatch(
-        /@media \(width >= 37\.5rem\) \{\s*&::after \{\s*content: none;/,
+        /@variant medium \{\s*&::after \{\s*content: none;/,
       );
     });
   });

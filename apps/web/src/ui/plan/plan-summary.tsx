@@ -41,14 +41,14 @@ export function PlanSummaryFigures({
     <section
       aria-label={`Plan ${withDe(monthWords(month, current))}`}
       className={cx(
-        "flex w-fit max-w-full max-[18.75rem]:w-full flex-col gap-2 rounded-extra-large bg-object px-4 py-4",
+        "flex w-fit max-w-full max-narrow:w-full flex-col gap-2 rounded-extra-large bg-object px-4 py-4",
         className,
       )}
     >
       <p className="sr-only">{planReceiptLabel(summary, rules)}</p>
       <div
         aria-hidden="true"
-        className="grid grid-cols-[minmax(0,auto)_auto] max-[18.75rem]:grid-cols-[minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 medium:gap-x-8"
+        className="grid grid-cols-[minmax(0,auto)_auto] max-narrow:grid-cols-[minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 medium:gap-x-8"
       >
         {summary.opening === undefined ? null : (
           <>
@@ -88,7 +88,7 @@ export function PlanSummaryFigures({
             settles={month}
           />
         </span>
-        <span className="col-span-2 max-[18.75rem]:col-span-1 my-1 h-px bg-outline-variant" />
+        <span className="col-span-2 max-narrow:col-span-1 my-1 h-px bg-outline-variant" />
         <span className="text-title-medium text-on-surface">Marge prévue</span>
         <MoneyText
           cents={summary.margin}

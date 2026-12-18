@@ -660,7 +660,7 @@ function AddForm({
       </label>
       {/* Under 390px a long amount steps down to fit, never cut. */}
       <span
-        className="relative flex max-[24.375rem]:max-w-full items-baseline justify-center gap-2"
+        className="relative flex max-compact-small:max-w-full items-baseline justify-center gap-2"
         style={{ "--amount-chars": amountChars } as CSSProperties}
       >
         <input
@@ -999,7 +999,7 @@ function AddForm({
         type="button"
         data-autofocus={edit ? true : undefined}
         onClick={() => goTo("amount")}
-        className="state-layer min-h-touch-target min-w-0 flex-1 rounded-medium px-2 text-start text-headline-small max-[18.75rem]:text-[length:min(var(--text-headline-small),7.8vw)] text-on-surface tabular"
+        className="state-layer min-h-touch-target min-w-0 flex-1 rounded-medium px-2 text-start text-headline-small max-narrow:text-[length:min(var(--text-headline-small),7.8vw)] text-on-surface tabular"
       >
         {/* Seen as the figure, said as the amount field's label. */}
         <span aria-hidden>

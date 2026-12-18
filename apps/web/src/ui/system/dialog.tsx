@@ -303,7 +303,7 @@ export function Dialog({
   const heading = (
     <h1
       id={titleId}
-      className="shrink-0 px-(--dialog-inline) pt-6 pb-3 text-headline-small max-[18rem]:text-title-large"
+      className="shrink-0 px-(--dialog-inline) pt-6 pb-3 text-headline-small max-narrow:text-title-large"
     >
       {title}
     </h1>
@@ -351,7 +351,7 @@ export function Dialog({
         short ? "overflow-y-auto" : "overflow-hidden",
         // The inset of the title, the content and the buttons; a phone at
         // 200 % zoom (195px) keeps half the margins for the words.
-        "[--dialog-inline:--spacing(6)] max-[18rem]:w-[calc(100%-1rem)] max-[18rem]:[--dialog-inline:--spacing(4)]",
+        "[--dialog-inline:--spacing(6)] max-narrow:w-[calc(100%-1rem)] max-narrow:[--dialog-inline:--spacing(4)]",
         pinned
           ? "bottom-[var(--keyboard-inset,0px)] max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)]"
           : "max-h-[calc(100dvh-2rem)]",

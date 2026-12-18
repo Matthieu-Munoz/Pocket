@@ -420,7 +420,7 @@ export function ActivityScreen({
           />
         </div>
         {searching ? (
-          <div className="sticky top-0 z-(--z-sticky) -mx-4 flex min-h-month-header-compact items-center gap-1 bg-surface pe-4 large:hidden max-[18.75rem]:pe-1">
+          <div className="sticky top-0 z-(--z-sticky) -mx-4 flex min-h-month-header-compact items-center gap-1 bg-surface pe-4 large:hidden max-narrow:pe-1">
             <IconButton
               icon="arrow_back"
               label="Fermer la recherche"

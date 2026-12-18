@@ -23,8 +23,8 @@ const SIZE: Record<AmountStyle, string> = {
  * window, so an amount is never cut.
  */
 const ZOOMED: Partial<Record<AmountStyle, string>> = {
-  display: "max-[18.75rem]:text-[length:min(var(--text-amount-display),13vw)]",
-  title: "max-[18.75rem]:text-[length:min(var(--text-amount-title),9.5vw)]",
+  display: "max-narrow:text-[length:min(var(--text-amount-display),13vw)]",
+  title: "max-narrow:text-[length:min(var(--text-amount-title),9.5vw)]",
 };
 
 /**

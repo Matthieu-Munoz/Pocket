@@ -983,7 +983,7 @@ export function LineEditor({
       {title !== undefined ? (
         <div className="flex items-center gap-1 pb-2">
           <IconButton icon="close" label="Fermer" onClick={close} />
-          <h2 className="min-w-0 flex-1 truncate text-title-large text-on-surface max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal max-[18.75rem]:text-title-medium">
+          <h2 className="min-w-0 flex-1 truncate text-title-large text-on-surface max-compact-small:wrap-break-word max-compact-small:whitespace-normal max-narrow:text-title-medium">
             {title}
           </h2>
           {menu?.some((m) => m.items.length > 0) ? (

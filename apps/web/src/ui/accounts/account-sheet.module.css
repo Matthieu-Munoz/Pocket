@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .dialog {
   max-inline-size: 430px;
   background: var(--color-surface);
@@ -115,7 +117,7 @@
 .place option {
   background: var(--color-surface);
 }
-@media (width < 37.5rem) {
+@variant max-medium {
   .dialog {
     --dialog-inline: 1rem;
     max-inline-size: 100%;

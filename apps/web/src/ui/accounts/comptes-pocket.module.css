@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .stack {
   scroll-margin-block-start: var(--spacing-month-header);
 }
@@ -18,7 +20,7 @@
   padding: 1.25rem var(--spacing-pocket-inset) 0.25rem;
 }
 
-@media (min-width: 1200px) {
+@variant large {
   .fallback[aria-current],
   .rows a[aria-current] {
     background-color: color-mix(

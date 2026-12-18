@@ -151,7 +151,7 @@ export function PotBar({
 }
 /** A row's link: every row of the list ends on one amount column (`pe-4`). */
 const _ROW =
-  "state-layer flex w-full items-center gap-4 rounded-medium px-4 max-[18.75rem]:px-0 text-start focus-inset";
+  "state-layer flex w-full items-center gap-4 rounded-medium px-4 max-narrow:px-0 text-start focus-inset";
 
 /** Seen once, said once: the parts hidden from the tree, the sentence read. */
 function Spoken({ text, children }: { text: string; children: ReactNode }) {
@@ -170,7 +170,7 @@ function Spoken({ text, children }: { text: string; children: ReactNode }) {
  * avatar and `gap-4`), ending on the account's amount column, the row's
  * own `pe-4`.
  */
-const NESTED = "ps-18 pe-4 max-[18.75rem]:ps-4 max-[18.75rem]:pe-0";
+const NESTED = "ps-18 pe-4 max-narrow:ps-4 max-narrow:pe-0";
 
 /**
  * A savings account as the header of its pots, where the row is no link
@@ -185,9 +185,9 @@ export function AccountHeaderRow({
   headingId?: string;
 }) {
   return (
-    <div className="flex min-h-list-two-line items-center gap-4 px-4 py-2 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 max-[18.75rem]:px-0">
+    <div className="flex min-h-list-two-line items-center gap-4 px-4 py-2 max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:px-0">
       <AccountAvatar kind={item.account.kind} />
-      <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-3.5rem)]">
+      <span className="flex min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-3.5rem)]">
         <h2 id={headingId} className="text-body-large text-on-surface">
           {item.view.name}
         </h2>
@@ -197,10 +197,7 @@ export function AccountHeaderRow({
           </span>
         ) : null}
       </span>
-      <MoneyText
-        cents={item.account.balance}
-        className="max-[18.75rem]:ms-14"
-      />
+      <MoneyText cents={item.account.balance} className="max-narrow:ms-14" />
     </div>
   );
 }

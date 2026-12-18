@@ -317,12 +317,12 @@ function Timeline({
           return (
             <div
               key={r.id}
-              className="grid min-h-12 grid-cols-[30%_44%_26%] max-[23rem]:grid-cols-2 items-center border-b border-divider text-object-detail"
+              className="grid min-h-12 grid-cols-[30%_44%_26%] max-compact-small:grid-cols-2 items-center border-b border-divider text-object-detail"
               style={groupVars(r.color)}
             >
               {name(r)}
               <div
-                className="flex h-8 items-end max-[23rem]:col-start-2 max-[23rem]:row-span-2"
+                className="flex h-8 items-end max-compact-small:col-start-2 max-compact-small:row-span-2"
                 aria-hidden
               >
                 {r.cells.map((p, i) => (
@@ -344,7 +344,7 @@ function Timeline({
                   </span>
                 ))}
               </div>
-              <span className="min-w-0 text-end font-semibold tabular max-[23rem]:col-start-1 max-[23rem]:pb-1 max-[23rem]:text-start">
+              <span className="min-w-0 text-end font-semibold tabular max-compact-small:col-start-1 max-compact-small:pb-1 max-compact-small:text-start">
                 {index <= t.current && c?.actual != null
                   ? formatMoney(c.actual)
                   : null}
@@ -370,7 +370,7 @@ function Timeline({
           value={label}
           onRead={read}
           clear={index === t.current ? undefined : () => read(t.current)}
-          className="absolute! inset-y-0 start-[30%] w-[44%] max-[23rem]:start-1/2 max-[23rem]:w-1/2"
+          className="absolute! inset-y-0 start-[30%] w-[44%] max-compact-small:start-1/2 max-compact-small:w-1/2"
         >
           <span
             className="absolute inset-y-0 rounded-extra-small border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
@@ -381,7 +381,7 @@ function Timeline({
           />
         </Reader>
       </div>
-      <div className="ms-[30%] flex w-[44%] max-[23rem]:ms-1/2 max-[23rem]:w-1/2 flex-wrap justify-between text-label-small text-pencil">
+      <div className="ms-[30%] flex w-[44%] max-compact-small:ms-1/2 max-compact-small:w-1/2 flex-wrap justify-between text-label-small text-pencil">
         {[t.months[0], t.months.at(-1)].map((m) =>
           m ? <span key={m}>{formatMonth(m, "short")}</span> : null,
         )}

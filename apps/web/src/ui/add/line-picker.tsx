@@ -121,9 +121,9 @@ function PickRow({
     <button
       type="button"
       onClick={onClick}
-      className="state-layer flex min-h-touch-target w-full items-center gap-3 rounded-small ps-11 pe-3 text-start max-[18rem]:flex-wrap max-[18rem]:gap-y-0 max-[18rem]:ps-3 text-body-large text-on-surface"
+      className="state-layer flex min-h-touch-target w-full items-center gap-3 rounded-small ps-11 pe-3 text-start max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:ps-3 text-body-large text-on-surface"
     >
-      <span className="min-w-0 flex-1 max-[18rem]:basis-full">{label}</span>
+      <span className="min-w-0 flex-1 max-narrow:basis-full">{label}</span>
       {planned !== null && planned > 0 ? (
         <span className="text-body-medium text-pencil">
           sur <span className="num-pencil">{formatMoney(planned)}</span>

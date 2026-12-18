@@ -561,3 +561,45 @@ describe("RC4: text sizes come from the type roles (03-typography)", () => {
     });
   });
 });
+
+describe("RC5: widths are the token breakpoints (narrow, compact-small, medium…)", () => {
+  // Ratchet: near values that need a 320/360/390 check before they move
+  // (Wave B, each in its screen's lane), and web-objects' own (Wave A).
+  it("writes no literal min-/max-[…] width variant beyond these", () => {
+    expect(
+      tally(appSources(), whole, /(?:min|max|@min|@max)-\[[\d.]+(?:px|rem)\]/g),
+    ).toEqual({
+      "ui/activity/activity-pocket.tsx": 2,
+      "ui/activity/editor.tsx": 4,
+      "ui/activity/transaction-row.tsx": 2,
+      "ui/add/what-list.tsx": 1,
+      "ui/bars/dock.tsx": 6,
+      "ui/bars/month-header.tsx": 14,
+      "ui/bars/title-header.tsx": 4,
+      "ui/home/cover-sheet.tsx": 2,
+      "ui/objects/filled-pocket.tsx": 1,
+      "ui/objects/level-card.tsx": 2,
+      "ui/objects/pace-row.tsx": 1,
+      "ui/objects/pocket-account-row.tsx": 4,
+      "ui/objects/purchase-sheet.tsx": 3,
+      "ui/objects/sheet-rows.tsx": 3,
+      "ui/objects/slip-stack.tsx": 3,
+      "ui/objects/spending-bar.tsx": 3,
+      "ui/pocket/home-line-row.tsx": 8,
+      "ui/system/menu.tsx": 1,
+    });
+  });
+
+  it("writes no literal width media query in the ui stylesheets (@variant instead)", () => {
+    expect(
+      tally(
+        appSources(/\.css$/).filter((s) => s.file.startsWith("ui/")),
+        whole,
+        /@media[^{]*\b(?:max-width|min-width|width\s*[<>]=?)\s*:?\s*[\d.]+(?:px|rem)/g,
+      ),
+    ).toEqual({
+      // Comptes' narrow balance at 349px: WM's check (Wave B).
+      "ui/accounts/comptes-detail.module.css": 1,
+    });
+  });
+});

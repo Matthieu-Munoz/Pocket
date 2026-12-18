@@ -1174,7 +1174,7 @@ dialog::backdrop {
     }
   }
 
-  @media (width >= 37.5rem) {
+  @variant medium {
     &::after {
       content: none;
     }
@@ -1312,7 +1312,7 @@ dialog::backdrop {
 /* The compact headers (below `medium`, 37.5rem): Accueil's row eases from 66
    to 58px once content is under it (ScrollFlags sets data-compact), at once
    under reduced motion. */
-@media (width < 37.5rem) {
+@variant max-medium {
   @media (prefers-reduced-motion: no-preference) {
     .month-header {
       transition: min-height var(--duration-standard-spatial-default)

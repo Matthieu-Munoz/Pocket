@@ -153,7 +153,7 @@ export function WhatList({
                 className={cx(
                   "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start",
                   // A phone at 200 % zoom: the figure goes under the name.
-                  "max-[18rem]:flex-wrap max-[18rem]:gap-x-2 max-[18rem]:gap-y-0",
+                  "max-narrow:flex-wrap max-narrow:gap-x-2 max-narrow:gap-y-0",
                   "data-active:before:opacity-(--state-layer-focus)",
                   selectedKey !== null &&
                     selected &&
@@ -163,12 +163,12 @@ export function WhatList({
               >
                 {/* Seen once, said once: the visible parts are hidden from
                     the tree and the row's sentence is read instead. */}
-                <span aria-hidden className="contents max-[18rem]:hidden">
+                <span aria-hidden className="contents max-narrow:hidden">
                   <RowAvatarView avatar={row.avatar} size="row" />
                 </span>
                 <span
                   aria-hidden
-                  className="flex min-w-0 flex-1 flex-col max-[18rem]:basis-full"
+                  className="flex min-w-0 flex-1 flex-col max-narrow:basis-full"
                 >
                   <span className="text-body-large text-on-surface">
                     {row.title}

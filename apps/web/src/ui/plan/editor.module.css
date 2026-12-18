@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .editor {
   min-height: 100dvh;
   display: flex;
@@ -220,7 +222,7 @@
 .editor :is(input, select, button) {
   scroll-margin-block: 4rem 12rem;
 }
-@media (max-width: 18.75rem) {
+@variant max-narrow {
   .fields div:has(> label + div) {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -241,7 +243,7 @@
     position: static;
   }
 }
-@media (min-width: 75rem) {
+@variant large {
   .editor {
     min-height: auto;
   }

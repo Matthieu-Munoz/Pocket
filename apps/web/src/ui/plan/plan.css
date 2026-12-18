@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 @layer components {
   .plan-heading {
     font-size: var(--text-object-section-title);
@@ -117,7 +119,7 @@
       border-end-start-radius: 2px;
       border-end-end-radius: 2px;
     }
-    @media (min-width: 75rem) {
+    @variant large {
       &[aria-selected="true"] {
         box-shadow: 0 0 0 2.5px var(--color-primary);
       }
