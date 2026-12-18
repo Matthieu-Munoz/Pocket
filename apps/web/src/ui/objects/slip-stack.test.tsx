@@ -34,3 +34,13 @@ it("keeps list titles still on Home and offers a distinct, labelled detail and p
     expect(html).toContain(`aria-label="${slip.spoken}"`);
   }
 });
+
+it("draws a slip's amounts with the money text's wide thousands blank (FZ-04)", () => {
+  const [first] = view.slips.all;
+  if (!first) throw new Error("a slip");
+  const slip = { ...first, detail: "1 240,79 € de découvert" };
+  const html = renderToStaticMarkup(
+    <SlipList slips={[slip]} onAct={() => undefined} />,
+  );
+  expect(html).toContain('<span class="money-sep"> </span>240,79');
+});

@@ -17,6 +17,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { ObjectSheet, Pocket } from "@/ui/objects";
 import { percent } from "@/ui/objects/look";
 import { TotalFigure as MarginFigure } from "@/ui/objects/total-figure";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 
 import { cx } from "@/ui/system/cx";
@@ -224,11 +225,17 @@ export function BudgetPocket({
               <div className="min-w-0 wrap-anywhere">
                 <p className="text-object-pane-subhead">{title}</p>
                 <p className="text-object-detail text-pencil">
-                  {here
-                    ? canCover
-                      ? "Prends sur une autre ligne"
-                      : "Ajuste les montants de ton plan"
-                    : `Il manque ${formatMoney(-short.margin)}`}
+                  {here ? (
+                    canCover ? (
+                      "Prends sur une autre ligne"
+                    ) : (
+                      "Ajuste les montants de ton plan"
+                    )
+                  ) : (
+                    <MoneyInText
+                      text={`Il manque ${formatMoney(-short.margin)}`}
+                    />
+                  )}
                 </p>
               </div>
               <Button
