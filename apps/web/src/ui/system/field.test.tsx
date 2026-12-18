@@ -286,6 +286,32 @@ describe("stepDate (what DateField does with each input and blur)", () => {
 });
 
 describe("SearchField", () => {
+  it("in a header: no supporting row, the lock's 48px pill (WT5, WT21)", () => {
+    const html = renderToStaticMarkup(
+      <SearchField
+        label="Rechercher une opération"
+        size="header"
+        hideSupporting
+        value=""
+        onChange={() => {}}
+        onClear={() => {}}
+      />,
+    );
+    expect(html).not.toContain("-support");
+    expect(html).toContain("min-h-touch-target");
+    expect(html).not.toContain("min-h-text-field");
+    const plain = renderToStaticMarkup(
+      <SearchField
+        label="Rechercher une opération"
+        value=""
+        onChange={() => {}}
+        onClear={() => {}}
+      />,
+    );
+    expect(plain).toContain("-support");
+    expect(plain).toContain("min-h-text-field");
+  });
+
   it("is a pill named by its label, with Effacer while filled", () => {
     const empty = renderToStaticMarkup(
       <SearchField

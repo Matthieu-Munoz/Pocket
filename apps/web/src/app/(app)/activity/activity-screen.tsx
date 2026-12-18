@@ -332,7 +332,9 @@ export function ActivityScreen({
     <SearchField
       label="Rechercher une opération"
       placeholder={compact ? "Léa, 42, novembre…" : undefined}
-      className="min-w-0 [&>div>div:last-child]:hidden max-[18.75rem]:[&_label]:wrap-anywhere"
+      className="min-w-0"
+      hideSupporting
+      size={compact ? "standard" : "header"}
       value={typed}
       onChange={(v) => {
         if (selectedId)

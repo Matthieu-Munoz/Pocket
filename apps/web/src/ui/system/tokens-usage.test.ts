@@ -436,3 +436,37 @@ describe("WS-18: what is pinned or floats stacks on the named layers", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 });
+
+describe("RC11: screens use a part's props, not its insides", () => {
+  it("reaches into no part by child position or by its class", () => {
+    const reach = /\[&>div|nth-child\(|\[&_\.plan-figure\]/;
+    const offenders = appSources()
+      .filter((s) => !s.file.startsWith("ui/system/"))
+      .filter((s) => classGroups(s).some((g) => reach.test(g)))
+      .map((s) => s.file)
+      .sort();
+    // TotalFigure's tone prop lands with web-objects; its adoption is WT20
+    // (web-today) and WM's (web-money), Wave B.
+    expect(offenders).toEqual([
+      "ui/activity/activity-pocket.tsx",
+      "ui/ahead/forecast.tsx",
+    ]);
+  });
+
+  it("imports Plan's stylesheet only in Plan", () => {
+    const offenders = appSources()
+      .filter((s) =>
+        /["']@\/ui\/plan\/plan\.css["']|["']\.\/plan\.css["']/.test(s.text),
+      )
+      .map((s) => s.file)
+      .filter(
+        (f) => !f.startsWith("ui/plan/") && !f.startsWith("app/(app)/plan/"),
+      )
+      .sort();
+    // Wave B (WT20, RW12): with TotalFigure's own rules in objects.css.
+    expect(offenders).toEqual([
+      "ui/activity/activity-pocket.tsx",
+      "ui/ahead/forecast.tsx",
+    ]);
+  });
+});
