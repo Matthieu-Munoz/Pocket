@@ -34,7 +34,7 @@ export const OUTLOOK_COPY = {
   previousMonth: "Mois précédent",
   nextMonth: "Mois suivant",
   /** Ligne par ligne's month scrubber. */
-  linesMonth: "Mois des lignes",
+  linesMonth: "Mois affiché",
   /** Without a pot: where the aside would be. */
   addSavingsAccount: "Ajouter un compte d’épargne",
 

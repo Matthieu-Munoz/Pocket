@@ -3922,14 +3922,11 @@
   },
   "apps/mobile/src/ui/objects/AmountEntry.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "controls.field.focus-type-in-or-clear-a-text-field",
-      "controls.validate.submit-missing-or-invalid-values"
-    ],
-    "reason": "Static (AS-15): amount.entrySheet for the sheet amount; typing, announce and error paths unchanged",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
+    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
     "area": "controls",
-    "digest": "bbaea45d2f1ebe4c50ad3331fe77bbef2a1ecc1fe036ba4c8b4ce027b73df0cc"
+    "digest": "1adc41fdac618f2812b1f49f335fe10ff32f641e2d6a2b056e87771e0060b0e8"
   },
   "apps/mobile/src/ui/objects/FadedHatch.tsx": {
     "decision": "unchanged",
@@ -3958,10 +3955,10 @@
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "Merge of android-kit and android-objects: kit homes and imports moved, MoneyInText widening, type roles, hatch tokens; no trigger, timing, press or outcome changed",
+    "evidence": "Both lanes' vitest suites and emulator shots (/private/tmp/pocket-shots/android-kit, /private/tmp/pocket-shots/android-objects); merged tree mobile tests in check.sh",
     "area": "controls",
-    "digest": "31b776b4afd3479406e7084a31cce31777bfb5b446cb02b3da18c6b352cd45f3"
+    "digest": "f9bddaafad76e97001b4bf8f841a973b26cb15ed6b169e9d905eb2507288d6de"
   },
   "apps/mobile/src/ui/objects/LevelCard.tsx": {
     "decision": "unchanged",
@@ -3981,11 +3978,11 @@
   },
   "apps/mobile/src/ui/objects/PaceRow.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
+    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
     "area": "controls",
-    "digest": "740e419a331e502deaf1ede315c250bd2065b6bd929fd6f13f73b2d69d547925"
+    "digest": "d565b111e0288bce76451669cf075bdd0f6112ea9db1b4815f9b42ccd62e7ba4"
   },
   "apps/mobile/src/ui/objects/SheetRows.tsx": {
     "decision": "unchanged",
@@ -4307,11 +4304,11 @@
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
+    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
     "area": "plan",
-    "digest": "d3832b6719d27488db25fed3a5730dd12bd017196ccb452ba155255874188546"
+    "digest": "4314dff6efa086d731ccb51fa811e70cab20cc874b2de5752559bd026e7db578"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
@@ -4331,18 +4328,11 @@
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "controls.field.focus-type-in-or-clear-a-text-field",
-      "plan.radio.change-this-month-or-all-months",
-      "plan.history.read",
-      "plan.history.apply",
-      "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
+    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
     "area": "plan",
-    "digest": "865b4de6142f8e2bc63e34fe17e8eaa70911420dc4ae4c6275ec8e65aaa38b15"
+    "digest": "8446cd23bd9eda2e6d5f73a4866de57daaa78795a890c5149ab59458ba45a1d1"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "reuse",
@@ -4462,16 +4452,11 @@
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "ahead.bar.review-projected-spending-and-targets",
-      "ahead.amount.change-a-subscription",
-      "ahead.pocket.read",
-      "controls.snack.undo-a-recent-change"
-    ],
-    "reason": "ForecastBar takes cents: the amount is set through MoneyInText and spoken from the cents (AS-01, AS-05). No motion change: the bar's press, unfold and level are as before",
-    "evidence": "ForecastBar.test.tsx (1 250 € widened, label '1250 euros prévus'); motion untouched in the diff",
+    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
+    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
+    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
     "area": "ahead",
-    "digest": "11399d4dbdc65203582a030c1fa7551d17a8041ac34b3e8f0ddad21c84ec0539"
+    "digest": "f8ecfbae153dd562a57604fe8fe7c74fc3398e35ff60651a3a259bfa91e7750e"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "unchanged",

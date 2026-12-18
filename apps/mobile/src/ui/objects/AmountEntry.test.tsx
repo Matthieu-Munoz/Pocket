@@ -100,3 +100,25 @@ it("fits a narrow phone's sheet at 200 % text", () => {
   }
   expect(entrySize(6, 328, 1)).toBe(54);
 });
+
+it("widens the thin gap in its supporting text (AS-01b, RC8)", () => {
+  const thin = " ";
+  render(
+    <AmountEntry
+      label="Montant"
+      ink
+      text="2050"
+      supportingText={`1${thin}250 € de plus que prévu`}
+    />,
+  );
+  const own = (children: unknown): string =>
+    Array.isArray(children)
+      ? children.map(own).join("")
+      : typeof children === "string"
+        ? children
+        : "";
+  const bare = drawn.filter(
+    (d) => d.type === "Text" && /\d \d/.test(own(d.props.children)),
+  );
+  expect(bare.map((d) => own(d.props.children))).toEqual([]);
+});

@@ -1239,7 +1239,7 @@ The tag appears or disappears
 The group symbol resolves into a check while the selected fill arrives.
 
 - web — custom · unverified · [chip.tsx](<../../../apps/web/src/ui/system/chip.tsx>) · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [Chip.tsx](<../../../apps/mobile/src/ui/system/Chip.tsx>) · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/plan/GroupAvatar.tsx>) · [OptionsRow.tsx](<../../../apps/mobile/src/ui/add/OptionsRow.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- android — custom · unverified · [Chip.tsx](<../../../apps/mobile/src/ui/system/Chip.tsx>) · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [OptionsRow.tsx](<../../../apps/mobile/src/ui/add/OptionsRow.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Cross-fade fill and symbol in their original slot.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
@@ -1257,7 +1257,7 @@ The selection offers inline undo before collapse
 The group symbol resolves into a check while the selected fill arrives.
 
 - web — custom · unverified · [chip.tsx](<../../../apps/web/src/ui/system/chip.tsx>) · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — custom · unverified · [Chip.tsx](<../../../apps/mobile/src/ui/system/Chip.tsx>) · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/plan/GroupAvatar.tsx>) · [OptionsRow.tsx](<../../../apps/mobile/src/ui/add/OptionsRow.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- android — custom · unverified · [Chip.tsx](<../../../apps/mobile/src/ui/system/Chip.tsx>) · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [OptionsRow.tsx](<../../../apps/mobile/src/ui/add/OptionsRow.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Cross-fade fill and symbol in their original slot.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
@@ -1436,7 +1436,7 @@ The preview reflects both choices
 The new symbol takes the selected color. A ring settles around the choice.
 
 - web — custom · unverified · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/plan/GroupAvatar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Update the selected ring at full size and fade the tint.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
@@ -1454,7 +1454,7 @@ The emoji sheet opens
 The new symbol takes the selected color. A ring settles around the choice.
 
 - web — not applicable
-- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/plan/GroupAvatar.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Update the selected ring at full size and fade the tint.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
@@ -1472,7 +1472,7 @@ Open the emoji picker without choosing the row or saving
 Use the existing picker. Return to the row on cancel. Only an emoji choice changes its avatar.
 
 - web — custom · unverified · [what-list.tsx](<../../../apps/web/src/ui/add/what-list.tsx>) · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [WhatStep.tsx](<../../../apps/mobile/src/ui/add/WhatStep.tsx>) · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/plan/GroupAvatar.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- android — custom · unverified · [WhatStep.tsx](<../../../apps/mobile/src/ui/add/WhatStep.tsx>) · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Update the selected ring at full size and fade the tint.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
@@ -1490,7 +1490,7 @@ The name gets its new avatar
 The new symbol takes the selected color. A ring settles around the choice.
 
 - web — custom · unverified · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/plan/GroupAvatar.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Update the selected ring at full size and fade the tint.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
@@ -1508,7 +1508,7 @@ The group avatar changes
 The new symbol takes the selected color. A ring settles around the choice.
 
 - web — custom · unverified · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/plan/GroupAvatar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Update the selected ring at full size and fade the tint.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
@@ -3443,7 +3443,7 @@ An unsaved changes prompt offers to stay or discard
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3461,7 +3461,7 @@ Only confirmation applies the change
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3477,7 +3477,7 @@ Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 Restore trigger focus. No settlement, arrival or success accent.
 
 - web — inherited · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3495,7 +3495,7 @@ Setup remains resumable where permitted
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3513,7 +3513,7 @@ Pocket asks before discarding it
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3531,7 +3531,7 @@ The affected line or group leaves the active plan
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3549,7 +3549,7 @@ Confirmation moves it out of the active list
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3567,7 +3567,7 @@ Confirmation returns the month to an open state
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3585,7 +3585,7 @@ The setting is applied
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [settings-screen.tsx](<../../../apps/web/src/ui/settings/settings-screen.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3603,7 +3603,7 @@ The reminder reflects permission
 Preserve native presentation and cancellation. The reminder reflects permission
 
 - web — not applicable
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — native
@@ -3621,7 +3621,7 @@ The system installer opens or the dialog closes
 Preserve native presentation and cancellation. The system installer opens or the dialog closes
 
 - web — not applicable
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — native
@@ -3639,7 +3639,7 @@ A confirmation explains the outcome
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [settings-screen.tsx](<../../../apps/web/src/ui/settings/settings-screen.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3657,7 +3657,7 @@ Sign-in restores access
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [settings-screen.tsx](<../../../apps/web/src/ui/settings/settings-screen.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [SettingsScreen.tsx](<../../../apps/mobile/src/ui/settings/SettingsScreen.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3675,7 +3675,7 @@ A confirmation precedes removal
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3693,7 +3693,7 @@ The scanner opens if permitted
 Preserve native presentation and cancellation. The scanner opens if permitted
 
 - web — not applicable
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — native
@@ -3711,7 +3711,7 @@ The request completes or closes
 Preserve native presentation and cancellation. The request completes or closes
 
 - web — not applicable
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — native
@@ -3727,7 +3727,7 @@ Preserve native presentation and cancellation. The request completes or closes
 Close the system prompt and keep the existing retry or alternative action reachable.
 
 - web — not applicable
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3745,7 +3745,7 @@ The budget stays on the selected phone
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3763,7 +3763,7 @@ Confirmation is required
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3781,7 +3781,7 @@ Confirmation precedes keeping the local copy
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
 - web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -3799,7 +3799,7 @@ The previous screen returns
 Preserve native presentation and cancellation. The previous screen returns
 
 - web — not applicable
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [LockParts.tsx](<../../../apps/mobile/src/safety/LockParts.tsx>)
+- android — native · unverified · [ConfirmDialog.tsx](<../../../apps/mobile/src/ui/system/ConfirmDialog.tsx>) · [LockParts.tsx](<../../../apps/mobile/src/safety/LockParts.tsx>)
 - Reduced — Follow the system preference. No additional travel or overlay.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — native
@@ -4121,7 +4121,7 @@ An anchored list shows contextual choices
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
 - web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>)
-- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/system/OverflowMenu.tsx>)
 - Reduced — Fade all items together. Skip scaling and stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
@@ -4139,7 +4139,7 @@ Show applicable actions including repeat today, split and delete
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
 - web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>) · [activity-screen.tsx](<../../../apps/web/src/app/(app)/activity/activity-screen.tsx>)
-- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/system/OverflowMenu.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Fade all items together. Skip scaling and stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
@@ -4157,7 +4157,7 @@ The actions available to this row appear
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
 - web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/system/OverflowMenu.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Fade all items together. Skip scaling and stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
@@ -4175,7 +4175,7 @@ The chosen editor opens
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
 - web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/system/OverflowMenu.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Fade all items together. Skip scaling and stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
@@ -4193,7 +4193,7 @@ The corresponding form opens
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
 - web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
-- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/system/OverflowMenu.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Fade all items together. Skip scaling and stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
@@ -4211,7 +4211,7 @@ The bill leaves the pending list
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
 - web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/system/OverflowMenu.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Fade all items together. Skip scaling and stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK

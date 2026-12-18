@@ -366,7 +366,7 @@ export function ForecastPocket({
               <Reader
                 count={columns.length}
                 label="Mois par mois"
-                value={[label, formatMoney(amount), note, caption]
+                value={[label, spokenMoney(amount), note, caption]
                   .filter(Boolean)
                   .join(", ")}
                 index={index ?? (ahead ? 12 : 0)}

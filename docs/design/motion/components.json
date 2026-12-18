@@ -35,7 +35,7 @@
     "guide": "components/pocket-components.md#avatars",
     "owners": {
       "web": "apps/web/src/ui/plan/group-avatar.tsx",
-      "android": "apps/mobile/src/ui/plan/GroupAvatar.tsx"
+      "android": "apps/mobile/src/ui/pocket/GroupAvatar.tsx"
     },
     "rules": "[Pencil → ink](#other-changes) (due ring turns solid), [chip select](#touch-reactions) icon swap"
   },
@@ -119,7 +119,7 @@
     "guide": "components/system-components.md#dialogs",
     "owners": {
       "web": "apps/web/src/ui/system/dialog.tsx",
-      "android": "apps/mobile/src/ui/plan/PlanDialogs.tsx"
+      "android": "apps/mobile/src/ui/system/ConfirmDialog.tsx"
     },
     "rules": "[Dialog](#containers)",
     "tests": ["apps/web/src/ui/system/motion-classes.test.tsx"]
@@ -267,7 +267,7 @@
     "guide": "components/system-components.md#menus-and-selects",
     "owners": {
       "web": "apps/web/src/ui/system/menu.tsx",
-      "android": "apps/mobile/src/ui/plan/OverflowMenu.tsx"
+      "android": "apps/mobile/src/ui/system/OverflowMenu.tsx"
     },
     "rules": "[Menu](#containers)"
   },

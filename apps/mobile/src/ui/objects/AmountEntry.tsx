@@ -119,7 +119,10 @@ export function AmountEntry({
               { color: errorText ? colors.error : pocket.pencil },
             ]}
           >
-            {below}
+            {widenSeparators(below, [
+              textStyle("bodyMedium"),
+              styles.belowText,
+            ])}
           </Text>
         </View>
       ) : supportingText === null ? (

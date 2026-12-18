@@ -318,8 +318,7 @@ describe("RC2: no class string cancels the focus ring it means to draw", () => {
     const offenders = appSources()
       .filter((s) => classGroups(s).some(cancelled))
       .map((s) => s.file);
-    // web-objects removes its own (Wave A, WA1).
-    expect(offenders).toEqual(["ui/objects/amount-entry.tsx"]);
+    expect(offenders).toEqual([]);
   });
 });
 
@@ -380,7 +379,6 @@ describe("RC24: amounts keep their nowrap at every width", () => {
       // À venir's page container, not an amount: its wrap goes with WM1
       // (web-money, Wave B).
       "ui/ahead/layout.ts",
-      "ui/objects/filled-pocket.tsx",
       "ui/objects/pace-row.tsx",
     ]);
   });
@@ -480,7 +478,7 @@ describe("RC20: a failed write shows apiErrorMessage, never an error's own text"
       .filter((s) => !s.file.startsWith("app/api/"))
       .filter((s) =>
         /\b(e|err|error|cause|reason)\.message\b/.test(
-          s.text.replace(/\/\/.*$/gm, ""),
+          s.text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""),
         ),
       )
       .map((s) => s.file);
@@ -527,6 +525,8 @@ describe("RC17: every ui module is used by the app, not only by its test", () =>
       // web-money (WM5): the old Vue année.
       "ui/ahead/ahead-header.tsx",
       "ui/ahead/year-grid-view.ts",
+      // web-objects' page column, adopted by the screen lanes (Wave B).
+      "ui/objects/page-column.ts",
       // web-plan: parts of the Plan before its redesign.
       "ui/plan/group-header.tsx",
       "ui/plan/plan-band.tsx",
@@ -574,8 +574,6 @@ describe("RC5: widths are the token breakpoints (narrow, compact-small, medium�
       "ui/activity/transaction-row.tsx": 2,
       "ui/add/what-list.tsx": 1,
       "ui/bars/dock.tsx": 6,
-      "ui/bars/month-header.tsx": 14,
-      "ui/bars/title-header.tsx": 4,
       "ui/home/cover-sheet.tsx": 2,
       "ui/objects/filled-pocket.tsx": 1,
       "ui/objects/level-card.tsx": 2,

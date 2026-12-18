@@ -1,4 +1,5 @@
 import {
+  type Cents,
   capitalize,
   type Group,
   type Line,
@@ -382,7 +383,8 @@ function Bar({
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         accessibilityLabel={
-          row?.spoken ?? `${name}, ${hint}, ${euros(amount)} prévus`
+          row?.spoken ??
+          `${name}, ${hint}, ${spokenMoney(amount as Cents, { planned: true })}`
         }
         onPress={onPress}
         onLongPress={

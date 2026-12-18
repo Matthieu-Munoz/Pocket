@@ -5,7 +5,7 @@ import { PACE_COPY, type PaceView } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountTextStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";

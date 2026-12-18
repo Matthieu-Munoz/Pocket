@@ -9,6 +9,7 @@ import {
   type MonthKey,
   planGoal,
   planHistory,
+  spokenMoney,
 } from "@pocket/shared";
 import { corner } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
@@ -334,7 +335,7 @@ export function LineMeaning({
         <View
           accessible
           accessibilityLabel={columns
-            .map((c) => `${c.label} ${euros(c.value)}`)
+            .map((c) => `${c.label} ${spokenMoney(c.value as Cents)}`)
             .join(", ")}
           style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}
         >
@@ -422,7 +423,10 @@ export function EditorTray({
   const [spoken, setSpoken] = useState("");
   useEffect(() => {
     const timer = setTimeout(
-      () => setSpoken(margin == null ? "" : `${title} ${euros(margin, true)}`),
+      () =>
+        setSpoken(
+          margin == null ? "" : `${title} ${spokenMoney(margin as Cents)}`,
+        ),
       500,
     );
     return () => clearTimeout(timer);
