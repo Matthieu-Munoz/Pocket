@@ -31,7 +31,7 @@ export function showsIcon(width: number, icon: number = size.iconDense) {
 }
 
 /**
- * The skew that leans a part's sides by `slant` across `height` (negative:
+ * The skew that leans a part's sides by the slant across the bar (negative:
  * the top ends further right, as the lock's cut).
  */
 export function cutSkew(height: number = size.touchTarget) {

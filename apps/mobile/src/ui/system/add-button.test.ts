@@ -17,20 +17,18 @@ import {
 import { addContact } from "./press";
 
 describe("addButtonLook (pocket-controls § Add button)", () => {
-  it("takes the action color, not pocket.brand: primary body, onPrimary icon", () => {
+  it("keeps the brand fill and its white glyph in both schemes (D16.5, FH-02, FC-06)", () => {
     for (const scheme of ["light", "dark"] as const) {
       const theme = themeFor(scheme);
       expect(addButtonLook(theme)).toEqual({
-        body: theme.colors.primary,
-        content: theme.colors.onPrimary,
+        body: theme.pocket.brand,
+        content: theme.pocket.onBrand,
         bar: theme.pocket.heroSwipe,
       });
     }
-  });
-
-  it("is not the brand surface in dark (D24): its body is lighter than pocket.brand", () => {
+    // The Home lock's dark dock: the saturated blue, not the pale primary.
     const dark = themeFor("dark");
-    expect(addButtonLook(dark).body).not.toBe(dark.pocket.brand);
+    expect(addButtonLook(dark).body).not.toBe(dark.colors.primary);
   });
 });
 

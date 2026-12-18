@@ -49,7 +49,7 @@ export function CountBadge({
   pops: boolean;
   reduced: boolean;
 }) {
-  const { colors } = useTheme();
+  const { pocket } = useTheme();
   const shown = useSharedValue(pops ? 0 : 1);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, on mount
   useLayoutEffect(() => {
@@ -71,14 +71,14 @@ export function CountBadge({
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={[styles.badge, { backgroundColor: colors.primary }, pop]}
+      style={[styles.badge, { backgroundColor: pocket.brand }, pop]}
     >
       <Text
         allowFontScaling={false}
         style={[
           textStyle("labelSmall"),
           styles.figure,
-          { color: colors.onPrimary },
+          { color: pocket.onBrand },
         ]}
       >
         {label}
