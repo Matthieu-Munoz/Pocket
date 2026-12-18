@@ -568,20 +568,12 @@
     "digest": "93dc4d8ca5333c378eaf6a98ebef4b7dbdbff5f2b2f4df1299bb7680ecbb272c"
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "activity.pocket.filter",
-      "activity.transaction.edit",
-      "activity.transaction.undo",
-      "activity.detail.inspect-a-transaction",
-      "activity.search.open-search-and-enter-a-query",
-      "activity.empty.return-from-no-results",
-      "activity.duplicate.keep"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": ["activity.duplicate.compare", "activity.duplicate.keep"],
+    "reason": "Duplicate compare moved into an InfoSheet (native sheet) with Pocket buttons; keep shows the snackbar; no new motion",
+    "evidence": "DuplicateSheet.test.tsx; ActivityScreen tests",
     "area": "activity",
-    "digest": "61d1ac9e7a0f7e3aef2b78746376b86b0f8caa10af0138349a75593e70d972ac"
+    "digest": "a38f98614076900f192defcbe4b315cf5c90f62e26520e7eccea925c11e37d74"
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
     "decision": "unchanged",
@@ -598,11 +590,11 @@
   },
   "apps/mobile/src/ui/activity/DayHeader.tsx": {
     "decision": "unchanged",
-    "ids": ["activity.pocket.filter"],
-    "reason": "Sticky date and conditional total retain quiet updates without replaying the pocket count.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "ids": ["activity.transaction.preview"],
+    "reason": "AT-11: at large text the amount and day total stack below, start-aligned; resting layout only",
+    "evidence": "TransactionRow/DayHeader tests; /private/tmp/pocket-shots/android-today/142-activity-rows-font2.png",
     "area": "activity",
-    "digest": "9a1decb0fae05a395e4deab1b1c52e6dd416a2334d594ee2f2369a05bcfa588a"
+    "digest": "b97a3f0530320a0a8c6ad01fc6396103b44c1f2f26d0045361f0330b6af18bd5"
   },
   "apps/mobile/src/ui/activity/FilterChips.tsx": {
     "decision": "extend",
@@ -613,12 +605,15 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/activity/LineActivityScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.state.layer"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.menu.open-the-transaction-overflow"
+    ],
+    "reason": "AT-02: a line's operations are Activité's MonthView focused on the line; the line menu is the native overflow menu",
+    "evidence": "LineActivityScreen.test.tsx; /private/tmp/pocket-shots/android-today/52-line-courses.png, /private/tmp/pocket-shots/android-today/53-line-courses-menu.png",
     "area": "activity",
-    "digest": "5918a2a471326126614de8e6991d1482eac214ef773910687dd3e0176beafe95"
+    "digest": "11c9b08f34872957cfc4177db562f770f99323d3e60d99e8dcef657a5d3823de"
   },
   "apps/mobile/src/ui/activity/ReadRow.tsx": {
     "area": "activity",
@@ -631,10 +626,10 @@
       "activity.search.suggest",
       "activity.search.open-search-and-enter-a-query"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "AS-12a: strings moved to copy; no motion change",
+    "evidence": "copy-only.test.ts; /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
     "area": "activity",
-    "digest": "ccdda1c640b4ac7b796bfd2f7e25cd6aa9b289e86cb9feafaf88f949d060969b"
+    "digest": "f89ab42c66c3e52616940eca8e3e07b334a37053a325a036d0f0234c7c917a30"
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
     "decision": "reuse",
@@ -649,15 +644,11 @@
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "activity.transaction.edit",
-      "activity.swipe.swipe-left-and-release-below-threshold",
-      "activity.activityflow.swipe-past-the-threshold-and-release"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "ids": ["activity.transaction.preview"],
+    "reason": "AT-11: at large text the amount and day total stack below, start-aligned; resting layout only",
+    "evidence": "TransactionRow/DayHeader tests; /private/tmp/pocket-shots/android-today/142-activity-rows-font2.png",
     "area": "activity",
-    "digest": "b683df219fe9a17375666e05a3bbdbcca339e48e5a4910a3fab58bb7f6829381"
+    "digest": "5b4d3c83dc41be7b772f6edeb85f9c5284a1f529201c9a787eb970842721ac0d"
   },
   "apps/mobile/src/ui/activity/TransactionScreen.tsx": {
     "decision": "unchanged",
@@ -668,12 +659,15 @@
     "digest": "2f6c9864293bfba046a7e26539b91657f562d6f06ad0c5b33a2a38874ee124b0"
   },
   "apps/mobile/src/ui/activity/list-items.tsx": {
-    "decision": "unchanged",
-    "ids": ["activity.pocket.filter"],
-    "reason": "Sticky budget month and day headings retain still totals while the result list pages.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.menu.open-the-transaction-overflow"
+    ],
+    "reason": "AT-02: a line's operations are Activité's MonthView focused on the line; the line menu is the native overflow menu",
+    "evidence": "LineActivityScreen.test.tsx; /private/tmp/pocket-shots/android-today/52-line-courses.png, /private/tmp/pocket-shots/android-today/53-line-courses-menu.png",
     "area": "controls",
-    "digest": "5a44d1e2ae1d04a876fb39be275055d1451af2629e278a14c3785f1050a32dee"
+    "digest": "136513efdc639f6d3dd674b1bb5c89b57773409536b717d502e20b49b799ecd4"
   },
   "apps/mobile/src/ui/activity/swipe-gesture.ts": {
     "area": "activity",
@@ -686,10 +680,10 @@
       "add.picker.click-the-emoji-on-a-suggestion",
       "add.picker.search-set-or-remove-an-emoji"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "AT-12: stacked type row leaves top air at large text; resting layout only, picker motions untouched",
+    "evidence": "type-row.test.ts; /private/tmp/pocket-shots/android-today/146-add-font2.png, /private/tmp/pocket-shots/android-today/64-add-step2.png",
     "area": "add",
-    "digest": "d08e8616a0b409790082ac76fe1dfebba01f530bdd88f596e1e1bd0c6d562c16"
+    "digest": "4863c2202903a0d59529536e185d0e659895726ee126ad9fa83e168e2b8a50af"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -4376,17 +4370,12 @@
     "digest": "1b93876b68797236cb157240b26191c8749af4648d39c36659e44479d4f6707e"
   },
   "apps/mobile/src/ui/activity/ActivityPocketView.tsx": {
-    "decision": "unchanged",
-    "ids": [
-      "activity.pocket.filter",
-      "activity.pocket.page",
-      "activity.duplicate.compare",
-      "activity.duplicate.keep"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": ["activity.pocket.filter", "activity.pocket.page"],
+    "reason": "AT-10/AS-10c: PocketFigure replaces the hand figure, page height only with two pages or a bar; filter and page motions unchanged, reused from the system parts",
+    "evidence": "ActivityPocketView.test.tsx; /private/tmp/pocket-shots/android-today/12-activity-light.png, /private/tmp/pocket-shots/android-today/15-activity-pocket-page2.png",
     "area": "activity",
-    "digest": "825f1204831a5f47cb35c9263cc885bf48e27cd6365bfb1845b7583a395ef27f"
+    "digest": "a3a3e172deceb2c3f577a93ece86dc64f1da838938bd4d320847619e4c71c8b8"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
     "decision": "unchanged",
@@ -4397,20 +4386,17 @@
     "digest": "a7e26eb9cc45ab58ad047d922bc7f843f6e274b9a9458964e2667f6b5ac3b656"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "activity.transaction.edit",
-      "activity.transaction.preview",
       "activity.select.choose-a-different-line-during-editing",
-      "activity.transaction.repeat",
-      "activity.transaction.split",
-      "activity.menu.open-the-transaction-overflow",
-      "activity.remove.delete-from-details"
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.state.layer"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "AS-09: rows are system FieldRow; choices open the native SelectMenu anchored inside the row; Ligne opens Add's line picker sheet; AT-13 line lead copy",
+    "evidence": "TransactionEditor.test.tsx; /private/tmp/pocket-shots/android-today/20-transaction-expense.png, /private/tmp/pocket-shots/android-today/24-transaction-line-picker.png, /private/tmp/pocket-shots/android-today/24b-transaction-account-menu.png, /private/tmp/pocket-shots/android-today/23b-transaction-type-menu.png, /private/tmp/pocket-shots/android-today/20c-transaction-font2.png",
     "area": "activity",
-    "digest": "073a416036c8cbf74730978e98807fda23176419a66e369d4a6ca707eddb2ef8"
+    "digest": "1c6e7bd8fdab6012b4a83f9088dbc175c13c8fce9fc3cb5ceef91a6f11347017"
   },
   "apps/web/src/ui/activity/editor.tsx": {
     "decision": "unchanged",
@@ -4424,12 +4410,12 @@
     "decision": "unchanged",
     "ids": [
       "activity.search.suggest",
-      "activity.select.choose-a-different-line-during-editing"
+      "activity.search.open-search-and-enter-a-query"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "AS-12a: strings moved to copy; no motion change",
+    "evidence": "copy-only.test.ts; /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
     "area": "activity",
-    "digest": "1d6bdf25a9342570825cf6aef2d0de5d5529b3118f003f5ae052794ab4970cfd"
+    "digest": "06f664599fbdd8699e617b0c04a22d135fbd46093c0df1c57bd9f8b6ac586706"
   },
   "apps/mobile/src/ui/activity/ReturnTint.tsx": {
     "decision": "reuse",
@@ -4682,5 +4668,13 @@
     "evidence": "PocketFigure.test.tsx 2/2; emulator kit shots 05 and 06 (light, dark) in /private/tmp/pocket-shots/android-objects; no caller adopts it yet",
     "area": "controls",
     "digest": "92097f73025dde812f6b2831e5ed5f80ed8721dcdd568bad3fc540cce931c82b"
+  },
+  "apps/mobile/src/ui/activity/DuplicateSheet.tsx": {
+    "decision": "reuse",
+    "ids": ["activity.duplicate.compare", "activity.duplicate.keep"],
+    "reason": "Duplicate compare moved into an InfoSheet (native sheet) with Pocket buttons; keep shows the snackbar; no new motion",
+    "evidence": "DuplicateSheet.test.tsx; ActivityScreen tests",
+    "area": "activity",
+    "digest": "5859cacfe3118ea561ee4ebd386bdc59a0f54b8ce403ef771ba9337bcfa04e05"
   }
 }
