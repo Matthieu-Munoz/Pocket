@@ -3186,10 +3186,10 @@
   "apps/web/src/ui/subscriptions/subscriptions-route.tsx": {
     "decision": "none",
     "ids": ["ahead.loading"],
-    "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "reason": "The screen code loads while the store opens; the route boundary still shows the still skeleton until both are ready, no entrance of its own",
+    "evidence": "e2e first-load.spec.ts (/subscriptions under 393 kB) and subscriptions.spec.ts passed",
     "area": "ahead",
-    "digest": "de57fbc66e731fc475a765ee13045fc01f5088abeb0b2c63ad19ca9dea6617ef"
+    "digest": "24a3ab989d0e0760e6b85c249fcde26d5afcaaf4338e9917a51e8d0be23832e0"
   },
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
     "decision": "reuse",
@@ -3198,9 +3198,9 @@
       "ahead.amount.change-a-subscription"
     ],
     "reason": "The sheets and the trial tray load after the first paint; the tray's order now puts it at the phone's foot as the lock draws it; same sheet, tray and trial motions",
-    "evidence": "e2e subscriptions.spec.ts (8 passed); shots /private/tmp/pocket-shots/v-web-plan/trial-tray-390-{light,dark}.png",
+    "evidence": "e2e subscriptions.spec.ts (8 passed); shots /private/tmp/pocket-shots/v-web-plan/trial-tray-390-{light,dark}.png; formatting only after, e2e subscriptions.spec.ts passed",
     "area": "ahead",
-    "digest": "5374d9333694159c051bafe05e8267f4c6c5020d4dd5134af49b9a564167db45"
+    "digest": "a6ed7f3652bbc7580390d41b29751ec031a73211ad662a71935e755b344151e6"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "none",
