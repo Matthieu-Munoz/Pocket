@@ -14,6 +14,7 @@ import type { PurchaseInput } from "../engine/purchase";
 import type { MonthInput } from "../engine/types";
 import type { LocalState } from "../local/types";
 import { pendingExpenseName } from "../ui/accounts";
+import { lineIcon } from "../ui/group-icons";
 import {
   type AccountObjects,
   type AccountPathView,
@@ -85,6 +86,40 @@ function homeObjectsOnce(
   const now =
     info.month === current ? shown : monthInputWithRules(state, rules, current);
   const isCurrent = home.monthKind === "current";
+  // A line's own icon (D14.6): the objects draw the group's, so it goes on here.
+  const ownIcon = <T extends { icon: string }>(view: T, lineId: Id): T => ({
+    ...view,
+    icon: lineIcon(lines.find((l) => l.id === lineId) ?? {}, view),
+  });
+  const bars = spendingBars({
+    kind: home.monthKind,
+    progress: progressShown(summary),
+    kinds: home.lineKinds,
+    lines,
+    groups,
+    calendar: shown,
+    history: new Map(
+      isCurrent
+        ? summary.lines.map((p) => [
+            p.lineId,
+            lineHistory(shown, p.lineId, today),
+          ])
+        : [],
+    ),
+    unplanned: unplannedShown(summary),
+    unplannedRows: unplannedRows(shown),
+  });
+  const tickets = isCurrent
+    ? ticketsView({
+        due: summary.due,
+        today,
+        monthEnd: info.range.end,
+        lines,
+        groups,
+        accounts: home.allAccounts,
+        defaultAccountId: home.defaultAccountId,
+      })
+    : null;
   return {
     figure: figureView({
       ...summary,
@@ -96,35 +131,14 @@ function homeObjectsOnce(
       ...slipFacts(state, home, forecast),
       ...(isCurrent ? { renewals: renewalSlips(now, today) } : {}),
     },
-    lines: spendingBars({
-      kind: home.monthKind,
-      progress: progressShown(summary),
-      kinds: home.lineKinds,
-      lines,
-      groups,
-      calendar: shown,
-      history: new Map(
-        isCurrent
-          ? summary.lines.map((p) => [
-              p.lineId,
-              lineHistory(shown, p.lineId, today),
-            ])
-          : [],
-      ),
-      unplanned: unplannedShown(summary),
-      unplannedRows: unplannedRows(shown),
-    }),
-    tickets: isCurrent
-      ? ticketsView({
-          due: summary.due,
-          today,
-          monthEnd: info.range.end,
-          lines,
-          groups,
-          accounts: home.allAccounts,
-          defaultAccountId: home.defaultAccountId,
-        })
-      : null,
+    lines: { ...bars, bars: bars.bars.map((b) => ownIcon(b, b.id)) },
+    tickets: tickets && {
+      ...tickets,
+      days: tickets.days.map((d) => ({
+        ...d,
+        tickets: d.tickets.map((t) => ownIcon(t, t.lineId)),
+      })),
+    },
     accounts: isCurrent ? accountsOf(home, shown) : null,
     pots: isCurrent ? potsOf(home, shown) : null,
     purchase: {

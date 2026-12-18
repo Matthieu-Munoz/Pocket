@@ -159,6 +159,18 @@ describe("whatRows (add.md § Screen 2)", () => {
     );
   });
 
+  it("a line with its own icon: its row's avatar shows it (D14.6)", () => {
+    const data = dataWith(carrefour);
+    const own = {
+      ...data,
+      lines: data.lines.map((l) =>
+        l.id === L.courses ? { ...l, icon: "bakery_dining" } : l,
+      ),
+    };
+    const row = byTitle(rowsOf(own), "Carrefour");
+    expect(row.avatar).toMatchObject({ kind: "group", icon: "bakery_dining" });
+  });
+
   it("a remembered name on a line: its line under it, the account that differs, its emoji in the group's colour", () => {
     const rows = rowsOf(dataWith(carrefour));
     const row = byTitle(rows, "Carrefour");

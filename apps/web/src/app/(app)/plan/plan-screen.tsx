@@ -57,6 +57,7 @@ import { instalmentViews } from "@/ui/plan/instalment-meta";
 import { InstalmentProgress } from "@/ui/plan/instalment-progress";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
+import { lineIcon } from "@/ui/plan/line-icon";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { OverridesSection } from "@/ui/plan/overrides-section";
@@ -882,6 +883,7 @@ export function PlanScreen(props: PlanScreenProps) {
       <BudgetBar
         key={id}
         group={group}
+        icon={lineIcon(line, group)}
         name={line.name}
         hint={row.hint}
         amount={row.amount}

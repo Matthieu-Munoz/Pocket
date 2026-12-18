@@ -20,6 +20,7 @@ import { Button } from "@/ui/system/button";
 
 import { cx } from "@/ui/system/cx";
 
+import { lineIcon } from "./line-icon";
 import { BudgetBar } from "./plan-bars";
 
 export { MarginFigure };
@@ -215,6 +216,7 @@ export function BudgetPocket({
               <BudgetBar
                 key={bar.line.id}
                 group={group}
+                icon={lineIcon(bar.line, group)}
                 name={bar.line.name}
                 amount={bar.amount}
                 ratio={bar.amount / (board.cover[0]?.amount || 1)}

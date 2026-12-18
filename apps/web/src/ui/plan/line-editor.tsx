@@ -10,6 +10,7 @@ import {
   formatMoney,
   formWithKind,
   type Group,
+  groupIconLabel,
   type Id,
   type IsoDate,
   LINE_KIND_LABELS,
@@ -38,6 +39,8 @@ import { apiErrorMessage } from "@/lib/api";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
+import { Dialog } from "@/ui/system/dialog";
+import { DialogSelect } from "@/ui/system/dialog-select";
 import { DiscardDialog } from "@/ui/system/discard-dialog";
 import { invalidFields } from "@/ui/system/form-errors";
 import {
@@ -45,6 +48,7 @@ import {
   useDialogGuard,
   useInvalidSubmit,
 } from "@/ui/system/form-feedback";
+import type { IconName } from "@/ui/system/icon-names";
 import type { MenuSection } from "@/ui/system/menu";
 import { Select, type SelectOption } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
@@ -57,6 +61,7 @@ import {
   type EditorPreviewProps,
   EditorTray,
 } from "./editor-parts";
+import { IconPicker } from "./icon-picker";
 import {
   formChanged,
   formWithFrequency,
@@ -70,6 +75,9 @@ import { LinePreview, previewLine } from "./line-preview";
 import { saveLine } from "./plan-writes";
 
 /** The due-day field's label by kind (plan.md § Fields by kind). */
+/** The line's icon left to its group (D14.6). */
+const ICON_INHERIT = "Celle du groupe";
+
 const DAY_LABELS: Partial<Record<LineKind, string>> = {
   income: "Reçu le",
   bill: "Prélevé le",
@@ -277,6 +285,7 @@ export function LineEditor({
   // patterns § Required and optional fields: start and end month, the
   // automatic flag, rollover and the default account wait behind it.
   const [moreOptions, setMoreOptions] = useState(false);
+  const [iconOpen, setIconOpen] = useState(false);
   /** What leaving by the editor's own buttons does once _Abandonner_ is pressed. */
   const [confirmLeave, setConfirmLeave] = useState<"close" | "escape" | null>(
     null,
@@ -496,6 +505,44 @@ export function LineEditor({
       errorText={errors.groupId}
       onChange={(event) => update({ groupId: event.target.value })}
     />
+  );
+
+  // A line's own icon (D14.6): _Celle du groupe_ until one is chosen.
+  const groupIcon =
+    groups.find((g) => g.id === form.groupId)?.icon ?? "more_horiz";
+  const iconField = (
+    <>
+      <DialogSelect
+        label="Icône"
+        value={form.icon ? groupIconLabel(form.icon) : ICON_INHERIT}
+        disabled={saving}
+        onOpen={() => setIconOpen(true)}
+      />
+      <Dialog
+        open={iconOpen}
+        onClose={() => setIconOpen(false)}
+        title="Icône"
+        actions={
+          <Button variant="text" autoFocus onClick={() => setIconOpen(false)}>
+            Annuler
+          </Button>
+        }
+      >
+        <IconPicker
+          legend={form.name.trim() || "Icône"}
+          value={(form.icon as IconName | null) ?? null}
+          inherit={{ icon: groupIcon, label: ICON_INHERIT }}
+          onInherit={() => {
+            update({ icon: null });
+            setIconOpen(false);
+          }}
+          onChange={(icon) => {
+            update({ icon });
+            setIconOpen(false);
+          }}
+        />
+      </Dialog>
+    </>
   );
 
   const scheduleFields = (
@@ -729,6 +776,7 @@ export function LineEditor({
             <div className={styles.fields}>
               {lineId ? nameField : null}
               {potField ? groupField : null}
+              {iconField}
               {payingAccounts.length > 0 ? (
                 <Select
                   label="Compte"

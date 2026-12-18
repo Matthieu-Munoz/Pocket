@@ -120,6 +120,33 @@ describe("the field order (plan.md § Line editor)", () => {
 
 // RC16 (findings ledger), WP-11: one editor, Plan's locked one. The pre-lock
 // form (name first, switches, a pinned _Annuler_ / _Enregistrer_ row) is gone.
+describe("a line's own icon (D14.6)", () => {
+  const loyer = byName("Loyer");
+  const field = (html: string) =>
+    /<label[^>]*>Icône<\/label>[\s\S]*?<button[^>]*aria-haspopup="dialog"[^>]*>([^<]*)<\/button>/.exec(
+      html,
+    )?.[1];
+
+  it("_Icône_ sits behind _Plus d’options_ and reads _Celle du groupe_ until one is chosen", () => {
+    const html = render(lineFormFromLine(loyer), {
+      lineId: loyer.id,
+      title: loyer.name,
+    });
+    expect(html.indexOf(">Plus d’options")).toBeLessThan(
+      html.indexOf(">Icône<"),
+    );
+    expect(field(html)).toBe("Celle du groupe");
+  });
+
+  it("names the chosen icon", () => {
+    const html = render(lineFormFromLine({ ...loyer, icon: "bolt" }), {
+      lineId: loyer.id,
+      title: loyer.name,
+    });
+    expect(field(html)).toBe("Énergie");
+  });
+});
+
 describe("LineEditor has no non-locked branch", () => {
   const source = readFileSync(
     new URL("./line-editor.tsx", import.meta.url),

@@ -25,6 +25,8 @@ export type LineForm = {
   name: string;
   kind: LineKind;
   groupId: string;
+  /** Its own icon (D14.6); null: its group's (`lineIcon`). */
+  icon: string | null;
   amount: Cents | null;
   /** The amount field's own message (unreadable text), if any. */
   amountError: string | null;
@@ -92,6 +94,7 @@ export function emptyLineForm({
     name: "",
     kind,
     groupId,
+    icon: null,
     amount: null,
     amountError: null,
     frequency: "monthly",
@@ -136,6 +139,7 @@ export function lineFormFromLine(line: Line): LineForm {
     name: line.name,
     kind: line.kind,
     groupId: line.groupId,
+    icon: line.icon ?? null,
     amount: line.amount,
     amountError: null,
     frequency: line.frequency,
@@ -187,6 +191,7 @@ export function lineBody(form: LineForm): LineBody {
   else if (once) anchorMonth = form.onceMonth;
   return {
     groupId: form.groupId as Id,
+    icon: form.icon,
     name: form.name,
     kind: form.kind,
     amount: form.amount as Cents,

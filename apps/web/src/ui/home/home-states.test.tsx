@@ -292,6 +292,14 @@ describe("what covers a line that is over", () => {
     expect(first?.take).toBe(2000);
     expect(first?.level).toBeCloseTo(105 / 150);
     expect(plain(first?.amount ?? "")).toBe("105 €");
+    // A line with its own icon shows it on its bar (D14.6).
+    const own = {
+      ...data,
+      lines: data.lines.map((l) =>
+        l.id === first?.id ? { ...l, icon: "celebration" } : l,
+      ),
+    };
+    expect(coverView(offer, own).spending[0]?.icon).toBe("celebration");
   });
 });
 

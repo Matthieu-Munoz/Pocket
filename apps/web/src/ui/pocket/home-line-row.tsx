@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { lineIcon } from "@/ui/plan/line-icon";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
@@ -169,7 +170,7 @@ export function HomeLineRow({
           <p className="sr-only">{view.spoken}</p>
         )}
         {group ? (
-          <GroupAvatar color={group.color} icon={group.icon} />
+          <GroupAvatar color={group.color} icon={lineIcon(line, group)} />
         ) : (
           <span aria-hidden className="size-avatar shrink-0" />
         )}

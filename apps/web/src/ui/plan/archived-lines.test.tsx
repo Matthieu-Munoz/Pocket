@@ -28,6 +28,18 @@ describe("ArchivedLines", () => {
     />,
   );
 
+  it("a line's own icon in its avatar (D14.6)", () => {
+    const own = renderToStaticMarkup(
+      <ArchivedLines
+        groups={W.groups}
+        lines={[{ ...line, icon: "train" }]}
+        onUnarchive={async () => {}}
+      />,
+    );
+    expect(own).toContain(">train<");
+    expect(own).not.toContain(`>${group?.icon}<`);
+  });
+
   it("has one back arrow, in the compact row", () => {
     expect(html.match(/arrow_back/g)?.length).toBe(1);
     const medium = html.slice(html.indexOf("medium:flex"));
