@@ -1,16 +1,12 @@
-// How Plan's pocket names the parts of its bar (RC29, AP-04, AP-11; Plan
-// lock `plan.css` `.sg > span`): each caption under its part, from the
-// part's start (Marge at the bar's end), at the lock's caption size, on the
-// lock's lines (a part up to a third of the bar on two lines, _À date_ /
-// _fixe_; a wider one on one), never cut inside a word. A part too narrow
-// for its caption (the lock's 13 %, Épargne's 10 %, Marge's 14 %), or a text
-// size from 130 % (`stacksAt`), turns the captions into a legend under the
-// bar: a swatch and the name, one line each. Either way every non-zero part
-// is named once. The component also measures what it draws, and falls back
-// to the legend when a caption reaches the next one or the bar's end
-// (`captionsCollide`). Pure.
+// How Plan's pocket names the parts of its bar (RC29, AP-04, AP-11, FP-01;
+// Plan lock `plan.css` `.sg > span`): each caption under its part, from the
+// part's start (Marge at the bar's end), at the lock's caption size, a part
+// up to a third of the bar on two lines (_À date_ / _fixe_, _Au fil_ / _du
+// mois_), a wider one on one, never cut inside a word. There is no dot
+// legend (D16.13): a caption that would reach its neighbour or the bar's end
+// is moved along the bar instead (`placeCaptions`), at any value and any
+// text size. Every non-zero part is named once. Pure.
 import type { PlanSlice } from "@pocket/shared";
-import { stacksAt } from "../font-scale";
 
 export type SplitCaption = {
   kind: PlanSlice["kind"];
@@ -23,22 +19,10 @@ export type SplitCaption = {
   align: "left" | "right";
 };
 
-export type SplitNames =
-  | { kind: "captions"; captions: SplitCaption[] }
-  | { kind: "legend"; items: { kind: PlanSlice["kind"]; label: string }[] };
+export type SplitNames = { kind: "captions"; captions: SplitCaption[] };
 
-/** Shares of the bar, from the lock. */
-const SHARE = {
-  /** Up to this share, a caption takes two lines (the lock's 34 %). */
-  twoLinesUpTo: 0.34,
-};
-/** The least share a part needs for its caption (the lock's thresholds). */
-const LEAST = new Map<PlanSlice["kind"], number>([
-  ["bill", 0.13],
-  ["spending", 0.13],
-  ["savings", 0.1],
-  ["margin", 0.14],
-]);
+/** Up to this share, a caption takes two lines (the lock's 34 %). */
+const SHARE = { twoLinesUpTo: 0.34 };
 
 /** _À date fixe_ → _À date_ / _fixe_: the most even cut between words. */
 export function captionLines(label: string): string[] {
@@ -57,27 +41,8 @@ export function captionLines(label: string): string[] {
   return best;
 }
 
-/** The legend: the parts the bar draws (a part at 0 has no segment). */
-export function splitLegend(slices: PlanSlice[]): SplitNames {
-  return {
-    kind: "legend",
-    items: slices
-      .filter((s) => s.amount > 0)
-      .map((s) => ({ kind: s.kind, label: s.label })),
-  };
-}
-
-export function splitCaptions(
-  slices: PlanSlice[],
-  fontScale: number,
-): SplitNames {
+export function splitCaptions(slices: PlanSlice[]): SplitNames {
   const shown = slices.filter((s) => s.amount > 0);
-  const legend = splitLegend(slices);
-  if (
-    stacksAt(fontScale) ||
-    shown.some((s) => s.ratio < (LEAST.get(s.kind) ?? 0))
-  )
-    return legend;
   let start = 0;
   const captions = shown.map((s) => {
     const caption: SplitCaption = {
@@ -97,25 +62,30 @@ export function splitCaptions(
 }
 
 /**
- * The measured check: with each caption's drawn width, does one reach the
- * next caption, or run past the bar's own end (the last caption, when there
- * is no margin)? Either cuts a word, so the bar takes the legend instead.
+ * Where each caption's left edge goes, in px, from its drawn width: at its
+ * part's start (Marge flush to the bar's end), pushed right past a neighbour
+ * it would touch, then pulled back from the bar's end so the last one ends
+ * inside it. A caption that does not fit its part aligns to the end of the
+ * room instead of overlapping.
  */
-export function captionsCollide(
+export function placeCaptions(
   captions: SplitCaption[],
   width: number,
   drawn: Partial<Record<PlanSlice["kind"], number>>,
   gap: number,
-): boolean {
-  const edges = captions.map((c) => {
-    const w = drawn[c.kind] ?? 0;
-    return c.align === "right"
-      ? { left: width - w, right: width }
-      : { left: c.start * width, right: c.start * width + w };
-  });
-  return edges.some((e, i) => {
-    if (e.left < 0 || e.right > width) return true;
-    const next = edges[i + 1];
-    return next !== undefined && e.right + gap > next.left;
-  });
+): number[] {
+  const w = captions.map((c) => drawn[c.kind] ?? 0);
+  const left = captions.map((c, i) =>
+    c.align === "right" ? width - (w[i] ?? 0) : c.start * width,
+  );
+  for (let i = 1; i < left.length; i++) {
+    const prev = (left[i - 1] ?? 0) + (w[i - 1] ?? 0) + gap;
+    if ((left[i] ?? 0) < prev) left[i] = prev;
+  }
+  for (let i = left.length - 1; i >= 0; i--) {
+    const room = i === left.length - 1 ? width : (left[i + 1] ?? 0) - gap;
+    const fit = room - (w[i] ?? 0);
+    if ((left[i] ?? 0) > fit) left[i] = Math.max(0, fit);
+  }
+  return left;
 }

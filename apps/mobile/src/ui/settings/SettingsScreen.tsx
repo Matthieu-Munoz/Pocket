@@ -182,7 +182,9 @@ export function SettingsContent({
           <View style={styles.version}>{version}</View>
         </SettingsBlock>
         <View style={styles.footerText}>
-          <Text style={footer}>{server}</Text>
+          {process.env.NODE_ENV !== "production" ? (
+            <Text style={footer}>{server}</Text>
+          ) : null}
           {synced ? <Text style={footer}>{synced}</Text> : null}
         </View>
       </View>

@@ -79,6 +79,7 @@ export function TransactionRow({
         cents={text.amount.cents}
         kind="real"
         amountStyle="body"
+        strong={!text.amount.neutral}
         sign={text.amount.sign}
         style={
           amountMatch

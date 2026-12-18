@@ -7,7 +7,7 @@ import {
 import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
@@ -77,14 +77,24 @@ export function DetailRow({
       ) : null}
     </>
   );
+  const minHeight = onPress
+    ? size.touchTarget
+    : date === null && !divider
+      ? size.datedRowSameDay
+      : size.datedRow;
   const style = [
     stacked ? styles.stacked : styles.row,
     {
-      minHeight: onPress
-        ? size.touchTarget
-        : date === null && !divider
-          ? size.datedRowSameDay
-          : size.datedRow,
+      minHeight,
+      // FC-15: first-line alignment, the one-line row still centred.
+      ...(stacked
+        ? null
+        : {
+            paddingVertical: Math.max(
+              0,
+              (minHeight - textStyle("bodyLarge").lineHeight * fontScale) / 2,
+            ),
+          }),
     },
     divider && {
       borderTopColor: colors.outlineVariant,
@@ -119,7 +129,7 @@ export function DetailHeading({
   end?: { amount: number; text: string };
 }) {
   const { pocket } = useTheme();
-  const number = amountTextStyle("body", "planned", true);
+  const number = sheetAmountStyle("body", "planned", "semiBold");
   return (
     <View
       accessible
@@ -203,7 +213,8 @@ export function DatedRows({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  // FC-15: the date and the amount sit on the first line of a wrapped label.
+  row: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   stacked: { paddingVertical: space[2] },
   day: { width: size.dayColumn },
   name: { flex: 1 },

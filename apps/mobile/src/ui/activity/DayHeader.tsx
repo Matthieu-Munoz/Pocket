@@ -22,7 +22,7 @@ export function DayHeader({
   header: DayHeaderText;
 }) {
   const { colors, pocket } = useTheme();
-  const amount = [amountTextStyle("small", "real"), { color: pocket.ink }];
+  const amount = [amountTextStyle("small", "real"), { color: pocket.pencil }];
   // From 130 %, the total under the day, start-aligned (activity.md:48).
   const stacked = stacksAt(useWindowDimensions().fontScale);
   return (
