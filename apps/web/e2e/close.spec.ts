@@ -232,7 +232,11 @@ test("close novembre: the bills, then Voyage and décembre share the rest by 10 
   await expectAccessible(page, "Close, Voyage and décembre");
   await shoot(page, "share");
 
+  // Full motion: the leftover's slip falls in whole before the closed
+  // month replaces the page (D15), the store's commit doesn't cut it.
+  const closed = await watchDrop(page);
   await closeButton.click();
+  expect((await closed()).fell).toBeGreaterThan(250);
   await expect(snackbar(page)).toContainText(/^Novembre clôturé, .+ à virer/);
   // It stays on the page: the pocket shuts with the stroke.
   await expect(
