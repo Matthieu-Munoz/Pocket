@@ -32,4 +32,13 @@ Rules for every lane, beyond `pocket-lane.md`: the ledger's _Rules for every lan
 
 ## Outcome
 
-Filled in as the round runs.
+### Outcome of the audit (17–18 December)
+
+- Map: [`AUDIT/app-map.md`](../../../AUDIT/app-map.md). Screen tours: web `apps/web/e2e/audit-tour.spec.ts` (every route, 360/768/1024/1440, light and dark, console, overflow and axe: all clean before the round) and `audit-clicks.spec.ts` (522 controls activated, no console or page error); Android, 147 emulator shots at 1.0 and 2.0, light and dark, with logcat.
+- Eleven auditors, two reviewers, one consolidator: 218 raw findings → 185 in [`AUDIT/findings.md`](../../../AUDIT/findings.md), 0 critical, 20 major, 111 minor, 54 polish, under 30 root causes. The biggest: 23 Tailwind default classes that make no CSS because the token theme resets their scales (RC1), focus rings cancelled by `outline-none` (RC2), Android money strings that skip the U+202F widening (RC8), the object type sizes the locks use but tokens lacked (RC4).
+- Rapports, Clôture and Point de la semaine run their pre-lock designs on both apps; rebuilding them is a phase of its own (D2).
+- Baseline `pnpm verify` on `03e204f2`: green, E2E 437 passed, 1 skipped (D7).
+
+### Outcome of wave A0 (18 December)
+
+tokens-shared merged (`2b260dba`): object type roles, `narrow` (300) and `compactSmall` (390) breakpoints, palette roles for the locks' segment, month and rule colours (contrast exemption D8), tray shadow, object scrim, hatch and stroke tokens, empty-state lock sizes; in `@pocket/shared`, `plural`, `dayOrdinal`, `parisTime`, the copy objects `OUTLOOK_COPY`, `SUBSCRIPTIONS_COPY`, `ACTIVITY_COPY`, `FAILURE_COPY` and their sentence helpers, the plan band order fixed, the engine's `first-month` ↔ `schedule` cycle broken without a figure change, and a guard (`format/words-guard.test.ts`) against hand-written plurals, with a ratchet on 11 left in `api/`, `keys/` and `views/` files. Open nits carried: `OUTLOOK_COPY.linesMonth` keeps the app's _Mois des lignes_ where the À venir lock's scrubber says _Mois affiché_. Cost: weighted 6.32M, 4 agents.
