@@ -47,7 +47,7 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
-const SHOTS = "x-web-close-point";
+const SHOTS = "xv-web-close";
 const L = X.lines;
 const A = X.accounts;
 const T = X.transactions;
@@ -385,6 +385,49 @@ test("Non, corriger opens the sheet: Ta banque affiche, Dans Pocket, Corriger le
   await shoot(page, "point-fix");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+});
+
+test("Annuler on the last answer reopens the week: its slip comes back, nothing marked done", async ({
+  page,
+  store,
+}) => {
+  const doneAt = async () =>
+    (await relayState(store.pocketId))
+      .all("checkIn")
+      .find((c) => c.week === "2026-12-07")?.doneAt ?? null;
+  await page.goto("/check-in");
+  await front(page).getByRole("button", { name: "Non, corriger" }).click();
+  const sheet = page.getByRole("dialog", { name: "Ta banque affiche" });
+  await sheet.locator("input").fill("1382,76");
+  await sheet.getByRole("button", { name: "Corriger le solde" }).click();
+  await expect(snackbar(page)).toContainText("Solde corrigé");
+  await expect(pocket(page)).toHaveAttribute("data-shut", "new");
+  await expect(front(page)).toHaveCount(0);
+  // The write lands in the store at once; the week stays open while the
+  // answer can be undone.
+  await page.waitForTimeout(1500);
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(
+    front(page).getByRole("heading", {
+      level: 2,
+      name: "Ta banque affiche ce solde ?",
+    }),
+  ).toBeVisible();
+  await expect(pocket(page)).not.toHaveAttribute("data-shut", /./);
+  await expect(lock(page).getByText("Du 7 au 13 décembre")).toBeVisible();
+  const state = await relayState(store.pocketId);
+  const courant = state.get("account", A.compteCourant);
+  expect(courant && accountBalance(courant, state.all("transaction"))).toBe(
+    139516,
+  );
+  expect(await doneAt()).toBeNull();
+  await page.reload();
+  await expect(
+    front(page).getByRole("heading", {
+      level: 2,
+      name: "Ta banque affiche ce solde ?",
+    }),
+  ).toBeVisible();
 });
 
 test("Oui on the last slip: the week is done, no Terminer, Home's slip gone", async ({

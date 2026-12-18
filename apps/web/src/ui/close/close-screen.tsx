@@ -60,6 +60,7 @@ import {
   LockPage,
 } from "./close-parts";
 import {
+  allOrNothing,
   type CloseData,
   closeDataOf,
   closeHref,
@@ -170,10 +171,16 @@ export function CloseScreen({
   data,
   extras,
   onClosed,
+  onClosing,
 }: {
   data: OpenData;
   extras: CloseExtras;
   onClosed?: (id: Id) => void;
+  /**
+   * The close's write and the slip's fall are under way (`true`), then over
+   * (`false`): the route keeps this page until the slip is in (D15).
+   */
+  onClosing?: (on: boolean) => void;
 }) {
   const { month, preview } = data;
   const snackbar = useSnackbar();
@@ -292,14 +299,18 @@ export function CloseScreen({
       if (undo) undoable(C.notPaidSnack(nameOf(item.lineId), word), undo);
   };
   // One button for all of them: the unticked ones weren't paid this month.
+  // A failure partway undoes the ones written and is said (D14 XV).
   const all = async () => {
-    await answer(async () => {
-      for (const item of unresolved) {
-        const choice = choices.get(item.lineId);
-        if (choice && !choice.ticked) await skip(item);
-        else await validate(item, (choice?.amount ?? item.planned) as Cents);
-      }
-    });
+    await answer(() =>
+      allOrNothing(
+        unresolved.map((item) => () => {
+          const choice = choices.get(item.lineId);
+          return choice && !choice.ticked
+            ? skip(item)
+            : validate(item, (choice?.amount ?? item.planned) as Cents);
+        }),
+      ),
+    );
   };
 
   const close = async () => {
@@ -321,6 +332,7 @@ export function CloseScreen({
         id: null,
         transfer: null,
       };
+      onClosing?.(true);
       const done = await answer(async () => {
         const result = await run({
           type: "month.close",
@@ -341,6 +353,7 @@ export function CloseScreen({
         },
       );
     } finally {
+      onClosing?.(false);
       setClosing(false);
     }
   };
@@ -742,6 +755,10 @@ export function ClosedSummary({
 export function CloseRoute({ month }: { month: MonthKey }) {
   // Only the matching command result draws the stroke in, never a sync or a revisit.
   const [confirmedId, setConfirmedId] = useState<Id>();
+  // Closing here: the store commits in a few ms, the leftover's slip takes
+  // longer to fall. The open month stays on the page until it is in (D15).
+  const [closing, setClosing] = useState(false);
+  const lastOpen = useRef<{ data: OpenData; extras: CloseExtras } | null>(null);
   const today = useToday();
   const bundle = useMonthsBundle(
     (s) => {
@@ -758,6 +775,17 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   );
   if (!bundle) return <CloseLoading />;
   const data = closeDataOf(bundle.bundle);
+  if (data.kind === "open") lastOpen.current = { data, extras: bundle.extras };
+  const held = closing && data.kind === "closed" ? lastOpen.current : null;
+  if (held)
+    return (
+      <CloseScreen
+        data={held.data}
+        extras={held.extras}
+        onClosed={setConfirmedId}
+        onClosing={setClosing}
+      />
+    );
   switch (data.kind) {
     case "notFound":
       return notFound();
@@ -771,6 +799,7 @@ export function CloseRoute({ month }: { month: MonthKey }) {
           data={data}
           extras={bundle.extras}
           onClosed={setConfirmedId}
+          onClosing={setClosing}
         />
       );
     case "closed":

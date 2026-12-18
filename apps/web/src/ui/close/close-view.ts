@@ -408,3 +408,21 @@ export function closedPlanAmounts(close: MonthClose): Map<Id, Cents> | null {
   }
   return amounts;
 }
+
+/**
+ * _Valider les N_ (month-close.md § As locked): each step writes one bill
+ * and returns how to undo it. A step that fails undoes the ones already
+ * written, the last first, then rejects with its failure, so the slip comes
+ * back whole and the failure is said; nothing stays half-applied silently.
+ */
+export async function allOrNothing(
+  steps: readonly (() => Promise<() => Promise<unknown>>)[],
+): Promise<void> {
+  const done: (() => Promise<unknown>)[] = [];
+  try {
+    for (const step of steps) done.push(await step());
+  } catch (failure) {
+    for (const undo of done.reverse()) await undo().catch(() => {});
+    throw failure;
+  }
+}

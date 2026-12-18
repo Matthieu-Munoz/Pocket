@@ -22,6 +22,7 @@ import {
   weekDayName,
 } from "@pocket/shared";
 import type { BarLook } from "@/ui/objects/spending-bar";
+import { lineIcon } from "@/ui/plan/line-icon";
 import type { CheckInData } from "./checkin-view";
 
 type Data = Extract<CheckInData, { kind: "review" }>;
@@ -126,7 +127,7 @@ export function chipViews(
         lineId: chip.lineId,
         name: line.name,
         // The line's own icon, else its group's (D14.6).
-        icon: line.icon ?? group?.icon ?? "category",
+        icon: group ? lineIcon(line, group) : (line.icon ?? "category"),
         color: group?.color ?? "lilas",
         left,
         spoken: `${line.name}, ${chip.left > 0 ? P.lineLeft(spokenMoney(chip.left)) : P.lineOver}`,
@@ -278,7 +279,7 @@ export function weekBars(
       {
         id: row.lineId as Id,
         name: line.name,
-        icon: line.icon ?? group?.icon ?? "category",
+        icon: group ? lineIcon(line, group) : (line.icon ?? "category"),
         color: group?.color ?? "lilas",
         level: row.planned > 0 ? Math.max(0, left) / row.planned : 0,
         over: left < 0,
@@ -305,3 +306,23 @@ export function nextWeekLeft(data: Pick<Data, "review">): string | null {
 
 /** The day's ordinal for a slip's date: _9_, _1er_. */
 export const dateOf = (date: IsoDate) => dayOrdinal(dayOf(date));
+
+/**
+ * The week finished, or not (weekly-check-in.md § As locked; D14 XV):
+ * the last slip answered here draws the stroke in (`new`) at once, but
+ * `checkIn.done` is written only once that answer is `settled` (its
+ * _Annuler_ gone, or the page left): a done week has no slips
+ * (`pointView`), so a write before then would keep an undone answer's slip
+ * from coming back. Undone, its slip is back and the week open. Nothing to
+ * answer on arrival: the pocket shut as it was, no write.
+ */
+export function weekFinish(
+  slipsLeft: number,
+  answeredHere: number,
+  done: boolean,
+  settled: boolean,
+): { write: boolean; shut: false | "new" | "done" } {
+  if (slipsLeft > 0) return { write: false, shut: false };
+  if (answeredHere > 0) return { write: settled && !done, shut: "new" };
+  return { write: false, shut: "done" };
+}
