@@ -234,11 +234,14 @@ export function CloseScreen({
     .map((o) => o.lineId);
 
   const lineOf = (id: string) => data.lines.find((l) => l.id === id);
+  // Only an open, non-loan account pays (data.accounts lists just those):
+  // an archived default is passed over, as on Android.
+  const payable = (id: string | null | undefined) =>
+    data.accounts.some((a) => a.id === id) ? (id as Id) : null;
   const accountOf = (item: DueItem) =>
-    (lineOf(item.lineId)?.defaultAccountId ??
-      data.defaultAccountId ??
-      data.accounts[0]?.id ??
-      null) as Id | null;
+    payable(lineOf(item.lineId)?.defaultAccountId) ??
+    payable(data.defaultAccountId) ??
+    ((data.accounts[0]?.id ?? null) as Id | null);
 
   const failed = (failure: unknown) => snackbar.show(apiErrorMessage(failure));
   const answer = async (write: () => Promise<unknown>) => {
