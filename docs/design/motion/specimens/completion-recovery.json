@@ -35,14 +35,14 @@
       "title": "Month close",
       "trigger": "Close November",
       "scope": "",
-      "status": "approved",
+      "status": "retired",
       "curve": "medium",
       "proposal": "Draw a closed mark next to the month after confirmation. The outcome appears beneath it.",
       "states": ["Open", "Closed", "Reopen"],
       "components": ["CloseLineRow"],
       "haptic": "CONFIRM",
       "reduced": "Fade the final mark in place. Skip the step slide.",
-      "note": "Haptics belong to the qualifying action only. Never add one for the decorative effect."
+      "note": "Retired on 18 December 2026 (D14): the month close now ends with the pocket closing (pocketClose). Haptics belong to the qualifying action only."
     },
     {
       "id": "retry",
@@ -85,6 +85,22 @@
       "reduced": "The slip is replaced at once.",
       "timing": "Down with medium, the next one up with fast",
       "note": "Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel."
+    },
+    {
+      "id": "pocketClose",
+      "title": "The pocket closes",
+      "trigger": "Answer the last slip, or Clôturer",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "durationMs": 300,
+      "proposal": "Once the last answer is saved, the yellow stroke of + is drawn across the pocket's top, from the left, after the last slip has dropped in.",
+      "states": ["Open", "Closed", "Reopen"],
+      "components": ["PocketPager"],
+      "haptic": "CONFIRM",
+      "reduced": "The stroke is drawn at once.",
+      "timing": "300 ms after 250 ms",
+      "note": "Approved by the owner on 18 December 2026 (D14.9), from the Clôture and Point de la semaine lock. Haptics belong to the qualifying action only."
     }
   ]
 }

@@ -225,3 +225,101 @@ test("Both forecast readers track months and rows expand locally", () => {
     "retired",
   );
 });
+
+test("D14: Rapports, Clôture and Point follow their locks on web and Android", () => {
+  const c = load();
+  for (const id of [
+    "reports.chart.open-the-report",
+    "reports.chart.select-a-month",
+    "reports.month.change-the-breakdown-month",
+    "reports.detail.choose-a-group-bar-or-hors-plan",
+  ]) {
+    const r = resolve(c, id);
+    assert.equal(r.status, "approved", id);
+    assert.equal(r.web, "custom", id);
+    assert.equal(r.android, "custom", id);
+    assert.ok(r.reduced && r.access && r.interrupt && r.context, id);
+  }
+  assert.equal(resolve(c, "reports.chart.select-a-month").preview, "readMonth");
+  assert.equal(
+    resolve(c, "reports.month.change-the-breakdown-month").preview,
+    "bar",
+  );
+  assert.equal(
+    resolve(c, "reports.detail.choose-a-group-bar-or-hors-plan").preview,
+    "lineOpen",
+  );
+  // The old chart's two IDs retire with the chart itself (x-web-reports), so
+  // its receipts stay valid until then; their gap says so.
+  for (const id of [
+    "reports.segment.switch-between-six-and-twelve-months",
+    "reports.chart.hover-or-focus-a-month",
+  ])
+    assert.match(
+      resolve(c, id).gap,
+      /retire.*reports\.chart\.select-a-month/s,
+      id,
+    );
+  const stroke = c.samples.find((s) => s.id === "pocketClose");
+  assert.equal(stroke?.status, "approved");
+  for (const id of [
+    "close.close.cloturer-the-budget-month",
+    "check-in.finish.terminer-the-weekly-review",
+  ])
+    assert.equal(resolve(c, id).preview, "pocketClose", id);
+  assert.equal(
+    resolve(c, "close.step.continue-or-return-through-the-review").preview,
+    "slip",
+  );
+  assert.equal(
+    resolve(c, "close.radio.choose-what-happens-to-the-leftover").preview,
+    "laterLevel",
+  );
+  assert.equal(
+    resolve(c, "check-in.chip.assign-a-line-to-an-unplanned-transaction")
+      .preview,
+    "planSave",
+  );
+  const reveal = resolve(c, "home.lines.reveal-above-the-dock");
+  assert.equal(reveal.preview, "lineOpen");
+  assert.equal(reveal.status, "approved");
+  assert.match(reveal.reduced, /at once/);
+  assert.match(resolve(c, "home.lines.open").context, /reveal-above-the-dock/);
+});
+
+test("D14.3: the check-in's count follows the engine, not min(amount, line left)", async () => {
+  // Imprévus 440 €, Pharmacie 20 € hors plan (Imprévus 420 € left). Ranging
+  // it in Courses (78 € left) frees Imprévus' 20 € and uses Courses' 20 €:
+  // Reste à dépenser doesn't move; with Courses dépassé it drops by 20 €.
+  const { readFileSync } = await import("node:fs");
+  const row = resolve(
+    load(),
+    "check-in.chip.assign-a-line-to-an-unplanned-transaction",
+  );
+  assert.doesNotMatch(row.outcome, /counts up/);
+  assert.match(row.outcome, /new value/);
+  for (const [where, text] of [
+    ["context", row.context],
+    [
+      "weekly-check-in.md",
+      readFileSync("docs/design/screens/weekly-check-in.md", "utf8"),
+    ],
+    [
+      "reports-close-redesign.md",
+      readFileSync(
+        "docs/design/motion/references/reports-close-redesign.md",
+        "utf8",
+      ),
+    ],
+  ]) {
+    assert.doesNotMatch(
+      text,
+      /counts (_Reste à dépenser_ and the amount per day )?up by what that line still had/,
+      where,
+    );
+    assert.match(text, /engine/, where);
+    assert.match(text, /catchesUnplanned/, where);
+    assert.match(text, /no surprises line/, where);
+    assert.match(text, /down/, where);
+  }
+});

@@ -116,6 +116,16 @@ Choose _Provision pour une facture_ from _Ligne_ or _Mettre de côté chaque moi
 - The proposed amount is the bill amount ÷ months between occurrences (12 for yearly, 3 for quarterly), rounded up to the cent so the pot is never short ([Set-aside](../../spec/02-concepts.md#set-aside-sinking-fund)). The example's provision is set up this way: 29,17 € a month from août 2026, twelve payments (350,04 €) ready for the bill on 30 juillet 2027. If the first bill comes sooner than a full cycle, Pocket shows the catch-up figure instead and lets the owner pick: with seven months to go before a bill in juillet, _Pour être prêt en juillet : 50 € par mois pendant 7 mois_ (350 ÷ 7).
 - Count the saving once. The resulting pot-funded bill is outlined in its payment month.
 
+## The surprises line
+
+D14.3 (owner, 18 December 2026), from the [Rapports lock](../prototypes/README.md#rapports-what-was-locked). Purchases outside the plan can have a line of their own, so _Reste à dépenser_ stops assuming they won't happen.
+
+- **Where it comes from.** _Prévoir_ on _Achats ponctuels_ in [Rapports](reports.md#ce-qui-nétait-pas-prévu) creates it: a monthly spending line named _Imprévus_, at the monthly average of the closed months' one-off purchases rounded up to 10 € (_Prévoir 440 € par mois_), from the next month. − and + move 10 €, and the sheet says the margin it leaves before saving. The snackbar _Imprévus, 440 € par mois dès janvier_ has _Annuler_.
+- **What it is.** An ordinary spending line with the flag `catchesUnplanned`: every month, no rollover, at most one live at a time. It lives in its group and its editor like any line; archiving it ends the flag's effect.
+- **What counts in it.** Every expense without a line (_Hors plan_) in the month counts against it; the expenses keep no line (`lineId` stays empty), so Activité still calls them _Hors plan_ and the check-in still asks about them. They are never counted twice: the engine counts them in the surprises line instead of beside it.
+- **What changes.** The plan's margin is smaller by the line's amount from its first month, so _Reste à dépenser_ starts lower every month. As purchases outside the plan come in, the line fills like Home's bars and the figure doesn't drop again until the line is spent; past it, the overspend shows as on any line. The month's leftover at close is unchanged: it is income less what really happened.
+- **Where it shows.** Home's bars and Plan, as a spending line (_Imprévus_, with its group's icon unless it has its own). How Rapports and Clôture split its purchases between the line and _Hors plan_ follows the shared engine (x-data's `catchesUnplanned` rules).
+
 ## Web layout
 
 On desktop the month stays on the left. The right pane initially shows the outlook. Selecting a line replaces the outlook with its editor. As a valid draft changes, the pocket previews the result. Cancelling restores the saved plan. A phone uses one page at a time.

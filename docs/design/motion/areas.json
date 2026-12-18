@@ -114,7 +114,8 @@
     "title": "Rapports",
     "guide": "screens/reports.md",
     "owners": {
-      "web": "apps/web/src/ui/reports/reports-content.tsx"
+      "web": "apps/web/src/ui/reports/reports-content.tsx",
+      "android": "apps/mobile/src/ui/plan/PlanScreen.tsx"
     },
     "tests": ["apps/web/e2e/reports.spec.ts"]
   },

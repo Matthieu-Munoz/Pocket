@@ -363,6 +363,24 @@ function readModel(root: Node) {
       `opacity.${k}`,
     );
 
+  // Android's lock values (04-layout § Lock values): each subgroup's numbers,
+  // dimensions in dp or sp, the rest unitless.
+  const lockNode = child(root, "lock", "");
+  const lock: Record<string, Record<string, number>> = {};
+  for (const group of keysOf(lockNode)) {
+    const node = child(lockNode, group, "lock");
+    const out: Record<string, number> = {};
+    for (const k of keysOf(node)) {
+      const path = `lock.${group}.${k}`;
+      const v = tokenValue(child(node, k, `lock.${group}`), path);
+      out[k] =
+        typeof v === "number"
+          ? v
+          : num(v, String(v).endsWith("sp") ? "sp" : "dp", path);
+    }
+    lock[group] = out;
+  }
+
   // Elevation
   const elevationNode = child(root, "elevation", "");
   const elevation: Record<string, number> = {};
@@ -536,6 +554,7 @@ function readModel(root: Node) {
     size,
     breakpoint,
     opacity,
+    lock,
     elevation,
     webShadow,
     schemeShadow,
@@ -653,6 +672,14 @@ export const breakpoint = ${literal(m.breakpoint)} as const;
 
 /** Opacities that aren't a state layer's (those are \`motion.stateLayer\`). */
 export const opacity = ${literal(m.opacity)} as const;
+
+/**
+ * Android's lock values (AS-10b, 04-layout § Lock values): the locked
+ * prototypes' exact numbers off the 4 dp grid and the type scale, named for
+ * where \`ui/objects\` draws them. \`space\`, \`size\` and \`corner\` in dp,
+ * \`fontSize\` and \`lineHeight\` in sp, \`opacity\` and \`ratio\` unitless.
+ */
+export const lock = ${literal(m.lock)} as const;
 
 /** Elevation levels in dp, and the scrim opacities (\`scrimOpacityObject\` behind an object sheet). */
 export const elevation = ${literal(m.elevation)} as const;

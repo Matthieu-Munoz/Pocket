@@ -16,16 +16,23 @@
   },
   {
     "id": "check-in.chip.assign-a-line-to-an-unplanned-transaction",
-    "preview": "chip",
+    "preview": "planSave",
     "action": "Assign a line to an unplanned transaction",
-    "outcome": "The selection offers inline undo before collapse",
+    "outcome": "The purchase slip drops into the pocket and Reste à dépenser counts to its new value",
     "web": "custom",
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "missing",
+      "android": "missing"
+    },
+    "status": "approved",
+    "components": ["Chips", "SlipStack"],
+    "context": "Every everyday line is a chip with what it has left this month, or dépassé. Choosing one sets Reste à dépenser to the engine's figure after the assignment (x-data's catchesUnplanned rules), never a change computed on screen. With no surprises line it rises by the smaller of the amount and what the line still had (nothing when the line is dépassé). With a live Imprévus line the purchase was already counted in it, so the change can be nothing or go down (Imprévus 440 €, Pharmacie 20 €, Courses reste 78 €: no change; Courses dépassé: 20 € down). The figure and the amount per day count from their painted values to the new ones over 450 ms (ease-out), up or down; no count when they don't change. The slip drops as in close.step. Laisser hors plan is an answer too and changes no figure. The snackbar offers Annuler. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "Final figures at once; the slip is replaced at once.",
+    "access": "The chips are a group named Ranger dans; each says its line and what it has left. The snackbar says [achat] dans [ligne] once; the new figure is read in the pocket.",
+    "interrupt": "A choice is ignored while a slip falls. Annuler restores the figure and the slip, still.",
+    "gap": "Approved on 18 December 2026 (D14). Not built to the lock yet (x-web-close-point, x-android-close-point). Test, visual, reduced and device evidence still owed."
   },
   {
     "id": "check-in.select.choose-autre",
@@ -83,17 +90,23 @@
   },
   {
     "id": "check-in.finish.terminer-the-weekly-review",
-    "preview": "finish",
-    "action": "Terminer the weekly review",
-    "outcome": "The review is marked complete",
+    "preview": "pocketClose",
+    "action": "Answer the last slip",
+    "outcome": "The check-in is done and the pocket closes with the yellow stroke",
     "web": "custom",
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "partial",
-      "android": "partial"
+      "web": "missing",
+      "android": "missing"
     },
-    "gap": "Immediate exit retained. Review route acknowledgement and speech on device, including retry."
+    "gap": "Approved on 18 December 2026 (D14). Replaces the immediate exit. Not built to the lock yet; review retry and speech on device.",
+    "status": "approved",
+    "components": ["PocketPager"],
+    "context": "There is no Terminer: the check-in is done after the last slip, Plus tard on the balance included. The last slip drops in, then the stroke scales in on X (300 ms after 250 ms, standard spatial), as on Clôture. The header turns to the back arrow and Fait [jour] à [heure]. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.",
+    "reduced": "The stroke is drawn at once.",
+    "access": "Focus goes to the title; the last answer's snackbar is said once.",
+    "interrupt": "Annuler on the last answer reopens the check-in and takes the stroke away, still."
   },
   {
     "id": "check-in.detail.close-or-leave-the-review",

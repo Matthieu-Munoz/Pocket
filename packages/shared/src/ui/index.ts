@@ -3,7 +3,10 @@
 // Results name tokens (`@pocket/tokens`), never colors: each app maps them.
 
 export { ACTIVITY_COPY, addedText, duplicateMeta } from "./activity";
+export { ADD_NONAME_COPY } from "./add-copy";
 export { brandPocket } from "./brand-pocket";
+export { POINT_COPY } from "./checkin-copy";
+export { CLOTURE_COPY, type LeftoverSlip } from "./close-copy";
 export { emojiFile } from "./emoji-file";
 export { guessEmoji, recentEmojis, searchEmojis } from "./emoji-guess";
 export { FAILURE_COPY } from "./failure";
@@ -59,6 +62,7 @@ export {
   overTag,
   PLAN_MARK,
 } from "./overspend";
+export { REPORTS_COPY, type SpentMode } from "./reports-copy";
 export { type RowName, rowName } from "./row-name";
 export {
   dayLabel,

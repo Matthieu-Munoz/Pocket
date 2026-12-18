@@ -6,18 +6,18 @@ Pocket has few charts on purpose (spec: _one number first_, _fewer features, fin
 
 ## Inventory
 
-| Visual                            | Where                       | Form                                                      | Why this form                                                                                                                               |
-| --------------------------------- | --------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| What is left on a line            | Home                        | [Spending bar](components/pocket-objects.md#spending-bar) | Compares lines at a glance; the amount is one press away                                                                                    |
-| Six months of a line              | Home, inside an opened bar  | Six columns with their amounts                            | _Is this month unusual?_                                                                                                                    |
-| An account until the month's end  | Home                        | [Account path](components/pocket-objects.md#account-path) | When the money leaves, not only how much                                                                                                    |
-| Line progress                     | Plan, Activité, check-in    | Single horizontal bar per line                            | What is spent, part of a dense list row; see [components/pocket-components.md#line-progress](components/pocket-components.md#line-progress) |
-| Pot target progress               | Accounts, pot detail        | Single bar                                                | Same reading as line progress                                                                                                               |
-| Loan paid progress                | Accounts, loan detail       | Single bar                                                | Same                                                                                                                                        |
-| Coming months margin              | À venir                     | One horizontal bar per month in a list                    | Reads as a list on a phone; months are rows, not an x-axis                                                                                  |
-| Income, spending, saved per month | Rapports (web)              | Grouped vertical bars, 12 months                          | Comparing three values month by month                                                                                                       |
-| Spending by group                 | Rapports (web), month close | Horizontal bars sorted by amount, with a plan mark        | Ranking; names stay readable                                                                                                                |
-| Year grid                         | À venir (web)               | Table                                                     | Exact numbers matter more than shape; see [components/pocket-components.md#year-grid](components/pocket-components.md#year-grid)            |
+| Visual                            | Where                        | Form                                                      | Why this form                                                                                                                               |
+| --------------------------------- | ---------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is left on a line            | Home                         | [Spending bar](components/pocket-objects.md#spending-bar) | Compares lines at a glance; the amount is one press away                                                                                    |
+| Six months of a line              | Home, inside an opened bar   | Six columns with their amounts                            | _Is this month unusual?_                                                                                                                    |
+| An account until the month's end  | Home                         | [Account path](components/pocket-objects.md#account-path) | When the money leaves, not only how much                                                                                                    |
+| Line progress                     | Plan, Activité, check-in     | Single horizontal bar per line                            | What is spent, part of a dense list row; see [components/pocket-components.md#line-progress](components/pocket-components.md#line-progress) |
+| Pot target progress               | Accounts, pot detail         | Single bar                                                | Same reading as line progress                                                                                                               |
+| Loan paid progress                | Accounts, loan detail        | Single bar                                                | Same                                                                                                                                        |
+| Coming months margin              | À venir                      | One horizontal bar per month in a list                    | Reads as a list on a phone; months are rows, not an x-axis                                                                                  |
+| Income, spending, saved per month | (retired from Rapports, D14) | Grouped vertical bars, 12 months                          | Comparing three values month by month                                                                                                       |
+| Spending by group                 | (retired, D14)               | Horizontal bars sorted by amount, with a plan mark        | Ranking; names stay readable                                                                                                                |
+| Year grid                         | À venir (web)                | Table                                                     | Exact numbers matter more than shape; see [components/pocket-components.md#year-grid](components/pocket-components.md#year-grid)            |
 
 Not used: pie and donut charts (hard to compare, and a ring around the hero would compete with it), line charts of past balances or of several accounts (the [account path](components/pocket-objects.md#account-path) shows one, forward), sparklines in rows (noise next to exact numbers), stacked area, 3D anything.
 
@@ -99,6 +99,8 @@ Revenus 2 580 €   Dépenses prévues 1 997,65 €
 
 ### Income, spending, saved per month (Rapports, web)
 
+**Retired by the Rapports lock (D14, 18 December 2026).** Rapports now reads one month at a time: the pocket's columns of saved months, the reader and four of Home's bars ([reports.md](screens/reports.md)). This chart and its table go with the old screen; the rules below stay only until it is removed.
+
 ```
         Entrées   Dépenses   Épargné
  3 000 ┤
@@ -117,6 +119,8 @@ Revenus 2 580 €   Dépenses prévues 1 997,65 €
 - Below the chart: a plain sentence for the selected month (_En novembre : 2 580,00 € entrés, 2 106,43 € dépensés, 455,57 € épargnés._).
 
 ### Spending by group (Rapports web, month close)
+
+**Retired by the Rapports and Clôture locks (D14).** Group totals leave Rapports (four bars, lines under them) and Clôture (one sum, _Novembre en détail_). The rules below stay only until the old screens are removed.
 
 ```
 Logement      ████████████████████████████|▤   851,20 €   prévu 848 €
@@ -143,7 +147,7 @@ The sketch is novembre 2026 at its close (Électricité came in 3,20 € over, s
 
 ## Accessibility
 
-- Every chart has a text summary right under it (one sentence) and a **Voir en tableau** text button that swaps the chart for a table with the same data (_Mois_, _Entrées_, _Dépenses_, _Épargné_; on Rapports' first report _Épargné_ and _Reste du mois_ come first, as in its table; planned values marked _prévu_ in their own column).
+- Every chart has a text summary right under it (one sentence) and a **Voir en tableau** text button that swaps the chart for a table with the same data (not on Rapports since its lock: its columns are one slider whose value text says each month, D14; _Mois_, _Entrées_, _Dépenses_, _Épargné_; on Rapports' first report _Épargné_ and _Reste du mois_ come first, as in its table; planned values marked _prévu_ in their own column).
 - Screen readers get the chart as a list of its values, not as an image: each bar is announced _Novembre : entrées 2580 euros, dépenses 2106 euros 43, épargné 455 euros 57_.
 - No information is carried by color alone: series are labelled, planned is hatched as well as grey, overspend has the ink hatch and a sentence.
 - Bars and marks meet 3:1 against the page (group accents are 3.6:1 on light, 8.6:1 on dark).

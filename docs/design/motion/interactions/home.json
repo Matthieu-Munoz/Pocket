@@ -563,6 +563,27 @@
     "components": ["SpendingBar"],
     "access": "The bar says whether it is open. Focus stays on it.",
     "interrupt": "A second tap closes from the current height.",
-    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari."
+    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari.",
+    "context": "The page keeps its scroll position, except when the opened panel would end under the floating dock: then home.lines.reveal-above-the-dock scrolls it clear."
+  },
+  {
+    "id": "home.lines.reveal-above-the-dock",
+    "preview": "lineOpen",
+    "action": "Open a spending line near the dock",
+    "outcome": "The page scrolls just enough for the opened line's actions to clear the dock",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "approved",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": ["SpendingBar"],
+    "context": "When the opened line's panel would end under the floating dock, the page scrolls by the overrun plus space.4 so its actions clear the dock. It never scrolls the bar's top above the view, never scrolls back up, does nothing on closing, and does nothing when there is no dock (web medium and up). Home only: Comptes' loans, À venir and the sheets keep their scroll. Approved by the owner on 18 December 2026 (D14.4), superseding D13's note.",
+    "reduced": "The page scrolls at once.",
+    "access": "Focus stays on the bar; nothing is announced for the scroll.",
+    "interrupt": "Opening another line while one above is still closing measures the settled layout, not the collapsing one.",
+    "gap": "Approved on 18 December 2026 (D14). Android's first version was removed in 512c7500 because it scrolled too far while the line above was closing; to rebuild in x-android-misc and x-web-misc."
   }
 ]

@@ -25,7 +25,7 @@ One file per screen: what it answers, how it's laid out on Android and web, what
 | Month close (_Clôture_), closed month summary                                         | [month-close.md](month-close.md)                         | `/close/[month]`                                                                                     | `/close/[month]`                                                             | yes                  | yes                |
 | Ahead (_À venir_): coming months                                                      | [ahead.md](ahead.md)                                     | `/(tabs)/plan?view=ahead`                                                                            | `/ahead`                                                                     | yes                  | main place         |
 | Ahead (_Ligne par ligne_)                                                             | [ahead.md](ahead.md#ligne-par-ligne)                     | `/(tabs)/plan?view=ahead`                                                                            | `/ahead#lines`                                                               | yes                  | yes                |
-| Reports (_Rapports_)                                                                  | [reports.md](reports.md)                                 | none                                                                                                 | `/reports`                                                                   | no                   | yes                |
+| Reports (_Rapports_)                                                                  | [reports.md](reports.md)                                 | `/reports` (from Plan, D14.2)                                                                        | `/reports`                                                                   | yes                  | yes                |
 | Subscriptions (_Abonnements_)                                                         | [subscriptions.md](subscriptions.md)                     | `/(tabs)/plan?view=subscriptions` or `/subscriptions`                                                | `/subscriptions`                                                             | yes                  | yes                |
 | Settings (_Réglages_), export                                                         | [settings.md](settings.md)                               | `/settings`                                                                                          | `/settings`                                                                  | yes (with reminders) | yes (no reminders) |
 
@@ -84,7 +84,7 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 │ Plan             │ ► list-detail: groups and lines │ line editor
 │ À venir          │ ► Mois après mois · Ligne par ligne
 │ Comptes          │ ► list-detail: accounts, pots, loans │ detail
-│ Rapports         │ ► two reports, stacked
+│ Rapports         │ ► the pocket of saved months, its reader, four bars, what wasn't planned
 │ Abonnements      │ ► trials and next payments
 │                  │
 │ Synchronisation  │   only while offline, above App Android

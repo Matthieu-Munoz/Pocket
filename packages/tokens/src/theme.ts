@@ -1581,6 +1581,95 @@ export const opacity = {
   pathTint: 0.16,
 } as const;
 
+/**
+ * Android's lock values (AS-10b, 04-layout § Lock values): the locked
+ * prototypes' exact numbers off the 4 dp grid and the type scale, named for
+ * where `ui/objects` draws them. `space`, `size` and `corner` in dp,
+ * `fontSize` and `lineHeight` in sp, `opacity` and `ratio` unitless.
+ */
+export const lock = {
+  space: {
+    gap: 7,
+    cardTop: 13,
+    card: 14,
+    rowGap: 11,
+    tight: 3,
+    inner: 10,
+    pathBottom: 9,
+    rowPadV: 5,
+    sheetCaption: 18,
+    detailIndent: 26,
+    ticketGap: 13,
+  },
+  size: {
+    objectRow: 44,
+    pocketBelowOverlap: -38,
+    sheetRow: 50,
+    sheetMonth: 36,
+    slipMore: 46,
+    sheetKey: 46,
+    slipHidden: 38,
+    slipChosenFrom: 18,
+    objectIcon: 22,
+    ticketStatusIcon: 15,
+    spendingColumn: 54,
+    spendingPanel: 92,
+    spendingRow: 34,
+    ticketBody: 104,
+    ticketTall: 160,
+    filledPocketWidth: 113,
+    filledPocketHeight: 84,
+    filledPocketWide: 150,
+    potLidLift: -9,
+    pathStroke: 2.5,
+    ticketHole: 4,
+    figureTravel: 5,
+    figureMargin: 30,
+    figurePad: 17,
+    fitStep: 2,
+    centsPull: 3,
+    amountMin: 16,
+    outOfSight: 500,
+    skeletonTiny: 88,
+    skeletonShort: 120,
+    skeletonLong: 220,
+    kitPage: 200,
+  },
+  corner: {
+    figure: 10,
+    key: 13,
+    chipTight: 3,
+    chipLoose: 5,
+  },
+  fontSize: {
+    figureUnder: 15,
+    ticketName: 15,
+    note: 13,
+    sheetTotal: 24,
+  },
+  lineHeight: {
+    tight: 18,
+    slipTitle: 21,
+    figureUnder: 21,
+    ticketName: 19,
+    note: 18,
+    sheetTotal: 26,
+  },
+  opacity: {
+    chevron: 0.75,
+    figureChevron: 0.7,
+    ticketIcon: 0.8,
+    hatchHighContrast: 0.6,
+  },
+  ratio: {
+    twoARowAt: 1.6,
+    captionCap: 1.4,
+    digit: 0.75,
+    odometerSide: 0.15,
+    centsLine: 1.2,
+  },
+} as const;
+
 /** Elevation levels in dp, and the scrim opacities (`scrimOpacityObject` behind an object sheet). */
 export const elevation = {
   level0: 0,
