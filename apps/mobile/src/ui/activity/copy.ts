@@ -81,6 +81,11 @@ export const ACTIVITY_COPY = {
   addedOn: "Ajoutée le",
   /** The filter a closed month's _Modifié après clôture_ opens (wave 5d). */
   addedAfterClose: "Ajoutée après clôture",
+  /** The pocket's pages (activity.md § Pocket). */
+  spentThisMonth: "Dépensé au fil du mois",
+  flows: "Entrées et sorties",
+  /** The pocket's close button in a line's state. */
+  showAll: "Tout afficher",
   /** _Garder les deux_'s snackbar. */
   keptBoth: "Les deux sont gardés",
   // § Errors
