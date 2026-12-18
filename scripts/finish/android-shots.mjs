@@ -99,6 +99,8 @@ async function walk() {
   await tap(/^Sorties, /, { clickable: true });
   await shot("home-line-open");
   await tap(/^Sorties, /, { clickable: true });
+  // An opened line scrolls itself above the dock (D14.4): back to the pocket.
+  await top();
   await tap(/^Comptes, page 2 sur 2$/, { clickable: true });
   await shot("home-pocket-accounts");
   await tap(/^Reste à dépenser, page 1 sur 2$/, { clickable: true });
