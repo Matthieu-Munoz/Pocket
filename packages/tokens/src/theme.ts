@@ -1499,6 +1499,8 @@ export const size = {
   switchThumbOn: 24,
   switchThumbPressed: 28,
   emptyStateMaxWidth: 320,
+  emptyStateLockGap: 14,
+  emptyStateLockPaddingBlock: 56,
   syncIcon: 14,
   pocketArc: 42,
   pocketInset: 20,

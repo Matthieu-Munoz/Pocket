@@ -625,6 +625,9 @@ describe("polish round, Wave A (findings ledger RC4 to RC7)", () => {
       opacity: 1,
     });
     expect(size.strokeObject).toBe(1.5);
+    // EmptyState's lock variant, the locks' .nil (RC13).
+    expect(size.emptyStateLockGap).toBe(14);
+    expect(size.emptyStateLockPaddingBlock).toBe(56);
     expect(theme().get("--spacing-stroke-object")).toBe("0.0938rem");
     expect(theme().get("--hatch-object-angle")).toBe("-52deg");
     expect(theme().get("--hatch-object-line")).toBe("1.5px");

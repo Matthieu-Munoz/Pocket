@@ -290,6 +290,8 @@
   --spacing-switch-thumb-on: 1.5rem;
   --spacing-switch-thumb-pressed: 1.75rem;
   --spacing-empty-state-max-width: 20rem;
+  --spacing-empty-state-lock-gap: 0.875rem;
+  --spacing-empty-state-lock-padding-block: 3.5rem;
   --spacing-sync-icon: 0.875rem;
   --spacing-pocket-arc: 2.625rem;
   --spacing-pocket-inset: 1.25rem;
