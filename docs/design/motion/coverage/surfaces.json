@@ -2520,14 +2520,11 @@
   },
   "apps/web/src/ui/bars/month-header.tsx": {
     "decision": "reuse",
-    "ids": [
-      "navigation.months.tap-the-month-heading",
-      "navigation.months.choose-a-closed-current-or-future-month"
-    ],
-    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "ids": ["close.detail.view-changes-after-closing"],
+    "reason": "ClosedMonthNote is the same link, now with touch-target; header split threshold (WT1) changes layout only",
+    "evidence": "vitest month-header 23 passed",
     "area": "navigation",
-    "digest": "ab6fa856835b16795d1e1ab83ce18c61246d32fe0107efba1f8134494dc53418"
+    "digest": "4af11fd6b32ed3354371be0b4f456665cb806b1149d2500bcbf0f8974d8f7c0d"
   },
   "apps/web/src/ui/bars/month-heading.tsx": {
     "decision": "reuse",
@@ -4629,5 +4626,13 @@
     "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "controls",
     "digest": "7a91904bbae5a63e328bcfc45ed46b15c325df6ab616b7c9b69c74a2cdf89404"
+  },
+  "apps/web/src/ui/bars/closed-month-note.tsx": {
+    "decision": "unchanged",
+    "ids": ["navigation.focus.use-aller-au-contenu-or-keyboard-navigation"],
+    "reason": "A still link (state layer only) moved here from month-header.tsx; gains touch-target and the page's focus ring; no motion",
+    "evidence": "vitest month-header 23 passed",
+    "area": "navigation",
+    "digest": "8085fe47e6b665318b71a0e10bbe6b6e0451d18683b33826b1322656ca59cd7e"
   }
 }
