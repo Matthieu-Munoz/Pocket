@@ -208,7 +208,7 @@ test.describe("setup's last step", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/ahead/year");
     await expect(
-      page.getByRole("slider", { name: "Mois affiché" }),
+      page.getByRole("slider", { name: /^Mois (affiché|des lignes)$/ }),
     ).toBeVisible();
     await shoot(page, "year-grid");
   });
