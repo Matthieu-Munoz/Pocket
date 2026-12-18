@@ -193,7 +193,8 @@ describe("the spending bars", () => {
       { text: `1${thin}230 €`, look: "planned" },
     ];
     over.panel.history = {
-      ...over.panel.history,
+      columns: [],
+      spoken: "",
       usual: `D’habitude 1${thin}200 € par mois`,
     };
     const root = await mount(<SpendingBars bars={[over]} onAction={vi.fn()} />);

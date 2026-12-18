@@ -3880,10 +3880,10 @@
       "accounts.sheet.review-a-pending-transfer",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "Static (AS-01b, RC8): slip titles, details and behind-slip titles widen the U+202F in their amounts; resting layout, motion, reduced motion and accessibility labels unchanged",
+    "evidence": "SlipStack + SpendingBar vitest (new guards: no text node with a bare U+202F between digits, widened span present), objects suite 117/117; no emulator capture for this text-only fix round; no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "7dbc69c773114f324609f794b3ad2e192dbf4bf5828f573d7ab7bf82614b288f"
+    "digest": "74da2e034b83e68b267a0b732e2bc84a5b6523884e64807739c47d3a939fdf89"
   },
   "apps/mobile/src/ui/objects/Pocket.tsx": {
     "decision": "unchanged",
@@ -4069,10 +4069,10 @@
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
     "decision": "unchanged",
     "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "Static (AS-01b, RC8): the panel's sentence words and the usual line widen the U+202F in their amounts; open, slide and actions unchanged",
+    "evidence": "SlipStack + SpendingBar vitest (new guards: no text node with a bare U+202F between digits, widened span present), objects suite 117/117; no emulator capture for this text-only fix round; no animation, spring, duration or press code touched",
     "area": "controls",
-    "digest": "6f9ec1099fb0cd94da9074784b2bfbdaeff5f1669f7467ebc655e2fd4f0b030c"
+    "digest": "6b078846f582969037634265d8c018229efaa7a51cdc47bcacb0ad9c26b27d1a"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
