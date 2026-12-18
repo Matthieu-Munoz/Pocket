@@ -1,6 +1,6 @@
 // The copy objects both apps import (RC14): the locks' wording, one place.
 import { describe, expect, it } from "vitest";
-import { NBSP } from "../format/money";
+import { NARROW_NBSP, NBSP } from "../format/money";
 import { ACCOUNTS_COPY, accountFormTitle, potFormTitle } from "./accounts";
 import { ACTIVITY_COPY, addedText, duplicateMeta } from "./activity";
 import { FAILURE_COPY } from "./failure";
@@ -51,7 +51,7 @@ describe("ACTIVITY_COPY: Noté deux fois ? and when it was added (RA-06, WT10)",
 
   it("has the lock's sheet: two buttons, the second deleted", () => {
     expect(ACTIVITY_COPY.duplicate).toEqual({
-      title: "Noté deux fois ?",
+      title: `Noté deux fois${NARROW_NBSP}?`,
       see: "Voir",
       removeSecond: "Supprimer le deuxième",
       keepBoth: "Garder les deux",

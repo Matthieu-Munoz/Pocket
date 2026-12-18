@@ -3,12 +3,13 @@
 import type { Transaction } from "../domain/transactions";
 import { parisDayOf } from "../engine/paris-day";
 import { formatDayMonth } from "../format/dates";
+import { NARROW_NBSP } from "../format/money";
 import { parisTime } from "../format/time";
 
 export const ACTIVITY_COPY = {
   /** The slip and sheet for two entries that look the same (activite `index.html:514`). */
   duplicate: {
-    title: "Noté deux fois ?",
+    title: `Noté deux fois${NARROW_NBSP}?`,
     see: "Voir",
     /** The primary button. */
     removeSecond: "Supprimer le deuxième",

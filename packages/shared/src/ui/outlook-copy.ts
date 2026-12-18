@@ -2,7 +2,7 @@
 // wording (docs/design/prototypes/avenir/app.js; 09-content § Screen copy,
 // À venir). The sentences built from the plan (the end of the month, a pot or
 // a loan in a month) are in views/outlook.ts, from these words.
-import { NBSP } from "../format/money";
+import { NARROW_NBSP, NBSP } from "../format/money";
 
 export const OUTLOOK_COPY = {
   title: "À venir",
@@ -58,7 +58,7 @@ export const OUTLOOK_COPY = {
   price: "Prix en euros",
   name: "Nom",
   namePlaceholder: "Canapé",
-  howMuch: "Combien ça coûte ?",
+  howMuch: `Combien ça coûte${NARROW_NBSP}?`,
   /** _Trop pour les douze prochains mois. Tes marges vont jusqu’à 6 600 €._ */
   tooMuch: (most: string) =>
     `Trop pour les douze prochains mois. Tes marges vont jusqu’à ${most}.`,
