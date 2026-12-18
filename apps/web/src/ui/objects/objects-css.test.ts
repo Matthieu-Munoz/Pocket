@@ -51,3 +51,26 @@ it("draws every hatch from its named token (08-data-viz § Hatches, RC7)", () =>
       /var\(--hatch-([\w-]+)-angle\)[\s\S]*var\(--hatch-\1-line\)[\s\S]*var\(--hatch-\1-period\)/,
     );
 });
+
+it("the lock's one tray lives here; no screen draws its own (RC10, ratchet)", () => {
+  expect(css).toContain(".obj-tray {");
+  expect(css).toContain("var(--elevation-shadow-tray)");
+  const editor = readFileSync(
+    new URL("../plan/editor.module.css", import.meta.url),
+    "utf8",
+  );
+  const handMade = [
+    ...editor.matchAll(/\.tray (fieldset|\[aria-pressed)[^{]*\{/g),
+  ].map((m) => m[0].trim());
+  // Wave B (WP-07) adopts Tray and empties this allow-list.
+  const allowed = [
+    ".tray fieldset {",
+    ".tray [aria-pressed] {",
+    ".tray [aria-pressed]:last-child {",
+    '.tray [aria-pressed="true"] {',
+    ".tray fieldset {",
+    ".tray fieldset button {",
+  ];
+  expect(handMade.filter((rule) => !allowed.includes(rule))).toEqual([]);
+  expect(handMade.length).toBeLessThanOrEqual(allowed.length);
+});
