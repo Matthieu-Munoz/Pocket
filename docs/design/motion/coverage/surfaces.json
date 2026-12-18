@@ -3135,7 +3135,7 @@
     "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only",
     "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
     "area": "reports",
-    "digest": "2a8d25910543c1401f9a183e7bd02987c904c48ba00e3ce74389f8b083867c9e"
+    "digest": "ca11ab46a2f81b95a3abc2782a3aeab2363ee28991e986d6d3a83d0d7b870eac"
   },
   "apps/web/src/ui/reports/reports.tsx": {
     "decision": "reuse",
@@ -4854,7 +4854,7 @@
     "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only",
     "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
     "area": "reports",
-    "digest": "8c6d794a11990b72ffaca3a86afb78598309ca05d892cddc1d1bceaebac6fae8"
+    "digest": "e03d0ddbf4a9e30bbe1e4036b7a6360ff2f5e7600340553a7d09b78073e07164"
   },
   "apps/web/src/ui/reports/reports-bars.tsx": {
     "decision": "reuse",
@@ -4865,7 +4865,7 @@
     "reason": "Home's obj-panel opens a bar in place, one at a time; obj-level lengths and the lines' small columns ease on --budget-plan, motion-safe only; amounts change at once",
     "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
     "area": "reports",
-    "digest": "faa675562c4fd20bb109382bbf266a3399adb917c670fd540ca221b325af2fa1"
+    "digest": "e1ccf0e866bb912f152d2dccfc74edfd472229460dcb41226f1edbcfc0fa226a"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
     "decision": "reuse",
@@ -4877,6 +4877,17 @@
     "reason": "A habit opens in place as the bars do; Prevoir is the kit's ObjectSheet and its Annuler the snackbar's, unchanged",
     "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
     "area": "reports",
-    "digest": "5b437396b0cdfb46ef046e63708f0d369d17796e246937cf6049ec4d7b632f20"
+    "digest": "3be7487b1c39be90e13e9a836bc4d0348388d2c5e38a376191e829f6b81fb19e"
+  },
+  "apps/web/src/ui/reports/prevoir.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Prevoir's sheet, split from reports-unplanned.tsx to load on first open: the kit's ObjectSheet and its Annuler the snackbar's, unchanged",
+    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
+    "area": "reports",
+    "digest": "8834ad67281fa1bddd264be5274d1ceac449322beea842dc56b91bcbab78d0c1"
   }
 }
