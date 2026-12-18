@@ -18,7 +18,7 @@ const web = fileURLToPath(new URL("../../../", import.meta.url));
 const stubs: Record<string, string> = {
   "next/image": `import { createElement } from "react";
     export default function Image({ src, alt, width, height, className }) {
-      return createElement("img", { src: typeof src === "string" ? src : src.src, alt, width, height, className });
+      return createElement("img", { src: src.src || src, alt, width, height, className });
     }`,
   "next/link": `import { createElement } from "react";
     export default function Link({ href, prefetch, ...rest }) {
