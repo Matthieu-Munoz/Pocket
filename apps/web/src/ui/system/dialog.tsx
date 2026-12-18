@@ -99,24 +99,25 @@ type DialogCallbacks = {
 };
 
 /** The `<dialog>` parts `useModalDialog` touches (a fake stands in for it in tests). */
-type ModalElement = Pick<
-  HTMLDialogElement,
-  | "open"
-  | "showModal"
-  | "close"
-  | "contains"
-  | "isConnected"
-  | "addEventListener"
-  | "removeEventListener"
-> & {
-  readonly ownerDocument: Pick<
-    Document,
-    | "activeElement"
-    | "querySelectorAll"
+type ModalElement = EventTarget &
+  Pick<
+    HTMLDialogElement,
+    | "open"
+    | "showModal"
+    | "close"
+    | "contains"
+    | "isConnected"
     | "addEventListener"
     | "removeEventListener"
-  >;
-};
+  > & {
+    readonly ownerDocument: Pick<
+      Document,
+      | "activeElement"
+      | "querySelectorAll"
+      | "addEventListener"
+      | "removeEventListener"
+    >;
+  };
 
 /**
  * Tells `latest.current.onClose` when `dialog` closes, for the dialog's whole
@@ -178,7 +179,7 @@ export function showWhileOpen(
     const focused = page.activeElement;
     if (focused && dialog.contains(focused)) return;
     const modals = page.querySelectorAll("dialog:modal");
-    if (modals[modals.length - 1] !== dialog) return;
+    if ((modals[modals.length - 1] as unknown) !== dialog) return;
     event.preventDefault();
     dialog.close();
   };
