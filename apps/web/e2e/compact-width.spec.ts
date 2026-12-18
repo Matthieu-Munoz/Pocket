@@ -14,7 +14,13 @@ import {
   exampleWorld,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
-import { expect, expectNoSidewaysScroll, homeForecast, test } from "./fixtures";
+import {
+  expect,
+  expectNoSidewaysScroll,
+  homeForecast,
+  shotsDir,
+  test,
+} from "./fixtures";
 import { expectNothingCut, NARROW } from "./narrow";
 import { test as storeTest, synced } from "./store-world";
 
@@ -148,6 +154,24 @@ storeTest.describe("on the browser's store", () => {
           expect(Math.round(bar.titleX), `${url} title`).toBe(56);
         } else {
           expect(Math.round(bar.titleX), `${url} title`).toBe(16);
+        }
+        const dir = shotsDir("web-kit");
+        if (dir) {
+          const name = url.slice(1);
+          for (const [size, width] of [
+            ["compact", 360],
+            ["expanded", 1280],
+          ] as const) {
+            for (const colorScheme of ["light", "dark"] as const) {
+              await page.setViewportSize({ width, height: 800 });
+              await page.emulateMedia({ colorScheme });
+              await page.screenshot({
+                path: `${dir}/${name}-${size}-${colorScheme}.png`,
+              });
+            }
+          }
+          await page.emulateMedia({ colorScheme: null });
+          await page.setViewportSize({ width: 360, height: 780 });
         }
       }
     },
