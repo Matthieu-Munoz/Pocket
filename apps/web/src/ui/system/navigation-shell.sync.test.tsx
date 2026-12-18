@@ -49,7 +49,7 @@ describe("NavigationShell's sync status: the range line's states (patterns D14)"
     expect(sidebar).toContain(`aria-label="${name}"`);
     expect(sidebar).toMatch(/text-error[^>]*>sync_problem</);
     expect(rail).toContain(`aria-label="${name}"`);
-    expect(rail).toMatch(/data-tooltip[^>]*>Synchronisation, 3 opérations/);
+    expect(rail).toMatch(/data-tooltip[^>]*>Synchronisation, 3 modifications/);
     expect(rail).toMatch(/text-error[^>]*>sync_problem</);
   });
 

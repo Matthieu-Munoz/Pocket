@@ -136,9 +136,9 @@ describe("RemindersSectionContent", () => {
     expect(texts(tree)).toEqual([
       "Rappels",
       "Rappel du soir",
-      "À 20:30, si rien n’est noté",
+      "À 20 h 30, si rien n’est noté",
       "Point de la semaine",
-      "Dimanche à 19:00",
+      "Dimanche à 19 h",
       "Clôture du mois",
       "Le lendemain de la fin du mois",
     ]);
@@ -220,7 +220,7 @@ describe("RemindersSectionContent", () => {
         "Point de la semaine, désactivé, dimanche à 19 heures.",
       );
       // What they're set to still shows.
-      expect(texts(tree)).toContain("À 20:30, si rien n’est noté");
+      expect(texts(tree)).toContain("À 20 h 30, si rien n’est noté");
     }
   });
 
@@ -297,8 +297,8 @@ describe("RemindersSectionContent", () => {
       weeklyDay: 1,
       weeklyTime: "08:00",
     });
-    expect(texts(tree)).toContain("À 21:05, si rien n’est noté");
-    expect(texts(tree)).toContain("Lundi à 08:00");
+    expect(texts(tree)).toContain("À 21 h 05, si rien n’est noté");
+    expect(texts(tree)).toContain("Lundi à 8 h");
   });
 });
 

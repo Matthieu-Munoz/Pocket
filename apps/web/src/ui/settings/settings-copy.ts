@@ -10,6 +10,7 @@ import {
   changeStartDay,
   type DateRange,
   dayOrdinal,
+  frenchClock,
   formatRange,
   type IsoDate,
   type MonthKey,

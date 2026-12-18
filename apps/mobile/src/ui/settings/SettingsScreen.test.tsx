@@ -118,7 +118,6 @@ function show(over: Partial<Props> = {}): Tree {
     },
     exporting: null,
     unsent: null,
-    server: "Serveur : pocket.exemple.fr",
     synced: "Synchronisé à 14 h 32",
     restart: null,
     onRestart: () => {},
@@ -177,7 +176,7 @@ describe("SettingsContent", () => {
     const order = tree.nodes
       .map((n) =>
         n.type === "Text" &&
-        ["Budget", "Mes données", "Serveur : pocket.exemple.fr"].includes(
+        ["Budget", "Mes données"].includes(
           n.text,
         )
           ? n.text
@@ -198,7 +197,6 @@ describe("SettingsContent", () => {
       "security-section",
       "Mes données",
       "version-row",
-      "Serveur : pocket.exemple.fr",
     ]);
     expect(tree.text("Synchronisé à 14 h 32")).toBeTruthy();
   });

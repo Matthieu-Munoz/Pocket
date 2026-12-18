@@ -125,7 +125,7 @@ export const STARTER_GROUPS: readonly GroupLook[] = [
 export const LOANS_GROUP: GroupLook = {
   name: "Prêts",
   color: "ardoise",
-  icon: "request_quote",
+  icon: "account_balance",
 };
 
 /**

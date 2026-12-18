@@ -39,7 +39,7 @@ export const ACCOUNT_ICONS: Record<AccountKind, string> = {
   savings: "savings",
   mealVoucher: "restaurant",
   cash: "payments",
-  loan: "request_quote",
+  loan: "account_balance",
 };
 
 /** A pot's avatar: the pocket shape on its group's fill; an account's: a circle. */

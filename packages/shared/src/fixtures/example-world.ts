@@ -259,13 +259,14 @@ const groups = [
   group(G.cadeaux, "Cadeaux", "pivoine", "redeem", 7),
   group(G.epargne, "Épargne", "mimosa", "savings", 8),
   group(G.revenus, "Revenus", "olive", "payments", 9),
-  group(G.prets, "Prêts", "ardoise", "request_quote", 10),
+  group(G.prets, "Prêts", "ardoise", "account_balance", 10),
 ];
 
 // ---- lines ----
 
 type LineInput = {
   id: Id;
+  icon?: string;
   groupId: Id;
   name: string;
   kind: "income" | "bill" | "spending" | "savings";
@@ -427,6 +428,7 @@ const lines = [
     id: L.coiffeur,
     groupId: G.sante,
     name: "Coiffeur",
+    icon: "content_cut",
     kind: "spending",
     amount: 2500,
     sortOrder: 0,
@@ -500,6 +502,7 @@ const lines = [
     id: L.titresRestaurant,
     groupId: G.revenus,
     name: "Titres-restaurant",
+    icon: "restaurant",
     kind: "income",
     amount: 18000,
     dueDay: 5,
@@ -527,6 +530,7 @@ const lines = [
     id: L.pretAuto,
     groupId: G.prets,
     name: "Prêt auto",
+    icon: "directions_car",
     kind: "bill",
     amount: 21600,
     dueDay: 10,
@@ -541,6 +545,7 @@ const lines = [
     id: L.pretEtudiant,
     groupId: G.prets,
     name: "Prêt étudiant",
+    icon: "school",
     kind: "bill",
     amount: 9500,
     dueDay: 15,

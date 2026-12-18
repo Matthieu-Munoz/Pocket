@@ -60,7 +60,7 @@ describe("ACTIVITY_COPY: Noté deux fois ? and when it was added (RA-06, WT10)",
       keepBoth: "Garder les deux",
     });
     expect(duplicateMeta("2026-12-08T08:40:00.000Z", "le téléphone")).toBe(
-      "à 09:40, sur le téléphone",
+      "à 9 h 40, sur le téléphone",
     );
   });
 

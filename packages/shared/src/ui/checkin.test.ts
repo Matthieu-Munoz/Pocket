@@ -143,7 +143,7 @@ describe("the check-in's words", () => {
     );
     // 23:30 UTC on Sunday is Monday 00:30 in Paris.
     expect(checkInDoneText("2026-12-13T23:30:00.000Z")).toBe(
-      "Fait lundi à 00:30",
+      "Fait lundi à 0 h 30",
     );
     expect(checkInDoneText(null)).toBeNull();
   });

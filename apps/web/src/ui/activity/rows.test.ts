@@ -104,7 +104,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
     it("a name only: more_horiz; an emoji only: Hors plan as today", () => {
       expect(named({ emoji: null }).avatar).toEqual({ kind: "unplanned" });
       const emojiOnly = named({ name: null });
-      expect(emojiOnly.primary).toBe("Hors plan");
+      expect(emojiOnly.primary).toBe("Dépense hors plan");
       expect(emojiOnly.avatar).toEqual({ kind: "unplanned", emoji: "💊" });
       expect(segmentsText(emojiOnly.secondary)).toBe("");
     });
@@ -338,7 +338,7 @@ describe("rowView (activity.md § Row anatomy)", () => {
       description: null,
     });
     expect(spent.avatar).toEqual({ kind: "beforePocket" });
-    expect(spent.primary).toBe("Hors plan");
+    expect(spent.primary).toBe("Dépense hors plan");
   });
 });
 

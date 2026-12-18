@@ -35,7 +35,7 @@ export const ACCOUNT_KIND_LOOK: Record<
     icon: "restaurant",
   },
   cash: { label: "Espèces", chip: "Espèces", icon: "payments" },
-  loan: { label: "Prêt", chip: "Prêt", icon: "request_quote" },
+  loan: { label: "Prêt", chip: "Prêt", icon: "account_balance" },
 };
 
 const KIND_ORDER: readonly AccountKind[] = [

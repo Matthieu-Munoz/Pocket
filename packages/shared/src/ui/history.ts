@@ -95,7 +95,7 @@ export function transferHistoryText(
       : null;
   const what =
     nameOf(names.lines, tx.lineId) ??
-    (month ? `reste de ${monthName(parseMonthKey(month)[1], "long")}` : null) ??
+    (month ? `Reste de ${monthName(parseMonthKey(month)[1], "long")}` : null) ??
     sidePot;
   // On a pot's own history its name says nothing more.
   const own = subject.kind === "pot" ? nameOf(names.pots, subject.id) : null;

@@ -134,7 +134,7 @@ describe("_Se déconnecter_'s dialog", () => {
         keptOn: "Pixel 8",
       }).body,
     ).toEqual([
-      "Ton budget sera effacé de cet appareil. Ton budget est gardé sur Pixel 8.",
+      "Ton budget sera effacé de cet appareil. Il reste sur Pixel 8.",
     ]);
   });
 

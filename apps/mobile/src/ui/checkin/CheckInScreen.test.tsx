@@ -438,7 +438,7 @@ describe("a week done", () => {
   it("a back arrow, _Fait dimanche à 19 h 05_, the stroke, no slip", () => {
     const tree = page(bundle({ done: true, slips: [] }));
     expect(byId(tree, "screen")[0]?.props.navIcon).toBe("back");
-    expect(hasText(tree, "Fait dimanche à 19 h 05")).toBe(true);
+    expect(hasText(tree, "Fait dimanche à 19 h 05")).toBe(true);
     expect(byId(tree, "pocket-stroke")).toHaveLength(1);
     expect(byId(tree, "slip-front")).toHaveLength(0);
   });

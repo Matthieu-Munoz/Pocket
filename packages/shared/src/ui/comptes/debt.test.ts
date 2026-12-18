@@ -25,7 +25,7 @@ describe("debtViews", () => {
       bar: {
         level: 1 - 324000 / (48 * 21600),
         color: "ardoise",
-        icon: "request_quote",
+        icon: "account_balance",
         outline: false,
         over: false,
         planned: false,
