@@ -87,7 +87,7 @@ export function TextField({
         aria-invalid={hasError || undefined}
         aria-describedby={below ? `${fieldId}-support` : undefined}
         className={cx(
-          "min-w-0 flex-1 self-stretch bg-transparent px-4 max-[18.75rem]:px-2.5 py-3 outline-none",
+          "min-w-0 flex-1 self-stretch bg-transparent px-4 max-narrow:px-2.5 py-3 outline-none",
           dense && "pointer-fine:py-2",
           hintAtRest
             ? "placeholder:text-on-surface-variant"

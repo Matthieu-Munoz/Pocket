@@ -129,9 +129,10 @@ export function LeftoverChoice({
             </label>
             {option.disabled && option.value === "pot" ? (
               <Button
+                flush="start"
                 variant="text"
                 href="/accounts"
-                className="-ms-3 self-start"
+                className="self-start"
               >
                 {CLOSE_TEXT.createPot}
               </Button>

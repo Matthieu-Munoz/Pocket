@@ -332,7 +332,9 @@ export function ActivityScreen({
     <SearchField
       label="Rechercher une opération"
       placeholder={compact ? "Léa, 42, novembre…" : undefined}
-      className="min-w-0 [&>div>div:last-child]:hidden max-[18.75rem]:[&_label]:wrap-anywhere"
+      className="min-w-0"
+      hideSupporting
+      size={compact ? "standard" : "header"}
       value={typed}
       onChange={(v) => {
         if (selectedId)
@@ -418,7 +420,7 @@ export function ActivityScreen({
           />
         </div>
         {searching ? (
-          <div className="sticky top-0 z-30 -mx-4 flex min-h-month-header-compact items-center gap-1 bg-surface pe-4 large:hidden max-[18.75rem]:pe-1">
+          <div className="sticky top-0 z-(--z-sticky) -mx-4 flex min-h-month-header-compact items-center gap-1 bg-surface pe-4 large:hidden max-narrow:pe-1">
             <IconButton
               icon="arrow_back"
               label="Fermer la recherche"
@@ -511,7 +513,7 @@ export function ActivityScreen({
                     const id = `jour-${m.month}-${day.key}`;
                     return (
                       <section key={id} aria-labelledby={id}>
-                        <div className="sticky top-month-header-compact z-10 mt-3 bg-surface medium:top-[var(--activity-sticky,0px)]">
+                        <div className="sticky top-month-header-compact z-(--z-raised) mt-3 bg-surface medium:top-[var(--activity-sticky,0px)]">
                           {index === 0 && m.title ? (
                             <MonthHeader title={m.title} query={query.q} />
                           ) : null}

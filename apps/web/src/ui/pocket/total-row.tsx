@@ -59,7 +59,7 @@ export function CollapsingTotalRow({
         // A band's title is never cut (_Dépenses au fil du mois_): where it
         // and the amount don't fit one line, the amount goes under it; a
         // group's neither, under 390px.
-        size === "title" ? "flex-wrap" : "max-[24.375rem]:flex-wrap",
+        size === "title" ? "flex-wrap" : "max-compact-small:flex-wrap",
         className,
       )}
     >
@@ -91,7 +91,7 @@ export function CollapsingTotalRow({
             size === "title"
               ? "flex-auto text-title-medium text-on-surface"
               : cx(
-                  "flex-1 truncate max-[24.375rem]:flex-auto max-[24.375rem]:whitespace-normal",
+                  "flex-1 truncate max-compact-small:flex-auto max-compact-small:whitespace-normal",
                   TOTAL_LABEL,
                 ),
           )}

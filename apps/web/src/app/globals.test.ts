@@ -48,6 +48,10 @@ describe("globals.css", () => {
     expect(css).not.toMatch(/"slnt" -10|"ROND" 60/);
   });
 
+  it("writes no object type role by hand: text-object-* comes from the tokens (WS-06)", () => {
+    expect(css).not.toMatch(/@utility text-object-/);
+  });
+
   it("has no text wordmark style: the wordmark is the outlined SVG", () => {
     expect(css).not.toContain("@utility wordmark");
   });
@@ -309,7 +313,7 @@ describe("globals.css", () => {
 
     it("stays off from medium, where no header sticks", () => {
       expect(bars()).toMatch(
-        /@media \(width >= 37\.5rem\) \{\s*&::after \{\s*content: none;/,
+        /@variant medium \{\s*&::after \{\s*content: none;/,
       );
     });
   });

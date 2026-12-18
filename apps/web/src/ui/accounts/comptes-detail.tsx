@@ -119,9 +119,10 @@ export function History({
       )}
       {history.more ? (
         <Button
+          flush="start"
           variant="text"
           href={accountActivity(subject)}
-          className="-ms-3 mt-1"
+          className="mt-1"
         >
           {copy.seeAll}
         </Button>
@@ -387,6 +388,7 @@ function PotBody({
           {editor?.aim ? (
             <Button
               variant="text"
+              flush="end"
               onClick={() => {
                 edit(editor.aim?.amount);
                 focusStep();

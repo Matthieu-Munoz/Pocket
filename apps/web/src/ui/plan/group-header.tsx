@@ -53,7 +53,7 @@ export function GroupHeader({
         ) : undefined
       }
       // Sticky in the list (plan.md § Web layout), under the compact top app bar.
-      className="sticky top-top-app-bar-small z-10 rounded-t-large bg-surface-container-low medium:top-0"
+      className="sticky top-top-app-bar-small z-(--z-raised) rounded-t-large bg-surface-container-low medium:top-0"
     />
   );
 }

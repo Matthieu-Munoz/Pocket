@@ -328,7 +328,7 @@ export function EmojiPickerDialog({
 
   const cellClass = (checked: boolean) =>
     cx(
-      "state-layer relative inline-flex h-12 items-center justify-center rounded-full outline-none focus-visible:outline-2",
+      "state-layer relative inline-flex h-12 items-center justify-center rounded-full",
       checked
         ? "bg-secondary-container text-on-secondary-container focus-visible:outline-on-secondary-container"
         : "text-on-surface focus-visible:outline-primary",
@@ -528,7 +528,7 @@ export function EmojiPicker({
         aria-expanded={open === true}
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className="touch-target relative inline-flex min-h-touch-target shrink-0 cursor-pointer items-center justify-center rounded-full px-2 text-label-large text-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="touch-target relative inline-flex min-h-touch-target shrink-0 cursor-pointer items-center justify-center rounded-full px-2 text-label-large text-primary"
         style={{ anchorName: anchor } as CSSProperties}
       >
         <span aria-hidden className="hidden medium:inline-flex me-1">

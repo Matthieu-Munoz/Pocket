@@ -120,6 +120,10 @@ export type FieldFrameProps = {
   hideLabel?: boolean;
   /** Box shape: `medium` corners, or a pill (search). */
   shape?: "medium" | "pill";
+  /** `header`: the 48px box of a search beside a header's keys (the Activité lock's `.find`). */
+  height?: "standard" | "header";
+  /** No supporting row under the box (a search in a header has none). */
+  hideSupporting?: boolean;
   /** Multi-line: the box grows with its content. */
   multiline?: boolean;
   /** Content at the end of the line below (a length counter). */
@@ -152,6 +156,8 @@ export function FieldFrame({
   dense = false,
   hideLabel = false,
   shape = "medium",
+  height = "standard",
+  hideSupporting = false,
   multiline = false,
   belowEnd,
   trailing,
@@ -176,8 +182,9 @@ export function FieldFrame({
         className={cx(
           "mb-2 text-label-large font-medium transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
           look.label,
-          hideLabel && "sr-only max-[18.75rem]:not-sr-only max-[18.75rem]:mb-2",
-          dense && "min-[18.75rem]:pointer-fine:sr-only",
+          "max-narrow:wrap-break-word",
+          hideLabel && "sr-only max-narrow:not-sr-only max-narrow:mb-2",
+          dense && "narrow:pointer-fine:sr-only",
         )}
       >
         {name}
@@ -199,7 +206,8 @@ export function FieldFrame({
         ref={ref}
         {...handlers}
         className={cx(
-          "relative flex min-h-text-field",
+          "relative flex",
+          height === "header" ? "min-h-touch-target" : "min-h-text-field",
           dense && "pointer-fine:min-h-text-field-dense",
           multiline ? "items-stretch" : "items-center",
           shape === "pill" ? "rounded-full" : "rounded-medium",
@@ -214,7 +222,7 @@ export function FieldFrame({
           // The label above, drawn inline: the one above stays the field's name.
           <span
             aria-hidden="true"
-            className="hidden cursor-text py-2 ps-4 min-[18.75rem]:pointer-fine:inline text-body-medium text-on-surface-variant"
+            className="hidden cursor-text py-2 ps-4 narrow:pointer-fine:inline text-body-medium text-on-surface-variant"
             onClick={() => document.getElementById(id)?.focus()}
           >
             {name}
@@ -234,19 +242,21 @@ export function FieldFrame({
           </span>
         ) : null}
       </div>
-      <div className="mt-1 flex min-h-4 gap-4 text-body-small">
-        <p
-          id={`${id}-support`}
-          aria-live={live}
-          className={cx(
-            "min-w-0 flex-1",
-            error ? "text-error" : "text-on-surface-variant",
-          )}
-        >
-          {below}
-        </p>
-        {belowEnd}
-      </div>
+      {hideSupporting ? null : (
+        <div className="mt-1 flex min-h-4 gap-4 text-body-small">
+          <p
+            id={`${id}-support`}
+            aria-live={live}
+            className={cx(
+              "min-w-0 flex-1",
+              error ? "text-error" : "text-on-surface-variant",
+            )}
+          >
+            {below}
+          </p>
+          {belowEnd}
+        </div>
+      )}
     </div>
   );
 }

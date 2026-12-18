@@ -12,7 +12,8 @@ export const PENCIL_HATCH: CSSProperties = {
 };
 
 /** The pencil bar's outline (with PENCIL_HATCH as its background). */
-export const PENCIL_OUTLINE = "border-[1.5px] border-dashed border-pencil-line";
+export const PENCIL_OUTLINE =
+  "border-(length:--spacing-stroke-object) border-dashed border-pencil-line";
 
 /** `pocket.over` stripes on `pocket.overTrack`: spending past the plan. */
 export const OVER_STRIPES: CSSProperties = {

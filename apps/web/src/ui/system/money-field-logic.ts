@@ -2,6 +2,7 @@
 // form holds integer cents (09-content § Errors for the messages).
 import {
   type Cents,
+  formatMoney,
   hasTooManyDecimals,
   MAX_CENTS,
   parseMoney,
@@ -16,6 +17,19 @@ export function formatMoneyInput(cents: Cents | null | undefined): string {
   const text =
     rest === 0 ? `${euros}` : `${euros},${String(rest).padStart(2, "0")}`;
   return cents < 0 ? `-${text}` : text;
+}
+
+/**
+ * The field's text once it is left (AS-25, RC30): the amount grouped as
+ * read-only amounts are (`2 400`, `1 234,50`), with no `€` (the suffix
+ * says it). What doesn't read as an amount stays as typed. On focus the
+ * field shows the plain text again.
+ */
+export function restingMoneyText(text: string): string {
+  if (hasTooManyDecimals(text)) return text;
+  const cents = parseMoney(text);
+  if (cents === null) return text;
+  return formatMoney(cents, { centsMode: "hideZero" }).replace(/\s€$/, "");
 }
 
 export type MoneyInputOptions = {

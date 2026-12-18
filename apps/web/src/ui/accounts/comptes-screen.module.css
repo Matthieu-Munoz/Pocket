@@ -1,3 +1,5 @@
+@reference "../../app/globals.css";
+
 .page {
   width: 100%;
   max-width: calc(540px + 2rem);
@@ -9,7 +11,7 @@
 .head {
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: var(--z-sticky);
   background: var(--color-surface);
 }
 /* Let the deployed title and the Add action use separate lines when
@@ -39,14 +41,14 @@
 .detail {
   min-width: 0;
 }
-@media (width < 1200px) {
+@variant max-large {
   .page[data-detail] .head,
   .page[data-detail] .list,
   .page:not([data-detail]) .detail {
     display: none;
   }
 }
-@media (min-width: 1200px) {
+@variant large {
   .page {
     max-width: 66.75rem;
     padding-inline: 2rem;

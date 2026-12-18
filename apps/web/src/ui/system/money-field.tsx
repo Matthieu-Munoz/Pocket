@@ -6,6 +6,7 @@ import {
   formatMoneyInput,
   type MoneyInputOptions,
   readMoneyInput,
+  restingMoneyText,
 } from "./money-field-logic";
 import { TextField, type TextFieldProps } from "./text-field";
 
@@ -36,6 +37,7 @@ export function MoneyField({
   const [text, setText] = useState(() => formatMoneyInput(value));
   const [lastValue, setLastValue] = useState(value);
   const [blurError, setBlurError] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
 
   // A new value from outside (a reset, an undo) replaces the text.
   if (value !== lastValue) {
@@ -54,7 +56,7 @@ export function MoneyField({
       suffix="€"
       inputMode="decimal"
       autoComplete="off"
-      value={text.replace("-", MINUS)}
+      value={(focused ? text : restingMoneyText(text)).replace("-", MINUS)}
       errorText={errorText ?? blurError}
       onChange={(event) => {
         const next = event.target.value;
@@ -65,7 +67,12 @@ export function MoneyField({
         if (blurError && "cents" in result) setBlurError(null);
         onValueChange(cents, "error" in result ? result.error : null);
       }}
+      onFocus={(event) => {
+        setFocused(true);
+        field.onFocus?.(event);
+      }}
       onBlur={(event) => {
+        setFocused(false);
         // Validation runs on leaving a field already in error, never on a fresh one.
         if (blurError || errorText) {
           const result = readMoneyInput(text, { allowZero, allowNegative });

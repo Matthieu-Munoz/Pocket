@@ -4,13 +4,12 @@ import type { MonthKey } from "@pocket/shared";
 import {
   type CSSProperties,
   type KeyboardEvent,
-  useEffect,
   useId,
   useRef,
   useState,
 } from "react";
 import { cx } from "@/ui/system/cx";
-import { closedBy } from "@/ui/system/dialog";
+import { useModalDialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { listboxMove } from "@/ui/system/listbox";
@@ -60,20 +59,18 @@ export function MonthList({
   );
   const [active, setActive] = useState(selectedIndex);
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
+  useModalDialog(ref, open, {
+    onClose,
+    scrimCloses: true,
+    onOpen: () => {
       setActive(selectedIndex);
       listRef.current?.removeAttribute("data-pointed");
-      dialog.showModal();
       listRef.current?.focus();
       document
         .getElementById(`${baseId}-${selectedIndex}`)
         ?.scrollIntoView({ block: "center" });
-    }
-    if (!open && dialog.open) dialog.close();
-  }, [open, selectedIndex, baseId]);
+    },
+  });
 
   const moveTo = (i: number) => {
     setActive(i);
@@ -108,14 +105,9 @@ export function MonthList({
   };
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the click is the scrim's; Escape closes from the keyboard
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={closedBy(onClose)}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) ref.current?.close();
-      }}
       className="pocket-picker"
       style={anchor ? ({ positionAnchor: anchor } as CSSProperties) : undefined}
     >
@@ -126,7 +118,7 @@ export function MonthList({
             className="h-drag-handle-height w-drag-handle-width rounded-full bg-on-surface-variant"
           />
         </div>
-        <div className="flex shrink-0 items-center gap-2 ps-6 pe-3 pb-2 medium:sr-only">
+        <div className="flex shrink-0 items-center gap-2 ps-6 pe-3 pb-2 medium:hidden">
           <h2
             id={titleId}
             className="flex-1 text-headline-small text-on-surface"
@@ -255,7 +247,7 @@ export function MonthList({
           ))}
         </div>
         {rows.some((row) => row.spending) ? (
-          <p className="px-4 pb-2 text-sm text-pencil">
+          <p className="px-4 pb-2 text-body-medium text-pencil">
             Dépensé au fil du mois
           </p>
         ) : null}

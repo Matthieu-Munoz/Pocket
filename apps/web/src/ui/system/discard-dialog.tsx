@@ -1,8 +1,8 @@
 "use client";
 
 import type { HTMLAttributes, SyntheticEvent } from "react";
-import { Button } from "@/ui/system/button";
-import { Dialog } from "@/ui/system/dialog";
+import { Button } from "./button";
+import { Dialog } from "./dialog";
 
 // React dispatches `onClose` on any element; only its dialog types declare it.
 const stopClose = {

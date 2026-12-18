@@ -5,8 +5,10 @@ import {
   formatMonth,
   type MonthKey,
   monthWord,
+  OUTLOOK_COPY,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { TotalFigure } from "@/ui/objects/total-figure";
@@ -29,21 +31,13 @@ export function ForecastHeader({
 }) {
   return (
     <TopAppBar
-      className="max-[22rem]:[&>div:first-child]:flex-wrap max-[22rem]:[&>div:first-child>div:nth-child(3)]:basis-24"
-      titleSlot={
-        <h1 className="text-title-large medium:text-headline-large wrap-anywhere">
-          {title}
-        </h1>
-      }
-      navigation={
-        <span className="medium:hidden">
-          <IconButton href="/plan" icon="arrow_back" label="Retour au plan" />
-        </span>
-      }
+      title={title}
+      back={{ href: "/plan", label: OUTLOOK_COPY.back }}
       actions={
         onClick ? (
           <>
-            <span className="min-[22rem]:hidden">
+            {/* Icon only on a phone narrower than compact-small (390px). */}
+            <span className="compact-small:hidden">
               <IconButton
                 variant="tonal"
                 label={action}
@@ -51,7 +45,7 @@ export function ForecastHeader({
                 onClick={onClick}
               />
             </span>
-            <span className="max-[22rem]:hidden">
+            <span className="max-compact-small:hidden">
               <Button
                 variant="tonal"
                 icon="add"
@@ -92,13 +86,11 @@ export function useFutureSave() {
             void run<"future.save">({
               type: "future.save",
               action: undo,
-            }).catch((e) => snackbar.show(e.message));
+            }).catch((e) => snackbar.show(apiErrorMessage(e)));
           },
         });
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Impossible d’enregistrer. Réessaie.",
-      );
+      setError(apiErrorMessage(e));
     } finally {
       locked.current = false;
       setBusy(false);
@@ -266,11 +258,11 @@ export function ForecastPocket({
           content: (
             <div className="px-pocket-inset pt-4">
               <div className="flex items-start justify-between">
-                <p className="text-[1rem] font-medium">{label}</p>
+                <p className="text-object-name">{label}</p>
                 {index !== null ? (
                   <button
                     type="button"
-                    className="-my-3 -me-3 size-12 shrink-0 text-2xl"
+                    className="-my-3 -me-3 size-12 shrink-0 text-headline-small"
                     aria-label="Revenir à la vue d’ensemble"
                     onClick={() => onRead(null)}
                   >
@@ -282,13 +274,13 @@ export function ForecastPocket({
                 amount={amount}
                 animate={animate && index === null}
               />
-              <p className="mt-2 min-h-6 text-[.9375rem] tabular">
+              <p className="mt-2 min-h-6 text-object-label-loose tabular">
                 {(ahead && columns.some((c) => c.value) && index !== 0) ||
                 (!ahead &&
                   (index === null
                     ? columns.some((c) => c.yellow)
                     : chart.selectedSaving)) ? (
-                  <span className="me-2 inline-block size-3 rounded-xs bg-hero-swipe" />
+                  <span className="me-2 inline-block size-3 rounded-extra-small bg-hero-swipe" />
                 ) : null}
                 {note}
               </p>
@@ -313,13 +305,16 @@ export function ForecastPocket({
                       )}
                     >
                       <span
-                        className={cx(size, "rounded-t-sm bg-hero-swipe")}
+                        className={cx(
+                          size,
+                          "rounded-t-extra-small bg-hero-swipe",
+                        )}
                         style={{ height: `${(100 * c.yellow) / max}%` }}
                       />
                       <span
                         className={cx(
                           size,
-                          "rounded-xs bg-on-brand/85",
+                          "rounded-extra-small bg-on-brand/85",
                           c.yellow > 0 && "border-t-2 border-brand",
                         )}
                         style={{
@@ -331,7 +326,7 @@ export function ForecastPocket({
                 </div>
                 <div
                   aria-hidden
-                  className="mt-1 flex justify-between text-[.8125rem] opacity-90"
+                  className="mt-1 flex justify-between text-object-caption opacity-90"
                 >
                   {ahead
                     ? caption || (

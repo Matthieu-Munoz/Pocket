@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { Button } from "@/ui/system/button";
+import { Button } from "./button";
 import { focusField, invalidAnnouncement } from "./form-errors";
 
 /**

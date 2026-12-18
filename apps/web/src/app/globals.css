@@ -7,6 +7,20 @@
  * from @pocket/tokens (docs/design/tokens.json); this file only wires them.
  */
 
+/*
+ * The stacking order on web (04-layout § Layers, WS-18), from the lowest.
+ * Every pinned or floating element uses these; an element's own stack (an
+ * object's −2…4, a row's raised actions) stays local. Native dialogs and
+ * popovers sit in the top layer and need none.
+ */
+@theme static {
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-dock: 30;
+  --z-snackbar: 40;
+  --z-gate: 50;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -134,13 +148,6 @@
     --text-amount-hero-cents--font-variation-settings
   );
   font-feature-settings: var(--text-amount-hero-cents--font-feature-settings);
-}
-
-/* A button's words on an object or in its sheet (pocket-objects). */
-@utility text-object-label {
-  font-size: 0.9375rem;
-  line-height: 1.25rem;
-  font-weight: 550;
 }
 
 /* Pencil: planned amounts are slanted (the pencil modifier, slnt −10); the
@@ -1167,7 +1174,7 @@ dialog::backdrop {
     }
   }
 
-  @media (width >= 37.5rem) {
+  @variant medium {
     &::after {
       content: none;
     }
@@ -1305,7 +1312,7 @@ dialog::backdrop {
 /* The compact headers (below `medium`, 37.5rem): Accueil's row eases from 66
    to 58px once content is under it (ScrollFlags sets data-compact), at once
    under reduced motion. */
-@media (width < 37.5rem) {
+@variant max-medium {
   @media (prefers-reduced-motion: no-preference) {
     .month-header {
       transition: min-height var(--duration-standard-spatial-default)
@@ -1346,4 +1353,41 @@ dialog::backdrop {
   [role="listbox"]:not([data-pointed]):not(:focus-visible)
   [role="option"]:hover:not(:active)::before {
   opacity: 0;
+}
+
+/*
+ * The recovery kit prints alone, black on white whatever the theme
+ * (recovery-phrase.md § The recovery kit): the app around it is hidden,
+ * the kit's colours resolve as on paper (light scheme, CSS black and white,
+ * which no theme token is) and print exactly, so a dark-themed browser
+ * doesn't print light grey words on white paper.
+ */
+@media print {
+  html:has(.pocket-kit),
+  html:has(.pocket-kit) body {
+    color-scheme: light;
+    background-color: white;
+  }
+  body:has(.pocket-kit) * {
+    visibility: hidden;
+  }
+  body .pocket-kit,
+  body .pocket-kit * {
+    visibility: visible;
+  }
+  body .pocket-kit {
+    position: absolute;
+    inset: 0;
+    color-scheme: light;
+    --color-ink: black;
+    --color-on-surface: black;
+    --color-on-surface-variant: black;
+    --color-object: white;
+    background-color: white;
+    color: black;
+  }
+  body .pocket-kit,
+  body .pocket-kit * {
+    print-color-adjust: exact;
+  }
 }

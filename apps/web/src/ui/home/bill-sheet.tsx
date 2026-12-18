@@ -108,14 +108,14 @@ export function BillSheet({
       />
       <p
         aria-live="polite"
-        className="min-h-5 text-center text-[0.875rem]/[1.25rem] text-pencil"
+        className="min-h-5 text-center text-body-medium text-pencil"
       >
         {gap ? <Spoken name={gap.spoken}>{gap.text}</Spoken> : null}
       </p>
       {fromPot ? (
         <p
           aria-live="polite"
-          className="mt-2 text-center text-[0.875rem]/[1.25rem] text-pencil"
+          className="mt-2 text-center text-body-medium text-pencil"
         >
           {fromPot.text}
         </p>
@@ -124,13 +124,13 @@ export function BillSheet({
         <p
           id={`${uid}-error`}
           role="alert"
-          className="mt-2 text-center text-[0.9375rem]/[1.375rem]"
+          className="mt-2 text-center text-object-label-loose"
         >
           {error}
         </p>
       ) : null}
       <details className="group mt-3 border-y border-outline-variant">
-        <summary className="state-layer focus-inset flex min-h-12.5 cursor-pointer list-none items-center gap-1.5 rounded-small text-[1rem]/[1.5rem] [&::-webkit-details-marker]:hidden">
+        <summary className="state-layer focus-inset flex min-h-12.5 cursor-pointer list-none items-center gap-1.5 rounded-small text-body-large [&::-webkit-details-marker]:hidden">
           <Icon
             name="expand_more"
             size={20}

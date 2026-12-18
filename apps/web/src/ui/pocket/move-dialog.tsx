@@ -16,10 +16,10 @@ import {
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { FormError, useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { FormError, useInvalidSubmit } from "@/ui/system/form-feedback";
 import { MoneyField } from "@/ui/system/money-field";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { useSnackbar } from "@/ui/system/snackbar";
