@@ -21,7 +21,7 @@ import {
   padding,
   toggleable,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { size, space } from "@pocket/tokens";
+import { elevation, size, space } from "@pocket/tokens";
 import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet } from "react-native";
 import { textStyle } from "../fonts";
@@ -89,7 +89,11 @@ export function OverflowMenu({
     <PocketHost style={[styles.anchor, anchor]} pointerEvents="none">
       <Box modifiers={[fillMaxSize()]}>
         <DropdownMenuPopup expanded={open} onDismissRequest={onClose}>
-          <DropdownMenuGroup containerColor={colors.surfaceContainer}>
+          <DropdownMenuGroup
+            containerColor={colors.surfaceContainer}
+            // The standard menu elevation, said, not left to the default (FP-11).
+            shadowElevation={elevation.level2}
+          >
             {rows.map((row) => {
               if (row.kind === "divider")
                 return (

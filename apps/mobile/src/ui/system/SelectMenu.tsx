@@ -17,7 +17,7 @@ import {
   selectable,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { size } from "@pocket/tokens";
+import { elevation, size } from "@pocket/tokens";
 import { StyleSheet } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
@@ -52,6 +52,8 @@ export function SelectMenu<V extends string>({
         <DropdownMenuPopup expanded={open} onDismissRequest={onClose}>
           <DropdownMenuGroup
             containerColor={theme.colors.surfaceContainer}
+            // The standard menu elevation, said, not left to the default (FP-11).
+            shadowElevation={elevation.level2}
             modifiers={menuWidth === null ? undefined : [width(menuWidth)]}
           >
             {options.map((option, index) => {
