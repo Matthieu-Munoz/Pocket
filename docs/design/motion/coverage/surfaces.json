@@ -3432,10 +3432,10 @@
   "docs/design/tokens.json": {
     "decision": "unchanged",
     "ids": ["plan.margin.preview", "plan.save.save-a-line-or-group"],
-    "reason": "Static tokens added (object type scale, reflow widths, lock colour roles, tray shadow, hatches, scrimOpacityObject, EmptyState lock spacing); no motion token, duration, curve, spring or state-layer value changed; no consumer adopts them yet",
-    "evidence": "pnpm tokens regenerated; packages/tokens vitest 79/79 (theme, contrast in four schemes, tailwind); tokens.json motion, opacity, roles, groups and every existing pocket/type token compared equal to polish-audit; pnpm motion:test passed (26 tests, offline Chromium full + reduced, light + dark)",
+    "reason": "fb5a6911 adds breakpoint.slim (350dp) and its description only: a static reflow width; no motion token, duration, curve, spring, opacity or state-layer value changed",
+    "evidence": "git diff fb5a6911~1 -- docs/design/tokens.json: 6 insertions, 1 deletion, all under breakpoint; packages/tokens vitest 79/79; pnpm motion:test passed (offline Chromium full + reduced, light + dark)",
     "area": "controls",
-    "digest": "bebe646786626f66f8302cddcf4d41501ff61ae2cd29dafe2e3395467ac59b60"
+    "digest": "62884b6bdd7e7c1d79fb2ec3752e4c53d7e9efc1516017f33621fe02640af4dc"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",

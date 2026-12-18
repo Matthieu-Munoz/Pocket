@@ -2,7 +2,7 @@
 // rest, 42 on a narrow phone or past five characters, 30 past seven, and
 // smaller again while the figure and its € would not fit the row at the
 // phone's text size.
-import { type } from "@pocket/tokens";
+import { breakpoint, type } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { ENTRY_ROW, entryFigure, entryInput } from "./entry-amount";
 
@@ -19,10 +19,12 @@ describe("entryFigure", () => {
     expect(entryFigure("2\u00a0492,15", PHONE).fontSize).toBe(path.fontSize);
   });
 
-  it("takes the narrow step on a phone under 360 wide", () => {
-    expect(entryFigure("155", { fontScale: 1, screen: 340 }).fontSize).toBe(
-      balanceNarrow.fontSize,
-    );
+  it("takes the narrow step only below breakpoint.slim (the lock's 350)", () => {
+    const at = (screen: number) =>
+      entryFigure("155", { fontScale: 1, screen }).fontSize;
+    expect(at(breakpoint.slim - 1)).toBe(balanceNarrow.fontSize);
+    expect(at(breakpoint.slim)).toBe(pocketFigure.fontSize);
+    expect(at(355)).toBe(pocketFigure.fontSize);
   });
 
   it("shrinks at large text so the figure and its € keep to the row", () => {

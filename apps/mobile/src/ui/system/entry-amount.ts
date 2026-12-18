@@ -1,6 +1,6 @@
 // The editors' amount figure (audit RC9, AS-09; the Activité and Plan locks'
 // `.amtl`): its size steps and what a keystroke leaves in the field. Pure.
-import { type } from "@pocket/tokens";
+import { breakpoint, type } from "@pocket/tokens";
 import { stacksAt } from "../font-scale";
 
 const { pocketFigure, balanceNarrow, path } = type.amount;
@@ -18,7 +18,7 @@ export type EntryFigure = {
 
 /**
  * The size of `shown` (the field's text as drawn): the lock's 52; 42 on a
- * phone under 360 wide, at large text or past five characters; 30 past
+ * phone narrower than `breakpoint.slim` (the locks' 350), at large text or past five characters; 30 past
  * seven. The characters count at the phone's text size, so a long value
  * at large text steps down as a longer one would. The lock's sizes already
  * leave room for Plan's steps beside the figure.
@@ -29,7 +29,11 @@ export function entryFigure(
 ): EntryFigure {
   const chars = Math.max(shown.length, 1) * fontScale;
   const step =
-    chars > 7 ? 2 : screen < 360 || chars > 5 || stacksAt(fontScale) ? 1 : 0;
+    chars > 7
+      ? 2
+      : screen < breakpoint.slim || chars > 5 || stacksAt(fontScale)
+        ? 1
+        : 0;
   const t = STEPS[step] ?? path;
   return {
     fontSize: t.fontSize,
