@@ -3304,12 +3304,12 @@
     "baseline": true
   },
   "docs/design/tokens.json": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["plan.margin.preview", "plan.save.save-a-line-or-group"],
-    "reason": "Share the approved 450 ms Plan amount and bar budget across both clients.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Static tokens added (object type scale, reflow widths, lock colour roles, tray shadow, hatches, scrimOpacityObject); no motion token, duration, curve, spring or state-layer value changed; no consumer adopts them yet",
+    "evidence": "pnpm tokens regenerated; packages/tokens vitest 79/79 (theme, contrast in four schemes, tailwind); git diff shows motion.* in tokens.json unchanged; pnpm motion:test passed (26 tests, offline Chromium full + reduced, light + dark)",
     "area": "controls",
-    "digest": "e739a9cf20470a8a17d6bd2e9d432675e1fb3a2e19d8f6da9f31c3bf83053f52"
+    "digest": "c10d26a404fe332a37bb5f40ef1dd385b28a80aadb1caeb400208362aee58f0a"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
