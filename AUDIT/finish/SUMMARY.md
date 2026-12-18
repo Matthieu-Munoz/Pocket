@@ -1,6 +1,6 @@
 # Finish round: summary (18 Dec)
 
-The visual finish of every screen on web and Android, in regular use: layout, shape, colour and words. The branch is `claude/polish-finish-d72e2a`, cut from `main` at `27d77933`. **The round shipped on 18 December** at the owner's word. The leftovers were fixed after it and are not shipped yet (see [Shipped](#shipped)).
+The visual finish of every screen on web and Android, in regular use: layout, shape, colour and words. The branch is `claude/polish-finish-d72e2a`, cut from `main` at `27d77933`. **The round shipped on 18 December** at the owner's word. Its leftovers were fixed and shipped the same day (see [Shipped](#shipped)).
 
 - [matrix.md](matrix.md): every screen and state captured, and the capture conditions that are not defects.
 - [findings.md](findings.md): one row per finding, with its status, cause and crops.
@@ -117,13 +117,14 @@ The bar's captions, on Plan too, sat 5 to 7 dp to the right of their parts. They
 
 ## Shipped
 
-| What    | Commit     | When   | Detail                                                             |
-| ------- | ---------- | ------ | ------------------------------------------------------------------ |
-| Web     | `bb828277` | 18 Dec | Deployed, health check and pages pass; no migration                |
-| Backup  | –          | 18 Dec | `pocket-20261218-173548.sql.gz`, taken by the deploy before it ran |
-| Android | `bb828277` | 18 Dec | APK version code 2787 published (2636 before)                      |
+Both on 18 December, with no migration. The deploy takes its backup before it changes anything.
 
-The fixes in [The leftovers](#the-leftovers) came after that. They are on the branch, checked, and wait for the owner's word to ship.
+| What          | Web        | Backup                          | APK version code |
+| ------------- | ---------- | ------------------------------- | ---------------- |
+| The round     | `bb828277` | `pocket-20261218-173548.sql.gz` | 2787             |
+| The leftovers | `5ea91a46` | `pocket-20261218-191618.sql.gz` | 2793             |
+
+The health check, the public pages and the published file hashes pass on the second one.
 
 ## Gate
 
