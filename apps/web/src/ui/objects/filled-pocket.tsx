@@ -117,7 +117,7 @@ export function FilledPockets({
 }) {
   return (
     <div className="@container/pots">
-      <ul className="grid grid-cols-2 gap-x-object-gap gap-y-4 @min-[14.5rem]/pots:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-object-gap gap-y-4 @min-object-sm/pots:grid-cols-3">
         {pots.map((pot) => (
           <li key={pot.id} className="flex min-w-0">
             <FilledPocket pot={pot} href={hrefOf(pot)} />

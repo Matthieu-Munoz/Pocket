@@ -161,7 +161,7 @@ function SegmentBar({
           {share > 0.09 ? (
             <Icon
               name={glyph(group)}
-              className="@max-[1.5rem]:hidden!"
+              className="@max-segment-icon:hidden!"
               size={20}
             />
           ) : null}
@@ -395,7 +395,7 @@ export function SearchIdeas({
             <div
               className={cx(
                 "grid gap-2",
-                title !== "Étiquettes" && "min-[22rem]:grid-cols-2",
+                title !== "Étiquettes" && "slim:grid-cols-2",
               )}
             >
               {items.map((item) => {

@@ -67,13 +67,13 @@ export function LevelCards({
 }) {
   return (
     <div className="@container/cards">
-      <ul className="grid gap-object-gap @min-[17.5rem]/cards:grid-cols-2">
+      <ul className="grid gap-object-gap @min-object-md/cards:grid-cols-2">
         {cards.map((card) => (
           <li
             key={card.id}
             className={cx(
               "flex",
-              card.wide && "@min-[17.5rem]/cards:col-span-2",
+              card.wide && "@min-object-md/cards:col-span-2",
             )}
           >
             <LevelCard card={card} onOpen={() => onOpen(card.id)} />

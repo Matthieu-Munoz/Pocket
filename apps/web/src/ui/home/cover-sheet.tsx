@@ -62,7 +62,7 @@ export function CoverSheet({
                 name={iconOf(row.icon)}
                 className="[--icon-size:1.375rem]!"
               />
-              <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-[17.5rem]/bars:flex-row @min-[17.5rem]/bars:items-center">
+              <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-object-md/bars:flex-row @min-object-md/bars:items-center">
                 <span className="min-w-0 flex-1 text-body-large font-[550] wrap-anywhere">
                   {row.name}
                 </span>

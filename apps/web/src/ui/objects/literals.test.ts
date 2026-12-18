@@ -54,30 +54,11 @@ describe("web-objects' files", () => {
     expect(hits(css, /@media[^{]*(max|min)-width:\s*[\d.]+(px|rem)/g)).toEqual(
       [],
     );
-    // Ratchet: the objects' own container widths, far from both tokens
-    // (each measures a pocket or a card, not the window). No new one.
-    const own = hits(
-      tsx,
-      /(?<![\w-])(min|max|@min|@max)-\[[\d.]+(px|rem)\]/g,
-    ).map((hit) => hit.replace(/^([^:]+): (.*)$/, "$1 $2"));
-    expect(new Set(own)).toEqual(
-      new Set([
-        "ui/objects/filled-pocket.tsx @min-[14.5rem]",
-        "ui/objects/level-card.tsx @min-[17.5rem]",
-        "ui/objects/pace-row.tsx @min-[15.5rem]",
-        "ui/objects/pocket-account-row.tsx @min-[17.5rem]",
-        "ui/objects/purchase-sheet.tsx @min-[17rem]",
-        "ui/objects/purchase-sheet.tsx @max-[17rem]",
-        "ui/objects/sheet-rows.tsx @min-[15rem]",
-        "ui/objects/sheet-rows.tsx @max-[15rem]",
-        "ui/objects/slip-stack.tsx @min-[17rem]",
-        "ui/objects/spending-bar.tsx @min-[17.5rem]",
-        "ui/objects/spending-bar.tsx @min-[15.5rem]",
-        "ui/bars/dock.tsx @min-[12rem]",
-        "ui/bars/dock.tsx @max-[12rem]",
-        "ui/bars/dock.tsx @max-[16rem]",
-      ]),
-    );
+    // The objects' own container steps are named too (globals.css:
+    // object-sm, object-md, dock-sm, dock-md; WS-07b). No literal one.
+    expect(
+      hits(tsx, /(?<![\w-])(min|max|@min|@max)-\[[\d.]+(px|rem)\]/g),
+    ).toEqual([]);
   });
 
   it("use only the tokens' text, rounding and shadow classes (RC1)", () => {
@@ -136,12 +117,21 @@ describe("web-objects' files", () => {
   });
 });
 
-/** Compiles candidates as apps/web does (`tailwindcss`, then the tokens). */
+/** globals.css' own theme: the layers and the container steps. */
+const appTheme = [
+  ...readFileSync(new URL("app/globals.css", src), "utf8").matchAll(
+    /@theme static \{[^}]*\}/g,
+  ),
+]
+  .map((m) => m[0])
+  .join("\n");
+
+/** Compiles candidates as apps/web does (`tailwindcss`, the tokens, its theme). */
 async function build(candidates: string[]): Promise<string> {
   const require = createRequire(import.meta.url);
   const tokens = require.resolve("@pocket/tokens/css");
   const compiler = await compile(
-    '@import "tailwindcss";\n@import "@pocket/tokens/css";\n',
+    `@import "tailwindcss";\n@import "@pocket/tokens/css";\n${appTheme}\n`,
     {
       base: dirname(tokens),
       async loadStylesheet(id) {

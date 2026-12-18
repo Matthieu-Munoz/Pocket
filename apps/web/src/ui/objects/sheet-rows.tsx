@@ -173,7 +173,7 @@ export function PaceSheet({ view, end }: { view: PaceView; end: IsoDate }) {
         {view.rows.map((row) => (
           <li
             key={row.rate}
-            className="grid min-h-10 grid-cols-[1fr_auto] items-center gap-x-2.5 @min-[15rem]/pace:grid-cols-[5.75rem_minmax(0,1fr)_5rem]"
+            className="grid min-h-10 grid-cols-[1fr_auto] items-center gap-x-2.5 @min-object-sm/pace:grid-cols-[5.75rem_minmax(0,1fr)_5rem]"
           >
             <span className="sr-only">{row.spoken}</span>
             <span aria-hidden className="num-ink">
@@ -181,7 +181,7 @@ export function PaceSheet({ view, end }: { view: PaceView; end: IsoDate }) {
             </span>
             <span
               aria-hidden
-              className="h-5 rounded-extra-small bg-surface-container-high @max-[15rem]/pace:order-last @max-[15rem]/pace:col-span-2"
+              className="h-5 rounded-extra-small bg-surface-container-high @max-object-sm/pace:order-last @max-object-sm/pace:col-span-2"
             >
               <span
                 className="block h-full rounded-extra-small bg-hero-swipe"

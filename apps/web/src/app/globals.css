@@ -21,6 +21,24 @@
   --z-gate: 50;
 }
 
+/*
+ * Container steps (04-layout § Narrow widths, WS-07). The reflow widths
+ * (narrow, slim, compact-small) come from the tokens; these are the steps
+ * inside one part, checked at 195 (200 %), 320, 360 and 390 px:
+ * object-sm   an object's two or three columns (pots, pace, the month bars)
+ * object-md   a bar's or row's name and amount on one line
+ * dock-sm     the dock's tabs share what is left under it
+ * dock-md     the selected tab keeps its name over it
+ * segment-icon  a spending segment keeps its symbol over it
+ */
+@theme static {
+  --container-object-sm: 15rem;
+  --container-object-md: 17.5rem;
+  --container-dock-sm: 12rem;
+  --container-dock-md: 16rem;
+  --container-segment-icon: 1.5rem;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

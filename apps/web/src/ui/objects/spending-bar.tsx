@@ -81,7 +81,7 @@ export function SpendingBar({
             />
           ) : null}
           <Icon name={iconOf(bar.icon)} className="[--icon-size:1.375rem]!" />
-          <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-[17.5rem]/bars:flex-row @min-[17.5rem]/bars:items-center">
+          <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-object-md/bars:flex-row @min-object-md/bars:items-center">
             <span
               className={cx(
                 "min-w-0 flex-1 text-body-large wrap-anywhere",
@@ -159,7 +159,7 @@ function History({ view }: { view: BarHistory }) {
       <div
         role="img"
         aria-label={view.spoken}
-        className="mt-3 grid grid-cols-3 items-end gap-1.75 text-center @min-[15.5rem]/bars:grid-cols-6 text-object-caption text-pencil"
+        className="mt-3 grid grid-cols-3 items-end gap-1.75 text-center @min-object-sm/bars:grid-cols-6 text-object-caption text-pencil"
       >
         {view.columns.map(({ label, amount, level, current }) => (
           <span

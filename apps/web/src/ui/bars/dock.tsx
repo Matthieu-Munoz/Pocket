@@ -157,9 +157,9 @@ export function Dock({
               // on top of the dock's 4px (spec § Dock, Inner padding).
               const edge =
                 index === 0
-                  ? "@min-[12rem]:ps-2"
+                  ? "@min-dock-sm:ps-2"
                   : index === items.length - 1
-                    ? "@min-[12rem]:pe-2"
+                    ? "@min-dock-sm:pe-2"
                     : undefined;
               return (
                 <li
@@ -170,7 +170,7 @@ export function Dock({
                       ? cx("flex-none", edge)
                       : // Under 12rem the icons share what's left; the
                         // touch target keeps each one 48px to the finger.
-                        "min-w-11 flex-1 basis-0 @max-[12rem]:min-w-0",
+                        "min-w-11 flex-1 basis-0 @max-dock-sm:min-w-0",
                   )}
                 >
                   <DockLink
@@ -249,13 +249,13 @@ function DockLink({
         href={item.href}
         aria-current="page"
         onNavigate={onNavigate}
-        className="state-layer touch-target flex h-dock-indicator items-center gap-1.5 rounded-full bg-nav-indicator ps-3 pe-4 text-on-nav-indicator focus-visible:outline-on-nav-indicator @max-[16rem]:px-3"
+        className="state-layer touch-target flex h-dock-indicator items-center gap-1.5 rounded-full bg-nav-indicator ps-3 pe-4 text-on-nav-indicator focus-visible:outline-on-nav-indicator @max-dock-md:px-3"
       >
         {icon(true)}
         {/* A dock narrower than the pill and three 48px tabs (a window
             under 360px, or zoomed) keeps the name for screen readers only;
             narrower still, it scrolls sideways rather than run under Add. */}
-        <span className="pocket-dock-label @max-[16rem]:sr-only">
+        <span className="pocket-dock-label @max-dock-md:sr-only">
           {item.label}
         </span>
         <BadgeSuffix badge={badge} label={item.label} />
@@ -270,7 +270,7 @@ function DockLink({
         TOOLTIP_TRIGGER,
         // 48px where the dock has it, never under 44px; touch-target keeps
         // the hit area at 48px past a narrower tab.
-        "state-layer touch-target flex h-12 w-full min-w-11 @max-[12rem]:min-w-0 items-center justify-center rounded-full text-on-surface-variant",
+        "state-layer touch-target flex h-12 w-full min-w-11 @max-dock-sm:min-w-0 items-center justify-center rounded-full text-on-surface-variant",
       )}
     >
       {icon(false)}

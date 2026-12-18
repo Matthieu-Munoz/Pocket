@@ -184,7 +184,7 @@ export function TransactionRow({
         onLostPointerCapture={cancel}
         style={drag ? { transform: `translateX(${drag}px)` } : undefined}
         className={cx(
-          "state-layer relative flex min-h-touch-target touch-pan-y touch-pinch-zoom cursor-pointer items-center gap-x-3 rounded-small px-2 py-1.75 text-start select-none max-[21rem]:flex-wrap focus-inset",
+          "state-layer relative flex min-h-touch-target touch-pan-y touch-pinch-zoom cursor-pointer items-center gap-x-3 rounded-small px-2 py-1.75 text-start select-none max-slim:flex-wrap focus-inset",
           !drag &&
             "motion-safe:transition-[background-color,transform] motion-safe:duration-(--duration-effects-slow) motion-safe:ease-effects-slow",
           filled
@@ -194,7 +194,7 @@ export function TransactionRow({
       >
         <span aria-hidden className="contents">
           <Tile avatar={view.avatar} />
-          <span className="min-w-0 flex-1 wrap-anywhere max-[21rem]:basis-[calc(100%-3.5rem)]">
+          <span className="min-w-0 flex-1 wrap-anywhere max-slim:basis-[calc(100%-3.5rem)]">
             <span className="block text-object-name">
               <Highlighted text={view.primary} query={query} />
             </span>

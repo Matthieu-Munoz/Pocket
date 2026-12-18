@@ -39,7 +39,7 @@ export function PaceRow({
       <span
         className={cx(
           "grid min-w-0 flex-1 gap-x-2 gap-y-1",
-          view.week !== null && "@min-[15.5rem]/pocket:grid-cols-[1fr_1.2fr]",
+          view.week !== null && "@min-object-sm/pocket:grid-cols-[1fr_1.2fr]",
         )}
       >
         {worth(view.day, PACE_COPY.day)}
