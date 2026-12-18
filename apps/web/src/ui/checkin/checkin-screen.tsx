@@ -339,7 +339,7 @@ function PurchaseSlip({
       <div
         role="group"
         aria-label={P.fileIn}
-        className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2"
+        className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2"
       >
         {chips.map((chip) => (
           <button

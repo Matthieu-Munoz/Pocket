@@ -2731,7 +2731,7 @@
     "reason": "Tiles and Laisser hors plan drop the slip (close.step's drop via slip-pocket.tsx); Reste à dépenser and par jour count to the store's new value; the last slip finishes the week and draws the stroke; no Terminer",
     "evidence": "vitest src/ui/close + src/ui/checkin (101 pass) and tokens-usage (29 pass); e2e close, check-in, close-january, close-offline, compact-width, dialogs, first-load pass; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
     "area": "check-in",
-    "digest": "0d0c26e1b7c44c86466a7f40da6acd7cac672cb1d08b08802a989e16902c5fc8"
+    "digest": "c16daabe370b92289707bb9e21a351ab4bb3b921316d455762d48ad2cc10f21d"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
