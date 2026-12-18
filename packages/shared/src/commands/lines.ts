@@ -2,6 +2,7 @@
 // its transactions, which then read as _hors plan_ (the foreign key's `set
 // null` becomes a tolerant read, design §7.3), and tombstones its overrides
 // (the cascade). Archiving only sets `archivedAt`.
+import { CONFLICT_MESSAGES } from "../api/errors";
 import { type Line, type LineCreate, lineSchema } from "../domain/lines";
 import type { Id, MonthKey } from "../domain/primitives";
 import { addMonths } from "../engine/calendar";
@@ -12,9 +13,11 @@ import {
   planOverrideAmount,
 } from "../engine/schedule";
 import type { LocalState } from "../local/types";
+import { isGroupIcon } from "../ui/group-icons";
 import { monthInputWithRules } from "../views/month-input";
 import {
   check,
+  conflict,
   Draft,
   done,
   inListOrder,
@@ -89,6 +92,30 @@ export function checkLineRefs(
   return null;
 }
 
+/**
+ * D14's rules on a line's own fields: an icon from the curated list; the
+ * surprises flag only on a monthly spending line with no rollover (400), and
+ * on one live line at most (409). `line` is the line as it would be stored.
+ */
+export function surprisesLineRefusal(
+  state: LocalState,
+  line: Pick<
+    Line,
+    "id" | "kind" | "frequency" | "rollover" | "archivedAt" | "icon"
+  > & { catchesUnplanned?: boolean },
+): Refusal | null {
+  if (line.icon != null && !isGroupIcon(line.icon)) return invalid();
+  if (!line.catchesUnplanned || line.archivedAt !== null) return null;
+  if (line.kind !== "spending" || line.frequency !== "monthly" || line.rollover)
+    return invalid();
+  const other = state
+    .all("line")
+    .find(
+      (l) => l.id !== line.id && l.catchesUnplanned && l.archivedAt === null,
+    );
+  return other ? conflict(CONFLICT_MESSAGES.surprisesLineExists) : null;
+}
+
 /** The sortOrder a new line takes in its group, making room for it (the lines from there on move down one). */
 function defaultPlace(
   draft: Draft,
@@ -118,6 +145,12 @@ export function insertLine(
   const refused = checkLineRefs(draft, body);
   if (refused) return refused;
   const { id, sortOrder, ...fields } = body;
+  const rules = surprisesLineRefusal(draft, {
+    ...fields,
+    id: id ?? ("" as Id),
+    archivedAt: null,
+  });
+  if (rules) return rules;
   const row: Line = {
     ...fields,
     id: id ?? ctx.newId(),
@@ -241,7 +274,8 @@ export const lineCommands: CommandHandlers<
     }
     const merged = check(lineSchema, { ...stored, ...set });
     if (isRefusal(merged)) return merged;
-    const refused = checkLineRefs(state, patch);
+    const refused =
+      checkLineRefs(state, patch) ?? surprisesLineRefusal(state, merged);
     if (refused) return refused;
     if (
       patch.groupId !== undefined &&
@@ -311,6 +345,8 @@ export const lineCommands: CommandHandlers<
     if (!current) return notFound();
     if (current.archivedAt === null) return done([], current);
     const row: Line = { ...current, archivedAt: null, updatedAt: ctx.now };
+    const refused = surprisesLineRefusal(state, row);
+    if (refused) return refused;
     return done([lineWrite(row)], row);
   },
 };

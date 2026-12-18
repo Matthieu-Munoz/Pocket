@@ -53,6 +53,7 @@ describe("record kinds", () => {
       "device",
       "meta",
       "firstMonth",
+      "unplannedKept",
     ]);
     expect(Object.keys(recordSchemas)).toEqual([...RECORD_KINDS]);
     expect(Object.keys(RECORD_VERSION)).toEqual([...RECORD_KINDS]);
@@ -153,6 +154,34 @@ describe("recordSchemas", () => {
     if (!close) throw new Error("no close");
     const { lateChangesIn: _gone, ...old } = close;
     expect(recordSchemas.monthClose.parse(old).lateChangesIn).toEqual({});
+  });
+
+  it("a close from before D14 has no split; a pot choice may carry its share", () => {
+    const close = W.closes[0];
+    if (!close) throw new Error("no close");
+    const parsed = recordSchemas.monthClose.parse(close);
+    expect(parsed.leftoverSplit ?? null).toBeNull();
+    expect(
+      recordSchemas.monthClose.parse({
+        ...close,
+        leftoverChoice: { kind: "pot", potId: DEVICE, amount: 8000 },
+        leftoverSplit: { pot: 8000, nextMonth: 4640 },
+      }).leftoverSplit,
+    ).toEqual({ pot: 8000, nextMonth: 4640 });
+  });
+
+  it("an unplannedKept is a transaction id (D14)", () => {
+    const row = {
+      id: DEVICE,
+      transactionId: X.transactions.pharmacie,
+      createdAt: at,
+      updatedAt: at,
+    };
+    expect(recordSchemas.unplannedKept.parse(row)).toEqual(row);
+    expect(
+      recordSchemas.unplannedKept.safeParse({ ...row, transactionId: "x" })
+        .success,
+    ).toBe(false);
   });
 
   it("a roster device: platform, label, X25519 public key", () => {

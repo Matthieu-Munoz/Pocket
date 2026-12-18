@@ -46,6 +46,7 @@ export const RECORD_KINDS = [
   "device",
   "meta",
   "firstMonth",
+  "unplannedKept",
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 

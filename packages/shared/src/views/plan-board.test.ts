@@ -42,10 +42,12 @@ describe("Plan from the local budget", () => {
       section.clusters.flatMap((c) => c.rows),
     );
     expect(bars.some((r) => r.line.id === ids.stockageEnLigne)).toBe(false);
-    expect(bars.find((r) => r.line.id === ids.cadeaux)).toMatchObject({
-      amount: 15000,
-      carried: 3000,
-    });
+    const cadeaux = bars.find((r) => r.line.id === ids.cadeaux);
+    expect(cadeaux).toMatchObject({ amount: 15000, carried: 3000 });
+    // D9: the carry hint is said from the cents, never as the shown string.
+    expect(cadeaux?.hint).toMatch(/^dont 30.€ reportés$/);
+    expect(cadeaux?.spoken).not.toMatch(/€/);
+    expect(cadeaux?.spoken).toContain("30 euros");
     expect(
       b.changes.find((r) => r.line.id === ids.stockageEnLigne)?.month,
     ).toBe("2027-03");

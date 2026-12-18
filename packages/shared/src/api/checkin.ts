@@ -11,6 +11,12 @@ export const checkInQuerySchema = z.object({
 });
 export type CheckInQuery = z.input<typeof checkInQuerySchema>;
 
+/** _Laisser hors plan_ on a purchase, and its undo (D14). */
+export const unplannedKeepRequestSchema = z.object({
+  transactionId: idSchema,
+});
+export type UnplannedKeepRequest = z.infer<typeof unplannedKeepRequestSchema>;
+
 /** engine `weekReview()`. */
 export const weekReviewSchema = z.object({
   week: z.object({ start: isoDateSchema, end: isoDateSchema }),

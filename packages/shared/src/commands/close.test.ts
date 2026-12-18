@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { closeResponseSchema } from "../api/close";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
+import { leftoverSplitOf } from "../engine/close";
 import { novembreTransactions } from "../engine/close.testkit";
 import { dueItems } from "../engine/month";
 import { potAvailable } from "../engine/pots";
@@ -402,6 +403,178 @@ describe("novembre before its close", () => {
     ).toEqual([L.pretEtudiant]);
     expect(archived()).toEqual({ lines: [], accounts: [] });
     expect(overrideOf(s, L.ordinateur, NOV)).toBeUndefined();
+  });
+});
+
+describe("sharing the leftover (D14)", () => {
+  const split = (s: TestStore) =>
+    leftoverSplitOf(
+      closeRows(s, NOV)[0] as never,
+      pendingTransfersOf(s.state),
+      s.all("carriedEntry"),
+    );
+
+  it("80 € of 126,40 € to Voyage: a transfer of 80 €, 46,40 € kept for décembre, both stored", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    const response = closeOk(s, NOV, {
+      kind: "pot",
+      potId: P.voyage,
+      amount: 8000,
+    });
+    expect(response.pendingTransfer).toMatchObject({
+      kind: "leftoverToPot",
+      amount: 8000,
+    });
+    expect(response.carried.map((c) => [c.reason, c.amount])).toEqual([
+      ["rollover", 3000],
+      ["leftover", 4640],
+    ]);
+    expect(response.close.leftoverChoice).toEqual({
+      kind: "pot",
+      potId: P.voyage,
+      amount: 8000,
+    });
+    expect(response.close.leftoverSplit).toEqual({
+      pot: 8000,
+      nextMonth: 4640,
+    });
+    expect(split(s)).toEqual({ pot: 8000, nextMonth: 4640 });
+  });
+
+  it("the amount equal to the remainder is the same as no amount", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    const response = closeOk(s, NOV, {
+      kind: "pot",
+      potId: P.voyage,
+      amount: 12640,
+    });
+    expect(response.pendingTransfer?.amount).toBe(12640);
+    expect(response.carried.map((c) => c.reason)).toEqual(["rollover"]);
+    expect(response.close.leftoverSplit).toEqual({ pot: 12640, nextMonth: 0 });
+  });
+
+  it("no amount: the whole remainder to the pot; kept: all of it to décembre", () => {
+    const a = worldWithNovembre("beforeClose");
+    validateElectricite(a);
+    expect(
+      closeOk(a, NOV, { kind: "pot", potId: P.voyage }).close.leftoverSplit,
+    ).toEqual({ pot: 12640, nextMonth: 0 });
+    const b = worldWithNovembre("beforeClose");
+    validateElectricite(b);
+    expect(closeOk(b, NOV, { kind: "carry" }).close.leftoverSplit).toEqual({
+      pot: 0,
+      nextMonth: 12640,
+    });
+  });
+
+  it("a month that went over: −50 € from Voyage, −23,60 € off décembre", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    horsPlan(s, 20000);
+    const response = closeOk(s, NOV, {
+      kind: "pot",
+      potId: P.voyage,
+      amount: -5000,
+    });
+    expect(response.pendingTransfer).toMatchObject({
+      kind: "coverFromPot",
+      amount: 5000,
+    });
+    expect(response.carried.map((c) => [c.reason, c.amount])).toEqual([
+      ["rollover", 3000],
+      ["leftover", -2360],
+    ]);
+    expect(response.close.leftoverSplit).toEqual({
+      pot: -5000,
+      nextMonth: -2360,
+    });
+  });
+
+  it("a pot holding less than the deficit: its split says what it gave", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    horsPlan(s, 500000);
+    const available = voyageAvailable(s);
+    const deficit = 500000 - 12640;
+    const response = closeOk(s, NOV, { kind: "pot", potId: P.voyage });
+    expect(response.close.leftoverSplit).toEqual({
+      pot: -available,
+      nextMonth: available - deficit,
+    });
+  });
+
+  it("refuses a share of the wrong sign, of 0, larger than the leftover, or more than the pot has", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    for (const amount of [-1000, 0, 12641]) {
+      expect(
+        close(s, NOV, { kind: "pot", potId: P.voyage, amount }),
+      ).toMatchObject({ error: "invalid" });
+    }
+    horsPlan(s, 500000);
+    const available = voyageAvailable(s);
+    expect(
+      close(s, NOV, {
+        kind: "pot",
+        potId: P.voyage,
+        amount: -(available + 100),
+      }),
+    ).toMatchObject({ error: "invalid" });
+    expect(closeRows(s, NOV)).toHaveLength(0);
+  });
+
+  it("reopened then closed again with another share: the new split, one leftover carry", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    closeOk(s, NOV, { kind: "pot", potId: P.voyage, amount: 8000 });
+    s.ok({ type: "month.reopen", month: NOV });
+    const again = closeOk(s, NOV, {
+      kind: "pot",
+      potId: P.voyage,
+      amount: 2000,
+    });
+    expect(again.close.leftoverSplit).toEqual({ pot: 2000, nextMonth: 10640 });
+    expect(
+      leftoverTransfers(s, NOV)
+        .filter((t) => t.deletedAt === null)
+        .map((t) => t.amount),
+    ).toEqual([2000]);
+    expect(
+      carriedFrom(s, NOV).filter((c) => c.reason === "leftover"),
+    ).toMatchObject([{ amount: 10640 }]);
+    expect(split(s)).toEqual({ pot: 2000, nextMonth: 10640 });
+  });
+
+  it("a close from before D14 (no split stored) derives it from its transfer and carry", () => {
+    const s = worldWithNovembre("beforeClose");
+    validateElectricite(s);
+    const response = closeOk(s, NOV, {
+      kind: "pot",
+      potId: P.voyage,
+      amount: 8000,
+    });
+    const old = {
+      ...response.close,
+      leftoverChoice: { kind: "pot" as const, potId: P.voyage },
+      leftoverSplit: null,
+    };
+    expect(
+      leftoverSplitOf(old, pendingTransfersOf(s.state), s.all("carriedEntry")),
+    ).toEqual({ pot: 8000, nextMonth: 4640 });
+    // No records at all: read from the choice.
+    expect(leftoverSplitOf(old, [], [])).toEqual({
+      pot: old.snapshot.leftover,
+      nextMonth: 0,
+    });
+    expect(
+      leftoverSplitOf({ ...old, leftoverChoice: { kind: "carry" } }, [], []),
+    ).toEqual({ pot: 0, nextMonth: old.snapshot.leftover });
+    expect(leftoverSplitOf({ ...old, leftoverChoice: null }, [], [])).toEqual({
+      pot: 0,
+      nextMonth: 0,
+    });
   });
 });
 

@@ -76,11 +76,17 @@ describe("row types match the domain schemas field for field", () => {
     >();
     expectTypeOf<typeof s.pots.$inferSelect>().toEqualTypeOf<Pot>();
     expectTypeOf<typeof s.groups.$inferSelect>().toEqualTypeOf<Group>();
-    // Subscription reminders, price history and pause information are sealed only.
+    // Subscription reminders, price history and pause information are sealed
+    // only, as are D14's own icon and surprises flag.
     expectTypeOf<typeof s.lines.$inferSelect>().toEqualTypeOf<
       Omit<
         Line,
-        "renewalReminder" | "previousPrice" | "priceChangedOn" | "stoppedDebit"
+        | "renewalReminder"
+        | "previousPrice"
+        | "priceChangedOn"
+        | "stoppedDebit"
+        | "icon"
+        | "catchesUnplanned"
       >
     >();
     expectTypeOf<
@@ -98,9 +104,10 @@ describe("row types match the domain schemas field for field", () => {
       typeof s.carriedEntries.$inferSelect
     >().toEqualTypeOf<CarriedEntry>();
     // `lateChangesIn` has no column: the legacy store never froze late
-    // changes (local-first's import rebuilds them).
+    // changes (local-first's import rebuilds them). Nor has D14's
+    // `leftoverSplit` (derived by `leftoverSplitOf` when absent).
     expectTypeOf<typeof s.monthCloses.$inferSelect>().toEqualTypeOf<
-      Omit<MonthClose, "lateChangesIn">
+      Omit<MonthClose, "lateChangesIn" | "leftoverSplit">
     >();
     expectTypeOf<typeof s.checkIns.$inferSelect>().toEqualTypeOf<CheckIn>();
     expectTypeOf<

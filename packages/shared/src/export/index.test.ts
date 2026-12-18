@@ -160,6 +160,31 @@ describe("the files", () => {
     );
   });
 
+  it("mois.csv: a shared leftover gives both amounts in Choix (D14)", () => {
+    const data = worldExport();
+    const nov = data.closes.find((c) => c.month === "2026-11");
+    if (!nov) throw new Error("no novembre");
+    const potId = (nov.leftoverChoice as { potId: string }).potId;
+    const shared: ExportJson = {
+      ...data,
+      pendingTransfers: [],
+      carried: [],
+      closes: data.closes.map((c) =>
+        c.id === nov.id
+          ? {
+              ...c,
+              leftoverChoice: { kind: "pot", potId, amount: 8000 },
+              leftoverSplit: { pot: 8000, nextMonth: 4640 },
+            }
+          : c,
+      ),
+    } as ExportJson;
+    const rows = parseCsv(csvFiles(shared)["mois.csv"].replace(/^\uFEFF/, ""));
+    const row = rows.find((r) => r[0] === "2026-11");
+    const pot = data.pots.find((p) => p.id === potId)?.name;
+    expect(row?.[10]).toBe(`Poche ${pot} 80,00 ; gardé 46,40`);
+  });
+
   it("lists the 12 files of 09-content", () => {
     expect(CSV_FILES).toHaveLength(12);
   });

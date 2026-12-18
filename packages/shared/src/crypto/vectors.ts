@@ -56,12 +56,12 @@ export const CRYPTO_VECTORS = {
   snapshot: {
     journalSeq: 42,
     recordVersions:
-      "settings:1,monthStartRule:1,account:1,pot:1,group:1,line:1,lineOverride:1,transaction:1,tag:1,pendingTransfer:1,carriedEntry:1,monthClose:1,closedMonthEdit:1,checkIn:1,device:1,meta:1,firstMonth:1",
+      "settings:1,monthStartRule:1,account:1,pot:1,group:1,line:1,lineOverride:1,transaction:1,tag:1,pendingTransfer:1,carriedEntry:1,monthClose:1,closedMonthEdit:1,checkIn:1,device:1,meta:1,firstMonth:1,unplannedKept:1",
     plaintextJson:
       '[{"kind":"transaction","id":"0193a5b2-7c00-7000-8000-00000000abcd","v":1,"hlc":"1765400000000-0001-0193a5b2-7c00-7000-8000-0000000000d1","deletedAt":null,"data":{"id":"0193a5b2-7c00-7000-8000-00000000abcd","createdAt":"2026-12-10T08:40:00.000Z","updatedAt":"2026-12-10T08:40:00.000Z","type":"expense","amount":1290,"date":"2026-12-10","countsFor":null,"accountId":"01939a00-0000-7000-8000-000000000101","potId":null,"toAccountId":null,"toPotId":null,"lineId":"01939a00-0000-7000-8000-00000000040b","description":"Croquettes","name":"Croquettes","emoji":"🐶","paidFromPotId":null,"tags":[],"beforePocket":false,"source":"manual","occurrenceMonth":null,"deletedAt":null,"clientOpId":null}}]',
     nonce: "3d444b525960676e757c838a",
-    aad: "pocket/snapshot/v1|0193a5b2-7c00-7000-8000-000000000001|1|42|settings:1,monthStartRule:1,account:1,pot:1,group:1,line:1,lineOverride:1,transaction:1,tag:1,pendingTransfer:1,carriedEntry:1,monthClose:1,closedMonthEdit:1,checkIn:1,device:1,meta:1,firstMonth:1",
-    blob: "3d444b525960676e757c838acdf712b60962cbb938c74033bd9e51a0aed91f248724556b7b0190484401dd0b19947817161930ed476d7a3fdc9101fb18232a8859fe8182e7c09c824ef78c0700dd41ee0df633aa369c4b7d92d6eadd17e5d8de137a9d1eca4890eec581f7ddb6b909d8740cd99ea9e97486d6e504384e8bcf179d112fe3b530f9ea65b1527ef496140e50e5c2fa2294f89f5672327a20e36b224fb546eabcf4459dc1ef2331f36e04eee32dcbe873a330d15892230fafd16fc0ba978cec82ee35d74fec1a56ae43d25cb20158d33a899c3179f389ba3e2d0fe9274dc7cd14d77806e530f6d4fd6eecd5f4049bd094d22ea48eb608c22f71fa7ed2b00e314253d606cca2f5a20d8d3490d24442687cc4b5b27f9e0b5b76e4e1329e58db9d4eb882ca329e4ea722b9feed5f2435ecd8f2498d98a4e5b00781059555708ad9665549c7e585c514eab36bf831e27300cae5ed60805cf144214ee746a287b8a6088eae333e5842220c840d0ef8275a48e5e033d4418252dac8c334cac3c672917ed67c7aa45d7831aeff9d9eac87379b5ca8f7731b0559f624553f2f922e965330f82f18b48ecfd1dacc23800ad74a0d4fa52cba888f4386f737045d663995ce17435121b5bad32fc64b47709541f54054da54ac895a3ad26cefc9c8add2e8c0dd29883a24369b7046ecf673647786c9821d3741cd0bfe939b7b5ee66bf99e3f9c41a173fb4a1556de0a07c58da4b5a2a1a66a65f2be7bfc438dff0e85e647335d14e0ec78fbde6c02826ad9c530f259d55204be99367248068161362c52ae8d84a371fe63191a31cdc53df487df84ed46571e0c1d22525e31b5b3ae2b9018d275789acfb868cfa6cf63d362d639604d229aba54e1358c9b558568f76270fa50935386c2bbe3c688ed37a16d14a34f81ac26e9ee28d5cb33868e6bb2477f8a88f8308163d77e33e6d4ae5f1641904eba68546f0f01d199f32757c47e8c903977264893ca310eaebd26b2",
+    aad: "pocket/snapshot/v1|0193a5b2-7c00-7000-8000-000000000001|1|42|settings:1,monthStartRule:1,account:1,pot:1,group:1,line:1,lineOverride:1,transaction:1,tag:1,pendingTransfer:1,carriedEntry:1,monthClose:1,closedMonthEdit:1,checkIn:1,device:1,meta:1,firstMonth:1,unplannedKept:1",
+    blob: "3d444b525960676e757c838acdf712b60962cbb938c74033bd9e51a0aed91f248724556b7b0190484401dd0b19947817161930ed476d7a3fdc9101fb18232a8859fe8182e7c09c824ef78c0700dd41ee0df633aa369c4b7d92d6eadd17e5d8de137a9d1eca4890eec581f7ddb6b909d8740cd99ea9e97486d6e504384e8bcf179d112fe3b530f9ea65b1527ef496140e50e5c2fa2294f89f5672327a20e36b224fb546eabcf4459dc1ef2331f36e04eee32dcbe873a330d15892230fafd16fc0ba978cec82ee35d74fec1a56ae43d25cb20158d33a899c3179f389ba3e2d0fe9274dc7cd14d77806e530f6d4fd6eecd5f4049bd094d22ea48eb608c22f71fa7ed2b00e314253d606cca2f5a20d8d3490d24442687cc4b5b27f9e0b5b76e4e1329e58db9d4eb882ca329e4ea722b9feed5f2435ecd8f2498d98a4e5b00781059555708ad9665549c7e585c514eab36bf831e27300cae5ed60805cf144214ee746a287b8a6088eae333e5842220c840d0ef8275a48e5e033d4418252dac8c334cac3c672917ed67c7aa45d7831aeff9d9eac87379b5ca8f7731b0559f624553f2f922e965330f82f18b48ecfd1dacc23800ad74a0d4fa52cba888f4386f737045d663995ce17435121b5bad32fc64b47709541f54054da54ac895a3ad26cefc9c8add2e8c0dd29883a24369b7046ecf673647786c9821d3741cd0bfe939b7b5ee66bf99e3f9c41a173fb4a1556de0a07c58da4b5a2a1a66a65f2be7bfc438dff0e85e647335d14e0ec78fbde6c02826ad9c530f259d55204be99367248068161362c52ae8d84a371fe63191a31cdc53df487df84ed46571e0c1d22525e31b5b3ae2b9018d275789acfb868cfa6cf63d362d639604d229aba54e1358c9b558568f76270fa50935386c2bbe3c688ed37a16d14a34f81ac26e9ee28d5cb33868e6bb2477f8a88f8308163d77e33e6d4ae5f1641904eba68546f0f01d199f327575191874b9d33e8f0e7ede47e985bc9ec",
   },
   recovery: {
     entropy: "21282f363d444b525960676e757c838a",
@@ -181,6 +181,11 @@ export const CRYPTO_VECTORS = {
       kind: "checkIn",
       key: ["2026-12-07"],
       id: "f05a3f6e-c5ce-87bf-b971-35fd3c6d3834",
+    },
+    {
+      kind: "unplannedKept",
+      key: ["01939a00-0000-7000-8000-000000000610"],
+      id: "d3e5fa50-c4d8-8edb-96ee-97db22ffc8bd",
     },
   ],
   sha256abc: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",

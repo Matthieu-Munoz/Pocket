@@ -1,0 +1,147 @@
+// Rapports as locked (D14): the months by bar and line, the purchases outside
+// the plan, and the habits the prototype finds in them (rapports/app.js).
+import { describe, expect, it } from "vitest";
+import type { IsoDate, MonthKey } from "../domain/primitives";
+import { exampleWorld as W } from "../fixtures/example-world";
+import { buildMonthInput } from "../fixtures/month-input";
+import { DEC, inputOf, NOV, worldWithNovembre } from "./close.testkit";
+import { type ReportPurchase, reportMonths, unplannedHabits } from "./rapports";
+import { monthlyTotals } from "./reports";
+
+const JUL = "2026-07" as MonthKey;
+const today = W.today as IsoDate;
+
+describe("reportMonths", () => {
+  const ctx = inputOf(worldWithNovembre({ reopened: false }), DEC);
+  const months = reportMonths(ctx, JUL, DEC, today);
+
+  it("agrees with monthlyTotals: income, spent, saved", () => {
+    const totals = monthlyTotals(ctx, JUL, DEC);
+    expect(months.map((m) => [m.month, m.income, m.spent, m.saved])).toEqual(
+      totals.map((t) => [t.month, t.income, t.spending, t.saved]),
+    );
+  });
+
+  it("novembre is closed: four bars add up, the yellow part is the 126,40 € sent to Voyage", () => {
+    const nov = months.find((m) => m.month === NOV);
+    if (!nov) throw new Error("no novembre");
+    expect(nov.status).toBe("closed");
+    expect(nov.sentToPot).toBe(12640);
+    expect(nov.saved).toBe(nov.savings + 12640);
+    expect(nov.fixed + nov.everyday + nov.unplanned).toBe(nov.spent);
+    expect(nov.kept).toBe(nov.income - nov.spent - nov.saved);
+    expect(nov.lateUnplanned).toBe(1200);
+    expect(nov.planned.margin).toBe(
+      nov.planned.income -
+        nov.planned.fixed -
+        nov.planned.everyday -
+        nov.planned.savings,
+    );
+    expect(nov.lines.every((l) => l.kind !== ("income" as string))).toBe(true);
+  });
+
+  it("décembre is today's month, real so far; its purchases outside the plan are listed, largest first", () => {
+    const dec = months.find((m) => m.month === DEC);
+    if (!dec) throw new Error("no décembre");
+    expect(dec.status).toBe("current");
+    expect(dec.sentToPot).toBe(0);
+    const amounts = dec.purchases.map((p) => p.amount);
+    expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
+  });
+
+  it("a month ended and not closed is toClose", () => {
+    const later = reportMonths(
+      buildMonthInput(W, DEC),
+      DEC,
+      DEC,
+      "2027-01-10" as IsoDate,
+    );
+    expect(later[0]?.status).toBe("toClose");
+  });
+});
+
+describe("unplannedHabits (the prototype's July → November)", () => {
+  const OFF: [string, number][][] = [
+    [
+      ["Réparation de la voiture", 19972],
+      ["Concert", 13800],
+      ["Valise", 8990],
+      ["Pharmacie", 1840],
+      ["Pressing", 1650],
+      ["Parking", 900],
+    ],
+    [
+      ["Tente", 15900],
+      ["Chaussures", 13575],
+      ["Location de vélos", 6200],
+      ["Pharmacie", 2310],
+      ["Parking", 1450],
+    ],
+    [
+      ["Lave-linge", 42900],
+      ["Manteau", 13990],
+      ["Fournitures", 5175],
+      ["pharmacie ", 3120],
+      ["Pressing", 1850],
+      ["Parking", 1000],
+    ],
+    [
+      ["Entretien de la chaudière", 13400],
+      ["Dentiste", 12000],
+      ["Livres", 5195],
+      ["Pharmacie", 1990],
+      ["Pressing", 1700],
+      ["Parking", 850],
+    ],
+    [
+      ["Lunettes", 26400],
+      ["Plombier", 12765],
+      ["Réparation du vélo", 8990],
+      ["Pressing", 1850],
+      ["Parking", 1200],
+      ["Pharmacie", 1200],
+    ],
+  ];
+  const closed = OFF.map((rows, i) => ({
+    month: `2026-0${7 + i}`
+      .replace("2026-010", "2026-10")
+      .replace("2026-011", "2026-11") as MonthKey,
+    purchases: rows.map(
+      ([name, amount], j): ReportPurchase => ({
+        transactionId: `t${i}-${j}` as never,
+        name: name.trim() === "" ? null : name.trim(),
+        date: "2026-07-10" as IsoDate,
+        amount,
+      }),
+    ),
+  }));
+
+  it("Achats ponctuels at about 440 € a month, then Pharmacie, Pressing and Parking", () => {
+    const habits = unplannedHabits(closed);
+    expect(
+      habits.map((h) => [
+        h.kind,
+        h.name,
+        h.months,
+        h.count,
+        h.perMonth,
+        h.suggested,
+        h.step,
+      ]),
+    ).toEqual([
+      ["oneOff", null, 5, 15, 43850, 44000, 1000],
+      ["recurring", "Pharmacie", 5, 5, 2092, 2500, 500],
+      ["recurring", "Pressing", 4, 4, 1410, 1500, 500],
+      ["recurring", "Parking", 5, 5, 1080, 1500, 500],
+    ]);
+  });
+
+  it("a name in 2 of 5 months is a one-off; fewer than 3 one-offs: no Achats ponctuels", () => {
+    const two = closed.slice(0, 2).map((m) => ({
+      ...m,
+      purchases: m.purchases.filter((p) => p.name === "Pharmacie"),
+    }));
+    expect(unplannedHabits(two)).toEqual([]);
+    expect(unplannedHabits([])).toEqual([]);
+  });
+});

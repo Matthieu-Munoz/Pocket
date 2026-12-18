@@ -23,6 +23,8 @@ describe("closeBundle", () => {
       fixture.allPendingTransfers.filter((t) => t.sourceMonth === "2026-11"),
     );
     expect(nov.latestClosed).toBe("2026-11");
+    // A close from before D14: its split read from its transfer (D14).
+    expect(nov.split).toEqual({ pot: 12640, nextMonth: 0 });
     expect(closeBundle(state, { today, month: m("2026-12") })).toEqual({
       kind: "notOver",
       month: "2026-12",

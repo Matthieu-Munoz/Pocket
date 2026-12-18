@@ -85,7 +85,10 @@ export function checkInInputs(
   week: DateRange,
   today: IsoDate,
 ): { input: MonthInput; others: MonthInput[] } {
-  const input = monthInputWithRules(state, rules, budgetMonthOf(today, rules));
+  const input = {
+    ...monthInputWithRules(state, rules, budgetMonthOf(today, rules)),
+    unplannedKept: state.all("unplannedKept").map((k) => k.transactionId),
+  };
   return {
     input,
     others: checkInMonths(week, today, input).map((m) =>

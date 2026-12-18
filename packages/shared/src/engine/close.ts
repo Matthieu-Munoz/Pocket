@@ -1,7 +1,12 @@
 // Month close (docs/spec/02-concepts.md#month-close,
 // docs/design/screens/month-close.md). Implemented in Phase 5 (engine-close).
 import type { Line } from "../domain/lines";
-import type { MonthClose, SnapshotLine } from "../domain/months";
+import type {
+  CarriedEntry,
+  LeftoverSplit,
+  MonthClose,
+  SnapshotLine,
+} from "../domain/months";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
@@ -16,6 +21,51 @@ import type {
   MonthInput,
   MonthSnapshot,
 } from "./types";
+
+/**
+ * A closed month's two amounts (D14): the part to (+) or from (−) the pot and
+ * the part carried into the next month. The stored `leftoverSplit`, else (a
+ * close from before D14) its own leftover transfer (made at or after its
+ * close) and its live leftover carry, else its choice over the whole leftover.
+ */
+export function leftoverSplitOf(
+  close: Pick<
+    MonthClose,
+    "month" | "closedAt" | "leftoverChoice" | "leftoverSplit" | "snapshot"
+  >,
+  pendingTransfers: readonly PendingTransfer[],
+  carried: readonly CarriedEntry[],
+): LeftoverSplit {
+  if (close.leftoverSplit) return close.leftoverSplit;
+  // Before D14: read from the records the close wrote.
+  let pot = 0;
+  let nextMonth = 0;
+  let found = false;
+  for (const p of pendingTransfers) {
+    if (
+      p.sourceMonth !== close.month ||
+      p.deletedAt !== null ||
+      p.createdAt < close.closedAt
+    )
+      continue;
+    if (p.kind === "leftoverToPot") pot += p.amount;
+    else if (p.kind === "coverFromPot") pot -= p.amount;
+    else continue;
+    found = true;
+  }
+  for (const c of carried) {
+    if (c.fromMonth !== close.month || c.reason !== "leftover") continue;
+    nextMonth += c.amount;
+    found = true;
+  }
+  if (found) return { pot, nextMonth };
+  const choice = close.leftoverChoice;
+  if (!choice) return { pot: 0, nextMonth: 0 };
+  const leftover = close.snapshot.leftover;
+  return choice.kind === "pot"
+    ? { pot: leftover, nextMonth: 0 }
+    : { pot: 0, nextMonth: leftover };
+}
 
 /** The month's live close (closed and not reopened), if any. */
 export function liveClose(
