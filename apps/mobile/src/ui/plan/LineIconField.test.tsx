@@ -21,11 +21,35 @@ vi.mock("../system/FocusRing", () => ({
 vi.mock("../system/Pressable", async () => ({
   Pressable: (await import("@/test/native-host")).Pressable,
 }));
+// The row is drawn as the editor's other choice rows (SelectField): the
+// system FieldFrame, whose inline row sets the columns, with the chevron
+// trailing; never FieldRow, whose label and chevron sit elsewhere.
 vi.mock("../system/FieldRow", async () => {
   const { View } = await import("@/test/native-host");
   return {
     FieldRow: (p: Record<string, unknown>) => (
       <View testID={`field-row:${p.label as string}`} {...p} />
+    ),
+  };
+});
+vi.mock("../system/FieldFrame", async () => {
+  const { View } = await import("@/test/native-host");
+  const { themeFor } = await import("../theme-map");
+  const theme = themeFor("light");
+  return {
+    FieldFrame: (p: {
+      label: string;
+      trailing?: ReactNode;
+      disabled?: boolean;
+      children: (c: { text: string }) => ReactNode;
+    }) => (
+      <View
+        testID={`field-frame:${p.label}`}
+        disabled={p.disabled}
+        trailing={p.trailing}
+      >
+        {p.children({ text: theme.colors.onSurface })}
+      </View>
     ),
   };
 });
@@ -67,8 +91,17 @@ describe("LineIconField", () => {
     const tree = render(
       <LineIconField value={null} groupIcon="cottage" onChange={() => {}} />,
     );
-    const row = tree.nodes.find((n) => n.props.testID === "field-row:Icône");
-    expect(row?.props.value).toBe("Celle du groupe");
+    expect(tree.nodes.some((n) => n.props.testID === "field-row:Icône")).toBe(
+      false,
+    );
+    const frame = tree.nodes.find(
+      (n) => n.props.testID === "field-frame:Icône",
+    );
+    expect(frame?.props.trailing).toBeTruthy();
+    expect(tree.nodes.some((n) => n.text === "Celle du groupe")).toBe(true);
+    const row = tree.nodes.find((n) => n.props.accessibilityLabel === "Icône");
+    expect(row?.props.accessibilityRole).toBe("combobox");
+    expect(row?.props.accessibilityValue).toEqual({ text: "Celle du groupe" });
     expect(row?.props.onPress).toBeTypeOf("function");
   });
 
@@ -76,8 +109,8 @@ describe("LineIconField", () => {
     const tree = render(
       <LineIconField value="bolt" groupIcon="cottage" onChange={() => {}} />,
     );
-    const row = tree.nodes.find((n) => n.props.testID === "field-row:Icône");
-    expect(row?.props.value).toBe("Énergie");
+    const row = tree.nodes.find((n) => n.props.accessibilityLabel === "Icône");
+    expect(row?.props.accessibilityValue).toEqual({ text: "Énergie" });
   });
 
   it("is plain while the form is read only", () => {
@@ -89,8 +122,12 @@ describe("LineIconField", () => {
         onChange={() => {}}
       />,
     );
-    const row = tree.nodes.find((n) => n.props.testID === "field-row:Icône");
+    const row = tree.nodes.find((n) => n.props.accessibilityLabel === "Icône");
     expect(row?.props.disabled).toBe(true);
+    const frame = tree.nodes.find(
+      (n) => n.props.testID === "field-frame:Icône",
+    );
+    expect(frame?.props.disabled).toBe(true);
   });
 });
 

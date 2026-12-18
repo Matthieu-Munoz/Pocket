@@ -4858,9 +4858,9 @@
       "plan.picker.choose-an-icon-or-group-color",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "D14.6 line icon picker reuses the group icon grid (selected cell on secondaryContainer, no new motion) in a FormSheet; Celle du groupe is one more radio cell",
-    "evidence": "vitest src/ui 2536 passed; LineIconField/LineFields/line-form/days/what-rows/archived-lines tests; mobile typecheck clean; device check pending in this lane | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): Icône row, sheet with Celle du groupe, pick saved: /private/tmp/pocket-shots/x-android-misc/line-editor-icon-row.png, icon-sheet-light-1x.png, line-editor-icon-picked.png, plan-loyer-own-icon.png. TalkBack and a physical phone not checked.",
+    "reason": "D14.6 line icon picker reuses the group icon grid (selected cell on secondaryContainer, no new motion) in a FormSheet; Celle du groupe is one more radio cell. The Icône row is drawn as the editor's SelectField rows (Pressable on the system FieldFrame, focus line while the sheet is open, still expand_more trailing: the sheet covers the row, so no chevron turn), so its value and chevron share their columns",
+    "evidence": "LineIconField.test.tsx (row on FieldFrame with a trailing chevron, combobox with its value, disabled when read only; sheet), LineFields.test.tsx; mobile typecheck | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0, before the row fix): sheet with Celle du groupe, pick saved: /private/tmp/pocket-shots/x-android-misc/icon-sheet-light-1x.png, line-editor-icon-picked.png, plan-loyer-own-icon.png; line-editor-icon-row.png shows the old misaligned FieldRow. The aligned row not re-captured on device. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "04cb074ce6e375151d93379e40e653c8f531ae8875a40dc298b65e74b8006e63"
+    "digest": "7acc0beadebdeee2bd5d18d3938fa0537965c8f501cbdf4b448a1f6411b25d3e"
   }
 }

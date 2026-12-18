@@ -3,10 +3,22 @@
 // icon's name, and opens a form sheet (D31) with _Celle du groupe_ first,
 // drawn with the group's icon, then the curated grid (IconGrid). The pick
 // stays in the sheet until _Choisir_; the form saves it with the line.
+// The row is drawn as the editor's other choice rows (SelectField: a
+// Pressable on the system FieldFrame, chevron trailing), so its value and
+// chevron share their columns.
 import { groupIconLabel } from "@pocket/shared";
+import { motion } from "@pocket/tokens";
 import { useState } from "react";
-import { FieldRow } from "../system/FieldRow";
+import { Keyboard, Text } from "react-native";
+import { textStyle } from "../fonts";
+import { FieldFrame } from "../system/FieldFrame";
 import { FormSheet, SheetButton } from "../system/FormSheet";
+import { useKeyboardFocus } from "../system/FocusRing";
+import { useFieldFocus } from "../system/field-focus";
+import { Icon } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
 import { PLAN_COPY as C } from "./copy";
 import { IconGrid } from "./IconGrid";
 
@@ -25,15 +37,51 @@ export function LineIconField({
   disabled?: boolean;
   onChange: (icon: string | null) => void;
 }) {
+  const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const { focused, focusProps } = useKeyboardFocus();
+  const focusTarget = useFieldFocus();
+  const shown = value === null ? C.groupIcon : groupIconLabel(value);
   return (
     <>
-      <FieldRow
-        label={C.icon}
-        value={value === null ? C.groupIcon : groupIconLabel(value)}
+      <Pressable
+        {...focusProps}
+        ref={focusTarget}
+        onPress={() => {
+          Keyboard.dismiss();
+          setOpen(true);
+        }}
         disabled={disabled}
-        onPress={() => setOpen(true)}
-      />
+        accessibilityRole="combobox"
+        accessibilityLabel={C.icon}
+        accessibilityValue={{ text: shown }}
+        accessibilityState={{ disabled, expanded: open }}
+      >
+        <FieldFrame
+          label={C.icon}
+          focused={open || focused}
+          disabled={disabled}
+          trailing={
+            <Icon
+              name="expand_more"
+              color={
+                disabled
+                  ? withOpacity(
+                      theme.colors.onSurface,
+                      motion.stateLayer.disabledContent,
+                    )
+                  : theme.colors.onSurfaceVariant
+              }
+            />
+          }
+        >
+          {(c) => (
+            <Text style={[textStyle("bodyLarge"), { color: c.text }]}>
+              {shown}
+            </Text>
+          )}
+        </FieldFrame>
+      </Pressable>
       {open ? (
         <LineIconSheet
           name={name}
