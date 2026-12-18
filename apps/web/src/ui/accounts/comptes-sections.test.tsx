@@ -1,6 +1,7 @@
 import {
   type ComptesSelection,
   comptesPage,
+  formatMonth,
   type Id,
   type MonthKey,
 } from "@pocket/shared";
@@ -188,7 +189,11 @@ it("announces the chosen estimate and falls back when that try disappears", () =
   const before = renderToStaticMarkup(
     <LoanTrial row={row} selected={selected} onChange={vi.fn()} />,
   );
-  expect(before).toContain(trial.result);
+  // The sentence, its date in bold (FY-03).
+  expect(words(before)).toContain(trial.result);
+  expect(before).toContain(
+    `<b class="font-semibold text-ink">${formatMonth(trial.end, "short")}</b>`,
+  );
   expect(before).toContain(trial.spoken);
   expect(before).toContain(trial.note);
   const after = renderToStaticMarkup(
@@ -198,7 +203,7 @@ it("announces the chosen estimate and falls back when that try disappears", () =
       onChange={vi.fn()}
     />,
   );
-  expect(after).toContain(row.result);
+  expect(words(after)).toContain(row.result);
   expect(after).not.toContain("Calcul sans les intérêts");
   expect(after).not.toContain('role="radio"');
 });
@@ -263,3 +268,8 @@ it("ends an open loan's action row with its menu (WM10, FC-10)", () => {
   // The menu ends the row, after its buttons, as on Android.
   expect(menu).toBeGreaterThan(html.indexOf("Corriger le reste"));
 });
+
+/** The markup's text, tags dropped. */
+function words(html: string) {
+  return html.replace(/<[^>]+>/g, "");
+}

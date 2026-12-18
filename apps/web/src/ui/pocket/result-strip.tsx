@@ -15,6 +15,9 @@ export type ResultStripProps = {
   suffix?: string;
   /** A schedule or a comparison, from the shared view functions. */
   sentence?: string;
+  /** The sentence's figure, drawn bold in ink as the locks set it
+   * (_**2 820 €** en juin_, _Fini en **mars 2028**_; FY-03). */
+  strong?: string;
   /** What the live region says, when the shared function gives a spoken form. */
   spoken?: string;
   /** Pencil for a plan figure, ink for a real one. */
@@ -106,6 +109,7 @@ export function ResultStrip(props: ResultStripProps) {
     amount,
     suffix,
     sentence,
+    strong,
     kind,
     size = "title",
     className,
@@ -157,7 +161,7 @@ export function ResultStrip(props: ResultStripProps) {
               planned ? "text-pencil" : "text-ink",
             )}
           >
-            <MoneyInText text={sentence} pencil={planned} />
+            <Strong text={sentence} strong={strong} pencil={planned} />
           </p>
         ) : null}
       </div>
@@ -165,5 +169,30 @@ export function ResultStrip(props: ResultStripProps) {
         {said}
       </p>
     </div>
+  );
+}
+
+/** The sentence with its figure in bold ink, once; the sentence alone when the
+ * figure isn't in it. */
+function Strong({
+  text,
+  strong,
+  pencil,
+}: {
+  text: string;
+  strong: string | undefined;
+  pencil: boolean;
+}) {
+  const at = strong ? text.indexOf(strong) : -1;
+  if (!strong || at < 0) return <MoneyInText text={text} pencil={pencil} />;
+  const after = text.slice(at + strong.length);
+  return (
+    <>
+      {at > 0 ? <MoneyInText text={text.slice(0, at)} pencil={pencil} /> : null}
+      <b className="font-semibold text-ink">
+        <MoneyInText text={strong} pencil={pencil} />
+      </b>
+      {after ? <MoneyInText text={after} pencil={pencil} /> : null}
+    </>
   );
 }

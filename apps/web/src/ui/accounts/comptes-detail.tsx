@@ -76,7 +76,10 @@ export function DatedRows({
             </span>
             <span
               aria-hidden
-              className={cx(styles.amount, subject ? "num-ink" : "num-pencil")}
+              className={cx(
+                styles.amount,
+                subject ? "num-ink" : cx("num-pencil", styles.planned),
+              )}
             >
               {row.amountLabel}
             </span>
@@ -386,6 +389,7 @@ function PotBody({
           <ResultStrip
             kind="real"
             sentence={result.text}
+            strong={result.amount ?? undefined}
             spoken={result.spoken}
           />
           {editor?.aim ? (

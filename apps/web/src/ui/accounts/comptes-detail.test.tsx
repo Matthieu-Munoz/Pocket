@@ -9,6 +9,7 @@ import { expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { ComptesDetail } from "./comptes-detail";
+import styles from "./comptes-detail.module.css";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/accounts",
@@ -75,4 +76,17 @@ it("keeps the real fill, the projection, the amount due and the live stepper sep
 it("gives _Les mois à venir_ its icon like every other menu item (WM11)", () => {
   const html = render({ kind: "pot", id: X.pots.voyage });
   expect(html).toMatch(/calendar_view_month<\/span>Les mois à venir/);
+});
+it("draws the planned amounts _D’ici au_ in pencil, the history in ink (FY-02)", () => {
+  const html = render({ kind: "account", id: X.accounts.compteCourant });
+  const ahead = html.slice(html.indexOf("D’ici au"), html.indexOf("Passé"));
+  const past = html.slice(html.indexOf("Passé"));
+  expect(ahead).toContain(`num-pencil ${styles.planned}`);
+  expect(past).not.toContain(styles.planned);
+});
+it("bolds the pot's figure in its sentence (FY-03)", () => {
+  const html = render({ kind: "pot", id: X.pots.voyage });
+  expect(html).toMatch(
+    /<b class="font-semibold text-ink">2<span class="money-sep"[^>]*>[^<]*<\/span>820/,
+  );
 });
