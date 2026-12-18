@@ -281,7 +281,7 @@ describe("RC1: no Tailwind class in the reset namespaces that yields no CSS", ()
       for (const str of strings(s)) {
         for (const token of str.split(/\s+/)) {
           const base = baseOf(token);
-          if (!/^-?(text|rounded|shadow)-[\w[\].\/%#()-]+$/.test(base)) continue;
+          if (!/^-?(text|rounded|shadow)-[\w[\]./%#()-]+$/.test(base)) continue;
           if (!found.has(base)) found.set(base, new Set());
           found.get(base)?.add(s.file);
         }
@@ -313,5 +313,40 @@ describe("RC2: no class string cancels the focus ring it means to draw", () => {
       .map((s) => s.file);
     // web-objects removes its own (Wave A, WA1).
     expect(offenders).toEqual(["ui/objects/amount-entry.tsx"]);
+  });
+});
+
+describe("RC19: flush text buttons use Button's flush prop", () => {
+  // `-ms-3` against a 16px padding left every flush button 4px off the column.
+  it("puts no hand-written -ms-3 / -me-3 on a Button", () => {
+    const offenders: string[] = [];
+    for (const s of appSources(/\.tsx$/)) {
+      const visit = (node: ts.Node) => {
+        if (
+          (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+          node.tagName.getText() === "Button"
+        ) {
+          for (const attr of node.attributes.properties) {
+            if (
+              ts.isJsxAttribute(attr) &&
+              attr.name.getText() === "className" &&
+              /(^|[\s"'`])-m[se]-3(?=[\s"'`]|$)/.test(attr.getText())
+            )
+              offenders.push(s.file);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(
+        ts.createSourceFile(
+          s.file,
+          s.text,
+          ts.ScriptTarget.Latest,
+          true,
+          ts.ScriptKind.TSX,
+        ),
+      );
+    }
+    expect(offenders).toEqual([]);
   });
 });

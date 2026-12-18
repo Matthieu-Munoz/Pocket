@@ -893,10 +893,10 @@ export function LineEditor({
                       }
                     />
                     <Button
+                      flush="start"
                       variant="text"
                       href="/subscriptions"
                       disabled={saving}
-                      className="-ms-3"
                     >
                       Voir tous les abonnements
                     </Button>
@@ -1056,13 +1056,14 @@ export function LineEditor({
             />
             {/* The switch's helper (subscriptions.md § Entry points). */}
             <Button
+              flush="start"
               variant="text"
               href="/subscriptions"
               // A way out of the form like any link: with changes the
               // app-wide guard asks first. Mid-save it does nothing, so the
               // save lands on Plan.
               disabled={saving}
-              className="-ms-3 -mt-2 self-start"
+              className="-mt-2 self-start"
             >
               Voir tous les abonnements
             </Button>
@@ -1093,11 +1094,12 @@ export function LineEditor({
         ) : null}
 
         <Button
+          flush="start"
           variant="text"
           icon={moreOptions ? "expand_less" : "expand_more"}
           aria-expanded={moreOptions}
           aria-controls={`${uid}-more`}
-          className="-ms-3 self-start"
+          className="self-start"
           onClick={() => setMoreOptions((open) => !open)}
         >
           Plus d’options

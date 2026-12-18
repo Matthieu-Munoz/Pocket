@@ -214,10 +214,8 @@ export function HomeLineRow({
                   variant="text"
                   icon="swap_vert"
                   aria-haspopup="dialog"
-                  className={cx(
-                    !actions && "-ms-3",
-                    "max-[18.75rem]:h-auto max-[18.75rem]:min-h-button max-[18.75rem]:shrink max-[18.75rem]:text-start max-[18.75rem]:whitespace-normal",
-                  )}
+                  flush={actions ? undefined : "start"}
+                  className="max-narrow:text-start"
                   onClick={onMove}
                 >
                   {HOME_COPY.move}

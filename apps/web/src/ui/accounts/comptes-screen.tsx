@@ -215,9 +215,10 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
           />
           {view.archives ? (
             <Button
+              flush="start"
               variant="text"
               tone="muted"
-              className="-ms-3 mt-4"
+              className="mt-4"
               aria-haspopup="dialog"
               onClick={() => setArchived(true)}
             >

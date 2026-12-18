@@ -16,7 +16,8 @@ import { HomeLineRow } from "@/ui/pocket/home-line-row";
 import type { MoveOffer } from "@/ui/pocket/move-dialog";
 import { type MoveLine, useMoveMoney } from "@/ui/pocket/move-dialog";
 import { useOwnApi } from "@/ui/pocket/own-change";
-import { Button } from "@/ui/system/button";
+import { Button, flushClasses } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import { addHref, LINE_HEADER_COPY, lineHeaderMenu } from "./line-header-view";
@@ -118,7 +119,9 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
                 {data.schedule}
               </p>
               {/* One box, so the buttons start on one edge when they wrap. */}
-              <div className="-ms-3 flex flex-wrap gap-x-2">
+              <div
+                className={cx(flushClasses("start"), "flex flex-wrap gap-x-2")}
+              >
                 <Button variant="text" icon="edit" href={editHref}>
                   {HOME_COPY.editLine}
                 </Button>

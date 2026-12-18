@@ -234,11 +234,12 @@ export function WhatList({
       </div>
       {showAllLines ? (
         <Button
+          flush="start"
           variant="text"
           icon="expand_more"
           aria-haspopup="dialog"
           disabled={disabled}
-          className="-ms-3 self-start"
+          className="self-start"
           onClick={onAllLines}
         >
           Toutes les lignes

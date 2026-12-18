@@ -399,10 +399,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                 className="mb-2"
                 action={
                   <Button
+                    flush="start"
                     variant="text"
                     icon="add"
                     href="/plan?line=new"
-                    className="-ms-3"
                   >
                     {OBJECTS_COPY.addLine}
                   </Button>

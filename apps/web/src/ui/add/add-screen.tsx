@@ -937,11 +937,12 @@ function AddForm({
         onChange={(tags) => update(setTags(draft, tags))}
       />
       <Button
+        flush="start"
         variant="text"
         icon={moreOptions ? "expand_less" : "expand_more"}
         aria-expanded={moreOptions}
         aria-controls={`${uid}-more`}
-        className="-ms-3 self-start"
+        className="self-start"
         onClick={() => setMoreOptions((open) => !open)}
       >
         Plus d’options

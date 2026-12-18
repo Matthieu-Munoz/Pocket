@@ -117,7 +117,7 @@ export function TransactionDetail({
         // The linked pending transfer, pencil, and the way to it on Comptes.
         <div className="flex flex-wrap items-center gap-x-4 px-4 ps-14">
           <p className="num-pencil text-body-large text-pencil">{note.text}</p>
-          <Button variant="text" href={note.href} className="-ms-3">
+          <Button flush="start" variant="text" href={note.href}>
             {note.action}
           </Button>
         </div>

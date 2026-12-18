@@ -851,9 +851,10 @@ function BalanceSection({
             ) : null}
           </form>
           <Button
+            flush="start"
             variant="text"
             loading={saving === "same"}
-            className="-ms-3 self-start"
+            className="self-start"
             onClick={() => void save("same")}
           >
             {CHECKIN_COPY.sameBalance}

@@ -107,11 +107,12 @@ export function PotsStep(props: StepData) {
       })}
 
       <Button
+        flush="start"
         variant="text"
         tone="muted"
         icon="add"
         aria-haspopup="dialog"
-        className="mt-2 -ms-3 self-start"
+        className="mt-2 self-start"
         onClick={() => setSheet({ pot: null })}
       >
         Créer une poche
