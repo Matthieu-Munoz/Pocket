@@ -50,3 +50,11 @@ export const PENCIL = {
   opened:
     "text-amount-opened num-pencil font-(--pencil-amount-opened-font-weight) text-pencil",
 } as const;
+
+/**
+ * A name as drawn: its hyphens non-breaking (U+2011), so _Carte
+ * titres-restaurant_ breaks between words, never at the hyphen (FZ-12). A
+ * word too long for its box still breaks where the box's overflow-wrap
+ * allows. Its spoken name keeps the plain hyphen.
+ */
+export const keepHyphens = (name: string) => name.replace(/-/g, "\u2011");
