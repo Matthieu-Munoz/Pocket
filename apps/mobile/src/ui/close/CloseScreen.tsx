@@ -119,7 +119,6 @@ function leave() {
 
 type PageState = Extract<CloseScreenState, { kind: "open" | "closed" }>;
 
-/** The close or reopen once the phone is caught up (Cloud Sync on). */
 /**
  * _Valider les N_: undoing what it wrote failed too. Its message is the
  * sentence that names the bills still answered; `cause` the step's failure.
@@ -131,6 +130,7 @@ class HalfUndone extends Error {
   }
 }
 
+/** The close or reopen once the phone is caught up (Cloud Sync on). */
 const caughtUpFirst = <T,>(write: () => Promise<T>) =>
   whenCaughtUp(writes.caughtUp, write);
 

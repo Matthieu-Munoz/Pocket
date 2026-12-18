@@ -929,10 +929,10 @@
       "close.radio.choose-what-happens-to-the-leftover",
       "close.dialog.rouvrir-a-closed-month"
     ],
-    "reason": "XV2 Android: no bill paid from an archived account; Clôturer offline ends in Disponible en ligne; a failed undo of Valider les N names the bills left. No trigger, timing, easing or outcome changed",
-    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
+    "reason": "XV2: a comment moved back above caughtUpFirst. No trigger, timing, easing or outcome changed",
+    "evidence": "unit tests and check.sh; close e2e in the gate",
     "area": "close",
-    "digest": "593c7a42ec63b78af68fd6eb2558bce5044e5f8cb998b519d7659b401400df21"
+    "digest": "140ccfbce2d83a68d81dde0dc9609c3dd664e8d623e735c1dce285b058b94a18"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -2801,10 +2801,10 @@
       "close.close.cloturer-the-budget-month",
       "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "XV2: CloseRoute keeps the open month from the close event (onClosing), never written during render; with reduced motion nothing is held and the closed summary replaces the page at once (no fall). Valider les N names the bills a failed undo leaves (snackbar, no motion change). Restores close.detail.inspect-a-line-or-hors-plan from the earlier receipt: Novembre en détail still opens a row in place here. Same tokens.",
-    "evidence": "vitest close-view.test.ts (closeHold: held with motion, nothing held reduced, HalfUndone and rollbackText); e2e close.spec.ts, close-january.spec.ts, reports.spec.ts, check-in.spec.ts: 27 passed, incl. the fall over 250 ms at full motion and, on the keyboard close with reduced motion, the front slip never animated and Novembre at once. No new captures: resting UI unchanged. Android owned by xv2-android; device review pending.",
+    "reason": "XV2: a bill is never paid from an archived account (as on Android). No trigger, timing, easing or outcome changed",
+    "evidence": "unit tests and check.sh; close e2e in the gate",
     "area": "close",
-    "digest": "7729b653fd76cc9322399eb64d9921d16a621f1144a62e4badc6eb2636c681f7"
+    "digest": "55065f442d102a313689dee0778ee142fd64363d8edcd3220fa60edac5f7ea23"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",

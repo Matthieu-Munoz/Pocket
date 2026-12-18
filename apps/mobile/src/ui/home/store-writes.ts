@@ -308,10 +308,13 @@ export function createWrites(deps: WritesDeps) {
       if (deps.status().state === "local") return true;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const answered = await Promise.race([
-        deps.refresh().then(
-          () => true,
-          () => false,
-        ),
+        // A refresh that throws before it returns a promise is no answer either.
+        Promise.resolve()
+          .then(() => deps.refresh())
+          .then(
+            () => true,
+            () => false,
+          ),
         new Promise<false>((resolve) => {
           timer = setTimeout(() => resolve(false), CAUGHT_UP_WAIT_MS);
         }),
