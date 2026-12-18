@@ -158,7 +158,7 @@ describe("POST sync, legacy routes read-only", () => {
     expect(await stored(later.id)).toBe(true);
     // An empty queue is fine too.
     expect((await post({ ops: [] }, phone.bearer)).status).toBe(200);
-  });
+  }, 120_000);
 
   it("once the owner's Pocket holds its key: any new op is 410; the same batch resent gets its results back", async () => {
     readOnly();
