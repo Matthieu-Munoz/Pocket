@@ -50,3 +50,23 @@ export function partInsets(index: number, count: number) {
     right: index === count - 1 ? -barCut.slant : half,
   };
 }
+
+/**
+ * A line's drawing against its place, in an upright frame that clips it.
+ * The frame lets a slanted side lean out of the place; before _Hors plan_,
+ * whose outlined tile is upright (the lock's `.sg.hp`), it stops the line
+ * half a gap short instead, so that gap is an even 3dp strip too (FX-13).
+ */
+export function partFrame(index: number, count: number, beforeRest: boolean) {
+  const { left, right } = partInsets(index, count);
+  const room = 2 * barCut.slant;
+  return beforeRest
+    ? {
+        frame: { left: -room, right: barCut.gap / 2 },
+        face: { left: room + left, right: -barCut.slant },
+      }
+    : {
+        frame: { left: -room, right: -room },
+        face: { left: room + left, right: room + right },
+      };
+}

@@ -18,13 +18,13 @@ import Animated, {
 } from "react-native-reanimated";
 import { amountFamily, textStyle } from "../fonts";
 import { Pocket } from "../objects/Pocket";
+import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
 import { type PocketMonth, usePocketInk } from "../objects/tone";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { spokenSentence } from "../pocket/spoken";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
-import { IconButton } from "../system/IconButton";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -32,7 +32,7 @@ import { withOpacity } from "../theme-map";
 import { ACTIVITY_COPY as C, lineLead, segmentSpoken } from "./copy";
 import { activityRow, type RowContext, spokenDay } from "./days";
 import type { HeaderProgress } from "./line-header-model";
-import { barCut, barParts, cutSkew, partInsets, showsIcon } from "./pocket-bar";
+import { barCut, barParts, cutSkew, partFrame, showsIcon } from "./pocket-bar";
 
 type Props = {
   board: ActivityPocket;
@@ -74,6 +74,7 @@ function Segment({
   part,
   index,
   count,
+  beforeRest,
   minimum,
   barWidth,
   animate,
@@ -83,6 +84,8 @@ function Segment({
   part: ActivitySegment;
   index: number;
   count: number;
+  /** _Hors plan_'s tile comes next. */
+  beforeRest: boolean;
   minimum: number;
   barWidth: number;
   animate: string | null;
@@ -116,11 +119,11 @@ function Segment({
   const selected = filter === part.key;
   const first = index === 0;
   const last = index === count - 1;
-  const inset = partInsets(index, count);
+  const { frame, face } = partFrame(index, count, beforeRest);
   // _Hors plan_ is the lock's outlined tile: straight, its outline on its
   // own four sides, rounded 2 and 8 on the bar's end.
-  const tile = !colors;
   const end = corner.small;
+  const outline = theme.highContrast && !last ? size.fieldBorderFocus : 0;
   const tileRadius = {
     borderTopLeftRadius: first ? end : space.half,
     borderBottomLeftRadius: first ? end : space.half,
@@ -149,31 +152,48 @@ function Segment({
         style={styles.center}
       >
         {/* Paint the cut edge on first render, even when the pager remounts. */}
-        <View
-          testID={tile ? "activity-bar-rest" : undefined}
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            tile
-              ? {
-                  ...tileRadius,
-                  left: first ? 0 : barCut.gap / 2,
-                  right: 0,
-                  backgroundColor: withOpacity(ink.content, 0.24),
-                  borderWidth: size.fieldBorder,
-                  borderColor: withOpacity(ink.content, 0.5),
-                }
-              : {
+        {colors ? (
+          <View
+            testID="activity-bar-line"
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              styles.frame,
+              frame,
+              { borderRightColor: ink.content },
+              beforeRest && { borderRightWidth: outline },
+            ]}
+          >
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                face,
+                {
                   backgroundColor: colors.fill,
-                  left: inset.left,
-                  right: inset.right,
                   transform: [{ skewX: cutSkew() }],
                   borderRightColor: ink.content,
-                  borderRightWidth:
-                    theme.highContrast && !last ? size.fieldBorderFocus : 0,
+                  borderRightWidth: beforeRest ? 0 : outline,
                 },
-          ]}
-        />
+              ]}
+            />
+          </View>
+        ) : (
+          <View
+            testID="activity-bar-rest"
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              tileRadius,
+              {
+                left: first ? 0 : barCut.gap / 2,
+                right: 0,
+                backgroundColor: withOpacity(ink.content, 0.24),
+                borderWidth: size.fieldBorder,
+                borderColor: withOpacity(ink.content, 0.5),
+              },
+            ]}
+          />
+        )}
         {showsIcon(width) ? (
           <Icon
             name={part.icon as SymbolName}
@@ -289,8 +309,7 @@ function Spending({
           ) : null}
         </View>
         {filter ? (
-          <IconButton
-            icon="close"
+          <PocketClose
             label={C.showAll}
             color={ink.content}
             onPress={() => onFilter(null)}
@@ -312,6 +331,7 @@ function Spending({
               part={part}
               index={i}
               count={segments.length}
+              beforeRest={segments[i + 1]?.group === null}
               barWidth={barWidth}
               minimum={
                 barWidth
@@ -455,6 +475,7 @@ const styles = StyleSheet.create({
   },
   // Not clipped: a cut leans half a gap past its place; the bar clips its ends.
   segment: { flexBasis: 0 },
+  frame: { overflow: "hidden" },
   center: {
     flex: 1,
     alignItems: "center",
