@@ -416,7 +416,12 @@ const styles = StyleSheet.create({
   },
   // What the dots take under the last row: one page or two, the same height.
   noDots: { height: space["1half"] },
-  foot: { alignItems: "center", paddingHorizontal: space[10] },
+  // The total takes 8 more under it, like the dots' room (FZ-11, D16.2).
+  foot: {
+    alignItems: "center",
+    paddingHorizontal: space[10],
+    marginBottom: lock.size.pocketBelowOverlap + space[2],
+  },
   dotTarget: {
     width: space[10],
     height: lock.size.objectRow,
