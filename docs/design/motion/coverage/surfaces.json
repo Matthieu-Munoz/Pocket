@@ -363,10 +363,10 @@
   "apps/mobile/src/notifications/RemindersSection.tsx": {
     "decision": "unchanged",
     "ids": ["settings.step.repartir-de-tes-soldes-daujourdhui"],
-    "reason": "AM7 fix round: the reminder value is a 48dp target in the switch's text column, the track column keeps the switch row's 48dp; ripple and switch motion unchanged",
-    "evidence": "RemindersSection.test (48dp value, track column clear); emulator API 37 uiautomator bounds value 48dp, track column 84x48dp, bottom-edge tap opens the time picker: /private/tmp/pocket-shots/android-money/13-14; reduced motion not re-checked on device",
+    "reason": "Layout only: the reminder value's 48dp target sits under the switch row instead of overlapping it; ripple and press unchanged",
+    "evidence": "RemindersSection.test.tsx at 1, 1.15, 1.3 and 2 pass (unit only)",
     "area": "settings",
-    "digest": "67a201a92691c7301c720a0e0b645a2347ff022a6abd83907bc05c442cdaf7be"
+    "digest": "cee08287378c40a3289062761779adfcf42d104abe1b6e090810acd511c8e0bd"
   },
   "apps/mobile/src/notifications/TimeDialog.tsx": {
     "area": "settings",

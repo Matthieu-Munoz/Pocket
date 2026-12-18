@@ -245,16 +245,13 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     marginLeft: -BUTTON_METRICS.paddingHorizontal,
   },
-  // The value right under the switch's label, as the close row's supporting
-  // line, on a full 48dp target of its own (10-accessibility § touch
-  // targets): its line on top (label 12–36, value 36–56), the rest padding
-  // to 84. It overlaps the switch row's bottom padding only in the text
-  // column: it stops before the track's column, which keeps the switch
-  // row's full 48dp (row padding, gap, track), so the switch keeps its own
-  // 48dp target (AM7).
+  // The value under the switch's row, on a full 48dp target of its own
+  // (10-accessibility § touch targets; D10 keeps two targets): its line on
+  // top, the rest padding. Nothing pulls it into the switch row, so the
+  // label's line and the switch's 48dp stay whole at any text size (a
+  // negative margin sized for 1.0 climbed into the label from 1.0 to 1.3
+  // and took 4dp of its target above).
   value: {
-    marginTop: -space[3],
-    marginRight: space[4] * 2 + size.switchTrackWidth,
     minHeight: size.touchTarget,
     paddingTop: 0,
     paddingLeft: space[4],

@@ -3,7 +3,13 @@
 import { DEFAULT_REMINDERS, type Reminders } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
-import { flatten, type HostNode, render, type Tree } from "@/test/native-host";
+import {
+  device,
+  flatten,
+  type HostNode,
+  render,
+  type Tree,
+} from "@/test/native-host";
 import { BUTTON_METRICS } from "@/ui/system/button-look";
 import type { NotificationPermission } from "./scheduler";
 
@@ -241,21 +247,31 @@ describe("RemindersSectionContent", () => {
     ).toHaveLength(3);
   });
 
-  it("keeps the value a 48dp target that leaves the switch its own 48dp (AM7, 10-accessibility § touch targets)", () => {
-    const { tree } = section("granted");
-    for (const kind of ["daily", "weekly"]) {
-      const value = byTestId(tree, `reminder:${kind}`).style;
-      // Right under the label line, as the close row's supporting line.
-      expect(value).toMatchObject({ marginTop: -space[3], paddingTop: 0 });
-      // A full 48dp target of its own, its line on top, the rest padding.
-      expect(value.minHeight).toBe(size.touchTarget);
-      // It stops at the switch's text column: the track's column keeps the
-      // switch row's full 48dp (row padding, gap, track).
-      expect(value.marginRight).toBe(space[4] * 2 + size.switchTrackWidth);
-      expect(value.paddingRight ?? 0).toBe(0);
-      expect(value.paddingLeft ?? value.paddingHorizontal).toBe(space[4]);
-    }
-  });
+  it.each([1, 1.15, 1.3, 2])(
+    "lays the value's 48dp target under the switch's, never over it, at %s× (AM7, wave V)",
+    (scale) => {
+      device.fontScale = scale;
+      const { tree } = section("granted");
+      for (const kind of ["daily", "weekly"]) {
+        const target = byTestId(tree, `reminder:${kind}`);
+        const value = target.style;
+        // No pull into the switch row: its label line and its 48dp stay
+        // whole whatever the text size (D10 keeps two targets).
+        expect(value.marginTop ?? 0).toBeGreaterThanOrEqual(0);
+        expect(value.top ?? 0).toBeGreaterThanOrEqual(0);
+        expect(value.position).toBeUndefined();
+        // A full 48dp target of its own, its line on top.
+        expect(value.minHeight).toBe(size.touchTarget);
+        expect(value.paddingTop).toBe(0);
+        expect(value.paddingLeft ?? value.paddingHorizontal).toBe(space[4]);
+        // The switch comes first, then its value, as siblings.
+        const row = tree.parentOf(target);
+        const order = tree.nodes.filter((n) => n.parent === row.id);
+        expect(order.indexOf(target)).toBe(order.length - 1);
+      }
+      device.fontScale = 1;
+    },
+  );
 
   it("sets Autoriser flush with the row's text, by its own padding (AM18)", () => {
     const { tree } = section("undetermined");
