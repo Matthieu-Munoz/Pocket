@@ -1,7 +1,7 @@
 // _Réglages_' _Rappels_ block per state (Phase 6 plan, Task N2; settings.md
 // § Android layout, § States, § Accessibility; 09-content § Settings).
 import { DEFAULT_REMINDERS, type Reminders } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
 import { flatten, type HostNode, render, type Tree } from "@/test/native-host";
 import { BUTTON_METRICS } from "@/ui/system/button-look";
@@ -241,17 +241,19 @@ describe("RemindersSectionContent", () => {
     ).toHaveLength(3);
   });
 
-  it("keeps every reminder row the close row's height: the value's target sits in the row's padding (AM7)", () => {
+  it("keeps the value a 48dp target that leaves the switch its own 48dp (AM7, 10-accessibility § touch targets)", () => {
     const { tree } = section("granted");
     for (const kind of ["daily", "weekly"]) {
       const value = byTestId(tree, `reminder:${kind}`).style;
-      // Under the label line, where the close row's supporting line is.
-      expect(value).toMatchObject({
-        marginTop: -space[3],
-        paddingTop: 0,
-        paddingBottom: space[1],
-      });
-      expect(value.minHeight).toBeUndefined();
+      // Right under the label line, as the close row's supporting line.
+      expect(value).toMatchObject({ marginTop: -space[3], paddingTop: 0 });
+      // A full 48dp target of its own, its line on top, the rest padding.
+      expect(value.minHeight).toBe(size.touchTarget);
+      // It stops at the switch's text column: the track's column keeps the
+      // switch row's full 48dp (row padding, gap, track).
+      expect(value.marginRight).toBe(space[4] * 2 + size.switchTrackWidth);
+      expect(value.paddingRight ?? 0).toBe(0);
+      expect(value.paddingLeft ?? value.paddingHorizontal).toBe(space[4]);
     }
   });
 

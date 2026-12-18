@@ -16,7 +16,7 @@ import {
   reminderRowText,
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
-import { corner, motion, space } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { useState, useSyncExternalStore } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "@/ui/fonts";
@@ -246,12 +246,18 @@ const styles = StyleSheet.create({
     marginLeft: -BUTTON_METRICS.paddingHorizontal,
   },
   // The value right under the switch's label, as the close row's supporting
-  // line: its target lies in the switch row's bottom padding, so the three
-  // rows are one height (AM7): label line 12–36, value 36–56, 4 below.
+  // line, on a full 48dp target of its own (10-accessibility § touch
+  // targets): its line on top (label 12–36, value 36–56), the rest padding
+  // to 84. It overlaps the switch row's bottom padding only in the text
+  // column: it stops before the track's column, which keeps the switch
+  // row's full 48dp (row padding, gap, track), so the switch keeps its own
+  // 48dp target (AM7).
   value: {
     marginTop: -space[3],
+    marginRight: space[4] * 2 + size.switchTrackWidth,
+    minHeight: size.touchTarget,
     paddingTop: 0,
-    paddingHorizontal: space[4],
+    paddingLeft: space[4],
     paddingBottom: space[1],
   },
 });
