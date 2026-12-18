@@ -121,7 +121,9 @@ it("names the month chosen in the form", async () => {
     }),
   );
   await live(() => (at.save.onSave as () => void)());
-  await live(() => new Promise((r) => setTimeout(r, 40)));
+  // The save is async: wait for what it says, not a fixed time (a loaded
+  // machine took longer than 40 ms).
+  await live(() => vi.waitFor(() => expect(at.said).not.toEqual([])));
   expect(at.said).toEqual(["Ajouté au plan de janvier"]);
   await root.unmount();
 });
@@ -160,6 +162,7 @@ it("previews a monthly change, cancels and then saves the selected month exactly
     submit();
     submit();
   });
+  await live(() => vi.waitFor(() => expect(margin()).not.toBe(before)));
   await live(() => new Promise((r) => setTimeout(r, 40)));
   expect(margin()).toBe(before + 500);
   expect(

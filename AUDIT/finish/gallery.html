@@ -1,0 +1,1515 @@
+<!doctype html><html lang=en><meta charset=utf-8>
+<title>Pocket finish round: before and after</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f4f1ea;color:#1d1b17}
+header{padding:24px 32px;background:#1d1b17;color:#f4f1ea}
+nav a{color:inherit;margin-right:16px}
+section{padding:8px 32px 24px}
+h2{margin:24px 0 8px}
+article{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 1px 2px #0002}
+article h3{margin:0 0 4px;font-size:16px}
+.meta{color:#666;font-size:13px;margin-bottom:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair figure{margin:0}
+.pair img{max-width:100%;border-radius:8px;border:1px solid #ddd}
+figcaption{font-size:12px;color:#666}
+.st{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#eee}
+.st.fixed{background:#d8ecd9}.st.deferred{background:#f6e3c6}
+</style>
+<header><h1>Pocket finish round: before and after</h1><nav>
+<a href="#g0">Home and Add</a>
+<a href="#g1">Comptes</a>
+<a href="#g2">Plan and Abonnements</a>
+<a href="#g3">Activité and À venir</a>
+<a href="#g4">Rapports, Clôture, Point, Réglages, setup, sign-in</a>
+<a href="#g5">Words</a>
+<a href="#g6">Verify look (a fresh critic on the fixed main screens)</a>
+<a href="#g7">Final look (a second fresh critic on the main screens)</a>
+</nav></header>
+<section id="g0"><h2>Home and Add</h2>
+<article>
+<h3>FH-01 · Spending-line bar &quot;Coiffeur&quot;, 2 € spent of 400 € (sliver case) <span class="st fixed">fixed</span></h3>
+<div class="meta">both · stress-home (390 web, Android 1–3) · D16.3</div>
+<p>The bar shows no fill at all, only the pale track. 2 € spent looks exactly like 0 € spent.</p>
+<p><b>Done:</b> web: levelFill(): a nub for any amount, flush from 97 % (look.ts, objects.css); Android: SlantedLevel nub and flush end (SlantedLevel.tsx, LevelCard.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-01-android.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-01-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-01-android.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FH-01-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-02 · Dock: &quot;+&quot; button and Comptes badge <span class="st fixed">fixed</span></h3>
+<div class="meta">both · typical-home dark (web 390, Android) · D16.5</div>
+<p>In dark mode the &quot;+&quot; pocket is pale lavender with a dark-blue &quot;+&quot;, and the &quot;1&quot; badge is pale too. The lock&#x27;s dark dock has a saturated blue &quot;+&quot; with a white glyph and a blue badge. The main action loses its brand weight at night.</p>
+<p><b>Done:</b> web: brand fill, white glyph (add-button.tsx, pending-badge.tsx); Android: brand fill, white glyph (add-button.ts, CountBadge.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-02-android.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-02-lock.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-02-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-02-android.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FH-02-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-03 · Right end of a full or nearly full bar fill <span class="st fixed">fixed</span></h3>
+<div class="meta">android (web line only) · typical-home light 3 (Espèces account bar, 40/40); stress-home 3 (&quot;Vêtements et chaussure… · D16.3</div>
+<p>On Android the fill keeps its slanted end at 100 %, so a pale wedge of track shows at the right end, plus a 1 px track rim under the account bar&#x27;s fill. It looks unfinished or &quot;almost full&quot;. The web line at ~99 % shows a 2 px track rim around the rounded fill end, which reads as a double edge.</p>
+<p><b>Done:</b> web: levelFill(): a nub for any amount, flush from 97 % (look.ts, objects.css); Android: SlantedLevel nub and flush end (SlantedLevel.tsx, LevelCard.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-03-android-account.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-03-android-line.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-03-web-account-ok.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-03-web-line.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-03-android-account.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FH-03-android-line.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FH-03-web-account-ok.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FH-03-web-line.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-04 · Detail chart under an opened line that is far over (330 € on a 60 € plan) <span class="st fixed">fixed</span></h3>
+<div class="meta">both · stress-home-line-open (web 390, Android) · charts</div>
+<p>The five usual months collapse to 8–10 px orange stubs with their numbers floating above. They look like missing or broken bars next to one tall December bar.</p>
+<p><b>Done:</b> web and Android: a non-zero history column is at least 12 px / 12 dp tall (spending-bar.tsx, SpendingBar.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-04.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-04.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-05 · Refresh/loading indicator <span class="st artefact">artefact</span></h3>
+<div class="meta">android · stress-home light 1 · capture</div>
+<p>A white disc holding a scalloped blue &quot;seal&quot; (the platform&#x27;s default loading shape) floats on the mouth of the pocket, over the slip and the pocket&#x27;s top edge. It looks like a stray sticker.</p>
+<p><b>Done:</b> the capture&#x27;s own swipe started a pull-to-refresh</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-05.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-05.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-06 · Amount display &quot;0€&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · typical-add-390, stress-add-390 (also 1440) · D16.9</div>
+<p>A tight blue rectangle surrounds only the &quot;0&quot; (it looks like a browser focus box), and &quot;0€&quot; has no space. Android shows &quot;0 €&quot; with no box.</p>
+<p><b>Done:</b> web: no box around the digit, 0 € with a non-breaking space (add-screen.tsx, amount-motion.tsx); web: no focus box, 0 € (amount-entry.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-06.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-06.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-07 · Pots row under Comptes <span class="st fixed">fixed</span></h3>
+<div class="meta">both · stress-home (web 390; Android 4 similar) · alignment</div>
+<p>Names wrap to 1, 2 and 3 lines (&quot;Provision assurance auto 2027&quot;), so the three amounts sit on three different baselines and the row looks ragged.</p>
+<p><b>Done:</b> web: pots on a subgrid, names wrap whole, amounts on one line (filled-pocket.tsx); Android: tiles as tall as the row, amounts aligned (FilledPocket.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-07.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-07.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-08 · &quot;Sous zéro&quot; line on the Compte courant chart <span class="st fixed">fixed</span></h3>
+<div class="meta">both · stress-home (web 390, Android 4) · D16.12</div>
+<p>Web draws the zero line as a hard near-black 1 px rule from edge to edge with regular-weight &quot;Sous zéro le 10 décembre&quot;. Android uses a soft grey hairline and bold text. It is the only black rule on the page, and the platforms disagree.</p>
+<p><b>Done:</b> web: a soft dotted zero line with 0 € (account-day-reader, account-path); Android: the end label clears the line, dotted zero line with 0 € (path-label.ts, AccountDayReader, AccountPath)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-08-android.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-08-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-08-android.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FH-08-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-09 · &quot;Télécharger l&#x27;app Android&quot; at the foot of Home <span class="st fixed">fixed</span></h3>
+<div class="meta">web · typical-home-390, stress-home-390 (light and dark) · D16.4</div>
+<p>A plain underlined text link sits under the pots: a browser-default look that the lock doesn&#x27;t have and nothing else on the screen uses.</p>
+<p><b>Done:</b> web: foot link gone from phone pages (navigation-shell.tsx); one row in Réglages on a phone (settings-screen.tsx, list-row.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-09.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-09.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-10 · Icon on the &quot;Carte titres-restaurant (Swile+)&quot; tile <span class="st fixed">fixed</span></h3>
+<div class="meta">both · typical/stress home (Comptes tiles) · alignment</div>
+<p>The fork-and-knife icon is centred on the 2- or 3-line name instead of on its first line. It drifts 10 px (typical) to 20 px (stress) below &quot;Carte&quot;. On &quot;Espèces&quot; the icon sits on the line.</p>
+<p><b>Done:</b> web: icon on the name&#x27;s first line (level-card.tsx); Android: icon on the name&#x27;s first line (LevelCard, AccountPath)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-10-android.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-10-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-10-android.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FH-10-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-11 · Opened line: tile and detail panel junction <span class="st fixed">fixed</span></h3>
+<div class="meta">both · typical/stress home-line-open · shape</div>
+<p>The opened line&#x27;s tile (&quot;Sorties&quot;) keeps all four corners rounded on top of the white detail panel, leaving small notches, so it reads as a pill on a card. In the lock the opened tile&#x27;s bottom corners are square and the tile and panel form one card.</p>
+<p><b>Done:</b> web: an opened line&#x27;s tile square at its foot (spending-bar.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-11-lock.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FH-11-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-11-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-12 · Empty À venir: sentence and lone tile <span class="st fixed">fixed</span></h3>
+<div class="meta">android · typical-home light/dark 2–3, stress 3 (À venir empty) · empty states</div>
+<p>A bare sentence and a single outlined tile on the left with &quot;Voir les mois à / venir&quot; (the word &quot;venir&quot; alone on its line) and an empty band to its right. It looks half-built next to the ticket rows.</p>
+<p><b>Done:</b> Android: a composed empty À venir block, no lone &#x27;venir&#x27; (Ticket.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-12.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-12.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-13 · Étiquettes row: &quot;Anniversaire Léa&quot; chip <span class="st fixed">fixed</span></h3>
+<div class="meta">web · typical-add-1440 · alignment</div>
+<p>The chip sits about 1 px above the divider below it and starts in the label column, not the value column the other rows use.</p>
+<p><b>Done:</b> web: tag chips on the value column with bottom room (tags-field.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-13.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-13.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FH-14 · &quot;Coiffeur&quot; line icon <span class="st fixed">fixed</span></h3>
+<div class="meta">both · typical/stress home (lines), web add 1440 · D16.6</div>
+<p>Coiffeur uses a first-aid-kit icon (case with a cross). The lock uses scissors. A user reads &quot;pharmacy/health&quot;. This may be fixture data.</p>
+<p><b>Done:</b> the locks&#x27; icons in the example world; no $ glyph in the picker or defaults (example-world.ts, icon set)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FH-14.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FH-14.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+</section>
+<section id="g1"><h2>Comptes</h2>
+<article>
+<h3>FC-01 · Open loan tile (Prêt auto) <span class="st fixed">fixed</span></h3>
+<div class="meta">web · loan-390 (typical, stress), loan-1440 · focus</div>
+<p>When a loan is open, a 2 px brand-blue ring goes round its tile. The ring is wider than the white detail card under it, so the card&#x27;s square top corners sit inside the ring and the tile no longer reads as the card&#x27;s header. It looks like a stray focus outline. On Android and in the lock, the tile sits flush as the top of the white card, with no ring.</p>
+<p><b>Done:</b> web: the ring was the focus from a deep link; shown only on keyboard focus (comptes-sections)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-01-desktop.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FC-01.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-01-desktop.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FC-01.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-02 · Pocket chart forecast label <span class="st fixed">fixed</span></h3>
+<div class="meta">android · accounts (stress) · D16.12</div>
+<p>The end label &quot;−195,39 €&quot; sits on top of both the dotted forecast line and the zero line, which cut through the digits. It looks broken.</p>
+<p><b>Done:</b> Android: the end label clears the line, dotted zero line with 0 € (path-label.ts, AccountDayReader, AccountPath)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-02.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-02.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-03 · Pocket chart zero line <span class="st fixed">fixed</span></h3>
+<div class="meta">both · accounts (stress, negative balance) · D16.12</div>
+<p>When the balance is below zero, a full-width hairline crosses the pocket. On web it sits right under the headline amount and reads as a divider between the headline and the chart. On Android it runs through the chart. It has no label, so a user can&#x27;t tell it marks 0 €.</p>
+<p><b>Done:</b> web: a soft dotted zero line with 0 € (account-day-reader, account-path); Android: the end label clears the line, dotted zero line with 0 € (path-label.ts, AccountDayReader, AccountPath)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-03.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-03.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-04 · &quot;Passé&quot; list <span class="st artefact">artefact</span></h3>
+<div class="meta">android · account (typical, stress) · capture</div>
+<p>Under &quot;Passé&quot; (with today = 18 déc.), the first rows are &quot;5 janv. Loyer −780 €&quot; and &quot;28 déc. Vers Provision assurance auto&quot;, which are future dates in ink above earlier ones. Meanwhile &quot;D&#x27;ici au 4 janvier&quot; lists only two lines. The page looks broken.</p>
+<p><b>Done:</b> rows written by earlier sessions under a pinned test clock (2027-01-06) on the emulator</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-04.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-04.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-05 · Pot fill level <span class="st fixed">fixed</span></h3>
+<div class="meta">web · accounts-390/1440, pot-390/1440 · D16.7</div>
+<p>Every pot draws a dark gold 2 px line at its fill level. On Android and in the lock, the level is only a change of tone. A new line weight and colour, seen only on web.</p>
+<p><b>Done:</b> web: no line at the pot&#x27;s level (objects.css)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-05.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-05.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-06 · Dock &quot;+&quot; button in dark mode <span class="st fixed">fixed</span></h3>
+<div class="meta">both · accounts dark (web 390, Android) · D16.5</div>
+<p>In dark mode the &quot;+&quot; button is a pale lavender disc with a dark-blue plus. It is the only light object in the dark dock and looks inverted rather than designed. The dark lock keeps the saturated brand-blue button with a white plus.</p>
+<p><b>Done:</b> web: brand fill, white glyph (add-button.tsx, pending-badge.tsx); Android: brand fill, white glyph (add-button.ts, CountBadge.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-06.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-06.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-07 · Second savings account row (&quot;Livret développement durable&quot;) <span class="st fixed">fixed</span></h3>
+<div class="meta">android · accounts (stress) · long names</div>
+<p>&quot;Livret A&quot; is one line with its amount on the right and a chevron. &quot;Livret développement durable&quot; puts &quot;123 456,78 €&quot; under the name, leaves the chevron alone on the right, and its icon floats between the two lines. Two rows of the same kind have two layouts.</p>
+<p><b>Done:</b> Android: one savings row layout, amount never wraps under the name (ComptesSavings.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-07.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-07.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-08 · &quot;Chaque mois 200 €&quot; and &quot;2 820 € en juin&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · pot-390, pot-1440 · D16.11</div>
+<p>Web shows the planned monthly amount &quot;200 €&quot; in heavy black italic, and the projection &quot;2 820 €&quot; in light grey italic. Android and the lock do the opposite: &quot;200 €&quot; in light pencil, &quot;2 820 €&quot; in bold ink. The pencil/ink treatment differs between platforms and from the lock.</p>
+<p><b>Done:</b> web: stepper value in pencil, the projection in ink (comptes-detail)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-08.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-08.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-09 · Stepper &quot;−&quot; / &quot;+&quot; buttons <span class="st fixed">fixed</span></h3>
+<div class="meta">android · pot · D16.11</div>
+<p>The two stepper buttons stand on a brand-blue base. On web and in the lock that base is a neutral grey, so the blue reads as a new colour on a secondary control.</p>
+<p><b>Done:</b> Android: the stepper&#x27;s neutral base (PotEditor.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-09.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-09.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-10 · Loan detail card layout <span class="st fixed">fixed</span></h3>
+<div class="meta">both · loan (open) · locks</div>
+<p>The two platforms lay the open loan out differently. Web puts &quot;⋮&quot; beside the &quot;Il reste 3 240 €&quot; headline; Android puts it at the end of the action row. &quot;Fini en mars 2028&quot; bolds the date on Android but not on web (the lock bolds it). The lock has no &quot;⋮&quot; here at all.</p>
+<p><b>Done:</b> Android: date already bold; the ⋮ stays at the action row&#x27;s end, since it holds the loan&#x27;s edit, delete and months ahead (D16.17); web: ⋮ ends the action row, Fini en&#x27;s date bold, as Android (comptes-sections.tsx); Android: open bar&#x27;s header joins flush (SpendingBar.tsx); loan icon is its loan line&#x27;s on both apps (shared debt.ts) (FV-09)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-10.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-10.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-11 · Payment-choice segmented control <span class="st fixed">fixed</span></h3>
+<div class="meta">both · loan (open) · D16.9</div>
+<p>The selected segment (&quot;216 €&quot;) shows a Material check mark before the amount. This is a platform default; the lock marks the selected segment with tint only, with no check. The check also pushes &quot;216 €&quot; off-centre compared with &quot;266 €&quot; and &quot;316 €&quot;.</p>
+<p><b>Done:</b> web: tint only (segmented-buttons.tsx); Android: tint only, the row fits its labels (SegmentedButtons.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-11.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-11.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-12 · Loan tile icon <span class="st fixed">fixed</span></h3>
+<div class="meta">both · accounts, loan · D16.6</div>
+<p>Every loan shows the same generic &quot;document with $&quot; icon (and &quot;$&quot;, not &quot;€&quot;). The lock gives each loan its own icon (car for Prêt auto, cap for Prêt étudiant), as pots have. It reads as a placeholder.</p>
+<p><b>Done:</b> the locks&#x27; icons in the example world; no $ glyph in the picker or defaults (example-world.ts, icon set); loans show their loan line&#x27;s icon on both apps (shared debt.ts, FV-09)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-12.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-12.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-13 · &quot;Télécharger l&#x27;app Android&quot; footer <span class="st fixed">fixed</span></h3>
+<div class="meta">web · accounts-390, account-390, pot-390, loan-390 (light and dark) · D16.4</div>
+<p>A bare grey underlined text link floats alone well below the content at the bottom of every phone page. It looks like a leftover default link, not part of the design.</p>
+<p><b>Done:</b> web: foot link gone from phone pages (navigation-shell.tsx); one row in Réglages on a phone (settings-screen.tsx, list-row.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-13.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-13.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-14 · &quot;aujourd&#x27;hui&quot; chip under the pocket chart <span class="st fixed">fixed</span></h3>
+<div class="meta">web · accounts-390/1440 (typical, stress) · D16.12</div>
+<p>The yellow &quot;aujourd&#x27;hui&quot; chip is about 25 px right of the today dot, almost touching &quot;1er déc.&quot;. On Android and in the lock it is centred under the dot.</p>
+<p><b>Done:</b> web: aujourd’hui centred under its dot, clamped at the padding (account-day-reader)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-14.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-14.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-15 · Two-line transaction rows <span class="st fixed">fixed</span></h3>
+<div class="meta">android · account (typical, stress) · long names</div>
+<p>On rows whose label wraps (&quot;À reprendre de la poche / Voyage&quot;, &quot;Vers Provision assurance / auto&quot;), the date and the amount are centred between the two lines. Web and the rest of the list align them to the first line, so here the date floats.</p>
+<p><b>Done:</b> Android: date and amount on a wrapped row&#x27;s first line (DatedRows.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-15.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-15.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-16 · Pencil amounts <span class="st fixed">fixed</span></h3>
+<div class="meta">android · account, accounts (pocket chart) · D16.11</div>
+<p>The &quot;D&#x27;ici au 4 janvier&quot; total (−195,39 € / 473,60 €) and the chart&#x27;s end label are regular-weight light-grey italic. Web and the lock set them bold italic, so the section total doesn&#x27;t read as a total.</p>
+<p><b>Done:</b> Android: section totals bold pencil italic (DatedRows); chart end label in AccountPath; Android: the chart&#x27;s end figure bold italic (AccountDayReader)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-16.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-16.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-17 · Right pane transaction list <span class="st artefact">artefact</span></h3>
+<div class="meta">web · accounts-1440, account-1440, loan-1440 · capture</div>
+<p>The right pane&#x27;s list stops partway through a line (&quot;7 déc. Vers Voyage, reste de novembre&quot; has its bottom half cut off), with empty page below. There is no fade and no end to the list. (This may depend on the full-page capture; check in a 1440×900 window.)</p>
+<p><b>Done:</b> a full-page shot cuts the fixed right pane where the first viewport ended</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-17.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-17.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-18 · Section heading rule <span class="st fixed">fixed</span></h3>
+<div class="meta">web · account-390/1440 · locks</div>
+<p>A hairline runs under &quot;D&#x27;ici au 4 janvier&quot; and under &quot;Passé&quot; before the first row. Neither the lock nor Android draws one, so the web adds an extra line.</p>
+<p><b>Done:</b> web: no rule under a section heading (comptes-detail.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-18.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-18.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-19 · Row labels &quot;Hors plan&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">both · account (typical, stress) · copy</div>
+<p>Unlabelled spending shows &quot;Hors plan&quot; as the row title, up to three times in a row (6 déc.). Where the lock names what was bought (Cordonnerie, Pharmacie), this reads like jargon or a placeholder.</p>
+<p><b>Done:</b> Dépense hors plan once, never repeated in the subtitle (rowName)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-19.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-19.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FC-20 · Generated row labels <span class="st fixed">fixed</span></h3>
+<div class="meta">both · account (typical, stress) · copy</div>
+<p>Auto-generated labels are long and wrap on a phone: &quot;À reprendre de la poche Voyage&quot;, &quot;Vers Voyage, reste de novembre&quot;, &quot;Vers Provision assurance auto&quot;. The lock uses short ones (&quot;Repris de Voyage&quot;, &quot;Vers Assurance auto&quot;, &quot;Reste de novembre&quot;).</p>
+<p><b>Done:</b> Reste de novembre capitalised; the other generated labels are 09-content&#x27;s</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FC-20.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FC-20.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+</section>
+<section id="g2"><h2>Plan and Abonnements</h2>
+<article>
+<h3>FP-01 · Pocket income bar, segment labels at a small Marge <span class="st fixed">fixed</span></h3>
+<div class="meta">both · plan (stress) · D16.13</div>
+<p>When the margin is a thin yellow sliver (152,35 €), web drops the &quot;Marge&quot; label: a yellow block with no name. Android instead switches to a dot legend (new shape, not in the lock) that wraps, leaving &quot;• Marge&quot; alone on a second line. The two platforms differ and neither matches the lock.</p>
+<p><b>Done:</b> web: labels end-aligned, balanced wrap, Marge kept (plan-pocket.tsx); Android: dot legend gone, captions wrap by words and are placed by measure (split-captions.ts, PlanSplit.tsx); Android: a caption that doesn&#x27;t fit drops to a row under its part, never on another&#x27;s x (FV-01)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-01.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-01.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-02 · Pocket income bar labels <span class="st fixed">fixed</span></h3>
+<div class="meta">web · plan 390 (typical) · D16.13</div>
+<p>&quot;Au fil du / mois&quot; breaks after &quot;du&quot;, with &quot;mois&quot; alone. Android and the lock break it as &quot;Au fil / du mois&quot;.</p>
+<p><b>Done:</b> web: labels end-aligned, balanced wrap, Marge kept (plan-pocket.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-02.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-02.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-03 · Épargne row &quot;Provision assurance auto&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · plan 390 · long names</div>
+<p>On a phone the name wraps, and &quot;le 28&quot; drops to a second line under the name, so this row is taller than its siblings. Android keeps it on one line.</p>
+<p><b>Done:</b> web: names wrap by words, the day hint no longer spills (plan-bars.tsx); truncation broke the locked 200 % rule</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-03.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-03.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-04 · &quot;Télécharger l’app Android&quot; footer link <span class="st fixed">fixed</span></h3>
+<div class="meta">web · plan, lignes archivées, abonnements (390) · D16.4</div>
+<p>A grey underlined text link floats under the content of every phone page, like a browser default link. It looks left over, says the same thing on every screen, and on Abonnements it sits right on top of the dock (FP-10).</p>
+<p><b>Done:</b> web: foot link gone from phone pages (navigation-shell.tsx); one row in Réglages on a phone (settings-screen.tsx, list-row.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-04.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-04.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-05 · Empty state <span class="st fixed">fixed</span></h3>
+<div class="meta">web · lignes archivées (from the Plan menu) · empty states</div>
+<p>The page is one bare grey sentence, &quot;Aucune ligne archivée.&quot;, with the underlined download link directly under it. Nothing else on the page.</p>
+<p><b>Done:</b> web: archived lines use the lock&#x27;s .nil block (archived-lines.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-05.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-05.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-06 · Amount, − / + buttons, five-month chart <span class="st fixed">fixed</span></h3>
+<div class="meta">both · line editor (Courses) · D16.11</div>
+<p>The two platforms draw the same editor differently. Web: the amount &quot;35 €&quot; and &quot;155 €&quot; in the sentence are italic; the &quot;−&quot; glyph is short and thin next to the &quot;+&quot;; the &quot;prévu&quot; box is open at the bottom (dashed on three sides). Android: upright amount (as in the lock), a bold &quot;−&quot; and &quot;+&quot;, and a closed dashed box with rounded corners. Android also leaves extra space between the amount and &quot;par sema…</p>
+<p><b>Done:</b> web: upright amount, − and + alike, upright planned amount (editor.module.css, line-preview.tsx); Android: the sentence row 44 dp as the lock (PlanEditorParts.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-06.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-06.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-07 · Line icons <span class="st fixed">fixed</span></h3>
+<div class="meta">both · plan (all widths) · D16.6</div>
+<p>Some icons read wrong or look broken. Coiffeur shows a first-aid kit. Prêt auto and Prêt étudiant show a document with a **dollar** sign in a euro app. Titres-restaurant uses the same banknote as Salaire. The house icon (Loyer, Électricité) has a detached chimney stroke that looks like a rendering glitch at 2×. The lock uses scissors, a car, a graduation cap and a fork and knife.</p>
+<p><b>Done:</b> the locks&#x27; icons in the example world; no $ glyph in the picker or defaults (example-world.ts, icon set)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-07.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-07.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-08 · Section headers and rows <span class="st fixed">fixed</span></h3>
+<div class="meta">both · abonnements · D16.11, D16.3</div>
+<p>Web section titles &quot;D’ici au 4 janvier&quot; / &quot;Plus tard&quot; are regular weight, while Plan&#x27;s section titles and the lock&#x27;s are semibold, and the section total &quot;29,48 €&quot; is heavy. Row names are extra-bold, heavier than Plan&#x27;s rows and the lock&#x27;s. Every subscription has the same TV icon (the lock uses a phone, a TV and a cloud). &quot;/an&quot; is small and regular on web but bold italic at full size on Android. O…</p>
+<p><b>Done:</b> web: Plan&#x27;s section title and name styles, small upright /an, flush at ≥97 % (subscriptions-screen.tsx); web: Téléphone&#x27;s sliver is a nub (levelFill)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-08.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-08.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-09 · Bottom links list <span class="st fixed">fixed</span></h3>
+<div class="meta">both · plan · locks</div>
+<p>The links are in a different order on each platform: web shows Abonnements, Lignes archivées, Rapports; Android shows Abonnements, Rapports, Lignes archivées. Web also adds &quot;Rapports&quot;, which is not in the lock.</p>
+<p><b>Done:</b> Android: links Abonnements, Lignes archivées, then Rapports (PlanBoard.tsx); web already so</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-09.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-09.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-10 · Last content vs dock <span class="st fixed">fixed</span></h3>
+<div class="meta">web · abonnements 390 · D16.4</div>
+<p>The underlined &quot;Télécharger l’app Android&quot; sits about 16 px above the dock&#x27;s top edge, so it nearly touches it, and the page has no clear bottom padding above the dock.</p>
+<p><b>Done:</b> web: foot link gone from phone pages (navigation-shell.tsx); one row in Réglages on a phone (settings-screen.tsx, list-row.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-10.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-10.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-11 · Menu surface <span class="st fixed">fixed</span></h3>
+<div class="meta">android · plan, &quot;Ligne&quot; menu · platform</div>
+<p>The menu&#x27;s lavender surface has almost no shadow. Over the light page it barely separates from the background, and it cuts into the pocket with only a faint edge.</p>
+<p><b>Done:</b> Android: standard 3 dp menu elevation set explicitly (OverflowMenu, SelectMenu)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-11.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-11.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FP-12 · Pocket subline spacing <span class="st fixed">fixed</span></h3>
+<div class="meta">web · abonnements 390 · typography</div>
+<p>There is a large gap (about 2× the lock&#x27;s) between &quot;31,98 €&quot; and &quot;383,75 € par an, 1,2 % de tes revenus&quot;, and the subline looks letter-spaced wider than on Android.</p>
+<p><b>Done:</b> web: gap under the headline, tracking removed (forecast.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FP-12.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FP-12.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+</section>
+<section id="g3"><h2>Activité and À venir</h2>
+<article>
+<h3>FA-01 · Pocket bar, &quot;…&quot; (Hors plan) tile <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Activité (month, line selected, 390, 1440, dark) · D16.1</div>
+<p>The &quot;…&quot; tile is the only tile with an outline, and its outline doesn&#x27;t follow its slanted right edge. Web: the outline runs along the top, left and bottom, stops where the slant starts and leaves a short vertical tick at the top-right corner, so the right side has no outline. Android: the outline stays a full rectangle with a vertical right side while the fill inside it is slanted, so a pocket-bl…</p>
+<p><b>Done:</b> web: Hors plan last as the lock&#x27;s outlined tile, parallel 3 px gaps, 12 px minimum, one icon rule, row-tile tones in dark (activity-pocket.tsx); Android: the same (ActivityPocketView.tsx, pocket-bar.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-01-android.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-01-lock.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-01-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-01-android.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-01-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-02 · Pocket bar, the little segment at the end <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Activité (390, 1440, Android, dark) · D16.1</div>
+<p>After the &quot;…&quot; tile comes a 24 px peach stub with no icon and a rounded right end. It&#x27;s Animaux (12,90 €), but Animaux uses the same peach as Sorties, the first and biggest segment (1440 side list: Sorties and Animaux are both peach). It reads as Sorties wrapping round to the far end, or as a leftover of the bar that wasn&#x27;t finished. It&#x27;s also the only segment after &quot;…&quot;, so &quot;…&quot; isn&#x27;t the end of th…</p>
+<p><b>Done:</b> web: Hors plan last as the lock&#x27;s outlined tile, parallel 3 px gaps, 12 px minimum, one icon rule, row-tile tones in dark (activity-pocket.tsx); Android: the same (ActivityPocketView.tsx, pocket-bar.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-02-stub-vs-lock.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-02-web-1440.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-02-web-390.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-02-web-1440.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-02-web-390.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-03 · Pocket bar, cuts between tiles <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Activité (all states) · D16.1</div>
+<p>Each tile has one straight side and one slanted side, so the gaps are wedges, not strips. Web gaps grow from 3 px at the top to 6.5 px at the bottom. On Android they grow from 0 to about 3.5 dp: neighbouring tiles touch at the top and open only at the bottom, so the cuts look like cracks, not deliberate cuts. The two platforms don&#x27;t match.</p>
+<p><b>Done:</b> web: Hors plan last as the lock&#x27;s outlined tile, parallel 3 px gaps, 12 px minimum, one icon rule, row-tile tones in dark (activity-pocket.tsx); Android: the same (ActivityPocketView.tsx, pocket-bar.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-03-android-gaps.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-03-web-gaps.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-03-android-gaps.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-03-web-gaps.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-04 · Pocket bar with a line far over and a sliver <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Activité stress (web 390, Android) · D16.1</div>
+<p>All the lines after Sorties are clamped to one width (24 px), so the bar ends in 6 identical &quot;piano keys&quot;: a 2 € line looks the same as a 45 € line, and Sorties (56 % of the money) gets only about 40 % of the bar. Icons come and go with no logic: the 25 px Courses tile shows its cart from edge to edge, and the 24 px tiles next to it show none. On web the &quot;…&quot; tile loses its dots and becomes an emp…</p>
+<p><b>Done:</b> web: Hors plan last as the lock&#x27;s outlined tile, parallel 3 px gaps, 12 px minimum, one icon rule, row-tile tones in dark (activity-pocket.tsx); Android: the same (ActivityPocketView.tsx, pocket-bar.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-04-android-stress.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-04-web-stress.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-04-android-stress.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-04-web-stress.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-05 · Pocket bar as a whole <span class="st no">no change</span></h3>
+<div class="meta">both · Activité (month) · locks</div>
+<p>It&#x27;s labelled &quot;Dépensé au fil du mois&quot; but always fills from edge to edge, with no track and no plan mark. So it reads as a progress bar stuck at 100 %, which is the &quot;strange&quot; impression. With the 44 px solid tiles and the rounded ends only on the first and last tile, it looks like a row of buttons more than a bar.</p>
+<p><b>Done:</b> the lock&#x27;s bar is a full-width split, not progress; its finish is D16.1 (D16.14)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-05-android-typical.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-05-selected-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-05-android-typical.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-05-selected-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-06 · &quot;+ Projet&quot; button in the header <span class="st fixed">fixed</span></h3>
+<div class="meta">web · À venir 390, 1440 (also Android) · margins</div>
+<p>The pill ends 4 px from the right edge of the screen. The pocket and every other block stop 16 px in, so the button looks pushed off the page. The lock has it 16 px in. Android: 5 dp from the edge.</p>
+<p><b>Done:</b> web: + Projet on the 16 px margin (forecast-header.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-06-projet-edge.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-06-projet-edge.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-07 · Pocket column chart <span class="st fixed">fixed</span></h3>
+<div class="meta">web · À venir stress 390 · D16.3</div>
+<p>With a large balance (125 929 €), the yellow margin caps are 0.5 to 3 px tall. Their rounded tops are taller than the cap itself, so they show as yellow specks and broken arcs on the white columns, which looks like a rendering glitch. All the white columns are the same height, so the chart says nothing.</p>
+<p><b>Done:</b> web: a margin cap is at least 4 px (forecast.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-07-stress-ahead-chart.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-07-stress-ahead-chart.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-08 · How &quot;Hors plan&quot; is drawn <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Activité 1440, 390 · D16.1</div>
+<p>&quot;Hors plan&quot; is drawn 3 ways on one screen: a lavender outlined tile in the bar, a dashed tile in the rows and a solid grey bar in &quot;Où va l&#x27;argent&quot;. A user can&#x27;t tell they are the same thing.</p>
+<p><b>Done:</b> web: Hors plan last as the lock&#x27;s outlined tile, parallel 3 px gaps, 12 px minimum, one icon rule, row-tile tones in dark (activity-pocket.tsx); Android: the same (ActivityPocketView.tsx, pocket-bar.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-08-hors-plan-1440.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-08-hors-plan-1440.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-09 · Row text styles across platforms <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Activité list · D16.11</div>
+<p>The subtitle is &quot;Hors plan&quot; on web and &quot;hors plan&quot; on Android (lowercase in the lock, like &quot;automatique&quot;). Row amounts are bold on web but regular on Android. Day totals are light grey on web but bold black on Android (the lock has them grey). The same list looks like two different apps.</p>
+<p><b>Done:</b> Android: row amounts semi-bold except neutral, day totals in pencil (TransactionRow, DayHeader); web: hors plan lower case (rows.ts); amounts and day totals were already as locked</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-09-android.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-09-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-09-android.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-09-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-10 · Date field <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Opération (expense) 390, 1440 · D16.8</div>
+<p>The date is the browser&#x27;s own date field: &quot;08/12/2026&quot; in numbers with a filled black calendar glyph, next to line-chevron rows. Android shows &quot;9 déc.&quot; with a chevron and the lock shows &quot;Hier&quot;. It looks like a raw form control.</p>
+<p><b>Done:</b> web: date row in the app&#x27;s words opening showPicker() (date-pick-row.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-10-expense-date.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-10-expense-date.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-11 · Hairlines between fields <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Opération 390, 1440 · hairlines</div>
+<p>The lines under &quot;Compte&quot; and &quot;Étiquettes&quot; are darker (#C5C5D6) than the others (#E1DFF1): two hairline colours in one list.</p>
+<p><b>Done:</b> web: one rule token (editor); web: border-rule (editor.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-11-hairlines.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-11-hairlines.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-12 · Field label <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Opération · copy</div>
+<p>The label is &quot;Étiquettes&quot; on web but &quot;Étiquette&quot; on Android and in the lock.</p>
+<p><b>Done:</b> web: Étiquette, as Android and the lock (editor.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-12-label.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-12-label.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-13 · Big amount <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Opération · D16.11</div>
+<p>Web shows &quot;42 €&quot; with the € as big as the digits. Android shows &quot;38 €&quot; with a smaller €, and the lock &quot;7,40 €&quot; with smaller cents and €, like the pockets. The headline amount is set two ways.</p>
+<p><b>Done:</b> Android: the big amount is the pocket figure (TransactionScreen.tsx); web: smaller € after a non-breaking space on the live amount field; typed cents stay full size since it is an input</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-13-android-amount.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-13-web-amount.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-13-android-amount.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-13-web-amount.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-14 · Page dots <span class="st no">no change</span></h3>
+<div class="meta">web · Activité &quot;Entrées et sorties&quot; page · focus</div>
+<p>The active dot sits inside a white square ring, a focus outline left on after the dot was pressed. It isn&#x27;t in the lock.</p>
+<p><b>Done:</b> web: the ring is :focus-visible only already; the crop&#x27;s ring was keyboard focus</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-14-inout-dot.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-14-lock.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-14-inout-dot.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-15 · &quot;Télécharger l&#x27;app Android&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Activité month list, À venir, empty month, line selected · D16.4</div>
+<p>A grey underlined text link sits alone at the end of every list and in the middle of the empty month, like a browser&#x27;s default link.</p>
+<p><b>Done:</b> web: foot link gone from phone pages (navigation-shell.tsx); one row in Réglages on a phone (settings-screen.tsx, list-row.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-15-web-link.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-15-web-link.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-16 · Empty state <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Activité empty month (mars 2027) · locks</div>
+<p>No pocket and no structure: one grey sentence, a tonal button, then the floating link, with blank space down to &quot;Revenir à décembre&quot;. Next to the locked screens it looks like a wireframe.</p>
+<p><b>Done:</b> web: the empty month keeps its pocket above the .nil block, as the lock (activity-screen.tsx); Android already did</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-16-empty-month.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-16-empty-month.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-17 · Month bars near full <span class="st fixed">fixed</span></h3>
+<div class="meta">both · À venir &quot;Mois après mois&quot; (390, 1440, Android, stress) · D16.3</div>
+<p>From Juillet to Décembre the fill stops 2 to 5 px short of the end, leaving a thin slanted wedge of track with a rounded corner. It looks like a misaligned fill, not a deliberate end.</p>
+<p><b>Done:</b> web: month bars flush at ≥97 % (ahead-content.tsx); web: levelFill(): a nub for any amount, flush from 97 % (look.ts, objects.css); Android: SlantedLevel nub and flush end (SlantedLevel.tsx, LevelCard.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-17-month-bars.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-17-month-bars.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-18 · Mini columns <span class="st fixed">fixed</span></h3>
+<div class="meta">web · À venir &quot;Ligne par ligne&quot; · charts</div>
+<p>The columns alternate between 5 and 6 px wide with 2 px gaps, so the rhythm flickers (&quot;barcode&quot;). It&#x27;s most visible on the faded future columns.</p>
+<p><b>Done:</b> web: whole-pixel mini columns (ahead-content.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-18-cursor-zoom.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-18-lines-chart.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-18-cursor-zoom.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-18-lines-chart.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-19 · Planned amounts <span class="st fixed">fixed</span></h3>
+<div class="meta">web · À venir &quot;Ligne par ligne&quot; · D16.11</div>
+<p>&quot;sur 155 €&quot;, &quot;sur 80 €&quot; are upright on web but in pencil italic on Android and in the lock: web breaks the pencil rule for planned money.</p>
+<p><b>Done:</b> web: sur … € in pencil (ahead-content.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-19-android-sur.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FA-19-web-sur.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-19-android-sur.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FA-19-web-sur.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-20 · Legend swatch and margin figure <span class="st fixed">fixed</span></h3>
+<div class="meta">android · À venir pocket · legends</div>
+<p>The yellow legend swatch is a tiny square of about 4 dp with square corners, below the line&#x27;s centre. On web it is a 10 px rounded swatch, centred, and the lock has one too. &quot;8 193,21 €&quot; is regular on both platforms, but bold in the lock.</p>
+<p><b>Done:</b> Android: swatch at the text&#x27;s size, radius 2, centred on the first line (LegendLine.tsx); swatch now on the first line&#x27;s y (LegendLine, FV-07)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-20-legend.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-20-legend.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-21 · Bar tiles vs row tiles <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Activité dark (web 390, Android) · D16.1</div>
+<p>In dark mode the row tiles turn dark (brown Sorties, slate Carburant) but the bar keeps the light pastels. The same line has two colours on one screen.</p>
+<p><b>Done:</b> web: Hors plan last as the lock&#x27;s outlined tile, parallel 3 px gaps, 12 px minimum, one icon rule, row-tile tones in dark (activity-pocket.tsx); Android: the same (ActivityPocketView.tsx, pocket-bar.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-21-android-dark.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-21-android-dark.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FA-22 · Line names <span class="st fixed">fixed</span></h3>
+<div class="meta">both · À venir &quot;Ligne par ligne&quot; (390), stress · long names</div>
+<p>&quot;À date fixe&quot; wraps onto 2 lines, with its icon on the first line (10 px off centre). The 30-character name becomes &quot;Vêtements / et…&quot;, which tells the user nothing.</p>
+<p><b>Done:</b> web: names wrap by words on two lines in the lock&#x27;s 118 px column (ahead-content.tsx); a one-line ellipsis broke the locked 200 % rule (nothing cut)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FA-22-wrap.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FA-22-wrap.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+</section>
+<section id="g4"><h2>Rapports, Clôture, Point, Réglages, setup, sign-in</h2>
+<article>
+<h3>FO-01 · Slip bar labels under the strips in the &quot;Reste de novembre&quot; pocket <span class="st fixed">fixed</span></h3>
+<div class="meta">web · close-390, close-1440 · D16.13</div>
+<p>&quot;Au fil du mois&quot; and &quot;Hors plan&quot; print on top of each other (&quot;Au fil du mHoirs plan&quot;). In the lock each label wraps onto 2 lines (&quot;Au fil / du mois&quot;, &quot;Hors / plan&quot;) under its own strip.</p>
+<p><b>Done:</b> web: same label rule on Clôture&#x27;s bar (close-parts.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-01.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-01.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-02 · &quot;Ce qui n&#x27;était pas prévu&quot; section <span class="st artefact">artefact</span></h3>
+<div class="meta">web · reports-390, reports-1440 · capture</div>
+<p>Web Rapports stops after &quot;Où sont passés tes 2 580 €&quot;. The surprises section (82 % de ta marge, Achats ponctuels, Pharmacie, Pressing, Parking) is missing, though it is in the lock and on Android. On desktop the left column is empty under the pocket.</p>
+<p><b>Done:</b> the web e2e seed had no novembre rows; the after set seeds them, as Android&#x27;s (D16.16)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-02.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-02.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-03 · &quot;Continuer avec Google&quot; button <span class="st artefact">artefact</span></h3>
+<div class="meta">web · connexion-390, connexion-1440 · capture</div>
+<p>A thin grey outlined pill in the system font (Arial-like), with no Google mark. It is the only control on the first screen and looks like a browser default next to the Pocket font and buttons.</p>
+<p><b>Done:</b> the e2e stubs Google&#x27;s script; the real button is Google&#x27;s own</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-03.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-03.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-04 · Order of the category sub-rows <span class="st fixed">fixed</span></h3>
+<div class="meta">both · reports-1440 (Au fil du mois opened), close-390/1440 (Novembre en détail) · sort</div>
+<p>The rows look unsorted: Courses 151, Carburant 78, Sorties 58, Coiffeur 20, Animaux 40, Cadeaux 114. The locks sort them by amount (Courses, Cadeaux, Carburant, Sorties, Animaux, Coiffeur).</p>
+<p><b>Done:</b> web: Clôture and Rapports rows by amount, highest first (close-view.ts, reports-view.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-04.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-04.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-05 · Category tiles on the slip <span class="st fixed">fixed</span></h3>
+<div class="meta">web · check-in-390/1440, stress check-in · D16.6</div>
+<p>Coiffeur has a first-aid-kit icon (the lock uses scissors). In the stress set, &quot;Vêtements et chaussures hiver&quot; uses the same gift icon as Cadeaux.</p>
+<p><b>Done:</b> the locks&#x27; icons in the example world; no $ glyph in the picker or defaults (example-world.ts, icon set)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-05.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-05.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-06 · Footer &quot;Il restera … sur ton compte courant.&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · check-in-390/1440 (typical and stress) · money format</div>
+<p>&quot;1373,86 €&quot; and &quot;−1349,28 €&quot; have no thousands space. Every other amount in the app uses one (&quot;1 800 €&quot;, &quot;2 580 €&quot;), and the lock reads &quot;1 286,67 €&quot;.</p>
+<p><b>Done:</b> web: MoneyInText widens the separator (checkin-screen.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-06.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-06.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-07 · &quot;La semaine prochaine&quot; ticket, second stub (Prêt étudiant) <span class="st fixed">fixed</span></h3>
+<div class="meta">web · check-in-390/1440 · locks</div>
+<p>The second stub&#x27;s coloured header shows only an icon, with no &quot;15 mar.&quot; date. It reads as an empty, unfinished header. The lock prints the date on each stub.</p>
+<p><b>Done:</b> web: Point&#x27;s stubs each dated, as its lock (ticket.tsx datesEach); Home keeps one date per day, as its lock</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-07.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-07.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-08 · &quot;Voir les mois à venir&quot; tile <span class="st fixed">fixed</span></h3>
+<div class="meta">web · check-in-390, check-in-1440 · locks</div>
+<p>A grey outlined card that is not in the lock (a new shape). On phone the screen edge cuts it mid-word (&quot;Voir les moi / venir&quot;).</p>
+<p><b>Done:</b> web: Point has no À venir tile, as its lock; Home keeps its locked tile</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-08.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-08.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-09 · &quot;Budget de la semaine&quot; row <span class="st fixed">fixed</span></h3>
+<div class="meta">web · check-in-390/1440 · D16.11</div>
+<p>Two-line row (&quot;Courses / reste 13 €&quot;) with the right half of the track empty. The lock has one line: &quot;Courses 34,50 € sur 35 €&quot; on the left and a bold &quot;reste 0,50 €&quot; right-aligned.</p>
+<p><b>Done:</b> web: one-line week bars, name, x € sur y €, reste (spending-bar.tsx note)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-09.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-09.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-10 · &quot;Tes achats&quot; rows <span class="st fixed">fixed</span></h3>
+<div class="meta">web · check-in-1440 (and phone list) · copy</div>
+<p>Unnamed purchases show as &quot;Hors plan&quot; + category tag (&quot;Hors plan Courses&quot;, &quot;Hors plan Carburant&quot;). This contradicts the tag, since the purchase is in Courses, not hors plan. The lock shows just &quot;Courses&quot;.</p>
+<p><b>Done:</b> web: an unnamed purchase shows its line&#x27;s name (point-lock.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-10.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-10.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-11 · Slip title with a long name <span class="st fixed">fixed</span></h3>
+<div class="meta">web · stress check-in-390 · layout</div>
+<p>&quot;Abonnement magazine trimestre&quot; wraps to 2 lines and the amount &quot;18,99 €&quot; drops onto a third line on the left, losing its right column.</p>
+<p><b>Done:</b> web: slip title keeps the amount on its first line (close/lock.css)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-11.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-11.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-12 · Voyage pot <span class="st fixed">fixed</span></h3>
+<div class="meta">web · close-390, close-1440 · D16.7</div>
+<p>A dark ochre line is drawn at the fill level of the pot. The lock&#x27;s pot has no line, just the light top and the darker fill meeting.</p>
+<p><b>Done:</b> web: no line at the pot&#x27;s level (objects.css)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-12.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-12.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-13 · Hero figure &quot;2 209,08 €&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · reports-390, reports-1440 · D16.11</div>
+<p>A visible gap between &quot;2 209&quot; and &quot;,08 €&quot;: the cents look detached. In the lock and on Android they sit tight against the euros.</p>
+<p><b>Done:</b> web: no gap before the cents (reports-pocket.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-13.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-13.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-14 · Current-month (déc.) bar in the hero <span class="st fixed">fixed</span></h3>
+<div class="meta">both · reports · charts</div>
+<p>December is a plain bar. The lock marks the month in progress with a thin pencil cap on top of the déc. bar, so the user can&#x27;t tell it is not finished.</p>
+<p><b>Done:</b> web: the current month&#x27;s lighter cap (reports-pocket.tsx)</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FO-15 · Legend marker &quot;dont 592,40 € de restes du mois&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">android · reports · legends</div>
+<p>A tiny, sharp yellow square sitting low against the text. On web it is a larger rounded square centred on the line.</p>
+<p><b>Done:</b> Android: swatch at the text&#x27;s size, radius 2, centred on the first line (LegendLine.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-15.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-15.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-16 · Figures in &quot;Où sont passés tes 2 580 €&quot; <span class="st no">no change</span></h3>
+<div class="meta">android · reports · real bug, locks</div>
+<p>The rows add to 2 592 € (1 189 + 500 + 461 + 442), not the 2 580 € in the heading. The footer says &quot;62 € de plus que tes revenus&quot; while the hero says 442 € a month saved, 17 % of income. The numbers contradict each other.</p>
+<p><b>Done:</b> The Rapports lock sums what each month kept (its behaviour check pins 18 € gardés pour décembre) and its bars are monthly averages, so they need not add to the heading; a lane&#x27;s averaging change was reverted</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-16.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-16.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-17 · Overall Réglages layout and buttons <span class="st fixed">fixed</span></h3>
+<div class="meta">web · settings-390, settings-1440 · D16.10</div>
+<p>A flat form with no grouped surfaces (Android groups rows in cards). Outlined pill buttons are stacked in ragged widths (&quot;Se déconnecter&quot;, &quot;Se déconnecter partout&quot;, &quot;Supprimer mon compte&quot;). Next to the locked screens it looks like a wireframe, and outlined buttons appear in no lock.</p>
+<p><b>Done:</b> web: each Réglages section one surface card, ListRows with one left edge, one label style (settings-screen.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-17.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-17.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-18 · Field labels and gaps in &quot;Budget&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · settings-390 · D16.10</div>
+<p>&quot;Début du mois&quot; is 16 px regular with a caption, while &quot;Compte par défaut&quot; is a 14 px medium label: two label styles for two identical selects. The gaps between the selects and the next section are uneven, with a large void before &quot;Rappels&quot;.</p>
+<p><b>Done:</b> web: each Réglages section one surface card, ListRows with one left edge, one label style (settings-screen.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-18.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-18.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-19 · Button alignment in the content column <span class="st fixed">fixed</span></h3>
+<div class="meta">web · settings-1440 · D16.10</div>
+<p>The export buttons are right-aligned with the selects and switch, while the Google account buttons are left-aligned under the text. Two alignments in one column.</p>
+<p><b>Done:</b> web: each Réglages section one surface card, ListRows with one left edge, one label style (settings-screen.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-19.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-19.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-20 · Rappels rows <span class="st fixed">fixed</span></h3>
+<div class="meta">android · settings · alignment</div>
+<p>&quot;Rappel du soir&quot; and &quot;Point de la semaine&quot; have their subtitles floating far below the title (with extra bottom padding), while &quot;Clôture du mois&quot; has them tight. The rows look like separate items.</p>
+<p><b>Done:</b> Android: a switch with supporting text is the two-line 72 dp row (Switch.tsx, RemindersSection)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-20.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-20.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-21 · Footer under &quot;Pocket 1.0.0 (1)&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">android · settings · platform</div>
+<p>&quot;Serveur : 10.0.2.2:3000&quot; is a developer line shown to the user. The version reads &quot;1.0.0 (1)&quot; on Android and &quot;0.1.0&quot; on web.</p>
+<p><b>Done:</b> Android: the server line only in dev builds (SettingsScreen.tsx); the server line is gone from Réglages (copy lane FW-12)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-21.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-21.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-22 · Synchronisation / Budget card rows <span class="st fixed">fixed</span></h3>
+<div class="meta">android · settings · alignment</div>
+<p>In one card, rows with an icon (Appareils, Mots de récupération) indent their text 35 dp, while &quot;Synchroniser mes appareils&quot; starts at the card edge. The left edges don&#x27;t share one column.</p>
+<p><b>Done:</b> Android: one left edge per card, icons off the key and backup rows (keys/index.tsx, BackupParts.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-22.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-22.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-23 · &quot;Télécharger l&#x27;app Android&quot; footer link <span class="st fixed">fixed</span></h3>
+<div class="meta">web · reports-390, settings-390 (phone pages) · D16.4</div>
+<p>A grey underlined plain link at the bottom of the page that looks like a browser default. The wording also varies: &quot;appli Android&quot; (Rappels), &quot;app Android&quot; (link, sidebar).</p>
+<p><b>Done:</b> web: foot link gone from phone pages (navigation-shell.tsx); one row in Réglages on a phone (settings-screen.tsx, list-row.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-23.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-23.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-24 · Overall setup look <span class="st fixed">fixed</span></h3>
+<div class="meta">web · setup (accounts, groups, start-day, pots) · D16.9, D16.10</div>
+<p>Default radio buttons and checkboxes, white outlined square-ish chips (&quot;+ Compte courant&quot;) and no surface anywhere. The progress bar has near-black done segments, a colour used nowhere else. It reads as a wireframe next to the locks (pill buttons, tinted tiles, pockets).</p>
+<p><b>Done:</b> web: tonal pill chips, kit radios and checkboxes, primary progress segments, no $ icon (setup)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-24.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-24.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-25 · Left edges <span class="st fixed">fixed</span></h3>
+<div class="meta">web · setup (all steps) · alignment</div>
+<p>The headings sit at 16 px, but &quot;Retour&quot; starts ~15 px further in, and the radios and checkboxes are inset ~25 px. In Groupes the label is ~30 px from its icon circle. Three left edges on one screen, with loose rows.</p>
+<p><b>Done:</b> web: Retour, lists and buttons on the heading&#x27;s edge (setup)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-25.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-25.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-26 · Empty state &quot;Ajoute d&#x27;abord un compte épargne pour créer une poche.&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · setup-pots (empty) · D16.10</div>
+<p>A bare sentence in larger type than the intro, with nothing else. It reads as an error line, not a designed state.</p>
+<p><b>Done:</b> web: a centred empty block with its one button (pots-step.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-26.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-26.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-27 · &quot;Le 1er du mois&quot; <span class="st no">no change</span></h3>
+<div class="meta">web · setup-start-day · copy</div>
+<p>&quot;1er&quot; is printed inline instead of as a superscript (1ᵉʳ), which reads as typed rather than typeset.</p>
+<p><b>Done:</b> already Le 1er du mois from dayOrdinal(); the critic&#x27;s crop was setup&#x27;s old label</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-27.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-27.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FO-28 · Page chrome and inline link <span class="st fixed">fixed</span></h3>
+<div class="meta">web · confidentialite-390 · D16.9</div>
+<p>There is no back or close control, only the logo, so the page is a dead end on a phone. The inline link &quot;comment supprimer ton compte&quot; is a default blue underlined link, and the section headings are regular weight, unlike the bold section titles elsewhere.</p>
+<p><b>Done:</b> web: a Retour link off the app, links in the app&#x27;s style, headings weighted (confidentialite)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FO-28.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FO-28.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+</section>
+<section id="g5"><h2>Words</h2>
+<article>
+<h3>FW-01 · &quot;Pas de connexion&quot; / &quot;hors ligne&quot;; &quot;Pas encore envoyée&quot;, &quot;Pas envoyée&quot;, &quot;non envoyée(s)&quot;,… <span class="st fixed">fixed</span></h3>
+<div class="meta">both · apps/mobile/src/ui/sync/sync-status.ts:13-27; packages/shared/src/ui/month-switcher.ts:15… · copy</div>
+<p>One concept (offline, waiting to send) gets 2 state words, 5 phrasings and 2 nouns across Home, Activité, Réglages and dialogs</p>
+<p><b>Done:</b> one term: Hors ligne for the state, modification(s) for what waits; the range line keeps hors ligne · 3 en attente; 09-content updated</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-02 · &quot;Compte d’épargne&quot;, &quot;Ajouter un compte d’épargne&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">both · packages/shared/src/ui/outlook-copy.ts:39, :49 · copy</div>
+<p>À venir says &quot;compte d’épargne&quot;; Comptes, setup, errors and 09-content say &quot;compte épargne&quot; (accounts.ts:54, setup/copy.ts:67, errors.ts:177)</p>
+<p><b>Done:</b> compte épargne everywhere</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-03 · web &quot;Payée par&quot; (options &quot;Le compte&quot; / &quot;La poche X&quot;); Android &quot;Payé avec une poche&quot;; Acti… <span class="st fixed">fixed</span></h3>
+<div class="meta">web vs Android · apps/web/src/ui/plan/line-editor.tsx:827-833; apps/mobile/src/ui/plan/copy.ts:88; apps/mo… · copy</div>
+<p>The same setting has 4 labels with different agreement. 09-content l.1206 sets &quot;Payé avec une poche&quot;</p>
+<p><b>Done:</b> Payé avec une poche on web, as Android</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-04 · web &quot;Début&quot; / &quot;Fin&quot; / &quot;Dans la poche&quot; / &quot;Reporter le reste&quot; (Oui/Non); Android &quot;À partir… <span class="st fixed">fixed</span></h3>
+<div class="meta">web vs Android · apps/web/src/ui/plan/line-editor.tsx:658, :667, :687, :844; apps/mobile/src/ui/plan/copy.… · copy</div>
+<p>The same line-editor controls are worded differently on the two platforms</p>
+<p><b>Done:</b> web line editor in Android&#x27;s words</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-05 · Point &quot;Tes achats&quot;; Rapports &quot;Achats ponctuels&quot;; error &quot;Tes achats hors plan ont déjà leu… <span class="st no">no change</span></h3>
+<div class="meta">both · packages/shared/src/ui/checkin-copy.ts:54; packages/shared/src/ui/reports-copy.ts:99; pac… · copy</div>
+<p>The same thing (a recorded expense) is &quot;achat&quot; on Point and Rapports and &quot;dépense&quot; everywhere else. The Point notification says &quot;dépenses&quot; and the screen it opens says &quot;achats&quot; (lock wording, but still 2 terms)</p>
+<p><b>Done:</b> 09-content: Point says Tes achats, the notification dépenses (D16.14)</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-06 · &quot;Taxe foncière, 520 €, est payé par sa poche.&quot; next to &quot;Taxe foncière : 120 € restent à p… <span class="st fixed">fixed</span></h3>
+<div class="meta">both · packages/shared/src/ui/outlook-copy.ts:106-110; packages/shared/src/ui/close.ts:569, :574 · copy</div>
+<p>The same money is &quot;sa poche&quot; in one sentence and &quot;la provision&quot; in the next. &quot;payé&quot; and &quot;payée&quot; are both used for the same bill</p>
+<p><b>Done:</b> payée par sa poche</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-07 · Rapports bar &quot;Épargné&quot;; Clôture split bar &quot;Épargne&quot; <span class="st no">no change</span></h3>
+<div class="meta">both · packages/shared/src/ui/reports-copy.ts:62 vs packages/shared/src/ui/close-copy.ts:58, pac… · copy</div>
+<p>The same bar of a closed month has two names next to the identical &quot;À date fixe / Au fil du mois / Hors plan&quot;</p>
+<p><b>Done:</b> each lock: Épargné in Rapports, Épargne in Clôture (D16.14)</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-08 · &quot;200 € restaient le 4 décembre, … plus 12 € en moins sur janvier.&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">Android · packages/shared/src/ui/close.ts:220-221 (leftoverExplanation, shown by apps/mobile/src/ui… · copy</div>
+<p>&quot;plus … en moins&quot; contradicts itself; the reader can&#x27;t tell whether the money was added or removed</p>
+<p><b>Done:</b> plus 12 € à rattraper sur janvier</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-09 · `Ton Pocket est sur ton téléphone ${label} (${seen}). La synchronisation est désactivée,… <span class="st fixed">fixed</span></h3>
+<div class="meta">both · apps/web/src/sync-mode/logic.ts:288 + apps/web/src/sync-mode/data-home.tsx:69-70; apps/mo… · copy</div>
+<p>With no home device, label and seen are &quot;&quot;, so it renders &quot;sur ton téléphone ()&quot;. &quot;les&quot; has no antecedent</p>
+<p><b>Done:</b> plain sentence about the phone holding the data</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-10 · `${formatMoney(cents)} dans ${data.lines.find(…)?.name}` <span class="st fixed">fixed</span></h3>
+<div class="meta">web · apps/web/src/ui/activity/editor.tsx:278 · copy</div>
+<p>If the line is not in the loaded list (archived or deleted elsewhere), the snackbar reads &quot;12,00 € dans undefined&quot;. Android uses splitDone with a null fallback</p>
+<p><b>Done:</b> 12,00 € hors plan</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-11 · &quot;Impossible d’enregistrer. Réessaie.&quot; / &quot;Impossible de charger cette partie.&quot; / &quot;Impossib… <span class="st fixed">fixed</span></h3>
+<div class="meta">both · packages/shared/src/ui/outlook-copy.ts:86; apps/mobile/src/ui/activity/copy.ts:105; apps/… · copy</div>
+<p>Blunt failure word, while the house style elsewhere is &quot;n’a pas abouti&quot; / &quot;n’a pas pu&quot;</p>
+<p><b>Done:</b> no Impossible de: what happened and what to do</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-12 · &quot;Serveur : pocket-app.fr&quot;; &quot;Exporter en CSV/JSON&quot;; &quot;Le serveur ne répond pas.&quot;; &quot;Ta sessi… <span class="st fixed">fixed</span></h3>
+<div class="meta">both · apps/mobile/src/ui/settings/copy.ts:35 + settings-model.ts:222 (SettingsScreen.tsx:259);… · copy</div>
+<p>Developer words shown in regular use (a server host, file formats, &quot;session&quot;, &quot;rechiffrement&quot;)</p>
+<p><b>Done:</b> no session, rechiffrement or serveur; CSV and JSON kept (09-content)</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-13 · &quot;Le point de la semaine&quot; (web while loading, notification) / &quot;Point de la semaine&quot; (scree… <span class="st fixed">fixed</span></h3>
+<div class="meta">both · apps/web/src/ui/checkin/checkin-loading.tsx:9 + apps/mobile/src/ui/checkin/checkin-model.… · copy</div>
+<p>On web the screen title changes word when loading ends; two names for one screen</p>
+<p><b>Done:</b> Point de la semaine while loading too (checkin.ts) (D16.15)</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-14 · &quot;1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera p… <span class="st fixed">fixed</span></h3>
+<div class="meta">both · apps/mobile/src/ui/account/copy.ts:79-80; apps/web/src/ui/settings/account-copy.ts:40-42 · copy</div>
+<p>&quot;Reconnecte-toi en ligne&quot; is muddled (the user is signed in; they need the network), and &quot;sera perdue&quot; reads as a threat</p>
+<p><b>Done:</b> Attends d’être en ligne…</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-15 · &quot;Déjà mis dans la poche Voyage : 12,00 €&quot;, &quot;Gardé pour décembre : 6,40 €&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">Android · apps/mobile/src/ui/close/close-model.ts:662, :791, :796 · copy</div>
+<p>Plain space before &quot;:&quot; in shown text (the shared copy for the same sentence, close.ts:142, uses NBSP). The spoken-only versions (close-model.ts:203, pocket/result-strip.ts:70, close/close-page.ts:494, web add/entry-options.ts:52) are harmless</p>
+<p><b>Done:</b> non-breaking space before €</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-16 · &quot;Fait dimanche à 19:05&quot;, &quot;Ajoutée le 8 déc. à 21:14&quot;, &quot;synchronisé à 14:05&quot;, &quot;À 21:00, si… <span class="st fixed">fixed</span></h3>
+<div class="meta">both · packages/shared/src/ui/checkin.ts:178; packages/shared/src/ui/activity.ts:24, :37; apps/w… · copy</div>
+<p>Times use the English &quot;19:05&quot; (from an en-GB formatter) instead of French &quot;19 h 05&quot;</p>
+<p><b>Done:</b> French clock: 19 h 05</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-17 · `day === 1 ? &quot;1er&quot; : day` <span class="st fixed">fixed</span></h3>
+<div class="meta">both · apps/mobile/src/ui/close/close-page.ts:254, :506; apps/mobile/src/ui/activity/days.ts:69;… · copy</div>
+<p>&quot;1er&quot; is written by hand in 6 places instead of the shared dayOrdinal(). It renders correctly today but can drift</p>
+<p><b>Done:</b> dayOrdinal() everywhere</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-18 · Clôture &quot;ta poche Voyage&quot;; elsewhere &quot;la poche Voyage&quot;; Comptes heading &quot;Compte courant v… <span class="st no">no change</span></h3>
+<div class="meta">both · packages/shared/src/ui/close-copy.ts:51, :161 vs packages/shared/src/ui/accounts.ts:641,… · copy</div>
+<p>Mixed article; capital &quot;Poche&quot; mid-phrase</p>
+<p><b>Done:</b> the Clôture lock says ta poche and 09-content pins Compte courant vers Poche Voyage</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-19 · &quot;Valider celui-là&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">both · packages/shared/src/ui/close-copy.ts:82 · copy</div>
+<p>Bills are feminine everywhere else on the same slip (&quot;Prévue le…&quot;, &quot;Pas payée&quot;, &quot;validée&quot;, &quot;non payée&quot;)</p>
+<p><b>Done:</b> Valider celle-là</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-20 · &quot;Ajoutée après clôture&quot; / &quot;ajoutée après la clôture&quot; / &quot;Modifié après clôture&quot; <span class="st no">no change</span></h3>
+<div class="meta">both · packages/shared/src/ui/close.ts:109; apps/mobile/src/ui/activity/copy.ts:85, :87; apps/mo… · copy</div>
+<p>The same tag appears with and without the article</p>
+<p><b>Done:</b> 09-content and the locks pin Ajoutée/Modifié après clôture</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-21 · &quot;l’app Android&quot;, &quot;Installer l’app Android&quot; vs &quot;l’appli Android&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · apps/web/src/app/compte/supprimer/page.tsx:34; apps/web/src/sync-mode/logic.ts:251 vs pac… · copy</div>
+<p>Two words for the app</p>
+<p><b>Done:</b> l’appli Android everywhere</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-22 · `D’ici au ${day}` <span class="st fixed">fixed</span></h3>
+<div class="meta">both · packages/shared/src/ui/subscriptions.ts:75 · copy</div>
+<p>Not French (&quot;d’ici au 4 janvier&quot;)</p>
+<p><b>Done:</b> D’ici le 4 janvier</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-23 · &quot;Ton budget sera effacé de cet appareil. Ton budget est gardé sur Pixel 8.&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">Android · apps/mobile/src/ui/account/copy.ts:69-70 · copy</div>
+<p>&quot;Ton budget&quot; twice in two short sentences</p>
+<p><b>Done:</b> Il reste sur Pixel 8.</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-24 · editTitle.refund &quot;Modifier la dépense&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">Android · apps/mobile/src/ui/add/copy.ts:18 · copy</div>
+<p>Created as &quot;Nouveau remboursement&quot; and labelled &quot;Remboursement&quot;, but edited as &quot;dépense&quot;</p>
+<p><b>Done:</b> Modifier le remboursement</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-25 · &quot;Garde + appuyé pour le tester avant.&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">Android · packages/shared/src/ui/objects/slips.ts:175 · copy</div>
+<p>Awkward instruction</p>
+<p><b>Done:</b> Appuie longuement sur +…</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+<article>
+<h3>FW-26 · &quot;Clôture de novembre&quot; <span class="st no">no change</span></h3>
+<div class="meta">web · apps/web/src/ui/close/close-copy.ts:31-33 (close-screen.tsx:122, :817) · copy</div>
+<p>The blocked state&#x27;s title differs from the screen&#x27;s locked title &quot;Clôturer novembre&quot; (close-copy.ts:23). 09-content l.1198 still lists &quot;Clôture de [mois]&quot;, so the spec decides which one stays</p>
+<p><b>Done:</b> 09-content lists Clôture de [mois] for the blocked state (D16.14)</p>
+<div class="pair"><div>
+</div><div>
+</div></div></article>
+</section>
+<section id="g6"><h2>Verify look (a fresh critic on the fixed main screens)</h2>
+<article>
+<h3>FV-01 · Pocket bar labels under &quot;Marge prévue&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Plan (stress) · D16.13</div>
+<p>Web: when Épargne and Marge are thin, their labels print on top of each other and read &quot;ÉpaMarge&quot;. Android avoids the overlap, but the labels jam into one line (&quot;Au fil du mois Épargne Marge&quot;) and drift away from their segments.</p>
+<p><b>Done:</b> both: a caption that doesn&#x27;t fit its part drops to a row under it; the last ends at the bar&#x27;s end; never two on one x (split-labels.ts, split-captions.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-01-android.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FV-01-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-01-android.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FV-01-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-02 · &quot;Hors plan&quot; end tile of the pocket bar <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Activité (stress, month and line selected) · D16.1</div>
+<p>With many lines, the hors-plan tile shrinks to an empty outlined box with no &quot;…&quot;. At a glance it reads like a blank placeholder at the end of the bar. Android keeps the &quot;…&quot; by giving the tile a minimum width.</p>
+<p><b>Done:</b> web: the Hors plan tile is at least 32 px, its … always shows</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-02.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-02.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-03 · Active page dot <span class="st artefact">artefact</span></h3>
+<div class="meta">web · Activité, &quot;Entrées et sorties&quot; pocket page (typical and stress) · capture</div>
+<p>The active dot sits inside a white rounded square ring, which looks like a stray focus outline. Its bottom is about 6 px from the pocket&#x27;s curved edge. Home&#x27;s second page has no ring.</p>
+<p><b>Done:</b> the capture focused the dot with the keyboard; the ring is :focus-visible only</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-03.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-03.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-04 · Empty pocket <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Activité, empty month (Mars 2027) · owner&#x27;s rule</div>
+<p>A dashed outline pocket with &quot;0,00 €&quot; and a large empty hole where the bar would be, then the dots. It looks half-built. The dashed line also runs along the pocket&#x27;s bottom curve, which the owner&#x27;s &quot;nothing drawn at the bottom&quot; rule forbids. The amount is upright although the month is in the future (the title is in pencil).</p>
+<p><b>Done:</b> web: a month to come keeps the filled pocket with an empty pale track, figure in pencil, no dashed outline</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-04.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-04.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-05 · Time-axis labels under the mini charts <span class="st fixed">fixed</span></h3>
+<div class="meta">web · À venir, &quot;Ligne par ligne&quot; · charts</div>
+<p>&quot;juil. 2026 déc. 2027&quot; runs together as one string with a single space, and the end label overruns the chart column to the right. Android places the two labels apart, one under each end.</p>
+<p><b>Done:</b> web: axis start pinned left, end pinned right, inside the chart</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-05.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-05.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-06 · Pocket chart <span class="st no">no change</span></h3>
+<div class="meta">web · À venir (stress) · locks</div>
+<p>With a large balance and a small margin, all 13 bars are the same full height with a hairline yellow cap. The chart says nothing and looks like a fence.</p>
+<p><b>Done:</b> the lock&#x27;s chart starts at zero; with 123 456 € the margin is the 4 px cap of D16.3</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-06.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-06.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-07 · Legend swatch &quot;8 193,21 € de marge d&#x27;ici là&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">android · À venir · legends</div>
+<p>The yellow square sits above the text line, at the cap height, not centred on it. Web centres it.</p>
+<p><b>Done:</b> Android: swatch on the first line&#x27;s y (LegendLine)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-07.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-07.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-08 · Pot names under the pots <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Home (stress), Comptes (stress) · long names</div>
+<p>A long pot name is cut to &quot;Provision assurance auto..&quot; with two dots: the ellipsis itself is clipped.</p>
+<p><b>Done:</b> web: pot names wrap whole, no clamp</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-08.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-08.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-09 · Loan icon, ⋮ menu, header join <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Comptes, open loan card · locks</div>
+<p>Web shows a bank icon on loans, Android shows the receipt &quot;€&quot; line icon. The ⋮ menu sits next to &quot;Il reste&quot; on web but in the action row on Android. On Android the grey header bar has rounded bottom corners floating over the white panel, while web joins them flush. &quot;Fini en mars 2028&quot; is bold only on Android.</p>
+<p><b>Done:</b> both: the loan&#x27;s icon is its loan line&#x27;s (shared debt.ts), ⋮ ends the action row, header flush, Fini en&#x27;s date bold</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-09.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-09.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-10 · Menu items <span class="st fixed">fixed</span></h3>
+<div class="meta">android · Plan, &quot;+ Ligne&quot; menu · platform</div>
+<p>The Android menu is text only; the web menu has an icon on every item. Each looks fine alone, but they differ.</p>
+<p><b>Done:</b> Android: Plan&#x27;s add menu items lead with web&#x27;s icons (OverflowMenu, add-menu.ts)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-10.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-10.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-11 · &quot;Livret développement durable&quot; two-line row <span class="st fixed">fixed</span></h3>
+<div class="meta">android · Comptes (stress) · alignment</div>
+<p>The amount sits on the first line while the icon and chevron are centred on the two-line block, so the row has three different vertical anchors. Web centres all three.</p>
+<p><b>Done:</b> Android: a two-line row&#x27;s icon, amount and chevron share one centre (ComptesSavings)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-11.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-11.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-12 · Pocket chart axis labels &quot;décembre / décembre 2027&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · À venir · pocket room</div>
+<p>The labels sit about 4–5 px above where the pocket&#x27;s bottom curve starts at the sides. Not touching, but tighter than every other pocket. Android has clear room.</p>
+<p><b>Done:</b> web: 8 px more room under À venir&#x27;s axis labels (forecast.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-12.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-12.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-13 · Last sliver and &quot;…&quot; tile of the pocket bar <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Activité (month) · D16.1</div>
+<p>All joins in the bar are slanted, but the last thin sliver before the &quot;…&quot; tile ends in a vertical cut, and the &quot;…&quot; tile has square left corners against slanted neighbours. Seen only up close.</p>
+<p><b>Done:</b> web: the part before Hors plan ends on the slant, as the lock; Android already did</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-13.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-13.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FV-14 · Long line name <span class="st fixed">fixed</span></h3>
+<div class="meta">android · À venir (stress), &quot;Ligne par ligne&quot; · long names</div>
+<p>&quot;Vêtements et chaussures hiver&quot; wraps to 3 lines and makes that row twice as tall. Web truncates it to &quot;Vêtements et…&quot;.</p>
+<p><b>Done:</b> Android: a long line name clamps to 2 lines in Ligne par ligne, TalkBack reads it whole</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FV-14-android.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FV-14-android.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+</section>
+<section id="g7"><h2>Final look (a second fresh critic on the main screens)</h2>
+<article>
+<h3>FZ-01 · Legend under the pocket&#x27;s split bar <span class="st fixed">fixed</span></h3>
+<div class="meta">both · Plan (390 web, 1440 web, Android; typical + stress) · D16.25</div>
+<p>The four labels don&#x27;t sit in one row. In the typical set &quot;Au fil / du mois&quot; wraps and &quot;Épargne&quot; drops a full row lower, so they read as a staircase. In stress, &quot;Marge&quot; and &quot;Épargne&quot; stack at the right edge and read as one label under the yellow sliver. The lock has one row. This is the first thing on Plan, so it shows at a glance, even on desktop where the pocket is the same width.</p>
+<p><b>Done:</b> both: one label row as Plan&#x27;s lock: long name over 34 %, two-line short form under; a line part under 13 % hides its label (Épargne never), Marge only over 14 %; colliding labels keep the higher priority</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-01-plan-legend-android-stress.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FZ-01-plan-legend-android-typical.jpg"><figcaption>before</figcaption></figure>
+<figure><img loading=lazy src="crops/before/FZ-01-plan-legend-web.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-01-plan-legend-android-stress.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FZ-01-plan-legend-android-typical.jpg"><figcaption>after</figcaption></figure>
+<figure><img loading=lazy src="crops/after/FZ-01-plan-legend-web.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-02 · Time axis under the strips <span class="st fixed">fixed</span></h3>
+<div class="meta">web (390) · À venir, Ligne par ligne · charts</div>
+<p>&quot;juil. 2026&quot; and &quot;déc. 2027&quot; sit on two staggered rows, and the today cursor ends about 6 px above the first one. Android shows them on one row. Deliberate (FV-05) and readable, but it looks like a collision workaround.</p>
+<p><b>Done:</b> web: both axis months on one row; at phone width the start drops its year; the axis starts 6 px under the cursor&#x27;s end</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-02-ahead-axis.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-02-ahead-axis.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-03 · Long line name <span class="st fixed">fixed</span></h3>
+<div class="meta">web · À venir, Ligne par ligne (stress) · long names</div>
+<p>&quot;Vêtements et chaussures hiver&quot; becomes &quot;Vêtements / et…&quot;, leaving an orphan &quot;et…&quot;. Android shows &quot;Vêtements et / chaussures …&quot;.</p>
+<p><b>Done:</b> web: Ligne par ligne names wrap whole by words, no ellipsis (the locked 200 % rule)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-03-ellipsis.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-03-ellipsis.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-04 · Slip &quot;Compte courant sous zéro&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web · Comptes (stress) · real bug</div>
+<p>&quot;1240,79 € de découvert&quot; has no thousands space. Every other amount on the screen uses &quot;1 240,79 €&quot;.</p>
+<p><b>Done:</b> web: slip details went out as raw strings, and the font draws U+202F very narrow; every slip detail now goes through MoneyInText (slip-stack.tsx, plan-pocket.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-04-decouvert.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-04-decouvert.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-05 · Date column <span class="st fixed">fixed</span></h3>
+<div class="meta">web (390 + 1440) · Compte courant detail · spacing</div>
+<p>&quot;aujourd&#x27;hui&quot; fills the whole date column, so &quot;aujourd&#x27;hui Électricité&quot; / &quot;aujourd&#x27;hui Animaux&quot; nearly run together (about 8 px gap, versus about 30 px for &quot;11 déc.&quot;).</p>
+<p><b>Done:</b> web: dated rows&#x27; column gap 12 px (comptes-detail.module.css)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-05-date-column.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-05-date-column.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-06 · Pot tile selection <span class="st fixed">fixed</span></h3>
+<div class="meta">web (1440) · Comptes with a pot open · states</div>
+<p>With Voyage open in the right pane, nothing in the left column shows which item is open. An account opened the same way gets a lighter highlight on its pocket header.</p>
+<p><b>Done:</b> web: an open pot&#x27;s tile shows a tinted surround, as an opened account does</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-06-desk-pot-selection.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-06-desk-pot-selection.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-07 · Tag chip &quot;Anniversaire Léa&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">web (1440 Add; 390 below the keypad) · Add, Étiquettes · shapes</div>
+<p>The tag chip is a rectangle with 8 px corners. Every other chip and button on this screen is a pill (&quot;20 € de plus&quot;, segmented control, Valider).</p>
+<p><b>Done:</b> web: tag and suggestion chips are pills (chip.tsx pill, tags-field.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-07-tag-chip.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-07-tag-chip.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-08 · Pot amounts <span class="st fixed">fixed</span></h3>
+<div class="meta">web (390, stress) · Home, Comptes pots row · long amounts</div>
+<p>&quot;121 763,18 €&quot; and &quot;116,68 €&quot; almost touch (about 7 px). Also &quot;Provision assurance auto 2027&quot; wraps to 3 lines, which pushes its column&#x27;s text block down.</p>
+<p><b>Done:</b> web: a long pot amount shrinks to its third of the row, never past its column</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-08-pot-amounts.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-08-pot-amounts.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-09 · &quot;Voir tout&quot; link <span class="st fixed">fixed</span></h3>
+<div class="meta">android · Compte courant detail · alignment</div>
+<p>&quot;Voir tout&quot; is indented about 14 dp from the list&#x27;s left column (dates and section titles start further left). On web it lines up.</p>
+<p><b>Done:</b> Android: Voir tout flush with the list&#x27;s left edge (DatedRows.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-09-voir-tout.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-09-voir-tout.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-10 · Line icons <span class="st no">no change</span></h3>
+<div class="meta">android (typical only) · Home, Plan, Activité · stored data</div>
+<p>Coiffeur shows a first-aid-box icon and Titres-restaurant (Plan) a banknote icon. On web and on Android stress they are scissors and fork-and-knife. Probably the same stale stored icon as the known loan document icon, but it was not on the known list.</p>
+<p><b>Done:</b> the emulator&#x27;s budget stored its icons before the example world moved to the locks&#x27; icons; fresh data shows scissors and fork and knife (owner question in SUMMARY)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-10-icons.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-10-icons.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-11 · Pocket total &quot;… € en tout&quot; <span class="st fixed">fixed</span></h3>
+<div class="meta">android (web close) · Comptes · D16.2</div>
+<p>The total line sits about 15 dp above the pocket&#x27;s curved bottom, and less at its ends where the curve rises. It does not touch, but it has less room than the Home/Activité pockets with page dots (about 25 dp).</p>
+<p><b>Done:</b> Android: 8 dp more room under a pocket&#x27;s total (Pocket.tsx)</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-11-comptes-total.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-11-comptes-total.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+<article>
+<h3>FZ-12 · &quot;Carte titres-restaurant&quot; card title <span class="st fixed">fixed</span></h3>
+<div class="meta">web (390 + 1440) · Home, Comptes cards · words</div>
+<p>The name breaks at the hyphen (&quot;Carte titres- / restaurant&quot;). Android breaks between words (&quot;Carte / titres-restaurant&quot;).</p>
+<p><b>Done:</b> web: hyphens in names drawn as non-breaking (keepHyphens in look.ts); the spoken name keeps the plain hyphen</p>
+<div class="pair"><div>
+<figure><img loading=lazy src="crops/before/FZ-12-titres-wrap.jpg"><figcaption>before</figcaption></figure>
+</div><div>
+<figure><img loading=lazy src="crops/after/FZ-12-titres-wrap.jpg"><figcaption>after</figcaption></figure>
+</div></div></article>
+</section>
