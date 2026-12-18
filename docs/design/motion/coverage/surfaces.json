@@ -758,21 +758,11 @@
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "ahead.detail.open-a-coming-month",
-      "ahead.lines.read",
-      "ahead.lines.expand",
-      "ahead.ticket.open",
-      "ahead.month.plan",
-      "ahead.project.open",
-      "ahead.project.preview",
-      "ahead.project.save",
-      "ahead.pocket.read"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "ids": ["ahead.project.preview", "ahead.lines.read"],
+    "reason": "Money text only: ForecastBar gets cents; the project sheet's sentence widens its amounts through MoneyInText (RC8). No motion change",
+    "evidence": "money-in-jsx.test.ts (AST scan), AheadScreen.test.tsx; motion untouched in the diff",
     "area": "ahead",
-    "digest": "60a1b889be6de9dd515cdaa3e6f32aac48071d43721579ea11f8eeec9cf50280"
+    "digest": "3e412b57da72c809adea09246b50e23a65ced5f89d4816b91ef8bbcf8d1ef009"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -1222,10 +1212,10 @@
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
     "decision": "reuse",
     "ids": ["plan.months.choose"],
-    "reason": "The month slide's direction is written after the render (useLayoutEffect), the entrance takes it by closure; same slide, reduced fade unchanged",
-    "evidence": "shared-value-reads.test.ts render-write scan; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat with no Reanimated render-write or RNHostView line; reduced motion not re-checked on device",
+    "reason": "The month slide's direction is written at the pick, from the shared month's listener, with runOnUISync before React renders the change; the leaving content's exit reads it. Same slide; reduced motion swaps without a slide as before",
+    "evidence": "Emulator Medium_Phone_API_37.0, debug build + Metro from this worktree: probe logs read exit +1, +1, -1 for next, next, back on a fresh Plan (before: 0, then the previous side); frames /private/tmp/pocket-shots/android-kit/86-plan-next-fixed-frames.png and 87-plan-back-fixed-frames.png (old month fades and leaves toward the opposite side), video 85-plan-slide-fixed.mp4; reduced motion (animator scale 0) /private/tmp/pocket-shots/android-kit/89-plan-next-reduced-frames.png, 90-plan-back-reduced-frames.png, 88-plan-slide-reduced.mp4: instant swap; month-axis.test.ts",
     "area": "plan",
-    "digest": "69a0527ea456eb50ef1cc39b13d43cf12aa39ea1d766eff15699cdaee1baefa5"
+    "digest": "69862dc2b31bf280d41d99cd6b4bc184442a68316dcdbcb07430b5baf2b6d538"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "reuse",
@@ -1458,21 +1448,11 @@
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "ahead.detail.open-a-subscription",
-      "ahead.amount.change-a-subscription",
-      "ahead.subscription.form",
-      "ahead.subscription.trial",
-      "ahead.subscription.edit",
-      "ahead.subscription.remind",
-      "ahead.subscription.save",
-      "ahead.subscription.slip",
-      "ahead.pocket.read"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "ids": ["ahead.subscription.form", "ahead.amount.change-a-subscription"],
+    "reason": "Money text only: ForecastBar gets cents and the frequency as a suffix; the price-change and already-planned sentences widen through MoneyInText (RC8). No motion change",
+    "evidence": "money-in-jsx.test.ts (AST scan), store-failed.test.tsx; motion untouched in the diff",
     "area": "ahead",
-    "digest": "be690a9f4a176e8c8b4a4f097684febe7a97a451d3ebdedc8e3b104faeef298f"
+    "digest": "e68f29b9a80422f85b1480300026d417deb2ad8e37536df59ca90ee76b12b7bf"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "area": "sync",
@@ -3766,16 +3746,11 @@
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "controls.state.layer",
-      "controls.button.press",
-      "controls.button.cancel"
-    ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "ids": ["accounts.detail.open-an-account-savings-pocket-or-loan"],
+    "reason": "The loose amount's trailing words come from a helper (scan false positive removed). No visual or motion change",
+    "evidence": "money-in-jsx.test.ts; accounts tests",
     "area": "accounts",
-    "digest": "af8f16fbbe0e1e574c7246a75290052a02fe5f427b3806a915376aa1a22242ea"
+    "digest": "7cc9c144f21cdb614f99a77a9a536300689f955eefd3d13eca87acb318c8c0fe"
   },
   "apps/mobile/src/ui/accounts/ComptesSections.tsx": {
     "decision": "unchanged",
@@ -4660,15 +4635,15 @@
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",
     "ids": [
-      "controls.snack.undo-a-recent-change",
-      "ahead.pocket.read",
+      "ahead.bar.review-projected-spending-and-targets",
       "ahead.amount.change-a-subscription",
-      "ahead.bar.review-projected-spending-and-targets"
+      "ahead.pocket.read",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "ForecastBar takes cents: the amount is set through MoneyInText and spoken from the cents (AS-01, AS-05). No motion change: the bar's press, unfold and level are as before",
+    "evidence": "ForecastBar.test.tsx (1 250 € widened, label '1250 euros prévus'); motion untouched in the diff",
     "area": "ahead",
-    "digest": "8b5a40e4f22d9d080e722050165659e6f3e8cbd3c4370251a821e5a9175d8c9a"
+    "digest": "11399d4dbdc65203582a030c1fa7551d17a8041ac34b3e8f0ddad21c84ec0539"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
     "decision": "extend",
