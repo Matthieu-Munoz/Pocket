@@ -9,6 +9,7 @@ import {
   groups,
   hatch,
   icon,
+  lock,
   motion,
   objectType,
   opacity,
@@ -42,6 +43,81 @@ function declarations(body: string): Map<string, string> {
   }
   return out;
 }
+
+describe("lock: Android's off-grid lock values, named (AS-10b, D14.8)", () => {
+  it("keeps every lock value exact, so nothing moves on screen", () => {
+    expect(lock.space).toEqual({
+      gap: 7,
+      cardTop: 13,
+      card: 14,
+      rowGap: 11,
+      tight: 3,
+      inner: 10,
+      pathBottom: 9,
+      rowPadV: 5,
+      sheetCaption: 18,
+      detailIndent: 26,
+      ticketGap: 13,
+    });
+    expect(lock.size).toMatchObject({
+      objectRow: 44,
+      pocketBelowOverlap: -38,
+      sheetRow: 50,
+      sheetMonth: 36,
+      slipMore: 46,
+      sheetKey: 46,
+      slipHidden: 38,
+      slipChosenFrom: 18,
+      objectIcon: 22,
+      ticketStatusIcon: 15,
+      spendingColumn: 54,
+      spendingPanel: 92,
+      spendingRow: 34,
+      ticketBody: 104,
+      ticketTall: 160,
+      filledPocketWidth: 113,
+      filledPocketHeight: 84,
+      filledPocketWide: 150,
+      potLidLift: -9,
+      pathStroke: 2.5,
+      ticketHole: 4,
+      figureTravel: 5,
+      figureMargin: 30,
+      figurePad: 17,
+      fitStep: 2,
+      centsPull: 3,
+      amountMin: 16,
+      outOfSight: 500,
+      skeletonTiny: 88,
+      skeletonShort: 120,
+      skeletonLong: 220,
+      kitPage: 200,
+    });
+    expect(lock.corner).toEqual({ figure: 10, key: 13, chipTight: 3, chipLoose: 5 });
+    expect(lock.fontSize).toEqual({ figureUnder: 15, ticketName: 15, note: 13, sheetTotal: 24 });
+    expect(lock.lineHeight).toEqual({
+      tight: 18,
+      slipTitle: 21,
+      figureUnder: 21,
+      ticketName: 19,
+      note: 18,
+      sheetTotal: 26,
+    });
+    expect(lock.opacity).toEqual({
+      chevron: 0.75,
+      figureChevron: 0.7,
+      ticketIcon: 0.8,
+      hatchHighContrast: 0.6,
+    });
+    expect(lock.ratio).toEqual({
+      twoARowAt: 1.6,
+      captionCap: 1.4,
+      digit: 0.75,
+      odometerSide: 0.15,
+      centsLine: 1.2,
+    });
+  });
+});
 
 describe("mobile theme", () => {
   it("has the pinned role values", () => {
