@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextMenuIndex, typeAheadIndex } from "./menu-logic";
+import { focusOnOpen, nextMenuIndex, typeAheadIndex } from "./menu-logic";
 
 describe("menu keyboard", () => {
   it("moves with arrows, wraps, and jumps with Home/End", () => {
@@ -27,5 +27,12 @@ describe("menu type-ahead (system-components § Menus: jumps by first letter)", 
     expect(typeAheadIndex("z", 0, labels)).toBeNull();
     expect(typeAheadIndex("ArrowDown", 0, labels)).toBeNull();
     expect(typeAheadIndex(" ", 0, labels)).toBeNull();
+  });
+});
+
+describe("focus on open (WC3; APG menu button: the first item on every open)", () => {
+  it("draws the ring only when the keyboard opened it", () => {
+    expect(focusOnOpen(true)).toEqual({ focusVisible: true });
+    expect(focusOnOpen(false)).toEqual({ focusVisible: false });
   });
 });
