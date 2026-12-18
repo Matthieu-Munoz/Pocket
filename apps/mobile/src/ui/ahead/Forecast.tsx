@@ -23,6 +23,7 @@ import { localController } from "@/data/local-store/device";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { FadedHatch } from "../objects/FadedHatch";
+import { LegendLine } from "../objects/LegendLine";
 import { Pocket } from "../objects/Pocket";
 import { PocketFigure } from "../objects/PocketFigure";
 import { SlantedLevel } from "../objects/SlantedLevel";
@@ -356,21 +357,20 @@ export function ForecastPocket({
                 ) : null}
               </View>
               <Figure amount={amount} animate={animate && index === null} />
-              <Text
-                style={[
-                  textStyle("bodyMedium"),
-                  { color, minHeight: space[6], marginVertical: space[2] },
-                ]}
+              <LegendLine
+                swatch={
+                  (ahead && columns.some((c) => c.value) && index !== 0) ||
+                  (!ahead &&
+                    (index === null
+                      ? columns.some((c) => c.yellow)
+                      : chart.selectedSaving))
+                    ? pocket.heroSwipe
+                    : null
+                }
+                style={{ color, minHeight: space[6], marginVertical: space[2] }}
               >
-                {(ahead && columns.some((c) => c.value) && index !== 0) ||
-                (!ahead &&
-                  (index === null
-                    ? columns.some((c) => c.yellow)
-                    : chart.selectedSaving)) ? (
-                  <Text style={{ color: pocket.heroSwipe }}>■ </Text>
-                ) : null}
                 {note}
-              </Text>
+              </LegendLine>
               <Reader
                 count={columns.length}
                 label={OUTLOOK_COPY.monthByMonth}
