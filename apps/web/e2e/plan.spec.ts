@@ -959,10 +959,16 @@ test.describe
       await page.goto(`/plan?month=${MONTH}`);
       const plan = await measure();
       await page.goto("/subscriptions");
+      // One column: the pocket starts on the same x at the same 430px. Measured
+      // until the page has settled: a loaded machine can catch it mid-load,
+      // with a scrollbar for a moment (half its width off the centre).
+      await expect
+        .poll(async () => {
+          const m = await measure();
+          return [m.pocket, m.width];
+        })
+        .toEqual([plan.pocket, plan.width]);
       const subscriptions = await measure();
-      // One column: the pocket starts on the same x at the same 430px.
-      expect(subscriptions.pocket).toBe(plan.pocket);
-      expect(subscriptions.width).toBe(plan.width);
       expect(plan.width).toBeLessThanOrEqual(430);
       // The titles start on the same x (RC25, WP-14).
       expect(Math.abs(plan.title - subscriptions.title)).toBeLessThanOrEqual(1);
