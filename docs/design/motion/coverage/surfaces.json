@@ -3100,10 +3100,10 @@
   "apps/web/src/ui/system/dialog.tsx": {
     "decision": "unchanged",
     "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "WS-16: useModalDialog takes over showModal/close, the close callback, the scrim and Escape after focus left; the dialog's own enter/exit classes and timings are untouched",
-    "evidence": "dialog.test.tsx; E2E dialogs 'one Escape after Tab x12' and dialogs sweep (159 passed)",
+    "reason": "Fix round: the close listener stays on for the dialog's whole life so a dialog closed by Next hiding its screen tells its owner and does not reopen; the dialog's enter/exit classes, timings, scrim and Escape are untouched",
+    "evidence": "dialog.test.tsx 'hidden then shown again' (failed before, passes); E2E dialogs.spec 13 passed on a production build",
     "area": "controls",
-    "digest": "9b38078dcda84d3af6133c3fa86e7948f9de0de939519a2e8fc8bc04e1ba5cb4"
+    "digest": "02b175f83419c0d8bfd9eda56b02865e264bb5907609ae1967f3843dbeb96750"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
     "decision": "unchanged",
