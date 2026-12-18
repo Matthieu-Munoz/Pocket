@@ -232,6 +232,7 @@ export function PotEditor({
         {create ? (
           <Button
             variant="text"
+            flush="start"
             label={create.label}
             onPress={() =>
               router.push({
@@ -273,6 +274,8 @@ export function PotEditor({
                 label={editor.aim.label}
                 accessibilityLabel={editor.aim.spoken}
                 variant="text"
+                flush="end"
+                style={styles.aim}
                 onPress={() => onStep("aim")}
                 disabled={busy}
               />
@@ -335,6 +338,8 @@ const styles = StyleSheet.create({
     gap: space[3],
     maxWidth: "100%",
   },
+  // At the row's end, on a line of its own too.
+  aim: { marginStart: "auto" },
   step: { height: size.button, alignItems: "center", justifyContent: "center" },
   monthly: { flexShrink: 1, textAlign: "center" },
   actions: {

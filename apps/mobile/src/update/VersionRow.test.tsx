@@ -166,8 +166,8 @@ describe("VersionRowContent", () => {
     expect(button(tree)?.props.flush).toBe("start");
   });
 
-  it("beside a state, the action ends the line, not flush", () => {
-    expect(button(row([restored]))?.props.flush).toBeUndefined();
+  it("beside a state, the action ends the line on the row's edge (FX-10)", () => {
+    expect(button(row([restored]))?.props.flush).toBe("end");
   });
 
   it("checking: the action shows its progress", () => {

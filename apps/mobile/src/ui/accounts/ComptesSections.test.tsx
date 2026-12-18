@@ -15,7 +15,7 @@ import { size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { device, render, shown } from "@/test/native-host";
+import { device, flatten, render, shown } from "@/test/native-host";
 import { type ComptesBar, ComptesSections } from "./ComptesSections";
 
 type Button = {
@@ -46,6 +46,9 @@ const ui = vi.hoisted(() => {
     choices: null as Choices | null,
     menu: null as Menu | null,
     result: "",
+    layout: null as
+      | ((e: { nativeEvent: { layout: { height: number } } }) => void)
+      | null,
     account: vi.fn(),
     pot: vi.fn(),
     activity: vi.fn(),
@@ -66,6 +69,8 @@ vi.mock("react-native", async () => {
     View: (p: Parameters<typeof reactNative.View>[0]) => {
       if (p.accessibilityLiveRegion === "polite")
         ui.result = String(p.accessibilityLabel);
+      // The last row's values: what it measures.
+      if (p.onLayout) ui.layout = p.onLayout as typeof ui.layout;
       return <reactNative.View {...p} />;
     },
   };
@@ -446,4 +451,27 @@ it("centres a two-line account name's amount on the block, as its icon and chevr
     flexDirection: "row",
     alignItems: "center",
   });
+});
+
+it("gives a two-line account name 12 over and under, 16 to the dashed pot (FX-03)", async () => {
+  const bare = { ...first, pots: [], loose: 0 as typeof first.loose };
+  const two: ComptesView = {
+    ...view,
+    savings: {
+      ...view.savings,
+      accounts: [bare, { ...bare, id: "ldd" as Id, spoken: "LDDS" }],
+    },
+  };
+  const root = await mount(sections(null, two));
+  const row = () =>
+    flatten((ui.buttons.get("LDDS") as { style?: unknown } | undefined)?.style);
+  const laidOut = (height: number) =>
+    live(() => ui.layout?.({ nativeEvent: { layout: { height } } }));
+  // One line of 24 stays the 48dp row.
+  await laidOut(24);
+  expect(row()).toMatchObject({ minHeight: 48, paddingVertical: 12 });
+  expect(row().marginBottom).toBeUndefined();
+  await laidOut(48);
+  expect(row()).toMatchObject({ paddingVertical: 12, marginBottom: 4 });
+  await root.unmount();
 });

@@ -98,6 +98,7 @@ export function AheadScreen({ projection }: { projection?: string }) {
         view?.kind === "plan" ? (
           <Button
             object
+            bar
             variant="tonal"
             icon="add"
             label={OUTLOOK_COPY.project}

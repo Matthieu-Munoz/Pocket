@@ -27,13 +27,13 @@ import { springFor } from "../motion";
 import { LegendLine } from "../objects/LegendLine";
 import { textCut } from "../objects/object-type";
 import { Pocket } from "../objects/Pocket";
+import { PocketClose } from "../objects/PocketClose";
 import { PocketFigure } from "../objects/PocketFigure";
 import { boardStyle } from "../plan/board-style";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { spokenAmount } from "../pocket/spoken";
 import { Button } from "../system/Button";
-import { IconButton } from "../system/IconButton";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -104,14 +104,11 @@ export function ReportsPocket({
                   {text.label}
                 </Text>
                 {index !== null ? (
-                  <View style={styles.clear}>
-                    <IconButton
-                      icon="close"
-                      color={color}
-                      label={C.backToAll}
-                      onPress={() => read(null)}
-                    />
-                  </View>
+                  <PocketClose
+                    color={color}
+                    label={C.backToAll}
+                    onPress={() => read(null)}
+                  />
                 ) : null}
               </View>
               {/* `select-a-month`: the figure follows at once. */}
@@ -244,7 +241,6 @@ const styles = StyleSheet.create({
   slipText: { flex: 1 },
   head: { flexDirection: "row", alignItems: "center" },
   label: { flex: 1 },
-  clear: { marginVertical: -space[3], marginRight: -space[3] },
   note: { minHeight: space[6], marginVertical: space[2] },
   columns: { flex: 1, flexDirection: "row", gap: space.half + size.hairline },
   column: { flex: 1, justifyContent: "flex-end", gap: size.hairline },

@@ -89,6 +89,7 @@ export function PhraseScreen() {
   const later = (
     <Button
       variant="text"
+      flush={stacked ? undefined : "start"}
       label={C.later}
       onPress={() => router.replace("/")}
       fullWidth={stacked}

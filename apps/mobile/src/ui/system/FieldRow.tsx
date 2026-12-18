@@ -17,7 +17,7 @@ import {
   View,
 } from "react-native";
 import { stacksAt } from "../font-scale";
-import { textFamily, textStyle } from "../fonts";
+import { fieldValueStyle, textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { Icon } from "./Icon";
 import { RingPressable } from "./RingPressable";
@@ -59,9 +59,8 @@ export function FieldRow({
   const valueText = (
     <Text
       style={[
-        textStyle("bodyLarge"),
-        // The locks' forms set a field's value at 500, as web does.
-        { color: pocket.ink, fontFamily: textFamily(500) },
+        fieldValueStyle(),
+        { color: pocket.ink },
         inRow ? styles.value : null,
       ]}
     >

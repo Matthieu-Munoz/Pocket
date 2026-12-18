@@ -231,6 +231,20 @@ describe("the account path", () => {
     await root.unmount();
   });
 
+  it("dots its zero line and says 0 €, as web (FX-11, D16.12)", async () => {
+    const root = await laid();
+    const zero = last((p) => Array.isArray(p.strokeDasharray));
+    expect(zero).toMatchObject({
+      strokeDasharray: [1, 4],
+      strokeWidth: 1.5,
+      strokeLinecap: "round",
+    });
+    const label = last((p) => p.testID === "path-zero-label");
+    // The path starts above zero: the words go under the line.
+    expect(flatten(label.style).top).toBe(zero.y1);
+    await root.unmount();
+  });
+
   it("says Sous zéro in ink at the detail size, medium, as web (FH-08)", () => {
     const tree = render(
       <AccountPath

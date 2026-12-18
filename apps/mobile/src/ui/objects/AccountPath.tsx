@@ -3,7 +3,7 @@
 // final balance in pencil. The whole card is one button; the drawing is
 // hidden, the name says it. With `onReadDay` (Comptes) the line also says
 // which day is under the finger; without it there is nothing to read there.
-import { type AccountPathView, pathScale } from "@pocket/shared";
+import { type AccountPathView, formatMoney, pathScale } from "@pocket/shared";
 import {
   corner,
   lock,
@@ -29,6 +29,7 @@ import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { objectSize, textCut } from "./object-type";
+import { clearTop, stepBand } from "./path-label";
 
 const LINE = lock.size.pathStroke;
 /** Kept clear over the highest balance, and under the lowest for the words. */
@@ -67,6 +68,22 @@ export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
     styles.word,
     { color: pocket.pencil },
   ];
+  // The zero line's _0 €_, clear of the path and of the dates (D16.12): on
+  // the side away from where the path starts, as web's.
+  const above = (points[0]?.y ?? height) >= (zero ?? 0);
+  const inset = lock.space.card;
+  const [zeroBox, setZeroBox] = useState({ width: 0, height: 0 });
+  const dates =
+    lock.space.pathBottom + objectType.caption.lineHeight * fontScale;
+  const zeroPlace =
+    zero === null
+      ? null
+      : clearTop(
+          above ? [zero - zeroBox.height, zero] : [zero, zero - zeroBox.height],
+          zeroBox.height,
+          stepBand(points, inset, inset + zeroBox.width, width),
+          height - dates,
+        );
   const read = (e: GestureResponderEvent) => {
     const x = e.nativeEvent.locationX;
     const at = points.reduce(
@@ -153,8 +170,11 @@ export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
                   x2={width}
                   y1={zero}
                   y2={zero}
+                  // Soft and dotted, as web's: a mark, not a rule (FX-11).
                   stroke={pocket.pencilLine}
-                  strokeWidth={size.hairline}
+                  strokeWidth={size.strokeObject}
+                  strokeDasharray={[size.hairline, space[1]]}
+                  strokeLinecap="round"
                 />
               )}
               <Path
@@ -165,6 +185,22 @@ export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
                 strokeLinejoin="round"
               />
             </Svg>
+            {zeroPlace ? (
+              <Text
+                testID="path-zero-label"
+                onLayout={(e) => setZeroBox(e.nativeEvent.layout)}
+                style={[
+                  word,
+                  styles.zero,
+                  {
+                    top: zeroPlace.top,
+                    backgroundColor: zeroPlace.backed ? pocket.path : undefined,
+                  },
+                ]}
+              >
+                {widenSeparators(formatMoney(0), word)}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         <View style={styles.ends}>
@@ -221,4 +257,5 @@ const styles = StyleSheet.create({
     paddingBottom: lock.space.pathBottom,
   },
   word: objectSize("caption"),
+  zero: { position: "absolute", start: lock.space.card },
 });

@@ -372,6 +372,7 @@ function AccountContent({
             <Button
               label={copy.createPot}
               variant="text"
+              flush="start"
               onPress={() => openNewPot(account.id)}
             />
           ) : null}

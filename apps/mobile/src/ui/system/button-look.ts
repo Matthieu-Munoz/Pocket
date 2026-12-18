@@ -12,6 +12,12 @@ export const BUTTON_METRICS = {
   gap: space[2],
 } as const;
 
+/**
+ * From a header's end padding (`space.1`) to the content column: what is
+ * drawn ends on the 16dp column, as the pocket under it (FX-04).
+ */
+export const BAR_ACTION_END = space[4] - space[1];
+
 export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
 
 /**

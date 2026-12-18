@@ -39,7 +39,7 @@ import {
 import { space } from "@pocket/tokens";
 import { type ReactNode, useContext, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { textStyle } from "../fonts";
+import { fieldValueStyle, textStyle } from "../fonts";
 import { AmountField } from "../system/AmountField";
 import { Button } from "../system/Button";
 import { InlineFields } from "../system/FieldFrame";
@@ -380,7 +380,7 @@ export function LineFields({
             onChange={(subscription) => set({ subscription })}
           />
           {onShowSubscriptions ? (
-            <View style={[styles.more, styles.helper]}>
+            <View style={styles.more}>
               <Button
                 variant="text"
                 label={C.seeAllSubscriptions}
@@ -417,92 +417,96 @@ export function LineFields({
       <>
         {editor.amount}
         {afterAmount}
-        {order === "new" ? nameField : null}
-        {scheduleFields}
-        {dated ? (
-          <SelectField
-            label={PS.recorded}
-            value={form.automatic ? "auto" : "manual"}
-            options={[
-              { value: "auto", label: PS.recordedAuto },
-              { value: "manual", label: PS.recordedManual },
-            ]}
-            disabled={readOnly}
-            onChange={(v) => set({ automatic: v === "auto" })}
-          />
-        ) : null}
-        {form.kind === "savings" ? potField : groupField}
-        {editor.more}
-        {moreOpen ? (
-          <>
-            {order === "existing" ? nameField : null}
-            {form.kind === "savings" ? groupField : null}
-            {group ? (
-              <LineIconField
-                value={form.icon}
-                groupIcon={group.icon}
-                name={form.name}
-                disabled={readOnly}
-                onChange={(icon) => set({ icon })}
-              />
-            ) : null}
-            {form.frequency !== "once" ? (
-              <>
-                <SelectField<MonthKey>
-                  monthAnchor={current}
-                  label={C.from}
-                  value={form.startMonth}
-                  options={months}
-                  disabled={readOnly}
-                  onChange={(startMonth) => set({ startMonth })}
-                />
-                <FieldAnchor name="endMonth">
-                  <SelectField<string>
-                    label={C.until}
-                    monthAnchor={current}
-                    value={form.endMonth ?? NO_END}
-                    options={[{ value: NO_END, label: C.noEnd }, ...months]}
-                    errorText={errors.endMonth ?? null}
-                    disabled={readOnly}
-                    onChange={(m) =>
-                      set({ endMonth: m === NO_END ? null : (m as MonthKey) })
-                    }
-                  />
-                </FieldAnchor>
-              </>
-            ) : null}
-            {bills}
-            {form.kind === "spending" ? (
-              <Switch
-                label={C.rollover}
-                checked={form.rollover}
-                disabled={readOnly}
-                onChange={(rollover) => set({ rollover })}
-              />
-            ) : null}
-            {payingAccounts.length > 0 ? (
-              <SelectField
-                label={C.defaultAccount}
-                value={form.defaultAccountId ?? payingAccounts[0]?.id ?? null}
-                options={payingAccounts.map((a) => ({
-                  value: a.id as string,
-                  label: a.name,
-                }))}
-                disabled={readOnly}
-                onChange={(defaultAccountId) => set({ defaultAccountId })}
-              />
-            ) : null}
-            <SelectField<LineKind>
-              label={C.kind}
-              value={form.kind}
-              options={(Object.keys(LINE_KIND_LABELS) as LineKind[]).map(
-                (value) => ({ value, label: LINE_KIND_LABELS[value] }),
-              )}
+        {/* The lock's `.picks`: rows on each other, so each is centred
+            between its two hairlines (FX-05). */}
+        <View testID="line-fields" style={styles.inline}>
+          {order === "new" ? nameField : null}
+          {scheduleFields}
+          {dated ? (
+            <SelectField
+              label={PS.recorded}
+              value={form.automatic ? "auto" : "manual"}
+              options={[
+                { value: "auto", label: PS.recordedAuto },
+                { value: "manual", label: PS.recordedManual },
+              ]}
               disabled={readOnly}
-              onChange={setKind}
+              onChange={(v) => set({ automatic: v === "auto" })}
             />
-          </>
-        ) : null}
+          ) : null}
+          {form.kind === "savings" ? potField : groupField}
+          {editor.more}
+          {moreOpen ? (
+            <>
+              {order === "existing" ? nameField : null}
+              {form.kind === "savings" ? groupField : null}
+              {group ? (
+                <LineIconField
+                  value={form.icon}
+                  groupIcon={group.icon}
+                  name={form.name}
+                  disabled={readOnly}
+                  onChange={(icon) => set({ icon })}
+                />
+              ) : null}
+              {form.frequency !== "once" ? (
+                <>
+                  <SelectField<MonthKey>
+                    monthAnchor={current}
+                    label={C.from}
+                    value={form.startMonth}
+                    options={months}
+                    disabled={readOnly}
+                    onChange={(startMonth) => set({ startMonth })}
+                  />
+                  <FieldAnchor name="endMonth">
+                    <SelectField<string>
+                      label={C.until}
+                      monthAnchor={current}
+                      value={form.endMonth ?? NO_END}
+                      options={[{ value: NO_END, label: C.noEnd }, ...months]}
+                      errorText={errors.endMonth ?? null}
+                      disabled={readOnly}
+                      onChange={(m) =>
+                        set({ endMonth: m === NO_END ? null : (m as MonthKey) })
+                      }
+                    />
+                  </FieldAnchor>
+                </>
+              ) : null}
+              {bills}
+              {form.kind === "spending" ? (
+                <Switch
+                  label={C.rollover}
+                  checked={form.rollover}
+                  disabled={readOnly}
+                  onChange={(rollover) => set({ rollover })}
+                />
+              ) : null}
+              {payingAccounts.length > 0 ? (
+                <SelectField
+                  label={C.defaultAccount}
+                  value={form.defaultAccountId ?? payingAccounts[0]?.id ?? null}
+                  options={payingAccounts.map((a) => ({
+                    value: a.id as string,
+                    label: a.name,
+                  }))}
+                  disabled={readOnly}
+                  onChange={(defaultAccountId) => set({ defaultAccountId })}
+                />
+              ) : null}
+              <SelectField<LineKind>
+                label={C.kind}
+                value={form.kind}
+                options={(Object.keys(LINE_KIND_LABELS) as LineKind[]).map(
+                  (value) => ({ value, label: LINE_KIND_LABELS[value] }),
+                )}
+                disabled={readOnly}
+                onChange={setKind}
+              />
+            </>
+          ) : null}
+        </View>
       </>
     );
   return (
@@ -623,7 +627,7 @@ function KindRow({
         <Text
           accessibilityLabel={`${C.kind}${NBSP}: ${LINE_KIND_LABELS[kind]}`}
           style={[
-            textStyle("bodyLarge"),
+            fieldValueStyle(),
             styles.kindName,
             { color: colors.onSurface },
           ]}
@@ -632,6 +636,7 @@ function KindRow({
         </Text>
         <Button
           variant="text"
+          flush="end"
           label={C.change}
           accessibilityLabel={C.changeKind}
           disabled={disabled}
@@ -650,6 +655,4 @@ const styles = StyleSheet.create({
   day: { maxWidth: space[20] * 2 },
   // The text button's icon on the fields' edge (its 16dp padding before it).
   more: { alignItems: "flex-start", marginStart: -space[4] },
-  // Right under the switch it helps: closer than the fields' gap.
-  helper: { marginTop: -space[3] },
 });

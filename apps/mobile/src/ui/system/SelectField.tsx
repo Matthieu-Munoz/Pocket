@@ -9,7 +9,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { FormMonthSheet } from "../bars/MonthListSheet";
-import { textStyle } from "../fonts";
+import { fieldValueStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -63,7 +63,7 @@ export function SelectField<V extends string>({
   const { focused, focusProps } = useKeyboardFocus();
   const focusTarget = useFieldFocus();
   const chosen = options.find((o) => o.value === value) ?? null;
-  const body = textStyle("bodyLarge");
+  const body = fieldValueStyle();
   // The menu is as wide as the field (selectMenuWidth).
   const [fieldWidth, setFieldWidth] = useState(0);
   const menuWidth = selectMenuWidth(fieldWidth);

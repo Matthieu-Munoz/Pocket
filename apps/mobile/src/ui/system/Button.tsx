@@ -23,6 +23,7 @@ import { objectTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import {
+  BAR_ACTION_END,
   BUTTON_METRICS,
   type ButtonTone,
   type ButtonVariant,
@@ -56,11 +57,18 @@ export type ButtonProps = {
   /** When the visible label isn't enough (_Ajouter une ligne dans Logement_). */
   accessibilityLabel?: string;
   /**
-   * `start`: a text button under a column of text (web's AM18 flush): its
-   * pill's start padding sits out in the margin, so the label starts on the
-   * text's edge. The 48dp target and the state layer keep their size.
+   * A text button on a column's edge (web's AM18 flush): under a column of
+   * text (`start`) or ending its row (`end`, FX-10). Its pill's padding on
+   * that side sits out in the margin, so the label is on the text's edge.
+   * The 48dp target and the state layer keep their size.
    */
-  flush?: "start";
+  flush?: "start" | "end";
+  /**
+   * A screen header's action (_+ Ligne_, the locks' `.top .btn.newl`): the
+   * lock's tighter pill, ending on the content column (FX-04). The header's
+   * own end padding (`space.1`) is an icon button's, whose glyph ends there.
+   */
+  bar?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -78,6 +86,7 @@ export function Button({
   menu,
   accessibilityLabel,
   flush,
+  bar = false,
   style,
   testID,
 }: ButtonProps) {
@@ -123,6 +132,8 @@ export function Button({
       style={[
         fullWidth ? styles.full : styles.hug,
         flush === "start" && { marginStart: -side },
+        flush === "end" && { marginEnd: -side },
+        bar && { marginEnd: BAR_ACTION_END },
         style,
       ]}
       objectStyle={[
@@ -130,6 +141,7 @@ export function Button({
         object && {
           paddingHorizontal: variant === "text" ? side : 18,
         },
+        bar && styles.bar,
         {
           backgroundColor: look.container ?? undefined,
           borderColor: look.border ?? undefined,
@@ -137,7 +149,7 @@ export function Button({
         },
       ]}
     >
-      <View style={styles.row}>
+      <View style={[styles.row, bar && styles.barRow]}>
         {icon ? (
           <View style={styles.icon}>
             {pending ? (
@@ -186,6 +198,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: BUTTON_METRICS.paddingHorizontal,
   },
+  bar: {
+    paddingHorizontal: undefined,
+    paddingStart: space[2],
+    paddingEnd: space[3],
+  },
+  barRow: { gap: space[1] },
   objectLabel: objectTextStyle("label"),
   row: {
     flexDirection: "row",

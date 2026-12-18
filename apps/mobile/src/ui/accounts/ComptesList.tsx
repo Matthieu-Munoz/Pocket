@@ -24,6 +24,7 @@ import { deviceToday } from "@/data/today";
 import { TitleHeader } from "../bars/Headers";
 import { usePocketData } from "../plan/pocket-store";
 import { Button } from "../system/Button";
+import { BAR_ACTION_END } from "../system/button-look";
 import { ConfirmDialog } from "../system/ConfirmDialog";
 import { FormError } from "../system/FormError";
 import {
@@ -293,6 +294,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   column: { width: "100%", maxWidth: 540, alignSelf: "center" },
   content: { paddingHorizontal: space[4], paddingBottom: space[8] },
-  add: { marginEnd: space[3] },
+  add: { marginEnd: BAR_ACTION_END },
   archive: { alignSelf: "flex-start", marginTop: space[4] },
 });

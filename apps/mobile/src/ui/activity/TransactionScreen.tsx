@@ -315,6 +315,7 @@ function FailedNote({
         <Button variant="text" label={C.remove} onPress={onDelete} />
         <Button
           variant="text"
+          flush="end"
           label={C.retry}
           loading={retrying}
           onPress={() => {
@@ -361,12 +362,11 @@ const styles = StyleSheet.create({
     marginHorizontal: space[4],
     marginTop: space[2],
     minHeight: size.listTwoLine,
-    paddingStart: space[4],
-    paddingEnd: space[2],
+    paddingHorizontal: space[4],
     paddingVertical: space[3],
     borderRadius: corner.large,
   },
-  bannerText: { flexDirection: "row", gap: space[4], paddingEnd: space[2] },
+  bannerText: { flexDirection: "row", gap: space[4] },
   bannerBody: { flex: 1, gap: space[1] },
   bannerActions: {
     flexDirection: "row",

@@ -194,6 +194,9 @@ describe("An inline select row", () => {
     const tree = await inline();
     const label = tree.text("Fréquence");
     expect(label.style.width).toBe("32%");
+    expect(tree.text("Tous les mois").style.fontFamily).toBe(
+      "PocketText-Medium",
+    );
     expect(tree.parentOf(label).style.flexDirection).toBe("row");
   });
 

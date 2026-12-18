@@ -6,7 +6,7 @@
 import { size, space } from "@pocket/tokens";
 import { useState } from "react";
 import { StyleSheet, TextInput } from "react-native";
-import { textStyle } from "../fonts";
+import { fieldValueStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { selectionColor } from "./field-colors";
 import { useFieldFocus } from "./field-focus";
@@ -58,11 +58,12 @@ export function InlineTextField({
       underlineColorAndroid="transparent"
       testID={testID}
       style={[
-        textStyle("bodyLarge"),
+        fieldValueStyle(value === ""),
         styles.input,
         multiline && styles.multiline,
         {
           color: pocket.ink,
+          borderTopColor: "transparent",
           borderBottomColor: focused ? pocket.action : "transparent",
         },
       ]}
@@ -79,6 +80,8 @@ const styles = StyleSheet.create({
     minHeight: size.touchTarget,
     padding: 0,
     margin: 0,
+    // The line's room over the text too: on the label's own centre (FX-05).
+    borderTopWidth: space.half,
     borderBottomWidth: space.half,
   },
   multiline: { paddingVertical: space[2], textAlignVertical: "center" },

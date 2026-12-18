@@ -120,6 +120,7 @@ export function PlanScreen() {
       <IconButton icon="add" label={label} onPress={add} />
     ) : (
       <Button
+        bar
         variant="tonal"
         label={PS.line}
         accessibilityLabel={label}
@@ -477,6 +478,7 @@ function PlanContent({
                 {note && display.closed ? (
                   <Button
                     variant="text"
+                    flush="start"
                     icon="edit_calendar"
                     label={note}
                     onPress={() => openAfterClose({ month })}
@@ -488,6 +490,7 @@ function PlanContent({
                 {resume ? (
                   <Button
                     variant="text"
+                    flush="start"
                     icon="arrow_forward"
                     label={PLAN_COPY.resumeSetup}
                     onPress={() => router.push(resume as `/setup/${string}`)}

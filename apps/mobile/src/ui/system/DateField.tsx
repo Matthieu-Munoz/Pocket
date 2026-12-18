@@ -9,7 +9,7 @@ import { motion } from "@pocket/tokens";
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { COPY } from "../copy";
-import { textStyle } from "../fonts";
+import { fieldValueStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {
@@ -50,7 +50,7 @@ export function DateField({
   const [open, setOpen] = useState(false);
   const { focused, focusProps } = useKeyboardFocus();
   const text = dateFieldText(value);
-  const body = textStyle("bodyLarge");
+  const body = fieldValueStyle();
 
   return (
     <>

@@ -43,6 +43,7 @@ export function RelaySyncSheet({
           <View style={styles.actions}>
             <Button
               variant="text"
+              flush="end"
               label={SYNC_COPY.retry}
               loading={retrying}
               onPress={retry}
@@ -87,5 +88,10 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
   },
   text: { flex: 1 },
-  actions: { flexDirection: "row", justifyContent: "flex-end" },
+  // On the lines' edge (24dp), past the footer's own 16.
+  actions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    paddingEnd: space[6] - space[4],
+  },
 });

@@ -12,7 +12,9 @@ import {
   objectType,
   size,
   space,
+  type,
 } from "@pocket/tokens";
+import { useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import {
@@ -165,9 +167,19 @@ function PotGrid({
   return <View style={styles.grid}>{lines}</View>;
 }
 
-function SavingsRow({ account }: { account: Accounts[number] }) {
+function SavingsRow({
+  account,
+  beforeOutline,
+}: {
+  account: Accounts[number];
+  /** The dashed pot comes right under it: no pots' own room between them. */
+  beforeOutline: boolean;
+}) {
   const { pocket } = useTheme();
-  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const { fontScale } = useWindowDimensions();
+  const stacked = stacksAt(fontScale);
+  // On more than one line: 16 to the dashed pot, not the one-line row's 12.
+  const [tall, setTall] = useState(false);
   return (
     <RingPressable
       accessibilityRole="button"
@@ -176,11 +188,19 @@ function SavingsRow({ account }: { account: Accounts[number] }) {
         color: withOpacity(pocket.ink, motion.stateLayer.pressed),
       }}
       ring={{ radius: corner.medium }}
-      style={styles.account}
+      style={[styles.account, beforeOutline && tall && styles.tall]}
       onPress={() => openAccount(account.id)}
     >
       <Icon name={account.icon as SymbolName} color={pocket.pencil} />
-      <View style={[styles.values, stacked && styles.stacked]}>
+      <View
+        onLayout={(e) =>
+          setTall(
+            e.nativeEvent.layout.height >
+              type.bodyLarge.lineHeight * fontScale * 1.5,
+          )
+        }
+        style={[styles.values, stacked && styles.stacked]}
+      >
         {/* FC-07: the name wraps, whole (not the amount; FY-01): one layout for every row. */}
         <Text
           style={[textStyle("bodyLarge"), { color: pocket.ink, flexShrink: 1 }]}
@@ -214,9 +234,14 @@ export function ComptesSavings({
   if (!accounts.length) return <CreatePot onCreatePot={onCreatePot} />;
   return (
     <>
-      {accounts.map((account) => (
-        <View key={account.id}>
-          {accounts.length > 1 ? <SavingsRow account={account} /> : null}
+      {accounts.map((account, i) => (
+        <View key={account.id} style={i > 0 && styles.nextAccount}>
+          {accounts.length > 1 ? (
+            <SavingsRow
+              account={account}
+              beforeOutline={!account.pots.length}
+            />
+          ) : null}
           {account.pots.length ? (
             <PotGrid pots={account.pots} renderPot={renderPot} />
           ) : (
@@ -269,6 +294,9 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   create: { ...textStyle("titleMedium"), fontSize: 17 },
   empty: { flexDirection: "row", gap: space[4], alignItems: "center" },
+  // The lock's `.pots+.srow`.
+  nextAccount: { marginTop: space[2] },
+  tall: { marginBottom: space[1] },
   outline: {
     width: 113,
     height: 84,
@@ -295,6 +323,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     minHeight: size.touchTarget,
+    // One line of the name is the 48dp row as it was; a name on two keeps
+    // the same air over and under it (FX-03).
+    paddingVertical: (size.touchTarget - type.bodyLarge.lineHeight) / 2,
     gap: space[2],
   },
   values: {

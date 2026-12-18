@@ -216,6 +216,7 @@ export function StepButtons({
       {onSkip ? (
         <Button
           variant="text"
+          flush="start"
           label={C.skip}
           loading={busy === "skip"}
           disabled={busy === "continue"}

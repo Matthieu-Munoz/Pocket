@@ -73,6 +73,7 @@ export function ArchivedLinesList({
           </View>
           <Button
             variant="text"
+            flush="end"
             label={C.unarchive}
             accessibilityLabel={item.unarchiveLabel}
             loading={busy === item.line.id}
@@ -120,8 +121,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     minHeight: size.listTwoLine,
-    paddingStart: space[4],
-    paddingEnd: space[2],
+    paddingHorizontal: space[4],
     paddingVertical: space[2],
     gap: space[2],
   },
