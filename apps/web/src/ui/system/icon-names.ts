@@ -131,6 +131,14 @@ export const ICON_NAMES = [
   // Cloud Sync off (sync.md): the data-home screen's way out, the backup's file
   "install_mobile",
   "lock",
+  // The polish round (AUDIT, web-kit): Plan's split and its group icons,
+  // Lignes archivées, the recovery kit's Imprimer, the keys' safety line
+  "call_split",
+  "umbrella",
+  "category",
+  "inventory_2",
+  "print",
+  "shield",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

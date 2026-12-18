@@ -20,6 +20,19 @@ describe("materialSymbolsHref", () => {
     expect(ICON_NAMES).toContain("shopping_bag");
   });
 
+  it("has the polish round's glyphs: Wave B's split, groups, archive, kit and keys", () => {
+    for (const name of [
+      "call_split",
+      "umbrella",
+      "category",
+      "inventory_2",
+      "print",
+      "shield",
+      "calendar_view_month",
+    ])
+      expect(ICON_NAMES, name).toContain(name);
+  });
+
   it("has no duplicate in the app's list", () => {
     expect(new Set(ICON_NAMES).size).toBe(ICON_NAMES.length);
   });
