@@ -11,7 +11,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleIds as X,
+  exampleNovembreTransactions,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { stressWorld } from "@pocket/shared/fixtures/stress-world";
 import { expect, shotsDir, test } from "./fixtures";
 
@@ -534,6 +538,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("typical month", () => {
+  // As the Android dev seed: novembre's rows too, so Clôture and Rapports
+  // show a real past month (FINISH_NOVEMBRE=0 for the before set's world).
+  if (process.env.FINISH_NOVEMBRE !== "0")
+    test.use({
+      seed: {
+        ...exampleWorld,
+        transactions: [
+          ...exampleWorld.transactions,
+          ...exampleNovembreTransactions,
+        ],
+      },
+    });
   for (const shot of APP)
     test(`typical ${shot.slug}`, async ({ page }) => {
       await capture(page, shot, "typical");
