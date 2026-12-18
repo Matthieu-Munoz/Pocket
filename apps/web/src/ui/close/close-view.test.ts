@@ -17,6 +17,7 @@ import {
 import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
+import { allOrNothing } from "./close-view";
 // The engine's test kit isn't exported from @pocket/shared; its novembre rows
 // are month-close.md's example (as the close service's tests read them).
 import {
@@ -565,5 +566,45 @@ describe("closeDataOf (the close page on the local store)", () => {
     expect(
       voyageFirst.kind === "open" && voyageFirst.pots.map((p) => p.id),
     ).toEqual([P.voyage, P.provision]);
+  });
+});
+
+describe("Valider les N: all of them or none (D14 XV)", () => {
+  const steps = (log: string[], failAt: number) =>
+    [0, 1, 2].map((i) => async () => {
+      if (i === failAt) throw new Error(`step ${i}`);
+      log.push(`do ${i}`);
+      return async () => {
+        log.push(`undo ${i}`);
+      };
+    });
+
+  it("runs every step in order", async () => {
+    const log: string[] = [];
+    await allOrNothing(steps(log, -1));
+    expect(log).toEqual(["do 0", "do 1", "do 2"]);
+  });
+
+  it("a step that fails undoes the ones before it, last first, and rejects", async () => {
+    const log: string[] = [];
+    await expect(allOrNothing(steps(log, 2))).rejects.toThrow("step 2");
+    expect(log).toEqual(["do 0", "do 1", "undo 1", "undo 0"]);
+  });
+
+  it("an undo that fails too is reported with the first failure, the others still undone", async () => {
+    const log: string[] = [];
+    const run = [
+      async () => async () => {
+        log.push("undo 0");
+      },
+      async () => async () => {
+        throw new Error("undo 1");
+      },
+      async () => {
+        throw new Error("step 2");
+      },
+    ];
+    await expect(allOrNothing(run)).rejects.toThrow("step 2");
+    expect(log).toEqual(["undo 0"]);
   });
 });

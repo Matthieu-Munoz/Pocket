@@ -60,6 +60,7 @@ import {
   LockPage,
 } from "./close-parts";
 import {
+  allOrNothing,
   type CloseData,
   closeDataOf,
   closeHref,
@@ -298,14 +299,18 @@ export function CloseScreen({
       if (undo) undoable(C.notPaidSnack(nameOf(item.lineId), word), undo);
   };
   // One button for all of them: the unticked ones weren't paid this month.
+  // A failure partway undoes the ones written and is said (D14 XV).
   const all = async () => {
-    await answer(async () => {
-      for (const item of unresolved) {
-        const choice = choices.get(item.lineId);
-        if (choice && !choice.ticked) await skip(item);
-        else await validate(item, (choice?.amount ?? item.planned) as Cents);
-      }
-    });
+    await answer(() =>
+      allOrNothing(
+        unresolved.map((item) => () => {
+          const choice = choices.get(item.lineId);
+          return choice && !choice.ticked
+            ? skip(item)
+            : validate(item, (choice?.amount ?? item.planned) as Cents);
+        }),
+      ),
+    );
   };
 
   const close = async () => {
