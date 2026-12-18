@@ -130,6 +130,9 @@ function partColor(
   }
 }
 
+/** Below this share of the bar, a slice's label goes in the key under it. */
+const NARROW_SHARE = 0.18;
+
 /** Plan's bar with what really happened: hors plan outlined in dashes, the leftover yellow. */
 export function CloseBar({
   bar,
@@ -140,7 +143,10 @@ export function CloseBar({
 }) {
   const { pocket } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const legend = stacksAt(fontScale);
+  // A label under a slice narrower than a word would break it: the key instead.
+  const legend =
+    stacksAt(fontScale) ||
+    bar.parts.some((p) => p.label && p.share < NARROW_SHARE);
   const caption = objectTextStyle("captionLoose");
   return (
     <View

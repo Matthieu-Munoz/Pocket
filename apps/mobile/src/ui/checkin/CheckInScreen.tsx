@@ -43,6 +43,7 @@ import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { openProjection } from "../ahead/open-month";
 import { AmountSheet } from "../close/AmountSheet";
 import { SlipAmount, SlipAnswers } from "../close/CloseParts";
 import {
@@ -411,7 +412,7 @@ export function PointPage({
                     params: { id: lineId },
                   })
                 }
-                onAll={() => router.push("/ahead")}
+                onAll={() => openProjection()}
               />
             </Section>
           </Animated.View>
@@ -443,6 +444,6 @@ export function PointPage({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { gap: space[4], paddingBottom: space[8] },
+  content: { paddingHorizontal: space[4], paddingBottom: space[10] },
   below: { gap: space[5] },
 });

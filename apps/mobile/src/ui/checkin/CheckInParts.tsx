@@ -32,6 +32,9 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { DayColumnsView, PointChipView } from "./point-page";
 
+/** Seven captions side by side: larger, _mer._ breaks. The reader is spoken whole. */
+const CAPTION_CAP = 1.4;
+
 // ---- the pocket ----
 
 export function WeekPocketPage({
@@ -239,7 +242,11 @@ function DayReader({
                 ]}
               />
             </View>
-            <Text style={[caption, { color: pocket.brandPencil }]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={CAPTION_CAP}
+              style={[caption, { color: pocket.brandPencil }]}
+            >
               {c.label}
             </Text>
           </View>
