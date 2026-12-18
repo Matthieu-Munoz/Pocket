@@ -89,11 +89,22 @@ The snackbar after a save from screen 2 says where the money went: _Courses : re
 - Up to eight suggestions, then _Sans nom, hors plan_. Due bills are not suggested.
 - **Searching:** the field opens the system keyboard; the rows filter as you type (names and lines, without case or accents; a name or line typed in full comes first), then _Créer « Pressing »_ with its guessed emoji and a trailing _Ligne…_ button, then the link _Toutes les lignes_ (the line sheet, by group, with search). The keyboard's action key saves the first row.
 - **_Créer « … »_** saves the typed name (trimmed, 60 characters at most) with the guessed emoji (or none), no line, the default account. _Ligne…_ opens _Toutes les lignes_; the pick saves with that line.
-- **Long-press** on a row with a name (or on _Créer_) opens the sheet _Émoji_; the pick applies to this save and becomes the name's memory. Bare line rows and _Sans nom_ have no long-press.
+- **Long-press** on a row with a name (or on _Créer_) opens the sheet _Émoji_; the pick applies to this save and becomes the name's memory. Bare line rows have no long-press. _Sans nom_ has its own emoji button, below.
 - **Options row** at the bottom: _Compte_, _Date_, _Note_ (the description), _Étiquettes_, then set extras (_Remboursement_ in _Dépense_, _Payé avec la poche…_ when a pot exists, _Compte pour décembre_). They open today's sheets. An account or date picked here wins over any row's memory. At 100 % font the row fits 360dp without being cut (_Note_ and _Étiquettes_ icon-only until set); at 200 % it wraps.
 - **The month it counts for** is the line’s own: its account may start its months on another day than the budget ([accounts.md](accounts.md#account-form)). On 3 January, with the voucher card on the 2nd, _Courses_ sets _Compte pour janvier_, its _reste …_ is janvier’s, before and after the save. The month Pocket suggests is always among _Compte pour_’s choices, the month before included (an account on the 10th, on 7 January: décembre). A month picked by hand that isn’t the line’s leaves the snackbar without a figure.
 - **Back** (← or system back) returns to screen 1 with the amount kept. Close on screen 1 asks _Abandonner les modifications ?_ only when an amount is typed.
 - Screen 1 → 2: shared-axis horizontal transition; a fade under reduced motion.
+
+### _Sans nom, hors plan_ and its emoji
+
+An unnamed, unplanned expense can still carry an emoji (D14.7, owner, 18 December 2026). It is a mark for this one expense: Activité shows it in the row's dashed circle, so two _Hors plan_ rows can be told apart. It is not a name and it is **not remembered**: no name memory is created, and the next _Sans nom_ starts without one.
+
+- The row's avatar is the button: the dashed unplanned circle shows the chosen emoji, or a quiet `add_reaction` glyph when there is none. It is its own 48dp target; tapping the rest of the row still saves.
+- It opens the sheet _Émoji_ with the title _Émoji de cette dépense_ and the supporting line _Il s’affiche dans Activité. Il n’est pas retenu._ The pick stays on the row until the save.
+- Once one is chosen the subtitle reads _Hors plan · avec 🍕_.
+- Spoken: the button is _Émoji de cette dépense, Sans nom, hors plan_. On Android the row also has the custom action _Choisir l’émoji_; the separate text button _Changer l’émoji_ goes for this row.
+- Editing an expense saved this way shows its emoji on the avatar and keeps it until changed or cleared with _Aucun émoji_.
+- The words are `ADD_NONAME_COPY` in `@pocket/shared`.
 
 ### The sheet _Émoji_
 
@@ -135,7 +146,7 @@ Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim
 └──────────────────────────────────────────────────────────┘
 ```
 
-- `Tab` from the amount goes to _C’était quoi ?_; typing filters; arrow keys move the highlight; `Enter` picks and saves. A row with a name carries an emoji button (the web's stand-in for the long-press). _Créer « … »_ and _Ligne…_ as on Android.
+- `Tab` from the amount goes to _C’était quoi ?_; typing filters; arrow keys move the highlight; `Enter` picks and saves. A row with a name carries an emoji button (the web's stand-in for the long-press); _Sans nom, hors plan_ carries its avatar button, as on Android ([above](#sans-nom-hors-plan-and-its-emoji)). _Créer « … »_ and _Ligne…_ as on Android.
 - **Compact (< 600px):** full page, identical to Android, two screens.
 - Offline: as Android. _Ajouter_ saves the expense in this browser and it is sent later; the first save while offline shows _Enregistrée dans ce navigateur. Envoi dès que possible._ ([Offline and sync](../patterns.md#offline-and-sync)).
 

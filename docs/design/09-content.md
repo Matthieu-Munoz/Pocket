@@ -648,6 +648,17 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 | Close and reopen offline, sync on                      | _Disponible en ligne_ (the one budget action that needs a connection; with sync off the close works offline)                                                                                                                                                                                                                                                        |
 | Close's last step, sync off: the backup                | _Dernière sauvegarde : il y a 34 jours._ (_Dernière sauvegarde : il y a [n] jours._; none yet: _Aucune sauvegarde pour l’instant._) / _Sauvegarder maintenant_                                                                                                                                                                                                      |
 
+**As locked (D14).** The locked Clôture replaces the step indicator and the table with slips and _[Mois] en détail_ ([month-close.md](screens/month-close.md)); `CLOTURE_COPY` holds its words, `CLOSE_COPY` keeps what stays (_Clôture d’abord_, the sync gate, the late change):
+
+- Header _Clôturer [mois]_ and _Du [jour] [mois] au [jour] [mois]_; closed: _[Mois]_ and _Clôturé le [date]_; _Fermer_, _Retour_, _Plus d’actions_.
+- Pocket: _Il devrait rester_ (pencil), _Reste de [mois]_, _Il a manqué_; _sur [montant] de marge prévue_; closed: _Tout a servi_, _Mis dans ta poche [poche]_ (_, [montant] pour [mois]_), _Pris dans ta poche [poche]_ (_, [montant] sur [mois]_), _À rattraper en [mois]_, _Gardé pour [mois]_. The bar: _À date fixe_, _Au fil du mois_, _Épargne_, _Hors plan_, _tes revenus_; spoken _…, sur [montant] de revenus_.
+- Slips: names _[n] à confirmer_, _Ce qui manque_, _Le reste du mois_, _Clôturer_. One bill: _Prévue [date], à confirmer_, _Valider [montant]_, _Autre montant_, _Pas payée en [mois]_. Several: _Tu as bien payé ça ?_, _Décoche ce qui n’est pas passé_, spoken _[ligne], [montant], changer le montant_, _Valider les [n]_ / _Valider celui-là_ / _Valider ces [n]_ / _Rien n’est passé_.
+- Sharing: _Où vont les [montant] ?_ / _Où prendre les [montant] ?_ (groups _Où va le reste_ / _Où prendre ce qui manque_), _En [mois]_ with _+[montant] par jour_ or _[montant] de plus_ (over: _−_, _de moins_), _sur [objectif]_, _Moins_ / _Plus_, _Choisis d’abord une poche ou décembre_; _Il ne reste rien à répartir_; _Clôturer [mois]_.
+- _[Mois] en détail_: _Revenus_, _Reporté sur [mois]_, _pas ce mois-ci_, _[montant] passent en [mois]_, _à confirmer_; late: _[nom], [montant], ajoutée le [date] : comptée en [mois]._
+- Closed: _[montant] à virer dans la poche_ / _sur ton compte_, _C’est fait_, _[poche], sur [objectif]_; menu _Rouvrir [mois]_, sheet _Rouvrir [mois] ?_ with _Le virement de [montant] est annulé et le reste est recalculé._ or _Le reste est recalculé._, _Rouvrir_, _Annuler_.
+- _Autre montant_ sheet: _Montant payé, [ligne]_, _Montant en euros_, _[montant] de plus que prévu_ / _de moins_, _Valider_, _Effacer_.
+- Snackbars: _[Mois] clôturé_ (_, [montant] à virer_), _[ligne], [montant]_, _[ligne], pas en [mois]_, _[montant] dans ta poche [poche]_, _[montant] sur ton compte courant_, each with _Annuler_ where it can be undone.
+
 #### Weekly check-in
 
 | Where                          | French                                                                                                                                                                                                                                                   |
@@ -665,6 +676,35 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 | Hors plan row                  | meta _[Jour] [n] [mois]_, plus _, [compte]_ when not the default account; spoken _[nom], [montant], [jour] [n] [mois], hors plan. Ranger dans : [ligne], [ligne], Autre._                                                                                |
 | Balance step                   | _Solde dans Pocket_, field _Solde affiché par ta banque_, preview _Ajustement de [montant]_, _Corriger_, _C’est le bon_; after: _Vérifié le [date]_ (offline too, since local-first)                                                                     |
 | A month to close               | _[Mois] est terminé._ / _Clôturer [mois]_                                                                                                                                                                                                                |
+
+**As locked (D14).** The locked Point de la semaine has slips and no _Terminer_ ([weekly-check-in.md](screens/weekly-check-in.md)); `POINT_COPY` holds its words:
+
+- Header _Point de la semaine_, _Du [jour] au [jour] [mois]_; done: _Fait [jour] à [heure]_.
+- Balance slip: name _Compte courant_; _Ta banque affiche ce solde ?_, _Compte courant, dans Pocket_, _Oui_, _Non, corriger_, _Plus tard_. Sheet: _Ta banque affiche_, _Dans Pocket : [montant]_, _[montant] de moins_ / _de plus que dans Pocket_, _Le même que dans Pocket_, _Corriger le solde_.
+- A purchase's slip: _[Jour] [date], pas dans ton plan_ (_, en espèces_ when paid so); chips _Ranger dans_, each _reste [montant]_ or _dépassé_; _Laisser hors plan_.
+- Pocket: _Dépensé cette semaine_ / _Dépensé [jour] [date]_, _[montant] à ranger_, _reste à dépenser_, _par jour_; slider _Jour_, value _toute la semaine, [montant]_ / _[jour], [montant]_; × _Revenir à la semaine_.
+- Under it: _[Jour] [date] [mois]_, _Rien dépensé._, tags _à ranger_ / _hors plan_, _Tes achats_, _Budget de la semaine_ with _[montant] sur [montant]_ and _reste [montant]_ / _[montant] de plus_; _La semaine prochaine_, _automatique_, _Il restera [montant] sur ton compte courant._, _Rien de prévu._
+- Snackbars: _[achat] dans [ligne]_, _[achat] reste hors plan_, _Solde vérifié_, _Solde corrigé de [montant]_, with _Annuler_.
+
+#### Rapports
+
+The locked Rapports (D14; [screens/reports.md](screens/reports.md)), on web and Android. `REPORTS_COPY` in `@pocket/shared`.
+
+| Where | French |
+| --- | --- |
+| Header | _Rapports_; on a phone the back arrow _Retour au plan_ |
+| Pocket, all closed months | _Épargné de [mois] à [mois]_ (_d’août_ before a vowel), then _[montant] par mois, [n] % de tes revenus_; the yellow key _dont [montant] de restes du mois_ |
+| Pocket, one month read | _Épargné en [mois]_, then _[n] % de tes revenus_ (_, ton meilleur mois_ for the best of three or more); _En cours, [montant] prévus_ or _Pas encore clôturé, [montant] prévus_; key _dont [montant] de reste du mois_ |
+| The reader | slider _Mois_, value _tous les mois clôturés, [montant] épargnés_ or _[mois], [montant] épargnés_; × _Revenir à tous les mois_ |
+| A month to close | slip _[Mois] est à clôturer_, _Il comptera ensuite ici_, _Clôturer_ |
+| First month | _Ton premier rapport arrive quand tu clôtures [mois]_, _Voir le mois en cours_ |
+| The bars | _Où sont passés tes [revenus]_ with _par mois_; _À date fixe_, _Au fil du mois_, _Hors plan_, _Épargné_; _d’habitude [montant]_; spoken _[barre], [montant] par mois, d’habitude [montant]_ |
+| Under the bars | _[montant] dépensés par mois_ / _dépensés_ / _dépensés jusqu’ici_, _[montant] gardés pour [mois]_, _[montant] venaient de [mois]_, _[montant] de plus que tes revenus_, joined by commas, with a full stop |
+| An open bar | lines with _sur [montant]_ when the plan differs, _Restes du mois_ under _Épargné_; _Voir les opérations_ or _Voir [mois] dans Activité_ |
+| Ce qui n’était pas prévu | _[n] % de ta marge y passe._ (bold up to _marge_), _Plus que toute ta marge y passe._; _Achats ponctuels_ with _[n] en [n] mois_, a habit with _[n] mois sur [n]_; _Prévoir [montant] par mois_, then _[montant] par mois dans ton plan dès [mois]._ |
+| One month read | _Pas prévu en [mois]_, _[n] autre(s)_, _Dont [montant] ajoutés après la clôture._ |
+| Prévoir sheet | _Prévoir les imprévus_ / _Prévoir [nom]_, _Par mois, dès [mois]_, _Moins_ / _Plus_, _Ta marge prévue passe de [montant] à [montant]._, _Ajouter au plan_, _Plus tard_, _Fermer_ |
+| Snackbar | _[Imprévus ou nom], [montant] par mois dès [mois]_ with _Annuler_. The surprises line is named _Imprévus_ |
 
 #### Setup
 
@@ -1050,6 +1090,10 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 | _{nom} enregistrée_, _{nom} enregistré_             | snackbar, a named expense or refund / income with no line |
 | _Enregistrer_                                       | spoken action ending a screen 2 row                       |
 | _Changer l’émoji_                                   | screen 2 row long-press action, emoji button              |
+| _Émoji de cette dépense_ | _Sans nom, hors plan_'s emoji sheet title; its avatar button, spoken _Émoji de cette dépense, Sans nom, hors plan_ (D14.7) |
+| _Il s’affiche dans Activité. Il n’est pas retenu._ | that sheet's supporting line |
+| _Hors plan · avec {émoji}_ | _Sans nom_'s subtitle once an emoji is chosen |
+| _Choisir l’émoji_ | _Sans nom_'s TalkBack custom action (Android) |
 | _Récents_                                           | emoji sheet section                                       |
 | _Rechercher un émoji_                               | emoji sheet search placeholder                            |
 | _Aucun émoji pour « {recherche} »_                  | emoji sheet empty search                                  |
@@ -1196,6 +1240,8 @@ These screens take every string from `packages/shared/src/ui`, in the locked pro
 - **Abonnements** (`SUBSCRIPTIONS_COPY`): _Abonnements_, _Nouveau_ (spoken _Nouvel abonnement_), _Ajouter un abonnement_, _Ce qui revient tout seul, avec sa prochaine date et son prix sur un an_; _Par mois en moyenne_, _Par mois, sans [noms]_, _Prélevé en [mois]_, _[montant] en moins par an_, _Rien à payer_, _[n] paiements_, _[montant] par an, [n] % de tes revenus_, _[abonnement] a augmenté_ with _Mettre à jour_; _D’ici au [date]_, _Plus tard_, _Arrêtés_ with _Reprendre_, _[montant] payés depuis [mois]_, _Passé de [montant] à [montant]_, _Me prévenir_ (_Non_, _1 semaine avant_, _1 mois avant_), _Tester sans_ / _Le garder_, _Tout garder_; the tray _Quand_, _Dès maintenant_, _Après le [date]_, _Après le prochain_, _Pense à le résilier de ton côté._ (_les_ for several), _Arrêter [abonnement]_ / _Arrêter ces [n]_; snackbars _[abonnement] s’arrête après le [date]_, _[n] abonnements s’arrêtent après le prochain paiement_, _[abonnement] arrêté_, _[n] abonnements arrêtés_; sheets _Nouveau prix [de abonnement]_, _Dès le [date], [montant] de plus par an_, _Le prix actuel_, _Changer le prix_, _Nom_ (placeholder _Musique, sport…_), _Fréquence_ (_Tous les mois_, _Tous les ans_), _Jour_ (_Le 1er_ … _Le 31_), _Mois_, _[abonnement] est déjà dans la liste_, _Déjà dans ton plan, [montant] le [jour]_ (_le 1er_), _L’ajouter ici_, _Il manque le montant_, _Il manque le nom_.
 - **Activité** (`ACTIVITY_COPY`, `addedText`, `duplicateMeta`): _Noté deux fois ?_, _Voir_, rows _[nom]_ / _à [heure], sur [appareil]_ with the amount at the end, _Supprimer le deuxième_ (primary), _Garder les deux_; _Ajoutée le [date] à [heure]_ (Paris time), _Notée toute seule le [date]_; _Où va l’argent_ with nothing spent: _Les lignes apparaîtront avec ta première dépense._
 - **Account and pot forms** (`accountFormTitle`, `potFormTitle`): _Nouveau compte courant_, _Nouveau compte épargne_, _Nouvelle carte titres-restaurant_, _Nouveau compte espèces_, _Nouveau prêt_; _Modifier le compte_, _Modifier le prêt_; _Nouvelle poche_, _Modifier la poche_. The button that opens a pot's form stays _Créer une poche_.
+- **Rapports** (`REPORTS_COPY`), **Clôture** (`CLOTURE_COPY`) and **Point de la semaine** (`POINT_COPY`), as locked (D14): see [Rapports](#rapports), [Month close](#month-close) and [Weekly check-in](#weekly-check-in).
+- **Add's _Sans nom_ emoji** (`ADD_NONAME_COPY`): _Émoji de cette dépense_, _Il s’affiche dans Activité. Il n’est pas retenu._, _Hors plan · avec [émoji]_, _Choisir l’émoji_ (see [Add](#add)).
 - **A screen that can't show itself** (`FAILURE_COPY`): see [Errors](#errors).
 
 #### Notification text variant
