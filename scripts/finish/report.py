@@ -65,12 +65,18 @@ GROUPS = [
     ("g5-other", "Rapports, Clôture, Point, Réglages, setup, sign-in"),
     ("wording", "Words"),
     ("verify", "Verify look (a fresh critic on the fixed main screens)"),
+    ("verify2", "Final look (a second fresh critic on the main screens)"),
 ]
 
 findings = []
 for slug, title in GROUPS:
-    table = (after_dir if slug == "verify" else before_dir) / f"findings-{slug}.md"
-    shots = after_dir / "critic-crops" if slug == "verify" else before_dir / "crops"
+    late = slug.startswith("verify")
+    table = (after_dir if late else before_dir) / f"findings-{slug}.md"
+    shots = (
+        after_dir / {"verify": "critic-crops", "verify2": "critic2-crops"}[slug]
+        if late
+        else before_dir / "crops"
+    )
     for r in rows(table):
         fid = r["ID"]
         s = status.get(fid, {"status": "open"})
