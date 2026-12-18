@@ -2593,15 +2593,16 @@
     "digest": "71ee498cbad3b499d492f27f8436b84653d1181a06843cce0f07f00443ee7fdd"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "ahead.lines.read",
-      "controls.focus.tab-or-shift-tab-through-actions"
+      "ahead.lines.expand",
+      "ahead.detail.open-a-coming-month"
     ],
-    "reason": "Cumulative against polish-round: À venir on the lock's 1056px page (MONTH_COLUMN) with its 1.3fr/1fr columns, Ligne par ligne's narrow step under 350px (max-slim), shared OUTLOOK_COPY strings, Mois après mois bars named from the cents; the scrubber, bar hover and focus keep their approved motion; no motion added or retimed",
-    "evidence": "ahead-content.test.tsx 16/16; e2e ahead.spec.ts 15/15 on a production build; shots /private/tmp/pocket-shots/v-web-polish",
+    "reason": "Layout only under 300px (200 % zoom): Ligne par ligne keeps its 320px grid in a sideways scroller, a month bar's amount wraps under the month; the marker, expand and month reveal motions and reduced motion are untouched",
+    "evidence": "ahead-content.test.tsx (2 new); e2e compact-width.spec.ts at 195px ahead/year and long-amount cases pass (114 passed with dialogs.spec)",
     "area": "ahead",
-    "digest": "a21f09defbd46fc4f6ddc058b8a34ebe7873f05a64462170dd18847f00654437"
+    "digest": "0edb5c6fd628a386f036a260aa99addc94d3cd07410f92e31c180ca7e0d814c2"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",

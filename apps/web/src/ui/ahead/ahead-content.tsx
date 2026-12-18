@@ -247,7 +247,9 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                 aria-expanded={active}
                 onClick={() => setOpen(active ? null : m.month)}
                 className={cx(
-                  "obj-bar flex min-h-12 w-full items-center gap-x-2 px-3 py-1 text-start",
+                  // At 200 % zoom (under 300px) the amount goes under the
+                  // month rather than over it (_Septembre_, _787,35 €_).
+                  "obj-bar flex min-h-12 w-full items-center gap-x-2 px-3 py-1 text-start max-narrow:flex-wrap",
                   m.margin >= 0 && "bg-month-level-track",
                   active && "outline-2 outline-primary",
                 )}
@@ -262,7 +264,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                       style={{ inlineSize: percent(m.margin / max) }}
                     />
                   )}
-                  <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                  <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 max-narrow:basis-full">
                     <span className="font-semibold">
                       {capitalize(monthWord(m.month))}
                     </span>
@@ -272,7 +274,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                       </span>
                     ) : null}
                   </span>
-                  <strong className="num-pencil">
+                  <strong className="num-pencil max-narrow:ms-auto">
                     {m.margin < 0
                       ? C.short(formatMoney(-m.margin))
                       : formatMoney(m.margin)}
@@ -375,7 +377,9 @@ function Timeline({
   // 118px, 150px once the section itself is 390 wide; the amount as wide as
   // its longest, never wrapping; the strip takes the rest. Below 350px the
   // lock's 96px name and 84px amount, wider only for an amount with cents
-  // that doesn't fit (_sur 1 188,48 €_). The scrubber
+  // that doesn't fit (_sur 1 188,48 €_). At 200 % zoom (under 300px) that
+  // leaves the strips no room: the grid keeps its 320px layout and scrolls
+  // sideways in its section (a chart, WCAG 1.4.10's exception). The scrubber
   // covers the strips' column; the axis sits under it.
   return (
     <section id="lines" className="@container order-last min-w-0 scroll-mt-20">
@@ -383,109 +387,118 @@ function Timeline({
         <h2 className={HEADING}>{C.byLine}</h2>
         <b>{label}</b>
       </div>
-      <div
-        className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)]"
-        style={
-          { gridTemplateRows: `repeat(${rows.length}, auto)` } as CSSProperties
-        }
-      >
-        {rows.map((r, row) => {
-          const c = r.cells[index];
-          const peak = Math.max(
-            1,
-            ...r.cells.flatMap((p) => [
-              Math.abs(p.actual ?? 0),
-              p.planned ?? 0,
-            ]),
-          );
-          const actual =
-            index <= t.current && c?.actual != null ? c.actual : null;
-          const planned =
-            index >= t.current && c?.planned != null && c.actual !== c.planned
-              ? c.planned
-              : null;
-          return (
-            <div
-              key={r.id}
-              data-line=""
-              className="col-span-full grid min-h-12 grid-cols-subgrid items-center border-t border-rule first:border-t-0"
-              // Placed, so the scrubber's rows are the lines' rows.
-              style={{ ...groupVars(r.color), gridRow: row + 1 }}
-            >
-              {name(r)}
-              <div className="flex h-8 items-end" aria-hidden>
-                {r.cells.map((p, i) => (
-                  <span key={p.month} className="relative mx-px h-full flex-1">
-                    {i >= t.current ? (
-                      <span
-                        className="absolute inset-x-0 bottom-0 bg-(--fill) opacity-40"
-                        style={{ height: percent((p.planned ?? 0) / peak) }}
-                      />
-                    ) : null}
-                    {i <= t.current ? (
-                      <span
-                        className="absolute inset-x-0 bottom-0 bg-(--fill)"
-                        style={{
-                          height: percent(Math.abs(p.actual ?? 0) / peak),
-                        }}
-                      />
-                    ) : null}
-                  </span>
-                ))}
-              </div>
-              <span data-amount="" className="ps-2 text-end max-slim:ps-0">
-                {actual != null ? (
-                  <b className="block text-object-label font-semibold whitespace-nowrap">
-                    {formatMoney(actual)}
-                  </b>
-                ) : null}
-                {planned != null ? (
-                  actual != null ? (
-                    <span className="block text-object-caption text-pencil whitespace-nowrap">
-                      {C.planned(formatMoney(planned))}
-                    </span>
-                  ) : (
-                    <b className="num-pencil block text-object-label font-semibold text-pencil">
-                      {formatMoney(planned)}
-                    </b>
-                  )
-                ) : null}
-                {actual == null && planned == null ? (
-                  <span className="text-object-label text-pencil-line">·</span>
-                ) : null}
-              </span>
-            </div>
-          );
-        })}
-        <Reader
-          label={C.linesMonth}
-          months={t.months}
-          index={index}
-          value={label}
-          onRead={read}
-          clear={index === t.current ? undefined : () => read(t.current)}
-          className="col-start-2 row-span-full"
-        >
-          <span
-            className="absolute inset-y-0 rounded-extra-small border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
-            style={{
-              left: percent(index / t.months.length),
-              width: percent(1 / t.months.length),
-            }}
-          />
-        </Reader>
+      <div className="max-narrow:overflow-x-auto">
         <div
-          aria-hidden
-          className="col-start-2 mt-1 flex justify-between gap-x-1 text-object-caption text-pencil"
-          style={{ gridRow: rows.length + 1 }}
+          className="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_max-content] text-object-detail @compact-small:grid-cols-[minmax(0,9.375rem)_minmax(0,1fr)_max-content] max-slim:grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(5.25rem,max-content)] max-narrow:min-w-72"
+          style={
+            {
+              gridTemplateRows: `repeat(${rows.length}, auto)`,
+            } as CSSProperties
+          }
         >
-          {[t.months[0], t.months.at(-1)].map((m) =>
-            m ? (
-              <span key={m} className="whitespace-nowrap">
-                {formatMonth(m, "short")}
-              </span>
-            ) : null,
-          )}
+          {rows.map((r, row) => {
+            const c = r.cells[index];
+            const peak = Math.max(
+              1,
+              ...r.cells.flatMap((p) => [
+                Math.abs(p.actual ?? 0),
+                p.planned ?? 0,
+              ]),
+            );
+            const actual =
+              index <= t.current && c?.actual != null ? c.actual : null;
+            const planned =
+              index >= t.current && c?.planned != null && c.actual !== c.planned
+                ? c.planned
+                : null;
+            return (
+              <div
+                key={r.id}
+                data-line=""
+                className="col-span-full grid min-h-12 grid-cols-subgrid items-center border-t border-rule first:border-t-0"
+                // Placed, so the scrubber's rows are the lines' rows.
+                style={{ ...groupVars(r.color), gridRow: row + 1 }}
+              >
+                {name(r)}
+                <div className="flex h-8 items-end" aria-hidden>
+                  {r.cells.map((p, i) => (
+                    <span
+                      key={p.month}
+                      className="relative mx-px h-full flex-1"
+                    >
+                      {i >= t.current ? (
+                        <span
+                          className="absolute inset-x-0 bottom-0 bg-(--fill) opacity-40"
+                          style={{ height: percent((p.planned ?? 0) / peak) }}
+                        />
+                      ) : null}
+                      {i <= t.current ? (
+                        <span
+                          className="absolute inset-x-0 bottom-0 bg-(--fill)"
+                          style={{
+                            height: percent(Math.abs(p.actual ?? 0) / peak),
+                          }}
+                        />
+                      ) : null}
+                    </span>
+                  ))}
+                </div>
+                <span data-amount="" className="ps-2 text-end max-slim:ps-0">
+                  {actual != null ? (
+                    <b className="block text-object-label font-semibold whitespace-nowrap">
+                      {formatMoney(actual)}
+                    </b>
+                  ) : null}
+                  {planned != null ? (
+                    actual != null ? (
+                      <span className="block text-object-caption text-pencil whitespace-nowrap">
+                        {C.planned(formatMoney(planned))}
+                      </span>
+                    ) : (
+                      <b className="num-pencil block text-object-label font-semibold text-pencil">
+                        {formatMoney(planned)}
+                      </b>
+                    )
+                  ) : null}
+                  {actual == null && planned == null ? (
+                    <span className="text-object-label text-pencil-line">
+                      ·
+                    </span>
+                  ) : null}
+                </span>
+              </div>
+            );
+          })}
+          <Reader
+            label={C.linesMonth}
+            months={t.months}
+            index={index}
+            value={label}
+            onRead={read}
+            clear={index === t.current ? undefined : () => read(t.current)}
+            className="col-start-2 row-span-full"
+          >
+            <span
+              className="absolute inset-y-0 rounded-extra-small border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
+              style={{
+                left: percent(index / t.months.length),
+                width: percent(1 / t.months.length),
+              }}
+            />
+          </Reader>
+          <div
+            aria-hidden
+            className="col-start-2 mt-1 flex justify-between gap-x-1 text-object-caption text-pencil"
+            style={{ gridRow: rows.length + 1 }}
+          >
+            {[t.months[0], t.months.at(-1)].map((m) =>
+              m ? (
+                <span key={m} className="whitespace-nowrap">
+                  {formatMonth(m, "short")}
+                </span>
+              ) : null,
+            )}
+          </div>
         </div>
       </div>
     </section>

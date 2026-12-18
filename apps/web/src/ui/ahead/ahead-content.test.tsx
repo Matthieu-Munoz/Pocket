@@ -119,6 +119,25 @@ describe("wave V (v-web-polish)", () => {
     );
   });
 
+  it("at 200 % zoom (under 300px) keeps Ligne par ligne at its 320px layout, scrolling sideways in its section", () => {
+    // 195px left the strips no column: the axis passed the window's edge
+    // and _À date fixe_ was cut by its two lines (compact-width.spec).
+    const out = html();
+    const lines = out.slice(out.indexOf('id="lines"'));
+    expect(lines).toMatch(
+      /<div class="max-narrow:overflow-x-auto[^"]*"><div class="grid [^"]*max-narrow:min-w-72/,
+    );
+  });
+
+  it("at 200 % zoom puts a Mois après mois bar's amount under its month", () => {
+    // _Septembre_ was drawn over _787,35 €_ at 195px.
+    const out = html();
+    const bar = out.slice(out.indexOf('id="month-'));
+    expect(bar).toMatch(/^id="month-[^"]*"[^>]*class="[^"]*max-narrow:flex-wrap/);
+    expect(bar).toMatch(/<span class="[^"]*max-narrow:basis-full/);
+    expect(bar).toMatch(/<strong class="[^"]*max-narrow:ms-auto/);
+  });
+
   it("titles its sections in a text role, without an amount role's axes", () => {
     const headings = [...html().matchAll(/<h2 class="([^"]*)"/g)].map(
       (m) => m[1],
