@@ -80,14 +80,14 @@ test.describe("the spending pocket", () => {
     }) => {
       await page.emulateMedia({ reducedMotion: mode });
       await page.goto("/activity");
-      const ink = page.locator(".plan-figure > [aria-hidden]").first();
+      const ink = page.locator(".obj-total > [aria-hidden]").first();
       await expect(ink).toContainText("294");
       await page.evaluate(() => {
         const seen = new Set<string>();
         const record = () =>
           seen.add(
             document
-              .querySelector(".plan-figure > [aria-hidden]")
+              .querySelector(".obj-total > [aria-hidden]")
               ?.textContent?.replace(/\D/g, "") ?? "",
           );
         new MutationObserver(record).observe(document.body, {

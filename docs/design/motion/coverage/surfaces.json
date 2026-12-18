@@ -4479,10 +4479,10 @@
   "apps/web/src/ui/objects/total-figure.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "reason": "Item 7: TotalFigure drops the stale plan-figure class; obj-total is its own hook for objects.css and the E2E; no motion change",
+    "evidence": "vitest objects/parts 19 pass; e2e activity.spec figure test on .obj-total",
     "area": "controls",
-    "digest": "c10511deb3b45f19383101b1f9fa5c412c6527f394fe70267a7114c68f397df4"
+    "digest": "290cee32958844aaf8f07dbba474e42193a6f9fa82cc4e11fe2da7b32d44ba04"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
     "decision": "unchanged",
