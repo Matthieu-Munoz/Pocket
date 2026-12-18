@@ -110,8 +110,12 @@ export function weekReview(
     spent += spendingOf(tx, pending);
   }
 
+  // Left out of the plan on purpose (D14): not asked about again.
+  const kept = new Set<string>(months.flatMap((m) => m.unplannedKept ?? []));
   const unplanned = inWeek
-    .filter((tx) => tx.type === "expense" && tx.lineId === null)
+    .filter(
+      (tx) => tx.type === "expense" && tx.lineId === null && !kept.has(tx.id),
+    )
     .sort(byDateThenCreation);
 
   const balanceCheck = balanceOf(

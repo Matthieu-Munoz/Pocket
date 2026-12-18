@@ -212,6 +212,70 @@ describe("the review (checkin.test)", () => {
   });
 });
 
+describe("Laisser hors plan, remembered (D14)", () => {
+  it("a kept purchase leaves the review and Home's count; undo brings it back", () => {
+    const { s, boulangerie } = exampleWeek();
+    const kept = s.ok({
+      type: "checkIn.keepUnplanned",
+      body: { transactionId: T.pharmacie },
+    });
+    expect(kept).toMatchObject({
+      id: idFor("unplannedKept", [T.pharmacie]),
+      transactionId: T.pharmacie,
+    });
+    expect(review(s, sunday, sunday).unplanned.map((tx) => tx.id)).toEqual([
+      boulangerie,
+    ]);
+    // Still counted in what the week spent.
+    expect(review(s, sunday, sunday).spent).toBe(18900);
+    s.ok({
+      type: "checkIn.unkeepUnplanned",
+      body: { transactionId: T.pharmacie },
+    });
+    expect(review(s, sunday, sunday).unplanned.map((tx) => tx.id)).toEqual([
+      T.pharmacie,
+      boulangerie,
+    ]);
+  });
+
+  it("kept twice, or on two devices: one record, the same id", () => {
+    const a = exampleWeek().s;
+    const b = exampleWeek().s;
+    const body = { transactionId: T.pharmacie };
+    const wa = a.run({ type: "checkIn.keepUnplanned", body });
+    const wb = b.run({ type: "checkIn.keepUnplanned", body });
+    expect("writes" in wa && wa.writes.map((w) => w.id)).toEqual(
+      "writes" in wb && wb.writes.map((w) => w.id),
+    );
+    expect(a.run({ type: "checkIn.keepUnplanned", body })).toMatchObject({
+      writes: [],
+    });
+    expect(a.all("unplannedKept")).toHaveLength(1);
+  });
+
+  it("refuses a purchase that doesn't exist (404) or already has a line (400); undo of nothing writes nothing", () => {
+    const { s } = exampleWeek();
+    expect(
+      s.run({
+        type: "checkIn.keepUnplanned",
+        body: { transactionId: nextId() },
+      }),
+    ).toMatchObject({ error: "not_found" });
+    expect(
+      s.run({
+        type: "checkIn.keepUnplanned",
+        body: { transactionId: T.sortiesResto },
+      }),
+    ).toMatchObject({ error: "invalid" });
+    expect(
+      s.run({
+        type: "checkIn.unkeepUnplanned",
+        body: { transactionId: T.pharmacie },
+      }),
+    ).toMatchObject({ writes: [] });
+  });
+});
+
 describe("checkIn.done", () => {
   it("stored as the week's Monday under its natural key; a second _Terminer_ keeps the first doneAt", () => {
     const s = new TestStore(W, sunday);

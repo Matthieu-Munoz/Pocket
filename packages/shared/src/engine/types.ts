@@ -75,6 +75,11 @@ export type PlanContext = {
   pots: PotWithBalance[];
   accounts: Account[];
   closes: MonthClose[];
+  /**
+   * The purchases left out of the plan on purpose (D14, `unplannedKept`):
+   * `weekReview` doesn't list them. Absent: none (the legacy server).
+   */
+  unplannedKept?: readonly Id[];
 };
 
 /**

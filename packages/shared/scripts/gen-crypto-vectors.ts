@@ -147,6 +147,7 @@ const RECORD_VERSIONS = [
   "device",
   "meta",
   "firstMonth",
+  "unplannedKept",
 ]
   .map((k) => `${k}:1`)
   .join(",");
@@ -319,6 +320,7 @@ const idCases: [string, string[]][] = [
   ["carriedEntry", ["2026-11", L.cadeaux]],
   ["carriedEntry", ["2026-11", "leftover"]],
   ["checkIn", ["2026-12-07"]],
+  ["unplannedKept", ["01939a00-0000-7000-8000-000000000610"]],
 ];
 const ids = [];
 for (const [kind, key] of idCases)
