@@ -99,6 +99,8 @@ export function RemindersSectionContent({
             supportingText={
               kind === "close" ? reminderRowText(kind, reminders) : undefined
             }
+            // Its time is the next row: the label right above it (FO-20).
+            secondBelow={kind !== "close"}
             checked={switchChecked(enabledOf(kind, reminders), permission)}
             onChange={(on) => onToggle(kind, on)}
           />

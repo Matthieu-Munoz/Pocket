@@ -125,7 +125,10 @@ it("opens only the leading account button and draws its exact steps with an ink 
   expect(planned).toMatch(/^M[\d.]+ [\d.]+H[\d.]+V.*H300$/);
   expect(planned).toContain(`M${todayX()} `);
   expect(planned).toContain(`H${todayX()}V`);
-  expect(last((_, t) => t === "Line").strokeOpacity).toBe(0.45);
+  // The zero line: soft, dotted, with its own small _0 €_ (D16.12, FC-03).
+  const zero = last((_, t) => t === "Line");
+  expect(zero.strokeDasharray).toEqual([2, 4]);
+  expect(zero.strokeOpacity).toBeUndefined();
   expect(value()).toBe("Lecture 1");
   press(named(account.spoken));
   expect(navigation.open).toHaveBeenCalledOnce();

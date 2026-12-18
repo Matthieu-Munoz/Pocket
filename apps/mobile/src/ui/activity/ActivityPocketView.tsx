@@ -7,7 +7,7 @@ import {
   ACTIVITY_COPY as SHARED,
   spokenMoney,
 } from "@pocket/shared";
-import { corner, groups, motion, size, space, type } from "@pocket/tokens";
+import { corner, lock, motion, size, space, type } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -32,6 +32,7 @@ import { withOpacity } from "../theme-map";
 import { ACTIVITY_COPY as C, lineLead, segmentSpoken } from "./copy";
 import { activityRow, type RowContext, spokenDay } from "./days";
 import type { HeaderProgress } from "./line-header-model";
+import { barCut, barParts, cutSkew, partInsets, showsIcon } from "./pocket-bar";
 
 type Props = {
   board: ActivityPocket;
@@ -54,6 +55,9 @@ const flowIcons = {
   bills: "event_repeat",
   transfers: "swap_horiz",
 } as const;
+/** The lock's gap under the bar: the bar sits 60dp above the pocket's lowest point. */
+const underBar = lock.space.card;
+
 /**
  * A page's height with a bar or beside another page, so the pocket keeps its
  * height between its pages (activity.md): the title, the figure, the bar.
@@ -65,33 +69,28 @@ const pageHeight =
   space[4] +
   space.half +
   size.touchTarget +
-  space[2];
-/** The segments' cut leans 5°: each fill overhangs by its lean so cuts meet. */
-const lean = Math.ceil((size.touchTarget / 2) * Math.tan(Math.PI / 36));
-
+  underBar;
 function Segment({
   part,
+  index,
+  count,
   minimum,
   barWidth,
-  last,
   animate,
   filter,
   onFilter,
 }: {
   part: ActivitySegment;
+  index: number;
+  count: number;
   minimum: number;
   barWidth: number;
-  last: boolean;
   animate: string | null;
 } & Pick<Props, "filter" | "onFilter">) {
   const theme = useTheme();
   const ink = usePocketInk();
-  // Pastels stay legible on the pocket's blue in both system schemes.
-  const colors = part.group
-    ? groups[part.group.color][
-        theme.highContrast ? "highContrastLight" : "light"
-      ]
-    : null;
+  // One colour per line per scheme: the row tiles' own (D16.1, FA-21).
+  const colors = part.group ? theme.group(part.group.color) : null;
   const share = useSharedValue(part.share);
   const previous = useRef(animate);
   useEffect(() => {
@@ -112,9 +111,25 @@ function Segment({
       ? Math.max(0, share.value * barWidth - minimum)
       : share.value,
   }));
+  const [measured, measure] = useState<number | null>(null);
+  const width = measured ?? Math.max(minimum, part.share * barWidth);
   const selected = filter === part.key;
+  const first = index === 0;
+  const last = index === count - 1;
+  const inset = partInsets(index, count);
+  // _Hors plan_ is the lock's outlined tile: straight, its outline on its
+  // own four sides, rounded 2 and 8 on the bar's end.
+  const tile = !colors;
+  const end = corner.small;
+  const tileRadius = {
+    borderTopLeftRadius: first ? end : space.half,
+    borderBottomLeftRadius: first ? end : space.half,
+    borderTopRightRadius: last ? end : space.half,
+    borderBottomRightRadius: last ? end : space.half,
+  };
   return (
     <Animated.View
+      onLayout={(e) => measure(e.nativeEvent.layout.width)}
       style={[
         styles.segment,
         style,
@@ -131,29 +146,35 @@ function Segment({
           part.share,
         )}
         onPress={() => onFilter(selected ? null : part.key)}
-        style={[
-          styles.center,
-          !colors
-            ? { borderWidth: size.hairline, borderColor: ink.pencil }
-            : null,
-        ]}
+        style={styles.center}
       >
         {/* Paint the cut edge on first render, even when the pager remounts. */}
         <View
+          testID={tile ? "activity-bar-rest" : undefined}
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            {
-              backgroundColor: colors?.fill ?? withOpacity(ink.content, 0.22),
-              left: -lean,
-              right: last ? -lean : space.half,
-              transform: [{ skewX: "-5deg" }],
-              borderRightColor: ink.content,
-              borderRightWidth: theme.highContrast ? 2 : 0,
-            },
+            tile
+              ? {
+                  ...tileRadius,
+                  left: first ? 0 : barCut.gap / 2,
+                  right: 0,
+                  backgroundColor: withOpacity(ink.content, 0.24),
+                  borderWidth: size.fieldBorder,
+                  borderColor: withOpacity(ink.content, 0.5),
+                }
+              : {
+                  backgroundColor: colors.fill,
+                  left: inset.left,
+                  right: inset.right,
+                  transform: [{ skewX: cutSkew() }],
+                  borderRightColor: ink.content,
+                  borderRightWidth:
+                    theme.highContrast && !last ? size.fieldBorderFocus : 0,
+                },
           ]}
         />
-        {part.share > 0.09 ? (
+        {showsIcon(width) ? (
           <Icon
             name={(part.group?.icon ?? "more_horiz") as SymbolName}
             color={colors?.onFill ?? ink.content}
@@ -215,12 +236,12 @@ function Spending({
   const flow =
     filter === "income" || filter === "bills" || filter === "transfers";
   const [barWidth, measure] = useState(0);
-  const segments = board.segments.filter((segment) => segment.share > 0);
+  const segments = barParts(board.segments);
   const bar = !flow && segments.length > 0;
   return (
     <View
       testID="activity-page"
-      style={[styles.page, tall || bar ? styles.tall : null]}
+      style={[styles.page, styles.underBar, tall || bar ? styles.tall : null]}
     >
       <View style={styles.row}>
         <View
@@ -289,10 +310,15 @@ function Spending({
             <Segment
               key={part.key}
               part={part}
+              index={i}
+              count={segments.length}
               barWidth={barWidth}
-              minimum={barWidth ? Math.min(24, barWidth / segments.length) : 0}
+              minimum={
+                barWidth
+                  ? Math.min(barCut.least, barWidth / segments.length)
+                  : 0
+              }
               animate={animate}
-              last={i === segments.length - 1}
               filter={filter}
               onFilter={onFilter}
             />
@@ -415,6 +441,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tall: { minHeight: pageHeight },
+  // The lock's `.gap`: with the dots' 6 and the pocket's 40, 60 under the
+  // last row in every state (D16.2): a line, a search, a week shown or not.
+  underBar: { paddingBottom: underBar },
   row: { flexDirection: "row", alignItems: "flex-start" },
   flex: { flex: 1, minWidth: 0 },
   bar: {
@@ -424,12 +453,12 @@ const styles = StyleSheet.create({
     borderRadius: corner.small,
     overflow: "hidden",
   },
-  segment: { flexBasis: 0, overflow: "hidden" },
+  // Not clipped: a cut leans half a gap past its place; the bar clips its ends.
+  segment: { flexBasis: 0 },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
   },
   flow: {
     flexDirection: "row",

@@ -113,3 +113,38 @@ describe("A switch among inline fields (AP-08)", () => {
     expect(row?.style.borderTopWidth).toBeUndefined();
   });
 });
+
+describe("A two-line switch row (FO-20)", () => {
+  it("sits as the kit's two-line list rows: 72dp, its second line right under the label", () => {
+    const tree = render(
+      <Switch
+        label="Clôture du mois"
+        supportingText="Le lendemain de la fin du mois"
+        checked={false}
+        onChange={() => {}}
+      />,
+    );
+    const row = tree.nodes.find((n) => n.props.accessibilityRole === "switch");
+    expect(row?.style.minHeight).toBe(72);
+    const label = tree.text("Clôture du mois");
+    const second = tree.text("Le lendemain de la fin du mois");
+    expect(tree.parentOf(second).id).toBe(tree.parentOf(label).id);
+  });
+
+  it("sets its label on its foot when its second line is the next row's (a reminder's time)", () => {
+    const tree = render(
+      <Switch
+        label="Rappel du soir"
+        secondBelow
+        checked={false}
+        onChange={() => {}}
+      />,
+    );
+    const row = tree.nodes.find((n) => n.props.accessibilityRole === "switch");
+    expect(row?.style).toMatchObject({
+      minHeight: 48,
+      alignItems: "flex-end",
+      paddingBottom: 0,
+    });
+  });
+});

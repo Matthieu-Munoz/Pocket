@@ -24,6 +24,7 @@ import Animated, {
 import { Reader } from "../ahead/Forecast";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
+import { LegendLine } from "../objects/LegendLine";
 import { textCut } from "../objects/object-type";
 import { Pocket } from "../objects/Pocket";
 import { PocketFigure } from "../objects/PocketFigure";
@@ -169,10 +170,11 @@ export function ReportsPocket({
                 ))}
               </View>
               {text.key ? (
-                <Text style={[textStyle("bodyMedium"), styles.key, { color }]}>
-                  <Text style={{ color: pocket.heroSwipe }}>■ </Text>
-                  {widenSeparators(text.key, textStyle("bodyMedium"))}
-                </Text>
+                <View style={styles.key}>
+                  <LegendLine swatch={pocket.heroSwipe} style={{ color }}>
+                    {widenSeparators(text.key, textStyle("bodyMedium"))}
+                  </LegendLine>
+                </View>
               ) : (
                 <View style={styles.noKey} />
               )}

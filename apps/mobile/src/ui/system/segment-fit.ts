@@ -45,10 +45,12 @@ export function contentFits(
   rowWidth: number,
   labelWidths: readonly (number | undefined)[],
   icons: readonly boolean[] = [],
+  /** The chosen one shows a check (web's segments); none on Android (FC-11). */
+  withCheck = true,
 ): boolean | null {
   if (rowWidth <= 0 || labelWidths.some((w) => w === undefined)) return null;
   const slot = SEGMENT_CHROME - SEGMENT_PADDING;
-  const check = labelWidths.every((_, i) => icons[i]) ? 0 : slot;
+  const check = !withCheck || labelWidths.every((_, i) => icons[i]) ? 0 : slot;
   const needed = labelWidths.reduce<number>(
     (sum, w, i) => sum + (w ?? 0) + SEGMENT_PADDING + (icons[i] ? slot : 0),
     check,

@@ -122,7 +122,8 @@ function StepButton({
   const step = editor[direction];
   return (
     <PressBase
-      variant="secondary"
+      // The neutral key base, as web, the lock and Plan's stepper (FC-09).
+      variant="key"
       radius={corner.medium}
       minTarget={size.touchTarget}
       objectStyle={[styles.step, { backgroundColor: pocket.object }]}

@@ -162,6 +162,17 @@ describe("the pocket's pages", () => {
     expect(drawn.some((d) => height(d) === 6)).toBe(true);
   });
 
+  it("keeps the dots' room while it loads (D16.2)", () => {
+    drawn.length = 0;
+    render(<Pocket pages={pages} loading />);
+    expect(
+      drawn.some((d) => {
+        const s = flatten(d.props.style);
+        return d.props.testID === "pocket-no-dots" && s.height === 6;
+      }),
+    ).toBe(true);
+  });
+
   it("names its dots, and has none for one page", () => {
     render(<Pocket pages={pages} />);
     expect(named(OBJECTS_COPY.pages)).toBeDefined();

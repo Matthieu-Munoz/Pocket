@@ -3,8 +3,11 @@
 // grows while pressed and slides with the fast spatial spring (it jumps
 // under reduced motion); its check cross-fades with effects.fast, Remove
 // animations included (an opacity change, like the field halo).
-// TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles.
-import { corner, motion, size, space } from "@pocket/tokens";
+// TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles. With supporting
+// text it is the kit's two-line list row: 72dp, the second line right under
+// the label; when that line is a target of its own, the label sits on the
+// row's foot, right above it (FO-20).
+import { corner, motion, size, space, type } from "@pocket/tokens";
 import { useContext, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -41,6 +44,12 @@ const ICON_FADE = {
 export type SwitchProps = {
   label: string;
   supportingText?: string;
+  /**
+   * Its second line is the next row, a target of its own (a reminder's
+   * time, D10): the label sits at the row's foot, right above it, as a
+   * two-line row's (FO-20).
+   */
+  secondBelow?: boolean;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
@@ -55,6 +64,7 @@ export type SwitchProps = {
 export function Switch({
   label,
   supportingText,
+  secondBelow = false,
   checked,
   onChange,
   disabled = false,
@@ -140,6 +150,9 @@ export function Switch({
       testID={testID}
       style={[
         styles.row,
+        // Two lines: the kit's two-line list row (FO-20).
+        supportingText ? styles.twoLine : null,
+        secondBelow ? styles.secondBelow : null,
         flush && styles.flush,
         inline && [styles.inline, { borderTopColor: theme.pocket.divider }],
       ]}
@@ -157,7 +170,9 @@ export function Switch({
           </Text>
         ) : null}
       </View>
-      <Animated.View style={[styles.track, trackStyle]}>
+      <Animated.View
+        style={[styles.track, secondBelow && styles.onLabel, trackStyle]}
+      >
         <Animated.View style={[styles.thumb, thumbStyle]}>
           <Animated.View style={iconStyle}>
             <Icon name="check" size={size.switchIcon} color={icon.tint} />
@@ -176,6 +191,13 @@ const styles = StyleSheet.create({
     minHeight: size.touchTarget,
     paddingVertical: space[2],
     paddingHorizontal: space[4],
+  },
+  twoLine: { minHeight: size.listTwoLine },
+  // The label on the row's foot, its second line the next row's first.
+  secondBelow: { alignItems: "flex-end", paddingBottom: 0 },
+  // The track centred on the label's line.
+  onLabel: {
+    marginBottom: (type.bodyLarge.lineHeight - SWITCH_TRACK_HEIGHT) / 2,
   },
   flush: { paddingHorizontal: 0 },
   inline: { paddingHorizontal: 0, borderTopWidth: StyleSheet.hairlineWidth },

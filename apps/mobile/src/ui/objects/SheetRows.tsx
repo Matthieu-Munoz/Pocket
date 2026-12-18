@@ -474,6 +474,8 @@ export function PaceBody({ pace, end }: { pace: PaceView; end: IsoDate }) {
                   styles.fill,
                   {
                     width: `${row.level * 100}%`,
+                    // Anything at all is a nub (D16.3).
+                    minWidth: row.level > 0 ? nub : 0,
                     backgroundColor: pocket.heroSwipe,
                   },
                 ]}
@@ -485,6 +487,9 @@ export function PaceBody({ pace, end }: { pace: PaceView; end: IsoDate }) {
     </View>
   );
 }
+
+/** The least a level is drawn: twice its corner (D16.3). */
+const nub = 2 * space[1];
 
 /** A label, a bar and what it comes to; the bar under them from 130 % text. */
 function Measure({
@@ -624,6 +629,7 @@ export function PurchaseBody({
                     styles.clipped,
                     {
                       width: `${month.level * 100}%`,
+                      minWidth: month.level > 0 ? nub : 0,
                       backgroundColor: dark
                         ? colors.primaryContainer
                         : pocket.slip,

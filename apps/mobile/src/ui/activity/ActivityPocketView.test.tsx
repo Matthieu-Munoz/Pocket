@@ -159,4 +159,76 @@ describe("ActivityPocketView", () => {
       tree.nodes.find((n) => n.props.testID === "activity-week"),
     ).toBeUndefined();
   });
+
+  it("keeps 14dp under its last row, with a bar or not (D16.2)", () => {
+    expect(pageOf(board({ segments: [segment] })).style.paddingBottom).toBe(14);
+    expect(pageOf(board({}), "").style.paddingBottom).toBe(14);
+  });
+
+  it("closes the bar on Hors plan, the lock's outlined tile (D16.1, FA-01, FA-02)", () => {
+    const line = (key: string, share: number) => ({
+      ...segment,
+      key: key as never,
+      name: key,
+      share,
+      group: { id: key, color: "abricot", icon: "local_bar" } as never,
+    });
+    const tree = render(
+      <ActivityPocketView
+        board={board({
+          segments: [
+            line("Sorties", 0.6),
+            { ...segment, key: "unplanned" as never, share: 0.3 },
+            line("Animaux", 0.1),
+          ],
+        })}
+        month="current"
+        filter={null}
+        onFilter={() => {}}
+        ctx={{} as never}
+      />,
+    );
+    const parts = tree.nodes.filter(
+      (n) => n.props.accessibilityRole === "button",
+    );
+    expect(parts.map((n) => n.props.accessibilityLabel)).toEqual([
+      expect.stringContaining("Sorties"),
+      expect.stringContaining("Animaux"),
+      expect.stringContaining("Courses"),
+    ]);
+    const rest = tree.nodes.find((n) => n.props.testID === "activity-bar-rest");
+    expect(rest?.style).toMatchObject({
+      borderWidth: 1.5,
+      borderTopLeftRadius: 2,
+      borderTopRightRadius: 8,
+      right: 0,
+    });
+    expect(rest?.style.transform).toBeUndefined();
+  });
+
+  it("paints a line's part in the row tiles' tone (FA-21)", async () => {
+    const { themeFor } = await import("../theme-map");
+    const tree = render(
+      <ActivityPocketView
+        board={board({
+          segments: [
+            {
+              ...segment,
+              group: { id: "g", color: "abricot", icon: "local_bar" } as never,
+            },
+          ],
+        })}
+        month="current"
+        filter={null}
+        onFilter={() => {}}
+        ctx={{} as never}
+      />,
+    );
+    const fill = themeFor("light").group("abricot").fill;
+    expect(
+      tree.nodes.some(
+        (n) => n.style.backgroundColor === fill && n.style.transform,
+      ),
+    ).toBe(true);
+  });
 });

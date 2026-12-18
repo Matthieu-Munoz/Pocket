@@ -38,7 +38,7 @@ vi.mock("../theme", async () => {
 
 const { Ticket, Tickets } = await import("./Ticket");
 const { AccountPath, stepPath } = await import("./AccountPath");
-const { LevelCards } = await import("./LevelCard");
+const { LevelCard, LevelCards } = await import("./LevelCard");
 const { FilledPockets } = await import("./FilledPocket");
 
 beforeEach(() => {
@@ -231,6 +231,18 @@ describe("the account path", () => {
     await root.unmount();
   });
 
+  it("says Sous zéro in ink at the detail size, medium, as web (FH-08)", () => {
+    const tree = render(
+      <AccountPath
+        view={{ ...view, belowZero: "Sous zéro le 12 décembre" }}
+        onPress={vi.fn()}
+      />,
+    );
+    const below = tree.nodes.find((n) => n.text === "Sous zéro le 12 décembre");
+    expect(below?.style.fontSize).toBe(14);
+    expect(below?.style.fontFamily).toMatch(/Medium/);
+  });
+
   it("reads the day under the finger for who asks", async () => {
     const onReadDay = vi.fn();
     const root = await laid({ onReadDay });
@@ -323,5 +335,32 @@ describe("the filled pockets", () => {
     pots({ ...pot, level: 1, laterLevel: 0.2 }, true);
     expect(dashed()).toBe(true);
     expect(lid()).toBe(true);
+  });
+});
+
+describe("first-line icons (FH-10)", () => {
+  it("sets a level card's icon on its name's first line", () => {
+    const tree = render(
+      <LevelCard
+        view={
+          {
+            id: "tr",
+            name: "Carte titres-restaurant (Swile+)",
+            icon: "restaurant",
+            color: "menthe",
+            planned: "52,80 €",
+            until: null,
+            level: 0.4,
+            below: false,
+            wide: false,
+            spoken: "Carte titres-restaurant",
+          } as never
+        }
+        onPress={vi.fn()}
+      />,
+    );
+    const icon = tree.nodes.find((n) => n.props.testID === "level-card-icon");
+    expect(icon?.style.height).toBe(20);
+    expect(tree.parentOf(icon as never).style.alignItems).toBe("flex-start");
   });
 });

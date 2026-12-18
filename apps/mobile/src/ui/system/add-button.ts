@@ -1,7 +1,6 @@
-// The Add button's colors and geometry (pocket-controls § Add button). It is
-// a button, so it takes the action color (`primary` / `onPrimary`), never
-// `pocket.brand`: in dark the brand blue is darker than the press base and
-// would read as a brand surface (D24). Its body is the brand pocket drawn by
+// The Add button's colors and geometry (pocket-controls § Add button). It
+// keeps the brand fill and its white glyph in dark too, as the Home lock's
+// dark dock draws it (D16.5, which replaces D24's pale `primary`). Its body is the brand pocket drawn by
 // the shared `pocketPath`, with the Surligneur bar above its top edge, tilted
 // as on the app icon, as the web FAB draws it.
 import { brandPocket, pocketPath } from "@pocket/shared";
@@ -14,8 +13,8 @@ export function addButtonLook(
   theme: Pick<Theme, "colors" | "pocket">,
 ): AddButtonLook {
   return {
-    body: theme.colors.primary,
-    content: theme.colors.onPrimary,
+    body: theme.pocket.brand,
+    content: theme.pocket.onBrand,
     bar: theme.pocket.heroSwipe,
   };
 }

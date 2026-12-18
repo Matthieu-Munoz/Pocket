@@ -2,6 +2,7 @@ import {
   beginReading,
   type ComptesView,
   endReading,
+  formatMoney,
   moveReading,
   pathScale,
   type ReadingGesture,
@@ -48,6 +49,7 @@ import { amountTextStyle, textFamily, textStyle } from "../fonts";
 import { stepPath } from "../objects/AccountPath";
 import { figureParts } from "../objects/figure-fit";
 import { ROW_CORNER, rowRipple } from "../objects/PaceRow";
+import { clearTop, stepBand } from "../objects/path-label";
 import { usePocketInk } from "../objects/tone";
 import { widenSeparators } from "../pocket/MoneyText";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
@@ -319,10 +321,50 @@ function Day({ line, readerRef, ...account }: Props & { line: Timeline }) {
   const planned =
     stepPath(points.slice(line.todayIndex)) +
     (line.axis.end ? `H${width}` : "");
-  const label = amountTextStyle("body", "planned");
+  // The lock's end figure: pencil's italic, bold (FC-16).
+  const label = amountTextStyle("body", "planned", true);
   const axis = line.axis;
+  const [endBox, setEndBox] = useState({ width: 0, height: 0 });
+  const [zeroBox, setZeroBox] = useState({ width: 0, height: 0 });
+  const box =
+    (set: (b: { width: number; height: number }) => void) =>
+    (e: { nativeEvent: { layout: { width: number; height: number } } }) =>
+      set({
+        width: e.nativeEvent.layout.width,
+        height: e.nativeEvent.layout.height,
+      });
+  const zero = scaled.zero;
+  // Clear of every line under its own width, the zero line too (D16.12).
+  const endPlace = (() => {
+    if (!end) return null;
+    const right = width - space[5];
+    const band = stepBand(points, right - endBox.width, right, width);
+    const lines =
+      zero === null
+        ? band
+        : {
+            top: Math.min(band?.top ?? zero, zero),
+            bottom: Math.max(band?.bottom ?? zero, zero),
+          };
+    const tops = lines
+      ? [lines.top - space[1] - endBox.height, lines.bottom + space[1]]
+      : [end.y - space[1] - endBox.height];
+    return clearTop(tops, endBox.height, lines, height);
+  })();
+  const zeroPlace =
+    zero === null
+      ? null
+      : clearTop(
+          [zero - space.half - zeroBox.height, zero + space.half],
+          zeroBox.height,
+          stepBand(points, space[5], space[5] + zeroBox.width, width),
+          height,
+        );
   const endText = (
-    <Text style={[label, styles.end, { color: pocket.onBrand }]}>
+    <Text
+      onLayout={box(setEndBox)}
+      style={[label, styles.end, { color: pocket.onBrand }]}
+    >
       {widenSeparators(axis.planned, label)}
     </Text>
   );
@@ -373,15 +415,18 @@ function Day({ line, readerRef, ...account }: Props & { line: Timeline }) {
                     <Path d={`${solid}V${height}H0Z`} fill="url(#history)" />
                   </>
                 )}
-                {scaled.zero !== null && (
+                {zero !== null && (
+                  // Soft and dotted, in the pocket's own light role (FC-03).
                   <Line
+                    testID="day-zero"
                     x1={0}
                     x2={width}
-                    y1={scaled.zero}
-                    y2={scaled.zero}
-                    stroke={pocket.onBrand}
+                    y1={zero}
+                    y2={zero}
+                    stroke={pocket.brandPencil}
                     strokeWidth={size.hairline}
-                    strokeOpacity={0.45}
+                    strokeDasharray={[space.half, space[1]]}
+                    strokeLinecap="round"
                   />
                 )}
                 {!short && (
@@ -449,9 +494,37 @@ function Day({ line, readerRef, ...account }: Props & { line: Timeline }) {
                   </>
                 )}
               </Svg>
-              {!large && !reading && (
+              {zero !== null && zeroPlace && (
+                <Text
+                  testID="day-zero-label"
+                  onLayout={box(setZeroBox)}
+                  style={[
+                    textStyle("labelLarge"),
+                    styles.label,
+                    styles.zero,
+                    {
+                      top: zeroPlace.top,
+                      color: pocket.brandPencil,
+                      backgroundColor: zeroPlace.backed
+                        ? pocket.brand
+                        : undefined,
+                    },
+                  ]}
+                >
+                  {widenSeparators(formatMoney(0), styles.label)}
+                </Text>
+              )}
+              {!large && !reading && endPlace && (
                 <View
-                  style={[styles.endAt, { bottom: height - end.y + space[1] }]}
+                  style={[
+                    styles.endAt,
+                    {
+                      top: endPlace.top,
+                      backgroundColor: endPlace.backed
+                        ? pocket.brand
+                        : undefined,
+                    },
+                  ]}
                 >
                   {endText}
                 </View>
@@ -582,7 +655,9 @@ const styles = StyleSheet.create({
     letterSpacing: balanceCents.letterSpacing,
   },
   end: { textAlign: "right" },
-  endAt: { position: "absolute", right: space[5], left: space[5] },
+  // As wide as its words, for the line under them to be read (D16.12).
+  endAt: { position: "absolute", right: space[5], alignItems: "flex-end" },
+  zero: { position: "absolute", left: space[5] },
   caption: {
     minHeight: size.lineAxis,
     justifyContent: "center",

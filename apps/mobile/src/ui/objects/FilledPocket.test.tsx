@@ -161,3 +161,10 @@ it("never paints a trial when a sync lowers a pot with no projection", async () 
   expect(projected().height).toBe(0);
   await root.unmount();
 });
+
+it("lets its name take what the row leaves, so the amounts share a line (FH-07)", () => {
+  const tree = render(<FilledPocket view={view} onPress={vi.fn()} />);
+  const name = tree.nodes.find((n) => n.props.testID === "pot-name");
+  expect(name?.style.flexGrow).toBe(1);
+  expect(tree.parentOf(name as never).style.flexGrow).toBe(1);
+});

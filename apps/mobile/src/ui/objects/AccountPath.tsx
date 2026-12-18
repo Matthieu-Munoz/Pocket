@@ -4,12 +4,21 @@
 // hidden, the name says it. With `onReadDay` (Comptes) the line also says
 // which day is under the finger; without it there is nothing to read there.
 import { type AccountPathView, pathScale } from "@pocket/shared";
-import { corner, lock, motion, opacity, size, space } from "@pocket/tokens";
+import {
+  corner,
+  lock,
+  motion,
+  objectType,
+  opacity,
+  size,
+  space,
+} from "@pocket/tokens";
 import { useState } from "react";
 import {
   type GestureResponderEvent,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
@@ -43,6 +52,7 @@ export function stepPath(points: readonly { x: number; y: number }[]): string {
 export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
   const { colors, pocket, highContrast } = useTheme();
   const [width, setWidth] = useState(0);
+  const { fontScale } = useWindowDimensions();
   const height = size.pathLine;
   const { points, zero } = pathScale(view.points, {
     width,
@@ -89,11 +99,19 @@ export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
     >
       <View style={styles.header}>
         <View style={styles.name}>
-          <Icon
-            name={view.icon as SymbolName}
-            size={size.iconDense}
-            color={colors.onSurface}
-          />
+          {/* On the name's first line (FH-10). */}
+          <View
+            style={[
+              styles.icon,
+              { height: objectType.label.lineHeight * fontScale },
+            ]}
+          >
+            <Icon
+              name={view.icon as SymbolName}
+              size={size.iconDense}
+              color={colors.onSurface}
+            />
+          </View>
           <Text
             style={[
               textStyle("bodyLarge"),
@@ -109,13 +127,7 @@ export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
         </Text>
       </View>
       {view.belowZero ? (
-        <Text
-          style={[
-            textStyle("titleSmall"),
-            styles.below,
-            { color: colors.onSurface },
-          ]}
-        >
+        <Text style={[styles.below, { color: colors.onSurface }]}>
           {view.belowZero}
         </Text>
       ) : null}
@@ -182,7 +194,7 @@ const styles = StyleSheet.create({
   },
   name: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     flexShrink: 1,
     gap: lock.space.gap,
   },
@@ -192,8 +204,15 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: textCut(500),
   },
+  icon: { justifyContent: "center" },
   planned: { marginTop: lock.space.tight },
-  below: { paddingHorizontal: lock.space.card },
+  // Ink at the detail size, medium, as web sets it (FH-08).
+  below: {
+    ...objectSize("detail"),
+    fontFamily: textCut(500),
+    paddingHorizontal: lock.space.card,
+    paddingTop: space.half,
+  },
   drawing: { minHeight: size.pathLine, justifyContent: "flex-end" },
   ends: {
     flexDirection: "row",
