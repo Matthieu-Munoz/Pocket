@@ -23,7 +23,7 @@ export function PaceRow({
     <span className="min-w-0">
       <span
         className={cx(
-          "block wrap-anywhere whitespace-normal",
+          "block max-narrow:whitespace-normal max-narrow:wrap-break-word",
           onOpen ? "text-amount-pace num-ink" : cx(PENCIL.pace, "text-pencil"),
         )}
       >

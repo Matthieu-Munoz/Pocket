@@ -374,8 +374,7 @@ describe("RC24: amounts keep their nowrap at every width", () => {
       .filter((s) => classGroups(s).some(forced))
       .map((s) => s.file)
       .sort();
-    // web-objects removes its own (Wave A, RW13).
-    expect(offenders).toEqual(["ui/objects/pace-row.tsx"]);
+    expect(offenders).toEqual([]);
   });
 });
 
