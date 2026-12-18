@@ -100,7 +100,7 @@ export const SUBSCRIPTIONS_COPY = {
   afterNext: "Après le prochain",
   /** _Pense à le résilier de ton côté._ / _les_ for several. */
   cancelReminder: (n: number) =>
-    `Pense à ${n < 2 ? "le" : "les"} résilier de ton côté.`,
+    `Pense à ${plural(n, "le", "les")} résilier de ton côté.`,
   /** _Arrêter Netflix_, _Arrêter ces 3_. */
   stopAll: (n: number, name: string) =>
     n < 2 ? `Arrêter ${name}` : `Arrêter ces ${n}`,
