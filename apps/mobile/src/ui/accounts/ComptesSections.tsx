@@ -14,7 +14,7 @@ import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import type { AccountSheetRequest } from "./AccountSheet";
+import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDebts } from "./ComptesDebts";
 import { ComptesSavings } from "./ComptesSavings";
 import { openAccount } from "./routes";

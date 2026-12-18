@@ -27,7 +27,7 @@ import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
 import { drawn, motionOff, reactNative } from "../objects/testing";
-import type { AccountSheetRequest } from "./AccountSheet";
+import type { AccountSheetRequest } from "./BalanceSheet";
 import { ComptesDetail } from "./ComptesDetail";
 
 // Use the shared ledger and local commands, replacing the native controls only.
@@ -182,7 +182,7 @@ vi.mock("../plan/useOnline", () => ({
   writeErrorMessage: (error: Error) => error.message,
 }));
 vi.mock("../pocket/EmptyState", () => ({ EmptyState: ui.record("empty") }));
-vi.mock("./AccountSheet", () => ({ AccountSheet: ui.record("sheet") }));
+vi.mock("./BalanceSheet", () => ({ BalanceSheet: ui.record("sheet") }));
 vi.mock("../system/OverflowMenu", () => ({
   OverflowMenu: ({ groups }: { groups: Control[][] }) => {
     for (const item of groups.flat()) ui.record()(item);

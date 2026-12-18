@@ -137,10 +137,10 @@ vi.mock("../system/ConfirmDialog", () => ({
   DiscardDialog: record("discard"),
 }));
 vi.mock("./sheets", () => ({
-  AccountSheet: nothing,
+  AccountPickerSheet: nothing,
   DateSheet: record("date"),
   OptionsSheet: record("options"),
-  PotSheet: nothing,
+  PotPickerSheet: nothing,
   // One instance per opening: a remount would count a second one.
   LinePickerSheet: (p: Props) => {
     useState(() => {

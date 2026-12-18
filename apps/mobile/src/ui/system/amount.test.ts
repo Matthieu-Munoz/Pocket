@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  amountInputText,
-  groupedAmountText,
-  readAmountInput,
-} from "./amount";
+import { amountInputText, groupedAmountText, readAmountInput } from "./amount";
 
 describe("amountInputText", () => {
   it("writes cents as editable text, no grouping, no €", () => {

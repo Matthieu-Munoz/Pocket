@@ -36,8 +36,8 @@ import { StoreFailed } from "../system/StoreGate";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { AccountBalance } from "./AccountBalance";
-import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
 import { useAccountSave } from "./account-sheet-save";
+import { type AccountSheetRequest, BalanceSheet } from "./BalanceSheet";
 import { type DetailAction, saveDetail } from "./comptes-detail-save";
 import { DatedRows, DetailHeading, DetailRow } from "./DatedRows";
 import { PotEditor, usePotTrial } from "./PotEditor";
@@ -294,7 +294,7 @@ function Page(props: Props) {
         />
       ) : null}
       {request ? (
-        <AccountSheet
+        <BalanceSheet
           request={request}
           onCorrected={setCorrection}
           onClose={() => setRequest(null)}

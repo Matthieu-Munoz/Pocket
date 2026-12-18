@@ -131,7 +131,7 @@ vi.mock("../theme", async () => {
 
 const {
   AddSheet,
-  AccountSheet,
+  AccountPickerSheet,
   LinePickerSheet,
   OptionsSheet,
   raiseUntilUp,
@@ -421,7 +421,7 @@ describe.each([1, Math.fround(1.3), 2])(
       device.fontScale = scale;
       const name = "Compte courant commun de la famille BNPP";
       const tree = render(
-        <AccountSheet
+        <AccountPickerSheet
           accounts={[{ id: "a" as Id, name, balance: 92715 } as never]}
           selectedId={null}
           onPick={() => {}}

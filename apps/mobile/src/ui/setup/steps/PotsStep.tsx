@@ -137,7 +137,7 @@ export function PotsStep() {
         />
       </View>
       {sheet ? (
-        <PotSheet
+        <NewPotSheet
           key={sheet.pot?.id ?? "new"}
           pot={sheet.pot}
           savings={savings}
@@ -148,7 +148,7 @@ export function PotsStep() {
   );
 }
 
-function PotSheet({
+function NewPotSheet({
   pot,
   savings,
   onClose,

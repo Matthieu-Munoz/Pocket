@@ -310,7 +310,7 @@ function PickRow({
 }
 
 /** _Compte_: the open accounts with their balance; closes on selection. */
-export function AccountSheet({
+export function AccountPickerSheet({
   accounts,
   selectedId,
   onPick,
@@ -444,7 +444,7 @@ function PotRows({
 }
 
 /** _Payé avec la poche…_: the pots with what they can still cover; closes on a choice. */
-export function PotSheet({
+export function PotPickerSheet({
   pots,
   selectedId,
   onPick,

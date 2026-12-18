@@ -164,7 +164,7 @@ describe("the focus ring", () => {
     "accounts/ComptesSavings",
     "accounts/DatedRows",
     "accounts/AccountDayReader",
-    "accounts/AccountSheet",
+    "accounts/BalanceSheet",
     "accounts/parts",
     "activity/TransactionRow",
     "account/GoogleButton",

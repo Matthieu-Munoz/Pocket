@@ -109,7 +109,7 @@ export function AccountsStep() {
         ))}
       </View>
       {sheet ? (
-        <AccountSheet
+        <NewAccountSheet
           key={sheet.mode === "edit" ? sheet.account.id : sheet.kind}
           sheet={sheet}
           onClose={() => setSheet(null)}
@@ -201,7 +201,7 @@ const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
 }));
 const NO_END = "none";
 
-function AccountSheet({
+function NewAccountSheet({
   sheet,
   onClose,
 }: {

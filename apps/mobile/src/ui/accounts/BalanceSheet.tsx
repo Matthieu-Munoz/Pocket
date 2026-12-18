@@ -51,7 +51,7 @@ type Props = {
   onCorrected?: (receipt: AccountCorrectResponse) => void;
 };
 
-export function AccountSheet(props: Props) {
+export function BalanceSheet(props: Props) {
   const { request } = props;
   const key =
     request.kind === "transfer"

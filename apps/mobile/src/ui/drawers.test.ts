@@ -40,9 +40,9 @@ describe("no drawer cuts its text", () => {
         "notifications/RemindersSection.tsx WeeklySheet",
         "ui/activity/TransactionEditor.tsx Split",
         "ui/system/ConfirmDialog.tsx ConfirmDialog",
-        "ui/setup/steps/AccountsStep.tsx AccountSheet",
+        "ui/setup/steps/AccountsStep.tsx NewAccountSheet",
         "ui/setup/steps/LinesStep.tsx QuickLineSheet",
-        "ui/setup/steps/PotsStep.tsx PotSheet",
+        "ui/setup/steps/PotsStep.tsx NewPotSheet",
       ]),
     );
   });

@@ -19,8 +19,8 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
-import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
 import { usePendingTransfer } from "./account-sheet-save";
+import { type AccountSheetRequest, BalanceSheet } from "./BalanceSheet";
 
 // The native shell and Pocket controls forward presses. Reads and the command
 // under the local store use the same example ledger as the app, offline.
@@ -186,7 +186,7 @@ function press(name: string) {
 }
 function sheet(request: AccountSheetRequest) {
   return (
-    <AccountSheet
+    <BalanceSheet
       request={request}
       onClose={ui.close}
       onPendingSaved={ui.saved}

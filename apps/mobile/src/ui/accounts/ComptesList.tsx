@@ -34,8 +34,8 @@ import {
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
 import { type ReaderRef, useReadingDismissal } from "./AccountDayReader";
-import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
 import { saveWithUndo, useAccountSave } from "./account-sheet-save";
+import { type AccountSheetRequest, BalanceSheet } from "./BalanceSheet";
 import { ComptesSections, type ComptesSectionsProps } from "./ComptesSections";
 import { RepaymentBar } from "./RepaymentBar";
 import {
@@ -260,7 +260,7 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
         />
       ) : null}
       {sheet ? (
-        <AccountSheet
+        <BalanceSheet
           request={sheet}
           onClose={() => {
             const waiting = review.current;

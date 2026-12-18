@@ -137,8 +137,8 @@ vi.mock("./ComptesSections", () => ({
     return null;
   },
 }));
-vi.mock("./AccountSheet", () => ({
-  AccountSheet: (p: unknown) => {
+vi.mock("./BalanceSheet", () => ({
+  BalanceSheet: (p: unknown) => {
     host.sheet(p);
     return null;
   },
