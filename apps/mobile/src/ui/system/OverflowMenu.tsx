@@ -7,6 +7,7 @@
 // the line menu's _Groupe_, audit P4): `labelMedium` in `onSurfaceVariant`,
 // on the items' text edge. An item can be checkable (_Sur l’accueil_): the
 // whole row owns the checkbox semantics, the check has no action of its own.
+// An item can lead with its icon (Plan's add menu, as web's, FV-10).
 import {
   Box,
   Checkbox,
@@ -15,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuPopup,
   HorizontalDivider,
+  Icon as ComposeIcon,
 } from "@expo/ui/jetpack-compose";
 import {
   fillMaxSize,
@@ -26,6 +28,7 @@ import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
+import { type SymbolName, useSymbolSource } from "./Icon";
 import { PocketHost } from "./PocketHost";
 
 export type MenuItem = {
@@ -35,7 +38,17 @@ export type MenuItem = {
   danger?: boolean;
   /** A checkable item (its row a checkbox); undefined: a plain action. */
   checked?: boolean;
+  /** The item's leading icon; none, the words alone. */
+  icon?: SymbolName;
 };
+
+/** An item's leading icon, drawn once its image is ready. */
+function MenuIcon({ name, tint }: { name: SymbolName; tint: string }) {
+  const source = useSymbolSource(name, size.icon);
+  return source ? (
+    <ComposeIcon source={source} size={size.icon} tint={tint} />
+  ) : null;
+}
 
 /** A group of items, with a title when it is a named section. */
 export type MenuSection = { title?: string; items: MenuItem[] };
@@ -137,6 +150,14 @@ export function OverflowMenu({
                       : [toggleable(item.checked, choose, { role: "checkbox" })]
                   }
                 >
+                  {item.icon ? (
+                    <DropdownMenuItem.LeadingIcon>
+                      <MenuIcon
+                        name={item.icon}
+                        tint={colors.onSurfaceVariant}
+                      />
+                    </DropdownMenuItem.LeadingIcon>
+                  ) : null}
                   <DropdownMenuItem.Text>
                     <ComposeText
                       style={{
