@@ -564,7 +564,6 @@ describe("RC5: widths are the token breakpoints (narrow, compact-small, mediumâ€
       "ui/activity/activity-pocket.tsx": 2,
       "ui/activity/editor.tsx": 4,
       "ui/activity/transaction-row.tsx": 2,
-      "ui/add/what-list.tsx": 1,
       "ui/bars/dock.tsx": 6,
       "ui/home/cover-sheet.tsx": 2,
       "ui/objects/filled-pocket.tsx": 1,
