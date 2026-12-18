@@ -55,32 +55,33 @@ The plan and each wave's outcome are in [docs/superpowers/plans/2026-12-17-front
   - The web container's log shows no errors.
   - `/pocket.apk` and `/api/app/release` serve the new build.
 
-## Limitations and what needs you
+## D14: the open questions, answered and built (18 Dec)
 
-1. **The Rapports, Clôture and Point de la semaine locks were not built (D2).** Their defects were fixed on the designs they have now.
-   - Clôture's lock needs a closed month to store two amounts, and Point's lock needs _Laisser hors plan_ to be remembered. Both are data model changes (D3), so each needs a phase of its own.
-   - Rapports has two open questions for you: its Android screen, and the surprises line.
-2. **Motions.** No motion was added, retimed or removed (D4). The locked screens' motions are still unapproved, as in memory. Every touched UI file has a receipt. Two motion questions are open:
-   - a _reveal above the dock_ for Home's opened line (D13)
-   - whether À venir's Ligne par ligne may scroll sideways at 200 % zoom (it does now; charts are exempt under WCAG 1.4.10), or should stack names above strips (D12)
-3. **MoveMoneySheet's web owner** is now `ui/home/cover-sheet.tsx` (D10). Confirm it matches what you intended for the cover sheet.
-4. **Deferred, each with its reason:**
-   - **WT6b:** the emoji button on _Sans nom_. Amend `add.md` or remove the button: your call.
-   - **WP-19:** split the 1 334-line `plan-screen.tsx`. This is a code-only refactor, to do after the merge (D11).
-   - **AM13 / RA-07:** per-line icons need a schema field (D3).
-   - **AS-10b:** 107 off-grid lock values in Android's `objects/`. Each needs a named token, decided with you (D13).
-   - **AS-18:** Expo UI's measurement log line. It is library noise, with no visible effect (D11).
-5. **Small follow-ups:**
-   - Four whole-sentence plurals in web `sync-mode` and `nav-sync` (D13).
-   - The web words guard doesn't catch a template-literal _1er_ (review nit).
-   - Plan board's carry hint is still spoken as the shown string (review nit, D9).
-   - `/kit` has 3 unused-preload console warnings. It is a dev-only page.
+The owner answered every question this section used to list (D14), and the round built the answers. See `docs/superpowers/plans/2026-12-18-d14-locks.md` § Outcome and D15 for the calls made on the way.
+
+- **Rapports, Clôture and Point de la semaine** are built to their locks on web and Android. The data model now stores a closed month's two amounts (`leftoverSplit`) and remembers _Laisser hors plan_ (`unplannedKept`). These are local records carried by E2EE sync, so there is no Drizzle migration.
+- **Rapports is on Android,** as a view of the Plan tab. The surprises line (_Prévoir_ on _Achats ponctuels_) works as locked.
+- **Lines have their own icon,** with a picker in both line editors and `lineIcon` on every tile.
+- **Home's opened line scrolls above the dock.** _Ligne par ligne_ stacks under 300 px. _Sans nom_ keeps its emoji, with a design that explains it.
+- **Android's off-grid lock values are named tokens.** The `objects/` literals ratchet is at 0.
+- **The locked screens' motions are approved** and built, each with its reduced-motion fallback.
+- **Also fixed:** WP-19 (the Plan screen split), the plurals and the words guard. `motion:record` now merges IDs, and `motion:impact --base` reports dropped ones.
+
+## Limitations
+
+- **AS-18 is still deferred.** It is log noise only; the XV2 device step that would try `matchContents` was cut off when the session ended.
+- **Device evidence still owed on Android:** the Rapports habit opening needs a pocket with countable purchases outside the plan in a closed month, plus Clôture's bill slips at font 2.0. The emulator also holds one change queued under a pinned test date (2027-01-06) in its local dev pocket. It talks only to the local dev server, never production; drop it before the next device pass.
+- **Release order:** a stale APK strips the new fields when it rewrites a record. The web and the APK ship together.
+- **Small follow-ups from the reviews:**
+  - A test for the web's archived-account payer.
+  - A test for an undo that fails on a skipped bill.
+  - `LEVEL_MS` as a token (`motion.duration.potLevel`).
+  - The `/kit` preload warnings.
 
 ## Next steps
 
-1. Android installs will offer the update (version code 2504) from the app.
-2. Decide the open questions in _Limitations_ 1–4.
-3. After the merge: the WP-19 cleanup lane, then the D2 phases.
+1. Android installs offer the update from the app.
+2. A device pass for the items above, then AS-18 upstream.
 
 ## Motion report
 
