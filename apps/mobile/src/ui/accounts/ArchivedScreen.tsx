@@ -19,7 +19,6 @@ import {
   unarchivePotSteps,
 } from "./archived-model";
 import { ACCOUNT_ICONS, potAvatar } from "./comptes-model";
-import { COMPTES_SCREEN_COPY } from "./copy";
 import { AccountRowItem } from "./parts";
 
 export function backToAccounts() {
@@ -69,10 +68,7 @@ export function ArchivedScreen() {
       <ScreenScrollView contentContainerStyle={styles.content}>
         {data && !entries.length ? (
           // The last one unarchived: say so, not a blank page (AM9).
-          <EmptyState
-            variant="section"
-            title={COMPTES_SCREEN_COPY.noneArchived}
-          />
+          <EmptyState variant="section" title={ACCOUNTS_COPY.noneArchived} />
         ) : null}
         {entries.map((entry) => {
           const a = entry.account;

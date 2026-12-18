@@ -2,6 +2,7 @@
 // first row of the content; ahead.md § Entry points). The choice is the
 // route's `view` param (`/(tabs)/plan?view=ahead`), so _Voir la projection_
 // can open the list and Android back keeps the tab's own history.
+import { OUTLOOK_COPY } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -24,7 +25,7 @@ export function PlanViewSegment({ value }: { value: PlanViewName }) {
       <SegmentedButtons<PlanViewName>
         options={[
           { value: "lines", label: AHEAD_COPY.lines },
-          { value: "ahead", label: AHEAD_COPY.ahead },
+          { value: "ahead", label: OUTLOOK_COPY.title },
         ]}
         value={value}
         onChange={(next) => {

@@ -510,10 +510,10 @@
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
     "decision": "unchanged",
     "ids": ["controls.months.choose-a-form-month"],
-    "reason": "AM15/AM19: form titles and the default switch supporting line; no motion touched",
-    "evidence": "AccountForms.test AM15 AM19",
+    "reason": "Copy only: default account reason from ACCOUNTS_COPY",
+    "evidence": "accounts suite pass",
     "area": "accounts",
-    "digest": "02ce839ef61e107d258d13c42f2613f6afe43f658f357cde87ecea162eb0cbf4"
+    "digest": "cfd0762151cf36b752133560e0bf370fd5f99244e53246ae9dfbd4cdab06aabf"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
     "decision": "reuse",
@@ -757,16 +757,12 @@
     "digest": "9697949841693e359f347be9efee791e62fcd56fe3f9061a6d03601cedd01394"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "ahead.project.preview",
-      "ahead.lines.read",
-      "controls.field.focus-type-in-or-clear-a-text-field"
-    ],
-    "reason": "Lock layout, TextField in the sheet, Ticket in Ce qui change, widened projection amount; the approved preview and form motions unchanged",
-    "evidence": "Vitest: ahead suite passes; emulator screenshots 07, 08, 09, 75, 75b in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "decision": "unchanged",
+    "ids": ["ahead.lines.read"],
+    "reason": "Copy only: the Ligne par ligne cell's sur … reads OUTLOOK_COPY.planned",
+    "evidence": "AheadScreen.test.tsx pass",
     "area": "ahead",
-    "digest": "3f5810bcf3ba6362553e611fdf560cd366e8b6a0a42a09138c1d92b916169b0e"
+    "digest": "5c57b1dcffe56a9afbd69f4217b690017d12a3959cc790701c22fa6e00acad59"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -779,10 +775,10 @@
   "apps/mobile/src/ui/ahead/PlanViewSegment.tsx": {
     "decision": "unchanged",
     "ids": ["plan.months.choose"],
-    "reason": "Clears the À venir origin on a switch; no motion changed",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Copy only: À venir's segment label from OUTLOOK_COPY.title",
+    "evidence": "PlanViewSegment.test.tsx pass",
     "area": "plan",
-    "digest": "b17b033b7d61c3a0026184589488c92654a1a74922f2e8723426a539bdbcd1c0"
+    "digest": "6921f9e2bede133c47465b4b44148126bbfad2ff5213060d7fcf5971a969db7d"
   },
   "apps/mobile/src/ui/ahead/view-switch.ts": {
     "area": "ahead",
@@ -3813,10 +3809,10 @@
   "apps/mobile/src/ui/accounts/ArchivedScreen.tsx": {
     "decision": "unchanged",
     "ids": ["accounts.insert.restore-from-comptes-archives"],
-    "reason": "AM9: section empty state when nothing is archived; still, no entrance motion added",
-    "evidence": "ArchivedScreen.test AM9",
+    "reason": "Copy only: empty archive title from ACCOUNTS_COPY",
+    "evidence": "accounts suite pass",
     "area": "accounts",
-    "digest": "038a172e1e08f018429aba67dd6e3148d75a01bf3343aa484a4451efd8d5e54f"
+    "digest": "1e429af060b4cfbb53fffa335c5de25d6317dbad4da984d8d117984db25206e0"
   },
   "apps/web/src/ui/accounts/account-balance.tsx": {
     "decision": "reuse",
