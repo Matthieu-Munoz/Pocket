@@ -14,16 +14,13 @@
 // - A pot payment whose pot hasn't been paid back yet: its pending transfer,
 //   _180 € à reprendre de la poche Voyage_, with _C’est fait_ (the screen).
 import {
+  addedText,
   budgetMonthOf,
   capitalize,
   countedMonthOf,
-  formatDayMonth,
   type Id,
-  type IsoDate,
-  makeIsoDate,
   monthWords,
   NBSP,
-  POCKET_TIME_ZONE,
   potPaymentLine,
   rowRules,
   type Transaction,
@@ -110,28 +107,6 @@ export function cubicBezier(css: string): [number, number, number, number] {
     Number,
   );
   return [x1, y1, x2, y2];
-}
-
-/** A timestamp's civil date and `HH:MM` in Europe/Paris. */
-export function localStamp(iso: string): { date: IsoDate; time: string } {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: POCKET_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
-  return {
-    date: makeIsoDate(
-      Number(get("year")),
-      Number(get("month")),
-      Number(get("day")),
-    ),
-    time: `${get("hour")}:${get("minute")}`,
-  };
 }
 
 export type DetailRow = {
@@ -245,13 +220,8 @@ export function transactionDetail(
       ? `${C.savings}${NBSP}: ${line.name}, ${monthWords(counted, current)}`
       : null;
 
-  const footer =
-    tx.source === "automatic"
-      ? `${C.loggedItself} ${formatDayMonth(tx.date)}`
-      : (() => {
-          const at = localStamp(tx.createdAt);
-          return `${C.addedOn} ${formatDayMonth(at.date)} à ${at.time}`;
-        })();
+  // _Ajoutée le 8 déc. à 21:14_, _Notée toute seule le 5 déc._ (RA-06).
+  const footer = addedText(tx);
 
   return {
     title: row.primary,

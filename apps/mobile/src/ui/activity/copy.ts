@@ -81,10 +81,6 @@ export const ACTIVITY_COPY = {
   pot: "Poche",
   /** _Épargne : [ligne], [mois]_ (§ Operation details and meta). */
   savings: "Épargne",
-  /** _Enregistrée toute seule le [date]_. */
-  loggedItself: "Enregistrée toute seule le",
-  /** _Ajoutée le [date] à [heure]_. */
-  addedOn: "Ajoutée le",
   /** The filter a closed month's _Modifié après clôture_ opens (wave 5d). */
   addedAfterClose: "Ajoutée après clôture",
   /** A row's subtitle after the month's close (activity.md § Closed month). */
