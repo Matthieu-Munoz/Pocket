@@ -65,15 +65,12 @@ vi.mock("../objects/SheetKeypad", async () => {
 vi.mock("../objects/AmountEntry", () => ({
   AmountEntry: (p: Props) => {
     seen.entry = p;
+    // The _Changer de signe_ key, when the amount takes a sign.
+    seen.sign = p.onSign ? p : null;
     return null;
   },
 }));
-vi.mock("../system/Switch", () => ({
-  Switch: (p: Props) => {
-    seen.sign = p;
-    return null;
-  },
-}));
+
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -121,11 +118,13 @@ describe("Clôture's _Autre montant_: above 0 only", () => {
   });
 });
 
-describe("Point's _Non, corriger_: any bank balance", () => {
-  it("an overdrawn account opens on its balance, switch on, and saves it below 0", async () => {
+describe("Point's _Non, corriger_: any bank balance, signed as on Comptes (D15)", () => {
+  const signKey = () => live(() => (seen.sign?.onSign as () => void)?.());
+
+  it("an overdrawn account opens on its balance, the minus shown, and saves it below 0", async () => {
     const { el, done } = sheet(-4520, "any");
     const root = await mount(el);
-    expect(seen.sign).toMatchObject({ label: "Solde négatif", checked: true });
+    expect(seen.entry).toMatchObject({ negative: true });
     expect(seen.filled).toBe(4520);
     expect(seen.button?.disabled).toBe(false);
     await save();
@@ -133,25 +132,31 @@ describe("Point's _Non, corriger_: any bank balance", () => {
     await root.unmount();
   });
 
-  it("_Solde négatif_ turns a typed 45,20 into −45,20 €", async () => {
+  it("_Changer de signe_ turns a typed 45,20 into −45,20 €, and back", async () => {
     const { el, done } = sheet(12000, "any");
     const root = await mount(el);
-    expect(seen.sign?.checked).toBe(false);
+    expect(seen.entry?.negative).toBe(false);
     await type("4520");
-    await live(() => (seen.sign?.onChange as (on: boolean) => void)?.(true));
+    await signKey();
+    expect(seen.entry?.negative).toBe(true);
     expect(seen.sheet?.dirty).toBe(true);
+    await signKey();
+    expect(seen.entry?.negative).toBe(false);
+    await signKey();
     await save();
     expect(done).toHaveBeenCalledWith(-4520);
     await root.unmount();
   });
 
-  it("0 € is a balance", async () => {
+  it("0 € is a balance, never −0", async () => {
     const { el, done } = sheet(3000, "any");
     const root = await mount(el);
     await type("0");
+    await signKey();
     expect(seen.button?.disabled).toBe(false);
     await save();
     expect(done).toHaveBeenCalledWith(0);
+    expect(Object.is(done.mock.calls[0]?.[0], -0)).toBe(false);
     await root.unmount();
   });
 });

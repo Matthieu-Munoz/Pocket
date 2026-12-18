@@ -430,7 +430,6 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
         }),
     [data.pots, data.lines, data.groups],
   );
-  const pots = useMemo(() => potsOf(state.pots), [potsOf, state.pots]);
   const askedPots = useMemo(() => potsOf(asked?.pots), [potsOf, asked]);
   const toChoose = asked
     ? asked.preview.leftover - (asked.preview.alreadySent?.amount ?? 0)

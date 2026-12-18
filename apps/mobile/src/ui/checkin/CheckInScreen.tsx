@@ -108,7 +108,12 @@ export function CheckInScreen({ week }: { week?: string }) {
     [fixed],
   );
   const { data: bundle, failed } = useTodayStore(build);
-  if (failed) return <StoreFailed />;
+  if (failed)
+    return (
+      <Screen onBack={leave} navIcon="close" title={P.title}>
+        <StoreFailed />
+      </Screen>
+    );
   if (!data || fixed === null || !bundle)
     return (
       <Screen onBack={leave} navIcon="close" title={P.title}>

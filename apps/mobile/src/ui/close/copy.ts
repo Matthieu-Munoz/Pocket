@@ -12,6 +12,4 @@ export const CLOSE_ANDROID_COPY = {
    * filter's words).
    */
   lateChangeHint: "Voir les opérations ajoutées après clôture",
-  /** Point's _Non, corriger_: a bank balance below zero (09-content). */
-  negativeBalance: "Solde négatif",
 } as const;

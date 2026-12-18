@@ -3,8 +3,8 @@
 // que prévu_, _Valider_) and Point's _Non, corriger_ (_Ta banque affiche_,
 // _Dans Pocket : [montant]_, _Corriger le solde_). The caller says which
 // amounts are right: a payment is above 0; a bank balance is any amount, 0 €
-// included, below zero with the _Solde négatif_ switch (the keys have no
-// minus: 09-content's balance correction switch). The sheet is Compose's
+// included, below zero with Comptes' _Changer de signe_ key (D15: the
+// figure and TalkBack show the sign). The sheet is Compose's
 // (`FormSheet`, `controls.sheet.*`); it ends with its one primary button.
 import type { Cents } from "@pocket/shared";
 import { useRef, useState } from "react";
@@ -13,8 +13,6 @@ import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
 import { writeErrorMessage } from "../plan/useOnline";
 import { FormError } from "../system/FormError";
 import { FormSheet, SheetButton } from "../system/FormSheet";
-import { Switch } from "../system/Switch";
-import { CLOSE_ANDROID_COPY as A } from "./copy";
 
 export function AmountSheet({
   title,
@@ -36,7 +34,7 @@ export function AmountSheet({
   button: string;
   /**
    * `positive`: above 0 only (a payment). `any`: a balance, 0 € or below
-   * zero (_Solde négatif_).
+   * zero (_Changer de signe_).
    */
   sign?: "positive" | "any";
   /** Resolved: the sheet goes. Rejected: it stays, with the error. */
@@ -50,7 +48,11 @@ export function AmountSheet({
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const amount =
-    entry.cents === null ? null : negative ? -entry.cents : entry.cents;
+    entry.cents === null
+      ? null
+      : negative && entry.cents !== 0
+        ? -entry.cents
+        : entry.cents;
   const refused = amount === null || (!any && amount <= 0);
   const save = async (close: () => void) => {
     if (busy.current || refused) return;
@@ -91,15 +93,9 @@ export function AmountSheet({
         label={label}
         text={entry.text}
         supportingText={entry.helper ?? hint(amount)}
+        negative={negative}
+        onSign={any ? () => setNegative((was) => !was) : undefined}
       />
-      {any ? (
-        <Switch
-          label={A.negativeBalance}
-          checked={negative}
-          onChange={setNegative}
-          testID="amount-negative"
-        />
-      ) : null}
     </FormSheet>
   );
 }
