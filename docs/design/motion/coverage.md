@@ -5,9 +5,9 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-342 approved interactions across 18 areas. 72 registered components.
+340 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 52 partial, 6 missing, 244 unverified.
+- web — 0 verified, 51 partial, 5 missing, 244 unverified.
 - android — 0 verified, 52 partial, 6 missing, 261 unverified.
 
 ## Outside the backlog
@@ -30,6 +30,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 - ahead.year.navigate-vue-annee-with-arrow-keys · retired · The locked line timeline replaces the year table and its links.
 - ahead.year.open-a-real-or-planned-cell-with-enter · retired · The locked line timeline replaces the year table and its links.
 - ahead.month.select-a-year-grid-month-heading · retired · The locked line timeline replaces the year table and its links.
+- reports.chart.hover-or-focus-a-month · retired · Retired with the old chart (D14, 18 December 2026): in the Rapports lock a month is read only by tap, drag or the arrow keys on the one reader, and hovering a column changes nothing. x-web-reports removed it from the web and its receipts, so the IDs retire with replacement reports.chart.select-a-month.
+- reports.segment.switch-between-six-and-twelve-months · retired · Retired with range-buttons.tsx (D14, 18 December 2026): the Rapports lock replaces 6 mois / 12 mois with the one month reader. x-web-reports removed it from the web and its receipts, so the IDs retire with replacement reports.chart.select-a-month.
 - accounts.star.toggle · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
 - accounts.tooltip.inspect-the-main-account-star · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
 - accounts.snack.press-the-main-account-star · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
@@ -77,7 +79,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Rapports
 
-[reports.chart.open-the-report](#interaction-reports.chart.open-the-report) · [reports.chart.hover-or-focus-a-month](#interaction-reports.chart.hover-or-focus-a-month) · [reports.chart.select-a-month](#interaction-reports.chart.select-a-month) · [reports.segment.switch-between-six-and-twelve-months](#interaction-reports.segment.switch-between-six-and-twelve-months) · [reports.detail.choose-a-group-bar-or-hors-plan](#interaction-reports.detail.choose-a-group-bar-or-hors-plan) · [reports.month.change-the-breakdown-month](#interaction-reports.month.change-the-breakdown-month)
+[reports.chart.open-the-report](#interaction-reports.chart.open-the-report) · [reports.chart.select-a-month](#interaction-reports.chart.select-a-month) · [reports.detail.choose-a-group-bar-or-hors-plan](#interaction-reports.detail.choose-a-group-bar-or-hors-plan) · [reports.month.change-the-breakdown-month](#interaction-reports.month.change-the-breakdown-month)
 
 ### Comptes · Poches · Prêts
 
@@ -1364,25 +1366,6 @@ Save the lead time and show a Home slip on the chosen date. Reuse the host treat
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [subscriptions.spec.ts](<../../../apps/web/e2e/subscriptions.spec.ts>) · [AheadScreen.test.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.test.tsx>) · [outlook.test.ts](<../../../packages/shared/src/views/outlook.test.ts>)
-
-<a id="interaction-reports.segment.switch-between-six-and-twelve-months"></a>
-
-### reports.segment.switch-between-six-and-twelve-months
-
-[Switch between six and twelve months](../motion-library.html#interaction-reports.segment.switch-between-six-and-twelve-months) · [Rapports](../screens/reports.md) · own · SegmentedButtons
-
-The chart range changes
-
-The blue pill stretches into place. The label shifts aside as a check draws in beside it.
-
-- web — custom · partial · [segmented-buttons.tsx](<../../../apps/web/src/ui/system/segmented-buttons.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — not applicable
-- Reduced — Swap selection without stretching or moving the highlight. Fade the check.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
-- Gap — To retire with range-buttons.tsx (D14, 18 December 2026): the Rapports lock replaces 6 mois / 12 mois with the one month reader. x-web-reports retires this ID with replacement reports.chart.select-a-month in the change that removes the buttons, so their receipts stay valid until then.
 
 <a id="sample-picker"></a>
 
@@ -4594,7 +4577,7 @@ Follows reports.chart.select-a-month: each bar's length, and the columns' height
 - Android feedback — none
 - Interruption — A drag across months retargets each bar from its painted length.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
+- Gap — Web built to the lock by x-web-reports (D14 X1): apps/web/src/ui/reports (reports-pocket.tsx, reports-bars.tsx, reports-unplanned.tsx), tested in apps/web/e2e/reports.spec.ts (full and reduced motion) and reports.test.tsx, captures in /private/tmp/pocket-shots/x-web-reports; awaiting review. Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Android test, visual, reduced and device evidence still owed. \| Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
 
 <a id="sample-over"></a>
 
@@ -4650,25 +4633,6 @@ Fill just the segment for the newly paid installment. The remaining segments sta
 ## Report bars
 
 [Play chart](../motion-library.html#sample-chart) · approved · standard-spatial-default · Baseline → Monthly bars → Selected month
-
-<a id="interaction-reports.chart.hover-or-focus-a-month"></a>
-
-### reports.chart.hover-or-focus-a-month
-
-[Hover or focus a month](../motion-library.html#interaction-reports.chart.hover-or-focus-a-month) · [Rapports](../screens/reports.md) · own · Progress
-
-Exact values appear for the month
-
-Draw columns from the baseline. Focus or hover reveals exact values. Selecting a month updates the breakdown.
-
-- web — custom · partial · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
-- android — not applicable
-- Reduced — Render final values immediately. Keep focus and the accessible data.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
-- Gap — To retire with the old chart (D14, 18 December 2026): in the Rapports lock a month is read only by tap, drag or the arrow keys on the one reader (reports.chart.select-a-month), and hovering a column changes nothing. x-web-reports retires this ID with replacement reports.chart.select-a-month in the change that removes the chart, so the old chart's receipts stay valid until then. Web only.
 
 <a id="sample-year"></a>
 
@@ -4786,14 +4750,14 @@ The bar opens in place on its lines, each with its months as small columns, its 
 
 It no longer leaves for Activité. Home's bar opens under itself (193 ms, height and opacity), and opening another bar closes the first. The panel ends with Voir les opérations, or Voir [mois] dans Activité while a month is read. On a computer Au fil du mois starts open. The bars' order never moves. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
-- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- web — custom · partial · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
 - android — custom · partial · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ReportsScreen.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.tsx>)
 - Reduced — The panel appears and leaves at its final height.
 - Access — The bar says whether it is open; focus stays on it.
 - Android feedback — none
 - Interruption — A second tap closes from the current height.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
+- Gap — Web built to the lock by x-web-reports (D14 X1): apps/web/src/ui/reports (reports-pocket.tsx, reports-bars.tsx, reports-unplanned.tsx), tested in apps/web/e2e/reports.spec.ts (full and reduced motion) and reports.test.tsx, captures in /private/tmp/pocket-shots/x-web-reports; awaiting review. Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Android test, visual, reduced and device evidence still owed. \| Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
 
 <a id="interaction-accounts.loan.open-in-place"></a>
 
@@ -5023,7 +4987,7 @@ Arrives at rest: the columns, the figure and the bars are drawn at their values,
 - Android feedback — none
 - Interruption — Leaving before the page is drawn cancels nothing: there is no entrance motion.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
+- Gap — Web built to the lock by x-web-reports (D14 X1): apps/web/src/ui/reports (reports-pocket.tsx, reports-bars.tsx, reports-unplanned.tsx), tested in apps/web/e2e/reports.spec.ts (full and reduced motion) and reports.test.tsx, captures in /private/tmp/pocket-shots/x-web-reports; awaiting review. Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Android test, visual, reduced and device evidence still owed. \| Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
 
 <a id="interaction-reports.chart.select-a-month"></a>
 
@@ -5042,7 +5006,7 @@ One control replaces 6 mois / 12 mois and the month switcher. Tap, drag or the a
 - Android feedback — none
 - Interruption — A new month retargets from the painted state. Releasing a drag keeps the month under the finger.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>) · [ReportsScreen.test.tsx](<../../../apps/mobile/src/ui/reports/ReportsScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
+- Gap — Web built to the lock by x-web-reports (D14 X1): apps/web/src/ui/reports (reports-pocket.tsx, reports-bars.tsx, reports-unplanned.tsx), tested in apps/web/e2e/reports.spec.ts (full and reduced motion) and reports.test.tsx, captures in /private/tmp/pocket-shots/x-web-reports; awaiting review. Android has no Rapports screen until x-android-reports (opened from Plan, D14.2). Android test, visual, reduced and device evidence still owed. \| Approved on 18 December 2026 (D14). Not built to the lock yet: web keeps the old chart until x-web-reports; Android is built in apps/mobile/src/ui/reports (x-android-reports, opened from Plan, D14.2) with component tests (ReportsScreen.test.tsx, reports-model.test.ts); its emulator captures are in the lane report, and a reviewed device pass is still owed before verified. Web: test, visual, reduced and device evidence still owed.
 
 <a id="sample-monthMarker"></a>
 

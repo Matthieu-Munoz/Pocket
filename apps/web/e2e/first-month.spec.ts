@@ -200,9 +200,12 @@ test.describe("setup's last step", () => {
     await expectNoSidewaysScroll(page, "Plan, the first month", 390);
     await shoot(page, "plan");
 
-    // Rapports and the year grid name the month as partial.
+    // Rapports waits for the first close (the lock's first month); the year
+    // grid names the month as partial.
     await page.goto("/reports");
-    await expect(page.getByText("depuis le 15 décembre").first()).toBeVisible();
+    await expect(
+      page.getByText("Ton premier rapport arrive quand tu clôtures décembre"),
+    ).toBeVisible();
     await expectNoSidewaysScroll(page, "Rapports, the first month", 390);
     await shoot(page, "reports");
     await page.setViewportSize({ width: 1280, height: 900 });

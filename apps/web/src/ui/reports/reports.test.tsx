@@ -1,213 +1,109 @@
-import type { Id, MonthKey } from "@pocket/shared";
+// What Rapports' parts draw and say on the example world's 10 December
+// (the lock). Behaviour in a browser, the motions included: e2e/reports.spec.ts.
+import {
+  type IsoDate,
+  type MonthKey,
+  type RapportsView,
+  rapportsView,
+} from "@pocket/shared";
+import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { reportChange } from "./report-motion";
-import { GroupsReport, MonthlyReport } from "./reports";
-import { groupsReport, monthlyReport, monthSwitch } from "./reports-view";
+import { WhereBars } from "./reports-bars";
+import { ReportsPocket } from "./reports-pocket";
+import { reportsData } from "./reports-view";
 
-const month = "2026-11" as MonthKey;
+const data = reportsData(stateFromWorld(W), "2026-12-10" as IsoDate);
+if (!data) throw new Error("the example world has its rules");
+const months = data.bundle.months;
+const none = () => {};
+const plain = (html: string) => html.replace(/[  ]/g, " ");
 
-describe("Rapports bar geometry", () => {
-  it("uses the same baseline growth for the full and compact chart, keeping exact amounts in the link and tooltip", () => {
-    const view = monthlyReport(
-      [
-        {
-          month,
-          income: 10000,
-          spending: 101,
-          saved: 0,
-          current: false,
-          lateChange: null,
-          leftover: 0,
-        },
-      ],
-      { income: 0, spending: 0, saved: 0 },
-    );
-    const html = renderToStaticMarkup(
-      <MonthlyReport view={view} range={null} />,
-    );
-    expect(html).toContain("/reports?month=2026-11#groups");
-    expect(html).toContain("dépenses 1 euro 01");
-    expect(html).toContain("Dépenses 1,01 €");
-    expect(html.match(/data-bar="0"/g)).toHaveLength(6);
-    expect(html).toContain("height:1.010%");
-    expect(html).toContain("width:1.010%");
-  });
-
-  it("keeps the stripe after the plan tick and shares the same moving end across the threshold", () => {
-    const groupId = "g" as Id;
-    for (const [amount, end] of [
-      [0, "100.000%"],
-      [5000, "50.000%"],
-      [7500, "25.000%"],
-    ] as const) {
-      const view = groupsReport(
-        {
-          month,
-          groups: [{ groupId, amount, planned: 5000 }],
-          unplanned: 10000,
-        },
-        { groups: [], lines: [], changed: null },
-      );
-      const html = renderToStaticMarkup(
-        <GroupsReport view={view} month={monthSwitch(month, month, month)} />,
-      );
-      const bar = html.split("</li>")[0] ?? "";
-      const segments = [
-        ...bar.matchAll(/<span [^>]*data-bar="0"[^>]*style="([^"]*)"/g),
-      ].map((s) => s[1]);
-      expect(segments).toContain(`inset-inline-end:${end};max-width:50.000%`);
-      expect(segments).toContainEqual(
-        expect.stringContaining(
-          `inset-inline-start:50.000%;inset-inline-end:${end}`,
-        ),
-      );
-    }
-  });
-});
-
-describe("report navigation", () => {
-  const page = { range: 6 as const, groupsMonth: month, month };
-  it("only grows the chart on entry and suppresses history and remote changes", () => {
-    expect(reportChange(null, page, false)).toBe("enter");
-    expect(reportChange(null, page, true)).toBe("quiet");
-    expect(reportChange(page, { ...page }, false)).toBe("quiet");
-    expect(
-      reportChange(
-        { ...page, month: null },
-        { ...page, month: null, groupsMonth: "2026-12" as MonthKey },
-        false,
-      ),
-    ).toBe("quiet");
-  });
-  it("distinguishes a range switch from choosing an earlier or later month", () => {
-    const next = {
-      ...page,
-      groupsMonth: "2026-12" as MonthKey,
-      month: "2026-12" as MonthKey,
-    };
-    expect(reportChange(page, { ...page, range: 12 }, false)).toBe("range");
-    expect(reportChange(page, next, false)).toBe("next");
-    expect(reportChange(next, page, false)).toBe("previous");
-    expect(reportChange(next, page, true)).toBe("quiet");
-  });
-});
-
-describe("Rapports polish (WX5–WX8, WS-10, RW9)", () => {
-  const view = monthlyReport(
-    [
-      {
-        month: "2026-11" as MonthKey,
-        income: 250000,
-        spending: 120000,
-        saved: 30000,
-        current: false,
-        lateChange: -1200,
-        leftover: 4000,
-      },
-      {
-        month: "2026-12" as MonthKey,
-        income: 250000,
-        spending: 60000,
-        saved: 0,
-        current: true,
-        lateChange: null,
-        leftover: null,
-      },
-    ],
-    { income: 250000, spending: 150000, saved: 30000 },
+const pocket = (view: RapportsView) =>
+  plain(renderToStaticMarkup(<ReportsPocket view={view} onRead={none} />));
+const where = (view: RapportsView, open: "everyday" | null = null) =>
+  plain(
+    renderToStaticMarkup(
+      <WhereBars data={data} view={view} open={open} onToggle={none} />,
+    ),
   );
-  const html = renderToStaticMarkup(<MonthlyReport view={view} range={null} />);
-  const chart = html.slice(html.indexOf("<figure"), html.indexOf("</figure>"));
-  const table = html.slice(html.indexOf("<table"));
-  const compact = html.indexOf('<ul class="flex flex-col medium:hidden"');
-  const rows = html.slice(compact, html.indexOf("</ul>", compact));
 
-  it("spreads the months over the chart's width (WX5)", () => {
-    const links = [...chart.matchAll(/<a [^>]*class="([^"]*)"/g)];
-    expect(links).toHaveLength(2);
-    for (const [, cls] of links) expect(cls).toMatch(/\bflex-1\b/);
-  });
-
-  it("keeps the late-change icon out of the figure and the axis label (WX6)", () => {
-    expect(table.match(/data-late-slot/g)).toHaveLength(3);
-    const icon = chart.match(/<span[^>]*>edit_calendar<\/span>/)?.[0];
-    expect(icon).toContain("absolute");
-  });
-
-  it("gives the current month the same slots on compact (WX7)", () => {
-    const items = rows.split("</li>");
-    expect(items[0]?.match(/<dt/g)).toHaveLength(4);
-    expect(items[1]?.match(/<dt/g)).toHaveLength(4);
-  });
-
-  it("names a past month not closed yet à clôturer, not en cours (WX7)", () => {
-    const pending = monthlyReport(
-      [
-        {
-          month: "2026-10" as MonthKey,
-          income: 250000,
-          spending: 120000,
-          saved: 30000,
-          current: false,
-          lateChange: null,
-          leftover: 4000,
-        },
-        {
-          month: "2026-11" as MonthKey,
-          income: 250000,
-          spending: 120000,
-          saved: 30000,
-          current: false,
-          lateChange: null,
-          leftover: null,
-        },
-        {
-          month: "2026-12" as MonthKey,
-          income: 250000,
-          spending: 60000,
-          saved: 0,
-          current: true,
-          lateChange: null,
-          leftover: null,
-        },
-      ],
-      { income: 250000, spending: 150000, saved: 30000 },
+describe("the pocket", () => {
+  it("the columns are one slider named Mois, at all the months, with no ×", () => {
+    const html = pocket(rapportsView(months, null));
+    expect(html).toContain('role="slider"');
+    expect(html).toContain('aria-label="Mois"');
+    expect(html).toContain('aria-valuemax="6"');
+    expect(html).toContain('aria-valuenow="6"');
+    expect(html).toContain(
+      'aria-valuetext="tous les mois clôturés, 2 209,08 € épargnés"',
     );
-    const markup = renderToStaticMarkup(
-      <MonthlyReport view={pending} range={null} />,
-    );
-    const start = markup.indexOf('<ul class="flex flex-col medium:hidden"');
-    const items = markup
-      .slice(start, markup.indexOf("</ul>", start))
-      .split("</li>");
-    const past = items.find((li) => li.includes("Novembre"));
-    const now = items.find((li) => li.includes("Décembre"));
-    expect(past).toContain("à clôturer");
-    expect(past).not.toContain("en cours");
-    expect(now).toContain("en cours");
-    expect(now).not.toContain("à clôturer");
+    expect(html).not.toContain("Revenir à tous les mois");
+    expect(html).toContain("Épargné de juillet à novembre");
+    expect(html).toContain("dont 592,40 € de restes du mois");
+    // Six columns; nothing dimmed.
+    expect(html.match(/data-column=/g)).toHaveLength(6);
+    expect(html).not.toContain("opacity-50");
   });
 
-  it("draws axis amounts with the money helper (RW9)", () => {
-    expect(chart).toMatch(/>1\u202F\d{3}</);
+  it("octobre read: the ×, the others dimmed, its value text", () => {
+    const html = pocket(rapportsView(months, "2026-10" as MonthKey));
+    expect(html).toContain('aria-label="Revenir à tous les mois"');
+    expect(html).toContain('aria-valuenow="3"');
+    expect(html).toContain('aria-valuetext="octobre, 560,17 € épargnés"');
+    expect(html.match(/opacity-50/g)).toHaveLength(5);
   });
 
-  it("names the groups on the column edge and draws the shared over hatch (WX8, WS-10)", () => {
-    const groups = renderToStaticMarkup(
-      <GroupsReport
-        view={groupsReport(
-          {
-            month,
-            groups: [{ groupId: "g" as Id, amount: 7500, planned: 5000 }],
-            unplanned: 0,
-          },
-          { groups: [], lines: [], changed: null },
-        )}
-        month={monthSwitch(month, month, month)}
-      />,
+  it("a month to close waits in the pocket's mouth with _Clôturer_", () => {
+    const open = months.map((m) =>
+      m.month === "2026-11" ? { ...m, status: "toClose" as const } : m,
     );
-    expect(groups.match(/<a [^>]*class="([^"]*)"/)?.[1]).toMatch(/-mx-2/);
-    expect(groups).toContain("var(--color-over) 0 2px, transparent 2px 5px");
+    const html = pocket(rapportsView(open, null));
+    expect(html).toContain("Novembre est à clôturer");
+    expect(html).toContain("Il comptera ensuite ici");
+    expect(html).toContain('href="/close/2026-11"');
+  });
+
+  it("lengths ease only where motion is allowed (reduced: at once)", () => {
+    const html = pocket(rapportsView(months, null));
+    expect(html).toContain("motion-safe:transition-[height]");
+    expect(html).toContain("motion-safe:duration-(--budget-plan)");
+    expect(html).not.toMatch(/ transition-\[height\]/);
+  });
+});
+
+describe("Où sont passés tes 2 580 €", () => {
+  it("four buttons in the average's order, each saying its amount and whether it is open", () => {
+    const html = where(rapportsView(months, null), "everyday");
+    const labels = [
+      ...html.matchAll(/aria-label="([^"]+)"|class="sr-only">([^<]+)</g),
+    ].map((m) => m[1] ?? m[2]);
+    expect(labels).toEqual([
+      "Où sont passés tes 2 580 €",
+      "À date fixe, 1 189 € par mois",
+      "Hors plan, 484 € par mois",
+      "Au fil du mois, 461 € par mois",
+      "Épargné, 442 € par mois",
+    ]);
+    expect(html.match(/aria-expanded="true"/g)).toHaveLength(1);
+    expect(html).toContain("par mois</span>");
+    expect(html).toContain("Courses");
+    expect(html).toContain("sur 153 €");
+    expect(html).toContain("Voir les opérations");
+    expect(html).toContain(
+      "2 135 € dépensés par mois, 18 € gardés pour décembre.",
+    );
+  });
+
+  it("octobre: _d’habitude_ beside the far bars, _Voir octobre dans Activité_ on its month", () => {
+    const html = where(rapportsView(months, "2026-10" as MonthKey));
+    expect(html).toContain("d’habitude 484 €");
+    expect(html).toContain("d’habitude 442 €");
+    expect(html).toContain("Voir octobre dans Activité");
+    expect(html).toContain(
+      "/activity?month=2026-10&amp;period=counted&amp;unplanned=1",
+    );
+    expect(html).not.toContain("par mois</span>");
   });
 });

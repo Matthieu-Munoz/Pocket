@@ -15,6 +15,7 @@ import {
   monthInputWithRules,
   NBSP,
   newId,
+  rapportsView,
   reportsBundle,
   settingsResponseOf,
   type Transaction,
@@ -38,7 +39,7 @@ import { checkInDataOf, checkInFigureTitle } from "@/ui/checkin/checkin-view";
 import { closeTable } from "@/ui/close/close-view";
 import { rowText } from "@/ui/plan/line-meta.testing";
 import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
-import { reportsPage } from "@/ui/reports/reports-view";
+import { reportsData } from "@/ui/reports/reports-view";
 import { firstMonthWorld } from "./first-month.testing";
 
 const { accounts: A, lines: L } = exampleIds;
@@ -242,16 +243,11 @@ describe("the close, Rapports, the check-in, the year grid", () => {
     expect(plain(equation.rows[0]?.amount ?? "")).toBe("1 200,00 €");
   });
 
-  it("Rapports: the month is named as partial in both reports", () => {
-    const page = reportsPage(state, { today: TODAY });
-    expect(page?.view.rows.at(-1)?.partial).toBe("depuis le 15 décembre");
-    expect(page?.view.rows.slice(0, -1).every((r) => r.partial === null)).toBe(
-      true,
-    );
-    expect(page?.view.months.at(-1)?.spoken).toContain(
-      "Décembre, depuis le 15 décembre",
-    );
-    expect(page?.partial).toBe("depuis le 15 décembre");
+  it("Rapports: no closed month yet, the first report's sentence (the Rapports lock)", () => {
+    const data = reportsData(state, TODAY);
+    const view = rapportsView(data?.bundle.months ?? [], null);
+    expect(view.firstMonth).toBe(true);
+    expect(data?.current).toBe(DEC);
     expect(reportsBundle(state, { today: TODAY })?.partial?.month).toBe(DEC);
   });
 

@@ -16,6 +16,7 @@ export const ICON_NAMES = [
   "settings",
   "android", // App Android: the APK download, sidebar and rail
   "add",
+  "remove", // − beside +: Prévoir, the close's sharing
   // Transaction types and line kinds
   "north_east",
   "south_west",
