@@ -123,3 +123,5 @@ The X1 lanes raised questions that are the owner's in principle. The owner asked
 - **The Rapports e2e figures are checked against the lock's world.** They differ from the lock by novembre's 12 € purchase after the close. If the e2e world is meant to be the lock's, the seed is fixed; if not, the e2e keeps its own figures and says why.
 - **WP-19 and AS-18 come back into scope** (supersedes D11 on both): the owner asked for every remaining finding to be fixed. WP-19 is split with the Plan E2E as its net. AS-18 gets the `Refreshable` fix; if the library still logs, its upstream cause is recorded.
 - **`home-line-row.tsx` is deleted on web.** x-web-close-point replaced its last user, and no file imports it.
+- **Point's _Oui_ gets an _Annuler_ too** (weekly-check-in.md § Slips: every answer can be undone). With no correction written, undoing it brings the balance slip back. _Plus tard_ defers rather than answers, so it has no snackbar.
+- **Point's _Ranger dans_ tiles go one a row from the same large-text threshold Clôture uses** (`lock.ratio.twoARowAt`, 1.6). They are the same kind of tile row, so one token serves both.
