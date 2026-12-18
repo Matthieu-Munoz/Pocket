@@ -345,9 +345,10 @@ function Timeline({
           size={18}
           className="shrink-0 max-slim:hidden"
         />
-        {/* Wraps by words on up to two lines (a third only past any
-            name the app writes; nothing is cut at 200 % zoom). */}
-        <span className="line-clamp-2 min-w-0 break-words">{r.name}</span>
+        {/* Wraps by words, whole, never cut with "…" (FZ-03). */}
+        <span data-name="" className="min-w-0 break-words">
+          {r.name}
+        </span>
       </>
     );
     // Under 300px the name has the row above its strip and amount.
@@ -512,7 +513,7 @@ function Timeline({
           </Reader>
           <div
             aria-hidden
-            className="col-start-2 mt-1 flex flex-wrap justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
+            className="@container/axis col-start-2 mt-1.5 flex flex-wrap justify-between gap-x-2 text-object-caption text-pencil [grid-row:var(--axis)] max-narrow:col-span-full max-narrow:mb-1 max-narrow:[grid-row:2]"
             style={
               {
                 "--axis": rows.length + 1,
@@ -521,11 +522,15 @@ function Timeline({
               } as CSSProperties
             }
           >
-            {/* The first month pinned to the strip's start, the last to its
-                end, both inside the column: too narrow for both on one
-                line, the last steps under, still at the end (FV-05). */}
-            {[t.months[0], t.months.at(-1)].map((m, i) =>
-              m ? (
+            {/* One row, 6px under the cursor's end (FZ-02): the first month
+                pinned to the strip's start, the last to its end. Too
+                narrow for both, the first drops its year (the header
+                shows it). */}
+            {[t.months[0], t.months.at(-1)].map((m, i) => {
+              if (!m) return null;
+              const full = formatMonth(m, "short");
+              const cut = full.lastIndexOf(" ");
+              return (
                 <span
                   key={m}
                   className={cx(
@@ -533,10 +538,19 @@ function Timeline({
                     i > 0 && "ms-auto",
                   )}
                 >
-                  {formatMonth(m, "short")}
+                  {i > 0 ? (
+                    full
+                  ) : (
+                    <>
+                      {full.slice(0, cut)}
+                      <span className="@max-axis-pair/axis:hidden">
+                        {full.slice(cut)}
+                      </span>
+                    </>
+                  )}
                 </span>
-              ) : null,
-            )}
+              );
+            })}
           </div>
         </div>
       </div>

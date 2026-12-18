@@ -1,72 +1,102 @@
 import { describe, expect, it } from "vitest";
-import { LABEL_GAP, placeLabels } from "./split-labels";
+import { LABEL_GAP, labelLines, placeLabels } from "./split-labels";
 
-// Plan's stress pocket at 390 (FV-01): a 318px bar, Épargne and Marge thin.
-const bar = 318;
-const fixe = { start: 0, width: 141, min: 38, max: 88 };
-const fil = { start: 144, width: 108, min: 26, max: 98 };
-const epargne = { start: 255, width: 39, min: 56, max: 56 };
-const marge = { start: 297, width: 21, min: 46, max: 46 };
-
-const end = (p?: { x: number; width: number }) => (p ? p.x + p.width : NaN);
-const overlaps = (places: ReturnType<typeof placeLabels>) =>
-  places.some((a, i) =>
-    places.some(
-      (b, j) =>
-        i < j &&
-        a.row === b.row &&
-        a.x < b.x + b.width + LABEL_GAP &&
-        b.x < a.x + a.width + LABEL_GAP,
-    ),
-  );
-
-describe("placeLabels (FV-01)", () => {
-  it("keeps every name under its part when each one fits", () => {
-    const places = placeLabels(
-      [fixe, fil, { ...marge, start: 258, width: 60 }],
-      bar,
-    );
-    expect(places.map((p) => [p.row, p.inPart])).toEqual([
-      [0, true],
-      [0, true],
-      [0, true],
+describe("labelLines (FZ-01, the lock's rule)", () => {
+  it("writes a part over 34 % on one line, a narrower one in two", () => {
+    expect(labelLines("bill", "À date fixe", 0.45).lines).toEqual([
+      "À date fixe",
     ]);
-    // The last ends at the bar's end.
-    expect(end(places[2])).toBe(bar);
+    expect(labelLines("bill", "À date fixe", 0.3).lines).toEqual([
+      "À date",
+      "fixe",
+    ]);
+    expect(labelLines("spending", "Au fil du mois", 0.2).lines).toEqual([
+      "Au fil",
+      "du mois",
+    ]);
+    expect(labelLines("savings", "Épargne", 0.05).lines).toEqual(["Épargne"]);
   });
 
-  it("never prints two names on the same x: a thin part's name moves to the row under it", () => {
-    const places = placeLabels([fixe, fil, epargne, marge], bar);
-    expect(overlaps(places)).toBe(false);
-    // Épargne, wider than its part, steps down under its part; Marge, the
-    // last, ends at the bar's end on the first row.
-    expect(places[2]).toMatchObject({ row: 1, inPart: false });
-    expect(places[2]?.x).toBeLessThanOrEqual(epargne.start);
-    expect(places[3]).toMatchObject({ row: 0, x: bar - marge.max });
+  it("hides a line part's name under 13 %, never Épargne's, and Marge's up to 14 %", () => {
+    expect(labelLines("bill", "À date fixe", 0.12).shown).toBe(false);
+    expect(labelLines("spending", "Au fil du mois", 0.13).shown).toBe(true);
+    expect(labelLines("savings", "Épargne", 0.02).shown).toBe(true);
+    expect(labelLines("margin", "Marge", 0.14).shown).toBe(false);
+    expect(labelLines("margin", "Marge", 0.15).shown).toBe(true);
   });
+});
 
-  it("sends the last name down too when the row above is taken at the bar's end", () => {
-    const wide = { ...fil, max: 108 };
+// Plan's stress pocket at 390: a 318px bar, Épargne and Marge thin.
+const bar = 318;
+const fixe = { kind: "bill", start: 0, width: 141, label: 88, shown: true };
+const fil = {
+  kind: "spending",
+  start: 144,
+  width: 108,
+  label: 50,
+  shown: true,
+};
+const epargne = {
+  kind: "savings",
+  start: 255,
+  width: 39,
+  label: 56,
+  shown: true,
+};
+const marge = {
+  kind: "margin",
+  start: 297,
+  width: 21,
+  label: 40,
+  shown: false,
+};
+
+describe("placeLabels (FZ-01)", () => {
+  it("keeps every name on one row, under its part, the last at the bar's end", () => {
     const places = placeLabels(
-      [fixe, wide, { ...marge, width: 10, min: 70, max: 70 }],
+      [fixe, fil, { ...marge, start: 258, width: 60, shown: true }] as never,
       bar,
     );
-    expect(overlaps(places)).toBe(false);
-    expect(places[2]?.row).toBe(1);
-    expect(end(places[2])).toBe(bar);
+    expect(places).toEqual([
+      { shift: 0, hidden: false },
+      { shift: 0, hidden: false },
+      { shift: 0, hidden: false },
+    ]);
   });
 
-  it("stacks more rows rather than overlap, and keeps every name inside the bar", () => {
-    const thin = (start: number) => ({ start, width: 8, min: 60, max: 60 });
+  it("draws a name back so it never runs past the bar's end", () => {
     const places = placeLabels(
-      [fixe, thin(260), thin(272), thin(284), { ...marge, width: 20 }],
+      [fixe, fil, { ...epargne, start: 290, width: 20 }, marge] as never,
       bar,
     );
-    expect(overlaps(places)).toBe(false);
-    for (const p of places) {
-      expect(p.x).toBeGreaterThanOrEqual(0);
-      expect(p.x + p.width).toBeLessThanOrEqual(bar);
-    }
-    expect(new Set(places.map((p) => p.row)).size).toBeGreaterThan(2);
+    expect(places[2]).toEqual({ shift: 318 - 56 - 290, hidden: false });
+  });
+
+  it("hides the lesser of two names that would still run into each other", () => {
+    // Épargne's name runs under Marge's: Marge stays.
+    const places = placeLabels(
+      [
+        fixe,
+        fil,
+        epargne,
+        { ...marge, start: 270, width: 48, shown: true },
+      ] as never,
+      bar,
+    );
+    expect(places.map((p) => p.hidden)).toEqual([false, false, true, false]);
+    // Names a gap apart both stay.
+    const apart = placeLabels(
+      [
+        { ...fixe, width: 100, label: 100 - LABEL_GAP },
+        { ...fil, start: 100, label: 40 },
+      ] as never,
+      bar,
+    );
+    expect(apart.map((p) => p.hidden)).toEqual([false, false]);
+  });
+
+  it("keeps a name hidden by the lock's rule hidden, and out of the way", () => {
+    const places = placeLabels([fixe, fil, epargne, marge] as never, bar);
+    expect(places.map((p) => p.hidden)).toEqual([false, false, false, true]);
   });
 });

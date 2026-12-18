@@ -4,6 +4,7 @@ import type { FilledPocketView } from "@pocket/shared";
 import Link from "next/link";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { CrossFade } from "@/ui/system/cross-fade";
+import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, percent } from "./look";
 import { Spoken } from "./spoken";
@@ -94,7 +95,18 @@ export function FilledPocket({
         <span className="max-w-full self-start wrap-break-word">
           {pot.name}
         </span>
-        <span className="max-w-full text-amount-pot num-ink max-narrow:break-words max-narrow:whitespace-normal">
+        {/* A long amount (_121 763,18 €_) shrinks with its column, three
+            a row, so it never comes closer to its neighbour's than the
+            pots' gap (FZ-08). The tile is no container: that would cut
+            it from its row's subgrid. */}
+        <span
+          className={cx(
+            "max-w-full text-amount-pot num-ink max-narrow:break-words max-narrow:whitespace-normal",
+            pot.amount.length > 9 &&
+              // A third of the row, less its gaps: 6.8em holds the amount.
+              "@min-object-sm/pots:text-[length:min(var(--text-amount-pot),calc((100cqi_-_2*var(--spacing-object-gap))/20.4))]",
+          )}
+        >
           <CrossFade quiet text={pot.amount} align="center" />
         </span>
         <span className="max-w-full text-object-caption-loose text-pencil wrap-anywhere">

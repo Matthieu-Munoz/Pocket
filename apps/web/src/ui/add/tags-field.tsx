@@ -121,6 +121,7 @@ export function TagsField({
           {tags.map((t) => (
             <Chip
               key={`tag-${t}`}
+              pill
               selected
               disabled={readOnly}
               onRemove={() => onChange(tags.filter((x) => x !== t))}
@@ -131,6 +132,7 @@ export function TagsField({
           {suggestions.map((t) => (
             <Chip
               key={t.id}
+              pill
               disabled={readOnly}
               onClick={() => onChange(addTag(tags, t.name))}
             >

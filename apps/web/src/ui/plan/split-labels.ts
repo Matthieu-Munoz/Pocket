@@ -1,68 +1,99 @@
 /**
- * Where the names under Plan's pocket bar go (D16.13, FV-01): never two
- * names on the same x. A name sits under its part, wrapping by words; one
- * whose longest word is wider than its part moves to a row under it (a
- * stagger, no tick), or, the last one, aligns to the bar's end. All sizes
- * in px, measured from the page.
+ * The names under Plan's pocket bar, as locked (plan/app.js `pocket()`,
+ * plan.css `.sg>span`; FZ-01): one row, at most two lines. A part over
+ * 34 % of the bar shows its name on one line ("Au fil du mois"); a
+ * narrower one the two-line short form ("Au fil / du mois"). A line part
+ * under 13 % hides its name (keeping the row's height), Épargne never;
+ * Marge shows only over 14 %, at the bar's end. Safety: two names that
+ * would still run into each other keep the one that matters most
+ * (Marge, À date fixe, Au fil du mois, Épargne). Never a second row.
  */
+export type SliceKind = "income" | "bill" | "spending" | "savings" | "margin";
+
+/** The lock's thresholds, as shares of the bar. */
+export const LONG_NAME = 0.34;
+export const LINE_MIN = 0.13;
+export const MARGIN_MIN = 0.14;
+
+/** The blank kept between two names on the row, in px. */
+export const LABEL_GAP = 8;
+
+/** The name's lines, and whether the lock shows it at that share. */
+export function labelLines(
+  kind: SliceKind,
+  name: string,
+  ratio: number,
+): { lines: string[]; shown: boolean } {
+  if (kind === "margin") return { lines: [name], shown: ratio > MARGIN_MIN };
+  const words = name.split(" ");
+  const lines =
+    kind === "savings" || ratio > LONG_NAME || words.length < 3
+      ? [name]
+      : [words.slice(0, 2).join(" "), words.slice(2).join(" ")];
+  return { lines, shown: kind === "savings" || ratio >= LINE_MIN };
+}
+
 export type LabelBox = {
-  /** The part's start and width, from the bar's start. */
+  kind: SliceKind;
+  /** The part's start and width from the bar's start, in px. */
   start: number;
   width: number;
-  /** The name's longest word (min-content) and one-line (max-content) widths. */
-  min: number;
-  max: number;
+  /** The name's drawn width, in px. */
+  label: number;
+  /** Shown by the lock's rule. */
+  shown: boolean;
 };
 
 export type LabelPlace = {
-  /** 0 under the parts, then the stagger rows. */
-  row: number;
-  /** Its start from the bar's start, and the width it takes. */
-  x: number;
-  width: number;
-  /** Row 0: it wraps inside its part. Else one line, as wide as it is. */
-  inPart: boolean;
+  /** How far the name moves back so it never runs past the bar's end. */
+  shift: number;
+  /** Hidden (its room kept): by the lock's rule, or to keep the row clear. */
+  hidden: boolean;
 };
 
-/** The blank kept between two names on one row. */
-export const LABEL_GAP = 8;
-
-function free(
-  taken: readonly [number, number][] | undefined,
-  from: number,
-  to: number,
-) {
-  return !taken?.some(([a, b]) => from < b + LABEL_GAP && a < to + LABEL_GAP);
-}
+const PRIORITY: readonly SliceKind[] = [
+  "margin",
+  "bill",
+  "spending",
+  "savings",
+  "income",
+];
 
 export function placeLabels(
   parts: readonly LabelBox[],
   bar: number,
 ): LabelPlace[] {
-  const rows: [number, number][][] = [];
-  const take = (row: number, from: number, to: number) => {
-    rows[row] ??= [];
-    rows[row].push([from, to]);
-  };
-  return parts.map((part, i) => {
+  const boxes = parts.map((part, i) => {
+    // Each name starts under its part; the last one ends at the bar's end.
     const last = i === parts.length - 1;
-    if (part.min <= part.width) {
-      // It fits its part, wrapped by words if needed; the last ends at the
-      // bar's end.
-      const width = Math.min(part.max, part.width);
-      const x = last ? part.start + part.width - width : part.start;
-      take(0, x, x + width);
-      return { row: 0, x, width, inPart: true };
-    }
-    const width = Math.min(part.max, bar);
-    // The last aligns to the bar's end; another starts under its part,
-    // drawn back only as far as the bar's end needs.
-    const x = last
-      ? bar - width
-      : Math.max(0, Math.min(part.start, bar - width));
-    let row = last ? 0 : 1;
-    while (!free(rows[row], x, x + width)) row++;
-    take(row, x, x + width);
-    return { row, x, width, inPart: false };
+    const natural = last ? part.start + part.width - part.label : part.start;
+    const x = Math.max(0, Math.min(natural, bar - part.label));
+    return { x, end: x + part.label, shift: x - natural };
   });
+  const kept: number[] = [];
+  const order = parts
+    .map((part, i) => i)
+    .filter((i) => parts[i]?.shown)
+    .sort(
+      (a, b) =>
+        PRIORITY.indexOf(parts[a]?.kind ?? "savings") -
+        PRIORITY.indexOf(parts[b]?.kind ?? "savings"),
+    );
+  for (const i of order) {
+    const box = boxes[i];
+    if (!box) continue;
+    const clear = kept.every((j) => {
+      const other = boxes[j];
+      return (
+        !other ||
+        box.end + LABEL_GAP <= other.x ||
+        other.end + LABEL_GAP <= box.x
+      );
+    });
+    if (clear) kept.push(i);
+  }
+  return boxes.map((box, i) => ({
+    shift: box.shift,
+    hidden: !kept.includes(i),
+  }));
 }

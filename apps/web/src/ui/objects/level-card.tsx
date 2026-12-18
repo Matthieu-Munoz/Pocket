@@ -4,7 +4,7 @@ import type { Id, LevelCardView } from "@pocket/shared";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { groupVars, iconOf, levelFill, PENCIL } from "./look";
+import { groupVars, iconOf, keepHyphens, levelFill, PENCIL } from "./look";
 import { Spoken } from "./spoken";
 
 /**
@@ -30,7 +30,9 @@ export function LevelCard({
         {/* The icon on the name's first line, however many it takes (FH-10). */}
         <span className="flex items-start gap-1.75 text-object-label font-medium">
           <Icon name={iconOf(card.icon)} size={20} />
-          <span className="min-w-0 wrap-anywhere">{card.name}</span>
+          <span className="min-w-0 wrap-anywhere">
+            {keepHyphens(card.name)}
+          </span>
         </span>
         <span className="mt-0.75 mb-3 flex flex-wrap items-baseline gap-x-2">
           <span className={cx(PENCIL.level, "whitespace-normal")}>

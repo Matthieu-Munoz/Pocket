@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { clockValue } from "@/ui/system/motion-clock";
 import { webSpring } from "@/ui/system/web-motion";
@@ -226,7 +227,7 @@ export function SlipStack<T extends SlipView>({
       </span>
       {failed ? null : (
         <span className="block text-object-detail text-pencil">
-          {front.detail}
+          <MoneyInText text={front.detail} />
         </span>
       )}
     </>
@@ -417,7 +418,7 @@ export function SlipList<T extends SlipView>({
                   aria-hidden={link || (slip.more && onMore) ? true : undefined}
                   className="text-object-detail text-pencil"
                 >
-                  {slip.detail}
+                  <MoneyInText text={slip.detail} />
                 </p>
               )}
             </div>
@@ -451,8 +452,14 @@ export function SlipDetail<T extends SlipView>({
   const { text = null, choices = [] } = slip.more ?? {};
   return (
     <div className="flex flex-col gap-3 text-body-large text-on-surface">
-      <p className="first-letter:uppercase">{slip.detail}</p>
-      {text ? <p className="text-pencil">{text}</p> : null}
+      <p className="first-letter:uppercase">
+        <MoneyInText text={slip.detail} />
+      </p>
+      {text ? (
+        <p className="text-pencil">
+          <MoneyInText text={text} />
+        </p>
+      ) : null}
       {choices.length > 0 ? (
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {choices.map((choice) => (

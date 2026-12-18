@@ -226,7 +226,7 @@ for (const width of [280, 195]) {
     ).toEqual([]);
     // Each name sits above its strip and its amount.
     for (const row of await page.locator("#lines [data-line]").all()) {
-      const name = await row.locator(".line-clamp-2").boundingBox();
+      const name = await row.locator("[data-name]").boundingBox();
       const strip = await row.locator("[data-strip-month]").boundingBox();
       const amount = await row.locator("[data-amount]").boundingBox();
       if (!name || !strip || !amount) throw new Error("row parts");

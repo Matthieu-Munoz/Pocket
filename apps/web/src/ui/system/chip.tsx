@@ -15,20 +15,30 @@ export type ChipProps = Omit<
   onRemove?: () => void;
   /** The remove button's name; _Retirer « label »_ by default (09-content). */
   removeLabel?: string;
+  /** Full corners instead of `small`: Add's tag chips, among its pills (FZ-07). */
+  pill?: boolean;
   children: ReactNode;
 };
 
 const LOOK =
-  "inline-flex h-chip shrink-0 items-center rounded-small border-(length:--spacing-field-border) text-label-large font-medium whitespace-nowrap transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast) in-[.pocket-dialog]:h-auto in-[.pocket-dialog]:min-h-chip in-[.pocket-dialog]:max-w-full in-[.pocket-dialog]:whitespace-normal";
+  "inline-flex h-chip shrink-0 items-center border-(length:--spacing-field-border) text-label-large font-medium whitespace-nowrap transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast) in-[.pocket-dialog]:h-auto in-[.pocket-dialog]:min-h-chip in-[.pocket-dialog]:max-w-full in-[.pocket-dialog]:whitespace-normal";
 
 const FADE =
   "transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)";
 
-function look(selected: boolean | undefined, disabled: boolean | undefined) {
-  if (disabled) return "border-on-surface/12 text-on-surface/38";
-  return selected
-    ? "border-transparent bg-primary-container text-on-primary-container"
-    : "border-outline-variant bg-field text-on-surface-variant";
+function look(
+  selected: boolean | undefined,
+  disabled: boolean | undefined,
+  pill?: boolean,
+) {
+  const shape = pill ? "rounded-full" : "rounded-small";
+  if (disabled) return cx(shape, "border-on-surface/12 text-on-surface/38");
+  return cx(
+    shape,
+    selected
+      ? "border-transparent bg-primary-container text-on-primary-container"
+      : "border-outline-variant bg-field text-on-surface-variant",
+  );
 }
 
 /**
@@ -44,6 +54,7 @@ export function Chip({
   leading,
   onRemove,
   removeLabel,
+  pill,
   children,
   className,
   disabled,
@@ -80,7 +91,7 @@ export function Chip({
         lead ? "ps-2" : "ps-4",
         onRemove
           ? "h-full pe-1"
-          : cx("pe-4", LOOK, look(selected, disabled), className),
+          : cx("pe-4", LOOK, look(selected, disabled, pill), className),
       )}
       {...rest}
     >
@@ -97,7 +108,7 @@ export function Chip({
       ? `Retirer «${NARROW_NBSP}${children}${NARROW_NBSP}»`
       : undefined);
   return (
-    <span className={cx(LOOK, look(selected, disabled), className)}>
+    <span className={cx(LOOK, look(selected, disabled, pill), className)}>
       {main}
       <button
         type="button"
