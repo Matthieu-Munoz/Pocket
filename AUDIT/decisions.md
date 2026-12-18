@@ -111,3 +111,15 @@ The owner answered every open question in `AUDIT/SUMMARY.md` § Limitations. Eac
 9. **Every locked screen's changed motions are approved as in the locks:** Home, Comptes, Plan, Activité, À venir, Rapports, Clôture/Point and Abonnements. They are built on web and Android with reduced-motion fallbacks (supersedes D4 for these motions).
 
 MoveMoneySheet's web owner stays `ui/home/cover-sheet.tsx` (D10): the motion and the outcome are the same.
+
+## D15: Calls made while building D14 (18 Dec, X1 → XV)
+
+The X1 lanes raised questions that are the owner's in principle. The owner asked for no stops, so these follow the existing locks and parts. Each can be reversed in a word.
+
+- **Point's _Non, corriger_ takes a signed amount the same way Comptes does.** Android Comptes already corrects a balance with the _Changer de signe_ key and a signed figure (09-content § Amount field). Point reuses that, not the _Solde négatif_ switch the lane added, so the figure and TalkBack show the sign.
+- **The line editor's icon field is _Icône_, and the choice that keeps the group's icon is _Celle du groupe_** (spoken _Celle du groupe, Voiture_). Both go into 09-content.
+- **Under 300 px, À venir's month track spans the full width** above the stacked rows. The strip column is about 60 px at 195 px, too narrow for two month captions. This follows D14.5's stacked layout.
+- **Clôturer's slip falls to the end before the closed summary replaces the screen.** The approved motion is the slip dropping into the pocket. A route swap that cuts it is a defect, not a design choice.
+- **The Rapports e2e figures are checked against the lock's world.** They differ from the lock by novembre's 12 € purchase after the close. If the e2e world is meant to be the lock's, the seed is fixed; if not, the e2e keeps its own figures and says why.
+- **WP-19 and AS-18 come back into scope** (supersedes D11 on both): the owner asked for every remaining finding to be fixed. WP-19 is split with the Plan E2E as its net. AS-18 gets the `Refreshable` fix; if the library still logs, its upstream cause is recorded.
+- **`home-line-row.tsx` is deleted on web.** x-web-close-point replaced its last user, and no file imports it.
