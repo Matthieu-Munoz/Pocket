@@ -14,54 +14,13 @@ import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { SheetError } from "@/ui/objects/sheet-error";
 import { TotalFigure } from "@/ui/objects/total-figure";
-import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
-import { IconButton } from "@/ui/system/icon-button";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { TopAppBar } from "@/ui/system/top-app-bar";
 import { AHEAD_WEB_COPY } from "./copy";
 
-export function ForecastHeader({
-  title,
-  action,
-  onClick,
-}: {
-  title: string;
-  action: string;
-  onClick?: () => void;
-}) {
-  return (
-    <TopAppBar
-      title={title}
-      back={{ href: "/plan", label: OUTLOOK_COPY.back }}
-      actions={
-        onClick ? (
-          <>
-            {/* Icon only on a phone narrower than compact-small (390px). */}
-            <span className="compact-small:hidden">
-              <IconButton
-                variant="tonal"
-                label={action}
-                icon="add"
-                onClick={onClick}
-              />
-            </span>
-            <span className="max-compact-small:hidden">
-              <Button
-                variant="tonal"
-                icon="add"
-                size="object"
-                onClick={onClick}
-              >
-                {action}
-              </Button>
-            </span>
-          </>
-        ) : null
-      }
-    />
-  );
-}
+// Its own module so a skeleton can draw it without the pocket's code
+// (e2e/first-load.spec.ts).
+export { ForecastHeader } from "./forecast-header";
 
 export function useFutureSave() {
   const run = useRun();
