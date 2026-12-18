@@ -86,7 +86,7 @@
   "CloseLineRow": {
     "guide": "components/pocket-components.md#close-line-row",
     "owners": {
-      "web": "apps/web/src/ui/close/close-table.tsx",
+      "web": "apps/web/src/ui/close/close-parts.tsx",
       "android": "apps/mobile/src/ui/close/CloseParts.tsx"
     },
     "rules": "[Month close steps](#other-changes), [arrival](#screen-arrival)"

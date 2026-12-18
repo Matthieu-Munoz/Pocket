@@ -37,7 +37,7 @@ export function LockPage({
       className="mx-auto flex w-full max-w-310 flex-col px-4 pb-10 medium:px-6 expanded:px-8"
     >
       {header}
-      <div className="flex flex-col gap-6 expanded:grid expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:items-start expanded:gap-11">
+      <div className="flex flex-col gap-6 expanded:grid expanded:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] expanded:items-start expanded:gap-16">
         <div className="flex min-w-0 flex-col gap-6">{pocket}</div>
         <div
           data-follows-pocket=""

@@ -7,7 +7,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 342 approved interactions across 18 areas. 72 registered components.
 
-- web — 0 verified, 52 partial, 7 missing, 243 unverified.
+- web — 0 verified, 52 partial, 3 missing, 247 unverified.
 - android — 0 verified, 48 partial, 10 missing, 261 unverified.
 
 ## Outside the backlog
@@ -3080,13 +3080,14 @@ Filtered activity opens
 
 Keep the close step and selected month behind the detail.
 
-- web — custom · unverified · [close-table.tsx](<../../../apps/web/src/ui/close/close-table.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- web — custom · missing · [close-parts.tsx](<../../../apps/web/src/ui/close/close-parts.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
 - android — native · unverified · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
+- Gap — Web: the D14 lock has no links to Activité from the month’s lines (Novembre en détail opens a row in place); retire with Android once its lane lands.
 
 <a id="interaction-close.detail.view-changes-after-closing"></a>
 
@@ -4874,7 +4875,7 @@ The chosen pot's level and balance move to what they would be; En décembre says
 
 Comptes' filled pots in a radiogroup, nothing chosen in advance. Choosing a pot fills its level (or empties it, when the month went over) over 450 ms on the standard spatial curve, and its balance counts. − and + send part to the pot by 10 €; the rest goes to December, with its amount, and the level follows from its painted height. Clôturer with no choice says Choisis d’abord une poche ou décembre and puts focus on the first pot. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
-- web — custom · missing · [leftover-choice.tsx](<../../../apps/web/src/ui/close/leftover-choice.tsx>) · [filled-pocket.tsx](<../../../apps/web/src/ui/objects/filled-pocket.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- web — custom · unverified · [leftover-choice.tsx](<../../../apps/web/src/ui/close/leftover-choice.tsx>) · [filled-pocket.tsx](<../../../apps/web/src/ui/objects/filled-pocket.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
 - android — custom · missing · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Levels and balances take their final values at once.
 - Access — A radiogroup; each pot says its name and its balance after. − and + say Moins and Plus; at a limit focus moves to the other.
@@ -4945,7 +4946,7 @@ The purchase slip drops into the pocket and Reste à dépenser counts to its new
 
 Every everyday line is a chip with what it has left this month, or dépassé. Choosing one sets Reste à dépenser to the engine's figure after the assignment (x-data's catchesUnplanned rules), never a change computed on screen. With no surprises line it rises by the smaller of the amount and what the line still had (nothing when the line is dépassé). With a live Imprévus line the purchase was already counted in it, so the change can be nothing or go down (Imprévus 440 €, Pharmacie 20 €, Courses reste 78 €: no change; Courses dépassé: 20 € down). The figure and the amount per day count from their painted values to the new ones over 450 ms (ease-out), up or down; no count when they don't change. The slip drops as in close.step. Laisser hors plan is an answer too and changes no figure. The snackbar offers Annuler. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
-- web — custom · missing · [chip.tsx](<../../../apps/web/src/ui/system/chip.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- web — custom · unverified · [chip.tsx](<../../../apps/web/src/ui/system/chip.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
 - android — custom · missing · [Chip.tsx](<../../../apps/mobile/src/ui/system/Chip.tsx>) · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Final figures at once; the slip is replaced at once.
 - Access — The chips are a group named Ranger dans; each says its line and what it has left. The snackbar says [achat] dans [ligne] once; the new figure is read in the pocket.
@@ -6621,7 +6622,7 @@ The slip drops into the pocket, the pocket moves up to take its place, and the n
 
 Home's slips, the front one tall with one question and its answers; the others show their name, with no step count. After the answer is saved, the front slip falls by its height (260 ms, exit curve), then the pocket and what follows move up (350 ms, standard spatial) and the next slip rises 28 px (300 ms). Every answer offers Annuler in the snackbar. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
-- web — custom · missing · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- web — custom · unverified · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
 - android — custom · missing · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — The next slip and the pocket are in place at once; the snackbar still says the answer.
 - Access — Focus goes to the next slip's question, or to the title when none is left. The snackbar says the answer once.
@@ -6648,7 +6649,7 @@ The check-in is done and the pocket closes with the yellow stroke
 
 There is no Terminer: the check-in is done after the last slip, Plus tard on the balance included. The last slip drops in, then the stroke scales in on X (300 ms after 250 ms, standard spatial), as on Clôture. The header turns to the back arrow and Fait [jour] à [heure]. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
-- web — custom · missing · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- web — custom · unverified · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
 - android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — The stroke is drawn at once.
 - Access — Focus goes to the title; the last answer's snackbar is said once.
@@ -6667,7 +6668,7 @@ The pocket closes with the yellow stroke across its top, and the page becomes th
 
 After the close is saved, the last slip drops in (close.step), then the stroke, the one on +, scales in on X from the left (300 ms after 250 ms, standard spatial). The header turns to the back arrow and Clôturé le [date]; the snackbar says Novembre clôturé, with the transfer to make, and Annuler. There is no separate mark. Approved by the owner on 18 December 2026 (D14.9), as in the locked prototype.
 
-- web — custom · missing · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- web — custom · unverified · [pocket-pager.tsx](<../../../apps/web/src/ui/objects/pocket-pager.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
 - android — custom · missing · [Pocket.tsx](<../../../apps/mobile/src/ui/objects/Pocket.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — The stroke is drawn at once.
 - Access — Focus goes to the title; the snackbar is said once.

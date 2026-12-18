@@ -40,6 +40,22 @@
     padding-inline: 0.5rem;
   }
 
+  /* Farthest first, as the lock stacks them: the nearest one, just above
+     the front slip, is wider and lighter; those further back narrow. */
+  .cl-pk .cl-slips > .obj-slip-behind {
+    z-index: 2;
+    margin-inline: 0.375rem;
+    padding-inline-start: 0.375rem;
+    background-color: var(--color-slip-behind);
+  }
+
+  .cl-pk .cl-slips > .obj-slip-behind:not(:nth-last-child(2)) {
+    z-index: 1;
+    margin-inline: 0.75rem;
+    padding-inline-start: 0;
+    background-color: var(--color-slip-far);
+  }
+
   .cl-slips > .obj-slip-behind {
     min-block-size: calc(1.875rem + 2.5rem);
   }

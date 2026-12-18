@@ -248,8 +248,11 @@ export type CloseDetailView = {
   total: { label: string; amount: string; pencil: boolean };
 };
 
+/** _+ 2 580 €_, _− 390,70 €_; nothing at all: _0 €_, with no sign. */
 const signed = (cents: number, sign: "+" | "−") =>
-  `${cents < 0 ? (sign === "+" ? "−" : "+") : sign}${NBSP}${formatMoney(Math.abs(cents))}`;
+  cents === 0
+    ? formatMoney(0)
+    : `${cents < 0 ? (sign === "+" ? "−" : "+") : sign}${NBSP}${formatMoney(Math.abs(cents))}`;
 
 const KINDS = [
   ["income", "+", "incomeRow"],
