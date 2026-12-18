@@ -428,3 +428,21 @@ it("keeps the stacked heading at the start at large text (AM12)", () => {
     alignContent: "flex-start",
   });
 });
+
+it("centres a two-line account name's amount on the block, as its icon and chevron (FV-11)", () => {
+  const long = "Livret développement durable";
+  const two: ComptesView = {
+    ...view,
+    savings: {
+      ...view.savings,
+      accounts: [first, { ...first, id: "ldd" as Id, name: long }],
+    },
+  };
+  const tree = render(sections(null, two));
+  const name = tree.nodes.find((n) => n.type === "Text" && n.text === long);
+  const values = tree.nodes.find((n) => n.id === name?.parent);
+  expect(values?.style).toMatchObject({
+    flexDirection: "row",
+    alignItems: "center",
+  });
+});
