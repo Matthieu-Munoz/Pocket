@@ -37,10 +37,13 @@ export function levelOffset(
   width: number,
   slant: number,
   radius: number = corner.small,
+  cut = false,
 ) {
   const at = Math.min(1, Math.max(0, level));
   const hidden = -(width + slant);
   if (at <= 0) return hidden;
+  // A split's part, not a level: its end stays cut, whole (Plan's pocket).
+  if (cut) return at * width + hidden;
   const top = Math.max(at * width, 2 * radius + slant);
   if (at >= flushAt || top >= width - slant) return 0;
   return top + hidden;
@@ -52,6 +55,7 @@ export function SlantedLevel({
   slant = size.barSlant,
   faded = false,
   radius = corner.small,
+  cut = false,
   plan = false,
 }: {
   /** 0 to 1. */
@@ -62,13 +66,15 @@ export function SlantedLevel({
   faded?: boolean;
   /** The track's corner: a nub is twice as wide. */
   radius?: number;
+  /** A split's part: whole, its end is still at a slant. */
+  cut?: boolean;
   plan?: boolean;
 }) {
   const { colors, highContrast } = useTheme();
   const reduced = useReducedMotion();
   const [box, setBox] = useState({ width: 0, height: 0 });
   const { width, height } = box;
-  const to = levelOffset(level, width, slant, radius);
+  const to = levelOffset(level, width, slant, radius, cut);
   const x = useSharedValue<number | null>(null);
   useEffect(() => {
     if (width === 0) return;
