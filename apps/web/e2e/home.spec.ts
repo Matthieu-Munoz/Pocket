@@ -316,8 +316,9 @@ test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
   // Every loading state paints, every run: the shell while the first-run
   // gate reads the settings, then Home's skeleton while this browser's store
   // opens and makes its first pull from the relay, then the page.
-  // The APK link waits for the page, never flashing under an empty one.
-  const apk = page.getByRole("link", { name: "Télécharger l’appli Android" });
+  // The page's last section waits for the page, never flashing under an
+  // empty one (the APK link that closed it moved to Réglages, D16.4).
+  const apk = page.getByRole("region", { name: "Comptes", exact: true });
   const releaseSettings = await holdTable("settings");
   const releaseRelay = await holdTable("sync_records");
   try {
