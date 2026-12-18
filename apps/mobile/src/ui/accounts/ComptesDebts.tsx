@@ -3,7 +3,7 @@ import { size, space } from "@pocket/tokens";
 import { Fragment, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { openProjection } from "../ahead/open-month";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountTextStyle, objectTextStyle, textStyle } from "../fonts";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   panel: {
     gap: space[2],
   },
-  words: { ...textStyle("bodyMedium"), fontSize: 15, lineHeight: 22 },
+  words: objectTextStyle("labelLoose"),
   actions: {
     flexDirection: "row",
     alignItems: "center",

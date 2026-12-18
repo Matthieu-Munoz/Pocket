@@ -97,7 +97,7 @@ export function SubscriptionRowItem({
           styles.row,
           {
             minHeight: 50,
-            paddingVertical: 6,
+            paddingVertical: space["1half"],
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderColor: theme.pocket.divider,
           },

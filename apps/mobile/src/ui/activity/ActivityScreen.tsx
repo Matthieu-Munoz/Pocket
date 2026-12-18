@@ -17,6 +17,7 @@ import {
   monthWords,
   POCKET_TIME_ZONE,
 } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import {
   type ReactElement,
   useCallback,
@@ -295,9 +296,9 @@ function MonthView({
       {selected ? (
         <InfoSheet title="Noté deux fois ?" cross onClose={() => compare(null)}>
           {(close) => (
-            <View style={{ gap: 12, paddingHorizontal: 16 }}>
+            <View style={{ gap: space[3], paddingHorizontal: space[4] }}>
               {[selected.first, selected.second].map((t, index) => (
-                <View key={t.id} style={{ gap: 4 }}>
+                <View key={t.id} style={{ gap: space[1] }}>
                   <Text
                     style={[
                       textStyle("titleMedium"),

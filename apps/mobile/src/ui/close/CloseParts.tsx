@@ -13,7 +13,7 @@ import type {
 } from "react-native-reanimated";
 import Animated, { ReduceMotion, withSpring } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
+import { amountFamily, amountTextStyle, textFamily, textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../pocket/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: space[4],
-    minHeight: 72,
+    minHeight: size.listTwoLine,
     paddingVertical: space[2],
   },
   avatarFallback: { width: size.avatar, height: size.avatar },
@@ -706,7 +706,11 @@ const styles = StyleSheet.create({
     gap: space["1half"],
   },
   difference: { flexDirection: "row", alignItems: "center", gap: space[1] },
-  unplanned: { paddingVertical: space[2], gap: space[1], minHeight: 72 },
+  unplanned: {
+    paddingVertical: space[2],
+    gap: space[1],
+    minHeight: size.listTwoLine,
+  },
   equation: { gap: space[1], paddingTop: space[4] },
   resultFirst: { paddingBottom: space[2] },
   equationRow: {
@@ -714,9 +718,9 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     gap: space[2],
   },
-  rule: { height: 1, marginVertical: space[1] },
-  semiBold: { fontFamily: "PocketText-SemiBold" },
-  semiBoldAmount: { fontFamily: "PocketNum-SemiBold" },
+  rule: { height: size.hairline, marginVertical: space[1] },
+  semiBold: { fontFamily: textFamily(600) },
+  semiBoldAmount: { fontFamily: amountFamily("real", true) },
   leftover: { gap: space[1], paddingTop: space[2] },
   expand: {
     flexDirection: "row",

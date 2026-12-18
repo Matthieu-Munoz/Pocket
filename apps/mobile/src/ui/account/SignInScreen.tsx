@@ -4,7 +4,7 @@
 // nobody has signed in on this phone, after a sign-out, and from Home's
 // _Se reconnecter_ when the session expired (the app works meanwhile).
 import { WORDMARK } from "@pocket/shared";
-import { corner, space } from "@pocket/tokens";
+import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: space[3],
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderRadius: corner.medium,
     padding: space[3],
   },

@@ -67,11 +67,11 @@ export function ActivityAvatar({
           </Svg>
         ) : null}
         {dashed && avatar.emoji ? (
-          <Emoji emoji={avatar.emoji} size={20} />
+          <Emoji emoji={avatar.emoji} size={size.iconDense} />
         ) : (
           <Icon
             name={icon as SymbolName}
-            size={20}
+            size={size.iconDense}
             color={tint?.onFill ?? colors.onSurfaceVariant}
           />
         )}

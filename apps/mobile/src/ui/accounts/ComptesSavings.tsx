@@ -5,7 +5,7 @@ import {
   formatMoney,
   type Id,
 } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, motion, objectType, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import {
@@ -58,7 +58,7 @@ function CreatePot({
           <Path
             d="M13 1H100Q112 1 112 13V54A55.5 29 0 0 1 1 54V13Q1 1 13 1Z"
             stroke={pocket.pencilLine}
-            strokeWidth={1.5}
+            strokeWidth={size.strokeObject}
             strokeDasharray="4 3"
             fill="none"
           />
@@ -249,7 +249,10 @@ export function ComptesSavings({
 }
 
 const styles = StyleSheet.create({
-  label: { ...textStyle("bodyMedium"), fontSize: 15 },
+  label: {
+    ...textStyle("bodyMedium"),
+    fontSize: objectType.labelLoose.fontSize,
+  },
   center: { textAlign: "center" },
   create: { ...textStyle("titleMedium"), fontSize: 17 },
   empty: { flexDirection: "row", gap: space[4], alignItems: "center" },
@@ -265,13 +268,13 @@ const styles = StyleSheet.create({
   drawing: { height: 84, marginBottom: space[2] },
   balance: {
     ...amountTextStyle("pot", "real"),
-    fontSize: 19,
-    lineHeight: 25,
+    fontSize: objectType.sheetHero.fontSize,
+    lineHeight: objectType.sheetHero.lineHeight,
     textAlign: "center",
   },
   fact: {
     ...textStyle("bodySmall"),
-    fontSize: 13,
+    fontSize: objectType.caption.fontSize,
     lineHeight: 18,
     textAlign: "center",
   },

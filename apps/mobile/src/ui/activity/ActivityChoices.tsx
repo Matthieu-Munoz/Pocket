@@ -1,5 +1,5 @@
 import type { Group, Id, Line } from "@pocket/shared";
-import { corner, motion } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
@@ -61,7 +61,7 @@ export function Choices({
           >
             <Icon
               name={(group?.icon as SymbolName) ?? icon ?? "more_horiz"}
-              size={20}
+              size={size.iconDense}
               color={pocket.ink}
             />
             <Text
@@ -117,14 +117,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    rowGap: 8,
+    rowGap: space[2],
   },
   choice: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 48,
-    gap: 10,
+    minHeight: size.touchTarget,
+    gap: space[2] + space.half,
     borderRadius: corner.small,
-    paddingVertical: 6,
+    paddingVertical: space["1half"],
   },
 });

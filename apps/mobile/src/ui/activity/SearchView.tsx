@@ -161,7 +161,11 @@ export function SearchView({
         accessibilityRole="header"
         style={[
           textStyle("titleMedium"),
-          { color: colors.onSurface, paddingHorizontal: 16, paddingBottom: 8 },
+          {
+            color: colors.onSurface,
+            paddingHorizontal: space[4],
+            paddingBottom: space[2],
+          },
         ]}
       >
         {context}
@@ -222,7 +226,11 @@ export function SearchView({
         items.push(
           <View
             key={group.label}
-            style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10 }}
+            style={{
+              paddingHorizontal: space[4],
+              paddingTop: space[4],
+              gap: space[2] + space.half,
+            }}
           >
             <Text
               accessibilityRole="header"

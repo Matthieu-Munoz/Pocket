@@ -19,7 +19,7 @@ import {
   View,
 } from "react-native";
 import { stacksAt } from "../font-scale";
-import { textStyle } from "../fonts";
+import { textFamily, textStyle } from "../fonts";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
@@ -126,9 +126,9 @@ export function TransactionRow({
     { backgroundColor: colors.surface },
     board
       ? {
-          minHeight: 56,
-          paddingVertical: 6,
-          gap: 12,
+          minHeight: size.listOneLine,
+          paddingVertical: space["1half"],
+          gap: space[3],
           alignItems: "center" as const,
         }
       : null,
@@ -249,7 +249,7 @@ function Marked({
           backgroundColor: pocket.highlight,
           color: pocket.onHighlight,
           // Weight +100 on a match (pocket-components § Transaction row).
-          fontFamily: "PocketText-Medium",
+          fontFamily: textFamily(500),
         }}
       >
         {text.slice(start, end)}

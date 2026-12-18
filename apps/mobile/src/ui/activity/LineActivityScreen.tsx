@@ -16,7 +16,7 @@ import {
   movedMessage,
   plannedIn,
 } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactElement, useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -373,5 +373,5 @@ const styles = StyleSheet.create({
   headerTop: { flexDirection: "row", alignItems: "center", gap: space[3] },
   progress: { gap: space[2] },
   editRow: { flexDirection: "row", marginStart: -space[3], gap: space[2] },
-  menuAnchor: { top: 0, right: space[2], width: 48 },
+  menuAnchor: { top: 0, right: space[2], width: size.touchTarget },
 });

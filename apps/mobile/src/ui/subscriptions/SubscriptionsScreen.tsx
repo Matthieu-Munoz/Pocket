@@ -121,7 +121,7 @@ function List({
   }
   function section(title: string, rows: Renewal[], total?: number) {
     return rows.length ? (
-      <View style={{ marginTop: 20 }}>
+      <View style={{ marginTop: space[5] }}>
         <View
           style={[
             style.row,
@@ -257,9 +257,9 @@ function List({
     >
       <ScreenScrollView
         contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 6,
-          paddingBottom: 24,
+          paddingHorizontal: space[4],
+          paddingTop: space["1half"],
+          paddingBottom: space[6],
         }}
       >
         {!first && error}
@@ -312,7 +312,7 @@ function List({
         {section(`D’ici au ${longDay(v.end)}`, soon, due)}
         {section("Plus tard", later)}
         {v.stopped.length ? (
-          <View style={{ marginTop: 20 }}>
+          <View style={{ marginTop: space[5] }}>
             <Text style={[style.title, ink]} accessibilityRole="header">
               Arrêtés
             </Text>
@@ -470,7 +470,7 @@ function SubscriptionForm({
         </>
       )}
     >
-      <View style={{ paddingHorizontal: 12, gap: 8 }}>
+      <View style={{ paddingHorizontal: space[3], gap: space[2] }}>
         <AmountEntry
           text={keys.text}
           label="Montant"

@@ -3,7 +3,7 @@
 // onto it and lift, or lift and tap it. A tap elsewhere and Back put it away.
 // TalkBack has it in Add's own menu. The pill is drawn over the page, not in
 // the button: Android drops a touch outside a parent's box.
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, motion, objectType, size, space } from "@pocket/tokens";
 import {
   type ReactNode,
   useCallback,
@@ -29,7 +29,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { textStyle } from "../fonts";
+import { textFamily, textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { sessionStore } from "../session-store";
 import { useTheme } from "../theme";
@@ -327,5 +327,5 @@ const styles = StyleSheet.create({
     paddingLeft: space[4],
     paddingRight: space[5],
   },
-  label: { flexShrink: 1, fontFamily: "PocketText-Strong" },
+  label: { flexShrink: 1, fontFamily: textFamily(objectType.label.fontWeight) },
 });
