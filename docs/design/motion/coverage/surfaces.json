@@ -2791,7 +2791,7 @@
     "reason": "D15: CloseRoute keeps the open month on the page while the close writes and the leftover's slip falls, then swaps to the closed summary whose stroke draws in; Valider les N rolls back on a failure (no motion change). Same tokens, reduced motion unchanged (no fall, stroke at once).",
     "evidence": "e2e close.spec.ts asserts the fall > 250 ms on Clôturer (failed at 21 ms before the fix), data-shut new after; close-view.test.ts allOrNothing; shots /private/tmp/pocket-shots/xv-web-close closed/share/slips at 320-1440 light and dark. Android missing (xv-android); device review pending.",
     "area": "close",
-    "digest": "d9296928fe4c13f6f3c3c77467112836974247da067d3463ec59f000c95f7e4e"
+    "digest": "1d29aedf56f277bf129c165c0995daec0a4e69c9226023fb718aa7c93d78a9a1"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",

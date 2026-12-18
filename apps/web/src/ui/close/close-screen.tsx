@@ -758,9 +758,7 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   // Closing here: the store commits in a few ms, the leftover's slip takes
   // longer to fall. The open month stays on the page until it is in (D15).
   const [closing, setClosing] = useState(false);
-  const lastOpen = useRef<{ data: OpenData; extras: CloseExtras } | null>(
-    null,
-  );
+  const lastOpen = useRef<{ data: OpenData; extras: CloseExtras } | null>(null);
   const today = useToday();
   const bundle = useMonthsBundle(
     (s) => {

@@ -17,7 +17,6 @@ import {
 import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
-import { allOrNothing } from "./close-view";
 // The engine's test kit isn't exported from @pocket/shared; its novembre rows
 // are month-close.md's example (as the close service's tests read them).
 import {
@@ -27,6 +26,7 @@ import {
   worldWithNovembre,
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
+  allOrNothing,
   appScreenOf,
   type ClosePot,
   closeDataOf,
