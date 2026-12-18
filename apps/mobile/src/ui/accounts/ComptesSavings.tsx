@@ -5,7 +5,14 @@ import {
   formatMoney,
   type Id,
 } from "@pocket/shared";
-import { corner, motion, objectType, size, space } from "@pocket/tokens";
+import {
+  breakpoint,
+  corner,
+  motion,
+  objectType,
+  size,
+  space,
+} from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import {
@@ -86,7 +93,7 @@ function PotGrid({
 }) {
   const { pocket } = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const narrow = width < 350;
+  const narrow = width < breakpoint.slim;
   const columns = scaleAtLeast(fontScale, ONE_COLUMN_AT_FONT_SCALE)
     ? 1
     : stacksAt(fontScale)

@@ -461,6 +461,7 @@ function AccountForm({
       {!loan ? (
         <Switch
           label={C.defaultAccount}
+          flush
           checked={isDefault}
           disabled={readOnly || isTheDefault}
           // Why it can't be turned off here (AM19).

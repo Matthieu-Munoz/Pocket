@@ -47,4 +47,18 @@ describe("EmptyState, lock variant", () => {
       false,
     );
   });
+  it("centres its action, even a button that hugs its start (RA-05)", () => {
+    const tree = render(
+      <EmptyState
+        variant="lock"
+        title="Aucun abonnement pour l’instant"
+        action={<View testID="the-button" />}
+      />,
+    );
+    const holder = tree.nodes.find(
+      (n) => n.props.testID === "empty-lock-action",
+    );
+    expect(holder?.style).toMatchObject({ alignSelf: "center" });
+    expect(tree.nodes.some((n) => n.props.testID === "the-button")).toBe(true);
+  });
 });

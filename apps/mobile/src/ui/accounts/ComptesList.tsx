@@ -231,6 +231,7 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
                   label={copy.archived}
                   variant="text"
                   tone="muted"
+                  flush="start"
                   onPress={openArchived}
                 />
               </View>

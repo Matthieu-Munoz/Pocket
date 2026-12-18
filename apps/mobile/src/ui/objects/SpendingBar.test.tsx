@@ -29,6 +29,7 @@ vi.mock("../theme", async () => {
 });
 
 const { SourceBar, SpendingBars } = await import("./SpendingBar");
+const { ScreenScrollContext } = await import("../system/screen-scroll");
 const { levelOffset } = await import("./SlantedLevel");
 
 const bar = (id: string, over: Partial<BarView> = {}): BarView => ({
@@ -111,6 +112,35 @@ describe("the spending bars", () => {
     expect(isOpen("Cadeaux, reste 105 euros")).toBe(false);
     await live(() => press(named(unplanned.spoken)));
     expect(isOpen(unplanned.spoken)).toBe(false);
+    await root.unmount();
+  });
+
+  // `home.lines.open` is figures, months and actions opening under the bar,
+  // nothing more: the screen doesn't scroll (no approved motion does, and
+  // web doesn't). The tab's bottom padding leaves the dock's room, so a line
+  // opened near the bottom is reached by scrolling, as on web. Opening one
+  // while another closes above it used to scroll too far (wave W review).
+  it("opening a line, or another while it closes, never scrolls the screen", async () => {
+    const scrollTo = vi.fn();
+    const measureInWindow = (
+      done: (x: number, y: number, w: number, h: number) => void,
+    ) => done(0, 0, 400, 800);
+    const screen = {
+      scrollY: { get: () => 0, value: 0 },
+      bottomPadding: 120,
+      scroller: { current: { scrollTo, measureInWindow } },
+      bar: 0,
+      setBar: () => {},
+    } as unknown as import("../system/screen-scroll").ScreenScroll;
+    const root = await mount(
+      <ScreenScrollContext.Provider value={screen}>
+        {list()}
+      </ScreenScrollContext.Provider>,
+    );
+    await live(() => press(named(/^Courses, reste/)));
+    await live(() => press(named("Cadeaux, reste 105 euros")));
+    await live(() => press(named(/^Courses, reste/)));
+    expect(scrollTo).not.toHaveBeenCalled();
     await root.unmount();
   });
 

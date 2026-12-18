@@ -44,6 +44,11 @@ export type SwitchProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  /**
+   * Among a form's outlined fields: no side padding, so its label starts on
+   * the fields' labels' edge (AP-08). No hairline: that is the inline rows'.
+   */
+  flush?: boolean;
   testID?: string;
 };
 
@@ -53,6 +58,7 @@ export function Switch({
   checked,
   onChange,
   disabled = false,
+  flush = false,
   testID,
 }: SwitchProps) {
   const theme = useTheme();
@@ -134,6 +140,7 @@ export function Switch({
       testID={testID}
       style={[
         styles.row,
+        flush && styles.flush,
         inline && [styles.inline, { borderTopColor: theme.pocket.divider }],
       ]}
     >
@@ -170,6 +177,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     paddingHorizontal: space[4],
   },
+  flush: { paddingHorizontal: 0 },
   inline: { paddingHorizontal: 0, borderTopWidth: StyleSheet.hairlineWidth },
   // The label wraps: it shrinks from no minimum width (a bare `flex: 1`
   // kept its one-line width at 200 % and pushed the track off the screen).

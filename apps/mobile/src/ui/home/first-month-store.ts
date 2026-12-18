@@ -4,13 +4,22 @@
 // 780 € the 5th, Téléphone 16 € the 20th, Épargne 100 € the 28th, Courses
 // 300 € a month. Setup stops before its last step. Imported by *.test.* only.
 import {
+  type AheadResponse,
+  addMonths,
   beginPreview,
+  budgetMonthOf,
+  comingMonths,
   homeBundle,
   type Id,
   type IsoDate,
+  type LocalState,
   type MonthBegin,
+  type MonthInput,
   type MonthKey,
+  milestones,
+  monthInputFor,
   newId,
+  settingsResponseOf,
 } from "@pocket/shared";
 import { createLocalApi, type LocalApi } from "../plan/local-api";
 import { beginBody, emptyDraft } from "../setup/begin";
@@ -140,5 +149,29 @@ export async function firstMonthStore(
       if (bundle.kind !== "month") throw new Error("Home is before setup");
       return bundle.summary.figures.forecast;
     },
+  };
+}
+
+/**
+ * The next 12 months from the store (`aheadOf`, the web's `GET ahead`); null
+ * before setup's start day. The first-month walk checks it; À venir itself
+ * reads the shared `outlook` (the Android month list went with the locked
+ * À venir, AS-12b).
+ */
+export function buildAhead(
+  state: LocalState,
+  today: IsoDate,
+): { ahead: AheadResponse; input: MonthInput } | null {
+  const { rules } = settingsResponseOf(state);
+  if (rules.length === 0) return null;
+  const current = budgetMonthOf(today, rules);
+  const input = monthInputFor(state, current);
+  const from = addMonths(current, 1);
+  return {
+    ahead: {
+      months: comingMonths(input, from, 12, today),
+      milestones: milestones(input, from, 12, today),
+    },
+    input,
   };
 }

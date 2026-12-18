@@ -72,7 +72,13 @@ function LockEmpty({ title, action }: Common) {
       >
         {title}
       </Text>
-      {action ?? null}
+      {action ? (
+        // A Button hugs its start (`alignSelf`), which the column's
+        // `alignItems` doesn't override: the holder centres it (RA-05).
+        <View testID="empty-lock-action" style={styles.lockAction}>
+          {action}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -176,6 +182,7 @@ const styles = StyleSheet.create({
     paddingVertical: size.emptyStateLockPaddingBlock,
     paddingHorizontal: space[4],
   },
+  lockAction: { alignSelf: "center" },
   section: {
     paddingHorizontal: space[4],
     paddingVertical: space[2],

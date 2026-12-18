@@ -168,6 +168,12 @@ describe("Compte par défaut on the account form (AM19)", () => {
     expect(seen.byLabel[DEFAULT]?.supportingText).toBeUndefined();
     await form.unmount();
   });
+
+  it("sits flush, its label on the fields' labels' edge (AP-08)", async () => {
+    const form = await mount(<AccountFormScreen mode="edit" id={CARD} />);
+    expect(seen.byLabel["Compte par défaut"]).toMatchObject({ flush: true });
+    await form.unmount();
+  });
 });
 
 describe("Début du mois on the account form", () => {

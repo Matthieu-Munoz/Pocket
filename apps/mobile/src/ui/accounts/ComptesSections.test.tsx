@@ -24,7 +24,11 @@ type Button = {
   onPress: () => void;
   children?: ReactNode;
 };
-type Menu = { open: boolean; groups: Button[][]; onClose: () => void };
+type Menu = {
+  open: boolean;
+  groups: (Button & { danger?: boolean })[][];
+  onClose: () => void;
+};
 type Choices = {
   value: string;
   options: { label: string; value: string }[];
@@ -287,6 +291,10 @@ it("links payments and the three menu actions to the correct account or line", a
     "Les mois à venir",
     "Modifier la mensualité",
     "Modifier",
+    "Supprimer",
+  ]);
+  // Only _Supprimer_ destroys: in error, after the menu's divider.
+  expect(actions.filter((a) => a.danger).map((a) => a.label)).toEqual([
     "Supprimer",
   ]);
   for (const action of actions) action.onPress();
