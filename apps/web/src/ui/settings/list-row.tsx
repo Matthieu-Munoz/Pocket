@@ -7,7 +7,7 @@ import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
 
 const ROW =
-  "state-layer flex min-h-14 w-full items-center gap-4 px-4 text-left text-body-large text-on-surface outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:text-on-surface/38";
+  "state-layer flex min-h-14 w-full items-center gap-4 px-4 text-left text-body-large text-on-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:text-on-surface/38";
 
 /**
  * A row of a Réglages card, as Android's settings rows: the icon, the label,
