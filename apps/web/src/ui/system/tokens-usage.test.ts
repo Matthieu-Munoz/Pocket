@@ -525,8 +525,11 @@ describe("RC17: every ui module is used by the app, not only by its test", () =>
       // web-money (WM5): the old Vue année.
       "ui/ahead/ahead-header.tsx",
       "ui/ahead/year-grid-view.ts",
-      // web-plan: the pre-redesign plan summary, still rendered by
+      // web-plan: GroupHeader, still the motion catalogue's web owner of
+      // GroupHeader (docs/design/motion/components.json), and the
+      // pre-redesign plan summary, still rendered by
       // ui/system/shell.test.tsx and ui/first-month/first-month.test.tsx.
+      "ui/plan/group-header.tsx",
       "ui/plan/plan-summary.tsx",
     ]);
   });
