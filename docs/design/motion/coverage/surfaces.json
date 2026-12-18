@@ -2606,10 +2606,10 @@
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Resting layout and names only: the locks' 1056px page with 1.3fr/1fr columns 44px apart, the slim Ligne par ligne columns (96px name, 84px amount at least) without the row icon, a text-role section title, spoken names on the Mois après mois bars through Spoken, shared copy; the scrubber, Reveal and bar behaviour are untouched",
-    "evidence": "ui/ahead/ahead-content.test.tsx (vitest 18 passed); e2e ahead.spec 15 passed (slim columns 320/360, 1440 page geometry, bar names, axe); shots /private/tmp/pocket-shots/v-web-polish/ahead-{1440,1024,375,360,320}-{light,dark}.png",
+    "reason": "Only the Mois après mois bars' screen-reader name changes (spoken cents); no motion, resting UI or focus change",
+    "evidence": "ahead-content.test.tsx 16/16 and e2e ahead.spec.ts 15/15 pass",
     "area": "ahead",
-    "digest": "4627229fa55df84434a97f86daa3035fb83256c416a357f8e13fd621a89ef17e"
+    "digest": "a21f09defbd46fc4f6ddc058b8a34ebe7873f05a64462170dd18847f00654437"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
