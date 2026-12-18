@@ -732,6 +732,7 @@ function Underneath({
         groups: data.groups,
         accounts: data.accounts,
         defaultAccountId: data.defaultAccountId,
+        pots: data.pots,
       }),
     [data],
   );

@@ -176,7 +176,7 @@ function Segment({
         />
         {showsIcon(width) ? (
           <Icon
-            name={(part.group?.icon ?? "more_horiz") as SymbolName}
+            name={part.icon as SymbolName}
             color={colors?.onFill ?? ink.content}
             size={size.iconDense}
           />

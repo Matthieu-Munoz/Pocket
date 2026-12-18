@@ -57,7 +57,7 @@ export type CheckInData =
       /** Active and archived. */
       lines: Line[];
       accounts: Account[];
-      pots: Pick<Pot, "id" | "name" | "accountId">[];
+      pots: Pick<Pot, "id" | "name" | "accountId" | "icon">[];
       defaultAccountId: Id | null;
       /** _Décembre est terminé._: a month that ended in the week, not closed. */
       monthEnded: MonthKey | null;
@@ -145,6 +145,7 @@ export function checkInDataOf(
       id: p.id,
       name: p.name,
       accountId: p.accountId,
+      icon: p.icon,
     })),
     defaultAccountId:
       review.balanceCheck?.accountId ?? settings.defaultAccountId ?? null,

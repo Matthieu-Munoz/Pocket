@@ -112,6 +112,7 @@ function homeObjectsOnce(
         groups,
         accounts: home.allAccounts,
         defaultAccountId: home.defaultAccountId,
+        pots: home.pots,
       })
     : null;
   return {

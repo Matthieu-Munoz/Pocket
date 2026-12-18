@@ -73,6 +73,8 @@ export type TicketsInput = {
   groups: readonly Group[];
   accounts: readonly Pick<Account, "id" | "name">[];
   defaultAccountId: Id | null;
+  /** A savings line's ticket shows its pot's icon (FY-04). */
+  pots?: readonly { id: Id; icon: string }[];
 };
 
 /**
@@ -130,7 +132,7 @@ function ticketOf(item: DueItem, line: Line, input: TicketsInput): TicketView {
     lineId: line.id,
     month,
     name: line.name,
-    ...lineLook(input.groups, line),
+    ...lineLook(input.groups, line, input.pots),
     amount: formatMoney(planned, { sign }),
     status,
     statusIcon: automatic ? "bolt" : "schedule",

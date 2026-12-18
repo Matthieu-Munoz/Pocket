@@ -70,6 +70,9 @@ const fade = springLayout(FadeIn, motion.expressive.effectsDefault);
 type Save = { id: string } | null;
 type Menu = (group: Group, line?: Line) => (MenuSection | MenuItem[])[];
 
+/** The pots at hand, for a savings line's icon (FY-04). */
+type Pots = readonly { id: string; icon: string }[];
+
 function openLine(id: string, proposed?: number) {
   router.push({
     pathname: "/plan/line/[id]",
@@ -245,6 +248,7 @@ function Bar({
   focusTarget,
   future,
   menu,
+  pots,
   onPress,
 }: {
   group: Group;
@@ -259,6 +263,8 @@ function Bar({
   focusTarget?: RefObject<HostInstance | null>;
   future: boolean;
   menu: Menu;
+  /** A savings line without its own icon shows its pot's (FY-04). */
+  pots?: Pots;
   onPress: () => void;
 }) {
   const { pocket } = useTheme();
@@ -284,7 +290,9 @@ function Bar({
       <PlanBar
         focusTarget={focusTarget}
         // A line's own icon on its group's colour (D14.6).
-        group={row ? { ...group, icon: lineIcon(row.line, group) } : group}
+        group={
+          row ? { ...group, icon: lineIcon(row.line, group, pots) } : group
+        }
         name={name}
         hint={hint}
         amount={euros(amount)}
@@ -334,6 +342,7 @@ function Cluster({
   future,
   menu,
   reduced,
+  pots,
 }: {
   cluster: PlanCluster;
   saved: Save;
@@ -341,6 +350,7 @@ function Cluster({
   future: boolean;
   menu: Menu;
   reduced: boolean;
+  pots?: Pots;
 }) {
   const { group, total, rows, foldable } = cluster;
   const [expanded, setExpanded] = useState(false);
@@ -385,6 +395,7 @@ function Cluster({
               saved={reduced ? null : saved}
               focusTarget={saved?.id === row.line.id ? savedRow : undefined}
               menu={menu}
+              pots={pots}
               onPress={() => openLine(row.line.id)}
             />
           ))}
@@ -581,6 +592,7 @@ export function Board({
   scroll,
   add,
   menu,
+  pots,
   children,
 }: {
   board: PlanBoard;
@@ -592,6 +604,7 @@ export function Board({
   scroll: RefObject<ScrollViewInstance | null>;
   add: (kind: LineKind) => void;
   menu: Menu;
+  pots?: Pots;
   children?: ReactNode;
 }) {
   const { pocket } = useTheme();
@@ -698,6 +711,7 @@ export function Board({
                 saved={saved}
                 savedRow={savedRow}
                 reduced={reduced}
+                pots={pots}
               />
             ))}
             {!section.clusters.length ? (

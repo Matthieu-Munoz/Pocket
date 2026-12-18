@@ -280,6 +280,7 @@ export function PointPage({
     groups: data.groups,
     accounts: data.accounts,
     defaultAccountId: data.settings?.defaultAccountId ?? null,
+    pots: data.pots,
   });
   const remain = review.balanceCheck
     ? willRemain(review.balanceCheck.balance, review.dueNextWeek)

@@ -27,8 +27,8 @@ import { rowView } from "./rows";
 const full = (n: number) => formatMoney(n, { centsMode: "always" });
 const vars = (group: Group | null) =>
   group ? groupVars(group.color) : undefined;
-const glyph = (group: Group | null) =>
-  group ? iconOf(group.icon) : "more_horiz";
+/** A part's icon: its line's own, else its group's (lineIcon; FY-07). */
+const glyph = (part: { icon: string }) => iconOf(part.icon);
 type Props = {
   data: ActivityData;
   query: ActivityQuery;
@@ -193,7 +193,11 @@ export function SegmentBar({
       className="mt-2.75 flex overflow-x-auto [scrollbar-width:none]"
     >
       {parts.map(
-        ({ part: { name, key, share, amount, group }, outlined, cut }) => (
+        ({
+          part: { name, key, share, amount, group, icon },
+          outlined,
+          cut,
+        }) => (
           <button
             type="button"
             key={key}
@@ -228,7 +232,7 @@ export function SegmentBar({
           >
             {/* One rule: its icon when it holds it with 6px each side. */}
             <Icon
-              name={glyph(group)}
+              name={glyph({ icon })}
               className="@max-segment-icon:hidden!"
               size={20}
             />
@@ -394,7 +398,7 @@ export function Breakdown({ data, query, filter }: Props) {
       <>
         <h3 className="mt-4 mb-2 text-object-pane-subhead">{title}</h3>
         <div className="grid gap-spending-bar-gap">
-          {segments.map(({ key, name, amount, group }) => (
+          {segments.map(({ key, name, amount, group, icon }) => (
             <button
               type="button"
               key={key}
@@ -411,7 +415,7 @@ export function Breakdown({ data, query, filter }: Props) {
                 className={cx("obj-level", !group && "bg-pencil-line/50!")}
                 {...levelFill(max > 0 ? amount / max : 0)}
               />
-              <Icon name={glyph(group)} size={20} />
+              <Icon name={glyph({ icon })} size={20} />
               <span className="min-w-0 flex-1 basis-24 font-medium wrap-anywhere">
                 {name}
               </span>

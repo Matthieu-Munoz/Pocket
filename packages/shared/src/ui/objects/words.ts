@@ -61,11 +61,12 @@ export function groupLook(
   };
 }
 
-/** A line's look (D14.6): its own icon, else its group's, and its group's color. */
+/** A line's look (D14.6): its own icon, else its pot's (FY-04), else its group's, and its group's color. */
 export function lineLook(
   groups: readonly Pick<Group, "id" | "icon" | "color">[],
-  line: { groupId?: Id; icon?: string | null },
+  line: { groupId?: Id; icon?: string | null; potId?: Id | null },
+  pots?: readonly { id: Id; icon: string }[],
 ): Pick<Group, "icon" | "color"> {
   const look = groupLook(groups, line.groupId);
-  return { ...look, icon: lineIcon(line, look) };
+  return { ...look, icon: lineIcon(line, look, pots) };
 }

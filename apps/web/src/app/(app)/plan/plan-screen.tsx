@@ -501,7 +501,7 @@ export function PlanScreen(props: PlanScreenProps) {
       <BudgetBar
         key={id}
         group={group}
-        icon={lineIcon(line, group)}
+        icon={lineIcon(line, group, props.pots)}
         name={line.name}
         hint={row.hint}
         amount={row.amount}
