@@ -129,8 +129,8 @@
     & span span {
       width: 100%;
       background: var(--color-month-bar);
-      border-radius: var(--radius-extra-small) var(--radius-extra-small) calc(var(--radius-extra-small) / 2)
-        calc(var(--radius-extra-small) / 2);
+      border-radius: var(--radius-extra-small) var(--radius-extra-small)
+        calc(var(--radius-extra-small) / 2) calc(var(--radius-extra-small) / 2);
     }
     &:hover span span {
       background: var(--color-month-bar-hover);

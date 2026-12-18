@@ -149,7 +149,7 @@ export function useModalDialog(
     const scrim = (event: MouseEvent) => {
       if (scrimCloses && event.target === dialog) dialog.close();
     };
-    const escape = (event: KeyboardEvent) => {
+    const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || !dialog.open)
         return;
       const focused = document.activeElement;
@@ -160,10 +160,10 @@ export function useModalDialog(
       dialog.close();
     };
     dialog.addEventListener("click", scrim);
-    document.addEventListener("keydown", escape);
+    document.addEventListener("keydown", onEscape);
     return () => {
       dialog.removeEventListener("click", scrim);
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("keydown", onEscape);
       if (dialog.open) dialog.close();
     };
   }, [open, ref, scrimCloses]);

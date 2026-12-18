@@ -1982,10 +1982,10 @@
   "apps/web/src/app/globals.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
+    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
     "area": "controls",
-    "digest": "e1deb10102dcf06c883f5295953086a712ca3894696c9d958e818dcacc4b2b0d",
+    "digest": "0f2791cdacec420e687f10074b96b35c40849755d4c053c2661dcce5a9af0c42",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -3101,9 +3101,9 @@
     "decision": "unchanged",
     "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
     "reason": "WS-16: useModalDialog takes over showModal/close, the close callback, the scrim and Escape after focus left; the dialog's own enter/exit classes and timings are untouched",
-    "evidence": "dialog.test.tsx; E2E dialogs 'one Escape after Tab x12' and Plan's dialogs sweep",
+    "evidence": "dialog.test.tsx; E2E dialogs 'one Escape after Tab x12' and dialogs sweep (159 passed)",
     "area": "controls",
-    "digest": "7de37774b131a9f47f1510a2ec666ef57029b02f2c21f7e067e164064480289e"
+    "digest": "9b38078dcda84d3af6133c3fa86e7948f9de0de939519a2e8fc8bc04e1ba5cb4"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
     "decision": "unchanged",
@@ -4067,10 +4067,10 @@
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
+    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
     "area": "home",
-    "digest": "d7d6f184a687c15bc3134299f1c51b07441388fb49731964e4beb714c5755990"
+    "digest": "4da13beece917ae74419d054ac5b57a46848c55faed12f9f29f2b48bfbc0e0c5"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -4288,10 +4288,10 @@
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
+    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
     "area": "plan",
-    "digest": "be37b18c864a6b9b9e91f3aefc4b64861fd0dbb21b4af381c7c8b7f72c1c4736"
+    "digest": "1a863eb273d68faf97e06b5fb9beade8ed53c4c82633d132b559f4cd4b28aea0"
   },
   "apps/web/src/ui/plan/line-preview.tsx": {
     "decision": "unchanged",
@@ -4376,10 +4376,10 @@
   "apps/web/src/ui/activity/activity-pocket.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "reason": "Polish web-kit class and token sweep (formatting and the kit print rule's specificity after the first receipt): no transition, duration, easing, trigger or outcome changed",
+    "evidence": "apps/web vitest; E2E keys (print, dark), plan, compact-width, dialogs, settings, server-error, accounts: 159 passed on a production build",
     "area": "activity",
-    "digest": "f4c712d5b0d1b14390d4e3f0783a0c9bf6e757c0d7facca7ced335d9a959e1bf"
+    "digest": "a7e26eb9cc45ab58ad047d922bc7f843f6e274b9a9458964e2667f6b5ac3b656"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "reuse",

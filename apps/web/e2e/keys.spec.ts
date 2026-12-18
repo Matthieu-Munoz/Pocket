@@ -319,10 +319,11 @@ test.describe("the 12 words", () => {
         word: getComputedStyle(li).color,
         border: getComputedStyle(li).borderTopColor,
         paper: getComputedStyle(kitBox).backgroundColor,
-        title: getComputedStyle(kitBox.querySelector("h1")!).color,
+        title: getComputedStyle(kitBox.querySelector("h1") as Element).color,
         adjust: getComputedStyle(li).printColorAdjust,
         shown: getComputedStyle(li).visibility,
-        shell: getComputedStyle(document.body.firstElementChild!).visibility,
+        shell: getComputedStyle(document.body.firstElementChild as Element)
+          .visibility,
       };
     });
     expect(printed).toEqual({

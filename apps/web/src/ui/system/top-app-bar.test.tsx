@@ -14,7 +14,9 @@ function rows(html: string): [string, string] {
 
 describe("TopAppBar", () => {
   it("bleeds the compact row across the page padding, title on the 16px edge", () => {
-    const [compact] = rows(renderToStaticMarkup(<TopAppBar title="Rapports" />));
+    const [compact] = rows(
+      renderToStaticMarkup(<TopAppBar title="Rapports" />),
+    );
     expect(compact).toMatch(/class="app-bar-scrolled[^"]*\s-mx-4\s/);
     // 16px from the screen edge: the row's own start padding, nothing more.
     expect(compact).toMatch(/class="app-bar-scrolled[^"]*\sps-4\s/);
@@ -35,12 +37,17 @@ describe("TopAppBar", () => {
     expect(compact).toMatch(/class="app-bar-scrolled[^"]*\sps-2"/);
     expect(wide).not.toContain("Retour au plan");
     // Nothing before the title on the wide row: it sits on the column edge.
-    expect(wide).toMatch(/^<div class="hidden[^"]*"><div class="min-w-0 flex-1"><h1/);
+    expect(wide).toMatch(
+      /^<div class="hidden[^"]*"><div class="min-w-0 flex-1"><h1/,
+    );
   });
 
   it("wraps titles by words only, never anywhere", () => {
     const html = renderToStaticMarkup(
-      <TopAppBar title="Abonnements" back={{ href: "/plan", label: "Retour" }} />,
+      <TopAppBar
+        title="Abonnements"
+        back={{ href: "/plan", label: "Retour" }}
+      />,
     );
     expect(html).not.toContain("wrap-anywhere");
     expect(html).not.toContain("break-all");

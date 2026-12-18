@@ -80,9 +80,7 @@ export function CoverSheet({
       {view.note ? (
         <p className="text-body-large text-pencil">{view.note}</p>
       ) : (
-        <p className="mb-3 text-body-medium text-pencil">
-          {view.subtitle}
-        </p>
+        <p className="mb-3 text-body-medium text-pencil">{view.subtitle}</p>
       )}
       {error ? (
         <p role="alert" className="mb-3 text-object-label-loose">

@@ -249,9 +249,7 @@ export function SpendingPocket({
       name: "Entrées et sorties",
       content: (
         <div className="px-pocket-inset pt-3">
-          <p className="mb-1 text-object-name">
-            Entrées et sorties
-          </p>
+          <p className="mb-1 text-object-name">Entrées et sorties</p>
           {flows.length ? (
             flows.map(({ name, key, amount }) => (
               <button

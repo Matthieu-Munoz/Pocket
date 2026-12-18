@@ -1375,7 +1375,7 @@ dialog::backdrop {
   body .pocket-kit * {
     visibility: visible;
   }
-  .pocket-kit {
+  body .pocket-kit {
     position: absolute;
     inset: 0;
     color-scheme: light;
@@ -1386,8 +1386,8 @@ dialog::backdrop {
     background-color: white;
     color: black;
   }
-  .pocket-kit,
-  .pocket-kit * {
+  body .pocket-kit,
+  body .pocket-kit * {
     print-color-adjust: exact;
   }
 }
