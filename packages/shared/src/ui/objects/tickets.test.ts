@@ -130,9 +130,12 @@ describe("tickets", () => {
     const view = tickets({ lines });
     const all = view.days.flatMap((x) => x.tickets);
     expect(all.find((t) => t.lineId === L.netflix)?.icon).toBe("movie");
-    expect(all.find((t) => t.lineId === L.telephone)?.icon).toBe(
-      tickets().days[0]?.tickets[0]?.icon,
-    );
+    // No icon of its own: its group's, looked up.
+    const telephone = W.lines.find((l) => l.id === L.telephone);
+    const group = W.groups.find((g) => g.id === telephone?.groupId);
+    expect(telephone?.icon ?? null).toBeNull();
+    expect(group?.icon).toBeTruthy();
+    expect(all.find((t) => t.lineId === L.telephone)?.icon).toBe(group?.icon);
   });
 
   it("income has its plus", () => {
