@@ -14,7 +14,7 @@ import {
   PotDialog,
   useOptionalAmount,
 } from "./dialogs";
-import { seedAccountsData } from "./seed-data";
+import { seedAccountsData } from "./seed-data.testing";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh() {}, push() {} }),

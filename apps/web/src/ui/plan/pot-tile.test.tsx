@@ -5,7 +5,7 @@ import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { unassignedOf } from "@/ui/accounts/accounts-view";
-import { seedAccountsData } from "@/ui/accounts/seed-data";
+import { seedAccountsData } from "@/ui/accounts/seed-data.testing";
 import { SavingsPots, setupPots } from "./pot-tile";
 
 const plain = (s: string | null | undefined) =>
