@@ -48,6 +48,7 @@ import { useConfirmLeave, useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ownChange } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
+import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -66,6 +67,16 @@ type Props = {
   onSaved: (repeat: boolean) => void;
   onDelete: () => void;
 };
+/**
+ * Under the narrow width (200 % zoom) a row puts its value under its name,
+ * as the editor's own rows did, until PickRow stacks by itself (WCAG
+ * 1.4.10; contract request to web-objects).
+ */
+const STACK_ROW =
+  "max-narrow:grid-cols-1 max-narrow:h-auto max-narrow:min-h-12 max-narrow:py-1 max-narrow:[&>.obj-pick-icon]:col-start-1 max-narrow:[&>.obj-pick-icon]:justify-self-end";
+/** A field's row: the field full width under the name, a select's chevron on it. */
+const STACK = `${STACK_ROW} max-narrow:[&>:is(input,select)]:col-span-full max-narrow:[&>:is(input,select)]:row-auto max-narrow:[&>:is(input,select)]:h-10 max-narrow:[&>.obj-pick-icon]:row-start-2`;
+
 type Action = Extract<CommandInput, { type: "transaction.activity" }>["action"];
 function LineChoices({
   data,
@@ -447,7 +458,7 @@ export function Editor({
           ) : null}
           <div className="mt-4">
             {!limited && !transfer ? (
-              <PickRow label="Nom">
+              <PickRow label="Nom" className={STACK}>
                 <input
                   type="text"
                   autoComplete="off"
@@ -459,7 +470,7 @@ export function Editor({
               </PickRow>
             ) : null}
             {!suggest && !transfer ? (
-              <PickRow label="Ligne">
+              <PickRow label="Ligne" className={STACK}>
                 <select
                   value={draft.lineId ?? ""}
                   onChange={(e) =>
@@ -483,7 +494,7 @@ export function Editor({
             ) : null}
             {!limited ? (
               <>
-                <PickRow label="Date">
+                <PickRow label="Date" className={STACK}>
                   <input
                     type="date"
                     max={data.today}
@@ -496,7 +507,10 @@ export function Editor({
                     }}
                   />
                 </PickRow>
-                <PickRow label={transfer ? "Depuis" : "Compte"}>
+                <PickRow
+                  label={transfer ? "Depuis" : "Compte"}
+                  className={STACK}
+                >
                   <select
                     value={
                       draft.fromPotId
@@ -512,7 +526,7 @@ export function Editor({
                   </select>
                 </PickRow>
                 {transfer ? (
-                  <PickRow label="Vers">
+                  <PickRow label="Vers" className={STACK}>
                     <select
                       value={
                         draft.toPotId
@@ -529,7 +543,14 @@ export function Editor({
                   </PickRow>
                 ) : null}
                 <details className="border-t border-divider">
-                  <summary className="obj-pick cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                  <summary
+                    className={cx(
+                      "obj-pick cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+                      // The chevron beside the name, the tags under it.
+                      STACK_ROW,
+                      "max-narrow:[&>.obj-pick-icon]:row-start-1",
+                    )}
+                  >
                     <span>Étiquettes</span>
                     <span className="truncate font-medium">
                       {draft.tags.join(", ") || "Aucune"}
@@ -553,7 +574,7 @@ export function Editor({
                     <Icon name="expand_more" size={20} />
                   </summary>
                   {!transfer && !locked ? (
-                    <PickRow label="Type">
+                    <PickRow label="Type" className={STACK}>
                       <select
                         value={modeOf(draft)}
                         onChange={(e) => {
@@ -577,7 +598,7 @@ export function Editor({
                       </select>
                     </PickRow>
                   ) : null}
-                  <PickRow label="Compte pour">
+                  <PickRow label="Compte pour" className={STACK}>
                     <select
                       value={month}
                       onChange={(e) =>
@@ -592,7 +613,7 @@ export function Editor({
                     </select>
                   </PickRow>
                   {draft.type === "expense" && !draft.refund ? (
-                    <PickRow label="Payée avec">
+                    <PickRow label="Payée avec" className={STACK}>
                       <select
                         disabled={locked}
                         value={draft.paidFromPotId ?? ""}
@@ -616,7 +637,7 @@ export function Editor({
                       </select>
                     </PickRow>
                   ) : null}
-                  <PickRow label="Description">
+                  <PickRow label="Description" className={STACK}>
                     <input
                       type="text"
                       maxLength={DESCRIPTION_MAX}

@@ -1018,3 +1018,61 @@ test.describe("Add's options and its dialog (polish round)", () => {
     await expect(dialog).toBeVisible();
   });
 });
+
+test.describe("Add on a phone: an invalid save shows its error at the field (WT3)", () => {
+  async function phoneAdd(page: Page) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/add");
+    const dialog = page.getByRole("dialog", { name: "Nouvelle dépense" });
+    await dialog.getByRole("button", { name: "4", exact: true }).click();
+    await dialog.getByRole("button", { name: "2", exact: true }).click();
+    await dialog.getByRole("button", { name: "Suivant" }).click();
+    return dialog;
+  }
+
+  test("a day past today keeps the Date sheet open, its error shown", async ({
+    page,
+  }) => {
+    const dialog = await phoneAdd(page);
+    await dialog.getByRole("button", { name: "Date : Aujourd’hui" }).click();
+    const sheet = page.getByRole("dialog", { name: "Date" });
+    await sheet
+      .getByRole("combobox", { name: "Date" })
+      .selectOption({ label: "Autre date…" });
+    const field = sheet.getByLabel("Date", { exact: true });
+    await field.fill(tomorrow);
+    await expect(
+      sheet.getByText("La date ne peut pas être dans le futur"),
+    ).toBeVisible();
+    // OK refuses the day: the sheet stays, the field holds the focus.
+    await sheet.getByRole("button", { name: "OK" }).click();
+    await expect(sheet).toBeVisible();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    // Leaving the sheet drops the refused day: the kept one saves.
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(
+      dialog.getByRole("button", { name: "Date : Aujourd’hui" }),
+    ).toBeVisible();
+    await row(dialog, NONE).click();
+    await expect(page.getByText("Dépense enregistrée")).toBeVisible();
+  });
+
+  test("a note too long opens its sheet with the error and the focus", async ({
+    page,
+  }) => {
+    const dialog = await phoneAdd(page);
+    await dialog.getByRole("button", { name: "Note" }).click();
+    const more = page.getByRole("dialog", { name: "Plus d’options" });
+    const note = more.getByRole("textbox", { name: "Note (facultatif)" });
+    await note.fill("a".repeat(201));
+    await more.getByRole("button", { name: "OK" }).click();
+    await expect(more).toBeHidden();
+    await row(dialog, NONE).click();
+    await expect(more).toBeVisible();
+    await expect(note).toBeFocused();
+    await expect(note).toHaveAttribute("aria-invalid", "true");
+    await expect(dialog).toBeVisible();
+  });
+});

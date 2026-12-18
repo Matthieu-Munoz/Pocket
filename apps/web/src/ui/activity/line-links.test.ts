@@ -123,6 +123,25 @@ describe.each(worlds)("Courses' links, %s", (_name, state) => {
     expect(list.pocket.hint).toMatch(/^(il reste|il restait|.* de trop$)/);
   });
 
+  it("draws the whole month's bar and breakdown, the line in focus, as a press on its part does (WT2)", () => {
+    const list = open(lineActivityHref(COURSES, DEC));
+    const pressed = activityOnStore(
+      state,
+      { ...EMPTY_QUERY, month: DEC, focus: COURSES },
+      TODAY,
+    );
+    const keys = (s: { key: string }[]) => s.map((x) => x.key).sort();
+    expect(list.pocket.segments.length).toBeGreaterThan(1);
+    expect(keys(list.pocket.segments)).toEqual(keys(pressed.pocket.segments));
+    expect(keys(list.pocket.bills)).toEqual(keys(pressed.pocket.bills));
+    // The line's part is its figure; the list keeps its rows only.
+    expect(list.pocket.segments.find((x) => x.key === COURSES)?.amount).toBe(
+      spentIn(DEC),
+    );
+    expect(list.pocket.rows.every((t) => t.lineId === COURSES)).toBe(true);
+    expect(list.pocket.total).toBe(spentIn(DEC));
+  });
+
   it("the close's row opens the rows its Réel counts", () => {
     const close = closeBundle(state, { today: TODAY, month: DEC });
     if (close.kind !== "open") throw new Error(close.kind);

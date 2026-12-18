@@ -121,7 +121,7 @@ import {
   validateDraft,
   type WhatPick,
 } from "./draft";
-import { type EntrySheet, entryChips } from "./entry-options";
+import { type EntrySheet, entryChips, sheetOfField } from "./entry-options";
 import { Keypad } from "./keypad";
 import { LinePickerDialog } from "./line-picker";
 import { PotOption } from "./pot-option";
@@ -267,6 +267,16 @@ function AddForm({
   // The sheet a phone's option chip opened (WT3).
   const [sheet, setSheet] = useState<EntrySheet | null>(null);
   const [focusTags, setFocusTags] = useState(false);
+  // The invalid field a sheet opened by a refused save focuses.
+  const sheetFocus = useRef<AddField | null>(null);
+  useEffect(() => {
+    const field = sheetFocus.current;
+    if (sheet === null || field === null) return;
+    sheetFocus.current = null;
+    requestAnimationFrame(() =>
+      document.getElementById(`${uid}-${field}`)?.focus(),
+    );
+  }, [sheet, uid]);
   // The date row's own input (from medium): a refused day stays in it with
   // its error, as DateField keeps it (`stepDate`).
   const [dateDraft, setDateDraft] = useState<string | null>(null);
@@ -512,7 +522,14 @@ function AddForm({
       setErrors(result.errors);
       if (result.errors.amount && twoStep) goTo("amount");
       const first = FIELD_ORDER.find((f) => result.errors[f]);
-      if (first) {
+      // On a phone a field in a sheet is only there while it is open: open
+      // it, its error shown, the field focused once it is up (WT3).
+      const inSheet = first && compact ? sheetOfField(first) : null;
+      if (first && inSheet) {
+        sheetFocus.current = first;
+        setFocusTags(first === "tags");
+        setSheet(inSheet);
+      } else if (first) {
         requestAnimationFrame(() =>
           document.getElementById(fieldId(first))?.focus(),
         );
@@ -1142,7 +1159,12 @@ function AddForm({
                       ? "Date"
                       : "Plus d’options"
                 }
-                onClose={() => setSheet(null)}
+                onClose={() => {
+                  setSheet(null);
+                  // A refused day leaves with the sheet's DateField: the
+                  // kept day stands, as its chip says.
+                  setDateRefused(false);
+                }}
               >
                 <div className="flex flex-col gap-2 pt-2">
                   {sheet === "account" ? accountField : null}
@@ -1179,7 +1201,14 @@ function AddForm({
                     <Button
                       fullWidth
                       size="medium"
-                      onClick={() => setSheet(null)}
+                      onClick={() => {
+                        // A refused day stays in its field, with its error.
+                        if (sheet === "date" && dateRefused) {
+                          document.getElementById(fieldId("date"))?.focus();
+                          return;
+                        }
+                        setSheet(null);
+                      }}
                     >
                       OK
                     </Button>

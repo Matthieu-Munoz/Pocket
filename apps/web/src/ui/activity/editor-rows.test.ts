@@ -12,7 +12,21 @@ describe("the Activité editor's rows", () => {
     expect(source).toContain("<PickRow");
   });
   it("draw Étiquettes' disclosure on the same row grid", () => {
-    expect(source).toMatch(/<summary className="obj-pick /);
+    expect(source).toMatch(/<summary\s+className=\{cx\(\s*"obj-pick /);
     expect(source).not.toContain("max-[21rem]");
+  });
+  // PickRow doesn't stack yet: at 200 % zoom the editor's rows put the value
+  // under the name, as its own Field did (WCAG 1.4.10, compact-width.spec).
+  it("stack under the narrow width, every row", () => {
+    expect(source).toMatch(
+      /const STACK_ROW =\s*\n?\s*"max-narrow:grid-cols-1 /,
+    );
+    expect(source).toMatch(/const STACK = `\$\{STACK_ROW\} /);
+    const rows = source.match(/<PickRow\b[^>]*>/g) ?? [];
+    expect(rows.length).toBeGreaterThan(5);
+    for (const row of rows) expect(row).toContain("className={STACK}");
+    expect(source).toMatch(
+      /<summary\s+className=\{cx\(\s*"obj-pick [^"]*",[^)]*STACK_ROW,/,
+    );
   });
 });

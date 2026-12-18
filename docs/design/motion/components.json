@@ -290,7 +290,7 @@
   "MoveMoneySheet": {
     "guide": "components/pocket-components.md#move-money-sheet",
     "owners": {
-      "web": "apps/web/src/ui/home/cover-sheet.tsx",
+      "web": "apps/web/src/ui/pocket/move-dialog.tsx",
       "android": "apps/mobile/src/ui/home/HomeSheets.tsx"
     },
     "rules": "[Bottom sheet](#containers), [other amounts](#other-changes)"

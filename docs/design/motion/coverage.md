@@ -3824,7 +3824,7 @@ The underlying view remains in place
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3842,7 +3842,7 @@ A populated editor opens
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3860,7 +3860,7 @@ The calculation is shown in a breakdown
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3878,7 +3878,7 @@ An explanation gives the basis for the amount
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3896,7 +3896,7 @@ A source and amount can be chosen
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3914,7 +3914,7 @@ A breakdown explains the figure
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -3968,7 +3968,7 @@ An editor opens for the group
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -4040,7 +4040,7 @@ Source, destination and amount appear
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -4076,7 +4076,7 @@ Pending changes and issues are shown
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -4094,7 +4094,7 @@ Recovery options are presented
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [cover-sheet.tsx](<../../../apps/web/src/ui/home/cover-sheet.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
 - android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.

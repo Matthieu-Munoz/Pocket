@@ -12,10 +12,21 @@ import {
   parseMonthKey,
 } from "@pocket/shared";
 import type { IconName } from "@/ui/system/icon-names";
-import { potOptionLabel } from "./draft";
+import { type AddField, potOptionLabel } from "./draft";
 
 /** The sheet a chip opens. */
 export type EntrySheet = "account" | "date" | "more";
+
+/**
+ * The sheet that holds a field on a phone, where an invalid save opens it
+ * so the error shows at the field and the focus lands on it (patterns §
+ * forms); null for the fields the screen itself shows.
+ */
+export function sheetOfField(field: AddField): EntrySheet | null {
+  if (field === "date") return "date";
+  if (field === "description" || field === "tags") return "more";
+  return null;
+}
 
 export type EntryChip = {
   key:

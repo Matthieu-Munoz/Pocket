@@ -18,6 +18,7 @@ import {
   type MonthKey,
   type MonthStartRule,
   monthOf,
+  searchAllTransactions,
   searchTransactions,
   settingsResponseOf,
   type Transaction,
@@ -105,16 +106,26 @@ export function activityOnStore(
     );
   }
 
+  // A line's month draws the pocket a press on its bar part opens: every
+  // row the month counts, its bar and breakdown whole, that line in focus;
+  // the list below keeps the line's rows (WT2).
+  let pocketRows =
+    isSearching(query) && !query.afterClose
+      ? bundle.allResults.filter(isListed)
+      : transactions;
+  if (isLineMonth(query)) {
+    const { lineId: _line, ...month } = request;
+    const all = searchAllTransactions(state, month, counted);
+    pocketRows = "error" in all ? [] : all.filter(isListed);
+  }
+
   return {
     // A single traversal of history when the chooser opens.
     spending: () => activityMonthTotals(state),
     pocket: activityPocket(state, {
       today,
       month: bundle.month,
-      rows:
-        isSearching(query) && !query.afterClose
-          ? bundle.allResults.filter(isListed)
-          : transactions,
+      rows: pocketRows,
       search: searching,
       filter: query.focus,
     }),

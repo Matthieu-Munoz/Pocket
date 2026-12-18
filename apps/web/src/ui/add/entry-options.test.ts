@@ -2,7 +2,7 @@
 // pocket-components § Entry options): the chip row Android draws.
 import type { IsoDate, MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { entryChips } from "./entry-options";
+import { entryChips, sheetOfField } from "./entry-options";
 
 const base = {
   type: "expense" as const,
@@ -98,5 +98,16 @@ describe("entryChips", () => {
     expect(chips.find((c) => c.key === "account")?.opens).toBe("account");
     expect(chips.find((c) => c.key === "date")?.opens).toBe("date");
     expect(chips.find((c) => c.key === "tags")?.opens).toBe("more");
+  });
+});
+
+describe("sheetOfField", () => {
+  it("names the sheet a phone holds an invalid field in, none for the screen's own", () => {
+    expect(sheetOfField("date")).toBe("date");
+    expect(sheetOfField("description")).toBe("more");
+    expect(sheetOfField("tags")).toBe("more");
+    expect(sheetOfField("amount")).toBeNull();
+    expect(sheetOfField("to")).toBeNull();
+    expect(sheetOfField("name")).toBeNull();
   });
 });
