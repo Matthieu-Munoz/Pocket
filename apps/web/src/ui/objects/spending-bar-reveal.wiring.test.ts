@@ -42,6 +42,8 @@ const entry = `
 `;
 
 type Scroll = { top: number; behavior: string; at: number };
+/** A real browser on a busy machine: poll for longer than the 1 s default. */
+const SLOW = { timeout: 5_000 };
 
 let harness: BrowserHarness;
 let page: Page | undefined;
@@ -118,7 +120,7 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
     await p.waitForTimeout(100);
     // Mid-transition (193 ms): nothing measured yet.
     expect(await scrolls(p)).toEqual([]);
-    await expect.poll(() => scrolls(p).then((s) => s.length)).toBe(1);
+    await expect.poll(() => scrolls(p).then((s) => s.length), SLOW).toBe(1);
     const [s] = await scrolls(p);
     expect(s?.behavior).toBe("smooth");
     // After the transition, before the 400 ms fallback.
@@ -126,7 +128,7 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
     expect((s?.at ?? 0) - t).toBeLessThan(390);
     expect(s?.top).toBeGreaterThan(0);
     await expect
-      .poll(() => bottomOf(p, 3))
+      .poll(() => bottomOf(p, 3), SLOW)
       .toBeLessThanOrEqual(VIEW - DOCK - MARGIN + 1);
     await p.waitForTimeout(500);
     expect(await scrolls(p)).toHaveLength(1);
@@ -135,13 +137,13 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
   it("no transition ran: the 400 ms fallback measures", async () => {
     const p = await at({ still: true });
     const t = await press(p, 3);
-    await p.waitForTimeout(300);
-    expect(await scrolls(p)).toEqual([]);
-    await expect.poll(() => scrolls(p).then((s) => s.length)).toBe(1);
+    // Not before the fallback: its one scroll comes at least 390 ms after
+    // the press (timed from the press, so a slow machine can't fail it).
+    await expect.poll(() => scrolls(p).then((s) => s.length), SLOW).toBe(1);
     const [s] = await scrolls(p);
     expect((s?.at ?? 0) - t).toBeGreaterThanOrEqual(390);
     await expect
-      .poll(() => bottomOf(p, 3))
+      .poll(() => bottomOf(p, 3), SLOW)
       .toBeLessThanOrEqual(VIEW - DOCK - MARGIN + 1);
   });
 
@@ -150,7 +152,7 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
     await press(p, 2);
     await p.waitForTimeout(60);
     await press(p, 3);
-    await expect.poll(() => scrolls(p).then((s) => s.length)).toBe(1);
+    await expect.poll(() => scrolls(p).then((s) => s.length), SLOW).toBe(1);
     // The first one's pending measure was cancelled: still one.
     await p.waitForTimeout(600);
     expect(await scrolls(p)).toHaveLength(1);
@@ -162,14 +164,14 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
       ),
     ).toEqual(["false", "false", "false", "true", "false", "false"]);
     await expect
-      .poll(() => bottomOf(p, 3))
+      .poll(() => bottomOf(p, 3), SLOW)
       .toBeLessThanOrEqual(VIEW - DOCK - MARGIN + 1);
   });
 
   it("reduced motion: at once, instantly", async () => {
     const p = await at({ reduced: true });
     const t = await press(p, 3);
-    await expect.poll(() => scrolls(p).then((s) => s.length)).toBe(1);
+    await expect.poll(() => scrolls(p).then((s) => s.length), SLOW).toBe(1);
     const [s] = await scrolls(p);
     expect(s?.behavior).toBe("instant");
     expect((s?.at ?? 0) - t).toBeLessThan(150);
@@ -179,7 +181,7 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
   it("closing scrolls nothing", async () => {
     const p = await at({ reduced: true });
     await press(p, 3);
-    await expect.poll(() => scrolls(p).then((s) => s.length)).toBe(1);
+    await expect.poll(() => scrolls(p).then((s) => s.length), SLOW).toBe(1);
     await press(p, 3);
     await p.waitForTimeout(600);
     expect(await scrolls(p)).toHaveLength(1);

@@ -952,9 +952,14 @@ test.describe
           return range.getBoundingClientRect().x;
         });
         const p = await pocket.boundingBox();
+        // From the centre of the drawn page: a page long enough to scroll has
+        // a scrollbar, which moves a centred column by half its width.
+        const centre = await page.evaluate(
+          () => document.documentElement.clientWidth / 2,
+        );
         return {
-          title: Math.round(t),
-          pocket: Math.round(p?.x ?? -1),
+          title: Math.round(t - centre),
+          pocket: Math.round((p?.x ?? -1) - centre),
           width: Math.round(p?.width ?? -1),
         };
       };
