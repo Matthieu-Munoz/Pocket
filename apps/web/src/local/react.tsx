@@ -452,6 +452,20 @@ export function useLocalWipe(): () => Promise<void> {
 }
 
 /**
+ * Whether `useLocalUnsent` counts this session's Pocket yet: always outside
+ * a provider (nothing to count), else once the gate has handed the
+ * session's Pocket and its tab has started (a session without a device
+ * starts none). Before that, a count reads 0 for a Pocket whose outbox
+ * holds changes, and sends none: the sign-out dialog waits instead.
+ */
+export function useLocalUnsentKnown(): boolean {
+  const context = useContext(Context);
+  if (!context) return true;
+  if (context.pocketId == null) return false;
+  return context.tab !== null || context.deviceId == null;
+}
+
+/**
  * How many changes this browser hasn't sent (its store's outbox), read
  * fresh each call; 0 outside a provider or before the session's Pocket is
  * known (nothing to wipe either). With `push` (online), unsent changes are

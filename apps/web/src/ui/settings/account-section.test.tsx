@@ -17,6 +17,7 @@ const {
 } = await import("./account-section");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
+const { LocalStoreProvider } = await import("@/local/react");
 const inApp = (node: ReactNode) =>
   renderToStaticMarkup(<SnackbarProvider>{node}</SnackbarProvider>);
 
@@ -110,6 +111,22 @@ describe("SignOutDialog (09-content § Confirmation dialogs: Sign out, sync on)"
     const none = signOut(0);
     expect(none.html).not.toContain("Écris SUPPRIMER pour confirmer");
     expect(none.submit).not.toContain('disabled=""');
+  });
+
+  it("waits while the session's Pocket isn't known here: no count holds yet (design §8.5)", () => {
+    const submit = (pocketId: Id | null, deviceId: Id | null) =>
+      inApp(
+        <LocalStoreProvider pocketId={pocketId} deviceId={deviceId}>
+          <SignOutDialog open everywhere={false} onClose={noop} />
+        </LocalStoreProvider>,
+      ).match(/<button type="submit"[^>]*>/)?.[0] ?? "";
+    // Before the gate hands the Pocket, and before its tab starts.
+    for (const waiting of [submit(null, null), submit(user.id, user.id)]) {
+      expect(waiting).toContain('disabled=""');
+      expect(waiting).toContain('aria-busy="true"');
+    }
+    // A session without a device starts no tab: the count is the browser's.
+    expect(submit(user.id, null)).not.toContain('disabled=""');
   });
 });
 
