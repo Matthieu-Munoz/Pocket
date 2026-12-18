@@ -71,3 +71,64 @@ Seven lanes in two workflows (web: `wf_3d4d4291-87d`, Android: `wf_ccfc2829-9fc`
 - **Checks**: `scripts/swarm/check.sh web mobile shared` on the merged tree: motion, lint, typecheck pass; 9318 tests passed, 2 skipped. `pnpm motion:check` passes.
 - **Verify on the Wave A tree** (`b6c7a274`, clean worktree, before Wave B merged): unit, Metro bundle and motion pass; E2E 487 passed, 4 failed. Two were load timing (visual's axe saw a fade mid-way, the click probe hit its 5 min limit; visual passes alone). Two were real: ahead.spec's stale wording (fixed by web-money) and `/subscriptions` asking for 405 kB of JavaScript against its 393 kB budget (Wave V).
 - **Cost**: weighted 41.35M (web 19.59M, 14 agents; Android 21.76M, 12 agents).
+
+### Outcome of wave V (18 December)
+
+Three fix lanes ([`AUDIT/wave-v.md`](../../../AUDIT/wave-v.md), workflow `wf_a366806e-762`) closed what waves A and B left open. v-web-plan (`d2917be8`) fixed setup step 5's editor, the legacy instalment dialog and Abonnements' first load. v-web-polish (`30cb3678`) moved À venir to the lock's column, added the wiring tests and the 350 px `slim` step. v-android (`8a7174bc`) added `InlineTextField` and `EntryAmountField` (RC9, AS-09), Abonnements' Back with `dismissTo`, Rappels' two targets and `+ Ajouter`'s trailing icon.
+
+The integration (`050973fa`, `13ef0ca6`) added cumulative receipts, formatted two design docs, and made `SUBSCRIPTIONS_COPY.inPlan` take a nullable day.
+
+**Checks.** The full `pnpm verify` on `13ef0ca6` passed unit, Metro and motion. E2E had 505 passed and 17 failed:
+- À venir and Abonnements at 200 % zoom
+- setup's line editor at short heights
+- _8 245_ on À venir
+- `/confidentialite` at 304.5 kB
+- the click probe
+
+Lane v-e2e fixed all of them (merged at `afefc81b`). The cause of the last one was in the spec: it waited forever for a _Fermer_ that WS-16 hides from medium up (D12). The strict audit tour on the same tree was clean everywhere.
+
+**Cost.** Weighted 15.49M, 12 agents, plus v-e2e at about 0.2M.
+
+### Outcome of the fresh verification (18 December)
+
+Four fresh verifiers (workflow `wf_24a861bf-ed1`) re-checked every finding against the code, and checked Android on the emulator (`/private/tmp/pocket-shots/verify-android`). Their verdicts:
+- 165 fixed
+- 13 still open
+- 7 deferred
+- 22 new defects, mostly polish: spoken amounts not built from cents, a few _0 … s_ plurals, z-index and breakpoint literals left on the allow-lists, a skeleton on the old column, the loan menu's _Supprimer_ and the dialog title size on Android
+
+The orchestrator fixed four shared leftovers: `OUTLOOK_COPY.lines`, the unused banner strings, the amount field's doc (D11) and the `inPlan` doc comment. Everything else became wave W.
+
+**Cost.** Weighted 7.70M, 4 agents.
+
+### Outcome of wave W (18 December)
+
+Three lanes ([`AUDIT/wave-w.md`](../../../AUDIT/wave-w.md), workflow `wf_4f60c805-461`), each reviewed (Android ones fixed once), merged with an integration commit (`4d4df60d`).
+
+- **w-web-system** (`d330b9ff`):
+  - named z layers, so the z-index allow-list is empty (WS-18)
+  - named breakpoints and container steps, so the RC5 and object allow-lists are empty (WS-07a/b)
+  - amount roles `step`, `potGoal` and `entryPane`; the font-size scan now covers `clamp()`/`min()`/`max()` (WS-04b)
+  - pace amounts that no longer break mid-figure, with an E2E test
+  - Abonnements' skeleton on the page column
+  - `object.sectionTitle`'s own axes
+  - `dayOrdinal()` in the last two web files, and a web words guard
+- **w-android-copy** (`b92d1f84`):
+  - spoken amounts from cents for _Fin du mois_, Plan's changes and the forecast band (D9, AS-05)
+  - `plural()` for Clôture and search
+  - copy moved into the copy files (AS-12a/b)
+  - `addedText` (RA-06)
+  - type roles in `sync-mode`, `safety`, `keys` and `notifications`, with the scans widened to all of `src` (RA-03)
+  - _Viser 3 000 €_ widened
+  - the filter that closes a line page, Comptes' menu state, the entry field's size step, PlanSplit's zero legend, and the gap in À venir's rows
+- **w-android-layout** (`512c7500`):
+  - the account form's Switch inline (AP-08)
+  - the lock EmptyState's action centred (RA-05)
+  - ConfirmDialog's headline title
+  - the loan menu's _Supprimer_ in danger with its divider
+  - LineFields stacking from 130 %
+  - MonthNote's inset, flush text buttons, `breakpoint.slim` in Comptes' savings, and the entry amount's 60 line height
+  - `bars/` free of literals; `objects/` from 117 to 107 under a ratchet (AS-10b is partly fixed, D13)
+  - the reviewer turned down an unapproved scroll-into-view for Home's opened line; the dock's bottom padding is used instead (D13)
+- **Ledger.** 177 fixed, 1 partly fixed, 7 deferred, each with its decision.
+- **Cost.** Weighted 11.90M, 10 agents.
