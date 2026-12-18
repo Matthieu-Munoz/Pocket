@@ -5,7 +5,7 @@
 // animations included (an opacity change, like the field halo).
 // TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles.
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   interpolateColor,
@@ -18,6 +18,7 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { InlineFields } from "./FieldFrame";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
 import { RingPressable } from "./RingPressable";
@@ -55,6 +56,8 @@ export function Switch({
   testID,
 }: SwitchProps) {
   const theme = useTheme();
+  // Among a form's inline fields: on their edge, under their hairline.
+  const inline = useContext(InlineFields);
   const reducedMotion = useReducedMotion();
   const [pressed, setPressed] = useState(false);
   const look = switchLook(checked, disabled, theme);
@@ -129,7 +132,10 @@ export function Switch({
         color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
       }}
       testID={testID}
-      style={styles.row}
+      style={[
+        styles.row,
+        inline && [styles.inline, { borderTopColor: theme.pocket.divider }],
+      ]}
     >
       <View style={styles.text}>
         <Text style={[textStyle("bodyLarge"), { color: text }]}>{label}</Text>
@@ -164,6 +170,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     paddingHorizontal: space[4],
   },
+  inline: { paddingHorizontal: 0, borderTopWidth: StyleSheet.hairlineWidth },
   // The label wraps: it shrinks from no minimum width (a bare `flex: 1`
   // kept its one-line width at 200 % and pushed the track off the screen).
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },

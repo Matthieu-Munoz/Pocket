@@ -121,6 +121,7 @@ export const reactNative = {
     select: (o: Record<string, unknown>) => o.android ?? o.default,
   },
   useWindowDimensions: () => ({ ...device }),
+  Keyboard: { dismiss: () => {} },
   useColorScheme: () => "light",
   AccessibilityInfo: {
     announceForAccessibility: () => {},

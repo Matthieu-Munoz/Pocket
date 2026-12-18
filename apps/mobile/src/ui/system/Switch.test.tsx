@@ -74,3 +74,28 @@ describe.each([1, 2])("A switch row at font scale %s", (fontScale) => {
     );
   });
 });
+
+describe("A switch among inline fields (AP-08)", () => {
+  it("drops its side padding and takes the inline row's hairline", async () => {
+    const { InlineFields } = await import("./FieldFrame");
+    const { themeFor } = await import("../theme-map");
+    const tree = render(
+      <InlineFields value={true}>
+        <Switch label="Automatique" checked={false} onChange={() => {}} />
+      </InlineFields>,
+    );
+    const row = tree.nodes.find((n) => n.props.accessibilityRole === "switch");
+    expect(row?.style.paddingHorizontal).toBe(0);
+    expect(row?.style.borderTopWidth).toBeGreaterThan(0);
+    expect(row?.style.borderTopColor).toBe(themeFor("light").pocket.divider);
+  });
+
+  it("keeps its 16dp inset in a settings block", () => {
+    const tree = render(
+      <Switch label="Rappels" checked={false} onChange={() => {}} />,
+    );
+    const row = tree.nodes.find((n) => n.props.accessibilityRole === "switch");
+    expect(row?.style.paddingHorizontal).toBe(16);
+    expect(row?.style.borderTopWidth).toBeUndefined();
+  });
+});
