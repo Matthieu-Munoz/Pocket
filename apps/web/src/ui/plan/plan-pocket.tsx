@@ -94,7 +94,7 @@ function Split({ pocket }: { pocket: PlanPocket }) {
           style={{ left: percent(marker) }}
         >
           <b
-            className="absolute -end-0.5 -top-4 rounded-sm bg-hero-swipe px-1.75 py-px text-[0.8125rem]/[1.0625rem] font-[550] whitespace-nowrap text-on-hero-swipe"
+            className="absolute -end-0.5 -top-4 rounded-extra-small bg-hero-swipe px-1.75 py-px text-[0.8125rem]/[1.0625rem] font-[550] whitespace-nowrap text-on-hero-swipe"
             style={{ translate: marker < 0.4 ? "90% 0" : undefined }}
           >
             {pocket.opening ? "ton budget" : "tes revenus"}

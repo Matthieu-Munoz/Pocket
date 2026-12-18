@@ -84,7 +84,7 @@ function Comparison({
           >
             <div className="min-w-0 flex-1 wrap-anywhere">
               {rowView(tx, data).primary}
-              <p className="text-sm text-pencil">
+              <p className="text-body-medium text-pencil">
                 {addedText(tx)},{" "}
                 {tx === first ? pair.firstDevice : pair.secondDevice}
               </p>

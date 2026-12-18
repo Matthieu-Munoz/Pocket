@@ -270,7 +270,7 @@ export function ForecastPocket({
                 {index !== null ? (
                   <button
                     type="button"
-                    className="-my-3 -me-3 size-12 shrink-0 text-2xl"
+                    className="-my-3 -me-3 size-12 shrink-0 text-headline-small"
                     aria-label="Revenir à la vue d’ensemble"
                     onClick={() => onRead(null)}
                   >
@@ -288,7 +288,7 @@ export function ForecastPocket({
                   (index === null
                     ? columns.some((c) => c.yellow)
                     : chart.selectedSaving)) ? (
-                  <span className="me-2 inline-block size-3 rounded-xs bg-hero-swipe" />
+                  <span className="me-2 inline-block size-3 rounded-extra-small bg-hero-swipe" />
                 ) : null}
                 {note}
               </p>
@@ -313,13 +313,13 @@ export function ForecastPocket({
                       )}
                     >
                       <span
-                        className={cx(size, "rounded-t-sm bg-hero-swipe")}
+                        className={cx(size, "rounded-t-extra-small bg-hero-swipe")}
                         style={{ height: `${(100 * c.yellow) / max}%` }}
                       />
                       <span
                         className={cx(
                           size,
-                          "rounded-xs bg-on-brand/85",
+                          "rounded-extra-small bg-on-brand/85",
                           c.yellow > 0 && "border-t-2 border-brand",
                         )}
                         style={{

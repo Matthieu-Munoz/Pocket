@@ -349,7 +349,7 @@ export function SetAsideDialog({
                 : "la facture à préparer"
             }
             kind="planned"
-            className="pt-1 pb-0 [&_p]:text-base [&_p]:text-on-surface-variant"
+            className="pt-1 pb-0 [&_p]:text-body-large [&_p]:text-on-surface-variant"
           />
           <div className={styles.fields}>
             <TextField

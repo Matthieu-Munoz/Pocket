@@ -45,7 +45,7 @@ function Tile({ avatar }: { avatar: RowAvatar }) {
     <span
       style={group ? groupVars(avatar.color) : undefined}
       className={cx(
-        "grid h-10 w-11 shrink-0 place-items-center rounded-s-small rounded-tr-sm",
+        "grid h-10 w-11 shrink-0 place-items-center rounded-s-small rounded-tr-extra-small",
         group
           ? "bg-(--fill) text-(--on-fill) [clip-path:polygon(0_0,100%_0,92%_100%,0_100%)]"
           : unplanned

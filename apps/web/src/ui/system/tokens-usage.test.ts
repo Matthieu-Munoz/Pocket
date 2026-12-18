@@ -2,9 +2,14 @@
 // (11-platforms § One source of tokens): these scans keep raw values out of
 // the files ds-web-kit owns.
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { compile } from "tailwindcss";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+const require = createRequire(import.meta.url);
 const src = new URL("../../", import.meta.url);
 const OWNED = ["ui/system/", "ui/pocket/", "app/kit/"];
 
@@ -140,5 +145,113 @@ describe("globals.css reads only variables that exist", () => {
       .map((f) => readFileSync(new URL(f, src), "utf8"))
       .join("\n");
     for (const name of runtime) expect(app).toContain(`"${name}`);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// App-wide scans (polish round, AUDIT/findings.md § Root causes). Each runs
+// over every non-test source in apps/web/src. A "ratchet" carries the
+// instances Wave B still has to remove, by file and count: a new instance
+// fails at once, a removed one must be taken off the list.
+
+type Source = { file: string; text: string };
+
+function appSources(ext = /\.tsx?$/): Source[] {
+  return readdirSync(src, { recursive: true, encoding: "utf8" })
+    .filter((f) => ext.test(f) && !/\.test\.tsx?$/.test(f))
+    .map((f) => ({ file: f, text: readFileSync(new URL(f, src), "utf8") }));
+}
+
+/** Every string literal and template part of a TS/TSX file (class strings live there). */
+function strings({ file, text }: Source): string[] {
+  const out: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)
+    )
+      out.push(node.text);
+    ts.forEachChild(node, visit);
+  };
+  visit(
+    ts.createSourceFile(
+      file,
+      text,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TSX,
+    ),
+  );
+  return out;
+}
+
+/** file → number of matches of `pattern` (global) in what `pick` returns. */
+function tally(
+  sources: Source[],
+  pick: (s: Source) => string[],
+  pattern: RegExp,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const s of sources) {
+    const n = pick(s).reduce(
+      (sum, str) => sum + (str.match(pattern)?.length ?? 0),
+      0,
+    );
+    if (n > 0) out[s.file] = n;
+  }
+  return out;
+}
+
+const whole = (s: Source) => [s.text];
+
+/** The base utility of a class token: its variants and `!` stripped. */
+const baseOf = (token: string) =>
+  token.replace(/^.*:(?![^[]*\])/, "").replace(/^!|!$/g, "");
+
+describe("RC1: no Tailwind class in the reset namespaces that yields no CSS", () => {
+  // tokens.css resets --text-*, --radius-*, --shadow-*: `text-sm`,
+  // `rounded-xs`, `shadow-lg` compile to nothing and the element silently
+  // falls back to the inherited size, a square corner, no elevation.
+  it("compiles every text-*, rounded-*, shadow-* class in apps/web/src", async () => {
+    const globals = fileURLToPath(new URL("app/globals.css", src));
+    const compiler = await compile(readFileSync(globals, "utf8"), {
+      base: dirname(globals),
+      async loadStylesheet(id, base) {
+        const path = id.startsWith(".")
+          ? fileURLToPath(new URL(id, pathToFileURL(`${base}/`)))
+          : require.resolve(
+              id === "tailwindcss" ? "tailwindcss/index.css" : id,
+            );
+        return {
+          path,
+          base: dirname(path),
+          content: readFileSync(path, "utf8"),
+        };
+      },
+    });
+    const found = new Map<string, Set<string>>();
+    for (const s of appSources()) {
+      for (const str of strings(s)) {
+        for (const token of str.split(/\s+/)) {
+          const base = baseOf(token);
+          if (!/^-?(text|rounded|shadow)-[\w[\].\/%#()-]+$/.test(base)) continue;
+          if (!found.has(base)) found.set(base, new Set());
+          found.get(base)?.add(s.file);
+        }
+      }
+    }
+    const css = compiler.build([...found.keys()]);
+    const dead = [...found]
+      .filter(([candidate]) => {
+        const escaped = candidate
+          .replace(/[^a-zA-Z0-9_-]/g, (m) => `\\${m}`)
+          .replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+        return !new RegExp(`\\.${escaped}(?![\\w-])`).test(css);
+      })
+      .map(([candidate, files]) => `${candidate} in ${[...files].join(", ")}`);
+    expect(dead).toEqual([]);
   });
 });

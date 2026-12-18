@@ -255,7 +255,7 @@ export function MonthList({
           ))}
         </div>
         {rows.some((row) => row.spending) ? (
-          <p className="px-4 pb-2 text-sm text-pencil">
+          <p className="px-4 pb-2 text-body-medium text-pencil">
             Dépensé au fil du mois
           </p>
         ) : null}

@@ -189,7 +189,7 @@ export function LinePreview(props: Props) {
     <>
       <ResultStrip
         kind="planned"
-        className="pt-1 pb-0 [&_p]:text-base [&_p]:text-on-surface-variant"
+        className="pt-1 pb-0 [&_p]:text-body-large [&_p]:text-on-surface-variant"
         sentence={meaning(props)}
       />
       {loan ? (
@@ -222,7 +222,7 @@ export function LinePreview(props: Props) {
               </span>
               <div
                 className={cx(
-                  "mt-1 mb-0.5 rounded-t-xs",
+                  "mt-1 mb-0.5 rounded-t-extra-small",
                   item.key === "plan"
                     ? "border border-pencil-line border-b-0 border-dashed"
                     : GROUP_COLOR_CLASSES[group?.color ?? "ardoise"].fill,

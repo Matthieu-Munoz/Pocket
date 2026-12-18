@@ -160,7 +160,7 @@ function Year({ view, spread }: { view: Outlook; spread: () => void }) {
                     </span>
                     <span className="flex flex-1 flex-col p-3 text-[.9375rem]">
                       <span className="flex-1">{t.line.name}</span>
-                      <strong className="num-pencil text-lg">
+                      <strong className="num-pencil text-amount-ticket">
                         {formatMoney(t.amount)}
                       </strong>
                       <small>{t.reason}</small>
@@ -373,7 +373,7 @@ function Timeline({
           className="absolute! inset-y-0 start-[30%] w-[44%] max-[23rem]:start-1/2 max-[23rem]:w-1/2"
         >
           <span
-            className="absolute inset-y-0 rounded-sm border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
+            className="absolute inset-y-0 rounded-extra-small border border-primary motion-safe:transition-[left] motion-safe:duration-(--duration-standard-spatial-default)"
             style={{
               left: percent(index / t.months.length),
               width: percent(1 / t.months.length),
@@ -381,7 +381,7 @@ function Timeline({
           />
         </Reader>
       </div>
-      <div className="ms-[30%] flex w-[44%] max-[23rem]:ms-1/2 max-[23rem]:w-1/2 flex-wrap justify-between text-xs text-pencil">
+      <div className="ms-[30%] flex w-[44%] max-[23rem]:ms-1/2 max-[23rem]:w-1/2 flex-wrap justify-between text-label-small text-pencil">
         {[t.months[0], t.months.at(-1)].map((m) =>
           m ? <span key={m}>{formatMonth(m, "short")}</span> : null,
         )}
@@ -424,7 +424,7 @@ function Project({
               <div className="flex items-center">
                 <span className="me-auto">
                   {i === 0 ? "Au plus tôt" : "Pour"}
-                  <b className="block text-xl">
+                  <b className="block text-title-large">
                     {formatMonth(option.month, "long")}
                   </b>
                 </span>

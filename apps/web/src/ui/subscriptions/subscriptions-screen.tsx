@@ -72,7 +72,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const tray = first ? (
     <div
       data-plan-detail=""
-      className="fixed inset-x-0 bottom-0 z-30 max-h-[60dvh] overflow-auto rounded-t-large bg-slip p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl medium:static medium:rounded-large medium:shadow-sm"
+      className="fixed inset-x-0 bottom-0 z-30 max-h-[60dvh] overflow-auto rounded-t-large bg-slip p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-tray medium:static medium:rounded-large medium:shadow-level1"
     >
       {tried.every((r) => r.next) ? (
         <SegmentedButtons
@@ -157,7 +157,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                 <Icon name={iconOf(r.icon)} size={20} />
                 <span className="flex min-w-0 flex-1 basis-22 flex-wrap items-baseline gap-x-2">
                   <strong>{l.name}</strong>
-                  <time className="text-sm" dateTime={r.next?.date}>
+                  <time className="text-body-medium text-pencil" dateTime={r.next?.date}>
                     {r.date}
                   </time>
                 </span>
@@ -173,7 +173,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
               </button>
               <Reveal open={active}>
                 <p>
-                  <strong className="text-2xl">
+                  <strong className="text-amount-title">
                     {formatMoney(
                       yearly ? Math.round(l.amount / 12) : r.perYear,
                     )}
