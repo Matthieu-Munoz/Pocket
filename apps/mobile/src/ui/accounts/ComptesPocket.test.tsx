@@ -166,6 +166,12 @@ it("has a single page without dots, opens each account, concludes only a group a
       ),
     ).toBe(true);
   expect(figure + tree.parentOf(total).text).toBe(view.everyday.conclusion);
+  // TalkBack reads the total from its cents, not the shown string (AS-01b).
+  const spoken = view.everyday.total?.spoken ?? "";
+  expect(spoken).not.toBe("");
+  expect(tree.parentOf(total).props.accessibilityLabel).toBe(
+    `${spoken}${(view.everyday.conclusion ?? "").slice(figure.length)}`,
+  );
   expect(
     tree.nodes.some((n) =>
       String(n.props.accessibilityLabel).includes("page 1 sur"),

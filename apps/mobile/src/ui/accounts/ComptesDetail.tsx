@@ -23,7 +23,6 @@ import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useBundle, useLocalPhase } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
-import { AHEAD_COPY } from "../ahead/ahead-model";
 import { openProjection } from "../ahead/open-month";
 import { textStyle } from "../fonts";
 import { Button } from "../system/Button";
@@ -171,7 +170,7 @@ function Page(props: Props) {
         onPress: () => openLineEditor(editor.lineId),
       });
     items.push({
-      label: AHEAD_COPY.seeProjection,
+      label: copy.monthsAhead,
       onPress: () => openProjection(id),
     });
   }

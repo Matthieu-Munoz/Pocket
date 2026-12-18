@@ -499,37 +499,63 @@ function Axis({
   width: number;
 }) {
   const { pocket } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  // Each label's measured width: the axis stacks only when they would
+  // overlap, at any text size (AM14).
   const [pill, setPill] = useState(0);
+  const [startWidth, setStartWidth] = useState(0);
+  const [endWidth, setEndWidth] = useState(0);
+  const measure =
+    (set: (width: number) => void) =>
+    (e: { nativeEvent: { layout: { width: number } } }) =>
+      set(e.nativeEvent.layout.width);
   const label = [
     textStyle("labelLarge"),
     styles.label,
     { color: pocket.brandPencil },
   ];
   const edge = space[5];
-  // Near either end, move the tag just clear of the date. Only stack
-  // when there isn't space for all three labels side by side.
-  const room = 60 * fontScale;
-  const left = edge + (axis.start ? room : 0);
-  const right = width - edge - pill - (axis.end ? room : 0);
-  const x = Math.max(left, Math.min(right, todayX - pill / 2));
-  const stack = stacksAt(fontScale) || (width > 0 && pill > 0 && right < left);
+  // Near either end, move the tag just clear of the date.
+  const left = edge + (axis.start ? startWidth + space[2] : 0);
+  const right = width - edge - pill - (axis.end ? endWidth + space[2] : 0);
+  const stack = width > 0 && pill > 0 && right < left;
+  // Stacked, the tag sits above the dates, under today's point as far as
+  // the edges allow; the dates stay at the edges.
+  const x = stack
+    ? Math.max(edge, Math.min(width - edge - pill, todayX - pill / 2))
+    : Math.max(left, Math.min(right, todayX - pill / 2));
+  const today = (
+    <Text
+      onLayout={measure(setPill)}
+      style={[
+        textStyle("labelLarge"),
+        styles.label,
+        styles.today,
+        { backgroundColor: pocket.heroSwipe, color: pocket.onHeroSwipe },
+        stack ? { alignSelf: "flex-start", marginLeft: x } : null,
+        !stack && { position: "absolute", left: x },
+      ]}
+    >
+      {axis.today}
+    </Text>
+  );
   return (
-    <View style={stack ? styles.stack : styles.axis}>
-      {axis.start ? <Text style={label}>{axis.start}</Text> : <View />}
-      <Text
-        onLayout={(e) => setPill(e.nativeEvent.layout.width)}
-        style={[
-          textStyle("labelLarge"),
-          styles.label,
-          styles.today,
-          { backgroundColor: pocket.heroSwipe, color: pocket.onHeroSwipe },
-          !stack && { position: "absolute", left: x },
-        ]}
-      >
-        {axis.today}
-      </Text>
-      {axis.end ? <Text style={label}>{axis.end}</Text> : null}
+    <View testID="day-axis" style={[styles.axis, stack ? styles.stack : null]}>
+      {stack ? today : null}
+      <View testID="day-axis-ends" style={styles.ends}>
+        {axis.start ? (
+          <Text onLayout={measure(setStartWidth)} style={label}>
+            {axis.start}
+          </Text>
+        ) : (
+          <View />
+        )}
+        {stack ? null : today}
+        {axis.end ? (
+          <Text onLayout={measure(setEndWidth)} style={label}>
+            {axis.end}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -564,15 +590,18 @@ const styles = StyleSheet.create({
     marginBottom: space[1],
   },
   detail: { textAlign: "center" },
-  axis: {
-    marginHorizontal: -space[5],
+  // The chart's full width: the tag's `left` counts from its edge.
+  axis: { marginHorizontal: -space[5], flexDirection: "column" },
+  stack: { gap: space[1] },
+  ends: {
     paddingHorizontal: space[5],
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
+    columnGap: space[2],
     minHeight: size.lineAxis,
   },
-  stack: { alignItems: "center", gap: space[1] },
   label: {
     fontSize: objectType.caption.fontSize,
     lineHeight: type.bodyMedium.lineHeight,

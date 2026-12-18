@@ -70,6 +70,6 @@ const styles = StyleSheet.create({
   // The kit's Switch pads its own row, as the lock switch and the
   // reminders: no inset here, or this row sits 16dp further in.
   row: { gap: space[1] },
-  // Under the switch's label.
-  note: { paddingHorizontal: space[4] },
+  // Under the switch's label, clear of the divider below (AM8).
+  note: { paddingHorizontal: space[4], paddingBottom: space[3] },
 });

@@ -97,7 +97,14 @@ function TotalHeading({
       style={styles.link}
     >
       <View style={[style, styles.grow]}>{content}</View>
-      <Icon name="chevron_right" size={size.iconDense} color={pocket.pencil} />
+      {/* On the total's line: both centred in the 48 dp (AM12). */}
+      <View testID="heading-chevron" style={styles.chevron}>
+        <Icon
+          name="chevron_right"
+          size={size.iconDense}
+          color={pocket.pencil}
+        />
+      </View>
     </RingPressable>
   );
 }
@@ -146,6 +153,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space[2],
     flexWrap: "wrap",
+    // Wrapped lines default to the top of the 48 dp; the chevron beside
+    // sits in its middle (AM12).
+    alignContent: "center",
   },
   names: {
     flexDirection: "row",
@@ -164,9 +174,11 @@ const styles = StyleSheet.create({
   stacked: {
     flexDirection: "column",
     alignItems: "flex-start",
+    alignContent: "flex-start",
     gap: 0,
     paddingVertical: space[2],
   },
+  chevron: { height: size.touchTarget, justifyContent: "center" },
   link: {
     minHeight: size.touchTarget,
     flexDirection: "row",

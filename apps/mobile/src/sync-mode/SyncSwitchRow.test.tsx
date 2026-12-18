@@ -49,4 +49,13 @@ describe("the sync switch row in Réglages", () => {
     );
     expect(inset(tree.text("2 éléments illisibles").style)).toBe(space[4]);
   });
+
+  it("keeps its note off the divider below (AM8)", () => {
+    const tree = render(
+      <SyncSwitchRow on meta="à jour" note="2 éléments illisibles" />,
+    );
+    expect(tree.text("2 éléments illisibles").style.paddingBottom).toBe(
+      space[3],
+    );
+  });
 });

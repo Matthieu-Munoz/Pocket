@@ -323,6 +323,13 @@ it("keeps the forecast at 16 dp and moves the pill inside a single axis row", as
   const root = await setup(timeline);
   const pill = () =>
     last((p, t) => t === "Text" && p.children === timeline.axis.today);
+  // The start date measures 52 dp: the tag stays 8 dp clear of it.
+  await live(() =>
+    (
+      last((p, t) => t === "Text" && p.children === timeline.axis.start)
+        .onLayout as (event: unknown) => void
+    )({ nativeEvent: { layout: { width: 52 } } }),
+  );
   await live(() =>
     (pill().onLayout as (event: unknown) => void)({
       nativeEvent: { layout: { width: 90 } },
@@ -338,3 +345,46 @@ it("keeps the forecast at 16 dp and moves the pill inside a single axis row", as
   });
   await root.unmount();
 });
+
+it.each([
+  // Room for the three side by side even at double text: one row.
+  [90, false],
+  // The pill would cover a date: it goes above, the dates stay at the edges.
+  [130, true],
+])(
+  "at double text, stacks the axis only when the measured labels overlap (pill %s dp, AM14)",
+  async (pillWidth, stacked) => {
+    device.fontScale = 2;
+    const { start, end, today } = timeline.axis;
+    if (!start || !end) throw Error("missing axis dates");
+    const root = await setup(timeline);
+    const text = (s: string) =>
+      last((p, t) => t === "Text" && p.children === s);
+    const measure = (s: string, width: number) =>
+      live(() =>
+        (text(s).onLayout as (event: unknown) => void)({
+          nativeEvent: { layout: { width } },
+        }),
+      );
+    await measure(start, 70);
+    await measure(end, 70);
+    await measure(today, pillWidth);
+    const ends = last((p) => p.testID === "day-axis-ends");
+    expect(flatten(ends.style)).toMatchObject({
+      flexDirection: "row",
+      justifyContent: "space-between",
+    });
+    const pill = flatten(text(today).style);
+    if (stacked) {
+      expect(pill.position).toBeUndefined();
+      // Above the dates, under today's point as far as the edges allow.
+      expect(last((p) => p.testID === "day-axis").children).toBeTruthy();
+      expect(flatten(last((p) => p.testID === "day-axis").style)).toMatchObject(
+        { flexDirection: "column" },
+      );
+    } else {
+      expect(pill.position).toBe("absolute");
+    }
+    await root.unmount();
+  },
+);

@@ -22,11 +22,7 @@ import { syncLocalNow } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import { textStyle } from "@/ui/fonts";
-import {
-  SettingsBlock,
-  SettingsRow,
-  SettingsSection,
-} from "@/ui/settings/SettingsBlock";
+import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
 import { InfoSheet } from "@/ui/system/InfoSheet";
 import { ProgressFill } from "@/ui/system/ProgressFill";
@@ -133,8 +129,10 @@ export function DevicesScreen() {
   return (
     <Page title={C.devicesTitle} onBack={goBack}>
       {progress !== null ? <RotationProgress fraction={progress} /> : null}
-      <SettingsSection>
-        <SettingsBlock>
+      {/* The section is the block: no second one inside (AM3), 16 dp from
+          the edges as in Réglages (the page pads its content). */}
+      <View testID="devices" style={styles.list}>
+        <SettingsSection>
           {rows.map((row) => (
             <SettingsRow
               key={row.id}
@@ -151,8 +149,8 @@ export function DevicesScreen() {
             disabled={progress !== null}
             onPress={() => router.push("/pair/scan")}
           />
-        </SettingsBlock>
-      </SettingsSection>
+        </SettingsSection>
+      </View>
       {note ? <Para live>{note}</Para> : null}
       {open?.kind === "sheet" ? (
         <RowSheet
@@ -250,6 +248,7 @@ function RowSheet({
 }
 
 const styles = StyleSheet.create({
+  list: { marginHorizontal: -space[4] },
   progress: { gap: space[2] },
   track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
   sheet: { paddingHorizontal: space[4], gap: space[2] },

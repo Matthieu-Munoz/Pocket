@@ -1,8 +1,10 @@
 // The lock screen and Réglages › Sécurité (app-lock.md § Android layout,
 // § States, § Accessibility).
+import { size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { type HostNode, render, type Tree, View } from "@/test/native-host";
+import { BUTTON_METRICS } from "@/ui/system/button-look";
 
 const lock = vi.hoisted(() => ({ state: "open" as "open" | "locked" }));
 const exits = vi.hoisted(() => ({ count: 0 }));
@@ -240,6 +242,14 @@ describe("Réglages › Sécurité", () => {
     );
     expect(byId(tree, "Ouvrir les réglages")).toBeDefined();
     expect(s.props).toMatchObject({ disabled: true, checked: false });
+  });
+
+  it("sets _Ouvrir les réglages_ on the note's text column, by its own padding (AM18)", () => {
+    const tree = security({ screenLock: false });
+    const action = byId(tree, "Ouvrir les réglages") as HostNode;
+    expect(action.style.marginLeft).toBe(
+      size.icon + space[4] - BUTTON_METRICS.paddingHorizontal,
+    );
   });
 
   it("no screen lock any more, the lock still on: it shows on and can be turned off", () => {

@@ -1,10 +1,12 @@
 // _Appareils_ (devices.md; G-18): two devices of one name each say the day
 // they were added, as on the web, so the one to remove can be told.
+import { space } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@/test/live-render";
 
 const said = vi.hoisted(() => ({
   rows: [] as { label: string; value?: string; spoken?: string }[],
+  blocks: 0,
 }));
 const device = (
   id: string,
@@ -38,7 +40,10 @@ vi.mock("@/ui/settings/SettingsBlock", async () => {
     createElement(Fragment, null, p.children);
   return {
     SettingsSection: pass,
-    SettingsBlock: pass,
+    SettingsBlock: (p: { children?: React.ReactNode }) => {
+      said.blocks += 1;
+      return pass(p);
+    },
     SettingsRow: (p: (typeof said.rows)[number]) => {
       said.rows.push(p);
       return null;
@@ -90,6 +95,7 @@ const { DevicesScreen } = await import("./DevicesScreen");
 
 beforeEach(() => {
   said.rows = [];
+  said.blocks = 0;
 });
 
 describe("the devices' rows", () => {
@@ -105,6 +111,19 @@ describe("the devices' rows", () => {
     expect(last[1]?.spoken).toBe(
       "Pixel 8, vu aujourd’hui, ajouté le 12 décembre.",
     );
+    await root.unmount();
+  });
+
+  it("sit in the section's own block, not a second one inside it (AM3)", async () => {
+    const root = await mount(<DevicesScreen />);
+    expect(said.rows.length).toBeGreaterThan(0);
+    expect(said.blocks).toBe(0);
+    // The page pads its content; the block keeps Réglages' 16 dp inset.
+    const { render } = await import("@/test/native-host");
+    const list = render(<DevicesScreen />).nodes.find(
+      (n) => n.props.testID === "devices",
+    );
+    expect(list?.style.marginHorizontal).toBe(-space[4]);
     await root.unmount();
   });
 });

@@ -141,6 +141,7 @@ export function ComptesPocket({
         pages={[{ key: "accounts", name: copy.title, content }]}
         foot={conclusion}
         footAmount={total?.text}
+        footSpoken={total?.spoken}
       />
       {fromList && all.length > 0 && (
         <WaitingList
