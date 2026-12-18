@@ -5,13 +5,13 @@
 // ink, _Reste à payer_ in pencil, the last month under them. One stop for
 // TalkBack: the view's sentence.
 import type { InstalmentView } from "@pocket/shared";
-import { corner, space } from "@pocket/tokens";
+import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
 
-const BAR = 6;
-const GAP = 2;
+const BAR = size.progressBar;
+const GAP = space.half;
 
 export function InstalmentProgress({
   view,
@@ -38,7 +38,7 @@ export function InstalmentProgress({
                 { backgroundColor: s.state === "paid" ? accent : track },
                 s.due
                   ? {
-                      borderWidth: 1.5,
+                      borderWidth: size.strokeObject,
                       borderStyle: "dashed",
                       borderColor: pocket.pencilLine,
                     }

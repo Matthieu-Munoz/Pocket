@@ -276,7 +276,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />
             {more ? (
-              <View style={{ gap: 12 }}>
+              <View style={{ gap: space[3] }}>
                 {accounts.length > 0 ? (
                   <SelectField<Id>
                     label={C.account}

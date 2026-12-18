@@ -19,8 +19,6 @@ const UI = decodeURIComponent(new URL("./", import.meta.url).pathname);
 const PENDING: Record<string, { lane: string; max: number }> = {
   "objects/": { lane: "android-objects (AS-10b)", max: 174 },
   "bars/": { lane: "android-objects (AS-10b)", max: 10 },
-  "plan/": { lane: "android-plan (AS-10c)", max: 111 },
-  "ahead/": { lane: "android-plan (AS-10c)", max: 69 },
   // The local field rows and raw amount input go with FieldRow and the
   // system amount field (AT-03, AS-09).
   "activity/TransactionEditor.tsx": { lane: "android-today (AT-03)", max: 4 },

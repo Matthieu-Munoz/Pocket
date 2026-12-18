@@ -10,7 +10,7 @@ import {
   planBoard,
   planPocket,
 } from "@pocket/shared";
-import { motion, size } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -439,7 +439,7 @@ function PlanContent({
       <ScreenScrollView
         ref={scroll}
         nestedScrollEnabled
-        contentContainerStyle={{ paddingHorizontal: 16 }}
+        contentContainerStyle={{ paddingHorizontal: space[4] }}
       >
         {dialog}
         {deleteAsk ? (

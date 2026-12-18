@@ -3,7 +3,14 @@
 // first). Bracketed parts of the doc are the functions' arguments. The
 // schedule words (frequencies, _prélevé le_, _automatique_…), the month
 // switcher's words and the spoken row labels live in `@pocket/shared`.
-import { type Cents, formatMoney, withDe } from "@pocket/shared";
+import {
+  type Cents,
+  formatMoney,
+  NARROW_NBSP,
+  NBSP,
+  plural,
+  withDe,
+} from "@pocket/shared";
 
 export const PLAN_COPY = {
   // § Figures and summaries
@@ -101,6 +108,33 @@ export const PLAN_COPY = {
   perMonth: "par mois",
   since: "depuis",
   setAsideEachMonth: "Mettre de côté chaque mois",
+
+  // The board (plan.md § Pocket, § Projection; the Plan lock)
+  short: "Il manque",
+  /** The limit on a bar past the money in. */
+  limitIncome: "tes revenus",
+  limitBudget: "ton budget",
+  /** _Sur tes comptes au départ : 120 €_ (an opening balance). */
+  openingOn: (amount: string) => `Sur tes comptes au départ${NBSP}: ${amount}`,
+  startWithIncome: "Commence par ce que tu gagnes.",
+  tooTightNow: "Le plan est trop juste",
+  /** _Mars est trop juste_. */
+  tooTight: (Month: string) => `${Month} est trop juste`,
+  takeFromAnother: "Prends sur une autre ligne",
+  /** _Il manque 120 €_. */
+  missing: (amount: string) => `Il manque ${amount}`,
+  choose: "Choisir",
+  see: "Voir",
+  /** _3 lignes_ under a folded group. */
+  lines: (n: number) => `${n} ${plural(n, "ligne")}`,
+  monthByMonth: "Mois après mois",
+  openAhead: "Mois après mois. Ouvrir À venir",
+  changes: "Ce qui change",
+  archivedLines: "Lignes archivées",
+  /** _Trouver 120 €_: the sheet that covers a short month. */
+  find: (amount: string) => `Trouver ${amount}`,
+  whichLine: `Sur quelle ligne les prendre, chaque mois${NARROW_NBSP}?`,
+  noLineEnough: "Aucune ligne ne suffit. Ajuste ton plan ligne par ligne.",
 } as const;
 
 /** _Nouvelle poche dans Livret A_ (09-content § Labels: the set-aside pot picker). */
