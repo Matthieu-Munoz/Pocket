@@ -25,7 +25,7 @@ export function SubscriptionsSkeleton() {
         className={cx(LIST_DETAIL, "flex flex-col gap-y-7")}
       >
         <PocketSkeleton
-          blocks={["h-5 w-32", "mt-3 h-14 w-48", "mt-4 mb-4 h-24 w-full"]}
+          blocks={["h-5 w-32", "mt-3 h-14 w-48", "mt-4 mb-4 h-34 w-full"]}
         />
         <div className="min-w-0">
           <div className="mb-2 h-6 w-40 rounded-small bg-surface-container-high" />

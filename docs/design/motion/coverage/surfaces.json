@@ -3200,10 +3200,10 @@
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "reuse",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Abonnements' skeleton stands in MONTH_COLUMN/LIST_DETAIL with the real Pocket (PocketSkeleton) and ForecastHeader's back arrow; still frame, no motion",
-    "evidence": "vitest objects/skeletons 'Abonnements loading' pass; shots in /private/tmp/pocket-shots/w-web-system",
+    "reason": "Abonnements' skeleton stands in MONTH_COLUMN/LIST_DETAIL with the real Pocket (PocketSkeleton, chart block at the chart's height) and ForecastHeader's back arrow; still frame, no motion",
+    "evidence": "vitest objects/skeletons 'Abonnements loading' pass; shot /private/tmp/pocket-shots/w-web-system/subscriptions-skeleton-390.png vs subscriptions-390.png",
     "area": "ahead",
-    "digest": "d3e86fafbaad7189a32e08bcb1ab8983fb38804daa192030b8c6513b6a92e9f6"
+    "digest": "f3519161556b53d4241d005ce69ef64792753648baf44182f75e7acad55900a9"
   },
   "apps/web/src/ui/system/add-button.tsx": {
     "decision": "extend",
