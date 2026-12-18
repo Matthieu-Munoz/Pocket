@@ -920,9 +920,11 @@ test("forced colors keep the pocket arc bare and the day reader visible", async 
   );
 });
 
-// WM10: at 360 the open loan's menu sits at its panel's top end, beside
-// _Il reste_, and its actions keep one line.
-test("an open loan at 360 keeps its menu beside Il reste", async ({ page }) => {
+// WM10, then D16.17 (FC-10): at 360 the open loan's menu ends its action
+// row, on one line with the other actions, inside the panel.
+test("an open loan at 360 ends its action row with its menu", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/accounts");
@@ -933,16 +935,30 @@ test("an open loan at 360 keeps its menu beside Il reste", async ({ page }) => {
     })
     .click();
   const detail = loans.getByRole("group", { name: "Prêt auto" });
+  const actionRow = detail.locator("[data-row-menu]").locator("..");
+  const row = await actionRow.boundingBox();
+  const box = await detail.boundingBox();
   const remaining = await detail.getByText(/^Il reste/).boundingBox();
   const menu = await detail
     .getByRole("button", { name: "Plus d’actions pour Prêt auto" })
     .boundingBox();
-  const pay = await detail
-    .getByRole("link", { name: "Paiements" })
-    .boundingBox();
-  if (!menu || !remaining || !pay) throw new Error("no loan panel");
-  expect(menu.y).toBeLessThan(remaining.y + remaining.height);
-  expect(menu.y).toBeLessThan(pay.y);
+  const actions = await actionRow.locator(":scope > a, :scope > button").all();
+  if (!menu || !remaining || !row || !box || actions.length === 0)
+    throw new Error("no loan panel");
+  // Below _Il reste_, in the action row.
+  expect(menu.y).toBeGreaterThanOrEqual(remaining.y + remaining.height);
+  const middle = menu.y + menu.height / 2;
+  for (const action of actions) {
+    const a = await action.boundingBox();
+    if (!a) throw new Error("no action");
+    // One line: every action spans the menu's middle…
+    expect(a.y).toBeLessThan(middle);
+    expect(a.y + a.height).toBeGreaterThan(middle);
+    // …and the menu comes last.
+    expect(menu.x).toBeGreaterThanOrEqual(a.x + a.width);
+  }
+  // Inside the panel and the screen.
+  expect(menu.x + menu.width).toBeLessThanOrEqual(box.x + box.width);
   expect(menu.x + menu.width).toBeLessThanOrEqual(360);
   const dir = shotsDir("web-money");
   if (!dir) return;

@@ -205,8 +205,11 @@
 }
 
 /* The open loan's menu ends the actions row (FC-10). */
+/* The ⋮ ends the action row (D16.17, FC-10): its glyph lines up with the
+   panel's text edge, its touch box hanging into the panel's padding, so at
+   360 it stays on the actions' line. */
 .rowMenu {
-  margin-inline-start: auto;
+  margin-inline: auto -0.5rem;
 }
 
 .date {
