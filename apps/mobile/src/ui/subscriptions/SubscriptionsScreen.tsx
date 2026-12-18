@@ -45,11 +45,10 @@ import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { SUBSCRIPTIONS_SCREEN as S } from "./copy";
 import { spokenFrequency } from "./frequency";
-import { subscriptionRowTap, subscriptionsBack } from "./row-tap";
 import { SubscriptionsEmpty } from "./SubscriptionsEmpty";
 
 /** Abonnements, a view of the Plan tab (`?view=subscriptions`; AP-18). */
-export function SubscriptionsScreen({ from }: { from?: string }) {
+export function SubscriptionsScreen() {
   const { data: view, failed } = useTodayStore(renewals);
   if (!view)
     return (
@@ -63,10 +62,10 @@ export function SubscriptionsScreen({ from }: { from?: string }) {
         </StoreGate>
       </Screen>
     );
-  return <List view={view} from={from} />;
+  return <List view={view} />;
 }
 
-function List({ view: v, from }: { view: Renewals; from?: string }) {
+function List({ view: v }: { view: Renewals }) {
   const [selected, select] = useState<number | null>(null);
   const [ids, tryIds] = useState<Id[]>([]);
   const [after, setAfter] = useState(false);
@@ -90,12 +89,8 @@ function List({ view: v, from }: { view: Renewals; from?: string }) {
   const back = useCallback(() => {
     if (first) reset();
     else if (selected !== null) select(null);
-    else if (
-      subscriptionsBack({ from, canGoBack: router.canGoBack() }) === "back"
-    )
-      router.back();
-    else router.setParams({ view: "lines", from: undefined });
-  }, [first, reset, selected, from]);
+    else router.setParams({ view: "lines" });
+  }, [first, reset, selected]);
   useFocusEffect(
     useCallback(() => {
       const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -106,13 +101,7 @@ function List({ view: v, from }: { view: Renewals; from?: string }) {
     }, [back]),
   );
   function openLine(id: Id) {
-    const tap = subscriptionRowTap({
-      lineId: id,
-      from,
-      canGoBack: router.canGoBack(),
-    });
-    if (tap.kind === "back") router.back();
-    else router.push({ pathname: "/plan/line/[id]", params: { id: tap.id } });
+    router.push({ pathname: "/plan/line/[id]", params: { id } });
   }
   function section(title: string, rows: Renewal[], total?: number) {
     return rows.length ? (

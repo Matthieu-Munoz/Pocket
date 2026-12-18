@@ -30,11 +30,11 @@
   },
   "apps/mobile/src/app/(tabs)/plan.tsx": {
     "decision": "unchanged",
-    "ids": ["plan.detail.open-abonnements", "plan.months.choose"],
-    "reason": "Routes only: Abonnements is a Plan-tab view; Back returns to its origin",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "ids": ["plan.detail.open-abonnements"],
+    "reason": "RC26: the Abonnements view no longer takes a from param; same route, same view switch",
+    "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V",
     "area": "plan",
-    "digest": "8cf4f2257ed2c4c5ad385468eb95923746e6c5668efc6e7e6f0a11697dc9dbcd"
+    "digest": "25a3f543ae9974acbc6ea714c3bbd91dd25c5212f31c669dcba7dafd4357405a"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "area": "controls",
@@ -244,10 +244,10 @@
   "apps/mobile/src/app/subscriptions.tsx": {
     "decision": "unchanged",
     "ids": ["ahead.detail.open-a-subscription"],
-    "reason": "Redirect into the Plan-tab view; no motion of its own",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Old-link redirect to the Plan tab's Abonnements view, without the from param",
+    "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V",
     "area": "ahead",
-    "digest": "921b07bcd91d21a5d4948d7a5b79e204d713c16ea6259c757265adecc40484ff"
+    "digest": "c23a168e85846973d4f71269b8946cdd77bf6e5f1a4e0c6756abb309cde61f1f"
   },
   "apps/mobile/src/app/sync/elsewhere.tsx": {
     "area": "sync",
@@ -1163,17 +1163,11 @@
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
     "decision": "unchanged",
-    "ids": [
-      "plan.radio.change-this-month-or-all-months",
-      "plan.history.read",
-      "plan.history.apply",
-      "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
-    ],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed; Genre is FieldRow in the editor, inheriting its press layer",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "ids": ["plan.save.save-a-line-or-group"],
+    "reason": "RC26: Voir tous les abonnements dismisses the editor down to the Plan tab instead of pushing a second tab navigator; no transition, timing or outcome of the editor changed",
+    "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V",
     "area": "plan",
-    "digest": "431c965466159b1e05f2f8bafe90318d1c2a7b2f5f2296effdeccf3374a92106"
+    "digest": "a5d26df1be2c4921f4af0b29cfa30d6e1fc0c1a8a079090cd8e7365c71d86d35"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "unchanged",
@@ -1482,12 +1476,18 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["ahead.lines.read"],
-    "reason": "Back routing only: from an editor Back pops to that editor (router.back) instead of setParams; no transition authored or changed",
-    "evidence": "row-tap.test.ts subscriptionsBack (3 tests) pass; no emulator capture of editor -> Abonnements -> Back this round",
+    "decision": "reuse",
+    "ids": [
+      "ahead.project.preview",
+      "ahead.lines.read",
+      "ahead.subscription.form",
+      "ahead.amount.change-a-subscription",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "RC26 and cumulative against polish-round: lock layout, TextField in the sheets, Ticket in Ce qui change, approved preview and form motions unchanged; the editor's link now dismisses the editor down to the Plan tab (router.dismissTo), so Back goes to Plan's lines and no second tab navigator sits over the editor; no transition added",
+    "evidence": "Vitest plan/ahead/subscriptions incl. row-tap guards (dismissTo, no GO_BACK); emulator shots /private/tmp/pocket-shots/android-plan; the dismissTo path not yet checked on the emulator (Wave V)",
     "area": "ahead",
-    "digest": "2f7777606420f91adb0191283b177347238c5ccf5e1ede70ffd98f4e971b7071"
+    "digest": "25bc44c0215078a54de3922160474256e197fc12d471036670f5994906c71550"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "area": "sync",
@@ -4712,10 +4712,10 @@
     "digest": "b5c29226108c8c0f9eef6426d5934169f80caa00f089e7d36fc930e67893a35d"
   },
   "apps/mobile/src/ui/plan/PlanSplit.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["plan.months.choose"],
-    "reason": "Fallback test only: a caption past the bar's end now takes the legend; no movement, timing or resting frame changed",
-    "evidence": "split-captions.test.ts captionsCollide (3 tests), PlanSplit.test.tsx pass; no device capture this round",
+    "reason": "New file split out of PlanBoard: carries the slice-width withTiming (motion.budget.plan) moved unchanged from PlanBoard, so the approved month change keeps its timing; the captions' collision check (captionsCollide) also counts the bar's end; resting frames unchanged",
+    "evidence": "Vitest split-captions (reviewer's 288 dp case), plan suites; emulator shots /private/tmp/pocket-shots/android-plan",
     "area": "plan",
     "digest": "ad857ec15bc43f5fe927edeb08c79d6b676e61684a287b61ff7ae8bd492cfaba"
   }

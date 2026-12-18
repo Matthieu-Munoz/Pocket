@@ -35,7 +35,7 @@ import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
 import { useSharedMonth } from "../shared-month";
-import { subscriptionsRoute } from "../subscriptions/row-tap";
+import { SUBSCRIPTIONS_ROUTE } from "../subscriptions/row-tap";
 import { Button } from "../system/Button";
 import { ConfirmDialog, DiscardDialog } from "../system/ConfirmDialog";
 import { InlineFields } from "../system/FieldFrame";
@@ -633,7 +633,7 @@ function LineEditor({
                 moreOpen={moreOpen}
                 onMoreOpen={setMoreOpen}
                 onShowSubscriptions={() =>
-                  router.navigate(subscriptionsRoute(line?.id ?? null))
+                  router.dismissTo(SUBSCRIPTIONS_ROUTE)
                 }
                 editor={{
                   placeholder: KINDS[form.kind].placeholder,
