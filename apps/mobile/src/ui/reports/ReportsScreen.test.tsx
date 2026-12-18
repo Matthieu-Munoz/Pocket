@@ -15,6 +15,7 @@ import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { month } from "@/data/test-fixtures";
 import { render } from "@/test/native-host";
 import { sharedMonth } from "../shared-month";
 
@@ -343,7 +344,7 @@ describe("Rapports, opened from Plan", () => {
   it("an opened bar's amount column grows for a month's cents, never wraps them", async () => {
     const { PanelRows } = await import("./ReportsBars");
     const { panelRows } = await import("./reports-model");
-    const [row] = panelRows(read, "everyday", "2026-10");
+    const [row] = panelRows(read, "everyday", month("2026-10"));
     if (!row) throw new Error("no row");
     const tree = render(
       <PanelRows rows={[{ ...row, amount: "1 234,56 €" }]} reading={4} />,

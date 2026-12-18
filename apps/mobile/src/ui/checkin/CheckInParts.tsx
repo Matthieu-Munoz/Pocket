@@ -25,9 +25,9 @@ import { PocketFigure } from "../objects/PocketFigure";
 import { Tickets } from "../objects/Ticket";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
+import { ToneTile } from "../system/ChoiceParts";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
-import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { DayColumnsView, PointChipView } from "./point-page";
@@ -277,18 +277,10 @@ export function LineTiles({
           const tone = theme.group(c.color);
           return (
             <View key={c.lineId} style={styles.tileCell}>
-              <RingPressable
-                ring={{ radius: corner.medium, inside: true }}
-                accessibilityRole="button"
-                accessibilityLabel={c.spoken}
+              <ToneTile
+                tone={tone}
+                label={c.spoken}
                 onPress={() => onPick(c)}
-                android_ripple={{
-                  color: withOpacity(
-                    tone.onContainer,
-                    motion.stateLayer.pressed,
-                  ),
-                }}
-                style={[styles.tile, { backgroundColor: tone.container }]}
                 testID="point-chip"
               >
                 <Icon
@@ -310,7 +302,7 @@ export function LineTiles({
                     {c.text}
                   </MoneyInText>
                 </View>
-              </RingPressable>
+              </ToneTile>
             </View>
           );
         })}
@@ -491,14 +483,6 @@ const styles = StyleSheet.create({
     marginHorizontal: -space[1],
   },
   tileCell: { width: "50%", padding: space[1] },
-  tile: {
-    minHeight: size.touchTarget + space["1half"],
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[2],
-    paddingHorizontal: space[2] + space.half,
-    borderRadius: corner.medium,
-  },
   center: { alignItems: "center" },
   section: { gap: space[2] },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space[2] },

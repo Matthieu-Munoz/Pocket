@@ -43,6 +43,7 @@ import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Checkbox } from "../system/Checkbox";
+import { ChoiceCard } from "../system/ChoiceParts";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { RingPressable } from "../system/RingPressable";
@@ -425,20 +426,13 @@ export function ShareChoice({
         <View style={styles.pots}>
           {pots.map((p, i) => (
             <View key={p.id} style={{ width: `${100 / columns}%` }}>
-              <RingPressable
+              <ChoiceCard
                 ref={i === 0 ? firstRef : undefined}
-                ring={{ radius: corner.slip, inside: true }}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: p.selected }}
-                accessibilityLabel={p.spoken}
+                selected={p.selected}
+                label={p.spoken}
+                radius={corner.slip}
                 onPress={() => onChoose(p.id)}
-                style={[
-                  styles.pot,
-                  p.selected && {
-                    borderColor: colors.primary,
-                    borderWidth: size.fieldBorderFocus,
-                  },
-                ]}
+                style={styles.pot}
                 testID="close-pot"
               >
                 <FilledPocketArt
@@ -463,26 +457,18 @@ export function ShareChoice({
                     {p.goal}
                   </MoneyInText>
                 ) : null}
-              </RingPressable>
+              </ChoiceCard>
             </View>
           ))}
         </View>
-        <RingPressable
+        <ChoiceCard
           ref={pots.length === 0 ? firstRef : undefined}
-          ring={{ radius: corner.medium, inside: true }}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: view.nextMonth.selected }}
-          accessibilityLabel={`${nextLabel}, ${nextNote.spoken}`}
+          selected={view.nextMonth.selected}
+          label={`${nextLabel}, ${nextNote.spoken}`}
+          radius={corner.medium}
+          border={pocket.pencilLine}
           onPress={() => onChoose("nextMonth")}
-          style={[
-            styles.next,
-            {
-              borderColor: view.nextMonth.selected
-                ? colors.primary
-                : pocket.pencilLine,
-            },
-            view.nextMonth.selected && { borderWidth: size.fieldBorderFocus },
-          ]}
+          style={styles.next}
           testID="close-next-month"
         >
           <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
@@ -493,7 +479,7 @@ export function ShareChoice({
           >
             {nextNote.text}
           </MoneyInText>
-        </RingPressable>
+        </ChoiceCard>
       </View>
       {error ? (
         <Text
@@ -745,9 +731,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginHorizontal: space[1],
     padding: space[1],
-    borderRadius: corner.slip,
-    borderWidth: size.fieldBorder,
-    borderColor: "transparent",
   },
   center: { textAlign: "center" },
   next: {
@@ -758,8 +741,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: space[2],
     paddingHorizontal: space[3],
-    borderRadius: corner.medium,
-    borderWidth: size.fieldBorder,
   },
   step: { flexDirection: "row", alignItems: "center", gap: space[2] },
   stepName: { flex: 1 },
