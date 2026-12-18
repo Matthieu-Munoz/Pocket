@@ -718,6 +718,11 @@ function Sections() {
         />
         <EmptyState icon="savings" tone="mimosa" title="La poche est vide" />
         <EmptyState
+          variant="lock"
+          title="Rien ce mois-ci pour l’instant"
+          action={<Button variant="tonal">Voir le plan de janvier</Button>}
+        />
+        <EmptyState
           variant="section"
           title="Aucune ligne dans ce groupe"
           action={<Button variant="text">Ajouter une ligne</Button>}

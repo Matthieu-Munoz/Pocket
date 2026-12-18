@@ -340,6 +340,90 @@ test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
   expect(cls).toBeLessThan(0.01);
 });
 
+// WS-11, WS-12 (findings ledger RC12): while Home loads, its skeleton is
+// the real header, with the month's name, and the real pocket, where the
+// page will put them (WS-11, WS-12; the header from the first frame).
+test("the skeleton's header and pocket are the page's own, in place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  // Measured at rest: no arrival in flight.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const releaseRelay = await holdTable("sync_records");
+  const at = async () => {
+    const h1 = page.locator("header.month-header h1").first();
+    const front = page.locator(".obj-front").first();
+    const name = await h1.boundingBox();
+    const pocket = await front.boundingBox();
+    if (!name || !pocket) throw new Error("no header or pocket");
+    return { text: ((await h1.textContent()) ?? "").trim(), name, pocket };
+  };
+  let loading: Awaited<ReturnType<typeof at>>;
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.getByText("Chargement…")).toBeAttached();
+    // The skeleton shows once the wait is long enough to see.
+    await expect(page.locator(".obj-front").first()).toBeVisible();
+    loading = await at();
+    const dir = shotsDir("web-objects");
+    if (dir) await page.screenshot({ path: `${dir}/home-375-skeleton.png` });
+  } finally {
+    await releaseRelay();
+  }
+  expect(loading.text).toMatch(/^Décembre/);
+  await expect(page.getByText("Chargement…")).toHaveCount(0);
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  const loaded = await at();
+  expect(loaded.text).toMatch(/^Décembre/);
+  expect(Math.abs(loaded.name.x - loading.name.x)).toBeLessThanOrEqual(1);
+  // The same row: the name centred on it (the range line, when the month
+  // isn't a calendar one, comes with the data).
+  const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+  expect(
+    Math.abs(middle(loaded.name) - middle(loading.name)),
+  ).toBeLessThanOrEqual(1);
+  // The pocket's own column; what waits in its mouth (slips) may push it
+  // down, which the skeleton can't know.
+  expect(Math.abs(loaded.pocket.x - loading.pocket.x)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(loaded.pocket.width - loading.pocket.width),
+  ).toBeLessThanOrEqual(1);
+});
+
+// WT7: from 600 the tickets stay in the page's column; the last one is never
+// cut at the column's edge.
+test("at 768 the tickets stay in the column", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  const strip = page.locator("ul:has(> li[data-day])").first();
+  await strip.scrollIntoViewIfNeeded();
+  const geometry = () =>
+    strip.evaluate((ul) => {
+      const pocket = document.querySelector(".obj-pocket") as HTMLElement;
+      const r = ul.getBoundingClientRect();
+      const p = pocket.getBoundingClientRect();
+      ul.scrollLeft = ul.scrollWidth;
+      const last = [...ul.querySelectorAll(":scope > li:not([hidden])")].at(-1);
+      const l = last?.getBoundingClientRect();
+      return {
+        left: r.left - p.left,
+        right: p.right - r.right,
+        lastRight: (l?.right ?? 0) - r.right,
+      };
+    });
+  const dir = shotsDir("web-objects");
+  if (dir)
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await strip.screenshot({ path: `${dir}/home-768-tickets-${scheme}.png` });
+    }
+  const g = await geometry();
+  expect(g.left).toBeGreaterThanOrEqual(-0.5);
+  expect(g.right).toBeGreaterThanOrEqual(-0.5);
+  expect(g.lastRight).toBeLessThanOrEqual(0.5);
+});
+
 /**
  * The hero's motions from now on, by what it played (`data-motion`), the
  * digits that started to roll and those that came to rest on their own.

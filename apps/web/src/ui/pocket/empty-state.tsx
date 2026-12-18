@@ -15,8 +15,12 @@ export type EmptyStateProps = {
   body?: ReactNode;
   /** At most one button (tonal, or text). */
   action?: ReactNode;
-  /** `section`: one inline sentence, no icon. */
-  variant?: "screen" | "section";
+  /**
+   * `section`: one inline sentence, no icon. `lock`: the locks' `.nil`
+   * (RC13), a centred sentence in pencil with at most one tonal button, no
+   * pocket (Activité's empty month, Abonnements' none yet).
+   */
+  variant?: "screen" | "section" | "lock";
   className?: string;
 };
 
@@ -34,6 +38,19 @@ export function EmptyState({
   variant = "screen",
   className,
 }: EmptyStateProps) {
+  if (variant === "lock") {
+    return (
+      <div
+        className={cx(
+          "grid justify-items-center gap-empty-state-lock-gap px-4 py-empty-state-lock-padding-block text-center text-pencil",
+          className,
+        )}
+      >
+        <p className="text-body-large">{title}</p>
+        {action}
+      </div>
+    );
+  }
   if (variant === "section") {
     return (
       <div className={cx("flex flex-col items-start gap-2", className)}>

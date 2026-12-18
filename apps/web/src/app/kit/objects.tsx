@@ -33,6 +33,7 @@ import {
 } from "@/ui/objects";
 import { Button } from "@/ui/system/button";
 import type { ObjectsData } from "./objects-data";
+import { PartsSections } from "./parts";
 
 // The Pocket objects (docs/design/components/pocket-objects.md) as Home lays
 // them out, then their other states. Headings name components, as in
@@ -315,11 +316,6 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
         </Case>
       ) : null}
       {accounts ? (
-        <Case name="AccountPath, reading a day">
-          <ReadDay view={accounts.path} />
-        </Case>
-      ) : null}
-      {accounts ? (
         <Case name="LevelCards, below zero, wide">
           <LevelCards
             cards={accounts.cards.slice(0, 1).map((card) => ({
@@ -346,6 +342,7 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
           </div>
         </Case>
       ) : null}
+      <PartsSections />
       {/* Last: the figure on screen before a change is the last one drawn. */}
       <Case name="FigureButton, synced">
         <SyncedFigure data={data} />
@@ -462,18 +459,5 @@ function SyncedFigure({ data }: { data: ObjectsData }) {
         ))}
       </div>
     </>
-  );
-}
-
-function ReadDay({
-  view,
-}: {
-  view: NonNullable<ObjectsData["accounts"]>["path"];
-}) {
-  const [day, setDay] = useState<string | null>(null);
-  return (
-    <div data-read-day={day}>
-      <AccountPath view={view} onReadDay={setDay} />
-    </div>
   );
 }

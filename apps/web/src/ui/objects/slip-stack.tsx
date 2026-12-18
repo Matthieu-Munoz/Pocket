@@ -20,6 +20,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { clockValue } from "@/ui/system/motion-clock";
 import { webSpring } from "@/ui/system/web-motion";
+import { SheetError } from "./sheet-error";
 import { orderSlips, slipAfter, slipPassage, stillDone } from "./slip-logic";
 
 /**
@@ -220,11 +221,11 @@ export function SlipStack<T extends SlipView>({
     "state-layer -ms-2 block w-[calc(100%+0.5rem)] rounded-small py-0.5 ps-2 text-start before:bg-on-surface";
   const words = (
     <>
-      <span className="block text-[1rem]/[1.3125rem] font-semibold">
+      <span className="block text-object-name/5.25 font-semibold">
         {front.title}
       </span>
       {failed ? null : (
-        <span className="block text-[0.875rem]/[1.1875rem] text-pencil">
+        <span className="block text-object-detail text-pencil">
           {front.detail}
         </span>
       )}
@@ -265,11 +266,7 @@ export function SlipStack<T extends SlipView>({
             ) : (
               words
             )}
-            {failed ? (
-              <p role="alert" className="text-[0.875rem]/[1.1875rem]">
-                {failed}
-              </p>
-            ) : null}
+            {failed ? <SheetError message={failed} /> : null}
           </div>
           <Button
             size="object"
@@ -289,7 +286,7 @@ export function SlipStack<T extends SlipView>({
           <button
             key={slip.id}
             type="button"
-            className="obj-slip-behind state-layer focus-inset text-start text-[0.875rem]/[1.25rem] font-medium"
+            className="obj-slip-behind state-layer focus-inset text-start text-object-detail/5 font-medium"
             onClick={() => {
               if (busy !== null) return;
               next.current = { from: -18 };
@@ -303,7 +300,7 @@ export function SlipStack<T extends SlipView>({
           <button
             type="button"
             aria-haspopup="dialog"
-            className="obj-slip-behind state-layer focus-inset text-start text-[0.875rem]/[1.25rem] font-medium"
+            className="obj-slip-behind state-layer focus-inset text-start text-object-detail/5 font-medium"
             onClick={() => {
               if (!busy) onAll();
             }}
@@ -378,7 +375,7 @@ export function SlipList<T extends SlipView>({
       {list.map((slip) => {
         const link = href?.(slip);
         const failed = error?.id === slip.id;
-        const titleClass = "text-[1rem]/[1.3125rem] font-semibold";
+        const titleClass = "text-object-name/5.25 font-semibold";
         const title = (
           <>
             {slip.title}
@@ -418,7 +415,7 @@ export function SlipList<T extends SlipView>({
               ) : (
                 <p
                   aria-hidden={link || (slip.more && onMore) ? true : undefined}
-                  className="text-[0.875rem]/[1.1875rem] text-pencil"
+                  className="text-object-detail text-pencil"
                 >
                   {slip.detail}
                 </p>
@@ -453,7 +450,7 @@ export function SlipDetail<T extends SlipView>({
 }) {
   const { text = null, choices = [] } = slip.more ?? {};
   return (
-    <div className="flex flex-col gap-3 text-[1rem]/[1.5rem] text-on-surface">
+    <div className="flex flex-col gap-3 text-body-large text-on-surface">
       <p className="first-letter:uppercase">{slip.detail}</p>
       {text ? <p className="text-pencil">{text}</p> : null}
       {choices.length > 0 ? (
