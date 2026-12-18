@@ -36,7 +36,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { Tickets } = await import("./Ticket");
+const { Ticket, Tickets } = await import("./Ticket");
 const { AccountPath, stepPath } = await import("./AccountPath");
 const { LevelCards } = await import("./LevelCard");
 const { FilledPockets } = await import("./FilledPocket");
@@ -123,6 +123,35 @@ describe("the tickets", () => {
     choose(named(rent.spoken), "Valider");
     expect(onChoice).toHaveBeenCalledExactlyOnceWith(rent, VALIDATE);
     expect(onTicket).not.toHaveBeenCalled();
+  });
+
+  it("takes any small word under its day and a reason in place of its status (RA-04)", () => {
+    const onPress = vi.fn();
+    const tree = render(
+      <Ticket
+        view={{
+          name: "Assurance auto",
+          icon: "directions_car",
+          color: "abricot",
+          amount: "1\u202f180\u00a0€",
+          spoken: "Assurance auto, 1180 euros, le 20 mars, hausse annuelle",
+        }}
+        date={{ number: "20", small: "mars" }}
+        reason="hausse annuelle"
+        onPress={onPress}
+        onChoice={vi.fn()}
+      />,
+    );
+    expect(tree.text("20")).toBeDefined();
+    expect(tree.text("mars")).toBeDefined();
+    expect(tree.text("hausse annuelle")).toBeDefined();
+    expect(tree.nodes.some((n) => /automatique|à valider/.test(n.text))).toBe(
+      false,
+    );
+    const button = named(/^Assurance auto/);
+    expect(button.accessibilityActions).toBeUndefined();
+    press(button);
+    expect(onPress).toHaveBeenCalledOnce();
   });
 
   it("write a day once, and the month when it is another", () => {
