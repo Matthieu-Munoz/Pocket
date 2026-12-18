@@ -3,7 +3,7 @@
 // achat_), in ink once it is real (a bill). It shows what the sheet's own
 // keys type (`SheetKeypad`); the system's keyboard never comes up.
 import { type Cents, NBSP, spokenMoney } from "@pocket/shared";
-import { size, space, type } from "@pocket/tokens";
+import { lock, size, space, type } from "@pocket/tokens";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -22,8 +22,8 @@ import { figureFont } from "./object-type";
 /** `amount.entrySheet`: 54 / 64, the € at the digits' size. */
 const ENTRY = type.amount.entrySheet;
 /** The widest digit of the figure's two fonts, and their €, in em. */
-const DIGIT = 0.75;
-const SMALLEST = 16;
+const DIGIT = lock.ratio.digit;
+const SMALLEST = lock.size.amountMin;
 /** A pause in typing this long announces the amount, as on Add. */
 const ANNOUNCE_AFTER_MS = 600;
 

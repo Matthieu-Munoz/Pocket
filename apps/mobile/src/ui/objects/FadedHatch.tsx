@@ -1,7 +1,7 @@
 // No money left to draw: ink stripes that come in from the end (an overspent
 // line, an account below zero). Decorative: a word and an amount say it.
 
-import { hatch } from "@pocket/tokens";
+import { hatch, lock } from "@pocket/tokens";
 import { useId, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, {
@@ -59,7 +59,11 @@ export function FadedHatch({
               width={look.line}
               height={period}
               fill={pocket[look.color]}
-              fillOpacity={strong || !highContrast ? look.opacity : 0.6}
+              fillOpacity={
+                strong || !highContrast
+                  ? look.opacity
+                  : lock.opacity.hatchHighContrast
+              }
             />
           </Pattern>
           <LinearGradient id={`edge${id}`} x1="0" y1="0" x2="1" y2="0">

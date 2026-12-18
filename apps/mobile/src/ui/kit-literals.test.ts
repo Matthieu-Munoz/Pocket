@@ -19,9 +19,7 @@ const SRC = join(UI, "..");
  * Ratchet: folders a Wave B lane (or the parallel objects lane) still
  * sweeps, with the most literals each may hold. A cap only comes down.
  */
-const PENDING: Record<string, { lane: string; max: number }> = {
-  "objects/": { lane: "android-objects (AS-10b)", max: 107 },
-};
+const PENDING: Record<string, { lane: string; max: number }> = {};
 
 const KEYS = [
   "width",
@@ -104,6 +102,8 @@ const ALLOWED: Record<string, string> = {
   // Not dp: off-screen measuring rooms, a hidden anchor, a stacking order.
   "system/Tooltip.tsx: width: 1000": "an off-screen room to measure text in",
   "bars/Dock.tsx: width: 1000": "an off-screen room to measure labels in",
+  "objects/FigureButton.tsx: left: -9999": "an off-screen measure (AS-10b)",
+  "objects/FigureButton.tsx: width: 4000": "an off-screen measure (AS-10b)",
   "system/DateField.tsx: width: 1": "the native picker's invisible anchor",
   "system/DateField.tsx: height: 1": "the native picker's invisible anchor",
   "system/FormSheet.tsx: width: 1": "the native sheet's invisible anchor",

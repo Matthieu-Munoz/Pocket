@@ -22,7 +22,7 @@ import {
   type TicketsView,
   type TicketView,
 } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { lock, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
@@ -835,7 +835,7 @@ export function KitObjects() {
 const styles = StyleSheet.create({
   all: { gap: space[8] },
   entry: { gap: space[3] },
-  page: { height: 200 },
+  page: { height: lock.size.kitPage },
   sheets: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   figurePage: { paddingTop: space[3], paddingHorizontal: size.pocketInset },
   changes: { flexDirection: "row" },

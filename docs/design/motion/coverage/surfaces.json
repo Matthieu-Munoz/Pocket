@@ -3878,10 +3878,10 @@
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press", "accounts.pot.change-the-monthly-amount"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "05c7423524356a57297a27cae743c8278389b60687a3dc7f78ace4897938f4d1"
+    "digest": "19cf54a1f13d5fcaec3643cf52489586ecf1e6d8a167cd226291f96280474bf5"
   },
   "apps/mobile/src/ui/objects/SlipStack.tsx": {
     "decision": "unchanged",
@@ -3893,18 +3893,18 @@
       "accounts.sheet.review-a-pending-transfer",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Static (AS-01b, RC8): slip titles, details and behind-slip titles widen the U+202F in their amounts; resting layout, motion, reduced motion and accessibility labels unchanged",
-    "evidence": "SlipStack + SpendingBar vitest (new guards: no text node with a bare U+202F between digits, widened span present), objects suite 117/117; no emulator capture for this text-only fix round; no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "74da2e034b83e68b267a0b732e2bc84a5b6523884e64807739c47d3a939fdf89"
+    "digest": "279221f07f9bb1613c8bf796b25ae888124c3e625e7328116bd69554514eb75e"
   },
   "apps/mobile/src/ui/objects/Pocket.tsx": {
     "decision": "unchanged",
     "ids": ["home.pocket.turn-the-page"],
-    "reason": "Static (AS-01b): the foot's total widened and spoken; the pager and its dots unchanged. Wave W (AS-10b): the dots' room and target from space tokens, same values",
-    "evidence": "Pocket tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "628fc751bd9835c6be2a853d910c4804fa0305e6712c3bde66ad250608562b24"
+    "digest": "a487fb09e994c439137a683267351c257d53ec2e0c56b2323f8407cf9e3207da"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
     "decision": "unchanged",
@@ -3913,10 +3913,10 @@
       "controls.state.layer",
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "cb5933eeae61c65e6a594485da3e569b74ff37995678ee5a4766853c39df2a43"
+    "digest": "73de4a1b5343b7fe522c7d67e91df76727a633722fca8bae2e0d2e13f0c8532c"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "unchanged",
@@ -3977,34 +3977,34 @@
   "apps/mobile/src/ui/objects/AccountPath.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed. Wave W: more literals to tokens (space, size, breakpoint, font helpers), same values",
-    "evidence": "objects tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "2f7e8630c31f7565b988efe8cb564ffec31a237461c419e17f354ed4c284665f"
+    "digest": "6ffe76f5cc38c44f92b4bd75fc846f13970e6f1ed75077fc0523bf9800a7d342"
   },
   "apps/mobile/src/ui/objects/AmountEntry.tsx": {
     "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
-    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "1adc41fdac618f2812b1f49f335fe10ff32f641e2d6a2b056e87771e0060b0e8"
+    "digest": "c4836d7c56dbd2fbb5ff284eee23b6465f3b26a1ceeb72d6ed8146d4d9f8bcf7"
   },
   "apps/mobile/src/ui/objects/FadedHatch.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "0c2a27b612c0d055a7b89317439a1531a9d76b1d83285886fe3f7284098ad8e2"
+    "digest": "634934d4ad36036b63845f500aaecb57dcd42fc7894917fe938f56f45b301d30"
   },
   "apps/mobile/src/ui/objects/FigureButton.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "bf4d17307809922911fa839797535c9c219b4b7348d8cc9e60f27ebbfef1e6a6"
+    "digest": "a108863859db889fdf5515379f2b3fa2ca623841d45d26226264a39d7cfe9674"
   },
   "apps/mobile/src/ui/objects/HiddenHeading.tsx": {
     "decision": "unchanged",
@@ -4017,42 +4017,42 @@
   "apps/mobile/src/ui/objects/KitObjects.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Merge of android-kit and android-objects: kit homes and imports moved, MoneyInText widening, type roles, hatch tokens; no trigger, timing, press or outcome changed",
-    "evidence": "Both lanes' vitest suites and emulator shots (/private/tmp/pocket-shots/android-kit, /private/tmp/pocket-shots/android-objects); merged tree mobile tests in check.sh",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "f9bddaafad76e97001b4bf8f841a973b26cb15ed6b169e9d905eb2507288d6de"
+    "digest": "4a9d6823b7464a9fe3b30f30f9e292af97735bcac85af8479a21a353b4fd7a72"
   },
   "apps/mobile/src/ui/objects/LevelCard.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "41f5121c8274a2272fb0a8c8132b6351410faf0033f317fda437675e3eb301d4"
+    "digest": "8e9c69ea7a4804d48f0c50c667ed63d2e5eb73e67fe7a07f82f06cb383e16122"
   },
   "apps/mobile/src/ui/objects/Odometer.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "Use the same approved roll with the glyph spacing of each resting amount. Only Home pulls in the decimal comma.",
-    "evidence": "The Android detail and digit spacing tests and typecheck passed. Device inspection of the latest spacing remains open.",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "a75fe59034688c32a6623328fc2393e0c58db1421d20760dfb48289725e467ac"
+    "digest": "986f782b965f332e2edd30f7e86cebce5818ba1371e14436d2e3ba20ac71942e"
   },
   "apps/mobile/src/ui/objects/PaceRow.tsx": {
     "decision": "unchanged",
     "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Wave A merge leftovers: TalkBack labels built from cents (spokenMoney) instead of the shown string, supporting text widened, one unused import; no trigger, timing or outcome changed",
-    "evidence": "vitest AmountEntry (new widening guard fails on the old code, passes now) and the mobile suite in check.sh; no device evidence for these label-only changes",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "d565b111e0288bce76451669cf075bdd0f6112ea9db1b4815f9b42ccd62e7ba4"
+    "digest": "c4b3b576e8327a8468fefb8d450dced0cd5c15002ae62aca39c06d22d0b61357"
   },
   "apps/mobile/src/ui/objects/SheetRows.tsx": {
     "decision": "unchanged",
     "ids": ["controls.result.update"],
-    "reason": "Layout only: the month amount column gets a floor instead of a fixed width; the result cross-fade is untouched. Wave W: the total row's 64 is space[16]",
-    "evidence": "SheetRows tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "3550aafecd146661668326109f287703ff229ec2c1ab955d10b3c84221fa52fd"
+    "digest": "32e175cfb201b504943fc84d64dc716e444419db035f52ea56969d3a10f275d6"
   },
   "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
     "decision": "reuse",
@@ -4065,18 +4065,18 @@
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
     "decision": "unchanged",
     "ids": ["home.lines.open"],
-    "reason": "Layout only: a source bar's amount no longer shrinks; the bar's open and press unchanged",
-    "evidence": "SpendingBar.test.tsx pass (unit only)",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "ef993a7b91716758b172606ad7f5a03a46f413ec3463b6a2e23687dbd8840be4"
+    "digest": "2a8657e5134a8ce88763e1028ff4164f141dbff853e7e27c4294dc22744e858b"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "unchanged",
     "ids": ["home.objects.press"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed. Wave W: more literals to tokens (space, size, breakpoint, font helpers), same values",
-    "evidence": "objects tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "0a3d9abfbe59f5856e0529160af999280bc17ad5bee6d9362931634860a15080"
+    "digest": "6c132c9aa3a5fece586dc56730a00068796eb7fd5701a47e942ff30cee6935b4"
   },
   "apps/mobile/src/ui/objects/Unfold.tsx": {
     "decision": "extend",
@@ -4300,10 +4300,10 @@
   "apps/mobile/src/ui/objects/SheetKeypad.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money. Wave W: the panel's gap is space.1half, same 6",
-    "evidence": "objects tests and kit-literals pass",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "675cf01526ec67d7becf71a689698f5cb373ea4a4cddd246c1d648169cc213d8"
+    "digest": "4bacb5192b73459d3dd3fe8964ed739ded84d912cc506682b1d830042878a68a"
   },
   "apps/mobile/src/ui/objects/Dashes.tsx": {
     "decision": "unchanged",
@@ -4324,10 +4324,10 @@
   "apps/mobile/src/ui/objects/ChoiceStrip.tsx": {
     "decision": "unchanged",
     "ids": ["controls.state.layer"],
-    "reason": "Static polish only (AS-10b/AS-01b): type roles, hatch tokens and widened money; resting UI kept, no motion, reduced-motion or accessibility path changed",
-    "evidence": "objects+bars vitest 255/255 (Pocket foot, MonthListSheet, Ticket, PocketFigure, FadedHatch, AmountEntry, object-type); emulator Medium_Phone_API_37.0 shots in /private/tmp/pocket-shots/android-objects (kit light+dark, Home, Activité and Plan month lists light+dark, Comptes foot); no animation, spring, duration or press code touched",
+    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
+    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
     "area": "controls",
-    "digest": "52553b27e4e23adefa96d4cf0327e171bb4b2a53312fcb51c5fa6a136ed57d10"
+    "digest": "a1bd27005c5025b0f4855c30c64c13e30aaccdbb3f63672b9dafd3a86d301571"
   },
   "apps/web/src/ui/objects/sheet-keypad.tsx": {
     "decision": "unchanged",

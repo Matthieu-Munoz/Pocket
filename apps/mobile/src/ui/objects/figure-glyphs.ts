@@ -3,11 +3,12 @@
 // one that rolls only agree if neither is kerned: both are set one character
 // at a time, from this. Pure.
 import { NBSP } from "@pocket/shared";
+import { lock } from "@pocket/tokens";
 import { NNBSP, separatorSpacing } from "../pocket/separator";
 import { figureParts } from "./figure-fit";
 
 /** The cents start this much closer to the euros, at the figure's full size. */
-const CENTS_PULL = 3;
+const CENTS_PULL = lock.size.centsPull;
 
 export type GlyphStyle = { fontSize: number; letterSpacing: number };
 export type FigureGlyph = { char: string; cents: boolean; after: number };

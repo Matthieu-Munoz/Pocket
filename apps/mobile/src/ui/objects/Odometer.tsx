@@ -1,7 +1,7 @@
 // The figure's digit roll (06-motion-haptics § The signature moment,
 // `home.balance.local`): one column a digit, the rightmost first. Drawn only
 // while it rolls; the still figure is one text.
-import { motion } from "@pocket/tokens";
+import { lock, motion } from "@pocket/tokens";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Platform,
@@ -175,7 +175,7 @@ function DigitColumn({
 const SPLIT = Number(Platform.Version) >= 35 ? 0.5 : 0;
 
 /** The room at a column's sides, in em: the widest digit over the narrowest. */
-const SIDE = 0.15;
+const SIDE = lock.ratio.odometerSide;
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const styles = StyleSheet.create({

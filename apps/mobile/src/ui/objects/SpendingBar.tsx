@@ -11,7 +11,7 @@ import type {
   UnplannedBarView,
 } from "@pocket/shared";
 import { NBSP } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
@@ -34,11 +34,11 @@ import { Unfold } from "./Unfold";
 
 /** Half the room between two bars: each one's target takes it. */
 const HALF_GAP = size.spendingBarGap / 2;
-const ICON = 22;
+const ICON = lock.size.objectIcon;
 /** The history's highest column. */
-const COLUMN = 54;
+const COLUMN = lock.size.spendingColumn;
 /** Six captions side by side: larger, _sept._ breaks. The image is spoken whole. */
-const CAPTION_CAP = 1.4;
+const CAPTION_CAP = lock.ratio.captionCap;
 
 export type SpendingBarsProps = {
   bars: readonly BarView[];
@@ -497,11 +497,11 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
+    gap: lock.space.rowGap,
     minHeight: size.spendingBar,
     paddingVertical: space["1half"],
     paddingLeft: space[3],
-    paddingRight: 14,
+    paddingRight: lock.space.card,
     borderRadius: corner.small,
     overflow: "hidden",
   },
@@ -519,7 +519,12 @@ const styles = StyleSheet.create({
     lineHeight: SOURCE.lineHeight,
     flexShrink: 0,
   },
-  line: { flex: 1, flexDirection: "row", alignItems: "center", gap: 11 },
+  line: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: lock.space.rowGap,
+  },
   // From 130 % text the state goes under the name, so neither breaks a word.
   lines: { flex: 1 },
   // As tall as its text: grown, it sat higher than its icon.
@@ -536,8 +541,8 @@ const styles = StyleSheet.create({
   },
   under: { marginTop: -HALF_GAP, marginBottom: HALF_GAP },
   panel: {
-    paddingTop: 14,
-    paddingRight: 14,
+    paddingTop: lock.space.card,
+    paddingRight: lock.space.card,
     paddingBottom: space[4],
     paddingLeft: space[3],
     borderBottomLeftRadius: corner.medium,
@@ -550,11 +555,11 @@ const styles = StyleSheet.create({
   history: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: 7,
-    minHeight: 92,
+    gap: lock.space.gap,
+    minHeight: lock.size.spendingPanel,
     marginTop: space[3],
   },
-  column: { flex: 1, gap: 3 },
+  column: { flex: 1, gap: lock.space.tight },
   stick: {
     borderTopLeftRadius: space[1],
     borderTopRightRadius: space[1],
@@ -574,7 +579,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: space[3],
-    minHeight: 34,
+    minHeight: lock.size.spendingRow,
   },
   rowName: { flexShrink: 1 },
 });
