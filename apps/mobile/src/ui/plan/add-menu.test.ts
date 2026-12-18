@@ -17,19 +17,19 @@ describe("planAddMenu", () => {
       setAside: noop,
       groups: noop,
     });
-    expect(
-      groups.map((g) => g.map((item) => [item.label, item.icon])),
-    ).toEqual([
+    expect(groups.map((g) => g.map((item) => [item.label, item.icon]))).toEqual(
       [
-        ["Revenu", "payments"],
-        ["Dépense à date fixe", "event_repeat"],
-        ["Dépense au fil du mois", "shopping_cart"],
-        ["Épargne", "savings"],
-        ["Achat en plusieurs fois", "call_split"],
-        ["Provision pour une facture", "umbrella"],
+        [
+          ["Revenu", "payments"],
+          ["Dépense à date fixe", "event_repeat"],
+          ["Dépense au fil du mois", "shopping_cart"],
+          ["Épargne", "savings"],
+          ["Achat en plusieurs fois", "call_split"],
+          ["Provision pour une facture", "umbrella"],
+        ],
+        [["Groupes", "category"]],
       ],
-      [["Groupes", "category"]],
-    ]);
+    );
   });
 
   it("opens a new line of the item's kind", () => {

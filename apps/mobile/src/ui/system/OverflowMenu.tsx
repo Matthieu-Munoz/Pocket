@@ -11,12 +11,12 @@
 import {
   Box,
   Checkbox,
+  Icon as ComposeIcon,
   Text as ComposeText,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuPopup,
   HorizontalDivider,
-  Icon as ComposeIcon,
 } from "@expo/ui/jetpack-compose";
 import {
   fillMaxSize,

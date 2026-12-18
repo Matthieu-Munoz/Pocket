@@ -347,7 +347,9 @@ describe("Plan, À venir", () => {
   it("clamps a long line name to two lines with an ellipsis (FV-14)", () => {
     local.data = bootstrapFixture() as LocalData;
     const tree = render(<AheadScreen />);
-    const boxes = tree.nodes.filter((n) => n.props.testID === "ahead-line-name");
+    const boxes = tree.nodes.filter(
+      (n) => n.props.testID === "ahead-line-name",
+    );
     expect(boxes.length).toBeGreaterThan(0);
     for (const box of boxes) {
       const name = tree.nodes.find(

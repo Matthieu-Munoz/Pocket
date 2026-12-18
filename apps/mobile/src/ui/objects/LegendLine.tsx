@@ -79,7 +79,9 @@ export function LegendLine({
           />
         </View>
       ) : null}
-      <Text style={[textStyle(role), styles.text, split.words]}>{children}</Text>
+      <Text style={[textStyle(role), styles.text, split.words]}>
+        {children}
+      </Text>
     </View>
   );
 }

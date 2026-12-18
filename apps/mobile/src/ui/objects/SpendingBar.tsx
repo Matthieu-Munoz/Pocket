@@ -350,7 +350,11 @@ function Bar({
       >
         {/* Open, the bar meets its panel square, as web (FV-09). */}
         <View
-          style={[styles.bar, open && styles.joined, { backgroundColor: track }]}
+          style={[
+            styles.bar,
+            open && styles.joined,
+            { backgroundColor: track },
+          ]}
         >
           {fill}
           {outline ? (

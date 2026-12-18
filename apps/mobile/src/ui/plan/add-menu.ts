@@ -31,7 +31,11 @@ export function planAddMenu(actions: {
         icon: "call_split",
         onPress: actions.instalment,
       },
-      { label: PS.setAsideForBill, icon: "umbrella", onPress: actions.setAside },
+      {
+        label: PS.setAsideForBill,
+        icon: "umbrella",
+        onPress: actions.setAside,
+      },
     ],
     [{ label: PS.groups, icon: "category", onPress: actions.groups }],
   ];
