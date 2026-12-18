@@ -4783,15 +4783,12 @@
     "digest": "3c71dffe897bad0e8e2cfe5ffd71b7a30788301a4231414f1c33f32d166e0cec"
   },
   "apps/web/src/ui/subscriptions/subscription-form.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "ahead.amount.change-a-subscription",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
-    ],
-    "reason": "SubscriptionForm moved to its own module unchanged but its live price line (no false Le prix actuel, no le 1er without a day)",
-    "evidence": "vitest subscriptions-screen.test.tsx; e2e subscriptions.spec.ts passed",
+    "decision": "unchanged",
+    "ids": ["ahead.subscription.form"],
+    "reason": "Copy only: the in-plan note comes from SUBSCRIPTIONS_COPY.inPlan with a null day instead of editing the sentence; no element, timing or motion changed",
+    "evidence": "vitest src/ui/subscriptions 14 passed; shared copy-objects test",
     "area": "ahead",
-    "digest": "be7988d1b8e7c60cd8a9692b02ba6b648fa54cf166882d8542494b83b761bf79"
+    "digest": "f8f4badd890e4ef4b43c61c26c515e737829ce3a3c565fda477b0bca3869f1bc"
   },
   "apps/mobile/src/ui/system/EntryAmountField.tsx": {
     "decision": "reuse",
