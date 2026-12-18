@@ -10,7 +10,6 @@ const SRC = decodeURIComponent(new URL("../", import.meta.url).pathname);
 
 /** Orphans a Wave B lane still deletes or adopts (name: the lane). */
 const PENDING: Record<string, string> = {
-  "ui/system/FieldRow.tsx": "android-today and android-plan adopt it (AS-09)",
 };
 
 function files(dir: string): string[] {

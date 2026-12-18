@@ -353,7 +353,6 @@ function SetAsideEditor({
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: space[4] },
   short: { maxWidth: space[20] * 2 },
   summary: { gap: space.half },
 });

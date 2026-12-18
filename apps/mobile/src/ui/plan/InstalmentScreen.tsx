@@ -276,7 +276,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
             </FieldAnchor>
             <MoreOptions open={more} onOpen={setMore} />
             {more ? (
-              <View style={{ gap: space[3] }}>
+              <View>
                 {accounts.length > 0 ? (
                   <SelectField<Id>
                     label={C.account}
@@ -328,6 +328,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: space[4] },
+  // Inline rows: each on the one before, a hairline apart (RC28).
+  fields: { gap: 0 },
   short: { maxWidth: space[20] * 2 },
 });

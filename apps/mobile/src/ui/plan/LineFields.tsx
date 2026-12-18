@@ -37,11 +37,13 @@ import {
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useContext, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { AmountField } from "../system/AmountField";
 import { Button } from "../system/Button";
+import { InlineFields } from "../system/FieldFrame";
+import { FieldRow } from "../system/FieldRow";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
 import { Switch } from "../system/Switch";
@@ -164,6 +166,7 @@ export function LineFields({
   };
   // An existing line's _Genre_ is one row until _Changer_ opens the group.
   const [kindOpen, setKindOpen] = useState(order === "new");
+  const inline = useContext(InlineFields);
 
   const nameField = (
     <FieldAnchor name="name">
@@ -206,6 +209,15 @@ export function LineFields({
   );
   const kindField = kindOpen ? (
     kindRadio
+  ) : inline ? (
+    // The line editor's inline rows: _Genre_ is a field row (AS-09) that
+    // opens the kinds in place, as _Changer_ does in a sheet.
+    <FieldRow
+      label={C.kind}
+      value={LINE_KIND_LABELS[form.kind]}
+      disabled={readOnly}
+      onPress={() => setKindOpen(true)}
+    />
   ) : (
     <KindRow
       kind={form.kind}
@@ -482,7 +494,8 @@ export function LineFields({
       </>
     );
   return (
-    <View style={styles.fields}>
+    // Inline rows sit on each other, a hairline apart (RC28, AP-07).
+    <View testID="line-fields" style={inline ? styles.inline : styles.fields}>
       {order === "existing" ? (
         <>
           {scheduleFields}
@@ -619,6 +632,7 @@ function KindRow({
 
 const styles = StyleSheet.create({
   fields: { gap: space[4] },
+  inline: { gap: 0 },
   kindRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
   kindName: { flex: 1 },
   day: { maxWidth: space[20] * 2 },
