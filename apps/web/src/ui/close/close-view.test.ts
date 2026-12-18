@@ -27,6 +27,7 @@ import {
   worldWithNovembre,
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
+  appScreenOf,
   type ClosePot,
   closeDataOf,
   closedPlanAmounts,
@@ -420,6 +421,17 @@ describe("the page the close was opened from (RC22)", () => {
       previousEntryUrl({ currentEntry: { index: 0 }, entries: () => entries }),
     ).toBeNull();
     expect(previousEntryUrl(undefined)).toBeNull();
+  });
+});
+
+describe("an in-app entry (WC6)", () => {
+  const origin = "http://localhost:3000";
+  it("is one of the app's screens, on this site", () => {
+    expect(appScreenOf(`${origin}/settings`, origin)).toBe("/settings");
+    expect(appScreenOf(`${origin}/`, origin)).toBe("/");
+    expect(appScreenOf(`${origin}/connexion`, origin)).toBeNull();
+    expect(appScreenOf("https://example.com/settings", origin)).toBeNull();
+    expect(appScreenOf(null, origin)).toBeNull();
   });
 });
 

@@ -127,6 +127,23 @@ test("Réglages: the sections, the footer, axe", async ({ page }) => {
   expect(await storeTab(page)).toBe(tab);
 });
 
+test("Confidentialité from Réglages: Retour back to them, focus on the title (WC6)", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByRole("link", { name: "Confidentialité" }).click();
+  await expect(page).toHaveURL("/confidentialite");
+  const title = page.getByRole("heading", {
+    level: 1,
+    name: "Confidentialité",
+  });
+  await expect(title).toBeFocused();
+  // The pocket mark and the wordmark in Encre, back to Pocket (WX17).
+  await expect(page.locator("header svg")).toHaveCount(2);
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(page).toHaveURL("/settings");
+});
+
 // G-29: `close` arrives a task after _Annuler_; by then the dialog may be
 // open again (a fast second tap, a slow device).
 test("a dialog opened again at once after Annuler stays open", async ({

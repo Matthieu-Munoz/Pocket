@@ -109,25 +109,39 @@ export function returnAfterClose(
   previous: string | null,
   origin: string,
 ): string {
-  if (!previous) return "/";
+  const screen = appScreenOf(previous, origin);
+  if (!screen) return "/";
+  // The screen, not what was open on it (RC22): an editor's `line`, `tx`
+  // or `panel` would reopen it over the screen.
+  const url = new URL(previous as string);
+  const query = new URLSearchParams(
+    [...url.searchParams].filter(([key]) => RETURN_QUERY.has(key)),
+  ).toString();
+  return query ? `${screen}?${query}` : screen;
+}
+
+/**
+ * The app's own screen (RETURN_SCREENS or Home) an entry's URL is on, as a
+ * path; null for another site, the sign-in, the setup, a close or no URL.
+ * Also how the reading pages know they were opened from the app (WC6).
+ */
+export function appScreenOf(
+  previous: string | null,
+  origin: string,
+): string | null {
+  if (!previous) return null;
   let url: URL;
   try {
     url = new URL(previous);
   } catch {
-    return "/";
+    return null;
   }
-  if (url.origin !== origin) return "/";
+  if (url.origin !== origin) return null;
   const path = url.pathname;
   const screen =
     path === "/" ||
     RETURN_SCREENS.some((s) => path === s || path.startsWith(`${s}/`));
-  if (!screen) return "/";
-  // The screen, not what was open on it (RC22): an editor's `line`, `tx`
-  // or `panel` would reopen it over the screen.
-  const query = new URLSearchParams(
-    [...url.searchParams].filter(([key]) => RETURN_QUERY.has(key)),
-  ).toString();
-  return query ? `${path}?${query}` : path;
+  return screen ? path : null;
 }
 
 /** The query a screen is returned to with: which month, period and range. */
