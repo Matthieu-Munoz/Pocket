@@ -31,13 +31,16 @@ import {
   type ClosePot,
   closeDataOf,
   closedPlanAmounts,
+  closeHold,
   closeTable,
   differenceText,
+  HalfUndone,
   openSkipped,
   potsLastUsedFirst,
   previousEntryUrl,
   reopenedHref,
   returnAfterClose,
+  rollbackText,
   titleFocusRequested,
 } from "./close-view";
 
@@ -604,7 +607,66 @@ describe("Valider les N: all of them or none (D14 XV)", () => {
         throw new Error("step 2");
       },
     ];
-    await expect(allOrNothing(run)).rejects.toThrow("step 2");
+    const failure = await allOrNothing(run).catch((e: unknown) => e);
+    expect((failure as HalfUndone).cause).toEqual(new Error("step 2"));
     expect(log).toEqual(["undo 0"]);
+  });
+
+  it("an undo that fails says which steps stay written (D14 XV2)", async () => {
+    const fails = async () => {
+      throw new Error("undo");
+    };
+    const run = [
+      async () => fails,
+      async () => async () => {},
+      async () => fails,
+      async () => {
+        throw new Error("step 3");
+      },
+    ];
+    const failure = await allOrNothing(run).catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(HalfUndone);
+    expect((failure as HalfUndone).stayed).toEqual([0, 2]);
+    expect((failure as HalfUndone).cause).toEqual(new Error("step 3"));
+  });
+
+  it("every undo done: the step's own failure, nothing stays", async () => {
+    const failure = await allOrNothing(steps([], 1)).catch((e: unknown) => e);
+    expect(failure).not.toBeInstanceOf(HalfUndone);
+  });
+});
+
+describe("rollbackText: the bills a failed undo leaves as answered (D14 XV2)", () => {
+  it("names the validated and the unticked, in the slip's order", () => {
+    const items = [
+      { lineId: "a", ticked: true },
+      { lineId: "b", ticked: false },
+      { lineId: "c", ticked: true },
+    ];
+    const names: Record<string, string> = { a: "Loyer", b: "Box", c: "Eau" };
+    expect(
+      rollbackText(items, [0, 1, 2], (id) => names[id] ?? "").replace(
+        /\u00a0/g,
+        " ",
+      ),
+    ).toBe(
+      "Tout n’a pas pu être annulé : Loyer et Eau restent validées, Box non payée.",
+    );
+    expect(
+      rollbackText(items, [2], (id) => names[id] ?? "").replace(/\u00a0/g, " "),
+    ).toBe("Tout n’a pas pu être annulé : Eau reste validée.");
+  });
+});
+
+describe("the hold before the closed summary (D15, D14 XV2)", () => {
+  const open = { data: "open novembre" };
+  it("closing with motion: the open month as it was, until the slip is in", () => {
+    expect(closeHold(true, open, false)).toBe(open);
+  });
+  it("reduced motion: no fall, nothing held, the swap is immediate", () => {
+    expect(closeHold(true, open, true)).toBeNull();
+  });
+  it("done closing: nothing held", () => {
+    expect(closeHold(false, open, false)).toBeNull();
   });
 });

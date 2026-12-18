@@ -196,6 +196,24 @@ describe("CLOTURE_COPY (Clôture lock)", () => {
     expect(C.validateBills(0, 5)).toBe("Rien n’est passé");
   });
 
+  it("says which bills stay as answered when undoing a half-done Valider les N fails (D14 XV2)", () => {
+    expect(C.rollbackFailed(["Loyer"], [])).toBe(
+      `Tout n’a pas pu être annulé${NBSP}: Loyer reste validée.`,
+    );
+    expect(C.rollbackFailed(["Loyer", "Électricité", "Box"], [])).toBe(
+      `Tout n’a pas pu être annulé${NBSP}: Loyer, Électricité et Box restent validées.`,
+    );
+    expect(C.rollbackFailed([], ["Box"])).toBe(
+      `Tout n’a pas pu être annulé${NBSP}: Box reste non payée.`,
+    );
+    expect(C.rollbackFailed(["Loyer"], ["Box", "Eau"])).toBe(
+      `Tout n’a pas pu être annulé${NBSP}: Loyer reste validée, Box et Eau non payées.`,
+    );
+    expect(C.rollbackFailed(["Loyer", "Électricité"], ["Box"])).toBe(
+      `Tout n’a pas pu être annulé${NBSP}: Loyer et Électricité restent validées, Box non payée.`,
+    );
+  });
+
   it("has the sharing slip", () => {
     expect(C.nothingLeft).toBe("Il ne reste rien à répartir");
     expect(C.closeMonth("novembre")).toBe("Clôturer novembre");

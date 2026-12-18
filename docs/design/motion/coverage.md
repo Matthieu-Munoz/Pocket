@@ -6639,7 +6639,7 @@ After the close is saved, the last slip drops in (close.step), then the stroke, 
 - Android feedback — CONFIRM
 - Interruption — Annuler or Rouvrir takes the stroke away at once, still.
 - Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
-- Gap — Approved on 18 December 2026 (D14). Web built: the leftover's slip falls in whole before the closed month replaces the page (D15; close-screen.tsx CloseRoute holds the open month while closing), then the stroke draws in (data-shut new). e2e close.spec.ts checks the fall (over 250 ms) and the stroke state. Unverified on web until reviewed; Android missing (xv-android). Reduced-motion and device review still owed.
+- Gap — Approved on 18 December 2026 (D14). Web built: the leftover's slip falls in whole before the closed month replaces the page (D15; close-screen.tsx CloseRoute holds the open month while closing), then the stroke draws in (data-shut new). e2e close.spec.ts checks the fall (over 250 ms) and the stroke state. With reduced motion nothing falls and nothing is held: the closed month replaces the page at once (D14 XV2; the hold starts from the close event, never from render; close.spec's keyboard close checks the front slip is never animated). Unverified on web until reviewed; Android missing (xv-android). Reduced-motion visual review and device review still owed.
 
 <a id="sample-quickFlow"></a>
 

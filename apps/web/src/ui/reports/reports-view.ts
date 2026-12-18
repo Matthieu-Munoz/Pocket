@@ -3,6 +3,7 @@
 // lock in docs/design/prototypes/rapports. Pure: the components draw what
 // these return and decide nothing.
 import {
+  addMonths,
   REPORTS_COPY as C,
   capitalize,
   euroAverage,
@@ -80,18 +81,40 @@ export function reportsData(
     (l.frequency === "monthly"
       ? overrides.find((o) => o.lineId === l.id && o.month === m)?.amount
       : undefined) ?? l.amount;
+  // The first month from `m` the line's own amount holds again (no
+  // one-month override), within two years.
+  const lastingFrom = (l: Parameters<typeof amountIn>[0], m: MonthKey) => {
+    for (let i = 0, at = m; i < 24; i++, at = addMonths(at, 1))
+      if (amountIn(l, at) === l.amount) return at;
+    return null;
+  };
+  // What the month before this one planned for each line, as Rapports
+  // reads it (a closed month's frozen amount, else the plan's).
+  const before = new Map(
+    bundle.months
+      .find((m) => m.month === addMonths(current, -1))
+      ?.lines.map((r) => [r.lineId, r.planned]) ?? [],
+  );
   const planned = new Map<string, PlannedHabit>();
   for (const l of state.all("line")) {
     if (l.archivedAt !== null || l.kind !== "spending") continue;
-    // _dès_: a line new to the plan, or one whose amount changes next month
-    // (Prévoir raising the surprises line keeps this month's as it was).
+    // _dès_ only for a lasting change, at the amount every month gets from
+    // then (D14 XV2): a line new to the plan, from its first month, or one
+    // whose own amount changed from the next month, from the first month it
+    // holds. Such a change (Prévoir raising the surprises line, Plan's
+    // _À partir de janvier_) keeps this month and the month before at the
+    // old amount; a one-month override (_Ce mois-ci seulement_) leaves the
+    // month before at the line's own amount and is not a new monthly amount.
+    // A line the month before didn't plan can't tell them apart: lasting.
+    const wasBefore = before.get(l.id);
     const from =
       l.startMonth > current
         ? l.startMonth
-        : amountIn(l, current) !== amountIn(l, next)
-          ? next
+        : amountIn(l, current) !== l.amount &&
+            (wasBefore === undefined || wasBefore !== l.amount)
+          ? lastingFrom(l, next)
           : null;
-    const at = { amount: amountIn(l, from ?? next), from };
+    const at = { amount: from ? l.amount : amountIn(l, next), from };
     if (l.catchesUnplanned) planned.set("oneOff", at);
     else planned.set(purchaseKey(l.name), at);
   }
