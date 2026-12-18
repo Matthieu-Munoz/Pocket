@@ -135,8 +135,8 @@ describe("SpendingBars with reveal (home.lines.reveal-above-the-dock)", () => {
   it("no transition ran: the 400 ms fallback measures", async () => {
     const p = await at({ still: true });
     const t = await press(p, 3);
-    await p.waitForTimeout(300);
-    expect(await scrolls(p)).toEqual([]);
+    // Not before the fallback: its one scroll comes at least 390 ms after
+    // the press (timed from the press, so a slow machine can't fail it).
     await expect.poll(() => scrolls(p).then((s) => s.length)).toBe(1);
     const [s] = await scrolls(p);
     expect((s?.at ?? 0) - t).toBeGreaterThanOrEqual(390);
