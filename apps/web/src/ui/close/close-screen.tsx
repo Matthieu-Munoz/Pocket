@@ -42,13 +42,13 @@ import { CloseLoading } from "./close-loading";
 import {
   type CloseExtras,
   closeDetailView,
+  closedLateText,
   closedWhere,
   closeExtrasOf,
   closeHeader,
   closePocketView,
   closeSlips,
   expectedLeftover,
-  lateText,
   potTileView,
   shareInputOf,
 } from "./close-lock";
@@ -403,7 +403,7 @@ export function CloseScreen({
     snapshot: preview,
     month,
     expected,
-    unresolved: unresolved.length,
+    unresolved,
   });
   const choice = paying ? choices.get(paying.lineId) : undefined;
   return (
@@ -610,7 +610,7 @@ export function ClosedSummary({
     snapshot: close.snapshot,
     month,
     expected: leftover,
-    unresolved: 0,
+    unresolved: [],
     under: closedWhere({
       leftover,
       split,
@@ -695,7 +695,7 @@ export function ClosedSummary({
             unplanned: extras.unplanned,
             rules: data.calendar.rules,
           })}
-          late={lateText(extras.late, month)}
+          late={closedLateText(extras.late, data.lateChange, month)}
           open={["spending"]}
         />
       }

@@ -56,3 +56,60 @@ export async function expectNoSidewaysScrollAt(page: Page, width: number) {
   });
   expect(wide, `at ${width} px`).toEqual([]);
 }
+
+type Drop = { fell: number; rise: string[] };
+
+/**
+ * Full motion (`close.step.continue-or-return-through-the-review`): watches
+ * the next answer. The front slip must stay until its fall ends, even when
+ * the store commits first, and the next slip must rise in its place.
+ * `dropped` gives how long the old slip stayed after the press and the
+ * next slip's rise keyframes.
+ */
+export async function watchDrop(page: Page): Promise<() => Promise<Drop>> {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => {
+    const old = document.querySelector(".cl-pk [data-slip-front]");
+    if (!old) throw new Error("no front slip");
+    let start = 0;
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        start ||= performance.now();
+      },
+      { capture: true, once: true },
+    );
+    (window as unknown as { drop: Promise<Drop> }).drop = new Promise(
+      (done) => {
+        const watch = new MutationObserver(() => {
+          if (old.isConnected) return;
+          watch.disconnect();
+          const next = document.querySelector(".cl-pk [data-slip-front]");
+          done({
+            fell: performance.now() - start,
+            rise: (next?.getAnimations() ?? []).map((a) =>
+              String(
+                (a.effect as KeyframeEffect | null)?.getKeyframes()[0]
+                  ?.translate,
+              ),
+            ),
+          });
+        });
+        watch.observe(document.body, { childList: true, subtree: true });
+      },
+    );
+  });
+  return async () => {
+    const drop = await page.evaluate(
+      () => (window as unknown as { drop: Promise<Drop> }).drop,
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    return drop;
+  };
+}
+
+/** The fall lasts --duration-standard-spatial-slow (296 ms); then the rise. */
+export function expectDropped(drop: Drop) {
+  expect(drop.fell).toBeGreaterThan(250);
+  expect(drop.rise).toContainEqual(expect.stringMatching(/1\.75rem|28px/));
+}

@@ -26,6 +26,16 @@ export type SlipDrop = {
   root: RefObject<HTMLDivElement | null>;
   /** The pocket's top before an answer: the pocket moves up from there. */
   moved: RefObject<number | null>;
+  /** The front slip's fall, ended once the next slip is in. */
+  falling: RefObject<Animation | null>;
+  /**
+   * While the front slip falls the pocket keeps drawing what it drew
+   * before the answer: the store commits in a few ms, the fall takes
+   * longer, and the lock changes its state only once the slip is in.
+   */
+  holding: boolean;
+  /** Counts the answers that landed: the next slip rises after each. */
+  round: number;
   /**
    * Drops the front slip while `write` runs; resolves true once both are
    * done. A write that fails brings the slip back up and rejects.
@@ -57,13 +67,19 @@ function timing(duration: string, easing: string) {
 export function useSlipDrop(): SlipDrop {
   const root = useRef<HTMLDivElement>(null);
   const moved = useRef<number | null>(null);
+  const falling = useRef<Animation | null>(null);
   const busy = useRef(false);
+  const [{ holding, round }, setState] = useState({
+    holding: false,
+    round: 0,
+  });
   const drop = async (write: () => Promise<unknown>) => {
     if (busy.current) return false;
     busy.current = true;
     const front = root.current?.querySelector<HTMLElement>("[data-slip-front]");
     const pocket = root.current?.querySelector<HTMLElement>("[data-pocket]");
     let fall: Animation | null = null;
+    setState((s) => ({ ...s, holding: true }));
     if (front && !still()) {
       fall = front.animate(
         [{ translate: "0 0" }, { translate: `0 ${front.offsetHeight}px` }],
@@ -76,17 +92,21 @@ export function useSlipDrop(): SlipDrop {
     }
     try {
       await Promise.all([write(), fall?.finished.catch(() => {})]);
+      // Still drawn as before the answer: where the pocket was.
       moved.current = pocket?.getBoundingClientRect().top ?? null;
+      falling.current = fall;
+      setState((s) => ({ holding: false, round: s.round + 1 }));
       return true;
     } catch (failure) {
       fall?.cancel();
       if (front) front.inert = false;
+      setState((s) => ({ ...s, holding: false }));
       throw failure;
     } finally {
       busy.current = false;
     }
   };
-  return { root, moved, drop };
+  return { root, moved, falling, holding, round, drop };
 }
 
 export function SlipPocket({
@@ -111,14 +131,25 @@ export function SlipPocket({
   children: ReactNode;
   className?: string;
 }) {
-  const [first] = slips;
-  const behind = slips.slice(1, 4).reverse();
+  // While the front slip falls, what was drawn before the answer.
+  const live = { slips, front, shut, children };
+  const kept = useRef(live);
+  if (!control.holding) kept.current = live;
+  const shown = control.holding ? kept.current : live;
+  const [first] = shown.slips;
+  const behind = shown.slips.slice(1, 4).reverse();
   // After an answer: the pocket moves up from where it was, the next slip rises.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each new front slip
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per answer
   useLayoutEffect(() => {
     const was = control.moved.current;
     if (was === null) return;
     control.moved.current = null;
+    // The same slip still in front (nothing new to answer yet): back up.
+    control.falling.current?.cancel();
+    control.falling.current = null;
+    const held =
+      control.root.current?.querySelector<HTMLElement>("[data-slip-front]");
+    if (held) held.inert = false;
     if (still()) return;
     const node = control.root.current;
     const pocket = node?.querySelector<HTMLElement>("[data-pocket]");
@@ -145,13 +176,13 @@ export function SlipPocket({
         "--easing-standard-spatial-slow",
       ),
     );
-  }, [first?.id, shut]);
+  }, [control.round]);
 
   return (
     <div
       ref={control.root}
       className={cx("cl-pk", className)}
-      data-shut={shut || undefined}
+      data-shut={shown.shut || undefined}
     >
       {first ? (
         <div className="cl-slips">
@@ -171,12 +202,12 @@ export function SlipPocket({
             data-slip-front=""
             className="cl-slip"
           >
-            {front}
+            {shown.front}
           </div>
         </div>
       ) : null}
       <div data-pocket="" className="obj-front">
-        {children}
+        {shown.children}
       </div>
     </div>
   );

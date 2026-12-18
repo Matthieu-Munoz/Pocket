@@ -139,7 +139,7 @@ export function CheckInScreen({ data }: { data: Data }) {
   // After an answer, the next slip's question takes the focus; the last
   // one, the title.
   const refocus = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each new front slip
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once the slip is in
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
@@ -147,13 +147,16 @@ export function CheckInScreen({ data }: { data: Data }) {
       document.getElementById(SLIP_TITLE) ??
       document.getElementById(LOCK_TITLE);
     to?.focus();
-  }, [slips[0]?.id]);
+  }, [drop.round]);
 
   const dropThen = async (id: string, write: () => Promise<unknown>) => {
     try {
       refocus.current = true;
-      await drop.drop(write);
-      answer(id);
+      // Answered within the drop: the next slip shows once this one is in.
+      await drop.drop(async () => {
+        await write();
+        answer(id);
+      });
     } catch (problem) {
       refocus.current = false;
       failed(problem);
@@ -213,7 +216,7 @@ export function CheckInScreen({ data }: { data: Data }) {
 
   const later = (id: string) => {
     refocus.current = true;
-    void drop.drop(async () => {}).then(() => answer(id));
+    void drop.drop(async () => answer(id));
   };
 
   const leave = () =>

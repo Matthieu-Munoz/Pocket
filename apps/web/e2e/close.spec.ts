@@ -26,7 +26,12 @@ import {
   exampleNovembreTransactions,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
-import { expectNoSidewaysScroll, shoot } from "./close-kit";
+import {
+  expectDropped,
+  expectNoSidewaysScroll,
+  shoot,
+  watchDrop,
+} from "./close-kit";
 import { forecastCents } from "./figures";
 import { homePocket, pressTo, slipInFront, tabTo } from "./fixtures";
 import { expect, expectAccessible, runOnRelay, test } from "./store-world";
@@ -184,7 +189,13 @@ test("close novembre: the bills, then Voyage and décembre share the rest by 10 
   page,
 }) => {
   await page.goto(NOV);
+  await expect(
+    front(page).getByRole("heading", { level: 2, name: /^Tu as bien payé ça/ }),
+  ).toBeVisible();
+  // Full motion: the bills' slip falls in whole, then the leftover's rises.
+  const dropped = await watchDrop(page);
   await confirmBills(page);
+  expectDropped(await dropped());
   await expect(pocket(page)).toContainText("Reste de novembre");
   const choice = page.getByRole("radiogroup", { name: "Où va le reste" });
   await expect(choice.getByRole("radio", { checked: true })).toHaveCount(0);
@@ -210,6 +221,13 @@ test("close novembre: the bills, then Voyage and décembre share the rest by 10 
   // All of it to Voyage: no more.
   await expect(more).toBeDisabled();
   await less.click();
+  // From the keyboard, + up to its end: the focus goes to −, as locked.
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(more).toBeDisabled();
+  await expect(less).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(less).toBeFocused();
   await expect(choice).toContainText(/€ de plus$/);
   await expectAccessible(page, "Close, Voyage and décembre");
   await shoot(page, "share");

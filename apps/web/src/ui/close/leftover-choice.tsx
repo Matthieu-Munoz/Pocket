@@ -7,7 +7,7 @@ import {
   formatMoney,
   type ObjectPot,
 } from "@pocket/shared";
-import { type Ref, useId } from "react";
+import { type Ref, useId, useLayoutEffect, useRef } from "react";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
@@ -64,6 +64,7 @@ export function LeftoverChoice({
 }) {
   const name = useId();
   const errorId = useId();
+  const { lessRef, moreRef, step } = useStepFocus(onStep, view.step?.put);
   const over = view.kind === "short";
   const closeButton = (
     <Button
@@ -176,10 +177,11 @@ export function LeftoverChoice({
             {chosenPot.name}
           </span>
           <StepButton
+            ref={lessRef}
             label={C.less}
             glyph="−"
             disabled={!view.step.canLess}
-            onClick={() => onStep("less")}
+            onClick={() => step("less")}
           />
           <b
             aria-live="polite"
@@ -188,10 +190,11 @@ export function LeftoverChoice({
             {formatMoney(view.step.put)}
           </b>
           <StepButton
+            ref={moreRef}
             label={C.more}
             glyph="+"
             disabled={!view.step.canMore}
-            onClick={() => onStep("more")}
+            onClick={() => step("more")}
           />
         </div>
       ) : null}
@@ -212,15 +215,17 @@ export function LeftoverChoice({
 
 /**
  * − and + under the chosen pot: Pocket's key (the press base Plan's
- * amount steps use), 10 € a press. Its own disabled end keeps the focus
- * on the other one.
+ * amount steps use), 10 € a press. The one pressed to its end hands the
+ * focus to the other one (`useStepFocus`).
  */
 function StepButton({
+  ref,
   label,
   glyph,
   disabled,
   onClick,
 }: {
+  ref: Ref<HTMLButtonElement>;
   label: string;
   glyph: string;
   disabled: boolean;
@@ -229,6 +234,7 @@ function StepButton({
   const { pressed, ...keys } = usePressKey();
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={label}
       disabled={disabled}
@@ -242,4 +248,32 @@ function StepButton({
       {glyph}
     </button>
   );
+}
+
+/**
+ * As locked: a step that reaches its end disables its own key while it
+ * has the focus, which would drop the focus on the page; it goes to the
+ * other key instead.
+ */
+function useStepFocus(
+  onStep: (direction: "less" | "more") => void,
+  put: number | undefined,
+) {
+  const lessRef = useRef<HTMLButtonElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const pressed = useRef<"less" | "more" | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: after each step
+  useLayoutEffect(() => {
+    const was = pressed.current;
+    pressed.current = null;
+    if (!was) return;
+    const key = (was === "less" ? lessRef : moreRef).current;
+    const other = (was === "less" ? moreRef : lessRef).current;
+    if (key?.disabled) other?.focus({ preventScroll: true });
+  }, [put]);
+  const step = (direction: "less" | "more") => {
+    pressed.current = direction;
+    onStep(direction);
+  };
+  return { lessRef, moreRef, step };
 }

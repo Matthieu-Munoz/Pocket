@@ -19,6 +19,7 @@ import {
   type LeftoverSlip,
   type Line,
   type LocalState,
+  lateChangeNote,
   listGroupsOf,
   listLinesOf,
   listPotsOf,
@@ -113,7 +114,9 @@ const plannedEffect = (item: Pick<DueItem, "kind" | "planned">) =>
  * planned amount (the preview counts them as 0 until they are answered).
  */
 export function expectedLeftover(
-  preview: Pick<ClosePreview, "leftover" | "unresolved">,
+  preview: Pick<ClosePreview, "leftover"> & {
+    unresolved: readonly Pick<DueItem, "kind" | "planned">[];
+  },
 ): Cents {
   return (preview.leftover +
     preview.unresolved.reduce((a, i) => a + plannedEffect(i), 0)) as Cents;
@@ -161,18 +164,30 @@ export function closePocketView({
   month: MonthKey;
   /** The figure: `expectedLeftover` open, the snapshot's closed. */
   expected: Cents;
-  /** Bills still to confirm. */
-  unresolved: number;
+  /**
+   * Dated items still to confirm (bills, income, savings): the snapshot
+   * counts them 0, the figure at their planned amount; each goes on its own
+   * kind in the bar.
+   */
+  unresolved: readonly Pick<DueItem, "kind" | "planned">[];
   /** A closed month's _Mis dans ta poche Voyage_; the planned margin by default. */
   under?: string;
 }): ClosePocketView {
   const v = expected;
-  const extra = expected - snapshot.leftover;
+  const planned = (kind: DueItem["kind"]) =>
+    unresolved.reduce((a, i) => a + (i.kind === kind ? i.planned : 0), 0);
+  // Income still to confirm needs nothing here: what came in is the sum.
   const out: [SplitKind, number][] = [
-    ["fixed", Math.max(0, snapshot.bills - extra)],
-    ["everyday", Math.max(0, snapshot.spending + snapshot.rolloverCarried)],
+    ["fixed", Math.max(0, snapshot.bills + planned("bill"))],
+    [
+      "everyday",
+      Math.max(
+        0,
+        snapshot.spending + snapshot.rolloverCarried + planned("spending"),
+      ),
+    ],
     ["unplanned", Math.max(0, snapshot.unplanned)],
-    ["savings", Math.max(0, snapshot.savings)],
+    ["savings", Math.max(0, snapshot.savings + planned("savings"))],
   ];
   const spent = out.reduce((a, [, x]) => a + x, 0);
   // What came in: the income, a carry in and a first month's opening.
@@ -197,10 +212,10 @@ export function closePocketView({
     label:
       v < 0
         ? C.missed
-        : unresolved > 0
+        : unresolved.length > 0
           ? C.shouldRemain
           : C.remainOf(monthWord(month)),
-    pencil: unresolved > 0 && v >= 0,
+    pencil: unresolved.length > 0 && v >= 0,
     amount: Math.abs(v) as Cents,
     under: under ?? C.marginPlanned(formatMoney(margin)),
     split: {
@@ -572,4 +587,20 @@ export function lateText(
     `${dayOrdinal(d)} ${monthName(m, "long")}`,
     monthWord(addMonths(month, 1)),
   );
+}
+
+/**
+ * Under a closed month's sum, when it changed after its close: one late
+ * purchase outside the plan that is the whole change says itself
+ * (`lateText`); any other change, the engine's net total, _Modifié après
+ * clôture : −12 €_ (`lateChangeNote`). No change, nothing.
+ */
+export function closedLateText(
+  late: CloseExtras["late"],
+  lateChange: Cents | null,
+  month: MonthKey,
+): string | null {
+  if (!lateChange) return null;
+  if (late && late.amount === -lateChange) return lateText(late, month);
+  return lateChangeNote(lateChange);
 }

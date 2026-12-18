@@ -30,6 +30,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { accountBalance, type Id, type IsoDate } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import { expectDropped, watchDrop } from "./close-kit";
 import { homeForecast, homePocket } from "./fixtures";
 import { sessionState } from "./session";
 import {
@@ -303,9 +304,12 @@ test("Pharmacie into Courses from its tile, Annuler takes it back; then filed fo
 }) => {
   await page.goto("/check-in");
   await expect(pocket(page)).toContainText("500,45 €");
+  // Full motion: Pharmacie's slip falls in whole, then Boulangerie's rises.
+  const dropped = await watchDrop(page);
   await front(page)
     .getByRole("button", { name: /^Courses\b.*reste/ })
     .click();
+  expectDropped(await dropped());
   await expect(snackbar(page)).toContainText("Pharmacie dans Courses");
   await expect(
     front(page).getByRole("heading", { level: 2, name: "Boulangerie" }),

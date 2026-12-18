@@ -8,6 +8,7 @@ import {
   closePreview,
   closeSnapshot,
   type Id,
+  type IsoDate,
   type MonthKey,
 } from "@pocket/shared";
 import {
@@ -22,6 +23,7 @@ import {
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
   closeDetailView,
+  closedLateText,
   closedWhere,
   closeHeader,
   closePocketView,
@@ -103,7 +105,7 @@ describe("the pocket", () => {
       snapshot: closeSnapshot(open),
       month: NOV,
       expected,
-      unresolved: 1,
+      unresolved: open.unresolved,
     });
     expect(s(view.label)).toBe("Il devrait rester");
     expect(view.pencil).toBe(true);
@@ -115,7 +117,7 @@ describe("the pocket", () => {
       snapshot: closeSnapshot(ready),
       month: NOV,
       expected: ready.leftover,
-      unresolved: 0,
+      unresolved: [],
     });
     expect(s(view.label)).toBe("Reste de novembre");
     expect(view.pencil).toBe(false);
@@ -151,7 +153,7 @@ describe("the pocket", () => {
       snapshot,
       month: NOV,
       expected: -15000 as Cents,
-      unresolved: 0,
+      unresolved: [],
     });
     expect(s(view.label)).toBe("Il a manqué");
     expect(view.amount).toBe(15000);
@@ -374,5 +376,84 @@ describe("where a closed month's leftover went", () => {
         }),
       ),
     ).toBe("Tout a servi");
+  });
+});
+
+describe("the pocket with items still to confirm, of any kind", () => {
+  // Confirmed, the bar says where the money went; a dated item not yet
+  // confirmed counts 0 in the snapshot and at its planned amount in the
+  // figure, so the bar must read the same, on its own kind.
+  const base = closeSnapshot(ready);
+  const confirmed = closePocketView({
+    snapshot: base,
+    month: NOV,
+    expected: base.leftover,
+    unresolved: [],
+  });
+  const pending = (kind: "income" | "bill" | "savings", planned: number) => {
+    const snapshot = {
+      ...base,
+      leftover: (base.leftover +
+        (kind === "income" ? -planned : planned)) as Cents,
+      bills: (base.bills - (kind === "bill" ? planned : 0)) as Cents,
+      savings: (base.savings - (kind === "savings" ? planned : 0)) as Cents,
+    };
+    const unresolved = [{ kind, planned: planned as Cents }];
+    return closePocketView({
+      snapshot,
+      month: NOV,
+      expected: expectedLeftover({ leftover: snapshot.leftover, unresolved }),
+      unresolved,
+    });
+  };
+
+  it("the salary not yet confirmed: À date fixe stays, the bar adds up to the income", () => {
+    const view = pending("income", 258000);
+    expect(view.pencil).toBe(true);
+    expect(view.split.parts).toEqual(confirmed.split.parts);
+    expect(s(view.split.spoken)).toBe(s(confirmed.split.spoken));
+  });
+
+  it("a saving not yet confirmed counts as savings, not À date fixe", () => {
+    const view = pending("savings", 5000);
+    expect(view.split.parts).toEqual(confirmed.split.parts);
+    expect(s(view.split.spoken)).toBe(s(confirmed.split.spoken));
+  });
+
+  it("a bill not yet confirmed counts as À date fixe", () => {
+    const view = pending("bill", 6800);
+    expect(view.split.parts).toEqual(confirmed.split.parts);
+    expect(s(view.split.spoken)).toBe(s(confirmed.split.spoken));
+  });
+});
+
+describe("a closed month changed after its close", () => {
+  const nov = "2026-11" as MonthKey;
+  const pharmacie = {
+    name: "Pharmacie",
+    amount: 1200 as Cents,
+    date: "2026-12-08" as IsoDate,
+  };
+  it("one purchase outside the plan, the whole change: its one line", () => {
+    expect(s(closedLateText(pharmacie, -1200 as Cents, nov))).toBe(
+      "Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre.",
+    );
+  });
+  it("any other change: Modifié après clôture with the engine's total", () => {
+    // 12 € on Courses dated in novembre (no purchase outside the plan).
+    expect(s(closedLateText(null, -1200 as Cents, nov))).toBe(
+      "Modifié après clôture : −12 €",
+    );
+    // Two purchases outside the plan, or one with another change.
+    expect(s(closedLateText(null, -2400 as Cents, nov))).toBe(
+      "Modifié après clôture : −24 €",
+    );
+    expect(s(closedLateText(pharmacie, -2000 as Cents, nov))).toBe(
+      "Modifié après clôture : −20 €",
+    );
+  });
+  it("no change: nothing", () => {
+    expect(closedLateText(null, null, nov)).toBeNull();
+    expect(closedLateText(pharmacie, null, nov)).toBeNull();
   });
 });
