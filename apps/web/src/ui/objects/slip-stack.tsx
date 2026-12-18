@@ -20,6 +20,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { clockValue } from "@/ui/system/motion-clock";
 import { webSpring } from "@/ui/system/web-motion";
+import { SheetError } from "./sheet-error";
 import { orderSlips, slipAfter, slipPassage, stillDone } from "./slip-logic";
 
 /**
@@ -265,11 +266,7 @@ export function SlipStack<T extends SlipView>({
             ) : (
               words
             )}
-            {failed ? (
-              <p role="alert" className="text-[0.875rem]/[1.1875rem]">
-                {failed}
-              </p>
-            ) : null}
+            {failed ? <SheetError message={failed} /> : null}
           </div>
           <Button
             size="object"

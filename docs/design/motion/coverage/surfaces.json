@@ -1707,10 +1707,10 @@
   "apps/web/src/app/(app)/accounts/accounts-skeleton.tsx": {
     "decision": "reuse",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Keep the title and sync feedback unchanged while separating the Comptes header from the month picker.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for the integrated checks and outstanding device evidence.",
+    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "accounts",
-    "digest": "a7fd9d027441b01b9dec3898419ebdeca148b2a3078cae4bd527c765d4b440ba"
+    "digest": "ec5722f03bba81735a577eddf1786411adb715927f5b0ac5f1efdc1e3554d29e"
   },
   "apps/web/src/app/(app)/accounts/accounts-store.tsx": {
     "decision": "reuse",
@@ -1895,10 +1895,10 @@
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Align placeholders to the new pocket. Keep the existing loading treatment.",
-    "evidence": "See docs/design/motion/references/plan-redesign.md for local checks, captures and open device evidence.",
+    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "plan",
-    "digest": "a87b74293d957163cea621ecc9d9561af3654be06f4645591d84d38a59fdce5d"
+    "digest": "018bba1abc3b267b801ca0154cf53604691893e081a3aa8d5b4c8289e8efb3fb"
   },
   "apps/web/src/app/(app)/reports/layout.tsx": {
     "area": "navigation",
@@ -2313,12 +2313,12 @@
     "digest": "removed"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
-    "decision": "unchanged",
-    "ids": ["activity.detail.inspect-a-transaction"],
-    "reason": "Static placeholder or avatar. Do not animate loading or tile artwork.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "activity",
-    "digest": "58cccb45bc8dfa3331bec168003aa801219635de74d002715688aa2ae929077f"
+    "digest": "f212ac8d397cfed532ff11343ab96112507aa66a36b46c4af9bec95ee409d983"
   },
   "apps/web/src/ui/activity/day-header.tsx": {
     "decision": "unchanged",
@@ -2724,18 +2724,11 @@
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "reuse",
-    "ids": [
-      "home.arrival",
-      "home.pocket.turn-the-page",
-      "home.slips.put-away",
-      "home.slips.bring-forward",
-      "home.lines.open",
-      "home.objects.press"
-    ],
-    "reason": "Places the approved parts; adds no motion of its own",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "home",
-    "digest": "0d33dc57b0039010c143683831b7cbd816653bcd3df4d5097d441a1b2ba4f819"
+    "digest": "883d5836f4697ab56907d710a297b40f55cc4502deec4638c9f616388a4fe24f"
   },
   "apps/web/src/ui/pocket/line-bar.tsx": {
     "decision": "unchanged",
@@ -3850,11 +3843,11 @@
   },
   "apps/web/src/ui/objects/objects.css": {
     "decision": "unchanged",
-    "ids": ["home.bar.record-spending-against-a-line"],
-    "reason": "Stroke width from the token; the bar motion is untouched",
-    "evidence": "vitest src/ui/objects src/ui/pocket: 175 passed; web typecheck clean",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Kit gallery entries for the new parts; no motion",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "controls",
-    "digest": "cccfd0cea0be399561fcb264060dcaa8de0991a6b05defa295dab881055b57a5"
+    "digest": "75622201d5f88fa30c61b0ffdc5de85721f3cdebdbca896d7749e51c4e2b676e"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "reuse",
@@ -3901,18 +3894,11 @@
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "reuse",
-    "ids": [
-      "home.slips.put-away",
-      "home.slips.bring-forward",
-      "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer",
-      "accounts.sheet.review-a-pending-transfer",
-      "controls.retry.retry-a-failed-request"
-    ],
-    "reason": "Preserve Home’s button size on the shared slips. Departure still waits for the save and review close.",
-    "evidence": "Web objects and account tests passed, including failure, retry and pending review.",
+    "ids": ["home.slips.put-away"],
+    "reason": "A failed slip says it with SheetError; the slip's own retry and motion are unchanged",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "controls",
-    "digest": "f4b29bd05f159c3d50f4cb2d7730733c85fc75aea6dd6f2ac5e9374cb7e67ed0"
+    "digest": "dc7d067d2346b66200e0dbcbd89676218fcba81cdb9e41240b212a6b13192768"
   },
   "apps/web/src/ui/objects/pocket-account-row.tsx": {
     "decision": "reuse",
@@ -4133,11 +4119,11 @@
   },
   "apps/web/src/app/kit/objects.tsx": {
     "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "WA8: the unused range-input branch is removed; the button press is untouched",
-    "evidence": "vitest src/ui/objects src/ui/pocket: 175 passed; web typecheck clean",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Kit gallery entries for the new parts; no motion",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
     "area": "controls",
-    "digest": "cbc58b5af970bf9f3b96f32314d377911c9f52724ae47356f4ab2e13ed206ba0"
+    "digest": "d094cfaaa9ab519f8c42a498161e6deec543b12504064f5c7b87f949f52bf6ab"
   },
   "apps/web/src/ui/home/app-navigation.tsx": {
     "decision": "extend",
@@ -4587,5 +4573,61 @@
     "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
     "area": "ahead",
     "digest": "22dbb1d481aea039e4870c2d75adee179180ec9ec088153b3929f5bdb1d4e102"
+  },
+  "apps/web/src/ui/bars/month-header-skeleton.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "area": "navigation",
+    "digest": "7e12798608175d1957c2fd1a412ea6cf2adaefe7fd5955bbe2c5834267c6457d"
+  },
+  "apps/web/src/ui/objects/pocket-skeleton.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "area": "controls",
+    "digest": "bf957b24e040f0091f6774474b90916a0afb9ad5db8c095613c5ad0b998b7d82"
+  },
+  "apps/web/src/ui/objects/tray.tsx": {
+    "decision": "reuse",
+    "ids": ["plan.tray.reveal"],
+    "reason": "The Tray is still in both modes, as the approved tray; no timeline",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "area": "controls",
+    "digest": "d2152d0378b9b35c76c3e439d2a5a52ca34b0b8b6e04de30f88856608fbe012e"
+  },
+  "apps/web/src/ui/objects/pick-row.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.select.choose-an-item-from-a-picker"],
+    "reason": "PickRow keeps the browser's native select and field; no motion of its own",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "area": "controls",
+    "digest": "4e4aa82c625f5dd292158d7d35d4bf793575696d596f93e3dc49dc20b1e69dab"
+  },
+  "apps/web/src/ui/objects/sheet-error.tsx": {
+    "decision": "reuse",
+    "ids": ["home.slips.put-away"],
+    "reason": "A failed slip says it with SheetError; the slip's own retry and motion are unchanged",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "area": "controls",
+    "digest": "a27153c08facad003d142bb735522bb40f70839ebc6b2f7f2147613b5cef6ce7"
+  },
+  "apps/web/src/ui/objects/pocket-close.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.button.press"],
+    "reason": "PocketClose is the kit IconButton: its state layer and press feedback, nothing new",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "area": "controls",
+    "digest": "9f9fdb2dc7e5a61672475cabbd65fb0fc1ab1bd0559ab312137c1f9ab32e1f7b"
+  },
+  "apps/web/src/app/kit/parts.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Kit gallery entries for the new parts; no motion",
+    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "area": "controls",
+    "digest": "7a91904bbae5a63e328bcfc45ed46b15c325df6ab616b7c9b69c74a2cdf89404"
   }
 }

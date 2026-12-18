@@ -33,6 +33,7 @@ import {
 } from "@/ui/objects";
 import { Button } from "@/ui/system/button";
 import type { ObjectsData } from "./objects-data";
+import { PartsSections } from "./parts";
 
 // The Pocket objects (docs/design/components/pocket-objects.md) as Home lays
 // them out, then their other states. Headings name components, as in
@@ -341,6 +342,7 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
           </div>
         </Case>
       ) : null}
+      <PartsSections />
       {/* Last: the figure on screen before a change is the last one drawn. */}
       <Case name="FigureButton, synced">
         <SyncedFigure data={data} />
