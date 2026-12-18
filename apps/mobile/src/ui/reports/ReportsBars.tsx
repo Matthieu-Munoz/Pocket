@@ -154,45 +154,57 @@ export function PanelRows({
   reading: number | null;
 }) {
   const { colors, pocket } = useTheme();
+  // From 130 % text the name takes its own line, so no word breaks.
+  const large = stacksAt(useWindowDimensions().fontScale);
   return (
     <View>
-      {rows.map((row, i) => (
-        <View
-          key={row.id}
-          accessible
-          accessibilityLabel={row.spoken}
-          style={[
-            styles.row,
-            i > 0 && {
-              borderTopWidth: StyleSheet.hairlineWidth,
-              borderColor: pocket.divider,
-            },
-          ]}
-        >
+      {rows.map((row, i) => {
+        const name = (
           <Text
             style={[
               textStyle("bodyLarge"),
-              styles.rowName,
+              !large && styles.rowName,
               { color: colors.onSurface },
             ]}
           >
             {row.name}
           </Text>
-          <MiniColumns row={row} reading={reading} />
-          <View style={styles.rowEnd}>
-            <MoneyInText style={[AMOUNT_SMALL, { color: colors.onSurface }]}>
-              {row.amount}
-            </MoneyInText>
-            {row.planned ? (
-              <MoneyInText
-                style={[objectTextStyle("caption"), { color: pocket.pencil }]}
-              >
-                {row.planned}
+        );
+        const figures = (
+          <>
+            <MiniColumns row={row} reading={reading} />
+            <View style={large ? styles.rowEndLarge : styles.rowEnd}>
+              <MoneyInText style={[AMOUNT_SMALL, { color: colors.onSurface }]}>
+                {row.amount}
               </MoneyInText>
-            ) : null}
+              {row.planned ? (
+                <MoneyInText
+                  style={[objectTextStyle("caption"), { color: pocket.pencil }]}
+                >
+                  {row.planned}
+                </MoneyInText>
+              ) : null}
+            </View>
+          </>
+        );
+        return (
+          <View
+            key={row.id}
+            accessible
+            accessibilityLabel={row.spoken}
+            style={[
+              large ? styles.rowLarge : styles.row,
+              i > 0 && {
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderColor: pocket.divider,
+              },
+            ]}
+          >
+            {name}
+            {large ? <View style={styles.row}>{figures}</View> : figures}
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -316,7 +328,9 @@ const styles = StyleSheet.create({
     paddingVertical: space[1],
   },
   rowName: { flex: 1 },
-  rowEnd: { alignItems: "flex-end", minWidth: space[12] },
+  rowEnd: { alignItems: "flex-end", width: space[20] },
+  rowLarge: { paddingVertical: space[2], gap: space[1] },
+  rowEndLarge: { alignItems: "flex-end" },
   mini: {
     flex: 1,
     flexDirection: "row",

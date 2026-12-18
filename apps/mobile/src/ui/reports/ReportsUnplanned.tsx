@@ -21,7 +21,7 @@ import { space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { localController } from "@/data/local-store/device";
-import { sheetAmountStyle, textStyle } from "../fonts";
+import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
 import { objectTextStyle } from "../objects/object-type";
 import { boardStyle } from "../plan/board-style";
 import { runOn } from "../plan/local-api";
@@ -85,9 +85,7 @@ export function UnplannedSection({
                   </Text>
                 ) : null}
               </Text>
-              <MoneyInText style={[boardStyle.money, ink]}>
-                {r.amount}
-              </MoneyInText>
+              <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
             </View>
           ))}
           {h.inPlan ? (
@@ -120,13 +118,13 @@ export function MonthUnplannedSection({
   const ink = { color: pocket.ink };
   return (
     <View style={styles.section}>
-      <SectionTitle title={text.title} />
+      <SectionTitle title={text.title} perMonth={false} />
       {text.rows.map((r) => (
         <View key={r.id} style={styles.row}>
           <Text style={[textStyle("bodyLarge"), styles.rowName, ink]}>
             {r.name}
           </Text>
-          <MoneyInText style={[boardStyle.money, ink]}>{r.amount}</MoneyInText>
+          <MoneyInText style={[AMOUNT, ink]}>{r.amount}</MoneyInText>
         </View>
       ))}
       {text.late ? (
@@ -304,6 +302,9 @@ export function PrevoirSheet({
     </FormSheet>
   );
 }
+
+/** A purchase's amount: real, never pencil. */
+const AMOUNT = amountTextStyle("body", "real");
 
 const styles = StyleSheet.create({
   section: { marginTop: space[6] },

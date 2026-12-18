@@ -13,7 +13,7 @@ import {
   type Cents,
   type RapportsView,
 } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -152,6 +152,8 @@ export function ReportsPocket({
                 {columns.map((c, i) => (
                   <Text
                     key={c.month}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={lock.ratio.captionCap}
                     style={[
                       boardStyle.caption,
                       styles.caption,

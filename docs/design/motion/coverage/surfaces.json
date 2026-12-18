@@ -4842,9 +4842,9 @@
     "decision": "reuse",
     "ids": ["reports.chart.open-the-report", "reports.chart.select-a-month"],
     "reason": "Arrives at rest; the columns are À venir's Reader: a month read sets the figure and sentence at once, the other columns dim on the standard effects spring, x comes back; reduced sets the dim at once",
-    "evidence": "vitest src/ui/reports (19 tests: reports-model.test.ts, ReportsScreen.test.tsx); emulator captures in /private/tmp/pocket-shots/x-android-reports (lane report)",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
     "area": "reports",
-    "digest": "1c56d2c0304440921acc9513e5c8b72958b39248d079d5d556d4edaaffdb278b"
+    "digest": "f9661fd7f6aa65f95410648cc66128738c8c09f032a45b2853be5ca58161dc78"
   },
   "apps/mobile/src/ui/reports/ReportsBars.tsx": {
     "decision": "reuse",
@@ -4852,10 +4852,10 @@
       "reports.month.change-the-breakdown-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "Levels use SlantedLevel's plan timing (450 ms, standard curve, from the painted value, still on arrival); a bar opens in place with Unfold (Home's lineOpen), one at a time; reduced: at once",
-    "evidence": "vitest src/ui/reports (19 tests: reports-model.test.ts, ReportsScreen.test.tsx); emulator captures in /private/tmp/pocket-shots/x-android-reports (lane report)",
+    "reason": "Levels use SlantedLevel's plan timing (450 ms, standard curve, from the painted value, still on arrival); a bar opens in place with Unfold (Home's lineOpen), one at a time; reduced: at once; from 130 % text a row's name takes its own line",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
     "area": "reports",
-    "digest": "9139274a694998162b700cbce0f0a677e277fdfc118759bf1b1c1aa6db7424b9"
+    "digest": "151e09943a5cebaa09f91943c86b5cd04c557b1d9a9e9182fde9dc477bcd1316"
   },
   "apps/mobile/src/ui/reports/ReportsScreen.tsx": {
     "decision": "reuse",
@@ -4866,7 +4866,7 @@
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
     "reason": "The screen wires the approved Rapports motions through ReportsPocket and ReportsBars; nothing moves on opening",
-    "evidence": "vitest src/ui/reports (19 tests: reports-model.test.ts, ReportsScreen.test.tsx); emulator captures in /private/tmp/pocket-shots/x-android-reports (lane report)",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
     "area": "reports",
     "digest": "0aa36b5ba55bbd1ef39045b53e9f90cae027c080d531a45c068af44dc71e804a"
   },
@@ -4874,9 +4874,9 @@
     "decision": "reuse",
     "ids": ["reports.detail.choose-a-group-bar-or-hors-plan"],
     "reason": "A habit opens in place like the bars; Prévoir's tray is FormSheet's own object sheet and the snackbar's Annuler, no new motion",
-    "evidence": "vitest src/ui/reports (19 tests: reports-model.test.ts, ReportsScreen.test.tsx); emulator captures in /private/tmp/pocket-shots/x-android-reports (lane report)",
+    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
     "area": "reports",
-    "digest": "07736d790045388d70559bfb43d26a482885bbc4834102ad6a98f9f15a84bae1"
+    "digest": "7d0bd0709232ad04c0e565dfb04a5a2d11cbf3a1553e01bf788cfccd736b465f"
   },
   "apps/mobile/src/app/reports.tsx": {
     "decision": "unchanged",
