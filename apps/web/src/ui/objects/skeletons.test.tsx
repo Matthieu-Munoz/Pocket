@@ -9,6 +9,8 @@ import { PlanSkeleton } from "@/app/(app)/plan/plan-skeleton";
 import { LocalStoreProvider } from "@/local/react";
 import { ActivitySkeleton } from "@/ui/activity/activity-skeleton";
 import { HomeSkeleton } from "@/ui/home/home-skeleton";
+import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
+import { SubscriptionsSkeleton } from "@/ui/subscriptions/subscriptions-skeleton";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
@@ -60,5 +62,22 @@ describe("Comptes loading", () => {
   it("draws the real Pocket", () => {
     const html = renderToStaticMarkup(<AccountsLoading />);
     expect(html).toContain('class="obj-pocket');
+  });
+});
+
+describe("Abonnements loading", () => {
+  const html = renderToStaticMarkup(<SubscriptionsSkeleton />);
+  it("stands in the screen's own column and list-detail grid", () => {
+    expect(html).toContain(`class="${MONTH_COLUMN}"`);
+    expect(html).toContain(LIST_DETAIL);
+    expect(html).not.toContain("max-w-180");
+  });
+  it("draws the real Pocket and ForecastHeader's way back to Plan", () => {
+    expect(html).toContain('class="obj-pocket');
+    expect(html).toMatch(/<a[^>]*href="\/plan"/);
+    expect(html).toContain("arrow_back");
+  });
+  it("says it is loading once, quietly", () => {
+    expect(html.match(/role="status"/g)).toHaveLength(1);
   });
 });

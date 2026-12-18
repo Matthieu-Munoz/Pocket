@@ -3198,12 +3198,12 @@
     "digest": "a6ed7f3652bbc7580390d41b29751ec031a73211ad662a71935e755b344151e6"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
-    "decision": "none",
-    "ids": ["ahead.loading"],
-    "reason": "Route boundaries keep the loading state still and add no entrance of their own.",
-    "evidence": "Local review and open evidence in docs/design/motion/references/outlook-redesign.md",
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Abonnements' skeleton stands in MONTH_COLUMN/LIST_DETAIL with the real Pocket (PocketSkeleton) and ForecastHeader's back arrow; still frame, no motion",
+    "evidence": "vitest objects/skeletons 'Abonnements loading' pass; shots in /private/tmp/pocket-shots/w-web-system",
     "area": "ahead",
-    "digest": "43c6fbadd69d996c630951e343d70e1d22526529e92cbdceefae9236ac62df0b"
+    "digest": "d3e86fafbaad7189a32e08bcb1ab8983fb38804daa192030b8c6513b6a92e9f6"
   },
   "apps/web/src/ui/system/add-button.tsx": {
     "decision": "extend",
