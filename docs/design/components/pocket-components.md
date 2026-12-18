@@ -651,7 +651,7 @@ Four columns, four rows. Digits 1 to 9 in phone order (1 at the top left), then 
 
 **Rendering rules.**
 
-- Format live with French grouping: `1 250,5 €` while typing, normalized to `1 250,50 €` on save. The typed value is shown as typed: no trailing zeros are invented while typing.
+- French grouping at rest: `1 250,50 €` when the field isn't focused. While typing, the digits show as typed (`1250,5`), so the caret and a backspace in the middle of the number behave; no trailing zeros are invented. On save the value is normalized (`1 250,50 €`). (Android, AS-09: a live-grouped controlled input moved the caret and swallowed a backspace.)
 - Empty: `0 €` in pencil (slanted, `pocket.pencil`).
 - Prefilled planned amount (a due line chosen in the [Line picker](#line-picker), an income line, the _Valider_ sheet): the planned amount in pencil (`68 €`). The first key **replaces** it; backspace clears it to empty; save with no key pressed confirms the planned amount.
 - Typed: ink, upright. `€` in `onSurfaceVariant`, same size.
