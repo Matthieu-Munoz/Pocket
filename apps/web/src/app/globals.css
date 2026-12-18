@@ -1361,11 +1361,11 @@ dialog::backdrop {
     color-scheme: light;
     background-color: white;
   }
-  body * {
+  body:has(.pocket-kit) * {
     visibility: hidden;
   }
-  .pocket-kit,
-  .pocket-kit * {
+  body .pocket-kit,
+  body .pocket-kit * {
     visibility: visible;
   }
   .pocket-kit {

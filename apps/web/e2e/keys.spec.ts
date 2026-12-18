@@ -321,6 +321,8 @@ test.describe("the 12 words", () => {
         paper: getComputedStyle(kitBox).backgroundColor,
         title: getComputedStyle(kitBox.querySelector("h1")!).color,
         adjust: getComputedStyle(li).printColorAdjust,
+        shown: getComputedStyle(li).visibility,
+        shell: getComputedStyle(document.body.firstElementChild!).visibility,
       };
     });
     expect(printed).toEqual({
@@ -329,6 +331,8 @@ test.describe("the 12 words", () => {
       paper: "rgb(255, 255, 255)",
       title: "rgb(0, 0, 0)",
       adjust: "exact",
+      shown: "visible",
+      shell: "hidden",
     });
     const shots = shotsDir("web-kit");
     if (shots) {
