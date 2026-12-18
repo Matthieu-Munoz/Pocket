@@ -336,8 +336,9 @@ A plain tap still opens Add, at once, with no delay. The pill replaces Add's too
 - What is planned is in pencil, what happened in ink.
 - One closing sentence at most, only for what the rows can't say.
 - Title at the start, ✕ at the end, no handle. Buttons are **centred** at the foot, `object` size ([Sizes](pocket-controls.md#sizes)).
-- A sheet that asks for an amount shows it at 54/64, centred, and brings **Pocket's own keypad** on a phone: three columns, keys 46 high, 22 weight 500, at the sheet's foot. The first key replaces the amount proposed. The system keyboard never opens for it. From 600 wide, or under 480 high (a turned phone, a page zoomed in), the field takes the real keyboard.
+- A sheet that asks for an amount shows it in `amount.entrySheet` (54/64), centred, and brings **Pocket's own keypad** on a phone: three columns, keys 46 high, 22 weight 500, at the sheet's foot. The first key replaces the amount proposed. The system keyboard never opens for it. From 600 wide, or under 480 high (a turned phone, a page zoomed in), the field takes the real keyboard.
 - Options are a `plain` strip ([Segmented buttons](pocket-controls.md#segmented-buttons)).
+- The scrim behind it is `scrim` at 47 % (`elevation.scrimOpacityObject`, the locks' `.scrim`), darker than a dialog's 32 %: the sheet is an object lifted off the page.
 
 **Platform.** Web: the native `<dialog>`, at the bottom under 600, 430 wide and centred above. Android: the Compose sheet Home already uses (`InfoSheet`, `FormSheet`).
 

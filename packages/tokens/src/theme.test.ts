@@ -4,13 +4,17 @@ import {
   breakpoint,
   colors,
   corner,
+  elevation,
   google,
   groups,
+  hatch,
   icon,
   motion,
+  objectType,
   opacity,
   pocket,
   SCHEMES,
+  shadow,
   size,
   space,
   type,
@@ -176,7 +180,7 @@ describe("web CSS", () => {
     const colorNames = [...theme.keys()].filter((n) =>
       n.startsWith("--color-"),
     );
-    expect(colorNames.length).toBe(49 + 33 + 10 * 7);
+    expect(colorNames.length).toBe(49 + 44 + 10 * 7);
     for (const scheme of [dark, hcLight, hcDark]) {
       for (const name of colorNames) expect(scheme.has(name)).toBe(true);
     }
@@ -216,6 +220,8 @@ describe("tokens added by the design-system repass", () => {
   it("has the window size classes in dp", () => {
     expect(breakpoint).toEqual({
       compact: 0,
+      narrow: 300,
+      compactSmall: 390,
       medium: 600,
       expanded: 840,
       large: 1200,
@@ -474,4 +480,153 @@ it("keeps the approved Comptes measures identical on the two platforms", () => {
   expect(theme.get("--text-amount-balance--letter-spacing")).toBe("-0.02em");
   expect(motion.duration.potProjection).toBe(250);
   expect(theme.get("--duration-pot-projection")).toBe("250ms");
+});
+
+describe("polish round, Wave A (findings ledger RC4 to RC7)", () => {
+  const theme = () => declarations(block("@theme static"));
+  const dark = () => declarations(block("@media (prefers-color-scheme: dark)"));
+
+  it("has the locks' object type scale (RC4)", () => {
+    const at = (name: keyof typeof objectType) => {
+      const s = objectType[name];
+      return [s.fontSize, s.lineHeight, s.fontWeight];
+    };
+    expect(at("name")).toEqual([16, 22, 500]);
+    expect(at("label")).toEqual([15, 20, 550]);
+    expect(at("labelLoose")).toEqual([15, 22, 400]);
+    expect(at("detail")).toEqual([14, 19, 400]);
+    expect(at("caption")).toEqual([13, 16, 400]);
+    expect(at("captionLoose")).toEqual([13, 17, 400]);
+    expect(at("sectionTitle")).toEqual([18, 24, 600]);
+    expect(at("paneSubhead")).toEqual([16, 22, 600]);
+    expect(at("sheetHero")).toEqual([19, 25, 600]);
+    for (const s of Object.values(objectType)) expect(s.letterSpacing).toBe(0);
+    // text-object-label, text-object-caption… on the web.
+    expect(theme().get("--text-object-label")).toBe("0.9375rem");
+    expect(theme().get("--text-object-label--line-height")).toBe("1.25rem");
+    expect(theme().get("--text-object-label--font-weight")).toBe("550");
+    expect(theme().get("--text-object-section-title")).toBe("1.125rem");
+    expect(theme().get("--text-object-caption-loose--line-height")).toBe(
+      "1.0625rem",
+    );
+    // The roles stay out of `type`, which holds Material's roles.
+    expect("object" in type).toBe(false);
+  });
+
+  it("has the sheet's amount and the pocket figure (RC4)", () => {
+    expect(type.amount.entrySheet).toMatchObject({
+      fontSize: 54,
+      lineHeight: 64,
+      fontWeight: 600,
+      fontVariationSettings: '"wdth" 110, "ROND" 100',
+    });
+    // plan.css .mar: 52/58 600, −0.02em, proportional figures.
+    expect(type.amount.pocketFigure).toMatchObject({
+      fontSize: 52,
+      lineHeight: 58,
+      fontWeight: 600,
+      pencilFontWeight: 600,
+      letterSpacing: -1.04,
+      fontFeatureSettings: '"pnum", "lnum"',
+    });
+    expect(type.amount.pocketFigureCents).toMatchObject({
+      fontSize: 28,
+      lineHeight: 58,
+      fontWeight: 550,
+    });
+    expect(theme().get("--text-amount-entry-sheet")).toBe("3.375rem");
+    expect(theme().get("--text-amount-pocket-figure--letter-spacing")).toBe(
+      "-0.02em",
+    );
+  });
+
+  it("names the narrow and small-phone widths, for media and container queries (RC5)", () => {
+    expect(theme().get("--breakpoint-narrow")).toBe("18.75rem");
+    expect(theme().get("--breakpoint-compact-small")).toBe("24.375rem");
+    expect(theme().get("--container-narrow")).toBe("18.75rem");
+    expect(theme().get("--container-compact-small")).toBe("24.375rem");
+  });
+
+  it("gives the locks' outside colours a role in every scheme (RC6)", () => {
+    const names = [
+      "planSegmentBill",
+      "planSegmentSpending",
+      "planSegmentSavings",
+      "planSegmentBillFuture",
+      "planSegmentSpendingFuture",
+      "planSegmentSavingsFuture",
+      "monthBar",
+      "monthBarHover",
+      "monthLevel",
+      "monthLevelTrack",
+      "rule",
+    ] as const;
+    for (const scheme of SCHEMES)
+      for (const n of names) expect(pocket[scheme][n]).toMatch(/^#[0-9A-F]{6}$/);
+    // The lock's values (plan.css, avenir.css, cpt.css).
+    expect(pocket.light.rule).toBe("#E1DFF1");
+    expect(pocket.dark.rule).toBe("#262A4D");
+    expect(pocket.light.monthBar).toBe("#C3C7FB");
+    expect(pocket.dark.monthBar).toBe("#3A4190");
+    expect(pocket.light.monthBarHover).toBe("#A5ABF6");
+    expect(pocket.dark.monthBarHover).toBe("#4D55B0");
+    expect(pocket.light.planSegmentBillFuture).toBe("#8D8FB5");
+    expect(pocket.dark.planSegmentSavingsFuture).toBe("#454A80");
+    // White at 88 %, 58 % and 32 % over the brand surface, made opaque.
+    expect(pocket.light.planSegmentBill).toBe("#E7E9FC");
+    expect(pocket.light.planSegmentSpending).toBe("#ACB2F5");
+    expect(pocket.light.planSegmentSavings).toBe("#7982EF");
+    // Mois après mois' level is the month bar's colour, on the objects' track.
+    for (const scheme of SCHEMES)
+      expect(pocket[scheme].monthLevel).toBe(pocket[scheme].monthBar);
+    expect(pocket.light.monthLevelTrack).toBe("#E5E4F7");
+    expect(theme().get("--color-rule")).toBe("#E1DFF1");
+    expect(dark().get("--color-month-bar")).toBe("#3A4190");
+  });
+
+  it("has the tray's shadow and the object sheets' scrim (RC6)", () => {
+    expect(shadow.tray).toEqual({
+      light: "0 -8px 24px -12px #1A27D04D",
+      dark: "0 -8px 24px -12px #000000BB",
+    });
+    expect(theme().get("--elevation-shadow-tray")).toBe(shadow.tray.light);
+    expect(dark().get("--elevation-shadow-tray")).toBe(shadow.tray.dark);
+    expect(elevation.scrimOpacityObject).toBe(0.47);
+    expect(theme().get("--scrim-opacity-object")).toBe("0.47");
+  });
+
+  it("names the hatches and the object stroke (RC7, 08-data-viz)", () => {
+    expect(hatch.over).toEqual({
+      angle: 135,
+      line: 2,
+      period: 5,
+      color: "over",
+      opacity: 1,
+    });
+    expect(hatch.pencil).toMatchObject({ angle: 135, line: 1, period: 5 });
+    expect(hatch.object).toEqual({
+      angle: -52,
+      line: 1.5,
+      period: 8,
+      color: "ink",
+      opacity: 0.18,
+    });
+    expect(hatch.objectOnBrand).toMatchObject({
+      angle: -52,
+      period: 9,
+      color: "onBrand",
+      opacity: 0.19,
+    });
+    expect(hatch.objectPencil).toMatchObject({
+      angle: -52,
+      period: 7,
+      color: "pencilLine",
+      opacity: 1,
+    });
+    expect(size.strokeObject).toBe(1.5);
+    expect(theme().get("--spacing-stroke-object")).toBe("0.0938rem");
+    expect(theme().get("--hatch-object-angle")).toBe("-52deg");
+    expect(theme().get("--hatch-object-line")).toBe("1.5px");
+    expect(theme().get("--hatch-object-period")).toBe("8px");
+  });
 });

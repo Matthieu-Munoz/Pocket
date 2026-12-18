@@ -97,7 +97,18 @@ export type PocketToken =
   | "past"
   | "onPast"
   | "path"
-  | "pathLine";
+  | "pathLine"
+  | "planSegmentBill"
+  | "planSegmentBillFuture"
+  | "planSegmentSpending"
+  | "planSegmentSpendingFuture"
+  | "planSegmentSavings"
+  | "planSegmentSavingsFuture"
+  | "monthBar"
+  | "monthBarHover"
+  | "monthLevel"
+  | "monthLevelTrack"
+  | "rule";
 export type PocketColors = Record<PocketToken, string>;
 
 export type GroupColor =
@@ -364,6 +375,17 @@ export const pocket: Record<Scheme, PocketColors> = {
     onPast: "#FFFFFF",
     path: "#E0E0FF",
     pathLine: "#3A47E7",
+    planSegmentBill: "#E7E9FC",
+    planSegmentBillFuture: "#8D8FB5",
+    planSegmentSpending: "#ACB2F5",
+    planSegmentSpendingFuture: "#B1B2D2",
+    planSegmentSavings: "#7982EF",
+    planSegmentSavingsFuture: "#D0D0E8",
+    monthBar: "#C3C7FB",
+    monthBarHover: "#A5ABF6",
+    monthLevel: "#C3C7FB",
+    monthLevelTrack: "#E5E4F7",
+    rule: "#E1DFF1",
   },
   dark: {
     ink: "#E2E1EE",
@@ -399,6 +421,17 @@ export const pocket: Record<Scheme, PocketColors> = {
     onPast: "#FFFFFF",
     path: "#1B2052",
     pathLine: "#9AA2FF",
+    planSegmentBill: "#E3E5F9",
+    planSegmentBillFuture: "#8F93C9",
+    planSegmentSpending: "#9FA4EB",
+    planSegmentSpendingFuture: "#656AA5",
+    planSegmentSavings: "#646CDF",
+    planSegmentSavingsFuture: "#454A80",
+    monthBar: "#3A4190",
+    monthBarHover: "#4D55B0",
+    monthLevel: "#3A4190",
+    monthLevelTrack: "#1D2044",
+    rule: "#262A4D",
   },
   highContrastLight: {
     ink: "#000000",
@@ -434,6 +467,17 @@ export const pocket: Record<Scheme, PocketColors> = {
     onPast: "#FFFFFF",
     path: "#F4F2FF",
     pathLine: "#000A99",
+    planSegmentBill: "#FFFFFF",
+    planSegmentBillFuture: "#292B38",
+    planSegmentSpending: "#BFC2E6",
+    planSegmentSpendingFuture: "#5C5D6A",
+    planSegmentSavings: "#8085CC",
+    planSegmentSavingsFuture: "#7A7B88",
+    monthBar: "#7A7B88",
+    monthBarHover: "#5C5D6A",
+    monthLevel: "#7A7B88",
+    monthLevelTrack: "#F4F2FF",
+    rule: "#474856",
   },
   highContrastDark: {
     ink: "#FFFFFF",
@@ -469,6 +513,17 @@ export const pocket: Record<Scheme, PocketColors> = {
     onPast: "#FFFFFF",
     path: "#0D102E",
     pathLine: "#F0EEFF",
+    planSegmentBill: "#000000",
+    planSegmentBillFuture: "#EFEEFF",
+    planSegmentSpending: "#3C3C40",
+    planSegmentSpendingFuture: "#B7B7CB",
+    planSegmentSavings: "#787780",
+    planSegmentSavingsFuture: "#9595AB",
+    monthBar: "#73748C",
+    monthBarHover: "#9595AB",
+    monthLevel: "#73748C",
+    monthLevelTrack: "#0D102E",
+    rule: "#C1C1D2",
   },
 };
 
@@ -1057,6 +1112,14 @@ export const type = {
       fontVariationSettings: '"wdth" 110, "ROND" 100',
       fontFeatureSettings: '"tnum", "lnum"',
     },
+    entrySheet: {
+      fontSize: 54,
+      lineHeight: 64,
+      fontWeight: 600,
+      letterSpacing: 0,
+      fontVariationSettings: '"wdth" 110, "ROND" 100',
+      fontFeatureSettings: '"tnum", "lnum"',
+    },
     balance: {
       fontSize: 48,
       lineHeight: 54,
@@ -1154,6 +1217,24 @@ export const type = {
       fontVariationSettings: '"wdth" 110, "ROND" 100',
       fontFeatureSettings: '"pnum", "lnum"',
     },
+    pocketFigure: {
+      fontSize: 52,
+      lineHeight: 58,
+      fontWeight: 600,
+      pencilFontWeight: 600,
+      letterSpacing: -1.04,
+      fontVariationSettings: '"wdth" 108, "ROND" 100',
+      fontFeatureSettings: '"pnum", "lnum"',
+    },
+    pocketFigureCents: {
+      fontSize: 28,
+      lineHeight: 58,
+      fontWeight: 550,
+      pencilFontWeight: 550,
+      letterSpacing: 0,
+      fontVariationSettings: '"wdth" 108, "ROND" 100',
+      fontFeatureSettings: '"pnum", "lnum"',
+    },
     path: {
       fontSize: 30,
       lineHeight: 36,
@@ -1235,6 +1316,68 @@ export const type = {
 } as const;
 export type TypeRole = Exclude<keyof typeof type, "amount">;
 export type AmountStyle = keyof typeof type.amount;
+
+/**
+ * The Pocket objects' type scale (03-typography § Object type scale), in sp:
+ * Material's roles (`type`) stay for everything else.
+ */
+export const objectType = {
+  name: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: 500,
+    letterSpacing: 0,
+  },
+  label: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: 550,
+    letterSpacing: 0,
+  },
+  labelLoose: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: 400,
+    letterSpacing: 0,
+  },
+  detail: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: 400,
+    letterSpacing: 0,
+  },
+  caption: {
+    fontSize: 13,
+    lineHeight: 16,
+    fontWeight: 400,
+    letterSpacing: 0,
+  },
+  captionLoose: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: 400,
+    letterSpacing: 0,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: 600,
+    letterSpacing: 0,
+  },
+  paneSubhead: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: 600,
+    letterSpacing: 0,
+  },
+  sheetHero: {
+    fontSize: 19,
+    lineHeight: 25,
+    fontWeight: 600,
+    letterSpacing: 0,
+  },
+} as const;
+export type ObjectTypeRole = keyof typeof objectType;
 
 /** Spacing in dp: `space[4]` = 16. */
 export const space = {
@@ -1344,6 +1487,7 @@ export const size = {
   pressDepth: 3,
   fieldBorder: 1.5,
   fieldBorderFocus: 2,
+  strokeObject: 1.5,
   focusHalo: 4,
   checkbox: 18,
   radio: 20,
@@ -1395,6 +1539,8 @@ export const size = {
 /** Window size classes: the lower bound of each, in dp (04-layout). */
 export const breakpoint = {
   compact: 0,
+  narrow: 300,
+  compactSmall: 390,
   medium: 600,
   expanded: 840,
   large: 1200,
@@ -1407,7 +1553,7 @@ export const opacity = {
   pathTint: 0.16,
 } as const;
 
-/** Elevation levels in dp, and the scrim opacity. */
+/** Elevation levels in dp, and the scrim opacities (`scrimOpacityObject` behind an object sheet). */
 export const elevation = {
   level0: 0,
   level1: 1,
@@ -1416,6 +1562,58 @@ export const elevation = {
   level4: 8,
   level5: 12,
   scrimOpacity: 0.32,
+  scrimOpacityObject: 0.47,
+} as const;
+
+/** Shadows with a value per scheme, as CSS `box-shadow` (React Native's `boxShadow`). */
+export const shadow = {
+  tray: {
+    light: "0 -8px 24px -12px #1A27D04D",
+    dark: "0 -8px 24px -12px #000000BB",
+  },
+} as const;
+
+/**
+ * Named hatches (08-data-viz § Hatches): `angle` in CSS degrees (0 = up,
+ * clockwise), a `line` every `period` dp, in the Pocket colour `color` at
+ * `opacity`.
+ */
+export const hatch = {
+  over: {
+    angle: 135,
+    line: 2,
+    period: 5,
+    color: "over",
+    opacity: 1,
+  },
+  pencil: {
+    angle: 135,
+    line: 1,
+    period: 5,
+    color: "pencilHatch",
+    opacity: 1,
+  },
+  object: {
+    angle: -52,
+    line: 1.5,
+    period: 8,
+    color: "ink",
+    opacity: 0.18,
+  },
+  objectOnBrand: {
+    angle: -52,
+    line: 1.5,
+    period: 9,
+    color: "onBrand",
+    opacity: 0.19,
+  },
+  objectPencil: {
+    angle: -52,
+    line: 1.5,
+    period: 7,
+    color: "pencilLine",
+    opacity: 1,
+  },
 } as const;
 
 /**

@@ -277,7 +277,7 @@ function readModel(root: Node) {
 
   const type: Record<string, { native: TypeStyle; web: WebTypeStyle }> = {};
   for (const name of keysOf(typography)) {
-    if (name === "family" || name === "amount") continue;
+    if (name === "family" || name === "amount" || name === "object") continue;
     const v = tokenValue(
       child(typography, name, "typography"),
       `typography.${name}`,
@@ -285,6 +285,19 @@ function readModel(root: Node) {
     if (!isNode(v))
       throw new Error(`tokens.json: typography.${name} is not a style`);
     type[name] = readStyle(v, `typography.${name}`);
+  }
+  // The Pocket objects' type scale (03-typography § Object type scale).
+  const objectNode = child(typography, "object", "typography");
+  const objectType: Record<string, { native: TypeStyle; web: WebTypeStyle }> =
+    {};
+  for (const name of keysOf(objectNode)) {
+    const v = tokenValue(
+      child(objectNode, name, "typography.object"),
+      `typography.object.${name}`,
+    );
+    if (!isNode(v))
+      throw new Error(`tokens.json: typography.object.${name} is not a style`);
+    objectType[name] = readStyle(v, `typography.object.${name}`);
   }
   const amountNode = child(typography, "amount", "typography");
   const amount: Record<string, { native: TypeStyle; web: WebTypeStyle }> = {};
@@ -354,6 +367,8 @@ function readModel(root: Node) {
   const elevationNode = child(root, "elevation", "");
   const elevation: Record<string, number> = {};
   const webShadow: Record<string, string> = {};
+  /** Shadows with a value per scheme (the tray's): light, dark. */
+  const schemeShadow: Record<string, { light: string; dark: string }> = {};
   for (const k of keysOf(elevationNode)) {
     const n = child(elevationNode, k, "elevation");
     if (k === "webShadowLight") {
@@ -364,12 +379,17 @@ function readModel(root: Node) {
             `elevation.webShadowLight.${l}`,
           ),
         );
-    } else if (k === "scrimOpacity") {
-      elevation.scrimOpacity = num(
-        tokenValue(n, "elevation.scrimOpacity"),
+    } else if (k.startsWith("scrimOpacity")) {
+      elevation[k] = num(
+        tokenValue(n, `elevation.${k}`),
         "",
-        "elevation.scrimOpacity",
+        `elevation.${k}`,
       );
+    } else if (isNode(n.light) && isNode(n.dark)) {
+      schemeShadow[k] = {
+        light: String(tokenValue(n.light, `elevation.${k}.light`)),
+        dark: String(tokenValue(n.dark, `elevation.${k}.dark`)),
+      };
     } else {
       elevation[k] = num(
         tokenValue(n, `elevation.${k}`),
@@ -462,6 +482,34 @@ function readModel(root: Node) {
     loader: scalars("loader", unitFor),
   };
 
+  // Hatches (08-data-viz § Hatches): geometry in dp, a Pocket colour by name.
+  const hatchNode = child(root, "hatch", "");
+  const hatch: Record<
+    string,
+    {
+      angle: number;
+      line: number;
+      period: number;
+      color: string;
+      opacity: number;
+    }
+  > = {};
+  for (const k of keysOf(hatchNode)) {
+    const path = `hatch.${k}`;
+    const v = tokenValue(child(hatchNode, k, "hatch"), path);
+    if (!isNode(v)) throw new Error(`tokens.json: ${path} is not a hatch`);
+    const c = /^\{color\.pocket\.(\w+)\}$/.exec(String(v.color));
+    if (!c)
+      throw new Error(`tokens.json: ${path}.color must reference a Pocket token`);
+    hatch[k] = {
+      angle: num(v.angle as Json, "", `${path}.angle`),
+      line: num(v.line as Json, "dp", `${path}.line`),
+      period: num(v.period as Json, "dp", `${path}.period`),
+      color: c[1] as string,
+      opacity: num(v.opacity as Json, "", `${path}.opacity`),
+    };
+  }
+
   // Icons
   const iconNode = child(root, "icon", "");
   const icon: Record<string, Record<string, number>> = {};
@@ -483,6 +531,7 @@ function readModel(root: Node) {
     google,
     family: family as string[],
     type,
+    objectType,
     amount,
     space,
     corner,
@@ -491,6 +540,8 @@ function readModel(root: Node) {
     opacity,
     elevation,
     webShadow,
+    schemeShadow,
+    hatch,
     motion,
     icon,
   };
@@ -536,6 +587,9 @@ function themeTs(m: Model): string {
   const nativeAmount = Object.fromEntries(
     Object.entries(m.amount).map(([k, v]) => [k, v.native]),
   );
+  const nativeObject = Object.fromEntries(
+    Object.entries(m.objectType).map(([k, v]) => [k, v.native]),
+  );
 
   return `// ${HEADER.replace("\n", "\n// ")}
 
@@ -580,6 +634,13 @@ export const type = ${literal({ ...nativeType, amount: nativeAmount })} as const
 export type TypeRole = Exclude<keyof typeof type, "amount">;
 export type AmountStyle = keyof typeof type.amount;
 
+/**
+ * The Pocket objects' type scale (03-typography § Object type scale), in sp:
+ * Material's roles (\`type\`) stay for everything else.
+ */
+export const objectType = ${literal(nativeObject)} as const;
+export type ObjectTypeRole = keyof typeof objectType;
+
 /** Spacing in dp: \`space[4]\` = 16. */
 export const space = ${literal(m.space)} as const;
 
@@ -595,8 +656,18 @@ export const breakpoint = ${literal(m.breakpoint)} as const;
 /** Opacities that aren't a state layer's (those are \`motion.stateLayer\`). */
 export const opacity = ${literal(m.opacity)} as const;
 
-/** Elevation levels in dp, and the scrim opacity. */
+/** Elevation levels in dp, and the scrim opacities (\`scrimOpacityObject\` behind an object sheet). */
 export const elevation = ${literal(m.elevation)} as const;
+
+/** Shadows with a value per scheme, as CSS \`box-shadow\` (React Native's \`boxShadow\`). */
+export const shadow = ${literal(m.schemeShadow)} as const;
+
+/**
+ * Named hatches (08-data-viz § Hatches): \`angle\` in CSS degrees (0 = up,
+ * clockwise), a \`line\` every \`period\` dp, in the Pocket colour \`color\` at
+ * \`opacity\`.
+ */
+export const hatch = ${literal(m.hatch)} as const;
 
 /**
  * Springs for Compose and Reanimated (\`expressive\`, \`standard\`), the web's
@@ -663,6 +734,9 @@ const halfOpacity = (shadow: string) =>
 
 const shadowVar = (level: string) => `--elevation-shadow-${kebab(level)}`;
 
+/** Breakpoints that are also container sizes (04-layout § Narrow widths). */
+const REFLOW = ["narrow", "compactSmall"] as const;
+
 /** Tailwind 4's box-shadow stack, with fallbacks for when no ring utility registers the --tw-* properties. */
 const SHADOW_STACK = [
   "--tw-inset-shadow",
@@ -705,12 +779,22 @@ function tokensCss(m: Model): string {
       `--breakpoint-${kebab(k)}`,
       `${Number((v / 16).toFixed(4))}rem`,
     ]);
+  // The reflow widths are container sizes too: @max-narrow:, @compact-small:
+  // (04-layout § Narrow widths).
+  for (const k of REFLOW) {
+    const v = m.breakpoint[k];
+    if (v === undefined) throw new Error(`tokens.json: breakpoint.${k} is missing`);
+    theme.push([`--container-${kebab(k)}`, `${Number((v / 16).toFixed(4))}rem`]);
+  }
   for (const [k, v] of Object.entries(m.corner))
     theme.push([`--radius-${kebab(k)}`, v === 9999 ? "9999px" : rem(v)]);
   for (const [k, v] of Object.entries(m.size))
     theme.push([`--spacing-${kebab(k)}`, rem(v)]);
   for (const [k, v] of Object.entries(m.type))
     theme.push(...textDecls(`--text-${kebab(k)}`, v.web));
+  // text-object-label, text-object-caption… (03-typography § Object type scale).
+  for (const [k, v] of Object.entries(m.objectType))
+    theme.push(...textDecls(`--text-object-${kebab(k)}`, v.web));
   // Planned amounts (pencil): each style's own pencil weight (the objects',
   // pocket-objects), else its weight with the modifier's delta,
   // and its axes with the modifier's slant, ready to use.
@@ -752,7 +836,19 @@ function tokensCss(m: Model): string {
   // value into shadow-* utilities and the dark override would never apply.
   for (const [k, v] of Object.entries(m.webShadow))
     theme.push([shadowVar(k), v]);
+  for (const [k, v] of Object.entries(m.schemeShadow))
+    theme.push([shadowVar(k), v.light]);
   theme.push(["--scrim-opacity", String(m.elevation.scrimOpacity)]);
+  for (const [k, v] of Object.entries(m.elevation))
+    if (k.startsWith("scrimOpacity") && k !== "scrimOpacity")
+      theme.push([`--${kebab(k)}`, String(v)]);
+  // Hatch geometry for CSS (objects.css); chart-marks.ts reads \`hatch\`.
+  for (const [k, v] of Object.entries(m.hatch))
+    theme.push(
+      [`--hatch-${kebab(k)}-angle`, `${v.angle}deg`],
+      [`--hatch-${kebab(k)}-line`, `${v.line}px`],
+      [`--hatch-${kebab(k)}-period`, `${v.period}px`],
+    );
   const motionDecls = (
     prefix: string,
     group: Record<
@@ -819,12 +915,22 @@ function tokensCss(m: Model): string {
       throw new Error(`tokens.css: ${n} must not use var()`);
   }
 
-  const darkShadows = Object.entries(m.webShadow).map(
-    ([k, v]): [string, string] => [shadowVar(k), halfOpacity(v)],
-  );
+  const darkShadows = [
+    ...Object.entries(m.webShadow).map(([k, v]): [string, string] => [
+      shadowVar(k),
+      halfOpacity(v),
+    ]),
+    ...Object.entries(m.schemeShadow).map(([k, v]): [string, string] => [
+      shadowVar(k),
+      v.dark,
+    ]),
+  ];
   // shadow-levelN reads the custom property, so it follows the scheme, and
   // composes with ring-* like Tailwind's own shadow utilities.
-  const shadowUtilities = Object.keys(m.webShadow)
+  const shadowUtilities = [
+    ...Object.keys(m.webShadow),
+    ...Object.keys(m.schemeShadow),
+  ]
     .map(
       (k) => `@utility shadow-${kebab(k)} {
   --tw-shadow: var(${shadowVar(k)});

@@ -33,7 +33,7 @@ Pocket uses the Material 3 type-scale **roles** with Pocket's values. Sizes are 
 | `headlineMedium` | 28 / 36            | 550    | 0        | Setup step titles                                                                                                                |
 | `headlineSmall`  | 24 / 32            | 550    | 0        | Top-level header titles and Accueil's month heading (Android, web compact), dialog titles, sheet titles, empty-state headline    |
 | `titleLarge`     | 22 / 28            | 500    | 0        | Android small top app bar title, Accueil's month heading once compressed, the web month row's name (medium+), card-level figures |
-| `titleMedium`    | 16 / 24            | 600    | 0        | Section titles on a page (_Dépenses au fil du mois_, _À venir_), the month strip's name, list row primary text when emphasised   |
+| `titleMedium`    | 16 / 24            | 600    | 0        | The month strip's name, list row primary text when emphasised; a section title on a screen with no locked prototype. On the redesigned screens a section title is `object.sectionTitle` (below) |
 | `titleSmall`     | 14 / 20            | 600    | 0.1      | Group headers inside lists, day headers in Activity                                                                              |
 | `bodyLarge`      | 16 / 24            | 400    | 0        | List row primary text, form values, paragraphs                                                                                   |
 | `bodyMedium`     | 14 / 20            | 400    | 0.1      | Secondary row text, descriptions, helper text                                                                                    |
@@ -49,6 +49,24 @@ Notes:
 - Tracking is tighter than the Roboto baseline (Google Sans Flex is already open). Values are in hundredths of an em ×100 as Compose expects (`0.1` = 0.1sp at 14sp ≈ 0.007em). On web use `letter-spacing` in `em`: `0.1` → `0.007em`.
 - Use the **emphasized** variant (+100 weight) only for a single word or figure that must stand out inside a run of the same role, such as the amount in _Il reste **42 €** pour 3 jours_. Never for whole paragraphs.
 - A role's weight doesn't change otherwise: no `bodyLarge` at 500 for a row name. If a text needs more weight, pick the role that has it (`titleMedium`). The only other weight change is pencil's −50 on amounts ([Pencil and ink](#pencil-and-ink)).
+
+### Object type scale
+
+The redesigned screens (Home, Comptes, Plan, Activité, À venir, Abonnements; [locked prototypes](prototypes/README.md)) set their objects' text at sizes Material's roles don't have. They are roles of their own, `typography.object.*` in `tokens.json` (findings ledger RC4), measured against the locks: web `text-object-<role>` (`text-object-label`, `text-object-section-title`…), Android `objectType.<role>` from `@pocket/tokens`. No tracking; `ROND 0` like the title and body roles. A literal size on an object is a bug: the web's `tokens-usage` and Android's `kit-literals` tests reject them.
+
+| Role                  | Size / line | Weight | The locks' rule                     | Used for                                                                                |
+| --------------------- | ----------- | ------ | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `object.name`         | 16 / 22     | 500    | `.lab`, `.hb .who`                  | An object's name: a bar's or a row's line, a sheet row's label                          |
+| `object.label`        | 15 / 20     | 550    | chips, segments, `.pick` values     | A label on an object: a chip, a segment, a ticket's chip, a pick row's value             |
+| `object.labelLoose`   | 15 / 22     | 400    | `.res`, `.saym`, `.left`            | A pencil sentence beside an object                                                      |
+| `object.detail`       | 14 / 19     | 400    | `.slip .sub`, `.pace small`         | A slip's second line, a pace's note                                                     |
+| `object.caption`      | 13 / 16     | 400    | `.ya small`, `.hist span`           | A caption under an amount or a column                                                   |
+| `object.captionLoose` | 13 / 17     | 400    | `.pot em`, `.tkb em`, `.sg > span`  | A caption that may run to two lines; the split's captions                                |
+| `object.sectionTitle` | 18 / 24     | 600    | `.shd h4`                           | A section's title (_Ce qui change_, _Mois après mois_, Home's sections)                  |
+| `object.paneSubhead`  | 16 / 22     | 600    | `h5.hh`                             | A heading inside a pane (_Au fil du mois_, _À date fixe_ in Activité)                    |
+| `object.sheetHero`    | 19 / 25     | 600    | `.verd`, `.pot b`                   | A sheet's verdict line (_Combien ça coûte ?_)                                            |
+
+Two amount styles join them: `amount.entrySheet` (54 / 64, 600, `wdth 110`, `ROND 100`, tabular; the `€` at the digits' size), the amount typed in an object sheet (the locks' `.amtin`; Add keeps `amount.entry`), and `amount.pocketFigure` (52 / 58, 600, `wdth 108`, `ROND 100`, −0.02 em, proportional) with `amount.pocketFigureCents` (28, 550), the figure in Plan's, À venir's and Activité's pockets (`plan.css .mar`; Home's figure keeps `amount.figure`). The pencil figure keeps its weight, as every object amount does.
 
 ### Amount styles
 

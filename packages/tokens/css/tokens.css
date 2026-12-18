@@ -104,6 +104,17 @@
   --color-on-past: #FFFFFF;
   --color-path: #E0E0FF;
   --color-path-line: #3A47E7;
+  --color-plan-segment-bill: #E7E9FC;
+  --color-plan-segment-bill-future: #8D8FB5;
+  --color-plan-segment-spending: #ACB2F5;
+  --color-plan-segment-spending-future: #B1B2D2;
+  --color-plan-segment-savings: #7982EF;
+  --color-plan-segment-savings-future: #D0D0E8;
+  --color-month-bar: #C3C7FB;
+  --color-month-bar-hover: #A5ABF6;
+  --color-month-level: #C3C7FB;
+  --color-month-level-track: #E5E4F7;
+  --color-rule: #E1DFF1;
   --color-group-ardoise-container: #E8EEF9;
   --color-group-ardoise-on-container: #404750;
   --color-group-ardoise-accent: #717881;
@@ -175,10 +186,14 @@
   --color-group-lilas-on-fill: #463067;
   --color-group-lilas-track: #EAE5F8;
   --breakpoint-compact: 0rem;
+  --breakpoint-narrow: 18.75rem;
+  --breakpoint-compact-small: 24.375rem;
   --breakpoint-medium: 37.5rem;
   --breakpoint-expanded: 52.5rem;
   --breakpoint-large: 75rem;
   --breakpoint-extra-large: 100rem;
+  --container-narrow: 18.75rem;
+  --container-compact-small: 24.375rem;
   --radius-none: 0;
   --radius-extra-small: 0.25rem;
   --radius-small: 0.5rem;
@@ -263,6 +278,7 @@
   --spacing-press-depth: 0.1875rem;
   --spacing-field-border: 0.0938rem;
   --spacing-field-border-focus: 0.125rem;
+  --spacing-stroke-object: 0.0938rem;
   --spacing-focus-halo: 0.25rem;
   --spacing-checkbox: 1.125rem;
   --spacing-radio: 1.25rem;
@@ -380,6 +396,42 @@
   --text-label-small--line-height: 1rem;
   --text-label-small--letter-spacing: 0.0364em;
   --text-label-small--font-weight: 500;
+  --text-object-name: 1rem;
+  --text-object-name--line-height: 1.375rem;
+  --text-object-name--letter-spacing: 0;
+  --text-object-name--font-weight: 500;
+  --text-object-label: 0.9375rem;
+  --text-object-label--line-height: 1.25rem;
+  --text-object-label--letter-spacing: 0;
+  --text-object-label--font-weight: 550;
+  --text-object-label-loose: 0.9375rem;
+  --text-object-label-loose--line-height: 1.375rem;
+  --text-object-label-loose--letter-spacing: 0;
+  --text-object-label-loose--font-weight: 400;
+  --text-object-detail: 0.875rem;
+  --text-object-detail--line-height: 1.1875rem;
+  --text-object-detail--letter-spacing: 0;
+  --text-object-detail--font-weight: 400;
+  --text-object-caption: 0.8125rem;
+  --text-object-caption--line-height: 1rem;
+  --text-object-caption--letter-spacing: 0;
+  --text-object-caption--font-weight: 400;
+  --text-object-caption-loose: 0.8125rem;
+  --text-object-caption-loose--line-height: 1.0625rem;
+  --text-object-caption-loose--letter-spacing: 0;
+  --text-object-caption-loose--font-weight: 400;
+  --text-object-section-title: 1.125rem;
+  --text-object-section-title--line-height: 1.5rem;
+  --text-object-section-title--letter-spacing: 0;
+  --text-object-section-title--font-weight: 600;
+  --text-object-pane-subhead: 1rem;
+  --text-object-pane-subhead--line-height: 1.375rem;
+  --text-object-pane-subhead--letter-spacing: 0;
+  --text-object-pane-subhead--font-weight: 600;
+  --text-object-sheet-hero: 1.1875rem;
+  --text-object-sheet-hero--line-height: 1.5625rem;
+  --text-object-sheet-hero--letter-spacing: 0;
+  --text-object-sheet-hero--font-weight: 600;
   --pencil-amount-hero-font-weight: 550;
   --pencil-amount-hero-font-variation-settings: "wdth" 110, "ROND" 100, "opsz" 144, "slnt" -10;
   --pencil-amount-hero-cents-font-weight: 500;
@@ -398,6 +450,8 @@
   --pencil-amount-key-font-variation-settings: "ROND" 100, "slnt" -10;
   --pencil-amount-entry-font-weight: 550;
   --pencil-amount-entry-font-variation-settings: "wdth" 110, "ROND" 100, "slnt" -10;
+  --pencil-amount-entry-sheet-font-weight: 550;
+  --pencil-amount-entry-sheet-font-variation-settings: "wdth" 110, "ROND" 100, "slnt" -10;
   --pencil-amount-balance-font-weight: 550;
   --pencil-amount-balance-font-variation-settings: "wdth" 108, "ROND" 100, "slnt" -10;
   --pencil-amount-balance-narrow-font-weight: 550;
@@ -420,6 +474,10 @@
   --pencil-amount-figure-cents-long-font-variation-settings: "wdth" 110, "ROND" 100, "slnt" -10;
   --pencil-amount-figure-cents-narrow-font-weight: 550;
   --pencil-amount-figure-cents-narrow-font-variation-settings: "wdth" 110, "ROND" 100, "slnt" -10;
+  --pencil-amount-pocket-figure-font-weight: 600;
+  --pencil-amount-pocket-figure-font-variation-settings: "wdth" 108, "ROND" 100, "slnt" -10;
+  --pencil-amount-pocket-figure-cents-font-weight: 550;
+  --pencil-amount-pocket-figure-cents-font-variation-settings: "wdth" 108, "ROND" 100, "slnt" -10;
   --pencil-amount-path-font-weight: 600;
   --pencil-amount-path-font-variation-settings: "ROND" 60, "slnt" -10;
   --pencil-amount-opened-font-weight: 600;
@@ -490,6 +548,12 @@
   --text-amount-entry--font-weight: 600;
   --text-amount-entry--font-variation-settings: "wdth" 110, "ROND" 100;
   --text-amount-entry--font-feature-settings: "tnum", "lnum";
+  --text-amount-entry-sheet: 3.375rem;
+  --text-amount-entry-sheet--line-height: 4rem;
+  --text-amount-entry-sheet--letter-spacing: 0;
+  --text-amount-entry-sheet--font-weight: 600;
+  --text-amount-entry-sheet--font-variation-settings: "wdth" 110, "ROND" 100;
+  --text-amount-entry-sheet--font-feature-settings: "tnum", "lnum";
   --text-amount-balance: 3rem;
   --text-amount-balance--line-height: 3.375rem;
   --text-amount-balance--letter-spacing: -0.02em;
@@ -559,6 +623,18 @@
   --text-amount-figure-cents-narrow--font-weight: 550;
   --text-amount-figure-cents-narrow--font-variation-settings: "wdth" 110, "ROND" 100;
   --text-amount-figure-cents-narrow--font-feature-settings: "pnum", "lnum";
+  --text-amount-pocket-figure: 3.25rem;
+  --text-amount-pocket-figure--line-height: 3.625rem;
+  --text-amount-pocket-figure--letter-spacing: -0.02em;
+  --text-amount-pocket-figure--font-weight: 600;
+  --text-amount-pocket-figure--font-variation-settings: "wdth" 108, "ROND" 100;
+  --text-amount-pocket-figure--font-feature-settings: "pnum", "lnum";
+  --text-amount-pocket-figure-cents: 1.75rem;
+  --text-amount-pocket-figure-cents--line-height: 3.625rem;
+  --text-amount-pocket-figure-cents--letter-spacing: 0;
+  --text-amount-pocket-figure-cents--font-weight: 550;
+  --text-amount-pocket-figure-cents--font-variation-settings: "wdth" 108, "ROND" 100;
+  --text-amount-pocket-figure-cents--font-feature-settings: "pnum", "lnum";
   --text-amount-path: 1.875rem;
   --text-amount-path--line-height: 2.25rem;
   --text-amount-path--letter-spacing: 0;
@@ -613,7 +689,24 @@
   --elevation-shadow-level2: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 6px 2px rgb(0 0 0 / 0.05);
   --elevation-shadow-level3: 0 1px 3px rgb(0 0 0 / 0.10), 0 4px 8px 3px rgb(0 0 0 / 0.06);
   --elevation-shadow-level4: 0 2px 3px rgb(0 0 0 / 0.10), 0 6px 10px 4px rgb(0 0 0 / 0.06);
+  --elevation-shadow-tray: 0 -8px 24px -12px #1A27D04D;
   --scrim-opacity: 0.32;
+  --scrim-opacity-object: 0.47;
+  --hatch-over-angle: 135deg;
+  --hatch-over-line: 2px;
+  --hatch-over-period: 5px;
+  --hatch-pencil-angle: 135deg;
+  --hatch-pencil-line: 1px;
+  --hatch-pencil-period: 5px;
+  --hatch-object-angle: -52deg;
+  --hatch-object-line: 1.5px;
+  --hatch-object-period: 8px;
+  --hatch-object-on-brand-angle: -52deg;
+  --hatch-object-on-brand-line: 1.5px;
+  --hatch-object-on-brand-period: 9px;
+  --hatch-object-pencil-angle: -52deg;
+  --hatch-object-pencil-line: 1.5px;
+  --hatch-object-pencil-period: 7px;
   --duration-spatial-fast: 221ms;
   --easing-spatial-fast: linear(0, 0.023, 0.083, 0.168, 0.27, 0.38, 0.491, 0.598, 0.697, 0.786, 0.864, 0.929, 0.982, 1.023, 1.054, 1.075, 1.088, 1.094, 1.094, 1.091, 1.084, 1.075, 1.065, 1.054, 1.044, 1.034, 1.025, 1.017, 1);
   --easing-spatial-fast-fallback: cubic-bezier(0.34, 1.36, 0.64, 1);
@@ -715,6 +808,11 @@
   box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
+@utility shadow-tray {
+  --tw-shadow: var(--elevation-shadow-tray);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
 :root {
   color-scheme: light dark;
 }
@@ -803,6 +901,17 @@
     --color-on-past: #FFFFFF;
     --color-path: #1B2052;
     --color-path-line: #9AA2FF;
+    --color-plan-segment-bill: #E3E5F9;
+    --color-plan-segment-bill-future: #8F93C9;
+    --color-plan-segment-spending: #9FA4EB;
+    --color-plan-segment-spending-future: #656AA5;
+    --color-plan-segment-savings: #646CDF;
+    --color-plan-segment-savings-future: #454A80;
+    --color-month-bar: #3A4190;
+    --color-month-bar-hover: #4D55B0;
+    --color-month-level: #3A4190;
+    --color-month-level-track: #1D2044;
+    --color-rule: #262A4D;
     --color-group-ardoise-container: #2E353E;
     --color-group-ardoise-on-container: #D7DDE8;
     --color-group-ardoise-accent: #AAB1BB;
@@ -877,6 +986,7 @@
     --elevation-shadow-level2: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 6px 2px rgb(0 0 0 / 0.025);
     --elevation-shadow-level3: 0 1px 3px rgb(0 0 0 / 0.05), 0 4px 8px 3px rgb(0 0 0 / 0.03);
     --elevation-shadow-level4: 0 2px 3px rgb(0 0 0 / 0.05), 0 6px 10px 4px rgb(0 0 0 / 0.03);
+    --elevation-shadow-tray: 0 -8px 24px -12px #000000BB;
     --icon-grade: -25;
   }
 }
@@ -965,6 +1075,17 @@
     --color-on-past: #FFFFFF;
     --color-path: #F4F2FF;
     --color-path-line: #000A99;
+    --color-plan-segment-bill: #FFFFFF;
+    --color-plan-segment-bill-future: #292B38;
+    --color-plan-segment-spending: #BFC2E6;
+    --color-plan-segment-spending-future: #5C5D6A;
+    --color-plan-segment-savings: #8085CC;
+    --color-plan-segment-savings-future: #7A7B88;
+    --color-month-bar: #7A7B88;
+    --color-month-bar-hover: #5C5D6A;
+    --color-month-level: #7A7B88;
+    --color-month-level-track: #F4F2FF;
+    --color-rule: #474856;
     --color-group-ardoise-container: #E8EEF9;
     --color-group-ardoise-on-container: #404750;
     --color-group-ardoise-accent: #404750;
@@ -1122,6 +1243,17 @@
     --color-on-past: #FFFFFF;
     --color-path: #0D102E;
     --color-path-line: #F0EEFF;
+    --color-plan-segment-bill: #000000;
+    --color-plan-segment-bill-future: #EFEEFF;
+    --color-plan-segment-spending: #3C3C40;
+    --color-plan-segment-spending-future: #B7B7CB;
+    --color-plan-segment-savings: #787780;
+    --color-plan-segment-savings-future: #9595AB;
+    --color-month-bar: #73748C;
+    --color-month-bar-hover: #9595AB;
+    --color-month-level: #73748C;
+    --color-month-level-track: #0D102E;
+    --color-rule: #C1C1D2;
     --color-group-ardoise-container: #2E353E;
     --color-group-ardoise-on-container: #D7DDE8;
     --color-group-ardoise-accent: #AAB1BB;

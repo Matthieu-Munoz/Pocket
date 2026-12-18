@@ -1324,7 +1324,8 @@ The composition is not a brand surface (it's an illustration-sized mark, not a s
 | Screen            | top padding `space.12`, centered, max width 320dp; the pocket composition                      | an empty screen or list                                                                                                       |
 | Home before setup | the composition in `pocket.brand` with `add`; primary button                                   | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                                                     |
 | Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no pocket; optional text button | _Tout est passé ce mois-ci_, _Aucune dépense au fil du mois prévue._, _Aucune ligne dans ce groupe_, _Aucune ligne archivée._ |
-| Error             | the composition in `pocket.brand` with `cloud_off`, error sentence, _Réessayer_                | _Le serveur ne répond pas. Réessaie dans un moment._                                                                          |
+| Error             | the composition in `pocket.brand` with `cloud_off`, error sentence, _Réessayer_                | _Le serveur ne répond pas. Réessaie dans un moment._ for a request that reached no server; _Cette page n’a pas pu s’afficher. Réessaie._ (`FAILURE_COPY`) when the screen itself failed |
+| Lock (`lock`)     | the locks' `.nil`: no pocket; one sentence in `bodyLarge`, `pocket.pencil`, centred; `space` 14dp to one button; padding 56dp top and bottom, 16dp at the sides (findings ledger RC13) | The redesigned screens' "nothing here": Activité's empty month (_Rien ce mois-ci pour l’instant_, tonal), À venir (_Rien de prévu pour l’instant_, _Ouvrir le plan_, tonal), Abonnements (_Ce qui revient tout seul…_, _Ajouter un abonnement_, primary as the lock draws it) |
 
 **Content** (all from [09-content.md](../09-content.md#empty-states)):
 

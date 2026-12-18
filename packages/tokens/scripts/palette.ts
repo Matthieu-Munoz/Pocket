@@ -204,6 +204,144 @@ export function group(i: Input) {
   };
 }
 
+/**
+ * Colours the locked prototypes use outside the palette (findings ledger RC6;
+ * 02-color § Plan and À venir colours), as Pocket roles in four schemes.
+ * Light and dark are the locks' own values; the split's segments are the
+ * lock's white at 88 %, 58 % and 32 % over the brand surface, made opaque.
+ * High contrast steps away from the lock so every one holds 3:1 where it is
+ * drawn: the segments in `onBrand` over the brand (100 %, 75 %, 50 %), the
+ * page's marks in `outline` over the page.
+ */
+export const LOCK_ROLES = {
+  segments: { bill: 0xe0 / 255, spending: 0x94 / 255, savings: 0x52 / 255 },
+  segmentsHighContrast: { bill: 1, spending: 0.75, savings: 0.5 },
+  future: {
+    bill: { light: "#8D8FB5", dark: "#8F93C9" },
+    spending: { light: "#B1B2D2", dark: "#656AA5" },
+    savings: { light: "#D0D0E8", dark: "#454A80" },
+  },
+  futureHighContrast: { bill: 1, spending: 0.75, savings: 0.6 },
+  monthBar: { light: "#C3C7FB", dark: "#3A4190" },
+  monthBarHover: { light: "#A5ABF6", dark: "#4D55B0" },
+  /** `outline` over the page: the bar keeps ink above 4.5:1 on it. */
+  monthBarHighContrast: { light: 0.6, dark: 0.45 },
+  monthBarHoverHighContrast: { light: 0.75, dark: 0.6 },
+  rule: { light: "#E1DFF1", dark: "#262A4D" },
+} as const;
+
+const SEGMENT_NAMES = {
+  bill: "planSegmentBill",
+  spending: "planSegmentSpending",
+  savings: "planSegmentSavings",
+} as const;
+
+/** The pocket tokens for LOCK_ROLES, from the generated roles. */
+export function lockRoles(
+  role: (name: string, mode: string) => string,
+): Record<string, Record<string, unknown>> {
+  const out: Record<string, Record<string, unknown>> = {};
+  const brand = (mode: string) =>
+    role(mode === "dark" ? "primaryContainer" : "primary", mode);
+  // pocket.brand / pocket.onBrand's own mapping (02-color § The Pocket layer).
+  const onBrand = (mode: string) =>
+    role(mode === "dark" ? "onPrimaryContainer" : "onPrimary", mode);
+  const over = (top: string, base: string, share: number) =>
+    mix(top, { base, share });
+  const hc = ["lightHighContrast", "darkHighContrast"] as const;
+  for (const kind of ["bill", "spending", "savings"] as const) {
+    const node: Record<string, unknown> = {
+      $description: `Plan's split, ${kind}: white at ${Math.round(LOCK_ROLES.segments[kind] * 100)} % on the brand pocket (plan.css .sg)`,
+    };
+    for (const mode of ["light", "dark"])
+      node[mode] = color(
+        over("#FFFFFF", brand(mode), LOCK_ROLES.segments[kind]),
+      );
+    for (const mode of hc)
+      node[mode] = color(
+        over(onBrand(mode), brand(mode), LOCK_ROLES.segmentsHighContrast[kind]),
+      );
+    out[SEGMENT_NAMES[kind]] = node;
+    const future: Record<string, unknown> = {
+      $description: `Plan's split, ${kind}, in a future month's dashed pocket (plan.css .next .sg)`,
+    };
+    future.light = color(LOCK_ROLES.future[kind].light);
+    future.dark = color(LOCK_ROLES.future[kind].dark);
+    for (const mode of hc)
+      future[mode] = color(
+        over(
+          role("outline", mode),
+          role("surface", mode),
+          LOCK_ROLES.futureHighContrast[kind],
+        ),
+      );
+    out[`${SEGMENT_NAMES[kind]}Future`] = future;
+  }
+  const pageMark = (
+    name: string,
+    values: { light: string; dark: string },
+    shares: { light: number; dark: number },
+    description: string,
+  ) => {
+    out[name] = {
+      $description: description,
+      light: color(values.light),
+      dark: color(values.dark),
+      lightHighContrast: color(
+        over(
+          role("outline", "lightHighContrast"),
+          role("surface", "lightHighContrast"),
+          shares.light,
+        ),
+      ),
+      darkHighContrast: color(
+        over(
+          role("outline", "darkHighContrast"),
+          role("surface", "darkHighContrast"),
+          shares.dark,
+        ),
+      ),
+    };
+  };
+  pageMark(
+    "monthBar",
+    LOCK_ROLES.monthBar,
+    LOCK_ROLES.monthBarHighContrast,
+    "Plan's month list: a month's bar (plan.css .months i); the current month's is primary",
+  );
+  pageMark(
+    "monthBarHover",
+    LOCK_ROLES.monthBarHover,
+    LOCK_ROLES.monthBarHoverHighContrast,
+    "A month's bar under the pointer",
+  );
+  out.monthLevel = {
+    $description:
+      "Mois après mois: a month's level (avenir.css .mth .bar), the month bar's colour",
+    light: color("{color.pocket.monthBar}"),
+    dark: color("{color.pocket.monthBar}"),
+    lightHighContrast: color("{color.pocket.monthBar}"),
+    darkHighContrast: color("{color.pocket.monthBar}"),
+  };
+  out.monthLevelTrack = {
+    $description:
+      "What's under a month's level: the objects' track (17 % / 14 % of the level); the page in high contrast",
+    light: color(mix(LOCK_ROLES.monthBar.light, TRACKS.light)),
+    dark: color(mix(LOCK_ROLES.monthBar.dark, TRACKS.dark)),
+    lightHighContrast: color("{color.role.surface}"),
+    darkHighContrast: color("{color.role.surface}"),
+  };
+  out.rule = {
+    $description:
+      "A row's top rule in the locks' lists and pick rows (--rule); outlineVariant in high contrast, like pocket.divider",
+    light: color(LOCK_ROLES.rule.light),
+    dark: color(LOCK_ROLES.rule.dark),
+    lightHighContrast: color("{color.role.outlineVariant}"),
+    darkHighContrast: color("{color.role.outlineVariant}"),
+  };
+  return out;
+}
+
 function main() {
   const tokens = JSON.parse(readFileSync(SOURCE, "utf8"));
   const c = tokens.color;
@@ -260,6 +398,10 @@ function main() {
       },
     };
   }
+
+  const roleOf = (name: string, mode: string) =>
+    c.role[name][mode].$value as string;
+  Object.assign(c.pocket, lockRoles(roleOf));
 
   writeFileSync(SOURCE, `${JSON.stringify(tokens, null, 2)}\n`);
 }
