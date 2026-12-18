@@ -4,10 +4,11 @@ import {
   type ActivityPocket,
   type ActivitySegment,
   formatMoney,
+  ACTIVITY_COPY as SHARED,
   spokenMoney,
 } from "@pocket/shared";
-import { corner, groups, motion, size, space } from "@pocket/tokens";
-import { useEffect, useRef, useState } from "react";
+import { corner, groups, motion, size, space, type } from "@pocket/tokens";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -15,11 +16,11 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { amountFamily, heroFamily, textStyle } from "../fonts";
+import { amountFamily, textStyle } from "../fonts";
 import { Pocket } from "../objects/Pocket";
+import { PocketFigure } from "../objects/PocketFigure";
 import { type PocketMonth, usePocketInk } from "../objects/tone";
 import { MoneyInText } from "../pocket/MoneyInText";
-import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -27,6 +28,7 @@ import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { ACTIVITY_COPY as C, segmentSpoken } from "./copy";
 import { activityRow, type RowContext, spokenDay } from "./days";
 
 type Props = {
@@ -45,7 +47,20 @@ const flowIcons = {
   bills: "event_repeat",
   transfers: "swap_horiz",
 } as const;
-const full = { centsMode: "always" } as const;
+/**
+ * A page's height with a bar or beside another page, so the pocket keeps its
+ * height between its pages (activity.md): the title, the figure, the bar.
+ */
+const pageHeight =
+  space[3] +
+  type.titleMedium.lineHeight +
+  type.amount.pocketFigure.lineHeight +
+  space[4] +
+  space.half +
+  size.touchTarget +
+  space[2];
+/** The segments' cut leans 5°: each fill overhangs by its lean so cuts meet. */
+const lean = Math.ceil((size.touchTarget / 2) * Math.tan(Math.PI / 36));
 
 function Segment({
   part,
@@ -103,7 +118,11 @@ function Segment({
         ring={{ ...ring, color: ink.content }}
         accessibilityRole="button"
         accessibilityState={{ selected }}
-        accessibilityLabel={`${part.name}, ${spokenMoney(part.amount)}, ${part.share < 0.005 ? "moins de 1" : Math.round(part.share * 100)} %`}
+        accessibilityLabel={segmentSpoken(
+          part.name,
+          spokenMoney(part.amount),
+          part.share,
+        )}
         onPress={() => onFilter(selected ? null : part.key)}
         style={[
           styles.center,
@@ -119,8 +138,8 @@ function Segment({
             StyleSheet.absoluteFill,
             {
               backgroundColor: colors?.fill ?? withOpacity(ink.content, 0.22),
-              left: -3,
-              right: last ? -3 : 2,
+              left: -lean,
+              right: last ? -lean : space.half,
               transform: [{ skewX: "-5deg" }],
               borderRightColor: ink.content,
               borderRightWidth: theme.highContrast ? 2 : 0,
@@ -177,18 +196,24 @@ function Spending({
   onFilter,
   value,
   animate,
+  tall,
 }: Pick<Props, "board" | "filter" | "onFilter"> & {
   value: number;
   animate: string | null;
+  /** Two pages: the page keeps the pocket's height. */
+  tall: boolean;
 }) {
   const ink = usePocketInk();
   const flow =
     filter === "income" || filter === "bills" || filter === "transfers";
   const [barWidth, measure] = useState(0);
   const segments = board.segments.filter((segment) => segment.share > 0);
-  const [whole, cents] = formatMoney(value, full).split(",");
+  const bar = !flow && segments.length > 0;
   return (
-    <View style={styles.page}>
+    <View
+      testID="activity-page"
+      style={[styles.page, tall || bar ? styles.tall : null]}
+    >
       <View style={styles.row}>
         <View
           style={styles.flex}
@@ -211,19 +236,12 @@ function Spending({
               </Text>
             ) : null}
           </Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={[styles.figure, { color: ink.content }]}
-          >
-            {widenSeparators(whole ?? "", styles.figure)}
-            <Text style={{ fontSize: 29 }}>,{cents}</Text>
-          </Text>
+          <PocketFigure cents={value} kind="real" color={ink.content} />
         </View>
         {filter ? (
           <IconButton
             icon="close"
-            label="Tout afficher"
+            label={C.showAll}
             color={ink.content}
             onPress={() => onFilter(null)}
           />
@@ -233,7 +251,7 @@ function Spending({
         <Text style={[textStyle("bodyLarge"), { color: ink.pencil }]}>
           {board.hint}
         </Text>
-      ) : segments.length ? (
+      ) : bar ? (
         <View
           style={styles.bar}
           onLayout={(e) => measure(e.nativeEvent.layout.width)}
@@ -259,8 +277,8 @@ function Flows({ board, onFilter }: Pick<Props, "board" | "onFilter">) {
   const ink = usePocketInk();
   const text = [textStyle("titleMedium"), { color: ink.content }];
   return (
-    <View style={styles.page}>
-      <Text style={text}>Entrées et sorties</Text>
+    <View testID="activity-page" style={[styles.page, styles.tall]}>
+      <Text style={text}>{C.flows}</Text>
       {board.flows.map((flow) => (
         <RingPressable
           key={flow.key}
@@ -313,17 +331,20 @@ export function ActivityPocketView({
     board.total,
     JSON.stringify([search, filter]),
   );
-  const pages = [
+  const tall = !filter && search === undefined && board.flows.length > 0;
+  const pages: { key: string; name: string; content: ReactNode }[] = [
     {
       key: "spent",
-      name: "Dépensé au fil du mois",
-      content: <Spending {...{ board, filter, onFilter, value, animate }} />,
+      name: C.spentThisMonth,
+      content: (
+        <Spending {...{ board, filter, onFilter, value, animate, tall }} />
+      ),
     },
   ];
-  if (!filter && search === undefined && board.flows.length)
+  if (tall)
     pages.push({
       key: "flows",
-      name: "Entrées et sorties",
+      name: C.flows,
       content: <Flows {...{ board, onFilter }} />,
     });
   const slip =
@@ -331,7 +352,7 @@ export function ActivityPocketView({
       <View style={[styles.slip, { backgroundColor: pocket.slip }]}>
         <View style={styles.flex}>
           <Text style={[textStyle("titleMedium"), { color: pocket.ink }]}>
-            Noté deux fois ?
+            {SHARED.duplicate.title}
           </Text>
           <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
             {activityRow(duplicate.first, ctx).primary},{" "}
@@ -343,7 +364,7 @@ export function ActivityPocketView({
         </View>
         <Button
           variant="tonal"
-          label="Voir"
+          label={SHARED.duplicate.see}
           onPress={() => compare(duplicate)}
         />
       </View>
@@ -359,16 +380,11 @@ const styles = StyleSheet.create({
   page: {
     paddingTop: space[3],
     paddingHorizontal: space[5],
-    minHeight: 170,
     flex: 1,
   },
+  tall: { minHeight: pageHeight },
   row: { flexDirection: "row", alignItems: "flex-start" },
   flex: { flex: 1, minWidth: 0 },
-  figure: {
-    fontFamily: heroFamily("real"),
-    fontSize: 52,
-    includeFontPadding: false,
-  },
   bar: {
     marginTop: space[4] + space.half,
     flexDirection: "row",

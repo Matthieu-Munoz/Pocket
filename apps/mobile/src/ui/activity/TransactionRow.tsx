@@ -68,11 +68,12 @@ export function TransactionRow({
   const whole = board || wrap || stacked;
   const amount = (
     <View
-      style={
+      style={[
+        stacked ? styles.amountStacked : null,
         amountMatch
           ? [styles.amountMark, { backgroundColor: pocket.highlight }]
-          : null
-      }
+          : null,
+      ]}
     >
       <MoneyText
         cents={text.amount.cents}
@@ -105,7 +106,7 @@ export function TransactionRow({
               { color: colors.onSurface },
             ]}
           />
-          {!board || stacked ? amount : null}
+          {!board && !stacked ? amount : null}
         </View>
         {text.lines.map((parts, i) => (
           <MetaLine
@@ -116,6 +117,8 @@ export function TransactionRow({
             lines={whole ? undefined : META_LINES}
           />
         ))}
+        {/* activity.md:48: from 130 %, the amount below the texts. */}
+        {stacked ? amount : null}
       </View>
       {board && !stacked ? amount : null}
     </>
@@ -278,6 +281,7 @@ const styles = StyleSheet.create({
   topStacked: { flexDirection: "column", alignItems: "flex-start" },
   primary: { flex: 1 },
   amountMark: { borderRadius: space.half },
+  amountStacked: { alignSelf: "flex-start" },
   meta: {
     flexDirection: "row",
     alignItems: "center",

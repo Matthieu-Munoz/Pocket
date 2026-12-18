@@ -21,11 +21,6 @@ const PENDING: Record<string, { lane: string; max: number }> = {
   "bars/": { lane: "android-objects (AS-10b)", max: 10 },
   "plan/": { lane: "android-plan (AS-10c)", max: 111 },
   "ahead/": { lane: "android-plan (AS-10c)", max: 69 },
-  // The local field rows and raw amount input go with FieldRow and the
-  // system amount field (AT-03, AS-09).
-  "activity/TransactionEditor.tsx": { lane: "android-today (AT-03)", max: 4 },
-  // The pocket's figure becomes PocketFigure (AS-10c).
-  "activity/ActivityPocketView.tsx": { lane: "android-today (AS-10c)", max: 4 },
   // No importer: deleted or adopted with Abonnements (unused-modules).
   "subscriptions/SubscriptionRowItem.tsx": { lane: "android-plan", max: 2 },
 };
