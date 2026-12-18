@@ -218,10 +218,13 @@ export function withEmoji(row: WhatRow, emoji: string | null): WhatRow {
   const base = (row.subtitle?.split(" · ") ?? []).filter(
     (part) => part !== NONAME_HORS_PLAN && !part.startsWith(NONAME_WITH),
   );
+  // Where `rowOf` says it: after _Remboursement_, before the account.
+  const at = base[0] === ADD_COPY.refund ? 1 : 0;
   const subtitle =
     [
-      ...base,
+      ...base.slice(0, at),
       ...(emoji === null ? [] : [ADD_NONAME_COPY.withEmoji(emoji)]),
+      ...base.slice(at),
     ].join(" · ") || null;
   return { ...withSubtitle(row, subtitle), avatar, pick };
 }

@@ -11,6 +11,14 @@ vi.mock("react-native-reanimated", () =>
   import("./testing").then((m) => m.reanimated()),
 );
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/IconButton", async () => {
+  const { reactNative } = await import("./testing");
+  return {
+    IconButton: (p: { label: string; onPress: () => void }) => (
+      <reactNative.Pressable accessibilityLabel={p.label} onPress={p.onPress} />
+    ),
+  };
+});
 vi.mock("../system/haptics", () => ({
   haptic: (kind: string) => felt.push(kind),
 }));
@@ -121,4 +129,32 @@ it("widens the thin gap in its supporting text (AS-01b, RC8)", () => {
     (d) => d.type === "Text" && /\d \d/.test(own(d.props.children)),
   );
   expect(bare.map((d) => own(d.props.children))).toEqual([]);
+});
+
+// A bank balance (Point's _Non, corriger_, D15): Comptes' signed entry, the
+// _Changer de signe_ key before the figure, the minus drawn on the figure
+// and one signed amount for TalkBack.
+it("a signed amount: the Changer de signe key, the minus shown and spoken", async () => {
+  const sign = vi.fn();
+  render(
+    <AmountEntry label="Montant" ink text="45,2" negative onSign={sign} />,
+  );
+  const key = named("Changer de signe");
+  (key.onPress as () => void)();
+  expect(sign).toHaveBeenCalledOnce();
+  expect(String(named(/^Montant/).accessibilityLabel)).toBe(
+    "Montant : moins 45 euros 20",
+  );
+  const figure = drawn
+    .filter((d) => d.type === "Text")
+    .map((d) => String(d.props.children ?? ""));
+  expect(figure.some((t) => t.startsWith("−"))).toBe(true);
+});
+
+it("without onSign there is no sign key, and the amount is never negative", () => {
+  render(<AmountEntry label="Montant" ink text="45,2" />);
+  expect(() => named("Changer de signe")).toThrow();
+  expect(String(named(/^Montant/).accessibilityLabel)).toBe(
+    "Montant : 45 euros 20",
+  );
 });

@@ -8,6 +8,7 @@ import {
   REPORTS_COPY as C,
   type Cents,
   capitalize,
+  euroAverage,
   formatMoney,
   type GroupColor,
   type Id,
@@ -215,11 +216,7 @@ export function panelRows(
   const { months } = read.bundle;
   const closed = months.filter((m) => m.status === "closed");
   const current = (m: { status: string }) => m.status !== "closed";
-  const average = (values: Cents[]) =>
-    closed.length === 0
-      ? 0
-      : Math.round(values.reduce((a, v) => a + v, 0) / closed.length / 100) *
-        100;
+  const average = (values: Cents[]) => euroAverage(values, closed.length);
   const own = (
     id: string,
     name: string,
@@ -309,7 +306,8 @@ export function unplannedText(
   const u = view.unplanned;
   if (!u || u.habits.length === 0) return null;
   const n = view.closedCount;
-  const perMonth = (h: UnplannedHabit) => Math.round(h.perMonth / 100) * 100;
+  // Already the shared whole-euro average (`euroAverage`).
+  const perMonth = (h: UnplannedHabit) => h.perMonth;
   const max = Math.max(1, ...u.habits.map(perMonth));
   return {
     share: u.marginShare === null ? null : C.marginShare(u.marginShare),

@@ -43,6 +43,7 @@ import { MoneyInText } from "../pocket/MoneyInText";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Checkbox } from "../system/Checkbox";
+import { ChoiceCard } from "../system/ChoiceParts";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { RingPressable } from "../system/RingPressable";
@@ -425,20 +426,13 @@ export function ShareChoice({
         <View style={styles.pots}>
           {pots.map((p, i) => (
             <View key={p.id} style={{ width: `${100 / columns}%` }}>
-              <RingPressable
+              <ChoiceCard
                 ref={i === 0 ? firstRef : undefined}
-                ring={{ radius: corner.slip, inside: true }}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: p.selected }}
-                accessibilityLabel={p.spoken}
+                selected={p.selected}
+                label={p.spoken}
+                radius={corner.slip}
                 onPress={() => onChoose(p.id)}
-                style={[
-                  styles.pot,
-                  p.selected && {
-                    borderColor: colors.primary,
-                    borderWidth: size.fieldBorderFocus,
-                  },
-                ]}
+                style={styles.pot}
                 testID="close-pot"
               >
                 <FilledPocketArt
@@ -452,7 +446,10 @@ export function ShareChoice({
                   {p.name}
                 </Text>
                 <MoneyInText
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   style={[money, styles.center, { color: colors.onSurface }]}
+                  testID="close-pot-amount"
                 >
                   {p.amount}
                 </MoneyInText>
@@ -463,26 +460,18 @@ export function ShareChoice({
                     {p.goal}
                   </MoneyInText>
                 ) : null}
-              </RingPressable>
+              </ChoiceCard>
             </View>
           ))}
         </View>
-        <RingPressable
+        <ChoiceCard
           ref={pots.length === 0 ? firstRef : undefined}
-          ring={{ radius: corner.medium, inside: true }}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: view.nextMonth.selected }}
-          accessibilityLabel={`${nextLabel}, ${nextNote.spoken}`}
+          selected={view.nextMonth.selected}
+          label={`${nextLabel}, ${nextNote.spoken}`}
+          radius={corner.medium}
+          border={pocket.pencilLine}
           onPress={() => onChoose("nextMonth")}
-          style={[
-            styles.next,
-            {
-              borderColor: view.nextMonth.selected
-                ? colors.primary
-                : pocket.pencilLine,
-            },
-            view.nextMonth.selected && { borderWidth: size.fieldBorderFocus },
-          ]}
+          style={styles.next}
           testID="close-next-month"
         >
           <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
@@ -493,7 +482,7 @@ export function ShareChoice({
           >
             {nextNote.text}
           </MoneyInText>
-        </RingPressable>
+        </ChoiceCard>
       </View>
       {error ? (
         <Text
@@ -515,29 +504,31 @@ export function ShareChoice({
           >
             {chosen.name}
           </Text>
-          <IconButton
-            icon="remove"
-            label={C.less}
-            disabled={!view.step.canLess}
-            onPress={() => onStep("less")}
-            testID="close-less"
-          />
-          <MoneyInText
-            accessibilityLabel={spokenMoney(view.step.put)}
-            style={[
-              amountTextStyle("title", "real"),
-              { color: colors.onSurface },
-            ]}
-          >
-            {formatMoney(view.step.put)}
-          </MoneyInText>
-          <IconButton
-            icon="add"
-            label={C.more}
-            disabled={!view.step.canMore}
-            onPress={() => onStep("more")}
-            testID="close-more"
-          />
+          <View style={styles.stepControls} testID="close-step-controls">
+            <IconButton
+              icon="remove"
+              label={C.less}
+              disabled={!view.step.canLess}
+              onPress={() => onStep("less")}
+              testID="close-less"
+            />
+            <MoneyInText
+              accessibilityLabel={spokenMoney(view.step.put)}
+              style={[
+                amountTextStyle("title", "real"),
+                { color: colors.onSurface },
+              ]}
+            >
+              {formatMoney(view.step.put)}
+            </MoneyInText>
+            <IconButton
+              icon="add"
+              label={C.more}
+              disabled={!view.step.canMore}
+              onPress={() => onStep("more")}
+              testID="close-more"
+            />
+          </View>
         </View>
       ) : null}
     </View>
@@ -745,9 +736,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginHorizontal: space[1],
     padding: space[1],
-    borderRadius: corner.slip,
-    borderWidth: size.fieldBorder,
-    borderColor: "transparent",
   },
   center: { textAlign: "center" },
   next: {
@@ -756,13 +744,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
+    // A wrapping row packs its lines at the top: centre them, or the name
+    // and note sit on the card's top edge (seen on the emulator).
+    alignContent: "center",
     gap: space[2],
     paddingHorizontal: space[3],
-    borderRadius: corner.medium,
-    borderWidth: size.fieldBorder,
+    paddingVertical: space[2],
   },
-  step: { flexDirection: "row", alignItems: "center", gap: space[2] },
-  stepName: { flex: 1 },
+  // At 2.0 the name keeps its words whole and the stepper wraps under it,
+  // whole, to the right (Voy/age on the emulator before).
+  step: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space[2],
+  },
+  stepName: { flexGrow: 1 },
+  stepControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[2],
+    marginLeft: "auto",
+  },
   detail: { gap: space[1] },
   detailRow: { borderBottomWidth: size.hairline },
   sum: {

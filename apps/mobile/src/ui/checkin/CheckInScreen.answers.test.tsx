@@ -445,6 +445,9 @@ describe("the balance, last", () => {
     const p = await page(bundle([BALANCE]));
     await p.press("slip-second");
     expect(local.sheet).toMatchObject({ start: -4520, sign: "any" });
+    // TalkBack hears one signed amount, named by the sheet's title (D15),
+    // not a second, formatted one.
+    expect(local.sheet?.label).toBe("Ta banque affiche");
     await live(() => (local.sheet?.onDone as (c: number) => unknown)?.(0));
     expect(writes.correctBalance).toHaveBeenCalledWith(ACCOUNT, 0);
     expect(writes.markCheckInDone).toHaveBeenCalledWith(SUNDAY);

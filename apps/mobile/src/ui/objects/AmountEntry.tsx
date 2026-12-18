@@ -1,8 +1,17 @@
 // The one amount a sheet asks for (home.md § Testing a purchase), big and in
 // the middle with its €, no box: in pencil while it is only tried (_Tester un
 // achat_), in ink once it is real (a bill). It shows what the sheet's own
-// keys type (`SheetKeypad`); the system's keyboard never comes up.
-import { type Cents, NBSP, spokenMoney } from "@pocket/shared";
+// keys type (`SheetKeypad`); the system's keyboard never comes up. A bank
+// balance takes a sign as Comptes' correction does (D15; 09-content §
+// Amount field): the _Changer de signe_ key before the figure, the minus
+// drawn on it, and TalkBack hears one signed amount.
+import {
+  type Cents,
+  COMPTES_COPY,
+  MINUS,
+  NBSP,
+  spokenMoney,
+} from "@pocket/shared";
 import { lock, size, space, type } from "@pocket/tokens";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -16,6 +25,7 @@ import { keypadCents, typedAmountText } from "../add/keypad-input";
 import { textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
+import { IconButton } from "../system/IconButton";
 import { useTheme } from "../theme";
 import { figureFont } from "./object-type";
 
@@ -52,6 +62,10 @@ export type AmountEntryProps = {
   ink?: boolean;
   errorText?: string | null;
   supportingText?: string | null;
+  /** The amount is below zero: the minus is drawn and said. */
+  negative?: boolean;
+  /** Shows the _Changer de signe_ key (a bank balance). */
+  onSign?: () => void;
 };
 
 export function AmountEntry({
@@ -60,12 +74,17 @@ export function AmountEntry({
   ink = false,
   errorText,
   supportingText,
+  negative = false,
+  onSign,
 }: AmountEntryProps) {
   const { colors, pocket } = useTheme();
   const { width: window, fontScale } = useWindowDimensions();
   const [room, setRoom] = useState(window - 2 * space[4]);
-  const digits = typedAmountText(text).replace(`${NBSP}€`, "");
-  const fontSize = entrySize(digits.length, room, fontScale);
+  const minus = negative ? MINUS : "";
+  const digits = minus + typedAmountText(text).replace(`${NBSP}€`, "");
+  // The sign key, and the same room after the figure so it stays centred.
+  const keyRoom = onSign ? 2 * size.touchTarget : 0;
+  const fontSize = entrySize(digits.length, room - keyRoom, fontScale);
   const figure = {
     fontFamily: figureFont(ink ? "real" : "planned", "whole"),
     fontSize,
@@ -75,7 +94,11 @@ export function AmountEntry({
   };
   const color = ink ? pocket.ink : pocket.pencil;
   const below = errorText ?? supportingText ?? null;
-  const spoken = spokenEntry(label, keypadCents(text));
+  const typed = keypadCents(text);
+  const spoken = spokenEntry(
+    label,
+    typed !== null && negative && typed !== 0 ? -typed : typed,
+  );
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -97,11 +120,22 @@ export function AmountEntry({
       }}
       style={styles.root}
     >
-      <View accessible accessibilityLabel={spoken} style={styles.line}>
-        <Text style={[figure, { color: text ? color : pocket.pencilLine }]}>
-          {widenSeparators(digits, figure)}
-        </Text>
-        <Text style={[figure, { color }]}>€</Text>
+      <View style={styles.signed}>
+        {onSign ? (
+          <IconButton
+            icon="exposure"
+            label={COMPTES_COPY.sign}
+            onPress={onSign}
+            testID="amount-sign"
+          />
+        ) : null}
+        <View accessible accessibilityLabel={spoken} style={styles.line}>
+          <Text style={[figure, { color: text ? color : pocket.pencilLine }]}>
+            {widenSeparators(digits, figure)}
+          </Text>
+          <Text style={[figure, { color }]}>€</Text>
+        </View>
+        {onSign ? <View style={styles.keyRoom} /> : null}
       </View>
       {below ? (
         <View
@@ -135,7 +169,10 @@ export function AmountEntry({
 
 const styles = StyleSheet.create({
   root: { alignSelf: "stretch", alignItems: "center" },
+  signed: { flexDirection: "row", alignItems: "center", alignSelf: "stretch" },
+  keyRoom: { width: size.touchTarget },
   line: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "center",

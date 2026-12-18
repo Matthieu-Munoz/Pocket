@@ -15,7 +15,17 @@ import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { month } from "@/data/test-fixtures";
 import { render } from "@/test/native-host";
+import { sharedMonth } from "../shared-month";
+
+/** Presses the button that says `label`. */
+function pressText(tree: ReturnType<typeof render>, label: string) {
+  const text = tree.nodes.find((n) => n.type === "Text" && n.text === label);
+  const button = tree.nodes.find((n) => n.id === text?.parent);
+  if (!button) throw new Error(`no button: ${label}`);
+  (button.props.onPress as () => void)();
+}
 
 const local = vi.hoisted(() => ({
   failed: false,
@@ -99,13 +109,15 @@ vi.mock("../system/Screen", async () => {
     Screen: ({
       title,
       onBack,
+      backLabel,
       children,
     }: {
       title: string;
       onBack: () => void;
+      backLabel?: string;
       children: ReactNode;
     }) => (
-      <View testID="screen" onBack={onBack}>
+      <View testID="screen" onBack={onBack} backLabel={backLabel}>
         <Text testID="screen-title">{title}</Text>
         {children}
       </View>
@@ -285,6 +297,7 @@ describe("Rapports, opened from Plan", () => {
     const tree = render(<ReportsScreen />);
     const screen = tree.nodes.find((n) => n.props.testID === "screen");
     if (!screen) throw new Error("no screen");
+    expect(screen.props.backLabel).toBe(REPORTS_COPY.back);
     (screen.props.onBack as () => void)();
     expect(nav.setParams).toHaveBeenCalledWith({ view: "lines" });
     nav.setParams.mockClear();
@@ -312,6 +325,35 @@ describe("Rapports, opened from Plan", () => {
         (n) => n.type === "Text" && n.text === REPORTS_COPY.unplannedTitle,
       ),
     ).toBe(false);
+  });
+
+  it("_Voir les opérations_ opens Activité on the month read, or the current month with all months shown", () => {
+    sharedMonth.set("2026-08" as never);
+    const all = render(<Reports read={read} initial={null} openBar="fixed" />);
+    pressText(all, REPORTS_COPY.seeOperations);
+    expect(sharedMonth.get()).toBeNull();
+    expect(nav.navigate).toHaveBeenCalledWith("/activity");
+    const october = read.bundle.months.findIndex((m) => m.month === "2026-10");
+    const one = render(
+      <Reports read={read} initial={october} openBar="fixed" />,
+    );
+    pressText(one, REPORTS_COPY.seeMonth("octobre"));
+    expect(sharedMonth.get()).toBe("2026-10");
+  });
+
+  it("an opened bar's amount column grows for a month's cents, never wraps them", async () => {
+    const { PanelRows } = await import("./ReportsBars");
+    const { panelRows } = await import("./reports-model");
+    const [row] = panelRows(read, "everyday", month("2026-10"));
+    if (!row) throw new Error("no row");
+    const tree = render(
+      <PanelRows rows={[{ ...row, amount: "1 234,56 €" }]} reading={4} />,
+    );
+    const amount = tree.text("1 234,56 €");
+    const column = tree.nodes.find((n) => n.id === amount.parent);
+    expect(column?.style.width).toBeUndefined();
+    expect(column?.style.minWidth).toBeGreaterThan(0);
+    expect(column?.style.flexShrink).toBe(0);
   });
 
   it("is blank while the store opens, then says it failed (RA-02)", () => {

@@ -5,13 +5,18 @@
 // la semaine_ and _La semaine prochaine_; no _Terminer_, × while open, a
 // back arrow and _Fait dimanche à 19:05_ once done. Static renders on the
 // example world, Sunday 13 December 2026.
-import type { Id, PointBundle, Transaction } from "@pocket/shared";
+import {
+  FAILURE_COPY,
+  type Id,
+  type PointBundle,
+  type Transaction,
+} from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, date, month, tid } from "@/data/test-fixtures";
 import type { LocalData } from "@/data/view";
-import { render, type Tree } from "@/test/native-host";
+import { device, render, type Tree } from "@/test/native-host";
 
 const local = vi.hoisted(() => ({
   online: true,
@@ -83,9 +88,10 @@ vi.mock("@/data/local-store", () => ({
   }),
   syncLocalNow: vi.fn(() => Promise.resolve()),
 }));
+const store = vi.hoisted(() => ({ failed: false }));
 vi.mock("../home/store-data", () => ({
   useStoreData: () => ({ data: null, loading: true, error: null }),
-  useTodayStore: () => ({ data: null, failed: false }),
+  useTodayStore: () => ({ data: null, failed: store.failed }),
 }));
 vi.mock("../home/writes", () => ({
   writes: {
@@ -217,7 +223,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { PointPage } = await import("./CheckInScreen");
+const { CheckInScreen, PointPage } = await import("./CheckInScreen");
 
 const SUNDAY = date("2026-12-13");
 const DEC = month("2026-12");
@@ -361,6 +367,23 @@ describe("an open week (D14)", () => {
     expect(hasText(tree, "Laisser hors plan")).toBe(true);
   });
 
+  it("at 2.0 the _Ranger dans_ tiles go one a row, so a line's name and what it has left aren't cut (seen on the emulator)", () => {
+    const widths = (scale: number) => {
+      device.fontScale = scale;
+      const tree = page();
+      device.fontScale = 1;
+      return byId(tree, "point-chip").map((c) => tree.parentOf(c).style.width);
+    };
+    expect(widths(1)).toEqual(["50%", "50%"]);
+    expect(widths(2)).toEqual(["100%", "100%"]);
+  });
+
+  it("the purchase's amount wraps under its name when both don't fit, the name kept whole (Pharmaci/e at 2.0 on the emulator)", () => {
+    const tree = page();
+    const title = tree.text("Pharmacie");
+    expect(tree.parentOf(title).style.flexWrap).toBe("wrap");
+  });
+
   it("the other slips behind, by their name: Boulangerie, Compte courant", () => {
     const tree = page();
     expect(byId(tree, "slip-behind")).toHaveLength(2);
@@ -418,5 +441,21 @@ describe("a week done", () => {
     expect(hasText(tree, "Fait dimanche à 19:05")).toBe(true);
     expect(byId(tree, "pocket-stroke")).toHaveLength(1);
     expect(byId(tree, "slip-front")).toHaveLength(0);
+  });
+});
+
+// RC21: a store that failed says so inside Point's own screen, its close
+// button there to leave (not a bare page with no way out).
+describe("Point, the store failed", () => {
+  it("shows the failure in a Screen with its close button", () => {
+    store.failed = true;
+    try {
+      const tree = render(<CheckInScreen />);
+      const [screen] = byId(tree, "screen");
+      expect(screen?.props.navIcon).toBe("close");
+      expect(hasText(tree, FAILURE_COPY.sentence)).toBe(true);
+    } finally {
+      store.failed = false;
+    }
   });
 });

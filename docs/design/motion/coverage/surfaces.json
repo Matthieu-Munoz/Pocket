@@ -884,39 +884,40 @@
     "digest": "965e4674d0ce190f44b2973741964928243682904e2c172775e19c02dd864088"
   },
   "apps/mobile/src/ui/checkin/CheckInParts.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "check-in.finish.terminer-the-weekly-review"
     ],
-    "reason": "Week pocket: Reste à dépenser and par jour count to the engine's figure (450 ms useCount), up or down; reduced at once. Day captions capped at 1.4x; tiles press with ripple and focus ring",
-    "evidence": "close-page.test.ts (12), CloseScreen.test.tsx (10), CheckInScreen.test.tsx (7); emulator API 37 shots in /private/tmp/pocket-shots/x-android-close-point (font 1.0/2.0, light/dark)",
+    "reason": "XV fix round: the Ranger dans tiles stay ui/system ToneTile; at large text (lock.ratio.twoARowAt) they go one a row so a line's name and reste aren't cut; no motion added or changed; the slip and figure motion stay with the screen",
+    "evidence": "CheckInScreen.test.tsx (one a row at 2.0), ChoiceParts.test.tsx; device (emulator API 37, pinned 2027-01-06, an unanswered Pharmacie 15 € purchase): /private/tmp/pocket-shots/xv-android/point-tiles-purchase-{light,dark}-{1x,2x}.png; ripple in onContainer: /private/tmp/pocket-shots/xv-android/point-tile-ripple-light-1x.mp4. Data restored after. TalkBack group name not re-checked.",
     "area": "check-in",
-    "digest": "e50d22d8c9c2d56cc4ce537c6d1085f79b2d55bff14b229456140e50d5294cf3"
+    "digest": "0d9746ba8dc1ea4a2b8f2830c8e739587a30f955df6180372604390d02c448d4"
   },
   "apps/mobile/src/ui/checkin/CheckInScreen.tsx": {
     "decision": "reuse",
     "ids": [
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "check-in.finish.terminer-the-weekly-review",
-      "controls.retry.retry-a-failed-request"
+      "controls.retry.retry-a-failed-request",
+      "check-in.amount.corriger-the-bank-balance"
     ],
-    "reason": "Point to the lock: Clôture's tall slips drop, lift (SlipsPlace, also after the last slip), rise; last answer or Plus tard marks the week done with CONFIRM and the stroke; no Terminer; refused write keeps the slip; Non, corriger takes any balance; reduced at once",
-    "evidence": "CheckInScreen.answers.test.tsx (7: tile and Laisser hors plan with Annuler, refused write, Oui and Plus tard call markCheckInDone, Non corriger sign any, lift and stroke, reduced), CheckInScreen.test.tsx (7), point-page.test.ts",
+    "reason": "XV: a failed store shows StoreFailed (Réessayer, controls.retry) inside Point's Screen with its close button; Non, corriger opens the sheet with Comptes' signed entry (D15) and names its one signed amount Ta banque affiche; no timing changed",
+    "evidence": "CheckInScreen.test.tsx (store failed in a Screen), CheckInScreen.answers.test.tsx (sheet sign any, label); device: /private/tmp/pocket-shots/xv-android/point-corriger-light-1x.png, point-corriger-signed-{light,dark}-{1x,2x}.png; uiautomator: content-desc 'Ta banque affiche : moins 1525 euros 87' and 'Changer de signe'. Store-failure state not seen on device (not reproducible on demand).",
     "area": "check-in",
-    "digest": "445d65143b7f586dbdb3190568ee502fd62c6ffe30b991ccb87394c90dc1577b"
+    "digest": "c719e776688695527a07b9ddb5835395f1d20935edd2e9c36225d9624850a4cc"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "close.radio.choose-what-happens-to-the-leftover",
       "controls.total.disclose",
       "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "Pots' later level via FilledPocketArt (450 ms), bar parts ease to their share, figure counts 450 ms; the first choice takes the ref TalkBack goes to on Choisis d'abord; detail rows disclose with the amount still; reduced at once",
-    "evidence": "CloseScreen.answers.test.tsx (choice, step, bills ticks, first-pot focus), CloseScreen.test.tsx (10), CheckInScreen.test.tsx (7); emulator API 37 shots in /private/tmp/pocket-shots/x-android-close-point from the first pass",
+    "reason": "XV fix round: the pots and En décembre stay ui/system ChoiceCard (radio, primary ring at fieldBorderFocus, ripple at stateLayer.pressed); layout only, seen on device: En décembre's line centred in its wrapping row and padded when it wraps at 2.0, a pot's amount on one line shrunk to fit (as Comptes' pot balance), the chosen pot's stepper wraps whole under its name. The level ease (450 ms) and the count unchanged; nothing retimed",
+    "evidence": "CloseScreen.answers.test.tsx (16: + middle line, one-line amount, stepper wrap), ChoiceParts.test.tsx (3); device (emulator API 37, pinned today 2027-01-06, open décembre with a leftover): /private/tmp/pocket-shots/xv-android/close-share-light-1x.png, close-{pot,next}-selected-{light,dark}-{1x,2x}.png, close-step-dark-2x.png; ripple clips /private/tmp/pocket-shots/xv-android/close-pot-ripple-light-1x.mp4 (frame close-pot-ripple-frame-light-1x.png: ripple clipped to the card's corners), close-next-ripple-light-1x.mp4. Data restored after. TalkBack not re-checked.",
     "area": "close",
-    "digest": "4487a3aaf85d0963614603ee7a7a930ab61a008812ab82986e750af06d0040dd"
+    "digest": "a2466df7885bf6f6e2fe5a2526a82774094254856d88bafa9ac5585267952aa9"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
     "decision": "reuse",
@@ -926,10 +927,10 @@
       "close.close.cloturer-the-budget-month",
       "close.dialog.rouvrir-a-closed-month"
     ],
-    "reason": "Clôture to the lock: answers held while the slip falls, the falling leftover slip keeps the open month's words and pots while the store already says closed, Clôturer without a choice says why and moves TalkBack to the first pot, CONFIRM on Clôturer only, lift and stroke after the last slip, Rouvrir via ConfirmDialog (native); reduced at once",
-    "evidence": "CloseScreen.answers.test.tsx (9: Valider/Autre montant/Pas payée with Annuler, several bills split and undo, refused write keeps the slip, no-choice focus, slip words held mid-drop, lift/rise/stroke timings, reduced), CloseScreen.test.tsx (10); device pass of an open month pending",
+    "reason": "XV: a bill with no account to pay from is said (Ce compte n'existe plus) and nothing is written; a batch refused partway undoes what it wrote; the slip stays still on a refusal as before; a closed month's archived pot is still named. No timing changed",
+    "evidence": "CloseScreen.answers.test.tsx (no account x2, partway refusal, archived pot); no device capture (no month to close in the emulator's data).",
     "area": "close",
-    "digest": "573a77cfe2ca400d39e6a6bb0951812772c6d9d58f43be5fba7d468156f79cbf"
+    "digest": "635a4e73ca57ce339c7e1c6b2890b1465d58e8bad4e3c584dedc75f922f308ca"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -1678,10 +1679,10 @@
   "apps/mobile/src/ui/system/Screen.tsx": {
     "decision": "unchanged",
     "ids": ["navigation.header.keep-the-page-colour"],
-    "reason": "Refactor only: kit homes and imports, token literals and font helpers. Wave W: the scroll context moved to screen-scroll.ts; no trigger, timing or outcome changed",
-    "evidence": "mobile vitest 3698 passed; Home, Plan, Comptes and Réglages scrolled on the emulator",
+    "reason": "Screen takes a back label for its arrow (Rapports: Retour au plan); the bar and its fade are unchanged",
+    "evidence": "Screen.test.tsx (back label); device: uiautomator content-desc 'Retour au plan' on Rapports, /private/tmp/pocket-shots/xv-android/reports-light-2x.png",
     "area": "controls",
-    "digest": "39100bfe6152f523f6a6d6c8f7d7eb179aaed7a1de8366781b2085f503660f24"
+    "digest": "acf4b366a80d510d37cdec15d27e17efb42e24c46bdb111ebf8b6265cf0a3895"
   },
   "apps/mobile/src/ui/system/SearchField.tsx": {
     "decision": "reuse",
@@ -3990,8 +3991,8 @@
       "home.objects.press",
       "home.lines.reveal-above-the-dock"
     ],
-    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
-    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): home.lines.open and reveal above the dock, interrupt and reduced motion: /private/tmp/pocket-shots/x-android-misc/home-lines-reveal.mp4, home-lines-reveal-interrupt.mp4, home-lines-reveal-reduced.mp4, reveal-after.png, home-themes.png. TalkBack and a physical phone not checked. | IDs restored after a re-record dropped them (fix round): home.arrival, home.pocket.turn-the-page, home.slips.put-away, home.slips.bring-forward and home.objects.press are composed here, unchanged; their device clips are on the owners (Pocket.tsx: home-turn-the-page.mp4; SlipStack.tsx: home-slips.mp4; FigureButton.tsx: home-objects-press.mp4, all in /private/tmp/pocket-shots/x-android-misc). home.arrival not re-captured on device in this lane.",
+    "reason": "D14.4 as built: SpendingBars reveal (Home only) asks useRevealAboveDock once per opening by a tap, when Unfold.onOpened gives the panel's laid-out height (never for a line drawn open, never on a relayout or a close); the scroll is revealBy: the line's top plus bar and panel past the room the dock leaves, plus space.4, never past space.4 under the view's top and never back up; a line still closing above is measured in the same pass and what its panel still shows is subtracted; reduced motion scrolls with animated false; off a tab nothing. The other IDs are composed here, unchanged.",
+    "evidence": "reveal.test.ts, screen-scroll.test.tsx, SpendingBar.test.tsx, Unfold.test.tsx (4, onOpened: once per tap opening, not drawn open, again on reopening); device (x-android-misc): /private/tmp/pocket-shots/x-android-misc/home-lines-reveal*.mp4; device (xv-android, emulator API 37, light 1.0, reduced motion via animator scales 0): /private/tmp/pocket-shots/xv-android/home-last-line-reveal-reduced.mp4, home-last-line-reveal-reduced-light-1x.png. TalkBack and a physical phone not checked.",
     "area": "home",
     "digest": "83c12dc8c709d57b78b3aa975565efbef9f687255e8d9881d701564b8c940286"
   },
@@ -4030,11 +4031,14 @@
   },
   "apps/mobile/src/ui/objects/AmountEntry.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "AS-10b: raw numbers replaced by lock.* tokens of the same value; no timing, trigger or resting frame changes",
-    "evidence": "kit-literals.test.ts objects cap 0; vitest src/ui/objects 122 passed; mobile typecheck clean",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "check-in.amount.corriger-the-bank-balance"
+    ],
+    "reason": "Adds the still Changer de signe key (IconButton, its own press) and a drawn minus for a signed amount; the figure's resting size, colours and announce-after-pause are unchanged; no motion added",
+    "evidence": "AmountEntry.test.tsx (signed key, minus drawn, spoken 'Montant : moins 45 euros 20'; unsigned unchanged); device: /private/tmp/pocket-shots/xv-android/point-corriger-signed-light-1x.png, -dark-2x.png",
     "area": "controls",
-    "digest": "c4836d7c56dbd2fbb5ff284eee23b6465f3b26a1ceeb72d6ed8146d4d9f8bcf7"
+    "digest": "cb64b0e86dbc89c24dca39868d995b2e1cbf61d2ff03443daa4d2e6d0d73635b"
   },
   "apps/mobile/src/ui/objects/FadedHatch.tsx": {
     "decision": "unchanged",
@@ -4131,8 +4135,8 @@
       "home.bar.record-spending-against-a-line",
       "home.lines.reveal-above-the-dock"
     ],
-    "reason": "D14.4: Home's opened line scrolls the screen by the overrun plus space.4 so its actions clear the dock; opt-in on Home only, once per tapped opening, never on close, never past the bar's top, the closing panel above subtracted; reduced = scrollTo animated false",
-    "evidence": "reveal.test.ts (5), screen-scroll.test.tsx (4: smooth, reduced, fits, off screen), SpendingBar.test.tsx (Home asks once with the closing panel above; elsewhere never); vitest src/ui 2546 passed; device capture in this lane's later commit | ID restored after a re-record dropped it (fix round): home.bar.record-spending-against-a-line, unchanged by the reveal, not re-captured on device in this lane.",
+    "reason": "Unchanged in XV; onOpened now has its own tests",
+    "evidence": "Unfold.test.tsx (4); SpendingBar.test.tsx",
     "area": "controls",
     "digest": "9b8de65860273c4edc29693b97c92fea1a5c04e465b483b19426d82486e95129"
   },
@@ -4918,10 +4922,10 @@
       "reports.month.change-the-breakdown-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "Levels use SlantedLevel's plan timing (450 ms, standard curve, from the painted value, still on arrival); a bar opens in place with Unfold (Home's lineOpen), one at a time; reduced: at once; from 130 % text a row's name takes its own line",
-    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37, a group bar (À date fixe) open on Rapports: light-1.0-open-bar, dark-1.0-open-bar, light-2.0-open-bar, dark-2.0-open-bar (retaken 18 Dec after review), plus dark-2.0-november-open-bar; reduced (animation scales 0): reduced-light-1.0-*; all in /private/tmp/pocket-shots/x-android-reports",
+    "reason": "XV: an opened bar's amount column is at least 80 dp and grows for a month's cents instead of wrapping; the opening (Unfold) and levels are unchanged",
+    "evidence": "ReportsScreen.test.tsx (column minWidth, no width); device: /private/tmp/pocket-shots/xv-android/reports-hors-plan-open-light-{1x,2x}.png, reports-fixed-open-{light,dark}-1x.png, reports-hors-plan-open-2x.mp4 (Hors plan bar opening, font 2.0)",
     "area": "reports",
-    "digest": "151e09943a5cebaa09f91943c86b5cd04c557b1d9a9e9182fde9dc477bcd1316"
+    "digest": "bc8c5b8389474bee09ee9ed57030c4eee33bfd03193d2166d2a819bd41af839b"
   },
   "apps/mobile/src/ui/reports/ReportsScreen.tsx": {
     "decision": "reuse",
@@ -4931,10 +4935,10 @@
       "reports.month.change-the-breakdown-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "The screen wires the approved Rapports motions through ReportsPocket and ReportsBars; nothing moves on opening",
-    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37 at font 1.0 and 2.0, light and dark, reduced (animation scales 0): /private/tmp/pocket-shots/x-android-reports",
+    "reason": "XV: the arrow says Retour au plan; Voir les opérations with all months shown opens Activité on the current month; averages through the shared euroAverage; no motion changed",
+    "evidence": "ReportsScreen.test.tsx (8), reports-model.test.ts; device: /private/tmp/pocket-shots/xv-android/reports-light-2x.png, reports-october-light-2x.png, reports-all-fixed-open-dark-1x.png, reports-see-operations-activity-dark-1x.png. A habit opening was not captured: the emulator's data shows no Ce qui n'était pas prévu section.",
     "area": "reports",
-    "digest": "1ecb4f8dbe8162624760cfa3767f92d4cc1ac23c19b206d0377dcea7c8631967"
+    "digest": "2ec9dac040bdc7ec9a0b14a0a9c887e995cc55f81af505421d444b46c6573fbd"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",
@@ -4955,21 +4959,21 @@
   "apps/mobile/src/ui/close/AmountSheet.tsx": {
     "decision": "native",
     "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Compose FormSheet with Pocket keys; no own motion; the caller's sign rule: above 0 for a payment, any balance with the Solde négatif switch (Pocket Switch, its own motion) for Point",
-    "evidence": "AmountSheet.test.tsx (4: 0 refused for a payment, overdrawn start, Solde négatif, 0 € balance)",
+    "reason": "The sheet stays Compose's FormSheet. D15: a bank balance takes Comptes' signed entry (AmountEntry's Changer de signe key, minus on the figure, one signed amount spoken) instead of the Solde négatif switch; -0 never saved",
+    "evidence": "AmountSheet.test.tsx (5), AmountEntry.test.tsx; device: /private/tmp/pocket-shots/xv-android/point-corriger-signed-{light,dark}-{1x,2x}.png",
     "area": "close",
-    "digest": "6ea6a75e0256364736eb7fbcabaf08a26a7b8957b77e5e618ddba8f46f00b187"
+    "digest": "a3b955249e6872c898dba9bb95f3acb16740f48223d025c6e56890440a888f12"
   },
   "apps/mobile/src/ui/close/PocketSlips.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month"
     ],
-    "reason": "Tall slips: drop 260 ms exit curve, pocket lift 350 ms FLIP measured on SlipsPlace (which stays when the last slip goes and the stroke takes its place, so the lift runs after the last answer too), next slip rises 28 dp in 300 ms, the stroke scaleX from the left 300 ms after 250 ms; reduced: final state at once",
-    "evidence": "CloseScreen.answers.test.tsx (9: drop DROP_MS, rise RISE_MS, lift LIFT_MS after a bill and after Clôturer, stroke STROKE_MS after STROKE_DELAY_MS, reduced: no timed move), CheckInScreen.answers.test.tsx (7: lift and stroke after the last answer); device pass of the lift after the last slip still pending (no open month on the emulator)",
+    "reason": "XV fix round: the slip question's title row wraps, so a purchase's amount goes under its name when both don't fit (Pharmaci/e at 2.0 before); no trigger, timing or outcome changed",
+    "evidence": "CheckInScreen.test.tsx (wraps under its name); device: /private/tmp/pocket-shots/xv-android/point-tiles-purchase-{light,dark}-2x.png; Clôture slips seen at 1.0/2.0 in close-*-2x.png. Clôturer's slip drop not re-captured (the close needs a caught-up relay; offline it refuses with Disponible en ligne).",
     "area": "close",
-    "digest": "a78a23c7a8d6ead61c34ce2ce37cae767349398a66dc15591e1cdeb48f2eb3c7"
+    "digest": "d0e14a1bb15ba8c9b86538d595d25dddd21010a6903e586c2eace8fddc578a4b"
   },
   "apps/web/src/ui/reports/reports-pocket.tsx": {
     "decision": "reuse",
@@ -5090,5 +5094,16 @@
     "evidence": "reader-keys.test.ts (readerPoint: resting-column tap on À venir and Abonnements, clear, Rapports drag); ahead.spec.ts tap on the resting last column (fails before the fix, passes after); reports.spec.ts 24/24 with ahead.spec in the lane run",
     "area": "ahead",
     "digest": "f0eb04c37c291c3fd4b9f0d598f20e90e60db4f5bcabf40a9b2dec3c6147ac26"
+  },
+  "apps/mobile/src/ui/system/ChoiceParts.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "check-in.chip.assign-a-line-to-an-unplanned-transaction",
+      "close.radio.choose-what-happens-to-the-leftover"
+    ],
+    "reason": "XV fix round: ToneTile pads its two lines (space.1) so they keep off its edges at 2.0 (min height unchanged at 1.0); ChoiceCard unchanged. Both press with the platform ripple in their content colour at stateLayer.pressed, no press-down; Pocket's focus ring",
+    "evidence": "ChoiceParts.test.tsx (3, + tile padding); device: ToneTile /private/tmp/pocket-shots/xv-android/point-tiles-purchase-{light,dark}-{1x,2x}.png and point-tile-ripple-light-1x.mp4; ChoiceCard /private/tmp/pocket-shots/xv-android/close-{pot,next}-selected-{light,dark}-{1x,2x}.png, close-pot-ripple-light-1x.mp4, close-next-ripple-light-1x.mp4",
+    "area": "controls",
+    "digest": "dc5f4d1549a1e4db187010c9dfc70f08aa351361f62b8f192b75d55a427c3004"
   }
 }

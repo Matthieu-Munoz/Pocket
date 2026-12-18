@@ -279,6 +279,23 @@ describe("withEmoji (long-press, Changer l’émoji)", () => {
     // A mark for this one expense: no name, no memory.
     expect(picked.pick).toEqual({ kind: "none", emoji: "🍕" });
   });
+  it("_Sans nom_'s emoji keeps rowOf's order: Remboursement, then avec 🍕, then the account", () => {
+    // Saved on another account than the options row shows.
+    const other = W.accounts.find((a) => a.id !== opts.accountId);
+    if (!other) throw new Error("fixture");
+    const refund = { ...opts, refund: true, savesOn: () => other.id };
+    const bare = noneRow(refund);
+    expect(bare.subtitle).toBe(`Remboursement · ${other.name}`);
+    const picked = withEmoji(bare, "🍕");
+    const parts = picked.subtitle?.split(" · ") ?? [];
+    expect(parts.slice(0, 3)).toEqual([
+      "Remboursement",
+      "Hors plan",
+      "avec 🍕",
+    ]);
+    expect(parts.slice(3)).toEqual(bare.subtitle?.split(" · ").slice(1));
+    expect(withEmoji(picked, null).subtitle).toBe(bare.subtitle);
+  });
   it("a named row shows and saves the emoji picked; a bare line row is left alone", () => {
     const [named, bare] = whatRows(
       [carrefour(null), courses],

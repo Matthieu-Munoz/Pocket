@@ -18,6 +18,7 @@ import {
   type IsoDate,
   type LocalState,
   monthWord,
+  type ReportBar,
   rapportsView,
   type UnplannedHabit,
 } from "@pocket/shared";
@@ -80,7 +81,7 @@ export function ReportsScreen() {
     }, []),
   );
   return (
-    <Screen tab="plan" title={C.title} onBack={backToPlan}>
+    <Screen tab="plan" title={C.title} onBack={backToPlan} backLabel={C.back}>
       <StoreGate data={data} failed={failed}>
         {({ read }) => (read ? <Reports read={read} /> : null)}
       </StoreGate>
@@ -92,9 +93,12 @@ export function ReportsScreen() {
 export function Reports({
   read,
   initial = null,
+  openBar = null,
 }: {
   read: NonNullable<ReportsRead>;
   initial?: number | null;
+  /** The bar open when it first draws (tests). */
+  openBar?: ReportBar | null;
 }) {
   const { pocket } = useTheme();
   const { months, nextMonth } = read.bundle;
@@ -102,7 +106,7 @@ export function Reports({
   const [index, setIndex] = useState<number | null>(initial);
   const reading = index === null ? null : (months[index]?.month ?? null);
   const view = useMemo(() => rapportsView(months, reading), [months, reading]);
-  const bars = useOneOpen();
+  const bars = useOneOpen(openBar);
   const [planned, setPlanned] = useState<Record<string, Cents>>({});
   const [sheet, setSheet] = useState<UnplannedHabit | null>(null);
   const ink = { color: pocket.ink };
@@ -133,8 +137,9 @@ export function Reports({
         closed.map((m) => m.income),
         closed.length,
       );
+  // Activité on the month read; with all months shown, the current one.
   const seeOperations = () => {
-    if (reading) sharedMonth.set(reading);
+    sharedMonth.set(reading);
     router.navigate("/activity");
   };
   return (

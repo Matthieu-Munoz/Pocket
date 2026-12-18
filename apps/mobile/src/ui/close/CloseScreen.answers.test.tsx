@@ -7,6 +7,7 @@
 // _Clôturer_ without a choice says why and moves TalkBack to the first pot.
 // Reduced motion: everything in place at once. No _Terminer_.
 import type { Id } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, date, month } from "@/data/test-fixtures";
@@ -326,10 +327,10 @@ function closed() {
   };
 }
 
-async function page(state: unknown) {
+async function page(state: unknown, data: LocalData = DATA) {
   let now = state;
   const el = () => (
-    <CloseStateView state={now as never} data={DATA} param={NOV} />
+    <CloseStateView state={now as never} data={data} param={NOV} />
   );
   const root = await mount(el());
   const look = async () => {
@@ -510,6 +511,76 @@ describe("several bills", () => {
   });
 });
 
+describe("several bills, a write refused partway", () => {
+  it("undoes what was already paid, keeps the slip and says why", async () => {
+    const [a, b] = BILLS;
+    if (!a || !b) throw new Error("two bills needed");
+    vi.mocked(writes.validateDue)
+      .mockResolvedValueOnce({ transactionId: "tx-first" } as never)
+      .mockRejectedValueOnce(new Error("refusé"));
+    const p = await page(open([due(a.id, 6800), due(b.id, 2999)]));
+    await p.press("close-bills-validate");
+    await live(() => new Promise((r) => setTimeout(r, 0)));
+    expect(writes.validateDue).toHaveBeenCalledTimes(2);
+    expect(writes.undoValidate).toHaveBeenCalledWith("tx-first");
+    expect(snack()?.message).toBe("Error: refusé");
+    expect(timed(DROP_MS)).toHaveLength(0);
+    await p.unmount();
+  });
+});
+
+describe("a bill with no account to pay from", () => {
+  const [a, b] = BILLS;
+  if (!a || !b) throw new Error("two bills needed");
+  // Every account archived or a loan, no default, no line's own account.
+  const none: LocalData = {
+    ...DATA,
+    settings: DATA.settings && { ...DATA.settings, defaultAccountId: null },
+    lines: DATA.lines.map((l) => ({ ...l, defaultAccountId: null })),
+    accounts: DATA.accounts.map((x) => ({
+      ...x,
+      archivedAt: x.archivedAt ?? "2026-12-01T09:00:00.000Z",
+    })),
+  } as LocalData;
+
+  it("one bill: says why, writes nothing, the slip stays", async () => {
+    const p = await page(open([due(a.id, 6800)]), none);
+    await p.press("slip-primary");
+    expect(writes.validateDue).not.toHaveBeenCalled();
+    expect(snack()?.message).toMatch(/Ce compte n’existe plus/);
+    expect(timed(DROP_MS)).toHaveLength(0);
+    await p.unmount();
+  });
+
+  it("several bills: says why before writing any, nothing half done", async () => {
+    const p = await page(open([due(a.id, 6800), due(b.id, 2999)]), none);
+    await p.press("close-bills-validate");
+    expect(writes.validateDue).not.toHaveBeenCalled();
+    expect(writes.skipDue).not.toHaveBeenCalled();
+    expect(snack()?.message).toMatch(/Ce compte n’existe plus/);
+    expect(timed(DROP_MS)).toHaveLength(0);
+    await p.unmount();
+  });
+});
+
+describe("a closed month's pot, archived since", () => {
+  it("still names the pot the leftover went to", async () => {
+    const pot = DATA.pots[0];
+    if (!pot) throw new Error("no pot");
+    const archived = {
+      ...DATA,
+      pots: DATA.pots.map((x) =>
+        x.id === pot.id ? { ...x, archivedAt: "2026-12-09T09:00:00.000Z" } : x,
+      ),
+    } as LocalData;
+    const p = await page(closed(), archived);
+    const words = (await p.text()).join(" ");
+    expect(words).toContain(`ta poche ${pot.name}`);
+    expect(words).not.toContain("Gardé pour");
+    await p.unmount();
+  });
+});
+
 describe("where the leftover goes, and _Clôturer_", () => {
   it("without a choice: _Choisis d’abord une poche ou décembre_, said, and TalkBack on the first pot", async () => {
     const p = await page(open());
@@ -522,6 +593,36 @@ describe("where the leftover goes, and _Clôturer_", () => {
     ).toBe(true);
     const pot = (await p.byId("close-pot"))?.accessibilityLabel;
     expect(focused).toContainEqual([{ label: pot }, "focus"]);
+    await p.unmount();
+  });
+
+  it("a pot's amount stays on one line, shrunk to fit, as Comptes' pot balance (2 288,65 € broke before its € on the emulator)", async () => {
+    const p = await page(open());
+    const amount = await p.byId("close-pot-amount");
+    expect(amount?.numberOfLines).toBe(1);
+    expect(amount?.adjustsFontSizeToFit).toBe(true);
+    await p.unmount();
+  });
+
+  it("_En décembre_'s name and note sit on the card's middle line, not its top (seen on the emulator)", async () => {
+    const p = await page(open());
+    const flat = flatStyle(await p.byId("close-next-month"));
+    // A wrapping row packs its line at the top unless the lines are centred.
+    expect(flat.flexWrap).toBe("wrap");
+    expect(flat.alignContent).toBe("center");
+    // Wrapped at 2.0, the name and the note keep off the border.
+    expect(flat.paddingVertical).toBe(space[2]);
+    await p.unmount();
+  });
+
+  it("the chosen pot's name keeps its word whole at 2.0: the stepper moves under it as one group (Voy/age on the emulator)", async () => {
+    const p = await page(open());
+    await p.press("close-pot", 0);
+    const row = flatStyle(await p.byId("close-step"));
+    expect(row.flexWrap).toBe("wrap");
+    const controls = await p.byId("close-step-controls");
+    expect(controls).toBeDefined();
+    expect(flatStyle(controls).flexDirection).toBe("row");
     await p.unmount();
   });
 
@@ -559,3 +660,17 @@ describe("where the leftover goes, and _Clôturer_", () => {
     await p.unmount();
   });
 });
+
+/** A drawn element's style, flattened (a Pressable's style function at rest). */
+function flatStyle(props: Record<string, unknown> | undefined) {
+  const raw = props?.style as unknown;
+  const style =
+    typeof raw === "function" ? (raw as (s: object) => unknown)({}) : raw;
+  return [style]
+    .flat(Number.POSITIVE_INFINITY)
+    .filter(Boolean)
+    .reduce<Record<string, unknown>>(
+      (all, s) => Object.assign(all, s as object),
+      {},
+    );
+}

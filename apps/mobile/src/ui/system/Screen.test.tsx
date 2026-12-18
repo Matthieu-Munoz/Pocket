@@ -127,7 +127,13 @@ vi.mock("../bars/chrome", () => ({
   useContentPadding: () => 0,
   useReselect: () => {},
 }));
-vi.mock("./IconButton", () => ({ IconButton: () => null }));
+const icons = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock("./IconButton", () => ({
+  IconButton: (p: Record<string, unknown>) => {
+    icons.push(p);
+    return null;
+  },
+}));
 vi.mock("./PocketHost", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -327,6 +333,20 @@ describe("The detail screen's top bar", () => {
     expect(title.props.accessibilityRole).toBe("header");
     expect(title.props.numberOfLines).toBeUndefined();
     expect(title.style.flex).toBe(1);
+  });
+
+  it("says _Retour_ on its arrow, or the screen's own back label", () => {
+    device.fontScale = 2;
+    icons.length = 0;
+    render(<Screen title={TITLE} onBack={() => {}} />);
+    expect(icons.at(-1)).toMatchObject({ icon: "arrow_back", label: "Retour" });
+    render(
+      <Screen title={TITLE} onBack={() => {}} backLabel="Retour au plan" />,
+    );
+    expect(icons.at(-1)).toMatchObject({
+      icon: "arrow_back",
+      label: "Retour au plan",
+    });
   });
 
   it("keeps the Compose bar below 130 %", () => {

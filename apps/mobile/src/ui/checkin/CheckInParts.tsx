@@ -17,7 +17,7 @@ import {
 } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
 import { useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useCount } from "../close/CloseParts";
 import { amountTextStyle, textStyle } from "../fonts";
 import { objectTextStyle } from "../objects/object-type";
@@ -25,9 +25,9 @@ import { PocketFigure } from "../objects/PocketFigure";
 import { Tickets } from "../objects/Ticket";
 import { MoneyInText } from "../pocket/MoneyInText";
 import { Button } from "../system/Button";
+import { ToneTile } from "../system/ChoiceParts";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
-import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { DayColumnsView, PointChipView } from "./point-page";
@@ -267,6 +267,10 @@ export function LineTiles({
   onPick: (chip: PointChipView) => void;
 }) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // At large text a half-width tile cut the line's name and its amount
+  // (_reste 155.._ at 2.0): one a row from Clôture's own threshold.
+  const one = Math.round(fontScale * 100) >= lock.ratio.twoARowAt * 100;
   const name = textStyle("titleSmall");
   const small = objectTextStyle("caption");
   return (
@@ -276,19 +280,14 @@ export function LineTiles({
         {chips.map((c) => {
           const tone = theme.group(c.color);
           return (
-            <View key={c.lineId} style={styles.tileCell}>
-              <RingPressable
-                ring={{ radius: corner.medium, inside: true }}
-                accessibilityRole="button"
-                accessibilityLabel={c.spoken}
+            <View
+              key={c.lineId}
+              style={[styles.tileCell, one && styles.tileCellWide]}
+            >
+              <ToneTile
+                tone={tone}
+                label={c.spoken}
                 onPress={() => onPick(c)}
-                android_ripple={{
-                  color: withOpacity(
-                    tone.onContainer,
-                    motion.stateLayer.pressed,
-                  ),
-                }}
-                style={[styles.tile, { backgroundColor: tone.container }]}
                 testID="point-chip"
               >
                 <Icon
@@ -310,7 +309,7 @@ export function LineTiles({
                     {c.text}
                   </MoneyInText>
                 </View>
-              </RingPressable>
+              </ToneTile>
             </View>
           );
         })}
@@ -491,14 +490,7 @@ const styles = StyleSheet.create({
     marginHorizontal: -space[1],
   },
   tileCell: { width: "50%", padding: space[1] },
-  tile: {
-    minHeight: size.touchTarget + space["1half"],
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[2],
-    paddingHorizontal: space[2] + space.half,
-    borderRadius: corner.medium,
-  },
+  tileCellWide: { width: "100%" },
   center: { alignItems: "center" },
   section: { gap: space[2] },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space[2] },
