@@ -92,16 +92,16 @@ describe("the sync status", () => {
       "Chiffrée de bout en bout · envoi…",
     );
     expect(syncStatusMeta("offline", 3)).toBe(
-      "Chiffrée de bout en bout · hors ligne · 3 en attente",
+      "Chiffrée de bout en bout · hors ligne · 3 pas encore envoyées",
     );
     expect(syncStatusMeta("offline", 0)).toBe(
       "Chiffrée de bout en bout · hors ligne",
     );
     expect(syncStatusMeta("failed", 3)).toBe(
-      "Chiffrée de bout en bout · 3 non envoyées",
+      "Chiffrée de bout en bout · 3 pas envoyées",
     );
     expect(syncStatusMeta("failed", 1)).toBe(
-      "Chiffrée de bout en bout · 1 non envoyée",
+      "Chiffrée de bout en bout · 1 pas envoyée",
     );
     // True of every row the quarantine keeps: one a newer Pocket wrote, and
     // one of an older key a restored aside brought back, which no update

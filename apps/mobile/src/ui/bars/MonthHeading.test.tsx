@@ -53,7 +53,7 @@ const { MonthHeading } = await import("./MonthHeading");
 const { colors } = themeFor("light");
 
 const SPOKEN =
-  "Décembre, du 5 décembre au 4 janvier, en cours, 2 non envoyées. Choisir un mois.";
+  "Décembre, du 5 décembre au 4 janvier, en cours, 2 pas envoyées. Choisir un mois.";
 const text = {
   title: "Décembre",
   range: "5 déc. → 4 janv.",
@@ -63,7 +63,7 @@ const text = {
 const draw = (error: boolean) => {
   const sync = {
     icon: error ? "sync_problem" : "cloud_off",
-    text: error ? "2 non envoyées" : "hors ligne",
+    text: error ? "2 pas envoyées" : "hors ligne",
     error,
     opensSheet: error,
   } as const;

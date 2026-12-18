@@ -253,7 +253,7 @@ describe("milestoneText", () => {
         { ...base, kind: "potPaysBill", lineId: X.lines.assuranceAuto },
         names,
       ),
-    ).toBe("Assurance auto payée par la provision");
+    ).toBe("Assurance auto payée par la poche");
   });
   it("potShort: what the provision covers and what the margin takes", () => {
     expect(
@@ -267,7 +267,7 @@ describe("milestoneText", () => {
         names,
       ),
     ).toBe(
-      `La provision ne couvre que 320,87${NB}€ d’Assurance auto. Les 29,13${NB}€ restants comptent dans juillet.`,
+      `La poche ne couvre que 320,87${NB}€ d’Assurance auto. Les 29,13${NB}€ restants comptent dans juillet.`,
     );
   });
   it("overPlanned: by how much", () => {

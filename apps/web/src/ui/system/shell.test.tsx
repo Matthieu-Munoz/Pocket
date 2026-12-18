@@ -69,7 +69,7 @@ describe("NavigationShell", () => {
       html.indexOf('href="/settings"'),
     );
     expect(html).toMatch(
-      /<p class="[^"]*medium:hidden[^"]*"><a[^>]*href="\/pocket\.apk"[^>]*>Télécharger l’app Android<\/a>/,
+      /<p class="[^"]*medium:hidden[^"]*"><a[^>]*href="\/pocket\.apk"[^>]*>Télécharger l’appli Android<\/a>/,
     );
   });
 

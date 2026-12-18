@@ -191,7 +191,7 @@ describe("CLOTURE_COPY (Clôture lock)", () => {
       "Téléphone, 15,99 €, changer le montant",
     );
     expect(C.validateBills(5, 5)).toBe("Valider les 5");
-    expect(C.validateBills(1, 5)).toBe("Valider celui-là");
+    expect(C.validateBills(1, 5)).toBe("Valider celle-là");
     expect(C.validateBills(3, 5)).toBe("Valider ces 3");
     expect(C.validateBills(0, 5)).toBe("Rien n’est passé");
   });

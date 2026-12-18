@@ -151,7 +151,7 @@ export function NavigationShell({
                 download
                 className="text-body-medium text-on-surface-variant underline underline-offset-4"
               >
-                Télécharger l’app Android
+                Télécharger l’appli Android
               </a>
             </p>
           </main>

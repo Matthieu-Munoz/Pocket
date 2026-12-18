@@ -223,7 +223,7 @@ export function setRefund(draft: Draft, on: boolean): Draft {
   };
 }
 
-/** _Payé avec la poche…_: an expense's pot, or null to pay from the account alone. */
+/** _Payé avec une poche…_: an expense's pot, or null to pay from the account alone. */
 export function setPot(draft: Draft, potId: Id | null): Draft {
   if (draft.type !== "expense" || (draft.refund && potId !== null))
     return draft;

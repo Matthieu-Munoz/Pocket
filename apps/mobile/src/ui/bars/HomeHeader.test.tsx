@@ -114,11 +114,11 @@ describe("the month's name", () => {
   });
 });
 
-// At 200 % _hors ligne · 3 en attente_ is wider than the room beside the
+// At 200 % _hors ligne · 3 pas encore envoyées_ is wider than the room beside the
 // capsule: it ran up against the chevrons, and wrapped at 360 dp (G-34).
 describe("the sync line at large text on Accueil", () => {
   const RANGE = "5 déc. → 4 janv.";
-  const WAITING = "hors ligne · 3 en attente";
+  const WAITING = "hors ligne · 3 pas encore envoyées";
   afterEach(() => {
     relay.view = null;
     device.fontScale = 1;

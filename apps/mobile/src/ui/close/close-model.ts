@@ -793,7 +793,7 @@ function closedChoiceText(
   if (!pot) return closedOnText(close);
   // Nothing moved this time: the transfer already done was the whole leftover.
   if (own.length === 0 && chosen === 0 && sentBefore > 0)
-    return `Déjà mis dans la poche ${pot.name} : ${formatMoney(sentBefore, ALWAYS)}`;
+    return `Déjà mis dans la poche ${pot.name}\u00a0: ${formatMoney(sentBefore, ALWAYS)}`;
   // A pot that held less than the deficit: it covered what it had and the
   // rest was kept for next month (a negative `leftover` carry).
   const ownCover = own.filter((p) => p.kind === "coverFromPot");

@@ -141,7 +141,7 @@ describe("_Se déconnecter_'s dialog", () => {
   it("with unsent changes: listed, the plain export offered, SUPPRIMER typed", () => {
     const dialog = signOutDialog({ kind: "cloud", unsent: 3, canExport: true });
     expect(dialog.body[1]).toBe(
-      "3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues.",
+      "3 modifications ne sont pas encore envoyées. Attends d’être en ligne pour les envoyer, sinon elles seront effacées avec le reste.",
     );
     expect(dialog.confirmIsError).toBe(true);
     expect(dialog.typed).toBe(true);
@@ -151,7 +151,7 @@ describe("_Se déconnecter_'s dialog", () => {
     ).toMatchObject({
       body: [
         expect.any(String),
-        "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue.",
+        "1 modification n’est pas encore envoyée. Attends d’être en ligne pour l’envoyer, sinon elle sera effacée avec le reste.",
       ],
       typed: true,
       exportData: null,

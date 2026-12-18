@@ -1,6 +1,6 @@
 // The date field's conversions: Compose's date picker works in UTC midnight
 // milliseconds, Pocket in civil dates (`IsoDate`).
-import { type IsoDate, monthName, parseIsoDate } from "@pocket/shared";
+import { dayOrdinal, type IsoDate, monthName, parseIsoDate } from "@pocket/shared";
 
 /** The picker's selection (UTC midnight) as a civil date. */
 export function isoFromPicker(date: Date): IsoDate {
@@ -26,5 +26,5 @@ export function dateFieldText(iso: IsoDate): string {
 /** The value for TalkBack: _7 décembre 2026_, _1er janvier 2027_. */
 export function dateFieldSpoken(iso: IsoDate): string {
   const [y, m, d] = parseIsoDate(iso);
-  return `${d === 1 ? "1er" : d} ${monthName(m, "long")} ${y}`;
+  return `${dayOrdinal(d)} ${monthName(m, "long")} ${y}`;
 }

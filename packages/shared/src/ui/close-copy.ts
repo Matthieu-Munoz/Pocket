@@ -79,7 +79,7 @@ export const CLOTURE_COPY = {
   validateBills(ticked: number, all: number): string {
     if (ticked === 0) return "Rien n’est passé";
     if (ticked === all) return `Valider les ${ticked}`;
-    if (ticked === 1) return "Valider celui-là";
+    if (ticked === 1) return "Valider celle-là";
     return `Valider ces ${ticked}`;
   },
   /**

@@ -150,12 +150,12 @@ describe("the bars' header words (bars spec 2026-12-09)", () => {
   it("words each sync state", () => {
     expect(rangeSyncText({ state: "offline", queued: 0 })).toBe("hors ligne");
     expect(rangeSyncText({ state: "offline", queued: 2 })).toBe(
-      "hors ligne · 2 en attente",
+      "hors ligne · 2 pas encore envoyées",
     );
     expect(rangeSyncText({ state: "sending" })).toBe("envoi…");
-    expect(rangeSyncText({ state: "failed", failed: 1 })).toBe("1 non envoyée");
+    expect(rangeSyncText({ state: "failed", failed: 1 })).toBe("1 pas envoyée");
     expect(rangeSyncText({ state: "failed", failed: 3 })).toBe(
-      "3 non envoyées",
+      "3 pas envoyées",
     );
   });
 });

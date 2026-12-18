@@ -25,7 +25,7 @@ import { SETTINGS_COPY as C } from "./copy";
 
 /** _1er_ for the first, the number otherwise (R23). */
 function dayWord(day: number): string {
-  return day === 1 ? "1er" : String(day);
+  return dayOrdinal(day);
 }
 
 /** The rule set last: the day the owner chose, maybe not in force yet. */

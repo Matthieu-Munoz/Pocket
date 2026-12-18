@@ -15,7 +15,7 @@ export const ADD_COPY = {
     expense: "Modifier la dépense",
     income: "Modifier le revenu",
     transfer: "Modifier le virement",
-    refund: "Modifier la dépense",
+    refund: "Modifier le remboursement",
   },
   // § Controls: Add, type switch
   typeGroup: "Type",
@@ -86,7 +86,7 @@ export const ADD_COPY = {
   moreOptions: "Plus d’options",
   refund: "Remboursement",
   /** § Glossary, Spend from a pot: the switch on Add; its sheet's title. */
-  payWithPot: "Payé avec la poche…",
+  payWithPot: "Payé avec une poche…",
   countsForLabel: "Compte pour",
   // § Flow copy, Forms: _Terminé_ (finish a page) ends the options sheet (D31)
   done: "Terminé",

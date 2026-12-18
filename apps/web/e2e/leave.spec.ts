@@ -9,7 +9,7 @@ import { relayState, unsent } from "./store";
 
 const NNB = " ";
 const UNSENT_ONE =
-  "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue.";
+  "1 modification n’est pas encore envoyée. Attends d’être en ligne pour l’envoyer, sinon elle sera effacée avec le reste.";
 
 /** Whether this browser still holds the Pocket's store. */
 async function storeKept(page: Page, pocketId: string): Promise<boolean> {

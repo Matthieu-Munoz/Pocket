@@ -13,7 +13,7 @@ describe("OUTLOOK_COPY (À venir lock)", () => {
     expect(OUTLOOK_COPY.projectTitle).toBe("Prévoir un projet");
     expect(OUTLOOK_COPY.tightest("mars")).toBe(`le plus serré${NBSP}: mars`);
     expect(OUTLOOK_COPY.potPays("Taxe foncière", "520 €")).toBe(
-      "Taxe foncière, 520 €, est payé par sa poche.",
+      "Taxe foncière, 520 €, est payée par sa poche.",
     );
     expect(OUTLOOK_COPY.openPlanOf("d’avril")).toBe("Ouvrir le plan d’avril");
   });

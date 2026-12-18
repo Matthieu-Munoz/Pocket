@@ -317,7 +317,7 @@ test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
   // gate reads the settings, then Home's skeleton while this browser's store
   // opens and makes its first pull from the relay, then the page.
   // The APK link waits for the page, never flashing under an empty one.
-  const apk = page.getByRole("link", { name: "Télécharger l’app Android" });
+  const apk = page.getByRole("link", { name: "Télécharger l’appli Android" });
   const releaseSettings = await holdTable("settings");
   const releaseRelay = await holdTable("sync_records");
   try {

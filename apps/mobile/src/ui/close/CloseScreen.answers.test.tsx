@@ -492,7 +492,7 @@ describe("several bills", () => {
     const boxes = (await p.look()).filter((d) => d.props.testID === "checkbox");
     await live(() => (boxes[1]?.props.onPress as () => void)?.());
     expect((await p.byId("close-bills-validate"))?.accessibilityLabel).toBe(
-      "Valider celui-là",
+      "Valider celle-là",
     );
     await p.press("close-bills-validate");
     expect(writes.validateDue).toHaveBeenCalledTimes(1);

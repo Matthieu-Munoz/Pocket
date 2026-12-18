@@ -34,10 +34,10 @@ describe("signOutUnsentLine", () => {
 
   it("counts the unsent changes", () => {
     expect(signOutUnsentLine(3)).toBe(
-      "3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues.",
+      "3 modifications ne sont pas encore envoyées. Attends d’être en ligne pour les envoyer, sinon elles seront effacées avec le reste.",
     );
     expect(signOutUnsentLine(1)).toBe(
-      "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue.",
+      "1 modification n’est pas encore envoyée. Attends d’être en ligne pour l’envoyer, sinon elle sera effacée avec le reste.",
     );
   });
 });

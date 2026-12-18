@@ -181,7 +181,7 @@ test.describe("compact (375 px)", () => {
     await settle(page);
     // Home streams its sections: wait for the last one before the end.
     await expect(
-      page.getByRole("link", { name: "Télécharger l’app Android" }),
+      page.getByRole("link", { name: "Télécharger l’appli Android" }),
     ).toBeVisible();
     await page.waitForLoadState("networkidle");
     await expect

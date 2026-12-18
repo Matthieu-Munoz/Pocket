@@ -222,7 +222,7 @@ test("sync off with the phone as the home: a new browser shows the data-home scr
   // A place, not a link.
   await expect(page.getByText("Réglages › Synchronisation")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Installer l’app Android" }),
+    page.getByRole("link", { name: "Installer l’appli Android" }),
   ).toHaveAttribute("href", "/pocket.apk");
   // Never over figures: the app's navigation isn't there.
   await expect(page.getByRole("navigation")).toBeHidden();

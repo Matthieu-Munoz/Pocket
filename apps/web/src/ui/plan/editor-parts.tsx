@@ -3,6 +3,7 @@ import {
   type Cents,
   type CommandInput,
   capitalize,
+  dayOrdinal,
   type Id,
   type IsoDate,
   inputOfMonth,
@@ -39,7 +40,7 @@ export type EditorPreviewProps = {
 
 export const DAYS = Array.from({ length: 31 }, (_, i) => ({
   value: String(i + 1),
-  label: i === 0 ? "le 1er" : `le ${i + 1}`,
+  label: `le ${dayOrdinal(i + 1)}`,
 }));
 
 export function EditorHeader({

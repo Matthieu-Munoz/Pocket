@@ -323,7 +323,7 @@ describe("the words of each slip", () => {
       action: { kind: "tip", tip: "figure" },
     });
     const last = { tipsSeen: ["figure", "colour"] as const };
-    expect(only(last).detail).toBe("Garde + appuyé pour le tester avant.");
+    expect(only(last).detail).toBe("Appuie longuement sur + pour le tester avant.");
     expect(only({ ...last, mouse: true }).detail).toBe(
       "Survole Ajouter pour le tester avant.",
     );

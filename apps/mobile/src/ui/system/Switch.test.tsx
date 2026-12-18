@@ -1,5 +1,5 @@
 // A switch row at large font sizes (10-accessibility § Text size and zoom):
-// at 200 % on a 360dp screen _Payé avec la poche…_ kept its one-line width
+// at 200 % on a 360dp screen _Payé avec une poche…_ kept its one-line width
 // and pushed the track past the screen's edge. The label is the row's item
 // that shrinks (it wraps), from no minimum width; the track never shrinks.
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,12 +40,12 @@ describe.each([1, 2])("A switch row at font scale %s", (fontScale) => {
   it("wraps its label and keeps the track whole, inside the row", () => {
     const tree = render(
       <Switch
-        label="Payé avec la poche…"
+        label="Payé avec une poche…"
         checked={false}
         onChange={() => {}}
       />,
     );
-    const label = tree.text("Payé avec la poche…");
+    const label = tree.text("Payé avec une poche…");
     const row = tree.nodes.find((n) => n.props.accessibilityRole === "switch");
     if (!row) throw new Error("no switch row");
     expect(row.style.flexDirection).toBe("row");

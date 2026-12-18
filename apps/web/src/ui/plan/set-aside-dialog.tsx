@@ -414,7 +414,7 @@ export function SetAsideDialog({
             />
             {!view.potOptions.length ? (
               <Button variant="text" href="/accounts">
-                Ajouter un compte d’épargne dans Comptes
+                Ajouter un compte épargne dans Comptes
               </Button>
             ) : null}
           </div>

@@ -172,7 +172,7 @@ const TIP_WORDS: Record<Tip, { title: string; detail: string }> = {
   },
   purchase: {
     title: `Envie d’un achat${NARROW_NBSP}?`,
-    detail: "Garde + appuyé pour le tester avant.",
+    detail: "Appuie longuement sur + pour le tester avant.",
   },
 };
 

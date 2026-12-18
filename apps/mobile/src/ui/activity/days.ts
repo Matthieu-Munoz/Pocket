@@ -45,6 +45,7 @@ import {
   type SignMode,
   spokenMoney,
   type Transaction,
+  dayOrdinal,
 } from "@pocket/shared";
 import type { Delivery } from "@/data/view";
 import { ACTIVITY_COPY as C } from "./copy";
@@ -66,7 +67,7 @@ const WEEKDAYS = [
 function dayWords(date: IsoDate, today: IsoDate): string {
   const [year, month, day] = parseIsoDate(date);
   const [thisYear] = parseIsoDate(today);
-  const words = `${WEEKDAYS[isoWeekday(date) - 1]} ${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+  const words = `${WEEKDAYS[isoWeekday(date) - 1]} ${dayOrdinal(day)} ${monthName(month, "long")}`;
   return year === thisYear ? words : `${words} ${year}`;
 }
 

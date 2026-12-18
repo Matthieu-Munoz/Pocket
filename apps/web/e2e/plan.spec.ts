@@ -291,20 +291,20 @@ async function addLine(page: Page, line: LineSpec) {
       .selectOption(line.automatic ? "auto" : "manual");
   }
   if (line.pot) {
-    await dialog.getByLabel("Dans la poche").selectOption({ label: line.pot });
+    await dialog.getByLabel("Vers la poche").selectOption({ label: line.pot });
   }
-  await dialog.getByLabel("Début").selectOption(MONTH);
+  await dialog.getByLabel("À partir de").selectOption(MONTH);
   if (line.endMonth) {
-    await dialog.getByLabel("Fin").selectOption(line.endMonth);
+    await dialog.getByLabel("Jusqu’à").selectOption(line.endMonth);
   }
   if (line.subscription)
     await expect(dialog.getByLabel("Abonnement")).toHaveValue("yes");
   if (line.rollover)
-    await dialog.getByLabel("Reporter le reste").selectOption("yes");
+    await dialog.getByLabel("Reporter le reste au mois suivant").selectOption("yes");
   if (line.paidFromPot) {
     await dialog
-      .getByLabel("Payée par")
-      .selectOption({ label: `La poche ${line.paidFromPot}` });
+      .getByLabel("Payé avec une poche")
+      .selectOption({ label: line.paidFromPot });
   }
   await expect(
     dialog.getByRole("button", { name: "Enregistrer et ajouter" }),
@@ -628,8 +628,8 @@ test.describe
         await rowOf(page, name).click();
         const editor = page.getByRole("region", { name: "Détail" });
         await editor.getByRole("button", { name: "Plus d’options" }).click();
-        const start = editor.getByLabel("Début"),
-          end = editor.getByLabel("Fin", { exact: true });
+        const start = editor.getByLabel("À partir de"),
+          end = editor.getByLabel("Jusqu’à", { exact: true });
         if (
           (await start.inputValue()) !== MONTH ||
           (await end.inputValue()) !== until

@@ -1,6 +1,6 @@
 // The entry options row (pocket-components § Entry options; quick add
 // § Screen 2): Pocket chips at the bottom of screen 2, _Compte_ and _Date_,
-// then the set extras (_Compte pour décembre_, _Payé avec la poche…_), the
+// then the set extras (_Compte pour décembre_, _Payé avec une poche…_), the
 // _Remboursement_ toggle in _Dépense_, then _Note_ and _Étiquettes_. It never scrolls under the thumb: when the chips don't
 // fit one line (200 % font) they wrap to a second. Each chip says field and
 // value to TalkBack (_Compte : Compte courant_).
@@ -119,7 +119,7 @@ export type EntrySheet =
 
 /**
  * The row's chips for a draft: _Compte_ (not on a transfer), _Date_, the
- * set extras (_Compte pour décembre_, _Payé avec la poche…_), _Remboursement_,
+ * set extras (_Compte pour décembre_, _Payé avec une poche…_), _Remboursement_,
  * _Note_, _Étiquettes_. None on a before-Pocket entry.
  */
 export function entryOptions(i: {

@@ -273,9 +273,12 @@ export function Editor({
   };
   const splitTo = (lineId: Id | null) => {
     if (!ready) return;
+    const lineName = lineId
+      ? data.lines.find((l) => l.id === lineId)?.name
+      : undefined;
     void submit(
       { kind: "split", amount: cents, lineId },
-      `${formatMoney(cents)} ${lineId ? `dans ${data.lines.find((l) => l.id === lineId)?.name}` : "hors plan"}`,
+      `${formatMoney(cents)} ${lineName ? `dans ${lineName}` : "hors plan"}`,
     );
   };
   const menu: MenuItem[] = [];

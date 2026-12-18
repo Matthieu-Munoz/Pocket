@@ -21,7 +21,7 @@ describe("/compte/supprimer (Play's deletion URL; accounts design § Leaving)", 
       text.indexOf("Comment faire"),
     );
     expect(intro).toContain(
-      "Tu peux supprimer ton compte Pocket à tout moment, sur le web ou dans l’app Android.",
+      "Tu peux supprimer ton compte Pocket à tout moment, sur le web ou dans l’appli Android.",
     );
     expect(intro).not.toContain("seront supprimés");
   });

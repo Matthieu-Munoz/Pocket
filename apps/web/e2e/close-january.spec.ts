@@ -43,7 +43,7 @@ test("two bills to confirm on one slip, neither paid: 777,82 € to share", asyn
 
   await electricite.uncheck();
   await expect(
-    front.getByRole("button", { name: "Valider celui-là" }),
+    front.getByRole("button", { name: "Valider celle-là" }),
   ).toBeVisible();
   await provision.uncheck();
   await front.getByRole("button", { name: "Rien n’est passé" }).click();
