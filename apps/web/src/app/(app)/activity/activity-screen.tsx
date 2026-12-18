@@ -447,7 +447,8 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
               }}
             />
           ) : null}
-          {!ideas && (!empty || lineMonth) ? (
+          {!ideas &&
+          (!empty || lineMonth || !(data.searching || query.focus)) ? (
             <SpendingPocket
               data={data}
               query={query}

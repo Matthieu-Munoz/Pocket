@@ -524,7 +524,10 @@ function History({ history, color }: { history: BarHistory; color: string }) {
                 style={[
                   styles.stick,
                   {
-                    height: Math.max(2, column.level * COLUMN),
+                    height: Math.max(
+                      column.level > 0 ? 12 : 2,
+                      column.level * COLUMN,
+                    ),
                     backgroundColor: color,
                   },
                   column.current && {
