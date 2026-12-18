@@ -11,11 +11,8 @@ import {
   type IsoDate,
   type LocalState,
   type MonthKey,
-  monthInputFor,
   monthName,
-  monthWord,
   parseMonthKey,
-  planPocket,
   purchaseKey,
   type RapportsBundle,
   type RapportsColumn,
@@ -28,6 +25,14 @@ import {
 } from "@pocket/shared";
 import { REPORTS_WEB_COPY } from "./copy";
 
+/**
+ * _janvier_: a month's name, no year. Written here, not taken from
+ * `@pocket/shared`, whose `monthWord` is Outlook's and brings the projection
+ * engine into the page's first load (e2e/first-load.spec.ts).
+ */
+export const monthWord = (month: MonthKey) =>
+  monthName(parseMonthKey(month)[1], "long");
+
 /** What a line in the plan says for a habit already planned. */
 export type PlannedHabit = { amount: number; from: MonthKey };
 
@@ -35,8 +40,6 @@ export type ReportsData = {
   bundle: NonNullable<RapportsBundle>;
   /** Today's budget month. */
   current: MonthKey;
-  /** _Marge prévue_ of the next month, as Plan says it: what _Prévoir_ draws on. */
-  margin: number;
   /** Every line, archived too, by id: its name and its group's colour. */
   lines: ReadonlyMap<Id, { name: string; color: GroupColor | null }>;
   /** What is in the plan already: `oneOff` (the surprises line), or a habit's key. */
@@ -75,9 +78,6 @@ export function reportsData(
   return {
     bundle,
     current,
-    // The shared bundle's margin is the close preview's, which plans no
-    // income or bill before their entries exist; Plan's is the plan's.
-    margin: planPocket(monthInputFor(state, next)).margin,
     lines,
     planned,
     groupId: prevoirGroup(state),
@@ -499,3 +499,9 @@ export function readingOf(
 ): MonthKey | null {
   return months.find((m) => m.month === asked)?.month ?? null;
 }
+
+/**
+ * The close's URL for a month (as `closeHref` in ui/close/close-view.ts,
+ * whose module brings the close's words into this page's first load).
+ */
+export const closeUrl = (month: MonthKey) => `/close/${month}`;

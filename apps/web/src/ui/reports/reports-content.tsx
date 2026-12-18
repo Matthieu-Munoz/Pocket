@@ -6,12 +6,10 @@
 import {
   REPORTS_COPY as C,
   type MonthKey,
-  monthWord,
   type ReportBar,
   rapportsView,
 } from "@pocket/shared";
 import { useCallback, useState } from "react";
-import { closeHref } from "@/ui/close/close-view";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { EmptyState } from "@/ui/pocket/empty-state";
@@ -21,7 +19,13 @@ import { REPORTS_WEB_COPY } from "./copy";
 import { WhereBars } from "./reports-bars";
 import { ReportsPocket } from "./reports-pocket";
 import { Unplanned } from "./reports-unplanned";
-import { type ReportsData, readingOf, reportsData } from "./reports-view";
+import {
+  closeUrl,
+  monthWord,
+  type ReportsData,
+  readingOf,
+  reportsData,
+} from "./reports-view";
 
 /** Two columns from `large` (the lock's `.wide .cols`): the pocket and what wasn't planned, the bars. */
 const WIDE = "(min-width: 75rem)";
@@ -86,7 +90,7 @@ function Report({
         title={C.firstReport(monthWord(waiting ?? data.current))}
         action={
           waiting ? (
-            <Button variant="tonal" href={closeHref(waiting)}>
+            <Button variant="tonal" href={closeUrl(waiting)}>
               {C.close}
             </Button>
           ) : (

@@ -5,7 +5,6 @@ import {
   type GroupColor,
   type Id,
   type MonthKey,
-  monthWord,
   type RapportsView,
 } from "@pocket/shared";
 import { type CSSProperties, type ReactNode, useId } from "react";
@@ -21,6 +20,7 @@ import {
   barLineRows,
   barRows,
   footText,
+  monthWord,
   type ReportsData,
   whereTitle,
 } from "./reports-view";
@@ -160,19 +160,24 @@ function Said({ name, children }: { name?: string; children: ReactNode }) {
 }
 
 /** Each line of an opened bar, its months as small columns (À venir's strip). */
+// At 200 % zoom (max-narrow) a line's name and amount share the row and its
+// columns go under them: three tracks would cut the amounts.
 function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
   return (
-    <ul className="grid-cols-[7rem_minmax(0,1fr)_5.25rem] max-slim:grid-cols-[5.75rem_minmax(0,1fr)_4.875rem] large:grid-cols-[9.375rem_minmax(0,1fr)_5.75rem] grid">
+    <ul className="grid grid-cols-[7rem_minmax(0,1fr)_5.25rem] max-slim:grid-cols-[5.75rem_minmax(0,1fr)_4.875rem] max-narrow:grid-cols-[minmax(0,1fr)_auto] large:grid-cols-[9.375rem_minmax(0,1fr)_5.75rem]">
       {rows.map((r) => (
         <li
           key={r.key}
           style={r.key === "leftover" ? LEFTOVER : looks(r.color)}
-          className="col-span-3 grid min-h-11.5 grid-cols-subgrid items-center border-t border-rule first:border-t-0"
+          className="col-span-3 grid min-h-11.5 grid-cols-subgrid items-center border-t border-rule first:border-t-0 max-narrow:col-span-2 max-narrow:py-1.5"
         >
-          <span className="pe-2 text-object-label-loose wrap-anywhere">
+          <span className="pe-2 text-object-label-loose wrap-anywhere max-narrow:hyphens-auto">
             {r.name}
           </span>
-          <span aria-hidden className="flex h-7.5 items-end">
+          <span
+            aria-hidden
+            className="flex h-7.5 items-end max-narrow:order-last max-narrow:col-span-2"
+          >
             {r.columns.map((c) => (
               <i
                 key={c.month}

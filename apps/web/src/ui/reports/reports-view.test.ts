@@ -14,6 +14,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
+import { plannedMargin } from "./prevoir";
 import {
   barLineRows,
   barRows,
@@ -322,7 +323,7 @@ describe("Ce qui n’était pas prévu", () => {
 
 describe("Prévoir", () => {
   it("draws on the plan's own margin for janvier (Plan's _Marge prévue_)", () => {
-    expect(data.margin).toBe(58235);
+    expect(plannedMargin(state, data.bundle.nextMonth.month)).toBe(58235);
     expect(data.bundle.nextMonth.month).toBe("2027-01");
   });
 

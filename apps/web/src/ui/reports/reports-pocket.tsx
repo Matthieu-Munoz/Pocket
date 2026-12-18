@@ -3,11 +3,9 @@ import {
   REPORTS_COPY as C,
   capitalize,
   type MonthKey,
-  monthWord,
   type RapportsView,
 } from "@pocket/shared";
 import { useEffect, useRef } from "react";
-import { closeHref } from "@/ui/close/close-view";
 import { percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
@@ -15,7 +13,9 @@ import { TotalFigure } from "@/ui/objects/total-figure";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import {
+  closeUrl,
   columnLabels,
+  monthWord,
   pocketWords,
   readerKey,
   readerTap,
@@ -69,7 +69,7 @@ export function ReportsPocket({
         <strong>{C.toClose(capitalize(monthWord(view.toClose)))}</strong>
         <p>{C.countsAfter}</p>
       </div>
-      <Button variant="tonal" size="object" href={closeHref(view.toClose)}>
+      <Button variant="tonal" size="object" href={closeUrl(view.toClose)}>
         {C.close}
       </Button>
     </div>
