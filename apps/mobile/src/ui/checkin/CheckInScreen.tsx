@@ -428,7 +428,7 @@ export function PointPage({
       {fixing ? (
         <AmountSheet
           title={P.fixTitle}
-          label={P.inPocket(formatMoney(fixing.balance))}
+          label={P.fixTitle}
           start={fixing.balance}
           hint={(c) =>
             c === null || c === fixing.balance
