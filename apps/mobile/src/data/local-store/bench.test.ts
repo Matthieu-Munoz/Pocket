@@ -1,5 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
-import { type Id, type IsoDate, LocalStore } from "@pocket/shared";
+import {
+  closePreviewOf,
+  type Id,
+  type IsoDate,
+  LocalStore,
+  type MonthKey,
+  monthSummaryOf,
+} from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   BENCH_DEVICE_ID,
@@ -107,6 +114,37 @@ describe("the emulator bench", () => {
         "error" in outcome ? outcome.message : "ok",
       ]).toEqual([command.type, "ok"]);
     }
+    store.close();
+  });
+
+  it("imports novembre's transactions too: 126,40 € closed, −12 € late, 114,40 € reopened", async () => {
+    const store = await LocalStore.open(
+      createSqliteAdapter(testDb()),
+      provider,
+      await testKeys(),
+      {
+        pocketId: TEST_POCKET_ID,
+        deviceId: TEST_DEVICE_ID,
+        wallMs: () => Date.parse("2026-12-13T10:00:00.000Z"),
+        today: () => "2026-12-13" as IsoDate,
+      },
+    );
+    await store.run(worldImport() as never);
+    const today = "2026-12-13" as IsoDate;
+    const november = "2026-11" as MonthKey;
+    // As the web seed (close.spec.ts): the close's 126,40 € and the 12 €
+    // added on 8 décembre as its only late change, not the whole month.
+    const closed = monthSummaryOf(store.state, november, today);
+    expect(closed?.close?.snapshot.leftover).toBe(12_640);
+    expect(closed?.lateChange).toBe(-1_200);
+    const reopened = await store.run({
+      type: "month.reopen",
+      month: november,
+    } as never);
+    expect("error" in reopened ? reopened : "ok").toBe("ok");
+    expect(monthSummaryOf(store.state, november, today)?.status).toBe("open");
+    const preview = closePreviewOf(store.state, november, today);
+    expect("leftover" in preview ? preview.leftover : preview).toBe(11_440);
     store.close();
   });
 });

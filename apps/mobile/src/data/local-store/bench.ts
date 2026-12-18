@@ -21,6 +21,7 @@ import {
 } from "@pocket/shared";
 import {
   exampleIds,
+  exampleNovembreTransactions,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import {
@@ -211,11 +212,22 @@ export async function profileBench(
   return out;
 }
 
-/** The example world as one `legacy.import` (every record kind), the first write offline. */
+/**
+ * The example world as one `legacy.import` (every record kind), the first
+ * write offline: with novembre's transactions, as the web seed has them
+ * (`packages/db/src/seed.ts`), so a reopened novembre reads 126,40 €.
+ */
 export function worldImport(): CommandInput {
+  const world = {
+    ...exampleWorld,
+    transactions: [
+      ...exampleWorld.transactions,
+      ...exampleNovembreTransactions,
+    ],
+  };
   return {
     type: "legacy.import",
-    body: exportDataFrom(stateFromWorld(exampleWorld), {
+    body: exportDataFrom(stateFromWorld(world), {
       exportedAt: "2026-12-13T09:00:00.000Z",
     }),
   } as CommandInput;
