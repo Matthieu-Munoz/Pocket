@@ -17,7 +17,6 @@ import {
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { lineHeaderOnStore } from "@/ui/activity/activity-local";
 import { detailRows } from "@/ui/activity/detail";
 import { rowView, segmentsText } from "@/ui/activity/rows";
 import { addDataFrom } from "@/ui/add/add-local";
@@ -83,25 +82,6 @@ describe("Home, still décembre", () => {
   it("Titres-restaurant is due for janvier: it waits, under two slips or in À faire", () => {
     expect(home(2)).toContain("À faire, ");
     expect(home(2)).toContain("et 3 autres");
-  });
-});
-
-describe("the line's header", () => {
-  const header = (month: MonthKey | null) =>
-    lineHeaderOnStore(stateOf(2), COURSES, month, THIRD);
-  it("the line's own month, asked for or not, is named: no switcher shows there", () => {
-    const own = { month: JAN, shown: "2026-12", kind: "current" };
-    expect(header(null)).toMatchObject(own);
-    expect(header(JAN)).toMatchObject(own);
-  });
-
-  it("another month, or no account setting: nothing more than before", () => {
-    const nov = "2026-11" as MonthKey;
-    expect(header(nov)).toMatchObject({ month: nov, shown: nov });
-    const usual = (month: MonthKey | null) =>
-      lineHeaderOnStore(stateOf(null), COURSES, month, THIRD);
-    expect(usual(null)).toMatchObject({ month: "2026-12", shown: "2026-12" });
-    expect(usual(JAN)).toMatchObject({ month: JAN, shown: JAN });
   });
 });
 

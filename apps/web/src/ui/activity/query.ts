@@ -201,6 +201,21 @@ export function isSearching(q: ActivityQuery): boolean {
   return q.q !== "" || filterCount(q) > 0;
 }
 
+/**
+ * A line's month from a figure's link (`lineActivityHref`, findings ledger
+ * WT2): the pocket's one-line state, not a search, on the rows that count
+ * for the month. Read as a search on that line, shown as the month.
+ */
+export function isLineMonth(q: ActivityQuery): boolean {
+  return (
+    q.period === "counted" &&
+    q.focus !== undefined &&
+    idSchema.safeParse(q.focus).success &&
+    q.q === "" &&
+    filterCount(q) === 1
+  );
+}
+
 /** The same view with no filter (the search and the month stay). */
 export function withoutFilters(q: ActivityQuery): ActivityQuery {
   return { ...EMPTY_QUERY, month: q.month, q: q.q };
@@ -267,6 +282,7 @@ export function listQuery(
 ): TransactionsListQuery {
   if (!isSearching(q)) return { month: q.month ?? ctx.current };
   const out: TransactionsListQuery = {};
+  if (isLineMonth(q) && q.focus) out.lineId = [q.focus];
   if (q.q) out.q = q.q;
   if (q.lines.length > 0) out.lineId = q.lines;
   if (q.unplanned) out.unplanned = "true";

@@ -18,6 +18,7 @@ import {
   leaveBy,
   leftAfterSave,
   likelyByMode,
+  linesFound,
   parseSide,
   pickerGroups,
   plannedByLine,
@@ -300,5 +301,13 @@ describe("leaveBy (add.md § Routes)", () => {
         canGoBack: true,
       }),
     ).toBe("replace");
+  });
+});
+
+describe("the picker's live count (WT11, RC15)", () => {
+  it("says 0 ligne, 1 ligne, 2 lignes", () => {
+    expect(linesFound(0)).toBe("0 ligne");
+    expect(linesFound(1)).toBe("1 ligne");
+    expect(linesFound(2)).toBe("2 lignes");
   });
 });

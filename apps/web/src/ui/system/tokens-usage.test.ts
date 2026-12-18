@@ -445,10 +445,7 @@ describe("RC11: screens use a part's props, not its insides", () => {
       .sort();
     // TotalFigure's tone prop lands with web-objects; its adoption is WT20
     // (web-today) and WM's (web-money), Wave B.
-    expect(offenders).toEqual([
-      "ui/activity/activity-pocket.tsx",
-      "ui/ahead/forecast.tsx",
-    ]);
+    expect(offenders).toEqual(["ui/ahead/forecast.tsx"]);
   });
 
   it("imports Plan's stylesheet only in Plan", () => {
@@ -462,10 +459,7 @@ describe("RC11: screens use a part's props, not its insides", () => {
       )
       .sort();
     // Wave B (WT20, RW12): with TotalFigure's own rules in objects.css.
-    expect(offenders).toEqual([
-      "ui/activity/activity-pocket.tsx",
-      "ui/ahead/forecast.tsx",
-    ]);
+    expect(offenders).toEqual(["ui/ahead/forecast.tsx"]);
   });
 });
 

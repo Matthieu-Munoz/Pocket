@@ -1,6 +1,7 @@
 "use client";
 import {
   activityEditPreview,
+  addedText,
   type CommandInput,
   DESCRIPTION_MAX,
   EXPENSE_NAME_MAX,
@@ -58,7 +59,7 @@ import { Menu, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import type { ActivityData } from "./activity-local";
 import { monthTitle } from "./days";
-import { addedText, pendingNote } from "./detail";
+import { pendingNote } from "./detail";
 import { rowView } from "./rows";
 import { TransactionDetail } from "./transaction-detail";
 

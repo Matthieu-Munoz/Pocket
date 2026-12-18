@@ -1,12 +1,16 @@
 "use client";
 
-import type { PendingTransfer, Transaction } from "@pocket/shared";
+import {
+  addedText,
+  type PendingTransfer,
+  type Transaction,
+} from "@pocket/shared";
 import type { KeyboardEvent, ReactNode } from "react";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { addedText, detailRows, detailSubtitle, pendingNote } from "./detail";
+import { detailRows, detailSubtitle, pendingNote } from "./detail";
 import { RowAvatarView } from "./row-avatar";
 import { type ActivityWorld, rowView } from "./rows";
 

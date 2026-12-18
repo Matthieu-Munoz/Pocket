@@ -1,10 +1,17 @@
-import type { Id, IsoDate, MonthKey, Transaction } from "@pocket/shared";
+import {
+  addedText,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  type Transaction,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
-import { addedText, detailRows, detailSubtitle, pendingNote } from "./detail";
+import * as detail from "./detail";
+import { detailRows, detailSubtitle, pendingNote } from "./detail";
 import type { ActivityWorld } from "./rows";
 
 const TODAY = "2026-12-10" as IsoDate;
@@ -111,13 +118,17 @@ describe("a named expense's detail (activity.md § Transaction detail)", () => {
   });
 });
 
-describe("addedText", () => {
+describe("addedText, the shared one (RA-06)", () => {
+  it("is not written again here", () => {
+    expect("addedText" in detail).toBe(false);
+  });
+
   it("when it was added, in Paris time", () => {
     expect(addedText(tx(T.sortiesResto))).toBe("Ajoutée le 8 déc. à 21:14");
   });
 
   it("automatic entries logged themselves", () => {
-    expect(addedText(tx(T.loyer))).toBe("Enregistrée toute seule le 5 déc.");
+    expect(addedText(tx(T.loyer))).toBe("Notée toute seule le 5 déc.");
   });
 });
 

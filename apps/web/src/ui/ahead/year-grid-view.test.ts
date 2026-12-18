@@ -215,7 +215,7 @@ describe("yearGridView: rows and cells", () => {
   it("a real cell opens Activity for that line and month; a planned one the line editor at that month", () => {
     const courses = rowOf(`line-${X.lines.courses}`);
     expect(courses?.cells[DEC]?.href).toBe(
-      `/activity?month=2026-12&period=counted&line=${X.lines.courses}`,
+      `/activity?month=2026-12&focus=${X.lines.courses}&period=counted`,
     );
     expect(courses?.cells[6]?.href).toBe(
       `/plan?month=2027-01&line=${X.lines.courses}`,

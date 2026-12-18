@@ -6,7 +6,7 @@ import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { Dialog } from "@/ui/system/dialog";
 import { SearchField } from "@/ui/system/search-field";
 import type { AddData, PickerGroup } from "./add-view";
-import { pickerGroups } from "./add-view";
+import { linesFound, pickerGroups } from "./add-view";
 
 // React dispatches `onClose` on any element; this stops the picker's close
 // from reaching Add's own dialog (as DiscardDialog does).
@@ -65,7 +65,7 @@ export function LinePickerDialog({
             onClear={() => setQuery("")}
           />
           <p className="sr-only" aria-live="polite">
-            {query.trim() === "" ? "" : `${count} lignes`}
+            {query.trim() === "" ? "" : linesFound(count)}
           </p>
           <ul className="flex max-h-[60dvh] flex-col overflow-y-auto [@media(max-height:30rem)]:max-h-none">
             {query.trim() === "" && offerUnplanned ? (

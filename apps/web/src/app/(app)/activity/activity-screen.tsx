@@ -27,12 +27,12 @@ import {
 } from "@/ui/activity/activity-pocket";
 import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
 import { groupDays, groupMonths, newestFirst } from "@/ui/activity/days";
-import type { LineHeaderData } from "@/ui/activity/line-header";
 import {
   type ActivityQuery,
   activityHref,
   EMPTY_QUERY,
   filterCount,
+  isLineMonth,
   noResults,
   withoutFilters,
 } from "@/ui/activity/query";
@@ -52,32 +52,21 @@ import { useSnackbar } from "@/ui/system/snackbar";
 // wrapper has its own chunk, which a direct import does not fetch offline.
 const loadEditor = () =>
   import("@/ui/activity/editor").then(({ Editor }) => ({ default: Editor }));
-const loadLineHeader = () =>
-  import("@/ui/activity/line-header").then(({ LineHeader }) => ({
-    default: LineHeader,
-  }));
 const Editor = lazy(loadEditor);
-const LineHeader = lazy(loadLineHeader);
 
 export type ActivityScreenProps = {
   query: ActivityQuery;
   data: ActivityData;
-  lineHeader?: LineHeaderData | null;
 };
 const isLarge = () => matchMedia("(min-width: 75rem)").matches;
 const SEARCH_DELAY = 250;
 const PAGE = 50;
 
-export function ActivityScreen({
-  query,
-  data,
-  lineHeader,
-}: ActivityScreenProps) {
+export function ActivityScreen({ query, data }: ActivityScreenProps) {
   // These are also available after connection loss. Keep their bundle out
   // of the render path while the list paints.
   useEffect(() => {
     void loadEditor().catch(() => {});
-    void loadLineHeader().catch(() => {});
   }, []);
   const snackbar = useSnackbar();
   const api = useOwnApi();
@@ -204,7 +193,10 @@ export function ActivityScreen({
         return;
       }
       const focus = !key || key === latest.focus ? undefined : key;
-      go({ ...latest, focus, tx: null });
+      // A line's month (a figure's link) left: the month, as it is.
+      if (!focus && isLineMonth(latest))
+        go({ ...EMPTY_QUERY, month: latest.month });
+      else go({ ...latest, focus, tx: null });
       window.scrollTo(0, 0);
     });
   // The editor can finish loading after the selection has changed.
@@ -456,16 +448,6 @@ export function ActivityScreen({
               filter={filter}
               remove={(tx) => confirmLeave(() => void remove(tx))}
             />
-          ) : null}
-          {lineHeader && !ideas ? (
-            <details className="mt-4">
-              <summary className="cursor-pointer py-2 font-semibold">
-                Détail de la ligne
-              </summary>
-              <Suspense>
-                <LineHeader data={lineHeader} />
-              </Suspense>
-            </details>
           ) : null}
           {!ideas && empty ? (
             <div className="flex flex-col items-center gap-3 pt-12 text-center">
