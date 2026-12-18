@@ -63,3 +63,12 @@ Wave A0 turned the colours the locks draw outside the palette (Plan's bar segmen
 - **A 350 px breakpoint.** Plan's pick rows, À venir's _Ligne par ligne_ and Comptes' balance all tighten at `max-width: 350px` in their locks. `breakpoint.slim` (350dp, `max-slim:`) replaces the literal and the remap to 300 or 390.
 - **Shared copy.** À venir's four web-only strings and Comptes' two Android-only strings moved into `OUTLOOK_COPY` and `ACCOUNTS_COPY`; Wave V switches both apps to them and removes `AHEAD_COPY` once Android stops importing it.
 - **Lanes' edits outside their folders,** accepted at integration: web-today's change to Home's cover sheet and two view tests' expected URLs (the `focus=` link shape WT2 requires), web-plan's and android-plan's receipt files, android-plan's `TotalRow` and `kit-focus.test.tsx` edits, web-objects' `home-pages.spec.ts` value. Each was the minimum to keep its checks green, and each was disclosed.
+
+## D11 — After the fresh verification (18 Dec)
+
+- **WP-19 is deferred.** Splitting `plan-screen.tsx` (1 334 lines) into detail/dialogs/actions would change no screen. It would also rewrite the file every Plan fix of this round touched, and that is the riskiest kind of change to land at the end of a round. Do it in a cleanup lane after the merge into `main`, with the Plan E2E as its net.
+- **AS-18 is deferred.** The remaining _ExpoUI invalid measurement_ lines come from a library host. They do not change what is drawn (checked on the emulator). Report it upstream.
+- **The amount field groups at rest on both apps.** `pocket-components.md` used to say it grouped live; neither app does, and live grouping broke the caret on Android (AS-09).
+- **`SUBSCRIPTIONS_COPY.inPlan` takes `day: number | null`.** A bill with no due day is no longer announced _le 1er_.
+- **KEYS_COPY's banner strings are removed.** The Home slip takes its 09-content wording from `SLIPS`.
+- **Wave W** closes what the verifiers left open (`AUDIT/wave-w.md`). Lane v-e2e fixes the 17 E2E failures of the Wave V verify at the same time.
