@@ -160,8 +160,9 @@ describe("ActivityPocketView", () => {
     ).toBeUndefined();
   });
 
-  it("keeps 14dp under its bar, a week shown or not (D16.2)", () => {
+  it("keeps 14dp under its last row, with a bar or not (D16.2)", () => {
     expect(pageOf(board({ segments: [segment] })).style.paddingBottom).toBe(14);
+    expect(pageOf(board({}), "").style.paddingBottom).toBe(14);
   });
 
   it("closes the bar on Hors plan, the lock's outlined tile (D16.1, FA-01, FA-02)", () => {

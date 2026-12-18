@@ -100,18 +100,21 @@ export function Pocket({
       {slips}
       <PocketMonthContext value={month}>
         <PocketBody month={month} bodyRef={bodyRef}>
-          {loading ? (
-            <PocketSkeleton />
-          ) : pages.length > 1 ? (
+          {pages.length > 1 && !loading ? (
             <Pages pages={pages} />
           ) : (
             <>
-              {/* The figure's stroke starts outside the pocket. */}
-              <View style={styles.page}>{pages[0]?.content}</View>
-              {foot ? (
+              {loading ? (
+                <PocketSkeleton />
+              ) : (
+                // The figure's stroke starts outside the pocket.
+                <View style={styles.page}>{pages[0]?.content}</View>
+              )}
+              {/* Hidden dots keep their room, loading too (D16.2). */}
+              {foot && !loading ? (
                 <Foot text={foot} amount={footAmount} spoken={footSpoken} />
               ) : (
-                <View style={styles.noDots} />
+                <View testID="pocket-no-dots" style={styles.noDots} />
               )}
             </>
           )}

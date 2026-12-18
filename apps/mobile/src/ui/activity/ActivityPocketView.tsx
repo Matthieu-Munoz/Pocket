@@ -241,11 +241,7 @@ function Spending({
   return (
     <View
       testID="activity-page"
-      style={[
-        styles.page,
-        tall || bar ? styles.tall : null,
-        bar ? styles.underBar : null,
-      ]}
+      style={[styles.page, styles.underBar, tall || bar ? styles.tall : null]}
     >
       <View style={styles.row}>
         <View
@@ -445,8 +441,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tall: { minHeight: pageHeight },
-  // With the dots' 6 and the pocket's 40: 60 under the bar in every state
-  // (D16.2), a line's week shown or not.
+  // The lock's `.gap`: with the dots' 6 and the pocket's 40, 60 under the
+  // last row in every state (D16.2): a line, a search, a week shown or not.
   underBar: { paddingBottom: underBar },
   row: { flexDirection: "row", alignItems: "flex-start" },
   flex: { flex: 1, minWidth: 0 },
