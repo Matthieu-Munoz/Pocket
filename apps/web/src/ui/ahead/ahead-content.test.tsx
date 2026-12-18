@@ -162,7 +162,7 @@ describe("wave V (v-web-polish)", () => {
     expect(lines).not.toContain("line-clamp");
     // Too narrow for both, the first month drops its year.
     expect(lines).toMatch(
-      /<span class="@max-\[9\.5rem\]\/axis:hidden"> \d{4}<\/span>/,
+      /<span class="@max-axis-pair\/axis:hidden"> \d{4}<\/span>/,
     );
   });
 

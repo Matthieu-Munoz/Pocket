@@ -543,7 +543,7 @@ function Timeline({
                   ) : (
                     <>
                       {full.slice(0, cut)}
-                      <span className="@max-[9.5rem]/axis:hidden">
+                      <span className="@max-axis-pair/axis:hidden">
                         {full.slice(cut)}
                       </span>
                     </>
