@@ -2040,10 +2040,10 @@
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Only the tile's icon changes (lineIcon, D14.6); no motion, layout or focus change",
-    "evidence": "vitest: plan-bars, home-line-row, archived-lines, rows, detail tests; check.sh web",
+    "reason": "WP-19: the detail pane, dialogs and writes moved out unchanged; same tree, same focus and scroll handling",
+    "evidence": "plan, plan-instalments, plan-rollover E2E: 18 passed before and after the split; ui/plan unit tests 220 passed",
     "area": "plan",
-    "digest": "c8cd99c4d1541c0dbc70d8864dd5a1d6b91345f9dac95838acbfdcc1e6828832"
+    "digest": "cee724aa45dc7da6064d422e5a0f9920bcf01442889b3ed25b65329037dd1134"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -2639,12 +2639,12 @@
     "digest": "f46285916335c765260872d8094e97e238b2dfb0a9956b68f94844b7c9a93bf1"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": ["ahead.lines.read"],
-    "reason": "Under 300px the marker is its own track above stacked rows and each strip outlines the month, same left transition, still under reduced motion",
-    "evidence": "ahead-content.test.tsx; e2e ahead.spec.ts at 280 and 195 (Home/End/Escape, no sideways scroll), 320 unchanged; shots /private/tmp/pocket-shots/x-web-misc",
+    "reason": "Reader takes count instead of the months list; same behaviour",
+    "evidence": "ahead E2E in the lane run",
     "area": "ahead",
-    "digest": "4b511134d2f346a6078d2e92c81adeaffb0d959a4e9006b50e1f722b67d69cb6"
+    "digest": "4a917ae2da9bedbfe8e95362c1c3717db1b66dfa34b66d88af9b12cb4a662419"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -3002,15 +3002,15 @@
     "digest": "884242b33a681781cbc23dd71e5702e9e7d27ab9560d012acdc4c84550c076f1"
   },
   "apps/web/src/ui/plan/line-editor.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.dialog.close-an-edited-form",
       "plan.picker.choose-an-icon-or-group-color"
     ],
-    "reason": "Icône opens the shared system Dialog with the group icon grid, drawn from its first opening; no motion of its own; the tray and month scope are untouched",
-    "evidence": "line-editor.test.tsx; e2e plan-rollover.spec.ts 'Carburant takes the train'",
+    "reason": "ICON_INHERIT constant moved above DAY_LABELS; no rendered change",
+    "evidence": "line-editor.test.tsx and plan-rollover E2E pass",
     "area": "plan",
-    "digest": "4a1ebf0ad4fee105419c09643e405500e54958572c0d392393e9515c82720ea3"
+    "digest": "d191dc3d3a28e3a0ce16dc61152ebc1b6560512a3f3ae7bad7ee86377d37c3ba"
   },
   "apps/web/src/ui/plan/local-data.tsx": {
     "decision": "extend",
@@ -4563,12 +4563,12 @@
     "digest": "a5cf8ffb5144073760bfc89544208ccae99780677647ddae6555a6ff6b718cda"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["ahead.pocket.read", "ahead.amount.change-a-subscription"],
-    "reason": "Static axis-row class only: the gap-x-2 now applies to À venir's two-month axis, not Abonnements' twelve initials; ForecastHeader moved out unchanged. No trigger, timing or reduced-motion path touched",
-    "evidence": "subscriptions-screen.test.tsx and ahead-content.test.tsx (31 passed); e2e compact-width 200 % zoom subscriptions at 195/320px; screenshot /private/tmp/pocket-shots/p7-web-last/subscriptions-195.png",
+    "reason": "The reader moved to month-reader.tsx and is re-exported here; ForecastPocket and the subscription amount unchanged",
+    "evidence": "reader-keys.test.ts; ahead E2E in the lane run",
     "area": "ahead",
-    "digest": "8fa8e52e7892253e7b8f2c2c3765a38c2c55a1aeabba9db5866601f88feea528"
+    "digest": "b91e53eb3252d36a14fb2915215046faf0d89f109c0c0a4473ad4aa1aa17aea3"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -4977,10 +4977,10 @@
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only",
-    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
+    "reason": "Rapports' month reader is now À venir's Reader (ahead.pocket.read, as the select-a-month context asks) with all of them past the last month: End, Escape, past the last or the month read tapped again come back to all; the columns and their easing unchanged",
+    "evidence": "reader-keys.test.ts; reports.spec.ts tap, drag, keys in full and reduced motion",
     "area": "reports",
-    "digest": "e03d0ddbf4a9e30bbe1e4036b7a6360ff2f5e7600340553a7d09b78073e07164"
+    "digest": "6f448f9064dbb367e2ed822e0edd7568ac2a5be6eadbfddbc797a9da11a4ad64"
   },
   "apps/web/src/ui/reports/reports-bars.tsx": {
     "decision": "reuse",
@@ -4994,16 +4994,16 @@
     "digest": "e1ccf0e866bb912f152d2dccfc74edfd472229460dcb41226f1edbcfc0fa226a"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A habit opens in place as the bars do; Prevoir is the kit's ObjectSheet and its Annuler the snackbar's, unchanged",
-    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
+    "reason": "A habit with an old line shows neither Prévoir nor dès; the actions wrapper renders only with content; sheet and snackbar unchanged",
+    "evidence": "reports-view.test.ts dès cases; reports.spec.ts Prévoir and Annuler",
     "area": "reports",
-    "digest": "3be7487b1c39be90e13e9a836bc4d0348388d2c5e38a376191e829f6b81fb19e"
+    "digest": "1fb0c618efd02ee77ba59daa16d155306414a19f78cfc149cec2db74d2e96e4b"
   },
   "apps/web/src/ui/reports/prevoir.tsx": {
     "decision": "reuse",
@@ -5059,5 +5059,35 @@
     "evidence": "vitest src/ui/close + src/ui/checkin (101 pass) and tokens-usage (29 pass); e2e close, check-in, close-january, close-offline, compact-width, dialogs, first-load pass; reduced: lock.css animates stroke and pot levels only under prefers-reduced-motion: no-preference, useSlipDrop/useCountTo jump to the end state when reduced; screenshots /private/tmp/pocket-shots/x-web-close-point (320/360/390/1440 light+dark, 200 %); motion itself not frame-inspected yet",
     "area": "close",
     "digest": "290960cace5747ce15519695e651f15fb33c42be8ef7b0344f23d1242163a8a0"
+  },
+  "apps/web/src/ui/plan/plan-detail.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "controls.dialog.close-an-edited-form",
+      "plan.picker.choose-an-icon-or-group-color"
+    ],
+    "reason": "WP-19: the detail pane and the asks moved verbatim; plan-dialogs keeps the native Dialog and DiscardDialog with text buttons",
+    "evidence": "plan E2E 18 passed before and after the split",
+    "area": "plan",
+    "digest": "5b6d1c6d2ce75739b19ee6fff9ccae42c1bae08ee0700e3319fb4c554820246d"
+  },
+  "apps/web/src/ui/plan/plan-dialogs.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "controls.dialog.close-an-edited-form",
+      "plan.picker.choose-an-icon-or-group-color"
+    ],
+    "reason": "WP-19: the detail pane and the asks moved verbatim; plan-dialogs keeps the native Dialog and DiscardDialog with text buttons",
+    "evidence": "plan E2E 18 passed before and after the split",
+    "area": "plan",
+    "digest": "bb3da33aa1233fdaa468639e1303e47c92ccdee7f4061fdde9cfe88ca5d3bb25"
+  },
+  "apps/web/src/ui/ahead/month-reader.tsx": {
+    "decision": "reuse",
+    "ids": ["ahead.pocket.read"],
+    "reason": "The reader moved to its own module so Rapports reuses it; À venir and Abonnements keep its keys, tap and drag",
+    "evidence": "reader-keys.test.ts; ahead E2E and reports E2E in the lane run",
+    "area": "ahead",
+    "digest": "583b8755fc0c0fbf061cd3ea3ee491a051daa962c9044c8d0ac4afde2a791a29"
   }
 }
