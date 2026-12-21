@@ -567,8 +567,12 @@ function Behind({
         {
           zIndex: -depth,
           marginHorizontal: depth * space["1half"],
-          // The titles stay on the front slip's edge.
-          paddingLeft: space[3] - depth * space["1half"],
+          // The titles keep the front slip's edge, and every one has at least
+          // 6dp before it, the far slip's too (D16.38, the owner's word).
+          paddingLeft: Math.max(
+            space[3] - depth * space["1half"],
+            space["1half"],
+          ),
           backgroundColor: depth > 1 ? pocket.slipFar : pocket.slipBehind,
         },
         highContrast && { ...styles.outlined, borderColor: pocket.pencilLine },

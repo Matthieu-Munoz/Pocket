@@ -235,10 +235,11 @@
     color: var(--color-pencil);
   }
 
+  /* The far slip keeps the near one's 6px before its label (D16.38, the
+     owner's word over the locks' shared column). */
   .obj-slip-behind + .obj-slip-behind {
     z-index: 1;
     margin-inline: 0.75rem;
-    padding-inline-start: 0;
     background-color: var(--color-slip-far);
   }
 

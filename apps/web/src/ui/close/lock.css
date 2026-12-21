@@ -50,10 +50,10 @@
     background-color: var(--color-slip-behind);
   }
 
+  /* 6px before the far slip's label too, as Android (D16.38). */
   .cl-pk .cl-slips > .obj-slip-behind:not(:nth-last-child(2)) {
     z-index: 1;
     margin-inline: 0.75rem;
-    padding-inline-start: 0;
     background-color: var(--color-slip-far);
   }
 

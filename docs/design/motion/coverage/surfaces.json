@@ -2894,10 +2894,10 @@
       "home.balance.local",
       "sync.quiet.receive-an-automatic-date-or-list-change"
     ],
-    "reason": "MonthsStoreLayout added beside MonthsStore (WS-17); store behaviour unchanged",
-    "evidence": "vitest and E2E for web-months; re-export only, no rendered change",
+    "reason": "Runs the icon move (D16.36) after the automatic entries; nothing moves on screen: an icon swap is a quiet receive like any synced edit",
+    "evidence": "unit tests: shared commands 639, web local/close/objects/reports 370, mobile home/objects/reports/close 407 pass; web shots finish-owner-before/after (home, accounts, ahead, reports, check-in) compared",
     "area": "controls",
-    "digest": "caca96df0015de96fbada1a32332fc4ccfb62740f7d5736a4f8c0932fc6515c3"
+    "digest": "71a546ccc9c0c3ac410c8c7fd6be412b970e2c28371927c3665856013b2c14a8"
   },
   "apps/web/src/ui/emoji/emoji.tsx": {
     "area": "controls",
@@ -4017,10 +4017,10 @@
       "home.objects.press",
       "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Padding only: the far slip's label gets 6px before it (D16.38); press and focus unchanged",
+    "evidence": "unit tests: shared commands 639, web local/close/objects/reports 370, mobile home/objects/reports/close 407 pass; web shots finish-owner-before/after (home, accounts, ahead, reports, check-in) compared",
     "area": "controls",
-    "digest": "5921edd4bc421366bc6df2facb4ba2e8114ddbc622311311f0223c5640019e04"
+    "digest": "63b3e5aa1680152227f5bb91a0fd7e74c8a7137b9814805d7f7b0008e3339b43"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -4040,10 +4040,10 @@
       "accounts.sheet.review-a-pending-transfer",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Padding only: the far slip's label gets 6dp before it (D16.38); put-away, bring-forward and their timings unchanged",
+    "evidence": "unit tests: shared commands 639, web local/close/objects/reports 370, mobile home/objects/reports/close 407 pass; web shots finish-owner-before/after (home, accounts, ahead, reports, check-in) compared",
     "area": "controls",
-    "digest": "6bb981851a338ef0463c2d49b7f33d58ef4cdc7a8c2ddc832b829284e8774037"
+    "digest": "c7d98a5e29fe5d4b3f4eea1f60a9f2c55c23bc43f01758b1e3b3b6aeef2c6649"
   },
   "apps/mobile/src/ui/objects/Pocket.tsx": {
     "decision": "unchanged",
@@ -5165,10 +5165,10 @@
       "close.close.cloturer-the-budget-month",
       "close.radio.choose-what-happens-to-the-leftover"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Padding only: Clôture's far slip label gets 6px as on Android (D16.38); no motion touched",
+    "evidence": "unit tests: shared commands 639, web local/close/objects/reports 370, mobile home/objects/reports/close 407 pass; web shots finish-owner-before/after (home, accounts, ahead, reports, check-in) compared",
     "area": "close",
-    "digest": "da4c0f5906a35689767a902903a7aa6a678cf4ae9e671cffe29d283947b5c7a7"
+    "digest": "cf31c7da6e592341da13d901fd64e0b5d064816f25230fc90df20e7de70553d6"
   },
   "apps/web/src/ui/plan/plan-detail.tsx": {
     "decision": "unchanged",
