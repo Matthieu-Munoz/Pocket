@@ -107,6 +107,8 @@ The bar's captions, on Plan too, sat 5 to 7 dp to the right of their parts. They
 3. Should the old server tables get an icon column for lines?
 4. When three slips are stacked, the back one's label starts right at the slip's edge (FX-01). Every lock draws it that way, so it stays (D16.30). Do you want room there?
 
+**Answered 21 Dec: "Use your suggestions".** 1: yes, moved on devices by `icons.move` (D16.36). 2: _62 € dépensés de plus que tes revenus_ (D16.37). 3: no column (D16.39). 4: yes, 6 px before the far slip's label (D16.38). Built on `claude/owner-answers-21dec`, not shipped.
+
 ## Motion report
 
 - **Motion added, retimed or removed:** none, with one exception. The check mark in a selected segment is gone because no lock has one, and its pop-in went with it (D16.20).
