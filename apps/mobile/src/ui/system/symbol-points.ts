@@ -137,6 +137,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   refresh: 0xe5d5,
   remove: 0xe15b,
   repeat: 0xe040,
+  request_quote: 0xf1b6,
   restart_alt: 0xf053,
   restaurant: 0xe56c,
   restore: 0xe8b3,
