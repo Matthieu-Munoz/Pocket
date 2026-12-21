@@ -76,7 +76,8 @@ describe("REPORTS_COPY (Rapports lock)", () => {
     expect(R.keptFor("30 €", "décembre")).toBe("30 € gardés pour décembre");
     expect(R.cameFrom("60 €", "septembre")).toBe("60 € venaient de septembre");
     expect(R.cameFrom("60 €", "août")).toBe("60 € venaient d’août");
-    expect(R.overIncome("60 €")).toBe("60 € de plus que tes revenus");
+    // The owner's words (21 Dec, D16.37): it says what was spent.
+    expect(R.overIncome("60 €")).toBe("60 € dépensés de plus que tes revenus");
     expect(
       R.foot(["2 156 € dépensés par mois", "30 € gardés pour décembre"]),
     ).toBe("2 156 € dépensés par mois, 30 € gardés pour décembre.");

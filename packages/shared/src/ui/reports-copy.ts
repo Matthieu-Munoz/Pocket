@@ -79,7 +79,7 @@ export const REPORTS_COPY = {
   cameFrom: (amount: string, month: string) =>
     `${amount} venaient ${withDe(month)}`,
   /** A month that went over, with nothing kept from the one before. */
-  overIncome: (amount: string) => `${amount} de plus que tes revenus`,
+  overIncome: (amount: string) => `${amount} dépensés de plus que tes revenus`,
   /** The sentence under the bars: its parts, joined, with a full stop. */
   foot: (parts: readonly string[]) => `${parts.join(", ")}.`,
   /** Under Épargné's opened bar: what months left and went to a pot. */
