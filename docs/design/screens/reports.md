@@ -96,7 +96,7 @@ Closed months come from their snapshot plus changes after close. A closed month 
 | **No closed month**       | No pocket: the first month's sentence and button.                                                           |
 | **A month to close**      | Its slip above the pocket; the month is drawn but not counted.                                              |
 | **Fewer than 3 one-offs** | No _Achats ponctuels_; nothing at all when nothing comes back either.                                       |
-| **A month went over**     | _[montant] dépensés de plus que tes revenus_, or _venaient de [mois]_. No colour, no warning.                        |
+| **A month went over**     | _[montant] dépensés de plus que tes revenus_, or _venaient de [mois]_. No colour, no warning.               |
 | **Offline**               | The data is the local store's, so the page reads the same offline; _Prévoir_ saves locally and syncs later. |
 
 Not drawn by the lock: more than twelve months, a partial first month, loading and very large text. They are open questions for the owner, not decided here.
