@@ -107,7 +107,7 @@ The bar's captions, on Plan too, sat 5 to 7 dp to the right of their parts. They
 3. Should the old server tables get an icon column for lines?
 4. When three slips are stacked, the back one's label starts right at the slip's edge (FX-01). Every lock draws it that way, so it stays (D16.30). Do you want room there?
 
-**Answered 21 Dec: "Use your suggestions".** 1: yes, moved on devices by `icons.move` (D16.36). 2: _62 € dépensés de plus que tes revenus_ (D16.37). 3: no column (D16.39). 4: yes, 6 px before the far slip's label (D16.38). Built on `claude/owner-answers-21dec`, not shipped.
+**Answered 21 Dec: "Use your suggestions".** 1: yes, moved on devices by `icons.move` (D16.36). 2: _62 € dépensés de plus que tes revenus_ (D16.37). 3: no column (D16.39). 4: yes, 6 px before the far slip's label (D16.38). Shipped 21 Dec (see [Shipped](#shipped)). Still open: the car icon crossing a nearly empty pot's fill line on web Comptes (D16.40).
 
 ## Motion report
 
@@ -119,12 +119,13 @@ The bar's captions, on Plan too, sat 5 to 7 dp to the right of their parts. They
 
 ## Shipped
 
-Both on 18 December, with no migration. The deploy takes its backup before it changes anything.
+The first two on 18 December, the owner's answers on 21 December; none had a migration. The deploy takes its backup before it changes anything.
 
-| What          | Web        | Backup                          | APK version code |
-| ------------- | ---------- | ------------------------------- | ---------------- |
-| The round     | `bb828277` | `pocket-20261218-173548.sql.gz` | 2787             |
-| The leftovers | `5ea91a46` | `pocket-20261218-191618.sql.gz` | 2793             |
+| What                | Web        | Backup                          | APK version code |
+| ------------------- | ---------- | ------------------------------- | ---------------- |
+| The round           | `bb828277` | `pocket-20261218-173548.sql.gz` | 2787             |
+| The leftovers       | `5ea91a46` | `pocket-20261218-191618.sql.gz` | 2793             |
+| The owner's answers | `d1d1efbd` | `pocket-20261221-090814.sql.gz` | 2800             |
 
 The health check, the public pages and the published file hashes pass on the second one.
 
