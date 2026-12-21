@@ -35,7 +35,10 @@ export function startAutomatic(): void {
     () => deviceToday(),
     async () => {
       const store = openStore();
-      if (store) await store.run({ type: "automatic.materialize" });
+      if (!store) return;
+      await store.run({ type: "automatic.materialize" });
+      // Then the icon move (D16.36): nothing to write once it has run.
+      await store.run({ type: "icons.move" });
     },
     nextDayTimer,
   );

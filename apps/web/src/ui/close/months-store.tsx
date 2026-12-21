@@ -68,6 +68,8 @@ export function MonthsStore({ children }: { children: ReactNode }) {
     if (!ready) return;
     if (!materializeDue(materialized.current, latest.current, today)) return;
     run({ type: "automatic.materialize" })
+      // Then the icon move (D16.36): nothing to write once it has run.
+      .then(() => run({ type: "icons.move" }))
       .then(() => {
         materialized.current = { version: latest.current, today };
       })

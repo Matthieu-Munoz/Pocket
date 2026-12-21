@@ -120,6 +120,10 @@ export function useAutomaticEntries(today?: IsoDate): void {
   // biome-ignore lint/correctness/useExhaustiveDependencies: Home stays open across midnight
   useEffect(() => {
     if (!ready) return;
-    run.current({ type: "automatic.materialize" }).catch(() => undefined);
+    run
+      .current({ type: "automatic.materialize" })
+      // Then the icon move (D16.36): nothing to write once it has run.
+      .then(() => run.current({ type: "icons.move" }))
+      .catch(() => undefined);
   }, [ready, today]);
 }

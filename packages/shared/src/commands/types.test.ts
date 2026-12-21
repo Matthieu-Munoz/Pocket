@@ -207,6 +207,7 @@ const EXAMPLES: CommandInput[] = [
   },
   { type: "future.save", action: { kind: "resume", id } },
   { type: "automatic.materialize" },
+  { type: "icons.move" },
   {
     type: "legacy.import",
     body: {
@@ -243,6 +244,7 @@ describe("Command", () => {
       "transaction.activity",
       "future.save",
       "automatic.materialize",
+      "icons.move",
       "legacy.import",
       "checkIn.keepUnplanned",
       "checkIn.unkeepUnplanned",

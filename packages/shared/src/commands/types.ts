@@ -321,6 +321,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   // run by the store, not a screen (automatic.ts, import.ts)
   /** `ensureAutomaticLogged`'s successor: at launch, on foreground, after each pull. */
   command("automatic.materialize", {}),
+  /** The icon move (icons.ts, D16.36): run with it, writes nothing once done. */
+  command("icons.move", {}),
   /** The first-run migration: the legacy server's `export.json` as records, ids kept. */
   command("legacy.import", { body: exportJsonSchema }),
 
@@ -396,6 +398,8 @@ export type CommandResults = {
   "future.save": { undo: FutureUndo | null; message: string };
   /** How many automatic entries it wrote (0: nothing due). */
   "automatic.materialize": { logged: number };
+  /** How many groups, pots and lines got their new icon (0: nothing left). */
+  "icons.move": { moved: number };
   /** How many records the import wrote. */
   "legacy.import": { records: number };
 };

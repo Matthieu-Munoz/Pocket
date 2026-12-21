@@ -16,6 +16,7 @@ import { dueCommands } from "./due";
 import { firstMonthCommands } from "./first-month";
 import { futureCommands } from "./future";
 import { groupCommands } from "./groups";
+import { iconCommands } from "./icons";
 import { importCommands } from "./import";
 import { instalmentCommands } from "./instalment";
 import { lineCommands } from "./lines";
@@ -65,6 +66,7 @@ export const COMMAND_HANDLERS: CommandHandlers<CommandType> = {
   ...closeCommands,
   ...checkInCommands,
   ...automaticCommands,
+  ...iconCommands,
   ...importCommands,
 };
 
