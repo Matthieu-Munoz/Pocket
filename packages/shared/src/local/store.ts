@@ -322,6 +322,15 @@ export class LocalStore {
         message: CONFLICT_MESSAGES.changedRecord,
       });
     return this.enqueue(async () => {
+      // A bill can arrive one page before its payment override. Logging
+      // between pages would freeze the default amount under the same id.
+      // Check inside the queue so an earlier page commit cannot race us.
+      if (
+        command.type === "automatic.materialize" &&
+        this.storeMeta.pullIncomplete
+      ) {
+        return { error: "conflict", message: CONFLICT_MESSAGES.changedRecord };
+      }
       const refusal = options.beforeRun?.();
       if (refusal) return refusal;
       const moveId = moveIdOf(command);
@@ -519,17 +528,21 @@ export class LocalStore {
         meta: {
           lastHlc: plan.lastHlc,
           ...(opts.receipt ? { pullReceipt: opts.receipt } : {}),
-          ...(pulledAt ? { lastPulledAt: pulledAt, pulledOnce: true } : {}),
+          // Only the relay passes an explicit completion flag. The
+          // backup import also uses this merge path, without a relay.
+          ...(opts.complete === false && {
+            pullIncomplete: true,
+            pulledOnce: this.firstPullDone,
+            lastPulledAt: null,
+          }),
+          ...(pulledAt && {
+            lastPulledAt: pulledAt,
+            pulledOnce: true,
+            ...(this.storeMeta.pullIncomplete && { pullIncomplete: false }),
+          }),
         },
       });
       this.savedCursor = cursor;
-      if (pulledAt) {
-        this.storeMeta = {
-          ...this.storeMeta,
-          lastPulledAt: pulledAt,
-          pulledOnce: true,
-        };
-      }
       if (
         plan.put.size > 0 ||
         plan.outboxPut.size > 0 ||
