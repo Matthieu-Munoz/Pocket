@@ -1,4 +1,10 @@
-"""Keel evidence ledger. Exit 1 for invalid records, 2 for open cases."""
+"""Keel evidence ledger. Exit 1 for invalid records, 2 for open cases.
+
+A closed finding explicitly pairs a preserved failed case with a current passed
+retest. Keep both in raw totals. Only the exact failed case is superseded, and
+only after all its findings close. Artifact hashes and reviewer labels cannot
+establish who ran a test or what free-form evidence means. Review those by hand.
+"""
 import collections
 import hashlib
 import json
@@ -27,13 +33,69 @@ def ancestor(before, after):
         ["git", "merge-base", "--is-ancestor", before, after], cwd=REPO) == 0
 
 
-def covers_fix(fix, retest):
-    if not ancestor(fix, retest.get("revision")):
+def covers_fix(fix, original, retest):
+    if not isinstance(fix, str) or not re.fullmatch("[0-9a-f]{8,40}", fix):
         return False
-    changed_paths = subprocess.check_output(
-        ["git", "diff", "--name-only", "-z", fix + "^", fix],
+    # The findings ledger uses abbreviated commit IDs. Reject ambiguous prefixes.
+    resolved = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", fix + "^{commit}"],
+        cwd=REPO, text=True, capture_output=True)
+    commit = resolved.stdout.strip()
+    before = original.get("revision")
+    if (resolved.returncode or not commit.startswith(fix) or before == commit
+            or not ancestor(before, commit) or not ancestor(commit, retest.get("revision"))):
+        return False
+    paths = original.get("inputs", [])
+    if (not paths or not retest.get("inputs")
+            or any(not isinstance(p, str) or not p or pathlib.Path(p).is_absolute()
+                   or ".." in pathlib.Path(p).parts for p in paths)):
+        return False
+    historical = subprocess.check_output(
+        ["git", "--literal-pathspecs", "ls-tree", "-r", "--name-only", "-z", before, "--", *paths],
         cwd=REPO, text=True).split("\0")
-    return bool(set(changed_paths).intersection(retest.get("inputs", [])))
+    changed_paths = subprocess.check_output(
+        ["git", "diff", "--name-only", "-z", commit + "^", commit],
+        cwd=REPO, text=True).split("\0")
+    return set(paths) <= set(historical) and bool(
+        set(changed_paths).intersection(paths, retest["inputs"]))
+
+
+def value(field):
+    """Some fixtures serialize exact JSON assertions inside JSONL strings."""
+    if isinstance(field, str):
+        try:
+            field = json.loads(field)
+        except ValueError:
+            return field.strip()
+    return field
+
+
+def canonical(field):
+    return json.dumps(value(field), sort_keys=True)
+
+
+def independent(ref, row, original, retest):
+    target = ("requirement", "surface", "entry", "platform", "variant",
+              "state", "action", "expected", "fixture")
+    author, first, second = (str(name or "").strip().casefold() for name in
+                             (row.get("author"), original.get("reviewer"), retest.get("reviewer")))
+    prior = {item.get("sha256") for item in original.get("evidence", [])}
+    return (original.get("status") == "failed" and retest.get("status") == "passed"
+            and ref in original.get("findings", []) and ref in retest.get("findings", [])
+            and all(original.get(k) == retest.get(k) for k in target)
+            and set(original.get("links", [])) <= set(retest.get("links", []))
+            and author and first and second and second not in (author, first)
+            and any(item.get("sha256") not in prior for item in retest.get("evidence", []))
+            and canonical(original.get("observed")) != canonical(retest.get("observed"))
+            and covers_fix(row.get("fix"), original, retest))
+
+
+def superseded(case, findings):
+    """A closed case → retest link is checked separately by validate()."""
+    refs = case.get("findings", [])
+    return (case.get("status") == "failed" and bool(refs)
+            and all(findings.get(ref, {}).get("case") == case.get("id")
+                    and findings.get(ref, {}).get("status") == "closed" for ref in refs))
 
 
 def validate(manifests, cases, findings, folder, changed):
@@ -76,11 +138,14 @@ def validate(manifests, cases, findings, folder, changed):
                     errors.append(f"{key} unsupported {state}, missing {field}")
             if state == "passed" and (case.get("match") is not True or not case.get("challenge")):
                 errors.append(f"{key} lacks positive assertion and countercheck")
+            if (state == "passed" and not isinstance(value(case.get("expected")), str)
+                    and canonical(case.get("observed")) != canonical(case.get("expected"))):
+                errors.append(f"{key} observed value contradicts expected JSON")
             if state == "failed" and not case.get("findings"):
                 errors.append(f"{key} lacks a finding")
             if state == "inapplicable" and not (case.get("guard") and case.get("reason")):
                 errors.append(f"{key} invalid exclusion")
-            if changed(case):
+            if not superseded(case, findings) and changed(case):
                 errors.append(f"{key} stale inputs")
         if state == "blocked" and not case.get("reason"):
             errors.append(f"{key} missing blocker")
@@ -106,14 +171,7 @@ def validate(manifests, cases, findings, folder, changed):
         if row.get("status") == "closed":
             retest = by_id.get(row.get("retest"), {})
             original = by_id.get(row.get("case"), {})
-            same_target = all(original.get(k) == retest.get(k)
-                              for k in ("requirement", "surface", "entry", "platform", "variant",
-                                        "state", "action", "expected", "fixture"))
-            if (not same_target or ref not in original.get("findings", [])
-                    or retest.get("status") != "passed" or ref not in retest.get("findings", [])
-                    or row.get("case") == row.get("retest") or not row.get("author")
-                    or retest.get("reviewer") == row["author"]
-                    or not covers_fix(row.get("fix"), retest)):
+            if not independent(ref, row, original, retest):
                 errors.append(f"{ref} missing independent retest")
     if not any(row.get("status") in ("exercised", "passed", "failed") for row in cases):
         errors.append("no observations")
@@ -136,7 +194,8 @@ def main():
     folder = pathlib.Path(sys.argv[1]).resolve()
     manifests = {name: lines(folder / f"{name}.jsonl") for name in SOURCES}
     findings = json.loads((ROOT / "findings.json").read_text())
-    errors, counts = validate(manifests, lines(ROOT / "coverage.jsonl"), findings, folder, changed)
+    cases = lines(ROOT / "coverage.jsonl")
+    errors, counts = validate(manifests, cases, findings, folder, changed)
     total = collections.Counter()
     for pair, counter in sorted(counts.items()):
         total.update(counter)
@@ -145,8 +204,10 @@ def main():
     print("Errors", len(errors), *errors[:10], sep="\n")
     if errors:
         sys.exit(1)
-    if any(total[k] for k in STATUSES if k not in ("passed", "inapplicable")) or any(
-            x.get("status") != "closed" for x in findings.values()):
+    history = [case["id"] for case in cases if superseded(case, findings)]
+    print("Superseded failures", len(history), *history)
+    outstanding = sum(total[k] for k in STATUSES if k not in ("passed", "inapplicable"))
+    if outstanding > len(history) or any(x.get("status") != "closed" for x in findings.values()):
         sys.exit(2)
 
 
