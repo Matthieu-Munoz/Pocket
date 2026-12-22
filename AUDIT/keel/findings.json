@@ -1,0 +1,72 @@
+{
+  "K01": {
+    "owner": "lead",
+    "case": "WEB-ADD-MIXED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "b75b113c"
+  },
+  "K02": {
+    "owner": "lead",
+    "case": "WEB-SHEET-GROUP",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0232c97b"
+  },
+  "K03": {
+    "owner": "lead",
+    "case": "WEB-PREFILL",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0232c97b"
+  },
+  "K04": {
+    "owner": "lead",
+    "case": "WEB-BILL-REJECT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "72e2ebe8"
+  },
+  "K05": {
+    "owner": "lead",
+    "case": "SHARED-SEARCH-EURO",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "72e2ebe8"
+  },
+  "K06": {
+    "owner": "lead",
+    "case": "WEB-CLOSED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "a3764c66"
+  },
+  "K07": {
+    "owner": "lead",
+    "case": "keel-native-88",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K08": {
+    "owner": "lead",
+    "case": "keel-native-64",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K10": {
+    "owner": "lead",
+    "case": "keel-native-65",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K09": {
+    "owner": "lead",
+    "case": "WEB-PAGES-LOAD",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  }
+}

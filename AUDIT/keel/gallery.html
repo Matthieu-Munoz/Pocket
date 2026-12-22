@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keel · Local review</title>
+<style>
+:root { color-scheme:light dark; font: 17px/1.5 system-ui; }
+body{max-width:1100px;margin:2.5rem auto;padding:0 1rem}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr));gap:1.2rem}
+figure{margin:0}img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;background:#7772}figcaption{padding:.5rem 0}h2{margin-top:2rem}a:focus-visible{outline:3px solid currentColor}
+</style>
+<h1>Keel · Local review</h1>
+<p>Open on the capture machine. Select a frame for the original resolution. Missing files mean missing evidence. Browser captures can include the entrance transition. They show the value at that instant and cannot establish timing or storage.</p>
+<h2>Web · Malformed amount</h2>
+<p>Start at €42, then replace it with 1.234,56,89. The old parser silently accepted a prefix. A refused replacement must require correction.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/repro/web-add/malformed-no-preference.png"><img alt="Baseline Add showing €1,234.56" src="file:///private/tmp/pocket-keel/repro/web-add/malformed-no-preference.png"></a><figcaption>e60939a5 with regression harness · ordinary motion</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/candidate/web-add/malformed-no-preference.png"><img alt="Add retains €42 and requests a valid amount" src="file:///private/tmp/pocket-keel/candidate/web-add/malformed-no-preference.png"></a><figcaption>a3764c66 source before commit · ordinary motion</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/repro/web-add/malformed-reduce.png"><img alt="Baseline Add incorrectly showing €1,234.56" src="file:///private/tmp/pocket-keel/repro/web-add/malformed-reduce.png"></a><figcaption>Baseline · reduced motion</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/candidate/web-add/malformed-reduce.png"><img alt="Add displays the validation message" src="file:///private/tmp/pocket-keel/candidate/web-add/malformed-reduce.png"></a><figcaption>Corrected · reduced motion</figcaption></figure>
+</section>
+<h2>Android · Backdated expense</h2>
+<p>October 31 is closed. Test the first day of December’s budget too. The current example starts each budget month on day 5.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/native/48.png"><img alt="October 31 with no information line" src="file:///private/tmp/pocket-keel/native/48.png"></a><figcaption>b75b113c · October 31</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/native-recheck/19.png"><img alt="October closure information above the search field" src="file:///private/tmp/pocket-keel/native-recheck/19.png"></a><figcaption>a3764c66 · October 31</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/native-recheck/14.png"><img alt="November closure information for December fourth after correcting the amount" src="file:///private/tmp/pocket-keel/native-recheck/14.png"></a><figcaption>December 4 · Corrected to €4.23 after Back</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/native-recheck/18.png"><img alt="No closure notice for December fifth" src="file:///private/tmp/pocket-keel/native-recheck/18.png"></a><figcaption>December 5 · Current month</figcaption></figure>
+</section>
+<h2>Clôture · November</h2>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/native/88.png"><img alt="Unplanned expenses in the closed November summary" src="file:///private/tmp/pocket-keel/native/88.png"></a><figcaption>b75b113c · Eight visible amounts under a six-amount subtotal</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/native/94.png"><img alt="Train ticket in Activity paid from Voyage" src="file:///private/tmp/pocket-keel/native/94.png"></a><figcaption>Activity · Voyage explains €180 of the difference</figcaption></figure>
+</section>
+<p>Pending fresh integrated Clôture frames. See <a href="evidence.md">evidence notes</a> for coverage limits. No physical device or full timing comparison.</p>
+</html>
