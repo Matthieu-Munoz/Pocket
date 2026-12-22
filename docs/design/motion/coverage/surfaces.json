@@ -955,10 +955,10 @@
       "close.expand.afficher-toutes-les-lignes",
       "close.detail.view-changes-after-closing"
     ],
-    "reason": "Use static totals for empty rows, ordinary disclosure for populated groups and existing native change readout. Preserve label alignment.",
-    "evidence": "Keel close-review/fix mobile-follow tests cover independent carry, static October rows and opening. Device and integrated follow-up pending.",
+    "reason": "Preserve disclosure, static totals and native receipt. Late change text follows the recorded destination.",
+    "evidence": "Keel mobile-follow-late-green and web-follow-late-green verify a December carry over a closed November. Device and physical timing review pending.",
     "area": "close",
-    "digest": "e7e6ef3b669c7d1e72e63428b3545e949ffe759f7c5e68c642fb2384f8fca758"
+    "digest": "04c1e1e801736854a7b83d9a06e8e3d803e4b31c9b0140ce560151267b2c9d36"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
