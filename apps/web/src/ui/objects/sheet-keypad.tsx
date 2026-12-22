@@ -41,7 +41,15 @@ export function useSheetAmount(start: string) {
   // Keep the text rejected by the field visible to the keypad too. Only
   // a corrected value may reach the sheet's preview or submit action.
   const [refused, setRefused] = useState<string | null>(null);
-  const onRaw = (next: string, rejection: string | null = null) => {
+  // The field displays both decimal keys as a comma. Keep the actual key
+  // until that separator is removed, including during refused-input repair.
+  const [typedDot, setTypedDot] = useState(false);
+  const onRaw = (
+    next: string,
+    rejection: string | null = null,
+    dot = false,
+  ) => {
+    setTypedDot(dot && next.includes(","));
     setRefused(rejection);
     setFresh(false);
     setRaw(next);
@@ -52,16 +60,16 @@ export function useSheetAmount(start: string) {
       else if (key === "back") {
         const text = refused.slice(0, -1);
         const step = typeAmount(text);
-        if ("raw" in step) onRaw(step.raw);
+        if ("raw" in step) onRaw(step.raw, null, /^\d*\.\d*$/.test(text));
         else onRaw("", text);
       }
       return;
     }
     const step = pressKey(fresh ? "" : raw, key);
-    if ("raw" in step) onRaw(step.raw);
+    if ("raw" in step) onRaw(step.raw, null, typedDot);
     else if (fresh && key === "back") onRaw("");
   };
-  return { raw, onRaw, onKey, entry: { raw, onRaw, refused } };
+  return { raw, onRaw, onKey, entry: { raw, onRaw, refused, typedDot } };
 }
 
 /**
