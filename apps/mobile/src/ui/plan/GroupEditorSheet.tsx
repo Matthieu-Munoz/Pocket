@@ -65,7 +65,6 @@ export function GroupEditorSheet({
       close();
     } catch (error) {
       setFormError(writeErrorMessage(error));
-    } finally {
       setSaving(false);
     }
   };
@@ -77,7 +76,8 @@ export function GroupEditorSheet({
   return (
     <FormSheet
       title={isNew ? PLAN_COPY.newGroup : PLAN_COPY.editGroup}
-      dirty={dirty && !saving}
+      dirty={dirty}
+      saving={saving}
       onClose={onClose}
       action={(close) => (
         <SheetButton

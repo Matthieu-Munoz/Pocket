@@ -6,7 +6,7 @@
 // changes); a save leaves as soon as the store has it (as the line editor
 // does).
 import { space } from "@pocket/tokens";
-import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
@@ -26,21 +26,26 @@ const refreshBehind = () => Promise.resolve();
  * _Réessayer_. Returns `save` for the pinned button and the state to show.
  */
 export function usePlanFormSave(dirty: boolean) {
-  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const { active, leave, close, discard, keep } = useEditorExit(dirty);
-  const pending = useRef(false);
+  const {
+    canEdit,
+    saving,
+    startSave,
+    failedSave,
+    leave,
+    close,
+    discard,
+    keep,
+  } = useEditorExit(dirty);
   const run = async (write: () => Promise<unknown>) => {
-    if (!active.current || pending.current) return;
-    pending.current = true;
+    if (!canEdit()) return;
+    startSave();
     setFormError(null);
-    setSaving(true);
     try {
       await writeThenLeave(write, leave, refreshBehind);
     } catch (error) {
       setFormError(writeErrorMessage(error));
-      pending.current = false;
-      setSaving(false);
+      failedSave();
     }
   };
   return {
@@ -50,7 +55,9 @@ export function usePlanFormSave(dirty: boolean) {
     close,
     discard,
     keep,
-    cancel: () => leave(),
+    cancel: () => {
+      if (canEdit()) leave();
+    },
   };
 }
 
