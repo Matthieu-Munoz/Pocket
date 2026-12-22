@@ -2,9 +2,8 @@
 // the local state: the bill line and its overrides, in one write set.
 import type { InstalmentRequest } from "../api/lines";
 import { type LineOverride, lineCreateSchema } from "../domain/lines";
-import type { MonthKey } from "../domain/primitives";
 import { addMonths } from "../engine/calendar";
-import { instalmentSchedule } from "../engine/schedule";
+import { instalmentMonths, instalmentSchedule } from "../engine/schedule";
 import type { LocalState } from "../local/types";
 import {
   check,
@@ -13,6 +12,7 @@ import {
   invalid,
   isRefusal,
   type Refusal,
+  rulesOf,
 } from "../views/support";
 import { insertLine } from "./lines";
 import { overrideRow } from "./overrides";
@@ -30,7 +30,7 @@ function instalmentPlan(body: InstalmentRequest):
   | {
       amount: number;
       count: number;
-      overrides: { month: MonthKey; amount: number }[];
+      overrides: { index: number; amount: number }[];
     }
   | Refusal {
   if (body.payments === undefined) {
@@ -58,7 +58,7 @@ function instalmentPlan(body: InstalmentRequest):
   const remainder = body.total - amount * last;
   const overrides = payments.flatMap((p, i) =>
     p !== amount || (i === last && p !== remainder)
-      ? [{ month: addMonths(body.firstMonth, i), amount: p }]
+      ? [{ index: i, amount: p }]
       : [],
   );
   return { amount, count: payments.length, overrides };
@@ -109,10 +109,20 @@ export const instalmentCommands: CommandHandlers<"instalment.create"> = {
     const draft = new Draft(state, ctx.now);
     const stored = insertLine(draft, line, ctx);
     if (isRefusal(stored)) return stored;
-    for (const o of plan.overrides) {
+    // A previous account-day change can shorten a month enough to omit a
+    // debit. Match each custom amount to its actual scheduled occurrence.
+    const months = plan.overrides.length
+      ? instalmentMonths(stored, {
+          rules: rulesOf(state),
+          accounts: [...state.all("account")],
+        })
+      : [];
+    for (const { index, amount } of plan.overrides) {
+      const month = months[index];
+      if (!month) return invalid();
       draft.put(
         "lineOverride",
-        overrideRow(draft, { lineId: stored.id, ...o }, ctx.now),
+        overrideRow(draft, { lineId: stored.id, month, amount }, ctx.now),
       );
     }
     return done(draft.writes(), {
