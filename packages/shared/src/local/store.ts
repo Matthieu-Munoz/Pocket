@@ -296,7 +296,9 @@ export class LocalStore {
 
   /**
    * Runs one command after the previous ones (serial), applies its writes
-   * atomically. `beforeEmit` runs just before the listeners are told of
+   * atomically. `beforeRun` can refuse it synchronously in its turn, after
+   * earlier writes have landed and before the command reads the state.
+   * `beforeEmit` runs just before the listeners are told of
    * this command's change (never when it is refused or changes nothing): a
    * caller counting its own writes counts them as the screens see them,
    * not before a change queued ahead of it.
@@ -307,7 +309,12 @@ export class LocalStore {
    */
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
-    options: { beforeEmit?: () => void } = {},
+    options: {
+      beforeRun?: () =>
+        | Extract<CommandOutcome<never>, { error: unknown }>
+        | undefined;
+      beforeEmit?: () => void;
+    } = {},
   ): Promise<CommandOutcome<ResultOf<T>>> {
     if (this.paused)
       return Promise.resolve({
@@ -315,6 +322,8 @@ export class LocalStore {
         message: CONFLICT_MESSAGES.changedRecord,
       });
     return this.enqueue(async () => {
+      const refusal = options.beforeRun?.();
+      if (refusal) return refusal;
       const moveId = moveIdOf(command);
       const repeated = moveId && this.moveDone(moveId);
       if (repeated) return repeated as CommandOutcome<ResultOf<T>>;

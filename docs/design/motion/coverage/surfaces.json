@@ -2945,12 +2945,14 @@
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month",
-      "close.detail.inspect-a-line-or-hors-plan"
+      "close.detail.inspect-a-line-or-hors-plan",
+      "close.dialog.rouvrir-a-closed-month",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Keep the current submit, failure and undo treatments. Require an unanswered item at the local write before confirming or skipping.",
-    "evidence": "Keel K50. Command probes for an intervening payment or skip, repeat with the original ID, deletion and fresh settlement. See AUDIT/keel/evidence.md. Native haptics and cross-device proof open.",
+    "reason": "Keep the confirmed close and its Undo action, the reopen dialog and the still removal of the stroke. Undo waits for the current sync and stops when the route leaves.",
+    "evidence": "Local Vitest runs passed for tabs.test.ts, close-screen.test.tsx and local-run.test.ts (64 tests), plus Android store-writes and close-actions (45). Tested delayed push, interruption, route departure and refusal. Viewed the locked references and normal and reduced offline previews. Live web, Android device, keyboard, screen reader and haptics remain unverified.",
     "area": "close",
-    "digest": "3076fc74248c3d8bb5dd770700c4c05968f55a16bc267957167274ae2b0afeae"
+    "digest": "e2c22f56f8934bd323d89c67d14b2c0d58ddefecc64758e08472c120716a4738"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
