@@ -240,6 +240,33 @@ export class SyncRunner {
     while (this.running) await this.running;
   }
 
+  /** Before generating dated rows, use the leader's last relay Date even
+   * on a follower's focus-only return. A stalled body must not block
+   * offline logging indefinitely. Headers can already have arrived. */
+  async beforeAutomatic(): Promise<void> {
+    if (this.running) {
+      let timer: unknown;
+      try {
+        await Promise.race([
+          this.running,
+          new Promise<void>((resolve) => {
+            timer = this.timers.setTimeout(resolve, 10_000);
+          }),
+        ]);
+      } finally {
+        this.timers.clearTimeout(timer);
+      }
+    }
+    if (this.stopped) return;
+    const before = this.store.meta.clockOffsetMs;
+    await this.checkClock();
+    if (!this.stopped && this.store.meta.clockOffsetMs !== before)
+      this.publish({
+        ...this.current,
+        lastPulledAt: this.store.meta.lastPulledAt,
+      });
+  }
+
   /** The tab hands over or closes: no more syncs, no retry timer. */
   stop(): void {
     this.stopped = true;
@@ -299,6 +326,8 @@ export class SyncRunner {
         error: null,
       });
     } catch (error) {
+      // A refused or interrupted response can still carry a usable Date.
+      if (!this.stopped) await this.checkClock().catch(() => undefined);
       const stop = error instanceof Stop ? error : stopFor(error);
       this.publish({
         ...this.current,

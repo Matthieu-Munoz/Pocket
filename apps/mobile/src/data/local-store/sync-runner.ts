@@ -471,6 +471,10 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       return null;
     } catch (e) {
       if (!canSend()) return null;
+      // Headers can arrive before an HTTP error or a failed body. Apply
+      // their Date before notifying the automatic-entry watcher.
+      await checkClock().catch(() => undefined);
+      if (!canSend()) return null;
       const err = toApiError(e);
       unreachable = err.status === 0;
       if (err.code === "sync_off") {

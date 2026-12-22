@@ -747,7 +747,7 @@ export class TabStore {
       // launch pull. Give it this turn, then let its Date correct the clock
       // before generating dated entries. A failed pull still runs offline.
       await Promise.resolve();
-      await this.runner?.settled();
+      await this.runner?.beforeAutomatic();
       if (this.store !== store) throw new NoLeaderError();
     }
     const outcome = await store.run(command);
