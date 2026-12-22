@@ -5141,15 +5141,15 @@
     "digest": "723fe0c758999d14a2ea0de221599303b263a37f609054a8ba88517f8341d95b"
   },
   "apps/web/src/ui/reports/reports-bars.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "The expanded bar keeps focus, disclosure and its label. Only its explicit link passes the visible line IDs and optional counted month. No unrelated operations when a bar has no associated lines.",
+    "evidence": "Keel K30. Rapports prototype, reports-preview in both modes. route-web-red, route-tap-red, route-tap-green, route-empty-red and route-empty-green. Chromium verified October and overview on Hors plan. Other bar destinations and speech need direct checks.",
     "area": "reports",
-    "digest": "1f7125f4042644cf26a03207b7b14ea71cd63ef03abe2f73e9b23fdde490d7cb"
+    "digest": "885b4a2f0eb2b0ef884d47d21e7e2f91e52bff1d6d5f3fefee9221c2d3c2acc9"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
     "decision": "reuse",
@@ -5167,12 +5167,13 @@
     "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.tooltip.hover-or-focus-an-icon-button"
     ],
-    "reason": "Keep the approved stationary report opening, one open disclosure, existing tray and snackbar. Reuse its dismissal for Plus tard. Recalculate the forecast in place without independent motion.",
-    "evidence": "Keel K26–K29. Rapports prototype app.js and locked frames, reports-preview and empty-review normal and reduced. planned-web, planned-mobile and planned-e2e. Plus tard dismisses and reopens on the same margin, checked in Chromium. Android runtime recheck and speech pending.",
+    "reason": "Use the existing hint before the stepper to leave the margin below and scrolling header above unobstructed. Preserve timing, scale and reduced behavior. Keep the existing Plus tard dismissal and snackbar.",
+    "evidence": "Keel K33 and K26–K29. tooltip2 normal and reduced inspector. Before screenshots after/x-web-reports and live-frames, tooltip-red geometry failure, then tooltip-clip-red caught a clipped hint above the row. route-final3-frames 390 light and dark plus 15 browser tests. Edge anchors with enlarged French text and physical inputs still need review.",
     "area": "reports",
-    "digest": "e54ffd7459e3b985eb1808f9f2bbfe283a032baeb768d7986cdd8b65e4299352"
+    "digest": "57df0e5b51cdeec66a135c5cc2a07fe66f1ce9eba226b1a8bafbecbaf18ebd6b"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
     "decision": "unchanged",

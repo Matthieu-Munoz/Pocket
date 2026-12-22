@@ -3,7 +3,6 @@ import {
   type ReportBar as Bar,
   REPORTS_COPY as C,
   type GroupColor,
-  type Id,
   type MonthKey,
   type RapportsView,
 } from "@pocket/shared";
@@ -209,13 +208,22 @@ function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
   );
 }
 
-/** _Voir les opérations_: Activité on the bar's lines, on the month read or the last one counted. */
-function activityHref(data: ReportsData, bar: Bar, month: MonthKey): string {
-  if (bar === "unplanned") return unplannedActivityHref(month);
-  const ids = new Set<Id>();
-  for (const m of data.bundle.months)
-    for (const l of m.lines) if (l.bar === bar) ids.add(l.lineId);
-  return linesActivityHref([...ids], month);
+/** _Voir les opérations_ opens the bar's lines. Only a selected month
+ * scopes the search to operations counted in that month. */
+function activityHref(
+  rows: BarLineRow[],
+  bar: Bar,
+  month: MonthKey | null,
+): string | undefined {
+  if (bar === "unplanned")
+    return month ? unplannedActivityHref(month) : "/activity?unplanned=1";
+  const ids = rows.flatMap(({ key }) =>
+    key === "leftover" || key === "unplanned" ? [] : [key],
+  );
+  if (!ids.length) return undefined;
+  return month
+    ? linesActivityHref(ids, month)
+    : `/activity?line=${ids.join("&line=")}`;
 }
 
 /** _Où sont passés tes 2 580 €_: the four bars, one open at a time, and what they add up to. */
@@ -232,40 +240,42 @@ export function WhereBars({
 }) {
   const { months } = data.bundle;
   const read = months.find((m) => m.month === view.reading);
-  const last =
-    [...months].reverse().find((m) => m.status === "closed")?.month ??
-    data.current;
   const title = whereTitle(data, view);
   return (
     <section aria-label={title}>
       <SectionHead title={title} perMonth={!read} />
       <ul className="flex flex-col gap-(--spacing-spending-bar-gap)">
-        {barRows(view).map((b) => (
-          <ReportBar
-            key={b.bar}
-            barKey={b.bar}
-            name={b.name}
-            small={b.usual}
-            icon={b.icon}
-            color={b.color}
-            level={b.level}
-            amount={b.amount}
-            label={b.label}
-            open={open === b.bar}
-            onToggle={() => onToggle(b.bar)}
-          >
-            <LineRows rows={barLineRows(data, b.bar, view.reading)} />
-            <div className="mt-3">
-              <Button
-                variant="tonal"
-                size="object"
-                href={activityHref(data, b.bar, read?.month ?? last)}
-              >
-                {read ? C.seeMonth(monthWord(read.month)) : C.seeOperations}
-              </Button>
-            </div>
-          </ReportBar>
-        ))}
+        {barRows(view).map((b) => {
+          const rows = barLineRows(data, b.bar, view.reading);
+          const href = activityHref(rows, b.bar, view.reading);
+          return (
+            <ReportBar
+              key={b.bar}
+              barKey={b.bar}
+              name={b.name}
+              small={b.usual}
+              icon={b.icon}
+              color={b.color}
+              level={b.level}
+              amount={b.amount}
+              label={b.label}
+              open={open === b.bar}
+              onToggle={() => onToggle(b.bar)}
+            >
+              <LineRows rows={rows} />
+              <div className="mt-3">
+                <Button
+                  variant="tonal"
+                  size="object"
+                  href={href}
+                  disabled={!href}
+                >
+                  {read ? C.seeMonth(monthWord(read.month)) : C.seeOperations}
+                </Button>
+              </div>
+            </ReportBar>
+          );
+        })}
       </ul>
       <p className="mt-2.5 text-object-label-loose text-pencil">
         <MoneyInText text={footText(view)} />

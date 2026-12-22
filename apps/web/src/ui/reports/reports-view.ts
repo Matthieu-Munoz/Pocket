@@ -251,7 +251,7 @@ export function footText(view: RapportsView): string {
 
 /** A bar opened: one row per line, each month a small column. */
 export type BarLineRow = {
-  key: string;
+  key: Id | "unplanned" | "leftover";
   name: string;
   /** Its group's colour; null: Hors plan's grey, or _Restes du mois_' yellow. */
   color: GroupColor | null;
@@ -277,7 +277,7 @@ export function barLineRows(
   const { months } = data.bundle;
   const closed = months.filter((m) => m.status === "closed");
   const row = (
-    key: string,
+    key: Id | "unplanned" | "leftover",
     name: string,
     color: GroupColor | null,
     real: (m: (typeof months)[number]) => number,
