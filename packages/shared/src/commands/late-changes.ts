@@ -247,7 +247,8 @@ export function storedPendingTransfers(state: LocalState): PendingTransfer[] {
  * Offline edits can independently create different repayment IDs for one
  * purchase. Read at most one outstanding instruction for the winning row.
  * Keep completed transfers (money already moved), tombstones (undo), and
- * the raw export intact. A missing source may be outside a partial import.
+ * the raw export intact. An absent source cannot authorize
+ * a payment, even if a purge has removed the tombstone data.
  */
 export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
   const kept = new Set(
@@ -271,20 +272,29 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
     const expense = transactionRowOf(state.record("transaction", id));
     if (
       p.doneAt === null &&
-      expense &&
-      (expense.deletedAt !== null ||
+      (!expense ||
+        expense.deletedAt !== null ||
+        p.amount > expense.amount ||
         expense.type !== "expense" ||
         expense.paidFromPotId !== p.fromPotId ||
         expense.accountId !== p.toAccountId)
     )
       continue;
     const previous = winners.get(id);
+    // An amount may have been deliberately lowered. Never promote another
+    // device's instruction solely because that device edited it later.
+    // Prefer the instruction created with the winning purchase revision.
+    const rank = (row: PendingTransfer) =>
+      Number(row.createdAt === expense?.updatedAt) * 2 +
+      Number(row.amount === expense?.amount);
     if (
       !previous ||
       (previous.doneAt === null &&
         (p.doneAt !== null ||
-          p.updatedAt > previous.updatedAt ||
-          (p.updatedAt === previous.updatedAt && p.id > previous.id)))
+          rank(p) > rank(previous) ||
+          (rank(p) === rank(previous) &&
+            (p.createdAt > previous.createdAt ||
+              (p.createdAt === previous.createdAt && p.id > previous.id)))))
     )
       winners.set(id, p);
   }

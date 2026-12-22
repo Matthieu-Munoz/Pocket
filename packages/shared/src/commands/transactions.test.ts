@@ -930,3 +930,68 @@ it.each([null, P.voyage])(
     }
   },
 );
+
+it("does not revive a losing repayment when the expense tombstone is purged", () => {
+  const id = ledger.newId();
+  put(id, { lineId: null, paidFromPotId: P.voyage });
+  const [repay] = ledger.repaysOf(id);
+  if (!repay) throw new Error("Missing repayment");
+  ledger.apply(
+    [{ kind: "transaction", id, data: null, purge: true }],
+    ledger.ctx().now,
+  );
+  expect(ledger.repaysOf(id)).toEqual([]);
+  expect(
+    ledger.refused({
+      type: "transfer.done",
+      id: repay.id,
+      body: { date: today },
+    }).message,
+  ).toBe(NOT_FOUND);
+});
+
+it("uses the winning expense amount to resolve simultaneous repayment instructions", () => {
+  const id = ledger.newId();
+  put(id, { lineId: null, amount: 1100, paidFromPotId: P.voyage });
+  const [repay] = ledger.repaysOf(id);
+  if (!repay) throw new Error("Missing repayment");
+  const other = ledger.newId();
+  ledger.apply(
+    [
+      {
+        kind: "pendingTransfer",
+        id: other,
+        data: { ...repay, id: other, amount: 1000 },
+      },
+    ],
+    ledger.ctx().now,
+  );
+  expect(ledger.repaysOf(id).map((p) => p.amount)).toEqual([1100]);
+});
+
+it("a late edit to a losing repayment cannot settle more than the winning expense", () => {
+  const id = ledger.newId();
+  put(id, { lineId: null, amount: 1100, paidFromPotId: P.voyage });
+  const [repay] = ledger.repaysOf(id);
+  if (!repay) throw new Error("Missing repayment");
+  const other = ledger.newId();
+  ledger.at("2026-12-11" as IsoDate);
+  const now = ledger.ctx().now;
+  ledger.apply(
+    [
+      {
+        kind: "pendingTransfer",
+        id: other,
+        data: { ...repay, id: other, amount: 1500, updatedAt: now },
+      },
+    ],
+    now,
+  );
+  expect(ledger.repaysOf(id).map((p) => p.amount)).toEqual([1100]);
+  expect(
+    ledger.refused({ type: "transfer.done", id: other, body: { date: today } })
+      .message,
+  ).toBe(NOT_FOUND);
+  ledger.ok({ type: "transfer.update", id: repay.id, body: { amount: 550 } });
+  expect(ledger.repaysOf(id).map((p) => p.amount)).toEqual([550]);
+});
