@@ -318,7 +318,7 @@
     "owner": "lead",
     "case": "VECTOR-explore-distinguish-years",
     "author": "lead",
-    "status": "awaiting retest",
+    "status": "explicit year and same-name labels challenged separately. Host speech unverified.",
     "fix": "fc9b387b"
   },
   "K47": {
@@ -334,5 +334,29 @@
     "author": "lead",
     "status": "awaiting retest",
     "fix": "d588820f"
+  },
+  "K45.1": {
+    "owner": "lead",
+    "case": "VECTOR-years-different-lines-20-true-2027-01-21",
+    "author": "lead",
+    "status": "closed",
+    "fix": "e09964b1",
+    "retest": "VECTOR-years-different-lines-20-true-2027-01-21-R"
+  },
+  "K45.2": {
+    "owner": "lead",
+    "case": "VECTOR-years-different-lines-20-true-2026-12-22",
+    "author": "lead",
+    "status": "closed",
+    "fix": "e09964b1",
+    "retest": "VECTOR-years-different-lines-20-true-2026-12-22-R"
+  },
+  "K45.3": {
+    "owner": "lead",
+    "case": "VECTOR-years-different-lines-21-true-2026-12-22",
+    "author": "lead",
+    "status": "closed",
+    "fix": "e09964b1",
+    "retest": "VECTOR-years-different-lines-21-true-2026-12-22-R"
   }
 }

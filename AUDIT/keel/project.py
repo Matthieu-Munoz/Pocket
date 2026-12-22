@@ -73,6 +73,8 @@ def source_union(baseline):
          "88bd273d89de56f7439c350e9b5b94fd7da481b405d8aa937d5bfeaa7da31bab"),
         ("resolved-map", "d8d4fd2e879237820d98cb1dd723aa41a037b90e2d9e9cd5e2368c81b465b0d7",
          "739403e9ff17474eb2314b04cba23652acedb9a192b0b9c08a899d67d2ec5e06"),
+        ("destination-map", "10bbd2cc2f9585a5dc4858eb8136f7f0af42ee7ea2cb358d3072069df7e72768",
+         "d30a2f582f2532cd1384dd17ce9118109d19c92326cfed63859e0bd852092b82"),
     ]
     current, unindexed = [], {}
     for folder, files_pin, inventory_pin in freezes:
@@ -109,6 +111,9 @@ def project():
             rows = list(audit()) + [{"id": "keel-proof", "entry": "AUDIT/keel/check.py"}]
             known = {row["id"] for row in rows}
             added = audit("resolved-map/audit.md", "8797637ba187f010f9141546bc6dd292821930dce0bf578c642d86ac34c4a036")
+            rows.extend(row for row in added if row["id"] not in known)
+            known = {row["id"] for row in rows}
+            added = audit("destination-map/audit.md", "bc8736f48b06efb6222f6164e0bdd5c72cadc59c5e83616abeb2a70bbac85c3c")
             rows.extend(row for row in added if row["id"] not in known)
         else:
             path = scratch / family / "inventory.jsonl"
