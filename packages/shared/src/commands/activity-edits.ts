@@ -16,7 +16,7 @@ import { potCovered } from "../engine/pots";
 import { idFor } from "../local/ids";
 import type { LocalState } from "../local/types";
 import { potOverdrawnError } from "../ui/accounts";
-import { ledgerCalendar } from "./late-changes";
+import { ledgerCalendar, ledgerPendingTransfers } from "./late-changes";
 import {
   isLate,
   LedgerWrites,
@@ -106,10 +106,10 @@ function checkEditType(from: Transaction["type"], to: Transaction["type"]) {
 }
 
 function repays(state: LocalState, id: Id, other?: Id): PendingTransfer[] {
-  return state
-    .all("pendingTransfer")
+  return ledgerPendingTransfers(state)
     .filter(
       (p) =>
+        p.deletedAt === null &&
         p.kind === "potRepay" &&
         (p.sourceTransactionId === id ||
           (other !== undefined && p.sourceTransactionId === other)),

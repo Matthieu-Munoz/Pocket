@@ -14,16 +14,13 @@
 import { type ExportJson, exportJsonSchema } from "../api/export";
 import type { CarriedEntry } from "../domain/months";
 import type { LocalState } from "../local/types";
-import {
-  pendingTransfersOf,
-  storedCarries,
-  transactionsOf,
-} from "../views/rows";
+import { storedCarries, transactionsOf } from "../views/rows";
 import { inListOrder, rulesOf, settingsOrDefault } from "../views/support";
 import {
   frozenLateChanges,
   lateChangeCarries,
   ledgerFirstOpenMonth,
+  storedPendingTransfers,
   withoutBaseline,
 } from "./late-changes";
 
@@ -72,7 +69,7 @@ export function exportDataFrom(
         (t) => t.name,
       ),
     ),
-    pendingTransfers: pendingTransfersOf(state),
+    pendingTransfers: storedPendingTransfers(state),
     carried: carriesOf(state).sort(
       byKeys(
         (c) => c.intoMonth,

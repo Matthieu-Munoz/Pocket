@@ -49,7 +49,7 @@
 import type { Group } from "../domain/groups";
 import type { ClosedMonthEdit } from "../domain/habits";
 import type { CarriedEntry, FirstMonth, MonthClose } from "../domain/months";
-import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import type { RowContext } from "../engine/account-months";
@@ -211,7 +211,7 @@ export function ledgerTransactions(state: LocalState): Transaction[] {
 }
 
 /** Every pending transfer with its row, deleted ones included. */
-export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
+export function storedPendingTransfers(state: LocalState): PendingTransfer[] {
   return state
     .records("pendingTransfer")
     .flatMap((r) => {
@@ -219,6 +219,48 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
       return row ? [row] : [];
     })
     .sort((a, b) => cmp(a.createdAt, b.createdAt) || cmp(a.id, b.id));
+}
+
+/**
+ * Offline edits can independently create different repayment IDs for one
+ * purchase. Read at most one outstanding instruction for the winning row.
+ * Keep completed transfers (money already moved), tombstones (undo), and
+ * the raw export intact. A missing source may be outside a partial import.
+ */
+export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
+  const rows = storedPendingTransfers(state);
+  const winners = new Map<Id, PendingTransfer>();
+  for (const p of rows) {
+    const id = p.sourceTransactionId;
+    if (p.kind !== "potRepay" || id === null || p.deletedAt !== null) continue;
+    const expense = transactionRowOf(state.record("transaction", id));
+    if (
+      p.doneAt === null &&
+      expense &&
+      (expense.deletedAt !== null ||
+        expense.type !== "expense" ||
+        expense.paidFromPotId !== p.fromPotId ||
+        expense.accountId !== p.toAccountId)
+    )
+      continue;
+    const previous = winners.get(id);
+    if (
+      !previous ||
+      (previous.doneAt === null &&
+        (p.doneAt !== null ||
+          p.updatedAt > previous.updatedAt ||
+          (p.updatedAt === previous.updatedAt && p.id > previous.id)))
+    )
+      winners.set(id, p);
+  }
+  return rows.filter(
+    (p) =>
+      p.kind !== "potRepay" ||
+      p.sourceTransactionId === null ||
+      p.doneAt !== null ||
+      p.deletedAt !== null ||
+      winners.get(p.sourceTransactionId) === p,
+  );
 }
 
 /** The closes, live and reopened, by month. */

@@ -891,3 +891,42 @@ describe("ledgerWithWrites", () => {
     expect(ledgerRefuse.invalid().message).toBe(ERROR_MESSAGES.invalid);
   });
 });
+
+it.each([null, P.voyage])(
+  "only the winning expense can request a pot repayment (%s)",
+  (pot) => {
+    const id = ledger.newId();
+    const before = ledger.potBalance(P.voyage).owedBack;
+    put(id, { amount: 1000, lineId: null });
+    const peer = ledger.fork(DEVICE_B);
+    put(id, { amount: 1000, lineId: null, paidFromPotId: P.voyage });
+    const stale = ledger.repaysOf(id)[0];
+    if (!stale) throw new Error("Missing repayment");
+    peer.at("2026-12-11" as IsoDate);
+    peer.ok({
+      type: "transaction.upsert",
+      id,
+      body: body({ amount: 1100, lineId: null, paidFromPotId: pot }),
+    });
+    const expected = peer.summary(DEC).figures.leftToSpend;
+    for (const copy of [ledger, peer]) {
+      Ledger.sync(ledger, peer);
+      expect(copy.tx(id)?.amount).toBe(1100);
+      expect(copy.repaysOf(id).map((p) => p.amount)).toEqual(pot ? [1100] : []);
+      expect(copy.potBalance(P.voyage).owedBack).toBe(
+        before + (pot ? 1100 : 0),
+      );
+      expect(copy.summary(DEC).figures.leftToSpend).toBe(expected);
+      expect(
+        copy.refused({
+          type: "transfer.done",
+          id: stale.id,
+          body: { date: today },
+        }).message,
+      ).toBe(NOT_FOUND);
+      expect(copy.state.record("pendingTransfer", stale.id)?.data?.amount).toBe(
+        1000,
+      );
+    }
+  },
+);

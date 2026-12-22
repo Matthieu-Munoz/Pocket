@@ -5,7 +5,10 @@
 import type { AccountWithBalance } from "../api/accounts";
 import { CONFLICT_MESSAGES, monthClosedMessage } from "../api/errors";
 import type { PotWithBalance } from "../api/pots";
-import { withoutBaseline } from "../commands/late-changes";
+import {
+  ledgerPendingTransfers,
+  withoutBaseline,
+} from "../commands/late-changes";
 import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
 import type { CarriedEntry, MonthClose } from "../domain/months";
@@ -74,25 +77,8 @@ export function countLineTransactions(state: LocalState, lineId: Id): number {
   return state.all("transaction").filter((t) => t.lineId === lineId).length;
 }
 
-/** Every pending transfer, soft-deleted ones included, oldest first (createdAt, id). */
-export function pendingTransfersOf(state: LocalState): PendingTransfer[] {
-  return state
-    .records("pendingTransfer")
-    .flatMap((r) =>
-      r.data ? [{ ...r.data, deletedAt: r.data.deletedAt ?? r.deletedAt }] : [],
-    )
-    .sort((a, b) =>
-      a.createdAt !== b.createdAt
-        ? a.createdAt < b.createdAt
-          ? -1
-          : 1
-        : a.id < b.id
-          ? -1
-          : a.id > b.id
-            ? 1
-            : 0,
-    );
-}
+/** Repayments consistent with the merged ledger, including soft deletes. */
+export const pendingTransfersOf = ledgerPendingTransfers;
 
 // ---- balances ----
 

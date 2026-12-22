@@ -27,7 +27,7 @@ import { closedMonthEditWrites } from "./closed-edits";
 import {
   isMonthClosedIn,
   ledgerCalendar,
-  pendingRowOf,
+  ledgerPendingTransfers,
   transactionRowOf,
 } from "./late-changes";
 import {
@@ -46,7 +46,7 @@ type TxRow = NonNullable<ReturnType<typeof transactionRowOf>>;
 
 /** The row, deleted or not; `not_found` when unknown. */
 function pendingRow(state: LocalState, id: Id): PendingTransfer {
-  const row = pendingRowOf(state.record("pendingTransfer", id));
+  const row = ledgerPendingTransfers(state).find((p) => p.id === id);
   if (!row) throw refuse.notFound();
   return row;
 }
@@ -240,15 +240,13 @@ export const transferCommands: CommandHandlers<
         ) {
           throw refuse.conflict(ERROR_MESSAGES.invalid);
         }
-        const other = state
-          .all("pendingTransfer")
-          .some(
-            (p) =>
-              p.id !== row.id &&
-              p.kind === "potRepay" &&
-              p.sourceTransactionId === expense.id &&
-              p.deletedAt === null,
-          );
+        const other = ledgerPendingTransfers(state).some(
+          (p) =>
+            p.id !== row.id &&
+            p.kind === "potRepay" &&
+            p.sourceTransactionId === expense.id &&
+            p.deletedAt === null,
+        );
         if (other) throw refuse.conflict(ERROR_MESSAGES.invalid);
       }
       const bound = ceilingOf(state, row, expense?.amount ?? null);
