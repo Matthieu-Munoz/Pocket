@@ -999,3 +999,46 @@ describe.each(["merge AB", "merge BA"])(
     );
   },
 );
+
+describe.each(["merge AB", "merge BA"])("close after %s", (order) => {
+  it.each([false, true])(
+    "separates unresolved payments from adjacent months (special first amount: %s)",
+    (custom) => {
+      const amounts = [
+        custom ? 12500 : 10000,
+        20000,
+        30000,
+        10000,
+        10000,
+        10000,
+      ];
+      const merged = purchase(order, false, amounts, (book) => {
+        const [line] = book.state.all("line");
+        if (!line) throw new Error("Missing purchase");
+        book.ok({
+          type: "line.patch",
+          id: line.id,
+          body: { automatic: false },
+        });
+      });
+      const { book, line } = merged;
+      book.at("2028-03-11" as IsoDate);
+      const close = (month: MonthKey) =>
+        book.ok({
+          type: "month.close",
+          month,
+          body: { leftoverChoice: { kind: "carry" } },
+        });
+      close(january);
+      expect(planned(merged)).toEqual(amounts);
+      const result = close(february);
+      expect
+        .soft(result.close.effects.replacedOverrides)
+        .toEqual(custom ? [{ lineId: line.id, amount: 12500 }] : []);
+      expect.soft(planned(merged)).toEqual([0, ...amounts.slice(1)]);
+      expect.soft(close(february)).toEqual(result);
+      book.ok({ type: "month.reopen", month: february });
+      expect(planned(merged)).toEqual(amounts);
+    },
+  );
+});
