@@ -741,6 +741,9 @@ export function dueWriteError(
   if (
     failure.current !== current &&
     (message === SCHEMA_MESSAGES.archivedDestination ||
+      message === SCHEMA_MESSAGES.archivedPayer ||
+      message === HOME_COPY.choosePayer ||
+      message === HOME_COPY.noPayer ||
       message === CONFLICT_MESSAGES.automaticEntryExists ||
       message === CONFLICT_MESSAGES.changedDue)
   )
