@@ -34,8 +34,10 @@ export function ScreenArrival({ children }: { children: ReactNode }) {
   const tracker = useRef<ArrivalTracker | null>(null);
   tracker.current ??= new ArrivalTracker();
 
-  // Before the store shows the budget the page is its skeleton: no arrival.
-  const screen = ready && pulled ? page : null;
+  // Budget screens wait for the first pull. The recovery grid comes from
+  // this device and swaps its own skeleton. Waiting for a budget pull here
+  // would hide and reanimate the already readable words and hint.
+  const screen = page === "/phrase" || (ready && pulled) ? page : null;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!(tracker.current?.next(screen, cameBack()) && el)) return;

@@ -52,6 +52,13 @@ async function shoot(page: Page, name: string) {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(200);
       await page.screenshot({
+        // Never save a live pairing code, a partly correct recovery entry
+        // or a word grid, even for disposable accounts.
+        mask: [
+          page.locator("[data-pairing-code]"),
+          page.locator("input"),
+          page.getByRole("list", { name: "Tes 12 mots" }),
+        ],
         path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
@@ -219,6 +226,63 @@ test.describe("the 12 words", () => {
     for (const c of contexts) await c.close();
   });
 
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`a late first sync never replays the readable recovery screen (${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      let release!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let pulls = 0;
+      await page.route("**/api/sync/changes*", async (route) => {
+        if (route.request().method() === "GET") {
+          pulls++;
+          await pending;
+        }
+        await route.continue();
+      });
+      try {
+        await page.goto("/phrase");
+        await expect(
+          page.getByRole("list", { name: "Tes 12 mots" }).getByRole("listitem"),
+        ).toHaveCount(12);
+        await expect.poll(() => pulls).toBeGreaterThan(0);
+        await expectAccessible(page, "waiting for first sync");
+        const article = page
+          .locator("article")
+          .filter({ has: page.locator("[data-recovery-actions]") });
+        const replay = await article.evaluateHandle((el) => {
+          const state = {
+            replayed: false,
+            observer: new MutationObserver(() => {
+              if (el.querySelector(".pocket-arrive")) state.replayed = true;
+            }),
+          };
+          state.observer.observe(el, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["class"],
+          });
+          return state;
+        });
+        release();
+        await synced(page);
+        await expectAccessible(page, "after first sync");
+        expect(
+          await replay.evaluate((state) => {
+            state.observer.disconnect();
+            return state.replayed;
+          }),
+        ).toBe(false);
+        await replay.dispose();
+      } finally {
+        release();
+      }
+    });
+  }
+
   test("a new Pocket on the web makes its words: visible at once, then Premiers pas in one click", async ({
     page,
   }) => {
@@ -337,7 +401,10 @@ test.describe("the 12 words", () => {
     });
     const shots = shotsDir("web-kit");
     if (shots) {
-      await page.screenshot({ path: `${shots}/kit-print-dark.png` });
+      await page.screenshot({
+        path: `${shots}/kit-print-dark.png`,
+        mask: [kit.locator("li")],
+      });
     }
     await page.emulateMedia({ media: "screen", colorScheme: null });
     // Headless Chromium opens no print dialog: its end is played here.

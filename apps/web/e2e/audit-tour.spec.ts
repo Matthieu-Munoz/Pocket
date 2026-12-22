@@ -197,7 +197,10 @@ function measure(page: Page) {
     const root = document.documentElement;
     const describe = (el: Element) => {
       const cls = (el.getAttribute("class") ?? "").trim().slice(0, 80);
-      const text = (el.textContent ?? "").trim().replace(/\s+/g, " ");
+      // An ancestor's clipped text can also contain recovery words.
+      const text = location.pathname.startsWith("/phrase")
+        ? ""
+        : (el.textContent ?? "").trim().replace(/\s+/g, " ");
       return `<${el.tagName.toLowerCase()}${cls ? ` class="${cls}"` : ""}>${text ? ` "${text.slice(0, 40)}"` : ""}`;
     };
     const sideways =
@@ -327,6 +330,11 @@ async function tour(page: Page, visit: Visit): Promise<PageReport> {
       sample.axe[scheme] = await axe(page);
       if (dir)
         await page.screenshot({
+          mask: [
+            page.locator("[data-pairing-code]"),
+            page.getByRole("list", { name: "Tes 12 mots" }),
+            page.locator(".pocket-kit li"),
+          ],
           path: `${dir}/${visit.slug}-${width}-${scheme}.png`,
           fullPage: true,
         });

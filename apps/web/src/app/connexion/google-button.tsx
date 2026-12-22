@@ -76,12 +76,13 @@ export function GoogleButton({
   onUnavailable: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  // The latest handlers, so the button is drawn once per client id.
+  // Resizing must never reinitialize Google or change the sign-in nonce.
   const handlers = useRef({ onCredential, onUnavailable });
   handlers.current = { onCredential, onUnavailable };
 
   useEffect(() => {
     let live = true;
+    let observer: ResizeObserver | undefined;
     const nonce = newNonce();
     loadGoogle().then(
       (id) => {
@@ -94,16 +95,41 @@ export function GoogleButton({
             if (credential) handlers.current.onCredential(credential, nonce);
           },
         });
-        id.renderButton(parent, {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          text: "continue_with",
-          shape: "pill",
-          logo_alignment: "left",
-          width: googleButtonWidth(parent.clientWidth),
-          locale: "fr",
-        });
+        const host = document.createElement("div");
+        parent.replaceChildren(host);
+        let width = 0;
+        const fitButton = () => {
+          const room = parent.clientWidth;
+          if (!live || !room) return;
+          // The provider draws a fixed-width button. At phone zoom the
+          // card can be narrower than its 200 px minimum. Fit the whole
+          // button proportionally without altering its contents.
+          const next = googleButtonWidth(room);
+          host.style.zoom = String(Math.min(1, room / next));
+          if (width === next) return;
+          width = next;
+          const focused = host.contains(document.activeElement);
+          host.replaceChildren();
+          host.style.width = `${width}px`;
+          id.renderButton(host, {
+            type: "standard",
+            theme: "outline",
+            size: "large",
+            text: "continue_with",
+            shape: "pill",
+            logo_alignment: "left",
+            width,
+            locale: "fr",
+          });
+          if (focused) {
+            host
+              .querySelector<HTMLElement>('button, [role="button"], iframe')
+              ?.focus({ preventScroll: true });
+          }
+        };
+        fitButton();
+        observer = new ResizeObserver(fitButton);
+        observer.observe(parent);
       },
       () => {
         if (live) handlers.current.onUnavailable();
@@ -111,6 +137,7 @@ export function GoogleButton({
     );
     return () => {
       live = false;
+      observer?.disconnect();
     };
   }, [clientId]);
 
