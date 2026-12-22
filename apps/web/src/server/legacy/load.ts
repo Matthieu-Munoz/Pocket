@@ -15,7 +15,11 @@
 // No `server-only` and no `@/` path: `scripts/legacy-import.ts` runs it
 // outside Next.
 import { type Db, schema, sql } from "@pocket/db";
-import { type ExportJson, exportJsonSchema } from "@pocket/shared";
+import {
+  type ExportJson,
+  exportJsonSchema,
+  legacyCarries,
+} from "@pocket/shared";
 
 const {
   accounts,
@@ -154,7 +158,7 @@ export async function loadLegacyExport(
       ),
     );
     await insertAll(tx, pendingTransfers, data.pendingTransfers);
-    await insertAll(tx, carriedEntries, data.carried);
+    await insertAll(tx, carriedEntries, legacyCarries(data));
     await insertAll(
       tx,
       monthCloses,

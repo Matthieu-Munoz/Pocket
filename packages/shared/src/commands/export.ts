@@ -109,8 +109,9 @@ function carriesOf(state: LocalState): CarriedEntry[] {
     ...(first ? lateChangeCarries(state, first) : []),
   ].map((carry) =>
     // Mirror carried_entries ON DELETE SET NULL in the portable file.
-    // Keep the amount and the original local link for a possible restore.
-    carry.lineId !== null && !state.get("line", carry.lineId)
+    // Absence alone is inconclusive in an unsent-only export. A line
+    // tombstone is retained even after its data is permanently erased.
+    carry.lineId !== null && state.record("line", carry.lineId)?.deletedAt
       ? { ...carry, lineId: null }
       : carry,
   );

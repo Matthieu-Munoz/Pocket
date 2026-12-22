@@ -34,3 +34,15 @@ describe("unsentExportData", () => {
     expect(data.lines).toEqual([]);
   });
 });
+
+it("keeps an unsent rollover's reference to a line that has already synced", () => {
+  const entry = state
+    .records("carriedEntry")
+    .find((r) => r.data?.reason === "rollover");
+  if (!entry?.data?.lineId) throw new Error("Missing rollover line");
+  const data = unsentExportData([entry], {
+    exportedAt: "2026-12-14T10:00:00.000Z",
+  });
+  expect(data.lines).toEqual([]);
+  expect(data.carried).toEqual([entry.data]);
+});
