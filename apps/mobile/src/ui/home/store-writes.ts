@@ -16,6 +16,7 @@ import {
   type CommandInput,
   type CommandType,
   type DueSkipRequest,
+  type DueSkipResponse,
   type DueValidateRequest,
   ERROR_MESSAGES,
   getTransactionOf,
@@ -30,6 +31,7 @@ import {
   type ResultOf,
   type SettingsPatch,
   type TransactionUpsert,
+  undoSkipCommand,
 } from "@pocket/shared";
 import type { RelaySyncStatus } from "@/data/local-store";
 import { upsertOf } from "@/data/store";
@@ -187,21 +189,18 @@ export function createWrites(deps: WritesDeps) {
     /** _Pas ce mois-ci_: `previous` is the month's override before (null: none). */
     async skipDue(
       body: DueSkipRequest,
-    ): Promise<{ previous: Cents | null; queuedOffline: boolean }> {
+    ): Promise<DueSkipResponse & { queuedOffline: boolean }> {
       const { result } = await run({
         type: "due.skip",
         pendingOnly: true,
         body,
       });
-      return { previous: result.previous, queuedOffline: queuedOffline() };
+      return { ...result, queuedOffline: queuedOffline() };
     },
 
     /** _Annuler_ after a skip: the month's override as it was. */
-    async undoSkip(
-      body: DueSkipRequest,
-      previous: Cents | null,
-    ): Promise<void> {
-      await putBack({ ...body, amount: previous });
+    async undoSkip(receipt: DueSkipResponse): Promise<void> {
+      await run(undoSkipCommand(receipt));
     },
 
     /** _Prendre sur une autre ligne_ (offline too). */

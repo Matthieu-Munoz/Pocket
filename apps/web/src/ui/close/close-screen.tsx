@@ -20,6 +20,7 @@ import {
   ignoredCloseTransferText,
   type MonthKey,
   reopenFirstText,
+  undoSkipCommand,
 } from "@pocket/shared";
 import { notFound, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -299,24 +300,12 @@ export function CloseScreen({
     return () => run({ type: "transaction.delete", id: transaction.id });
   };
   const skip = async (item: DueItem) => {
-    const { previous } = await run({
+    const receipt = await run({
       type: "due.skip",
       pendingOnly: true,
       body: { lineId: item.lineId, month: item.month },
     });
-    return () =>
-      previous === null
-        ? run({
-            type: "lineOverride.delete",
-            lineId: item.lineId,
-            month: item.month,
-          })
-        : run({
-            type: "lineOverride.put",
-            lineId: item.lineId,
-            month: item.month,
-            body: { amount: previous },
-          });
+    return () => run(undoSkipCommand(receipt));
   };
   const undoable = (text: string, undo: () => Promise<unknown>) =>
     snackbar.show(text, {

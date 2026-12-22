@@ -146,3 +146,78 @@ test("deleting the account: a sync's 401 meanwhile doesn't skip the question for
   await expect(page).toHaveURL(/\/connexion$/);
   expect(await storeKept(page, account.pocketId)).toBe(true);
 });
+
+test("sign-out stays disabled from the first frame while the browser is still opening", async ({
+  app: page,
+  account,
+}) => {
+  await page.route("**/api/sync/changes", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 503, body: "" })
+      : route.continue(),
+  );
+  await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+  const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
+  await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  await page.keyboard.type("5,67");
+  await add
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
+  await expect(add).toBeHidden();
+  await expect.poll(() => unsent(page, account.pocketId)).toBe(1);
+
+  // The preceding tab hasn't handed off its lock yet. Watch every
+  // committed frame, including a brief enabled state before the count.
+  await page.addInitScript((id) => {
+    void navigator.locks.request(
+      `pocket-store-${id}`,
+      () =>
+        new Promise<void>((release) =>
+          window.addEventListener("release-tab", () => release(), {
+            once: true,
+          }),
+        ),
+    );
+    new MutationObserver(() => {
+      if (
+        document.querySelector(
+          '[role="alertdialog"] button[type="submit"]:enabled',
+        )
+      )
+        document.documentElement.dataset.earlySignOut = "yes";
+    }).observe(document, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled"],
+    });
+  }, account.pocketId);
+  await page.goto("/settings");
+  await page
+    .getByRole("region", { name: "Compte Google" })
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  const dialog = page.getByRole("alertdialog", {
+    name: `Se déconnecter${NNB}?`,
+  });
+  await expect(dialog).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await navigator.locks.query()).pending?.some((lock) =>
+          lock.name?.startsWith("pocket-store-"),
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("release-tab")));
+  await expect(dialog.getByText(UNSENT_ONE)).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Se déconnecter" }),
+  ).toBeDisabled();
+  expect(
+    await page.locator("html").getAttribute("data-early-sign-out"),
+  ).toBeNull();
+  expect(await unsent(page, account.pocketId)).toBe(1);
+});

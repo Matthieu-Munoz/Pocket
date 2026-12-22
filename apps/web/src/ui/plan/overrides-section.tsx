@@ -240,12 +240,18 @@ export function OverridesSection({
           calendar,
         );
 
-  const put = async (m: MonthKey, amount: Cents) => {
+  const put = async (
+    m: MonthKey,
+    amount: Cents,
+    expected: LineOverride | null,
+  ) => {
     await run({
       type: "lineOverride.put",
       lineId: line.id,
       month: m,
       body: { amount },
+      expected,
+      requireOpen: true,
     });
   };
 
@@ -255,11 +261,13 @@ export function OverridesSection({
         type: "lineOverride.delete",
         lineId: line.id,
         month: o.month,
+        expected: o,
+        requireOpen: true,
       });
       snackbar.show(`Montant ${withDe(monthWords(o.month, current))} retiré`, {
         label: "Annuler",
         onAction: () => {
-          void put(o.month, o.amount).catch((error) => {
+          void put(o.month, o.amount, null).catch((error) => {
             snackbar.show(apiErrorMessage(error));
           });
         },
@@ -324,7 +332,7 @@ export function OverridesSection({
             months={today && rules ? sheet.months : undefined}
             onClose={() => setOpen(false)}
             onSave={async (m, amount) => {
-              await put(m, amount);
+              await put(m, amount, mine.find((o) => o.month === m) ?? null);
               setOpen(false);
             }}
           />

@@ -668,3 +668,143 @@ it("guards an edit or Undo queued into a month which has since closed", () => {
     .toMatchObject({ error: "conflict" });
   expect(book.state.records("lineOverride")).toEqual(before);
 });
+
+it("Undo of a confirmed skip restores the payment rank and refuses a stale second undo", () => {
+  const merged = purchase("merge AB", false);
+  const { book, line } = merged;
+  const key = { lineId: line.id, month: march };
+  const skip = book.ok({ type: "due.skip", body: key });
+  expect(skip.previous).toBe(30000);
+  expect(skip.override.instalmentIndex).toBe(1);
+  const undo = {
+    type: "lineOverride.put" as const,
+    ...key,
+    expected: skip.override,
+    requireOpen: true as const,
+    restoreSkip: true as const,
+    body: { amount: 30000 },
+  };
+  const restored = book.ok(undo);
+  expect.soft(restored.instalmentIndex).toBe(1);
+  expect(planned(merged)).toEqual(split);
+  expect(book.run(undo)).toMatchObject({ error: "conflict" });
+});
+
+it("a calendar change with a manual exception keeps all custom amounts at identifiable keys during upload", () => {
+  const { book, line } = purchase("merge AB", false, split, (creator) => {
+    const target = creator.state.all("line")[0];
+    if (!target?.defaultAccountId) throw new Error("Missing purchase");
+    creator.ok({
+      type: "lineOverride.put",
+      lineId: target.id,
+      month: "2028-04" as MonthKey,
+      body: { amount: 9000 },
+    });
+    creator.ok({
+      type: "account.monthStart",
+      id: target.defaultAccountId,
+      body: { startDay: 1 },
+    });
+  });
+  const rows = book.state
+    .records("lineOverride")
+    .filter((row) => !row.deletedAt);
+  expect(rows).toHaveLength(2);
+  for (const row of rows) book.drop("lineOverride", row.id);
+  book.at("2028-03-04" as IsoDate);
+  book.ok({ type: "automatic.materialize" });
+  expect.soft(book.state.all("transaction")).toEqual([]);
+  for (const row of rows) book.put(row);
+  book.at("2028-05-04" as IsoDate);
+  book.ok({ type: "automatic.materialize" });
+  expect(planned({ book, line })).toEqual([10000, 30000, 10000, 9000]);
+  expect(
+    book.state
+      .all("transaction")
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((t) => t.amount),
+  ).toEqual([10000, 30000, 10000, 9000]);
+});
+
+function maskedApril(order: string) {
+  return purchase(
+    order,
+    false,
+    [10000, 20000, 30000, 10000, 10000, 10000],
+    (creator) => {
+      const target = creator.state.all("line")[0];
+      if (!target) throw new Error("Missing purchase");
+      creator.ok({
+        type: "lineOverride.put",
+        lineId: target.id,
+        month: "2028-04" as MonthKey,
+        body: { amount: 9000 },
+      });
+    },
+  );
+}
+
+it.each(["merge AB", "merge BA"])(
+  "restores the manual April exception when reverting a competing change (%s)",
+  (order) => {
+    const merged = maskedApril(order);
+    const { book, line } = merged;
+    if (!line.defaultAccountId) throw new Error("Missing account");
+    expect(planned(merged)).toEqual([10000, 20000, 9000, 10000, 10000, 10000]);
+    book.ok({
+      type: "account.monthStart",
+      id: line.defaultAccountId,
+      body: { startDay: 5 },
+    });
+    const original = [10000, 20000, 30000, 9000, 10000, 10000];
+    expect.soft(planned(merged)).toEqual(original);
+    const indices = book.state
+      .all("lineOverride")
+      .flatMap((o) =>
+        o.instalmentIndex === undefined ? [] : [o.instalmentIndex],
+      );
+    expect.soft(new Set(indices).size).toBe(indices.length);
+    book.at("2028-07-04" as IsoDate);
+    book.ok({ type: "automatic.materialize" });
+    expect(
+      book.state
+        .all("transaction")
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((t) => t.amount),
+    ).toEqual(original);
+  },
+);
+
+it.each(["skip", "remove"])(
+  "a March %s targets the visible amount when April masks an adjacent displaced key",
+  (action) => {
+    const merged = maskedApril("merge AB");
+    const { book, line } = merged;
+    book.ok({ type: "automatic.materialize" });
+    expect(planned(merged).slice(0, 3)).toEqual([10000, 20000, 9000]);
+    const key = { lineId: line.id, month: march };
+    if (action === "skip")
+      expect
+        .soft(
+          book.ok({ type: "due.skip", body: key, pendingOnly: true }).previous,
+        )
+        .toBe(20000);
+    else {
+      const prior = book.state
+        .all("lineOverride")
+        .find((o) => o.month === february);
+      if (!prior) throw new Error("Missing payment");
+      book.ok({
+        type: "lineOverride.delete",
+        ...key,
+        expected: { ...prior, month: march },
+        requireOpen: true,
+      });
+    }
+    expect(planned(merged).slice(0, 3)).toEqual([
+      10000,
+      action === "skip" ? 0 : 10000,
+      9000,
+    ]);
+  },
+);

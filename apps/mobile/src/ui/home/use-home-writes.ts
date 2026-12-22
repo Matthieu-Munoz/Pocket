@@ -78,9 +78,9 @@ export function useHomeWrites(data: LocalData) {
       /** _Pas ce mois-ci_. */
       skip: (lineId: Id, month: MonthKey) =>
         once(`skip:${lineId}:${month}`, async () => {
-          const { previous } = await writes.skipDue({ lineId, month });
+          const receipt = await writes.skipDue({ lineId, month });
           say(dueSkippedMessage(nameOf(lineId)), () =>
-            writes.undoSkip({ lineId, month }, previous),
+            writes.undoSkip(receipt),
           );
         }),
       /** _20 € pris sur Cadeaux pour Sorties_. */
