@@ -106,7 +106,7 @@ pnpm verify --docker   # + both production images, migrated and started against 
 ## Production
 
 ```
-Cloudflare (HTTPS) → Tunnel vps-main → cloudflared on VPS 51.77.145.211
+Cloudflare (HTTPS) → Tunnel vps-main → cloudflared on the VPS
   → 127.0.0.1:3500 → docker compose: web (Next.js) → db (Postgres 18)
 ```
 

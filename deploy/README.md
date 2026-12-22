@@ -1,6 +1,6 @@
 # Deploying Pocket
 
-Target: Ubuntu 24.04 VPS `51.77.145.211` (shared with other apps), domain `pocket-app.fr` served through a Cloudflare Tunnel.
+Target: Ubuntu 24.04 VPS (shared with other apps), domain `pocket-app.fr` served through a Cloudflare Tunnel.
 
 ## 1. Deploy user and SSH access (once)
 
@@ -19,7 +19,7 @@ cat ~/.ssh/pocket_vps.pub
 ```
 # ~/.ssh/config
 Host pocket-vps
-    HostName 51.77.145.211
+    HostName <VPS IP>
     User pocket-deploy
     IdentityFile ~/.ssh/pocket_vps
     IdentitiesOnly yes
