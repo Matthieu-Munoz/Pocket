@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   backupFileName,
+  beforeModeRead,
   browserScreen,
   SYNC_MODE_COPY as C,
   dataHomeBody,
@@ -25,6 +26,7 @@ import {
   type TurnedOffHere,
   turnedOffKey,
   turnOffFromBrowser,
+  turnOffFromTab,
   turnOffNote,
   turnOffWriter,
   unsentCard,
@@ -449,6 +451,96 @@ describe("turning sync off from this browser (never the home)", () => {
       }),
     ).rejects.toBe(refused);
     expect(readTurnedOffHere(storage, POCKET_ID)).toEqual(other);
+  });
+
+  it("keeps a still active tab's marker when another request loses its answer", async () => {
+    const storage = memory();
+    const mark: TurnedOffHere = {
+      homeId: PIXEL8,
+      homeLabel: "Phone",
+      pulledSeq: null,
+      kept: false,
+    };
+    const first = turnOffWriter(storage, POCKET_ID);
+    first(mark);
+    const second = turnOffWriter(storage, POCKET_ID);
+    second(mark);
+    second({ ...mark, interrupted: true });
+    const raw = storage.getItem(turnedOffKey(POCKET_ID));
+    await recoverTurnOff(
+      storage,
+      meWith({}, [device(WEB, "web", "Web", "2026-12-13T10:00:00.000Z")]),
+      raw,
+      async () => 0,
+    );
+    expect(readTurnedOffHere(storage, POCKET_ID)).toEqual(mark);
+    first({ ...mark, pulledSeq: 42 });
+    expect(readTurnedOffHere(storage, POCKET_ID)?.pulledSeq).toBe(42);
+  });
+
+  it("checks the writer lock before a normal mode read can clear an abandoned marker", async () => {
+    const storage = memory();
+    const cloud = meWith({}, [
+      device(WEB, "web", "Web", "2026-12-13T10:00:00.000Z"),
+    ]);
+    const key = turnedOffKey(POCKET_ID);
+    let held = false;
+    const locks = {
+      async request(
+        name: string,
+        options: LockOptions,
+        run: (lock: unknown) => unknown,
+      ) {
+        expect(name).toBe(key);
+        expect(options.ifAvailable).toBe(true);
+        if (held) return run(null);
+        held = true;
+        try {
+          return await run({ name });
+        } finally {
+          held = false;
+        }
+      },
+    } as LockManager;
+    let active = "";
+    let calls = 0;
+    const turnOff = (): Promise<number | null> =>
+      turnOffFromTab(
+        storage,
+        POCKET_ID,
+        {
+          phone: { id: PIXEL8, label: "Phone" },
+          keepOwnUnsent: async () => 0,
+          api: {
+            pocketSyncMode: async () => {
+              calls++;
+              active = storage.getItem(key) ?? "";
+              expect(JSON.parse(active).locked).toBe(true);
+              expect(
+                await beforeModeRead(storage, POCKET_ID, locks),
+              ).toBeNull();
+              await expect(turnOff()).rejects.toThrow("already in progress");
+              expect(storage.getItem(key)).toBe(active);
+              throw new ApiError(409, "home_stopped", "refused");
+            },
+          },
+        },
+        locks,
+      );
+    await expect(turnOff()).rejects.toThrow("refused");
+    expect(calls).toBe(1);
+    expect(storage.getItem(key)).toBeNull();
+
+    // A tab closing before the POST leaves this value and releases its lock.
+    storage.setItem(key, active);
+    const before = await beforeModeRead(storage, POCKET_ID, locks);
+    const neverKeep = async () => {
+      throw new Error("unexpected keep");
+    };
+    await recoverTurnOff(storage, cloud, active, neverKeep);
+    expect(storage.getItem(key)).not.toBeNull();
+    await recoverTurnOff(storage, cloud, before, neverKeep);
+    expect(storage.getItem(key)).toBeNull();
   });
 
   it("only a fresh normal mode read can clear an interrupted request without keeping", async () => {

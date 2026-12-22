@@ -37,7 +37,7 @@ import {
 } from "@/local";
 import { useLocalPocketId } from "@/local/react";
 import { DataHomeScreen } from "./data-home";
-import { browserScreen, recoverTurnOff, turnedOffKey } from "./logic";
+import { beforeModeRead, browserScreen, recoverTurnOff } from "./logic";
 
 type SyncModeValue = {
   /** The last `GET me`, or null before it answered. */
@@ -78,7 +78,7 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
   const recheck = useCallback(async () => {
     let beforeRead: string | null = null;
     try {
-      if (pocketId) beforeRead = localStorage.getItem(turnedOffKey(pocketId));
+      if (pocketId) beforeRead = await beforeModeRead(localStorage, pocketId);
     } catch {
       // The mode still matters when storage is denied.
     }
