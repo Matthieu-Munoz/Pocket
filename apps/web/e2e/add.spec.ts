@@ -1175,6 +1175,17 @@ test("Add keeps the logical caret through regrouping", async ({
 }) => {
   const dialog = await openAdd(page);
   const input = dialog.getByRole("textbox", { name: /^Montant/ });
+  for (const key of ["Delete", "Backspace"]) {
+    await input.fill("1234,56");
+    await input.evaluate((field: HTMLInputElement) =>
+      field.setSelectionRange(1, 2),
+    );
+    await input.press(key);
+    await expect(input).toHaveValue("1\u202f234,56");
+    // The caret crosses the separator. A second key now reaches a digit.
+    await input.press(key);
+    await expect(input).toHaveValue(key === "Delete" ? "134,56" : "234,56");
+  }
   await input.fill("1234");
   await input.evaluate((field: HTMLInputElement) =>
     field.setSelectionRange(2, 2),
