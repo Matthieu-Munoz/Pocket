@@ -39,7 +39,7 @@ import type { DataKey } from "./key";
 import { unsentAfterPush } from "./leave";
 import { type DatedFetch, datedFetch } from "./relay-date";
 import { NoLeaderError, type TabSnapshot, TabStore } from "./tabs";
-import { unsentInBrowser, wipeBrowserStore } from "./wipe";
+import { type SignOutGuard, unsentInBrowser, wipeBrowserStore } from "./wipe";
 
 /** What `useStore()` gives: the tab's snapshot and its actions. */
 export type LocalStoreHandle = TabSnapshot & {
@@ -389,12 +389,14 @@ export function useOptionalStoreSelect<T>(
 async function wipeTab(
   tab: TabStore | null,
   pocketId: Id | null | undefined,
+  guard?: SignOutGuard,
 ): Promise<void> {
   if (pocketId) requireKept(pocketId);
   await tab?.close();
   if (pocketId) {
     requireKept(pocketId);
-    await wipeBrowserStore(pocketId);
+    if (guard) await wipeBrowserStore(pocketId, undefined, undefined, guard);
+    else await wipeBrowserStore(pocketId);
   }
 }
 
@@ -449,11 +451,14 @@ export function useBundle<T>(
  * `wipe()` of this tab's store, or nothing outside a provider (a dialog
  * rendered on its own): sign-out and deletion call it either way.
  */
-export function useLocalWipe(): () => Promise<void> {
+export function useLocalWipe(): (guard?: SignOutGuard) => Promise<void> {
   const context = useContext(Context);
   const tab = context?.tab ?? null;
   const pocketId = context?.pocketId;
-  return useMemo(() => () => wipeTab(tab, pocketId), [tab, pocketId]);
+  return useMemo(
+    () => (guard?: SignOutGuard) => wipeTab(tab, pocketId, guard),
+    [tab, pocketId],
+  );
 }
 
 /** The Pocket owned by this store, once the session has handed it over. */

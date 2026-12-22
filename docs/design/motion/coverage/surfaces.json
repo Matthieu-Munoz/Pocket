@@ -2537,16 +2537,18 @@
     "digest": "a1ff456739b8df6084e6be9e1748cf5fb6efa1b4a21d5330b914a623711710d8"
   },
   "apps/web/src/local/react.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.balance.local",
       "sync.quiet.receive-an-automatic-date-or-list-change",
-      "controls.dialog.cancel-or-confirm-a-destructive-change"
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "settings.dialog.sign-out-here-or-everywhere",
+      "settings.download.preserve-unsent-changes-before-sign-out"
     ],
-    "reason": "Check pending keep work before sign-out and wipe. Preserve the existing confirmation, focus and feedback.",
-    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
+    "reason": "The store passes the existing sign-out decision through to the final write. No new feedback or layout. The settings dialog continues to own the pending interaction.",
+    "evidence": "Local IndexedDB tests cover overwritten and uploaded outbox entries. Chromium leave.spec holds logout while another tab saves, signs back in with the test account and checks the relay. Device evidence remains open.",
     "area": "controls",
-    "digest": "9f286c132ec9b218d44a322db7c6ca66dae2aafa0faab5d46606e265abe80412"
+    "digest": "ecb78d7496b6a3c0ea2241128df9235eb5d0e9b027b740eba45cd545ddc22563"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",
@@ -3404,17 +3406,20 @@
     "digest": "removed"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "settings.dialog.sign-out-here-or-everywhere",
       "controls.pending.submit-a-slow-request",
-      "controls.disabled.try-an-unavailable-action"
+      "controls.disabled.try-an-unavailable-action",
+      "settings.download.preserve-unsent-changes-before-sign-out",
+      "settings.validate.type-the-requested-confirmation-to-delete-the-account",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Keep the approved sign-out dialog and disabled pending action through the initial outbox check. The submit action stays guarded during handoff. No new animation or Android change.",
-    "evidence": "leave.spec.ts delays the browser lock and monitors submit availability. See /private/tmp/pocket-keel/logout and the Keel motion report for test results and outstanding platform evidence.",
+    "reason": "The existing confirmation stays modal while the request runs. A disappearing outbox warning returns lost keyboard focus to Annuler. The pending button, export option, transitions and dialog layout keep their existing owners.",
+    "evidence": "Offline library reviewed in full and reduced modes. Chromium leave.spec exercises Escape, native cancel, sign-out refusal, retry, late upload and cross-tab recovery. Assistive technology and physical devices remain unverified.",
     "area": "settings",
-    "digest": "a8196c6359203dd8eb52d1868b5af7472b062fc6aa6a3d37a2db39e98167a7d2"
+    "digest": "1e5146a18b87ca92a1fa8bf57aecc6ffc0f58660c25e0675237e1c4b5d72b9f0"
   },
   "apps/web/src/ui/settings/export-section.tsx": {
     "decision": "unchanged",
@@ -3561,12 +3566,17 @@
     "baseline": true
   },
   "apps/web/src/ui/system/dialog.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Layout only: the hosted line editor's tray stays sticky in the dialog's scroller at every height and counts as a button row for the short-dialog measure; open, dismiss and reduced motion untouched",
-    "evidence": "dialog.test.tsx (2 new); e2e dialogs.spec setup-line at 195 and 844px passes",
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "navigation.modal.return",
+      "settings.dialog.sign-out-here-or-everywhere"
+    ],
+    "reason": "The native web dialog still handles focus containment and dismissal. An opt-in guard suppresses native cancel, scrim and fallback Escape only during a confirmed write. No change to motion, timing or ordinary dismissal.",
+    "evidence": "Full and reduced offline library checked. Web dialog lifecycle tests cover the cancel event, scrim and Escape. Chromium leave.spec exercises both logout dialogs. Screen readers and physical devices remain unverified.",
     "area": "controls",
-    "digest": "2b15fe1d01b404e22fd7a62c7674dc7bf65cc8470fff3d43d86fe8e49074854c"
+    "digest": "d28006dffd1af295e8753e77ad5e428fa88a95aac062c91573b2a79fe08ee440"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
     "decision": "unchanged",
