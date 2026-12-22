@@ -125,7 +125,7 @@ export type LocalController = {
   /** Opens the store (once; again after `failed`). */
   open(): Promise<LocalPhase>;
   /** Saves a new key (first run, pairing, the migration) and opens its store. */
-  startWithKey(entry: DataKeyEntry): Promise<LocalStore>;
+  startWithKey(entry: DataKeyEntry, initialMode?: "local"): Promise<LocalStore>;
   /**
    * A stopped copy (sync went off with another home) when the phone pairs
    * anew: the store moves aside as `stopped` (never resumed; its unsent
@@ -429,10 +429,15 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return opening;
     },
 
-    startWithKey(entry) {
+    startWithKey(entry, initialMode) {
       return serial(async () => {
         adapter ??= await deps.adapter();
         await checkSwitchTarget(adapter, entry);
+        // A newly restored local Pocket must remain local on the first open,
+        // even after a crash between the key save and the first imported row.
+        // Never use this path to turn cloud sync on.
+        if (initialMode === "local")
+          await adapter.writePref(syncModePref(entry.pocketId), initialMode);
         await deps.keys.save(entry);
         const closed = phase.phase === "ready";
         if (phase.phase === "ready") {

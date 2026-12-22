@@ -45,7 +45,11 @@ export type RestoreDeps = {
    * (registered if needed; online): `GET me`.
    */
   device: () => Promise<{ pocketId: Id; deviceId: Id; syncMode: SyncMode }>;
-  startWithKey: (entry: DataKeyEntry) => Promise<LocalStore>;
+  /** A local-only restore must set the preference before opening the store. */
+  startWithKey: (
+    entry: DataKeyEntry,
+    initialMode?: "local",
+  ) => Promise<LocalStore>;
   /**
    * This phone becomes the Pocket's home (`POST pocket/home`), when the
    * account's sync is off: the phone it was on is gone (sync.md, _Je n’ai
@@ -53,11 +57,6 @@ export type RestoreDeps = {
    * launch. With sync on it isn't called.
    */
   makeHome: () => Promise<void>;
-  /**
-   * Keeps the Pocket on this phone, when the account's sync is off: a backup
-   * is the sync-off way back (backup.md). With sync on it isn't called.
-   */
-  keepOnPhone: () => Promise<void>;
   /** Runs the restore as key work (`keyWork.run`). */
   work: <T>(fn: () => Promise<T>) => Promise<T>;
 };
@@ -129,14 +128,15 @@ export async function restoreBackup(
       // Sync off: the home first, before anything is saved here, as
       // _Recommencer à zéro_ does (a retry finds no key kept, so asks again).
       if (device.syncMode === "local") await d.makeHome();
-      store = await d.startWithKey({
-        pocketId: opened.pocketId,
-        deviceId: device.deviceId,
-        epoch: opened.epoch,
-        dataKey: opened.dataKey,
-      });
-      // Sync off: before any row, so nothing restored is ever pushed.
-      if (device.syncMode === "local") await d.keepOnPhone();
+      store = await d.startWithKey(
+        {
+          pocketId: opened.pocketId,
+          deviceId: device.deviceId,
+          epoch: opened.epoch,
+          dataKey: opened.dataKey,
+        },
+        device.syncMode === "local" ? "local" : undefined,
+      );
     }
     await takeRows(store, opened.rows, onProgress);
   });
