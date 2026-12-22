@@ -1562,7 +1562,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "ahead.project.preview",
       "ahead.lines.read",
@@ -1571,12 +1571,14 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.validate.submit-missing-or-invalid-values",
       "ahead.pocket.read",
-      "ahead.detail.open-a-subscription"
+      "ahead.detail.open-a-subscription",
+      "ahead.subscription.trial",
+      "ahead.subscription.save"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep the original stop items for validation while the preview follows the live plan. Reuse the existing save alert on rejection and refresh dates on explicit timing changes.",
+    "evidence": "subscriptions.spec.ts in local Chromium passed two-tab single and group cases with normal and reduced motion. Mobile SubscriptionForm.test.tsx passed a mounted rerender, rejected save and explicit timing retry. No Android device, haptic or screen reader observation.",
     "area": "ahead",
-    "digest": "9770b996b88de7b8a9bb1ca1237594bdaf571e275a80eab6eb14c72ef4edbf97"
+    "digest": "d4bfdf0958e4ca524445a9e9eb7923f7c5e7f2f36d604f1571d13561b0e44a59"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -3392,12 +3394,13 @@
       "ahead.pocket.read",
       "ahead.subscription.trial",
       "controls.button.press",
-      "controls.button.cancel"
+      "controls.button.cancel",
+      "ahead.subscription.save"
     ],
-    "reason": "Keep the full stop label on its stationary press base and allow long names to wrap. Reuse the trial and month reader.",
-    "evidence": "Local Chromium subscriptions.spec.ts passed full and reduced trials and stop by full label at 320px. Reviewed dark reduced captures at 320 and 1440 and both themes at 390. Android device, haptics and screen reader unverified.",
+    "reason": "Keep the original stop items for validation while the preview follows the live plan. Reuse the existing save alert on rejection and refresh dates on explicit timing changes.",
+    "evidence": "subscriptions.spec.ts in local Chromium passed two-tab single and group cases with normal and reduced motion. Mobile SubscriptionForm.test.tsx passed a mounted rerender, rejected save and explicit timing retry. No Android device, haptic or screen reader observation.",
     "area": "ahead",
-    "digest": "05a6da2985dc735ad6f4b1bfb54114a6fb50d5bf0da69e87e32e7848ef875e1c"
+    "digest": "b7edc6c47695db6aaf79e9f98826b97b003045465929a375da398053d3d294ea"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
