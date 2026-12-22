@@ -91,6 +91,7 @@ describe("transactionDetail", () => {
     const repay = b.pendingTransfers.find((p) => p.kind === "potRepay");
     expect(paid.pending).toEqual({
       id: repay?.id,
+      amount: 18000,
       text: "180 € à reprendre de la poche Voyage",
       spoken: "180 euros à reprendre de la poche Voyage",
     });

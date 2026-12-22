@@ -1013,3 +1013,68 @@ it("a late edit to a losing repayment cannot settle more than the winning expens
   ledger.ok({ type: "transfer.update", id: repay.id, body: { amount: 550 } });
   expect(ledger.repaysOf(id).map((p) => p.amount)).toEqual([550]);
 });
+
+it.each([7000, 11668])(
+  "reserves a shared pot only once across distinct offline purchases (first %i)",
+  (first) => {
+    const before = ledger.summary(DEC).figures.leftToSpend;
+    const peer = ledger.fork(DEVICE_B);
+    const a = ledger.newId();
+    const b = peer.newId();
+    const pot = { lineId: null, paidFromPotId: P.provision };
+    put(a, { ...pot, amount: first });
+    peer.at("2026-12-11" as IsoDate);
+    peer.ok({
+      type: "transaction.upsert",
+      id: b,
+      body: body({ ...pot, amount: 5000 }),
+    });
+    const [slip] = peer.repaysOf(b);
+    if (!slip) throw new Error("Missing repayment");
+    Ledger.sync(peer, ledger);
+    const remaining = 11668 - first;
+    for (const copy of [peer, ledger]) {
+      expect(copy.tx(a)?.amount).toBe(first);
+      expect(copy.tx(b)?.amount).toBe(5000);
+      expect(copy.repaysOf(a).map((p) => p.amount)).toEqual([first]);
+      expect(copy.repaysOf(b).map((p) => p.amount)).toEqual(
+        remaining ? [remaining] : [],
+      );
+      expect(copy.state.get("pendingTransfer", slip.id)?.amount).toBe(5000);
+      expect(copy.potBalance(P.provision)).toEqual({
+        balance: 11668,
+        owedBack: 11668,
+      });
+      expect(copy.summary(DEC).figures.leftToSpend).toBe(
+        before - (5000 - remaining),
+      );
+      // The test ledger applies local writes by wall time, so advance
+      // beyond both peers' records before the next confirmation.
+      copy.at("2026-12-12" as IsoDate);
+      const stale = { id: slip.id, expectedAmount: slip.amount };
+      expect(
+        copy.refused({ type: "transfer.done", ...stale, body: { date: today } })
+          .message,
+      ).toBe(CONFLICT_MESSAGES.changedTransfer);
+      expect(copy.refused({ type: "transfer.delete", ...stale }).message).toBe(
+        CONFLICT_MESSAGES.changedTransfer,
+      );
+      if (remaining) {
+        const settled = copy.ok({
+          type: "transfer.done",
+          id: slip.id,
+          expectedAmount: remaining,
+          body: { date: today },
+        });
+        expect(settled.transaction.amount).toBe(remaining);
+        expect(copy.potBalance(P.provision)).toEqual({
+          balance: first,
+          owedBack: first,
+        });
+        expect(copy.summary(DEC).figures.leftToSpend).toBe(
+          before - (5000 - remaining),
+        );
+      }
+    }
+  },
+);

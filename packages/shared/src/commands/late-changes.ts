@@ -317,7 +317,7 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
     )
       winners.set(id, p);
   }
-  return rows.filter(
+  const selected = rows.filter(
     (p) =>
       p.kind !== "potRepay" ||
       p.sourceTransactionId === null ||
@@ -325,6 +325,41 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
       p.deletedAt !== null ||
       winners.get(p.sourceTransactionId) === p,
   );
+  // Two offline purchases can each reserve the last cents of the same pot.
+  // Keep the original instructions for sync/export. Posted transfers already
+  // move the balance, and a close already promised its cover. Allocate what
+  // remains to outstanding purchases in stable creation order (id breaks ties).
+  // Confirmation freezes the effective amount, not the original request.
+  const available = new Map<Id, Cents>();
+  let transactions: Transaction[] | undefined;
+  const cover = selected.filter((p) => p.kind === "coverFromPot");
+  const effective: PendingTransfer[] = [];
+  for (const row of selected) {
+    const id = row.fromPotId;
+    if (row.kind !== "potRepay" || id === null || row.doneAt || row.deletedAt) {
+      effective.push(row);
+      continue;
+    }
+    let left = available.get(id);
+    if (left === undefined) {
+      const pot = state.get("pot", id);
+      if (!pot) continue;
+      const account = state.record("account", pot.accountId)?.data;
+      transactions ??= ledgerTransactions(state);
+      const { balance, owedBack } = potBalance(
+        pot,
+        transactions,
+        cover,
+        account?.startingDate ?? ("0000-01-01" as IsoDate),
+      );
+      left = Math.max(0, balance - owedBack);
+    }
+    const amount = Math.min(row.amount, left);
+    available.set(id, left - amount);
+    if (amount > 0)
+      effective.push(amount === row.amount ? row : { ...row, amount });
+  }
+  return effective;
 }
 
 /** The closes, live and reopened, by month. */

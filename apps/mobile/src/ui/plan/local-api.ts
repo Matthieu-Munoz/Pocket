@@ -183,9 +183,10 @@ export function createLocalApi(source: () => CommandRunner | null) {
       run<"setAside.create">({ type: "setAside.create", body: a.body }),
 
     // pending transfers (Comptes' _Virements à faire_)
-    transfersDone: (a: Args<"transfersDone">) =>
+    transfersDone: (a: Args<"transfersDone"> & { expectedAmount?: number }) =>
       run<"transfer.done">({
         type: "transfer.done",
+        expectedAmount: a.expectedAmount,
         id: a.params.id,
         body: a.body,
       }),
@@ -195,8 +196,14 @@ export function createLocalApi(source: () => CommandRunner | null) {
         id: a.params.id,
         body: a.body,
       }),
-    transfersDelete: (a: Args<"transfersDelete">) =>
-      run<"transfer.delete">({ type: "transfer.delete", id: a.params.id }),
+    transfersDelete: (
+      a: Args<"transfersDelete"> & { expectedAmount?: number },
+    ) =>
+      run<"transfer.delete">({
+        type: "transfer.delete",
+        id: a.params.id,
+        expectedAmount: a.expectedAmount,
+      }),
     transfersRestore: (a: Args<"transfersRestore">) =>
       run<"transfer.restore">({ type: "transfer.restore", id: a.params.id }),
     /** _Annuler_ after _C’est fait_: its transfer deleted, which reopens the row. */

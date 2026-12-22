@@ -6,6 +6,7 @@
 import {
   ACCOUNTS_COPY,
   budgetMonthOf,
+  COMPTES_COPY,
   type DueItem,
   dueSkippedMessage,
   dueValidatedMessage,
@@ -102,10 +103,15 @@ export function useHomeWrites(data: LocalData) {
       /** _C’est fait_, on a transfer to make. */
       transferDone: (id: Id) =>
         once(`transfer:${id}`, async () => {
+          const pending = latest.current.pendingTransfers.find(
+            (p) => p.id === id,
+          );
+          if (!pending) throw new Error(COMPTES_COPY.changedTransfer);
           const said = doneMessage(latest.current, id);
           const { transaction } = await localApi.transfersDone({
             params: { id },
             body: { date: deviceToday() },
+            expectedAmount: pending.amount,
           });
           haptic("confirm");
           say(said, () =>
@@ -118,10 +124,12 @@ export function useHomeWrites(data: LocalData) {
           const now = latest.current;
           const pending = now.pendingTransfers.find((p) => p.id === id);
           const month = budgetMonthOf(today, rulesOrDefault(now.rules, today));
-          const said = pending
-            ? pendingItem(pending, now, month).view.ignoredMessage
-            : ACCOUNTS_COPY.deletedMessage;
-          await localApi.transfersDelete({ params: { id } });
+          if (!pending) throw new Error(COMPTES_COPY.changedTransfer);
+          const said = pendingItem(pending, now, month).view.ignoredMessage;
+          await localApi.transfersDelete({
+            params: { id },
+            expectedAmount: pending.amount,
+          });
           say(said, () => localApi.transfersRestore({ params: { id } }));
         }),
     };

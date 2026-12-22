@@ -167,7 +167,8 @@ function applyActivity(
       for (const potId of new Set([saved.potId, tx.toPotId])) {
         const pot = potId && state.get("pot", potId);
         if (!pot) continue;
-        const remaining = potAvailableIn(after, pot);
+        // Do not let a transfer silently shrink a prior reservation.
+        const remaining = potAvailableIn(after, pot, [], state);
         if (remaining >= 0) continue;
         const before = potAvailableIn(state, pot);
         if (remaining < before) {

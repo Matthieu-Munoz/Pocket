@@ -128,6 +128,7 @@ export function useHomeWrites(
           id: transfer.id,
           body: { date: data.today },
           ...pendingGuard(latest, transfer.id),
+          expectedAmount: transfer.amount,
         });
         const undo = {
           type: "transaction.delete" as const,
@@ -152,7 +153,11 @@ export function useHomeWrites(
 
     transferIgnore: (transfer: PendingTransfer, message: string) =>
       write(`transfer:${transfer.id}`, async () => {
-        await run({ type: "transfer.delete", id: transfer.id });
+        await run({
+          type: "transfer.delete",
+          id: transfer.id,
+          expectedAmount: transfer.amount,
+        });
         done(message, () => run({ type: "transfer.restore", id: transfer.id }));
       }),
 

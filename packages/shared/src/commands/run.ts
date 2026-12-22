@@ -19,6 +19,7 @@ import { groupCommands } from "./groups";
 import { iconCommands } from "./icons";
 import { importCommands } from "./import";
 import { instalmentCommands } from "./instalment";
+import { ledgerPendingTransfers } from "./late-changes";
 import { lineCommands } from "./lines";
 import { moveCommands } from "./move";
 import { overrideCommands } from "./overrides";
@@ -89,6 +90,16 @@ export function runCommand<T extends CommandType>(
   }
   // Check under the same queue as the write. A prior queued edit may have
   // landed since the screen checked its snapshot.
+  // Coverage can change when a different purchase arrives without
+  // touching the pending record itself.
+  const action = parsed.data;
+  if (
+    (action.type === "transfer.done" || action.type === "transfer.delete") &&
+    action.expectedAmount !== undefined &&
+    ledgerPendingTransfers(state).find((p) => p.id === action.id)?.amount !==
+      action.expectedAmount
+  )
+    return { error: "conflict", message: CONFLICT_MESSAGES.changedTransfer };
   if (
     "ifUnchanged" in parsed.data &&
     parsed.data.ifUnchanged?.some(
