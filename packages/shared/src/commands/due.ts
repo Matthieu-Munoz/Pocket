@@ -70,6 +70,11 @@ function destination(
   }
   const pot = state.get("pot", line.potId);
   if (!pot) throw refuse.notFound();
+  if (
+    pot.archivedAt !== null ||
+    state.get("account", pot.accountId)?.archivedAt !== null
+  )
+    throw refuse.invalid(SCHEMA_MESSAGES.archivedDestination);
   if (pot.accountId === accountId) {
     throw refuse.invalid(SCHEMA_MESSAGES.transferSameAccount);
   }

@@ -130,6 +130,29 @@ describe("due.validate", () => {
     });
   });
 
+  it.each(["account", "pot"] as const)(
+    "rejects an archived savings destination (%s) without moving money",
+    (target) => {
+      const body = electricite({ lineId: L.provision, amount: 2917 });
+      if (target === "account")
+        ledger.ok({ type: "account.archive", id: A.livretA });
+      else ledger.ok({ type: "pot.archive", id: P.provision });
+      const before = [A.compteCourant, A.livretA].map((id) =>
+        ledger.accountBalance(id),
+      );
+      expect(ledger.refused({ type: "due.validate", body }).error).toBe(
+        "invalid",
+      );
+      expect(
+        [A.compteCourant, A.livretA].map((id) => ledger.accountBalance(id)),
+      ).toEqual(before);
+      if (target === "account")
+        ledger.ok({ type: "account.unarchive", id: A.livretA });
+      else ledger.ok({ type: "pot.unarchive", id: P.provision });
+      expect(validate(body).transaction.amount).toBe(2917);
+    },
+  );
+
   it("a savings transfer from the pot's own account: invalid", () => {
     expect(
       ledger.refused({

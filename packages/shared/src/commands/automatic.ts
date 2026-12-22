@@ -183,10 +183,23 @@ export function materializeAutomatic(
   for (let month = reach; month <= current; month = addMonths(month, 1)) {
     for (const entry of automaticToLog(ledgerMonthInput(now, month), today)) {
       const accountId = entry.accountId ?? fallbackAccount;
-      if (accountId === null || now.get("account", accountId) === null) {
+      // Do not redirect a scheduled charge to a different account. A restore
+      // or reassignment can still log it once while the month is open.
+      if (
+        accountId === null ||
+        now.get("account", accountId)?.archivedAt !== null
+      ) {
         continue;
       }
-      if (entry.type === "transfer" && entry.toAccountId === null) continue;
+      if (
+        entry.type === "transfer" &&
+        (!entry.toAccountId ||
+          entry.toAccountId === accountId ||
+          now.get("account", entry.toAccountId)?.archivedAt !== null ||
+          !entry.toPotId ||
+          now.get("pot", entry.toPotId)?.archivedAt !== null)
+      )
+        continue;
       const line = now.get("line", entry.lineId);
       if (line === null) continue;
       const id = entryIdOf(now, entry, line, first, calendar);
