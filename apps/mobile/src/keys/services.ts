@@ -45,7 +45,7 @@ import {
   oldCacheMayExist,
   withOldCache,
 } from "@/data/local-store/old-cache-file";
-import { syncNow as sendPhase6Queue } from "@/data/sync";
+import { oldStoreGuard } from "@/data/local-store/old-store-release";
 import { deviceToday } from "@/data/today";
 import { printPage } from "../../modules/pocket-print";
 import type { ApprovalFacts } from "./approval";
@@ -435,15 +435,19 @@ export function runOwnerMigration(handlers: {
   onChecked(hero: MigrationHero): void;
 }): Promise<MigrationResult> {
   const controller = localController();
+  const checkLegacy = oldStoreGuard();
   return migrateFromLegacy({
     today: () => deviceToday(),
     progress: migrationProgress,
     flushQueue: async () => {
+      checkLegacy();
       // No file, no queue: the Phase 6 store would create it.
       if (!oldCacheMayExist()) return;
       const legacy = dataStore();
       await legacy.start();
-      await sendPhase6Queue();
+      checkLegacy();
+      await legacy.syncNow();
+      checkLegacy();
       if (legacy.getStatus().queued > 0) {
         throw new Error("migration: the Phase 6 queue isn't sent yet");
       }

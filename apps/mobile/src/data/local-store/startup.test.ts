@@ -8,6 +8,7 @@ import type { Id, IsoDate, User } from "@pocket/shared";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createLocalController, type LocalController } from "./controller";
 import { createKeyStore, type SecureStoreLike } from "./key-store";
+import { onOldStoreRelease } from "./old-store-release";
 import { createSqliteAdapter } from "./sqlite-adapter";
 import {
   FakeRelay,
@@ -122,18 +123,17 @@ vi.mock("expo-sqlite", async () => {
 // sign-out releases it before it empties pocket.db, so nothing in memory
 // writes the rows back or sends the old queue after SUPPRIMER. Records how
 // many old operations pocket.db still held when it was released.
-const released = vi.hoisted(() => [] as number[]);
-vi.mock("./old-store-release", () => ({
-  releaseOldStore: () => {
-    const db = oldRaw.db as {
-      prepare(sql: string): { get(): unknown };
-    };
-    const { n } = db.prepare("SELECT COUNT(*) AS n FROM ops").get() as {
-      n: number;
-    };
-    released.push(n);
-  },
-}));
+const released: number[] = [];
+onOldStoreRelease(async () => {
+  await new Promise<void>((done) => setImmediate(done));
+  const db = oldRaw.db as {
+    prepare(sql: string): { get(): unknown };
+  };
+  const { n } = db.prepare("SELECT COUNT(*) AS n FROM ops").get() as {
+    n: number;
+  };
+  released.push(n);
+});
 
 // The plain export's folder picker and file (the device's): what was saved.
 const exported = vi.hoisted(() => ({
