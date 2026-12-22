@@ -54,7 +54,16 @@ export function exportDataFrom(
     accounts: inListOrder(state.all("account")),
     pots: inListOrder(state.all("pot")),
     groups: inListOrder(state.all("group")),
-    lines: inListOrder(state.all("line")),
+    lines: inListOrder(state.all("line")).map((line) => {
+      // The plain export has no tombstones. A deliberate removal must
+      // never look like an interrupted push after importing this file.
+      const { instalmentOverrideIds, ...rest } = line;
+      if (!instalmentOverrideIds) return line;
+      const live = instalmentOverrideIds.filter(
+        (id) => !state.record("lineOverride", id)?.deletedAt,
+      );
+      return live.length ? { ...rest, instalmentOverrideIds: live } : rest;
+    }),
     overrides: [...state.all("lineOverride")].sort(
       byKeys(
         (o) => o.lineId,

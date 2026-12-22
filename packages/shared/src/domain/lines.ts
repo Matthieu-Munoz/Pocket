@@ -160,8 +160,8 @@ export const lineSchema = z
     ...rowFields,
     ...lineFields,
     // Optional on older encrypted records. Kept with the bill across devices.
-    /** Number of custom payments originally written, for safe placement after a pull. */
-    instalmentOverrideCount: z.int().min(1).max(120).optional(),
+    /** Original override keys. A deleted key has a tombstone. A missing key may be in the next push. */
+    instalmentOverrideIds: z.array(idSchema).min(1).max(120).optional(),
     renewalReminder: z.enum(["week", "month"]).nullable().optional(),
     previousPrice: positiveCentsSchema.optional(),
     priceChangedOn: isoDateSchema.optional(),

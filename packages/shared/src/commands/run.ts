@@ -4,6 +4,7 @@
 // lanes only fill their files.
 import { CONFLICT_MESSAGES, ERROR_MESSAGES } from "../api/errors";
 import type { Cents, Id } from "../domain/primitives";
+import { instalmentMonths } from "../engine/schedule";
 import type { LocalState } from "../local/types";
 import {
   accountMonthCommands,
@@ -23,7 +24,7 @@ import { groupCommands } from "./groups";
 import { iconCommands } from "./icons";
 import { importCommands } from "./import";
 import { instalmentCommands } from "./instalment";
-import { ledgerPendingTransfers } from "./late-changes";
+import { ledgerCalendar, ledgerPendingTransfers } from "./late-changes";
 import { lineCommands } from "./lines";
 import { moveCommands } from "./move";
 import { overrideCommands } from "./overrides";
@@ -124,6 +125,37 @@ export function runCommand<T extends CommandType>(
           ? CONFLICT_MESSAGES.changedTransfer
           : CONFLICT_MESSAGES.changedRecord,
     };
+  // A push may stop between a split and the rows with its custom
+  // amounts. Refuse only changes that would write over an incomplete
+  // schedule or freeze the wrong amount into a month.
+  const waiting = (id: Id) =>
+    state
+      .get("line", id)
+      ?.instalmentOverrideIds?.some(
+        (key) => !state.record("lineOverride", key),
+      );
+  if (
+    ((action.type === "due.skip" || action.type === "due.validate") &&
+      waiting(action.body.lineId)) ||
+    (action.type === "lineOverride.put" && waiting(action.lineId)) ||
+    (action.type === "lineOverride.delete" &&
+      waiting(action.lineId) &&
+      state
+        .all("lineOverride")
+        .some((o) => o.lineId === action.lineId && o.month === action.month)) ||
+    (action.type === "month.close" &&
+      state
+        .all("line")
+        .some(
+          (line) =>
+            line.instalmentOverrideIds &&
+            waiting(line.id) &&
+            instalmentMonths(line, ledgerCalendar(state)).includes(
+              action.month,
+            ),
+        ))
+  )
+    return { error: "conflict", message: CONFLICT_MESSAGES.changedRecord };
   // The parsed type is T: the schema keeps the discriminant as given.
   const handler = COMMAND_HANDLERS[
     parsed.data.type
@@ -149,12 +181,12 @@ export function runCommand<T extends CommandType>(
           action.body.month,
         );
       case "month.close":
-        // Once closed, that key cannot move. Place only splits touching
-        // this month, including an override belonging to the next payment.
+        // Place only splits touching this month, including an override
+        // belonging to the next payment.
         return state
           .all("line")
           .flatMap((line) =>
-            line.instalmentOverrideCount
+            line.instalmentOverrideIds
               ? settleInstalmentOverrides(state, ctx, line.id, action.month)
               : [],
           );

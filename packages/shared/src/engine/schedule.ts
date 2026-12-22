@@ -268,7 +268,6 @@ export function paymentOverrides(
   line: Line,
   stored: LineOverride[],
   ctx: CalendarContext,
-  closed: ReadonlySet<MonthKey>,
   transactions: readonly Pick<
     Transaction,
     | "lineId"
@@ -286,10 +285,9 @@ export function paymentOverrides(
       row.instalmentIndex === undefined
         ? undefined
         : months[row.instalmentIndex];
-    const month =
-      target && !closed.has(row.month) && !closed.has(target)
-        ? target
-        : row.month;
+    // A close on the other device can predate this purchase. Its frozen
+    // snapshot stays untouched. An open payment still follows its date.
+    const month = target ?? row.month;
     const existing = placed.get(month);
     if (
       !existing ||
@@ -336,15 +334,11 @@ function overrideFor(
   if (line.instalmentCount && line.frequency === "monthly") {
     const stored = ctx.overrides.filter((o) => o.lineId === line.id);
     if (stored.some((o) => o.instalmentIndex !== undefined)) {
-      const closed = new Set(
-        ctx.closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
-      );
       return (
         paymentOverrides(
           line,
           stored,
           ctx,
-          closed,
           ctx.history ?? ctx.transactions,
         ).get(month)?.amount ?? null
       );

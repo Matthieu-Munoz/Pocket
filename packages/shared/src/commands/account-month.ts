@@ -526,7 +526,7 @@ export function settleInstalmentOverrides(
 ): RecordWrite[] {
   const line = state.get("line", id);
   if (
-    !line?.instalmentOverrideCount ||
+    !line?.instalmentOverrideIds ||
     !line.instalmentCount ||
     line.frequency !== "monthly"
   )
@@ -534,9 +534,8 @@ export function settleInstalmentOverrides(
   const stored = state.all("lineOverride").filter((o) => o.lineId === id);
   const calendar = ledgerCalendar(state);
   if (!calendar.rules.length) return [];
-  const closed = new Set(closedMonthsOf(state));
   const transactions = state.all("transaction");
-  const placed = paymentOverrides(line, stored, calendar, closed, transactions);
+  const placed = paymentOverrides(line, stored, calendar, transactions);
   if (
     placed.size !== stored.length ||
     ![...placed].some(
@@ -545,11 +544,12 @@ export function settleInstalmentOverrides(
   )
     return [];
   const indexed = stored.filter((o) => o.instalmentIndex !== undefined);
-  // Two absent rows can cancel each other to the cent. Check the original
-  // count, not the sum. A manual deletion also leaves fewer rows: keep the
-  // live schedule readable without waiting for a row that won't arrive.
+  // Check original keys, including tombstones. An individual amount
+  // replaces a custom row and legitimately drops its payment index.
   if (
-    indexed.length !== line.instalmentOverrideCount ||
+    line.instalmentOverrideIds.some(
+      (key) => !state.record("lineOverride", key),
+    ) ||
     new Set(indexed.map((o) => o.instalmentIndex)).size !== indexed.length
   )
     return [];

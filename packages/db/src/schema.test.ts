@@ -83,7 +83,7 @@ describe("row types match the domain schemas field for field", () => {
     expectTypeOf<typeof s.lines.$inferSelect>().toEqualTypeOf<
       Omit<
         Line,
-        | "instalmentOverrideCount"
+        | "instalmentOverrideIds"
         | "renewalReminder"
         | "previousPrice"
         | "priceChangedOn"

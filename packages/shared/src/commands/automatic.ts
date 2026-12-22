@@ -184,6 +184,10 @@ export function materializeAutomatic(
   for (let month = reach; month <= current; month = addMonths(month, 1)) {
     const paidLoans = new Set<Id>();
     for (const entry of automaticToLog(ledgerMonthInput(now, month), today)) {
+      // Two successive pushes can each look like a complete pull. Never
+      // stamp a default payment between the line and its custom amounts.
+      const keys = now.get("line", entry.lineId)?.instalmentOverrideIds;
+      if (keys?.some((key) => !now.record("lineOverride", key))) continue;
       const accountId = entry.accountId ?? fallbackAccount;
       // Do not redirect a scheduled charge to a different account. A restore
       // or reassignment can still log it once while the month is open.

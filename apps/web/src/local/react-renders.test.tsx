@@ -400,3 +400,25 @@ describe("the close's catch-up and the store read when acting", () => {
     expect(wouldRender()).toBe(true);
   });
 });
+
+it("retries automatic payments when a second completed pull supplies missing custom keys", () => {
+  const t = tab();
+  let present = false;
+  const snapshot = () => ({
+    ...t.snapshot,
+    state: {
+      all: () => [{ id: "split", instalmentOverrideIds: ["override"] }],
+      record: () => (present ? { data: { amount: 30000 } } : null),
+    } as unknown as LocalState,
+    version: t.snapshot.version + 1,
+  });
+  t.snapshot = snapshot();
+  render(t, () => useAutomaticEntries());
+  syncMoves(t, { state: "syncing" });
+  expect(wouldRender()).toBe(false);
+  t.snapshot = snapshot();
+  expect(wouldRender()).toBe(false);
+  present = true;
+  t.snapshot = snapshot();
+  expect(wouldRender()).toBe(true);
+});
