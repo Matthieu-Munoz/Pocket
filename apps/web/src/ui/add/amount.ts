@@ -6,6 +6,7 @@
 import {
   type Cents,
   hasTooManyDecimals,
+  moneyDigits,
   NARROW_NBSP,
   NBSP,
   parseMoney,
@@ -40,8 +41,6 @@ export type Key =
   | "00"
   | "back"
   | "clear";
-
-const RAW = /^(\d*)(?:,(\d*))?$/;
 
 function parts(raw: string): { whole: string; comma: boolean; dec: string } {
   const comma = raw.includes(",");
@@ -94,35 +93,68 @@ export function rawFromCents(cents: Cents): string {
  * (`1.234,56`) goes through the shared parser.
  */
 export function typeAmount(text: string): AmountStep {
-  let cleaned = text.replace(/[\s  ]/g, "").replace(/€$/, "");
-  // Two different separators: the last one is the decimal separator and the
-  // other must group digits by three (`1.234,56`, `1,234.56`).
-  const dot = cleaned.lastIndexOf(".");
-  const comma = cleaned.lastIndexOf(",");
-  if (dot !== -1 && comma !== -1) {
-    const decimal = dot > comma ? "." : ",";
-    const group = decimal === "." ? "," : ".";
-    const [whole = "", dec = ""] = cleaned.split(decimal);
-    if (!/^\d{1,3}(?:[.,]\d{3})*$/.test(whole) || whole.includes(decimal)) {
-      return { reject: "format" };
+  if (text === "") return { raw: "" };
+  if (text === "," || text === ".") return { raw: "0," };
+  const digits = moneyDigits(text);
+  if (!digits || digits.negative) return { reject: "format" };
+  const whole = digits.whole.replace(/^0+(?=\d)/, "");
+  if (whole.length > MAX_WHOLE_DIGITS) return { reject: "max" };
+  return {
+    raw: digits.fraction === undefined ? whole : `${whole},${digits.fraction}`,
+  };
+}
+
+/** Remove only our own live grouping while editing an existing number.
+ * Replacements, including paste, must supply well-formed groups. */
+export function editedAmount(
+  field: HTMLInputElement,
+  input: InputEvent,
+  previous: string,
+) {
+  const { value, selectionStart } = field;
+  const deleting = input.inputType?.startsWith("delete");
+  const editing =
+    deleting ||
+    (input.inputType === "insertText" &&
+      input.data?.length === 1 &&
+      input.data !== NARROW_NBSP);
+  if (!editing || input.isComposing || selectionStart === null) return value;
+  let raw = value.replaceAll(NARROW_NBSP, "");
+  let offset = value
+    .slice(0, selectionStart)
+    .replaceAll(NARROW_NBSP, "").length;
+  // Deleting just a grouping separator would put it straight back.
+  if (
+    deleting &&
+    raw === previous &&
+    displayAmount(previous).length === value.length + 1
+  ) {
+    if (input.inputType === "deleteContentBackward") offset--;
+    raw = raw.slice(0, offset) + raw.slice(offset + 1);
+  }
+  // Controlled inputs otherwise put the cursor at the end on regrouping.
+  // Only restore it on the same focused value, after React has painted it.
+  if (offset < raw.length) {
+    const shown = displayAmount(raw.replace(".", ","));
+    let pos = 0;
+    for (let i = 0; i < offset && pos < shown.length; pos++) {
+      if (shown[pos] !== NARROW_NBSP) i++;
     }
-    cleaned = `${whole.split(group).join("")},${dec}`;
+    queueMicrotask(() => {
+      if (document.activeElement === field && field.value === shown)
+        field.setSelectionRange(pos, pos);
+    });
   }
-  cleaned = cleaned.replace(".", ",");
-  const match = RAW.exec(cleaned);
-  if (match) {
-    const whole = (match[1] ?? "").replace(/^0+(?=\d)/, "");
-    const dec = match[2];
-    if (dec !== undefined && dec.length > 2) return { reject: "format" };
-    if (whole.length > MAX_WHOLE_DIGITS) return { reject: "max" };
-    if (dec === undefined) return { raw: whole };
-    return { raw: `${whole === "" ? "0" : whole},${dec}` };
-  }
-  if (hasTooManyDecimals(text)) return { reject: "format" };
-  const cents = parseMoney(text);
-  if (cents === null || cents < 0) return { reject: "format" };
-  if (cents > MAX_ENTRY_CENTS) return { reject: "max" };
-  return { raw: rawFromCents(cents) };
+  return raw;
+}
+
+/** Single-line inputs strip line breaks before onChange, merging amounts. */
+export function preventJoinedAmounts(event: {
+  clipboardData: DataTransfer;
+  preventDefault(): void;
+}) {
+  if (/[\r\n]/.test(event.clipboardData.getData("text").trim()))
+    event.preventDefault();
 }
 
 /** The amount as shown while typing: grouped (`1 250,5`), never padded. */

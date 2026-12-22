@@ -1120,3 +1120,114 @@ async function animationsDone(page: Page) {
     }
   });
 }
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`Add rejects malformed whole amounts, keeps grouping editable and persists exact cents (${reducedMotion})`, async ({
+    app: page,
+    account,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    const dialog = await openAdd(page);
+    const input = dialog.getByRole("textbox", { name: /^Montant/ });
+    await input.fill("42");
+    await input.fill("1.234,56,89");
+    const dir = shotsDir("web-add");
+    if (dir)
+      await page.screenshot({ path: `${dir}/malformed-${reducedMotion}.png` });
+    await expect(input).toHaveValue("42");
+    await input.fill("12 5");
+    await expect(input).toHaveValue("42");
+    // Exercise the guard before a single-line input strips newlines.
+    // Never read or overwrite the user's clipboard.
+    const allowed = await input.evaluate((field) => {
+      return ["1\n234", "1 234,50"].map((text) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", text);
+        return field.dispatchEvent(
+          new ClipboardEvent("paste", {
+            bubbles: true,
+            cancelable: true,
+            clipboardData,
+          }),
+        );
+      });
+    });
+    expect(allowed).toEqual([false, true]);
+    await expect(input).toBeFocused();
+    await input.fill("");
+    await input.pressSequentially("12345");
+    await expect(input).toHaveValue("12 345");
+    await input.press("Backspace");
+    await expect(input).toHaveValue("1 234");
+    await input.fill("€1.234,50");
+    await expect(input).toHaveValue("1 234,50");
+    await row(dialog, NONE).click();
+    await expect(dialog).toBeHidden();
+    const saved = await synced(account.pocketId, (txs) => txs.length > 0);
+    expect(saved).toMatchObject([
+      { type: "expense", amount: 123450, lineId: null },
+    ]);
+  });
+}
+
+test("Add keeps the logical caret through regrouping", async ({
+  app: page,
+}) => {
+  const dialog = await openAdd(page);
+  const input = dialog.getByRole("textbox", { name: /^Montant/ });
+  await input.fill("1234");
+  await input.evaluate((field: HTMLInputElement) =>
+    field.setSelectionRange(2, 2),
+  );
+  await input.press("9");
+  await expect(input).toHaveValue("19 234");
+  await input.press("Backspace");
+  await expect(input).toHaveValue("1 234");
+});
+
+test("Add refuses to submit a previous amount after an invalid replacement", async ({
+  app: page,
+  account,
+}) => {
+  const dialog = await openAdd(page);
+  const input = dialog.getByRole("textbox", { name: /^Montant/ });
+  await input.fill("42");
+  await input.fill("1.234");
+  await expect(input).toHaveAccessibleDescription(
+    "Deux chiffres après la virgule au maximum",
+  );
+  await row(dialog, NONE).click();
+  await expect(input).toBeFocused();
+  expect(await transactions(account.pocketId)).toHaveLength(0);
+  await input.fill("21,04");
+  await row(dialog, NONE).click();
+  const saved = await synced(account.pocketId, (txs) => txs.length > 0);
+  expect(saved).toMatchObject([{ amount: 2104 }]);
+});
+
+test("Add identifies the closed budget month without preventing a late entry", async ({
+  app: page,
+  account,
+}) => {
+  const dialog = await openAdd(page);
+  await page.keyboard.type("8,37");
+  await dialog
+    .getByRole("combobox", { name: "Date" })
+    .selectOption({ label: "Autre date…" });
+  const date = dialog.getByLabel("Date", { exact: true });
+  await date.fill("2026-11-04");
+  const notice = dialog.getByText(/^Octobre est clôturé\./);
+  await expect(notice).toBeVisible();
+  await date.fill("2026-12-07");
+  await expect(notice).toBeHidden();
+  await date.fill("2026-10-31");
+  await expect(notice).toBeVisible();
+  await row(dialog, NONE).click();
+  await expect(dialog).toBeHidden();
+  const txs = await synced(account.pocketId, (rows) =>
+    rows.some((tx) => tx.amount === 837),
+  );
+  expect(txs.filter((tx) => tx.amount === 837)).toMatchObject([
+    { date: "2026-10-31", countsFor: "2026-10" },
+  ]);
+});

@@ -13,6 +13,7 @@
 // change).
 import {
   ADD_NONAME_COPY,
+  addClosedNote,
   addDays,
   budgetMonthOf,
   formatMoney,
@@ -1001,13 +1002,22 @@ export function AddScreen({ params }: { params: AddParams }) {
       </>
     ) : null;
 
+  const dateNote =
+    beforeStart ??
+    (data &&
+      addClosedNote(
+        data.closes,
+        countsFor,
+        month,
+        draft.type !== "transfer" && !draft.paidFromPotId,
+      ));
   const whatInfo = (
     <>
       {potInfo}
-      {beforeStart ? (
+      {dateNote ? (
         <View
           accessible
-          accessibilityLabel={beforeStart}
+          accessibilityLabel={dateNote}
           accessibilityLiveRegion="polite"
           style={styles.potLine}
         >
@@ -1023,7 +1033,7 @@ export function AddScreen({ params }: { params: AddParams }) {
               { color: theme.colors.onSurfaceVariant },
             ]}
           >
-            {beforeStart}
+            {dateNote}
           </Text>
         </View>
       ) : null}

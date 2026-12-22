@@ -20,6 +20,7 @@ import {
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { NoLeaderError } from "@/local";
+import { preventJoinedAmounts } from "@/ui/add/amount";
 import { AmountLayer, amountEdit, figureClass } from "@/ui/add/amount-motion";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
 import { useLoadedBundle, useLocalToday, useRun } from "@/ui/plan/local-data";
@@ -492,6 +493,10 @@ function Amount({
       <input
         aria-label={copy.amount}
         value={value}
+        onPaste={(event) => {
+          preventJoinedAmounts(event);
+          if (event.defaultPrevented && !disabled) onText("", "");
+        }}
         inputMode={compact ? "none" : "decimal"}
         autoComplete="off"
         readOnly={disabled}

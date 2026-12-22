@@ -90,40 +90,47 @@ export function formatMoney(
   return `${signPrefix(cents, sign)}${groupThousands(String(euros))}${fraction}${NBSP}€`;
 }
 
-const SPACES = /[\s  ]/g;
-const AMOUNT = /^(\d*)(?:[.,](\d*))?$/;
-/** `1 234`, `12 345 678`, optionally signed: groups of three after the first. */
-const THOUSANDS = /^[-\u2212]?\d{1,3}(?:\s\d{3})*$/;
+const SPACES = /[ \u00a0\u202f]/g;
 
 /**
- * Reads what someone typed: `12,5`, `12.50`, `1 234,56`, `1234`, `35 €`, a
- * leading `-` or `−`. Null when empty, invalid, or more than 2 decimals.
+ * The editable digits of one amount. Keep the fractional text, including a
+ * trailing comma and any final zero. Never join spreadsheet rows or cells.
  */
-export function parseMoney(input: string): Cents | null {
+export function moneyDigits(input: string) {
   let text = input.trim();
-  if (text.endsWith("€")) text = text.slice(0, -1).trimEnd();
-  // Spaces only as thousands separators (`1 234 567`): a space anywhere else
-  // is a typo, likely for the decimal comma (`12 5`), and must not silently
-  // become an amount 100 times larger.
-  const wholePart = text.split(/[.,]/)[0] ?? "";
-  if (/\s/.test(wholePart) && !THOUSANDS.test(wholePart)) return null;
-  if (/[.,].*\s/.test(text)) return null;
-  text = text.replace(SPACES, "");
-  let negative = false;
-  if (text.startsWith("-") || text.startsWith(MINUS)) {
-    negative = true;
-    text = text.slice(1);
+  if (text.startsWith("€")) text = text.slice(1).trimStart();
+  else if (text.endsWith("€")) text = text.slice(0, -1).trimEnd();
+
+  const negative = text.startsWith("-") || text.startsWith(MINUS);
+  if (negative) text = text.slice(1);
+
+  // The final separator is decimal. Any earlier punctuation must be
+  // the other separator and group *every* thousands block consistently.
+  const at = Math.max(text.lastIndexOf("."), text.lastIndexOf(","));
+  let whole = at < 0 ? text : text.slice(0, at);
+  const fraction = at < 0 ? undefined : text.slice(at + 1);
+  if (fraction !== undefined && !/^\d{0,2}$/.test(fraction)) return null;
+  if (!whole && !fraction) return null;
+  if (!/^\d*$/.test(whole)) {
+    if (/^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/.test(whole)) {
+      whole = whole.replace(SPACES, "");
+    } else if (text[at] === "," && /^\d{1,3}(?:\.\d{3})+$/.test(whole)) {
+      whole = whole.replaceAll(".", "");
+    } else if (text[at] === "." && /^\d{1,3}(?:,\d{3})+$/.test(whole)) {
+      whole = whole.replaceAll(",", "");
+    } else return null;
   }
-  const match = AMOUNT.exec(text);
-  if (!match) return null;
-  const whole = match[1] ?? "";
-  const fraction = match[2] ?? "";
-  if (whole === "" && fraction === "") return null;
-  if (fraction.length > 2) return null;
+  return { whole: whole || "0", fraction, negative };
+}
+
+/** Read one amount in integer cents. Reject malformed or unsafe amounts. */
+export function parseMoney(input: string): Cents | null {
+  const digits = moneyDigits(input);
+  if (!digits) return null;
   const cents =
-    Number(whole || "0") * 100 + Number(fraction.padEnd(2, "0") || "0");
+    Number(digits.whole) * 100 + Number(digits.fraction?.padEnd(2, "0") ?? 0);
   if (!Number.isSafeInteger(cents)) return null;
-  return negative ? -cents : cents;
+  return digits.negative ? -cents : cents;
 }
 
 /** True when `input` has more than two digits after the decimal separator (_Deux chiffres après la virgule au maximum_). */

@@ -315,9 +315,18 @@ function matchingRows(
 // Keep French thousands groups together, even inside a mixed query.
 // Other words may match different fields of the same operation.
 function searchTerms(query: string) {
-  const folded = foldOnce(query.trim()).replace(/(\d)\s*€/gu, "$1");
+  // Capture an optional currency symbol with the complete value. Removing
+  // it first could join "2 € 400" or split a group next to a year.
+  const folded = foldOnce(query.trim());
   return (
-    folded.match(/[-−]?\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?(?=\s|$)|\S+/gu) ?? []
+    folded.match(
+      /(?:€\s*)?[-−]?(?:\d{1,3}(?:[ .\u00a0\u202f,]\d{3})+|\d+)(?:[.,]\d{1,2})?(?:\s*€)?(?=\s|$)|\S+/gu,
+    ) ?? []
+  ).map((term) =>
+    // Keep a neighbouring year usable as a date term too.
+    term.includes("€") && amountQuery(term)
+      ? term.replace("€", "").trim()
+      : term,
   );
 }
 

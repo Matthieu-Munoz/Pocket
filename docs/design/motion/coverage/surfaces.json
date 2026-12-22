@@ -697,12 +697,13 @@
     "decision": "reuse",
     "ids": [
       "add.picker.click-the-emoji-on-a-suggestion",
-      "add.picker.search-set-or-remove-an-emoji"
+      "add.picker.search-set-or-remove-an-emoji",
+      "add.calendar.choose-aujourdhui-hier-or-autre-date"
     ],
-    "reason": "XV2 Android: lineIcon from @pocket/shared. No trigger, timing, easing or outcome changed",
-    "evidence": "vitest via check.sh mobile shared (6697 passed); no device pass this round",
+    "reason": "Use the existing polite static info line after native date selection. Preserve dismissal and focus.",
+    "evidence": "Keel close-web-retry confirms date changes and late save. close-android-green exercises the mounted Add screen with a recorded native date callback. Device retest open.",
     "area": "add",
-    "digest": "22561014b6721d63d427577f3c6032ce6ceae6232d377b4cca7a93924439910f"
+    "digest": "414f42b95672bf07bcf21f96a7104cae7aacc35caa21b5c08613ddda53d6803f"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
     "decision": "reuse",
@@ -2628,7 +2629,7 @@
     "digest": "a2f6b34d6abc46db60b57890a68074c4f01564bba9ece401e96cfc57f7c0f95b"
   },
   "apps/web/src/ui/add/add-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.close-an-edited-form",
@@ -2637,12 +2638,15 @@
       "add.select.choose-a-payment-account",
       "add.calendar.choose-aujourdhui-hier-or-autre-date",
       "add.field.write-an-optional-note",
-      "add.expand.open-plus-doptions"
+      "add.expand.open-plus-doptions",
+      "add.paste.accept",
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Use the existing polite static info line after native date selection. Preserve dismissal and focus.",
+    "evidence": "Keel close-web-retry confirms date changes and late save. close-android-green exercises the mounted Add screen with a recorded native date callback. Device retest open.",
     "area": "add",
-    "digest": "e9e16342cf688b351cb368288e6a2d072a72757617e32fc4ef9dc12370d94d7a"
+    "digest": "5f5172d1f09d4ba6908663b4894602f55bde2659ee7b52cc9c6ea727810610e8"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "decision": "reuse",
@@ -3463,12 +3467,15 @@
     "digest": "2ecd75971c200e0caf51941e8fa1a26ae76cb5312ecdde30f8d81c27640eaa2f"
   },
   "apps/web/src/ui/system/money-field.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "AS-25: the amount shows grouped at rest and plain while focused; text swaps on focus and blur with no animation, as before",
-    "evidence": "money-field-logic.test.ts restingMoneyText; field.test.tsx",
+    "decision": "reuse",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "add.paste.accept"
+    ],
+    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
+    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
     "area": "controls",
-    "digest": "c7442f6a01ad0641d61365c51be667a113103c9dbdb343423d55d0cb2d275e5d"
+    "digest": "d8fbf4825f2b02b9396bd27a7a71506c96b3366ff4f285bb11738f079faec7ed"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
     "decision": "unchanged",
@@ -3738,12 +3745,14 @@
     "decision": "reuse",
     "ids": [
       "accounts.add.start-virement-from-an-account",
-      "controls.select.choose-an-item-from-a-picker"
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer"
     ],
-    "reason": "De and Vers become the kit PickRow (native select, focus underline); the sheet's flow, keypad and saving states are unchanged",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
+    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
     "area": "accounts",
-    "digest": "7ef7902d196412e47186d71abed89098ce6f87afef659898efc2334839ade44c"
+    "digest": "71aad80fbae25aee535a281a8d8b0dcf6d97d79571cecc7e1f68b8249f1a2387"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
@@ -4356,12 +4365,16 @@
     "digest": "4a3f0f61f0371d2bb3681bb8349a853c2cf6b4ae7ae3ca9ec0f2a417116b0bab"
   },
   "apps/web/src/ui/objects/amount-entry.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "add.paste.accept"
+    ],
+    "reason": "Preserve the complete in-progress text in native fields after a refusal. Keep validation still until corrected.",
+    "evidence": "Keel bill-key-verified and sequential-probe. Rejected tails blocked on Enter and correction recovered. Activity host retest pending.",
     "area": "controls",
-    "digest": "e125394dcdedc0fcf35d6a66ba506d2aa05d70ee72992041276a8651ccbcc1ca"
+    "digest": "0348fa2c484023b803d2ad76b3816a71adc51601ac8e9030213357574f57c140"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4625,12 +4638,16 @@
     "digest": "9b323b7dd9fa5436e8498945253095ca53ace8fdb6e5ddc265a9f42ebc9b0b4c"
   },
   "apps/web/src/ui/activity/editor.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "activity.transaction.preview"
+    ],
+    "reason": "Preserve the complete in-progress text in native fields after a refusal. Keep validation still until corrected.",
+    "evidence": "Keel bill-key-verified and sequential-probe. Rejected tails blocked on Enter and correction recovered. Activity host retest pending.",
     "area": "activity",
-    "digest": "ec59174e7bd626f94851f53cd466896451571f04e5984186f50fe57213212931"
+    "digest": "7719bfe17b2c69d01de6c50ce8cc7f18764e89d979eb3198cfe9c10ce7bc08ef"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",

@@ -30,6 +30,7 @@ import {
   type KeyOutcome,
   type KeypadKey,
   keypadCents,
+  MAX_TRANSACTION_CENTS,
   pressKey,
 } from "./keypad-input";
 
@@ -375,7 +376,7 @@ export function keyPress(
 
 /** What saving would record: the typed amount, else the prefill. */
 export function draftCents(draft: Draft): Cents | null {
-  return keypadCents(draft.amount) ?? draft.prefill;
+  return draft.amount === "" ? draft.prefill : keypadCents(draft.amount);
 }
 
 function asTransaction(draft: Draft, countsFor: MonthKey | null): Transaction {
@@ -495,17 +496,12 @@ export function buildSave(
       message: SCHEMA_MESSAGES.invalidRequest,
     };
   const cents = draftCents(draft);
-  if (cents === null)
+  const error = checkedAmountError(cents);
+  if (error || cents === null)
     return {
       ok: false,
       field: "amount",
-      message: SCHEMA_MESSAGES.amountMissing,
-    };
-  if (cents <= 0)
-    return {
-      ok: false,
-      field: "amount",
-      message: SCHEMA_MESSAGES.amountNotPositive,
+      message: error ?? SCHEMA_MESSAGES.amountMissing,
     };
   if (original?.beforePocket) {
     return {
@@ -697,8 +693,12 @@ export function tallKey(i: {
 
 /** What keeps screen 1 from moving on: no amount, or zero (`REJECT`). */
 export function amountError(draft: Draft): string | null {
-  const cents = draftCents(draft);
+  return checkedAmountError(draftCents(draft));
+}
+
+function checkedAmountError(cents: Cents | null) {
   if (cents === null) return SCHEMA_MESSAGES.amountMissing;
+  if (cents > MAX_TRANSACTION_CENTS) return SCHEMA_MESSAGES.amountTooLarge;
   if (cents <= 0) return SCHEMA_MESSAGES.amountNotPositive;
   return null;
 }

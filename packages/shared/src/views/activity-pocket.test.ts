@@ -184,3 +184,29 @@ it("gives each part its line's icon, as everywhere else (FY-07)", () => {
     segments.find((s) => s.key === "unplanned")?.icon ?? "more_horiz",
   ).toBe("more_horiz");
 });
+
+it.each(["€1 234,56", "courses € 1 234,56", "€1 234.56"])(
+  "keeps a prefixed amount together in %s",
+  (query) => {
+    expect(activityAmountMatches(123456, query)).toBe(true);
+    expect(activityAmountMatches(23456, query)).toBe(false);
+    expect(activityAmountMatches(100, query)).toBe(false);
+  },
+);
+
+it("keeps an interior currency symbol from joining amounts", () => {
+  expect(activityAmountMatches(123456, "1 € 234,56")).toBe(false);
+  expect(activityAmountMatches(240000, "2 € 400")).toBe(false);
+  expect(activityAmountMatches(123456, "1€234,56")).toBe(false);
+});
+
+it.each(["2 400 € 2026", "2 400,00€ 2026", "2026 €2 400", "2026 € 2 400"])(
+  "retains a currency group next to another search word in %s",
+  (query) => {
+    expect(searchAllTransactions(state, { q: query })).toMatchObject([
+      { amount: 240000 },
+    ]);
+    expect(activityAmountMatches(240000, query)).toBe(true);
+    expect(activityAmountMatches(40000, query)).toBe(false);
+  },
+);
