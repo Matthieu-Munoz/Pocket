@@ -73,9 +73,8 @@ export function ValidateSheet({
   const open = accounts.filter(
     (a) => a.archivedAt === null && a.kind !== "loan",
   );
-  const [accountId, setAccountId] = useState<Id | null>(
-    defaults.accountId ?? open[0]?.id ?? null,
-  );
+  const [selected, setAccountId] = useState<Id | null>(defaults.accountId);
+  const accountId = open.find((a) => a.id === selected)?.id ?? null;
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [details, setDetails] = useState(false);
@@ -85,7 +84,7 @@ export function ValidateSheet({
   const countsFor = countsForText(row.item, date, ctx);
   // Shown once, the two fields stay: a date that puts the bill back in its
   // own month doesn't fold them under the finger.
-  if (countsFor && !details) setDetails(true);
+  if ((countsFor || accountId === null) && !details) setDetails(true);
   const potPayment = defaults.pot
     ? potLine(pots, defaults.pot.id, amount)
     : null;
@@ -102,7 +101,10 @@ export function ValidateSheet({
       setError(SCHEMA_MESSAGES.amountMissing);
       return;
     }
-    if (accountId === null) return;
+    if (accountId === null) {
+      setFormError(open.length ? HOME_COPY.choosePayer : HOME_COPY.noPayer);
+      return;
+    }
     busy.current = true;
     setSaving(true);
     try {
@@ -184,7 +186,10 @@ export function ValidateSheet({
             label={HOME_COPY.account}
             value={accountId}
             options={open.map((a) => ({ value: a.id, label: a.name }))}
-            onChange={setAccountId}
+            onChange={(id) => {
+              setAccountId(id);
+              setFormError(null);
+            }}
           />
         </>
       ) : null}

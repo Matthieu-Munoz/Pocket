@@ -5,6 +5,7 @@ import {
   budgetMonthOf,
   type Cents,
   type DueItem,
+  duePayer,
   HOME_COPY,
   type Id,
   type IsoDate,
@@ -111,11 +112,16 @@ export function validateDefaults(
   line: { defaultAccountId: Id | null },
   today: IsoDate,
   settings: { defaultAccountId: Id | null },
+  payers: readonly { id: Id }[],
 ): { amount: Cents; date: IsoDate; accountId: Id | null } {
   return {
     amount: item.planned,
     date: item.dueDate <= today ? item.dueDate : today,
-    accountId: line.defaultAccountId ?? settings.defaultAccountId,
+    accountId: duePayer(
+      payers,
+      line.defaultAccountId,
+      settings.defaultAccountId,
+    ),
   };
 }
 

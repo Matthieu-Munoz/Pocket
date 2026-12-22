@@ -59,25 +59,35 @@ export function BillSheet({
   onSave: (real: RealAmount) => Promise<void>;
 }) {
   const uid = useId();
-  const start = validateDefaults(item, line, today, { defaultAccountId });
+  const start = validateDefaults(
+    item,
+    line,
+    today,
+    { defaultAccountId },
+    accounts,
+  );
   const { raw, onRaw, onKey } = useSheetAmount(rawFromCents(start.amount));
   const [date, setDate] = useState<IsoDate>(start.date);
-  const [accountId, setAccountId] = useState<Id | null>(
-    start.accountId ?? accounts[0]?.id ?? null,
-  );
+  const [selected, setAccountId] = useState<Id | null>(start.accountId);
+  const accountId = accounts.find((a) => a.id === selected)?.id ?? null;
+  const [missing, setMissing] = useState(false);
   const [transactionId] = useState<Id>(newId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Read live: two presses in one task both see `saving` false.
   const busy = useRef(false);
   const amount = rawCents(raw);
-  const ready = amount !== null && amount > 0 && accountId !== null;
+  const ready = amount !== null && amount > 0;
   const fromPot = validatePotLine(amount, pot);
   const gap = againstPlan(amount as Cents | null, item.planned);
   const counts = countsForNote(date, item.month, rules);
 
   const save = async () => {
     if (busy.current || !ready) return;
+    if (accountId === null) {
+      setMissing(true);
+      return;
+    }
     busy.current = true;
     setSaving(true);
     setError(null);
@@ -127,7 +137,10 @@ export function BillSheet({
           <SheetError message={error} />
         </div>
       ) : null}
-      <details className="group mt-3 border-y border-outline-variant">
+      <details
+        open={accountId === null ? true : undefined}
+        className="group mt-3 border-y border-outline-variant"
+      >
         <summary className="state-layer focus-inset flex min-h-12.5 cursor-pointer list-none items-center gap-1.5 rounded-small text-body-large [&::-webkit-details-marker]:hidden">
           <Icon
             name="expand_more"
@@ -147,7 +160,19 @@ export function BillSheet({
           />
           <Select
             label={HOME_COPY.account}
-            options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+            options={[
+              ...(accountId === null
+                ? [{ value: "", label: HOME_COPY.choosePayer, disabled: true }]
+                : []),
+              ...accounts.map((a) => ({ value: a.id, label: a.name })),
+            ]}
+            errorText={
+              missing && accountId === null
+                ? accounts.length
+                  ? HOME_COPY.choosePayer
+                  : HOME_COPY.noPayer
+                : undefined
+            }
             value={accountId ?? ""}
             onChange={(event) => {
               if (!saving) setAccountId(event.target.value as Id);

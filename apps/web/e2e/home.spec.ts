@@ -1644,3 +1644,59 @@ test("a rejected key in a bill cannot turn later digits into a new amount", asyn
     await expect(button).toBeEnabled();
   }
 });
+
+test.describe("an archived default payer", () => {
+  test.use({
+    seed: {
+      ...exampleWorld,
+      accounts: exampleWorld.accounts.map((a) =>
+        a.id === exampleIds.accounts.compteCourant
+          ? { ...a, archivedAt: "2026-12-10T07:00:00.000Z" }
+          : a,
+      ),
+    },
+  });
+  test("asks for an active account and sends exactly one due payment there", async ({
+    page,
+    account,
+  }) => {
+    await page.goto("/");
+    await slipButton(page).click();
+    const sheet = page.getByRole("dialog", { name: "Montant de la facture" });
+    const payer = sheet.getByRole("combobox", { name: "Compte", exact: true });
+    await expect(payer).toHaveValue("");
+    await expect(
+      payer.getByRole("option", { name: "Compte courant" }),
+    ).toHaveCount(0);
+    const validate = sheet.getByRole("button", { name: "Valider" });
+    await validate.click();
+    await expect(payer).toHaveAttribute("aria-invalid", "true");
+    await expect(sheet).toBeVisible();
+    expect(
+      await dueAmounts(account.pocketId, "Électricité", "2026-12"),
+    ).toEqual([]);
+    await shoot(page, "archived-payer");
+    await payer.selectOption({ label: "Livret A" });
+    await validate.click();
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
+      .toEqual([6800]);
+    const stored = await relayState(account.pocketId);
+    expect(
+      stored
+        .all("transaction")
+        .filter(
+          (t) =>
+            t.source === "due" &&
+            t.occurrenceMonth === "2026-12" &&
+            t.lineId === exampleIds.lines.electricite,
+        )
+        .map((t) => t.accountId),
+    ).toEqual([exampleIds.accounts.livretA]);
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+    await expect
+      .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
+      .toEqual([]);
+  });
+});

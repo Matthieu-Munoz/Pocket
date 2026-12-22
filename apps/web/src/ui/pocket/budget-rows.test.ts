@@ -110,12 +110,39 @@ describe("barGeometry (pocket-components § Line progress)", () => {
 describe("validateDefaults (patterns § À valider)", () => {
   it("prefills the planned amount, the due date when it has come, and the line's account", () => {
     expect(
-      validateDefaults(item(), { defaultAccountId: ACCOUNT }, d("2026-12-10"), {
-        defaultAccountId: DEFAULT,
-      }),
+      validateDefaults(
+        item(),
+        { defaultAccountId: ACCOUNT },
+        d("2026-12-10"),
+        {
+          defaultAccountId: DEFAULT,
+        },
+        [{ id: ACCOUNT }, { id: DEFAULT }],
+      ),
     ).toEqual({ amount: 6800, date: d("2026-12-10"), accountId: ACCOUNT });
   });
 
+  it("a removed payer cannot be preselected, even if it is still the default", () => {
+    const payers = [{ id: DEFAULT }];
+    expect(
+      validateDefaults(
+        item(),
+        { defaultAccountId: ACCOUNT },
+        d("2026-12-10"),
+        { defaultAccountId: DEFAULT },
+        payers,
+      ).accountId,
+    ).toBe(DEFAULT);
+    expect(
+      validateDefaults(
+        item(),
+        { defaultAccountId: ACCOUNT },
+        d("2026-12-10"),
+        { defaultAccountId: ACCOUNT },
+        payers,
+      ).accountId,
+    ).toBeNull();
+  });
   it("validating early dates it today, never in the future", () => {
     expect(
       validateDefaults(
@@ -123,6 +150,7 @@ describe("validateDefaults (patterns § À valider)", () => {
         { defaultAccountId: null },
         d("2026-12-10"),
         { defaultAccountId: DEFAULT },
+        [{ id: DEFAULT }],
       ),
     ).toEqual({ amount: 6800, date: d("2026-12-10"), accountId: DEFAULT });
   });
@@ -134,6 +162,7 @@ describe("validateDefaults (patterns § À valider)", () => {
         { defaultAccountId: null },
         d("2026-12-07"),
         { defaultAccountId: null },
+        [],
       ),
     ).toEqual({ amount: 6800, date: d("2026-11-28"), accountId: null });
   });

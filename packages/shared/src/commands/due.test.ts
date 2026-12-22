@@ -198,6 +198,17 @@ describe("due.validate", () => {
     }
   });
 
+  it("archiving a payer blocks a new write but leaves a previously saved retry idempotent", () => {
+    const body = electricite({ transactionId: ledger.newId() });
+    const saved = validate(body);
+    ledger.ok({ type: "account.archive", id: body.accountId });
+    const balance = ledger.accountBalance(body.accountId);
+    expect(
+      ledger.refused({ type: "due.validate", body: electricite() }).error,
+    ).toBe("invalid");
+    expect(validate(body)).toEqual(saved);
+    expect(ledger.accountBalance(body.accountId)).toBe(balance);
+  });
   it("before setup's start day: setupNotStarted", () => {
     for (const rule of ledger.state.all("monthStartRule")) {
       ledger.drop("monthStartRule", rule.id);

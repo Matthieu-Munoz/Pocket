@@ -4297,15 +4297,15 @@
     "digest": "975e3ae8334f76c19c7e9399b8eb61e593534aa64175b8e89e4b2f9d6959f517"
   },
   "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.paymentflow.valider-an-upcoming-payment",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "Offer the active accounts in the existing sheet, including when a preference became stale. Preserve the native dismissal and entry response.",
+    "evidence": "Keel K19. validate.jpg and reports-preview.jpg in both modes. due-mobile-red.log to due-mobile-green.log and due-shared-green.log. Device payer-change, speech and haptics pending.",
     "area": "controls",
-    "digest": "f8591904158a06630e9602c9b3fe6f532421c115adb09ac350c97b0c8c8974f7"
+    "digest": "83400932475bcb846945783c97bb4b67bff9f221890f1b6a2b811d6cb03b6f8a"
   },
   "apps/mobile/src/ui/system/AddButtonSecond.tsx": {
     "decision": "unchanged",
@@ -4332,12 +4332,12 @@
     "digest": "1a9cfa87a7a593cd959c6f4ac1a59891651668acb7a2b5b6699660357f0e8fc0"
   },
   "apps/web/src/ui/home/bill-sheet.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Layout, copy and markup only (month column, pick rows, SheetError, euro at digit size, dead prop removed); no transition, timing or haptic changed",
-    "evidence": "unit tests of the files' folders and e2e add, activity, activity-pages, home, home-pages, objects, press, early-click specs (pass)",
+    "reason": "Keep native payment account selection and focus in the existing form. Show the chooser when its saved payer is unavailable.",
+    "evidence": "Keel K19. Inherit home.paymentflow.valider-an-upcoming-payment, native controls.select.choose-an-item-from-a-picker and existing inline error. validate.jpg normal and reduced. due-e2e.log checks rejection, exactly one active payment and undo. due-captures/home-web at 390 and 1440. Speech pending.",
     "area": "home",
-    "digest": "3aab3511be75ac4d2df797f2fd8fcd4351d81248f67cac999b13b4a873ade5a6"
+    "digest": "b36f39ad73288c745c7c7c3e572cd23fb0247da741488bc54749cfd40dfc8896"
   },
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",

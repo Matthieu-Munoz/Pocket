@@ -97,7 +97,10 @@ export function validateDueIn(
     throw refuse.invalid(VALIDATION_MESSAGES.futureDate);
   }
   const to = destination(state, line, body.accountId);
-  if (state.get("account", body.accountId) === null) throw refuse.notFound();
+  const account = state.get("account", body.accountId);
+  if (!account) throw refuse.notFound();
+  if (account.archivedAt !== null)
+    throw refuse.invalid(SCHEMA_MESSAGES.archivedPayer);
   const late = isLate(body.date, null, ledgerCalendar(state, rules)) === true;
   const payment = planBillFromPot(
     state,

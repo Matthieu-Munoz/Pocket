@@ -66,6 +66,8 @@ export const HOME_COPY = {
   amount: "Montant",
   date: "Date",
   account: "Compte",
+  choosePayer: "Choisis un compte",
+  noPayer: "Ajoute ou désarchive un compte dans Comptes.",
   /** _Prévu : 68 €_, in pencil under _Montant réel_. */
   planned: (amount: Cents) => `Prévu${NBSP}: ${formatMoney(amount)}`,
   /** _Compte pour novembre_: a validated item counts for its own month. */
@@ -681,4 +683,16 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
         ? moveButtonLabel(amount, names.get(source.lineId) ?? source)
         : null,
   };
+}
+
+/** A stale preference must not silently charge a different account. */
+export function duePayer(
+  accounts: readonly { id: Id }[],
+  preferred: Id | null,
+  fallback: Id | null,
+): Id | null {
+  for (const candidate of [preferred, fallback]) {
+    if (candidate && accounts.some((a) => a.id === candidate)) return candidate;
+  }
+  return preferred || fallback ? null : (accounts[0]?.id ?? null);
 }

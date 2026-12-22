@@ -7,6 +7,7 @@ import {
   budgetMonthOf,
   type Cents,
   type DueItem,
+  duePayer,
   type Group,
   HOME_COPY,
   homeMonthKind,
@@ -174,7 +175,11 @@ export function validateDefaults(
     amount: item.planned,
     // biome-ignore lint/complexity/useMathMinMax: ISO dates, compared as strings
     date: item.dueDate <= ctx.today ? item.dueDate : ctx.today,
-    accountId: line?.defaultAccountId ?? ctx.defaultAccountId,
+    accountId: duePayer(
+      ctx.accounts.filter((a) => a.archivedAt === null && a.kind !== "loan"),
+      line?.defaultAccountId ?? null,
+      ctx.defaultAccountId,
+    ),
     planned: HOME_COPY.planned(item.planned),
     pot: pot
       ? { id: pot.id, name: pot.name, label: potChipLabel(pot.name) }
