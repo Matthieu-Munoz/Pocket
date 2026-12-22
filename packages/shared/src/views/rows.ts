@@ -82,7 +82,7 @@ export const pendingTransfersOf = ledgerPendingTransfers;
 
 // ---- balances ----
 
-/** What the balance formulas read: live, non-before-Pocket transactions, undone pending transfers, loan lines. */
+/** What the balance formulas read: live, non-before-Pocket transactions, reservations and split settlements, loan lines. */
 export type BalanceInputs = {
   transactions: Transaction[];
   pending: PendingTransfer[];
@@ -99,7 +99,9 @@ export function balanceInputs(
       (t) => t.deletedAt === null && !t.beforePocket,
     ),
     pending: pendingTransfersOf(state).filter(
-      (p) => p.deletedAt === null && p.doneAt === null,
+      (p) =>
+        p.deletedAt === null &&
+        (p.doneAt === null || p.potContribution !== undefined),
     ),
     loanLines: state.all("line").filter((l) => l.loanAccountId !== null),
     startingDates: new Map(

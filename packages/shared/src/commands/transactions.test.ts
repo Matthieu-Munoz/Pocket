@@ -17,6 +17,8 @@ import type { transactionUpsertSchema } from "../domain/transactions";
 import { exampleIds as X } from "../fixtures/example-world";
 import { idFor } from "../local/ids";
 import type { LocalRecord } from "../local/types";
+import { accountsBundle } from "../views/accounts";
+import { homeBundle } from "../views/home";
 import { DEC, DEVICE_B, Ledger, NOT_FOUND, NOV } from "./ledger.testkit";
 import { ledgerRefuse, ledgerWithWrites, lineGoneNotes } from "./transactions";
 
@@ -1160,4 +1162,19 @@ it("keeps every real bank transfer while counting only the available pot as cove
     owedBack: 0,
   });
   expect(ledger.summary(DEC).figures.leftToSpend).toBe(before - 332);
+});
+
+it("projects real bank debits and partial pot coverage through Home and Comptes", () => {
+  const before = accountsBundle(ledger.state, { today });
+  concurrentPurchases(7000, true);
+  const app = accountsBundle(ledger.state, { today });
+  const home = homeBundle(ledger.state, { today });
+  if (!("potNames" in home)) throw new Error("Missing Home");
+  const account = (b: typeof app, id: Id) =>
+    b.accounts.find((a) => a.id === id)?.balance ?? NaN;
+  expect(account(app, A.compteCourant)).toBe(account(before, A.compteCourant));
+  expect(account(app, A.livretA)).toBe(account(before, A.livretA) - 12000);
+  expect(app.pots.find((p) => p.id === P.provision)?.balance).toBe(0);
+  expect(app.pending.filter((p) => p.fromPotId === P.provision)).toEqual([]);
+  expect(home.potNames.find((p) => p.id === P.provision)?.available).toBe(0);
 });
