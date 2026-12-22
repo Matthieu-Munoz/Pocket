@@ -747,3 +747,27 @@ describe("the close as one command (design §7.5)", () => {
     expect(byKey(wb)).toEqual(byKey(wa));
   });
 });
+
+it("a winning full split excludes the losing device's disjoint leftover instruction", () => {
+  const pot = worldWithNovembre("beforeClose");
+  const kept = worldWithNovembre("beforeClose");
+  validateElectricite(pot);
+  validateElectricite(kept);
+  const a = closeOk(pot, NOV, { kind: "pot", potId: P.voyage });
+  const b = closeOk(kept, NOV, { kind: "carry" });
+  const leftover = b.carried.find((c) => c.reason === "leftover");
+  if (!leftover || !a.pendingTransfer)
+    throw new Error("Missing competing decisions");
+  pot.put("carriedEntry", leftover);
+  kept.put("pendingTransfer", a.pendingTransfer);
+  const source = (s: TestStore) =>
+    monthInputFor(s.state, DEC).carried.filter(
+      (c) => c.fromMonth === NOV && c.reason === "leftover",
+    );
+  expect(source(pot)).toEqual([]);
+  expect(source(kept)).toEqual([leftover]);
+  expect(leftoverTransfers(kept, NOV)).toEqual([]);
+  expect(leftoverTransfers(pot, NOV)).toEqual([a.pendingTransfer]);
+  expect(closeOk(pot, NOV, { kind: "carry" }).carried).toEqual(a.carried);
+  expect(closeOk(kept, NOV, { kind: "carry" }).pendingTransfer).toBeNull();
+});

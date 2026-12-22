@@ -59,7 +59,11 @@ import {
   type Refusal,
   settingsOf,
 } from "../views/support";
-import { withoutBaseline } from "./late-changes";
+import {
+  ledgerCarries,
+  ledgerPendingTransfers,
+  withoutBaseline,
+} from "./late-changes";
 import { overrideOf, overrideRow } from "./overrides";
 import type { CommandHandlers } from "./types";
 
@@ -83,8 +87,7 @@ export function closeResponseOf(
   state: LocalState,
   close: MonthClose,
 ): CloseResponse {
-  const transfers = state
-    .all("pendingTransfer")
+  const transfers = ledgerPendingTransfers(state)
     .filter(
       (p) =>
         p.sourceMonth === close.month &&
@@ -97,8 +100,7 @@ export function closeResponseOf(
     );
   const reasonRank = (c: CarriedEntry) =>
     c.reason === "rollover" ? 1 : c.reason === "leftover" ? 0 : 2;
-  const carried = state
-    .all("carriedEntry")
+  const carried = ledgerCarries(state)
     .filter(
       (c) =>
         c.fromMonth === close.month &&

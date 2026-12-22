@@ -210,6 +210,28 @@ export function ledgerTransactions(state: LocalState): Transaction[] {
   return out;
 }
 
+/**
+ * Two caught-up peers can close before either receives the other's choice.
+ * Carry and transfer have different IDs. Honor the winning close's explicit
+ * zero share without erasing any records or inferring legacy splits.
+ */
+export function ledgerCarries(state: LocalState): CarriedEntry[] {
+  const sent = new Set(
+    state
+      .all("monthClose")
+      .filter((c) => c.reopenedAt === null && c.leftoverSplit?.nextMonth === 0)
+      .map((c) => c.month),
+  );
+  return state
+    .all("carriedEntry")
+    .filter(
+      (c) =>
+        c.reason !== "leftover" ||
+        c.fromMonth === null ||
+        !sent.has(c.fromMonth),
+    );
+}
+
 /** Every pending transfer with its row, deleted ones included. */
 export function storedPendingTransfers(state: LocalState): PendingTransfer[] {
   return state
@@ -228,7 +250,20 @@ export function storedPendingTransfers(state: LocalState): PendingTransfer[] {
  * the raw export intact. A missing source may be outside a partial import.
  */
 export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
-  const rows = storedPendingTransfers(state);
+  const kept = new Set(
+    state
+      .all("monthClose")
+      .filter((c) => c.reopenedAt === null && c.leftoverSplit?.pot === 0)
+      .map((c) => c.month),
+  );
+  const rows = storedPendingTransfers(state).filter(
+    (p) =>
+      (p.kind !== "leftoverToPot" && p.kind !== "coverFromPot") ||
+      p.deletedAt !== null ||
+      p.doneAt !== null ||
+      p.sourceMonth === null ||
+      !kept.has(p.sourceMonth),
+  );
   const winners = new Map<Id, PendingTransfer>();
   for (const p of rows) {
     const id = p.sourceTransactionId;
@@ -464,8 +499,7 @@ function contextOf(state: LocalState): Context {
     accounts,
     closes: closesOf(state),
     log: logOf(state),
-    stored: state
-      .all("carriedEntry")
+    stored: ledgerCarries(state)
       .filter((c) => c.reason !== "lateChange")
       .sort(
         (a, b) =>
