@@ -56,7 +56,7 @@ afterEach(() => {
 const corrected = (store: LocalStore) => wall + store.meta.clockOffsetMs;
 
 /** The app launched: the store opened over what the last run left. */
-async function launch(): Promise<LocalStore> {
+async function launch(relayNow?: () => number | null): Promise<LocalStore> {
   for (const s of open.splice(0)) s.close();
   const p = testProvider();
   const keys = await deriveKeys(p, bytes(V.dataKey), V.epoch);
@@ -64,6 +64,7 @@ async function launch(): Promise<LocalStore> {
     pocketId: TEST_POCKET_ID,
     deviceId: ledger.deviceId,
     wallMs: () => wall,
+    relayNow,
     bootClock: () => boot,
     today: (ms) => todayIn(POCKET_TIME_ZONE, new Date(ms)),
     newId: () =>
@@ -411,3 +412,27 @@ describe("the anchor's upkeep", () => {
     }
   });
 });
+
+it.each(["saved offset", "wall clock"] as const)(
+  "checks the relay at execution if the %s changed in the queue",
+  async (kind) => {
+    boot = null;
+    let header: number | null = null;
+    const store = await launch(() => header);
+    await pulled(store);
+    if (kind === "saved offset") {
+      wall = IN_2023;
+      await store.setClockOffset(REAL - IN_2023);
+    }
+    const autos = store.run({ type: "automatic.materialize" } as never);
+    const manual = store.run(expense("2027-01-11") as never);
+    header = REAL;
+    wall = kind === "saved offset" ? REAL : IN_2030;
+    expect(await autos).not.toHaveProperty("error");
+    expect(await manual).toHaveProperty("error");
+    expect(datesOf(store).filter((d) => d > "2026-12-10")).toEqual([]);
+    expect(await store.run(expense("2026-12-10") as never)).not.toHaveProperty(
+      "error",
+    );
+  },
+);

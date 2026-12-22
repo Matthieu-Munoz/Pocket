@@ -39,6 +39,7 @@ import {
   MAX_CLOCK_AHEAD_MS,
   PullSession,
   pushBatch,
+  relayTime,
   type SealedRow,
   SYNC_BATCH_MAX,
   type SyncMode,
@@ -330,12 +331,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
 
   /** The server's time now, from its last `Date` and how long ago it came; or null. */
   function serverNow(): number | null {
-    const last = deps.lastServerDate?.() ?? null;
-    if (last === null) return null;
-    const ms = Date.parse(last.date);
-    if (!Number.isFinite(ms)) return null;
-    const monoNow = deps.monoNow ?? deps.now;
-    return ms + Math.max(0, monoNow() - last.receivedAtMs);
+    return relayTime(deps.lastServerDate?.(), deps.monoNow ?? deps.now);
   }
 
   /**
