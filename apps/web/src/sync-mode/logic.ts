@@ -330,7 +330,12 @@ export async function turnOffFromBrowser(deps: {
   } catch (error) {
     // A dropped request, gateway failure or unreadable success body can
     // follow a commit. Only an explicit refusal undoes the provisional mark.
-    if (error instanceof ApiError && error.status >= 400 && error.status < 500)
+    if (
+      error instanceof ApiError &&
+      error.status >= 400 &&
+      error.status < 500 &&
+      error.status !== 408
+    )
       deps.mark(null);
     else
       deps.mark({ ...base, pulledSeq: null, kept: false, interrupted: true });
