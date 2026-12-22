@@ -3386,10 +3386,10 @@
       "controls.button.cancel",
       "ahead.subscription.save"
     ],
-    "reason": "Keep the original stop items for validation while the preview follows the live plan. Reuse the existing save alert on rejection and refresh dates on explicit timing changes.",
-    "evidence": "subscriptions.spec.ts in local Chromium passed two-tab single and group cases with normal and reduced motion. Mobile SubscriptionForm.test.tsx passed a mounted rerender, rejected save and explicit timing retry. No Android device, haptic or screen reader observation.",
+    "reason": "Keep the original stop items for validation while the preview follows the live plan. Reuse the save alert on rejection. Wrap the stopped name without changing the resume action or its hit target.",
+    "evidence": "Local Chromium subscriptions.spec.ts passed two-tab single and group stops with normal and reduced motion and a 320px dark reduced Reprendre after reload. Reviewed the stopped-unbroken-320-dark capture. Screen reader unverified.",
     "area": "ahead",
-    "digest": "b7edc6c47695db6aaf79e9f98826b97b003045465929a375da398053d3d294ea"
+    "digest": "a2f370656046cd9d862a1b6f32112c6bb0323377ed66aa69a1facb08aee365c4"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",

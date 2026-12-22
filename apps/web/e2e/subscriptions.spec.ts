@@ -122,8 +122,7 @@ test("Escape clears the month before the subscription trial", async ({
   await expect(reader).toHaveAttribute("aria-valuetext", /31,98/);
 });
 
-test.describe("long yearly subscription", () => {
-  const name = "Médiathèque de la communauté de communes";
+function yearlySubscriptions(name: string) {
   const seed = structuredClone(exampleWorld);
   const lines = seed.lines.filter((l) => l.subscription);
   for (const [i, line] of lines.entries()) {
@@ -135,7 +134,12 @@ test.describe("long yearly subscription", () => {
     });
     if (i === 1) line.name = name;
   }
-  test.use({ seed: exampleWorldSchema.parse(seed) });
+  return exampleWorldSchema.parse(seed);
+}
+
+test.describe("long yearly subscription", () => {
+  const name = "Médiathèque de la communauté de communes";
+  test.use({ seed: yearlySubscriptions(name) });
   test("the single name and stop action fit on a small phone", async ({
     app: page,
   }) => {
@@ -171,6 +175,36 @@ test.describe("long yearly subscription", () => {
     await page.setViewportSize({ width: 320, height: 480 });
     await stop.click();
     await expect(row).toHaveCount(0);
+  });
+});
+
+test.describe("unbroken subscription name", () => {
+  const name = "MédiathèqueIntercommunaleDeBoisGuillaume";
+  test.use({ seed: yearlySubscriptions(name) });
+  test("a stopped name wraps beside Reprendre", async ({ app: page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.goto("/subscriptions");
+    const row = page.getByRole("button", { name: /^Médiathèque/ });
+    await row.click();
+    await page.getByRole("button", { name: "Tester sans" }).click();
+    await page.getByRole("button", { name: `Arrêter ${name}` }).click();
+    const resume = page.getByRole("button", { name: "Reprendre" });
+    await expect(resume).toBeVisible();
+    await page.reload();
+    await expect(resume).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.keyboard.press("End");
+    await expect(page.getByText(name, { exact: true })).toBeInViewport();
+    const dir = shotsDir("v-web-plan");
+    if (dir)
+      await page.screenshot({ path: `${dir}/stopped-unbroken-320-dark.png` });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await expect(resume).toBeInViewport({ ratio: 1 });
+    await resume.click();
+    await expect(row).toBeVisible();
   });
 });
 
@@ -365,8 +399,10 @@ test.describe("a payment changes while the stop tray is open", () => {
       await expect(after).toHaveAttribute("aria-checked", "true");
       const dir = shotsDir("v-web-plan");
       const capture = async (step: string) => {
-        if (dir)
-          await page.screenshot({ path: `${dir}/stale-${group}-${step}.png` });
+        if (!dir) return;
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${dir}/stale-${group}-${step}.png` });
       };
       await capture("before");
       const home = await page.context().newPage();
