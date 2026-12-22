@@ -752,6 +752,67 @@ describe("TabStore", () => {
     expect(planned(b, X.lines.sorties)).toBe(7000);
   });
 
+  it("a leader handing over during a pull refuses an automatic command it has not started", async () => {
+    const { tab, relay } = await browser();
+    const first = tab();
+    await until(
+      () => txCount(first) > 0 && first.snapshot.sync?.state === "idle",
+      "seeded",
+    );
+    const count = txCount(first);
+    await first.close();
+    let release!: () => void;
+    let pulling = false;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const pull = relay.syncPull.bind(relay);
+    relay.syncPull = async (args) => {
+      pulling = true;
+      await pending;
+      return pull(args);
+    };
+    let closing: Promise<void> | undefined;
+    const channel = cuttable(() => {
+      closing = leader.close();
+    });
+    const leader = tab({
+      channel: channel.factory,
+      pinnedToday: null,
+      wallMs: () => Date.parse("2027-03-15T11:00:00Z"),
+      lastServerDate: () => ({
+        date: "Thu, 10 Dec 2026 18:00:00 GMT",
+        receivedAtMs: 0,
+      }),
+      monoNow: () => 0,
+    });
+    await until(() => ready(leader) && pulling, "returning");
+    const follower = tab();
+    await until(() => ready(follower), "follower");
+    try {
+      const answer = settles(
+        follower.run({ type: "automatic.materialize" }),
+      ).catch((e) => e.name);
+      await until(() => !!closing, "closing");
+      // The lock can move before the queued answer reaches the follower.
+      // Neither delivery order permits a successful materialization.
+      expect(["NoLeaderError", "LeaderLostError"]).toContain(await answer);
+      release();
+      await closing;
+      await until(
+        () => follower.snapshot.role === "leader" && ready(follower),
+        "handover",
+      );
+      expect(txCount(follower)).toBe(count);
+      await expect(
+        follower.run({ type: "automatic.materialize" }),
+      ).resolves.toMatchObject({ result: { logged: 0 } });
+      expect(txCount(follower)).toBe(count);
+    } finally {
+      release();
+    }
+  });
+
   it("the leader closing mid-command still answers: the follower gets the outcome, not a refusal", async () => {
     const { tab } = await browser();
     let a: TabStore | null = null;

@@ -25,7 +25,8 @@ export function datedFetch(
     fetch: async (url, init) => {
       const res = await inner(url, init);
       const date = res.headers.get("date");
-      if (date) last = { date, receivedAtMs: monoNow() };
+      if (date && Number.isFinite(Date.parse(date)))
+        last = { date, receivedAtMs: monoNow() };
       return res;
     },
     last: () => last,
