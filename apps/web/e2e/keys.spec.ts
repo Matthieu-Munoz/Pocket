@@ -52,6 +52,13 @@ async function shoot(page: Page, name: string) {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(200);
       await page.screenshot({
+        // Never save a live pairing code, a partly correct recovery entry
+        // or a word grid, even for disposable accounts.
+        mask: [
+          page.locator("[data-pairing-code]"),
+          page.locator("input"),
+          page.getByRole("list", { name: "Tes 12 mots" }),
+        ],
         path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
       });
@@ -394,7 +401,10 @@ test.describe("the 12 words", () => {
     });
     const shots = shotsDir("web-kit");
     if (shots) {
-      await page.screenshot({ path: `${shots}/kit-print-dark.png` });
+      await page.screenshot({
+        path: `${shots}/kit-print-dark.png`,
+        mask: [kit.locator("li")],
+      });
     }
     await page.emulateMedia({ media: "screen", colorScheme: null });
     // Headless Chromium opens no print dialog: its end is played here.
