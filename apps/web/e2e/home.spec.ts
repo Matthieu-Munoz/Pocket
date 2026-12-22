@@ -1617,3 +1617,22 @@ test("a bill never saves the previous amount after an invalid replacement", asyn
     .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
     .toEqual([7205]);
 });
+
+test("a rejected key in a bill cannot turn later digits into a new amount", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await slipButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Montant de la facture" });
+  const amount = sheet.getByRole("textbox", { name: "Montant" });
+  const button = sheet.getByRole("button", { name: "Valider" });
+  for (const bad of ["100000,01", "12,3456", "12x34"]) {
+    await amount.selectText();
+    await amount.pressSequentially(bad);
+    await expect(button).toBeDisabled();
+    await amount.press("Enter");
+    await expect(sheet).toBeVisible();
+    await amount.fill("70,03");
+    await expect(button).toBeEnabled();
+  }
+});

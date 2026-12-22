@@ -199,3 +199,14 @@ it("keeps an interior currency symbol from joining amounts", () => {
   expect(activityAmountMatches(240000, "2 € 400")).toBe(false);
   expect(activityAmountMatches(123456, "1€234,56")).toBe(false);
 });
+
+it.each(["2 400 € 2026", "2 400,00€ 2026", "2026 €2 400", "2026 € 2 400"])(
+  "retains a currency group next to another search word in %s",
+  (query) => {
+    expect(searchAllTransactions(state, { q: query })).toMatchObject([
+      { amount: 240000 },
+    ]);
+    expect(activityAmountMatches(240000, query)).toBe(true);
+    expect(activityAmountMatches(40000, query)).toBe(false);
+  },
+);

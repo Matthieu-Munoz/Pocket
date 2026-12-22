@@ -4371,10 +4371,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
-    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
+    "reason": "Preserve the complete in-progress text in native fields after a refusal. Keep validation still until corrected.",
+    "evidence": "Keel bill-key-verified and sequential-probe. Rejected tails blocked on Enter and correction recovered. Activity host retest pending.",
     "area": "controls",
-    "digest": "3303960e94928db81c0c6c623ba60aa80b53ac0ccde291b7126bec13fbad4d9d"
+    "digest": "0348fa2c484023b803d2ad76b3816a71adc51601ac8e9030213357574f57c140"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4644,10 +4644,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "activity.transaction.preview"
     ],
-    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
-    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
+    "reason": "Preserve the complete in-progress text in native fields after a refusal. Keep validation still until corrected.",
+    "evidence": "Keel bill-key-verified and sequential-probe. Rejected tails blocked on Enter and correction recovered. Activity host retest pending.",
     "area": "activity",
-    "digest": "d34f465d3cabda13cf820aeb205d04475d6cd35db4fafd66b38cc328ed2f831b"
+    "digest": "7719bfe17b2c69d01de6c50ce8cc7f18764e89d979eb3198cfe9c10ce7bc08ef"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",

@@ -408,7 +408,9 @@ export function Editor({
               className="min-w-0 max-w-[85%] [field-sizing:content]"
               onChange={(e) => {
                 const step = typeAmount(e.target.value);
-                update({ amountText: "raw" in step ? step.raw : "" });
+                update({
+                  amountText: "raw" in step ? step.raw : e.target.value,
+                });
               }}
             />
             <span

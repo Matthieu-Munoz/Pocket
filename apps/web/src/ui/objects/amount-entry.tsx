@@ -35,14 +35,21 @@ export function AmountEntry({
 }) {
   const id = useId();
   const keys = useSheetKeys();
-  // The host and the field must agree after a refused replacement.
-  // Clearing both also lets the user retype the original value.
-  const [refusal, setRefusal] = useState<string | null>(null);
+  // Keep the entire rejected input visible until corrected. Its host
+  // sees no amount, so neither the old value nor a trailing digit can
+  // be submitted as a payment.
+  const [refusal, setRefusal] = useState<{
+    text: string;
+    message: string;
+  } | null>(null);
   if (refusal && raw !== "") setRefusal(null); // Sheet keypad corrected it.
-  const shown = displayAmount(raw);
+  const shown = refusal?.text ?? displayAmount(raw);
   const refuse = (input: string) => {
     const reason = readAddAmount(input);
-    setRefusal("error" in reason ? reason.error : "Indique un montant");
+    setRefusal({
+      text: input,
+      message: "error" in reason ? reason.error : "Indique un montant",
+    });
     onRaw("");
   };
   const chars = Math.max(1, shown.length);
@@ -99,7 +106,7 @@ export function AmountEntry({
           id={`${id}-refusal`}
           className="text-center text-body-small text-error"
         >
-          {refusal}
+          {refusal.message}
         </p>
       ) : null}
     </>
