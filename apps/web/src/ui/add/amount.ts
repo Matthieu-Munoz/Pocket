@@ -119,19 +119,10 @@ export function editedAmount(
       input.data?.length === 1 &&
       input.data !== NARROW_NBSP);
   if (!editing || input.isComposing || selectionStart === null) return value;
-  let raw = value.replaceAll(NARROW_NBSP, "");
-  let offset = value
+  const raw = value.replaceAll(NARROW_NBSP, "");
+  const offset = value
     .slice(0, selectionStart)
     .replaceAll(NARROW_NBSP, "").length;
-  // Deleting just a grouping separator would put it straight back.
-  if (
-    deleting &&
-    raw === previous &&
-    displayAmount(previous).length === value.length + 1
-  ) {
-    if (input.inputType === "deleteContentBackward") offset--;
-    raw = raw.slice(0, offset) + raw.slice(offset + 1);
-  }
   // Controlled inputs otherwise put the cursor at the end on regrouping.
   // Only restore it on the same focused value, after React has painted it.
   if (offset < raw.length) {
@@ -140,6 +131,14 @@ export function editedAmount(
     for (let i = 0; i < offset && pos < shown.length; pos++) {
       if (shown[pos] !== NARROW_NBSP) i++;
     }
+    // Deleting only the separator must never delete an adjacent digit.
+    // Move past it in the chosen direction so the next key can edit one.
+    if (
+      input.inputType === "deleteContentForward" &&
+      previous === raw &&
+      shown[pos] === NARROW_NBSP
+    )
+      pos++;
     queueMicrotask(() => {
       if (document.activeElement === field && field.value === shown)
         field.setSelectionRange(pos, pos);
