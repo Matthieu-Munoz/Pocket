@@ -38,7 +38,7 @@ export default function HistoryRoute() {
       <HistoryScreen
         key={`${bar}:${params.month}:${params.lines}`}
         subject={{
-          kind: "report",
+          kind: "reportBar",
           bar,
           month: month.data ?? null,
           lines: lines.data,
