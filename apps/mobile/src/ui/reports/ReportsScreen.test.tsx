@@ -377,15 +377,24 @@ describe("Prévoir", () => {
     purchases: [],
   };
 
-  it("says the margin it leaves, adds the surprises line and undoes it", async () => {
-    const planned: (number | null)[] = [];
+  it("cannot submit a draft once another device has scheduled it", () => {
     const tree = render(
       <PrevoirSheet
         habit={habit}
         read={read}
         onClose={() => {}}
-        onPlanned={(a) => planned.push(a)}
+        available={false}
       />,
+    );
+    expect(tree.nodes.some((n) => n.text === REPORTS_COPY.addToPlan)).toBe(
+      false,
+    );
+    expect(local.runs).toHaveLength(0);
+  });
+
+  it("says the margin it leaves, adds the surprises line and undoes it", async () => {
+    const tree = render(
+      <PrevoirSheet habit={habit} read={read} onClose={() => {}} available />,
     );
     expect(tree.text(REPORTS_COPY.planOneOffsTitle)).toBeDefined();
     expect(
@@ -422,13 +431,13 @@ describe("Prévoir", () => {
         groupId: read.groupId,
       },
     });
-    expect(planned).toEqual([44000]);
+    expect(local.runs).toHaveLength(1);
     const snack = local.snacks[0];
     expect(snack?.message).toMatch(/^Imprévus, 440.€ par mois dès janvier$/);
     expect(snack?.action?.label).toBe(REPORTS_COPY.undo);
     snack?.action?.onPress();
     await Promise.resolve();
     expect(local.runs[1]).toEqual({ type: "line.delete", id: write.body.id });
-    expect(planned).toEqual([44000, null]);
+    expect(local.runs).toHaveLength(2);
   });
 });

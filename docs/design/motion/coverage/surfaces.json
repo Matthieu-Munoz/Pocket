@@ -5077,20 +5077,26 @@
       "reports.chart.open-the-report",
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month",
-      "reports.detail.choose-a-group-bar-or-hors-plan"
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Keep the approved stationary report opening, one open disclosure, existing tray and snackbar. Reuse its dismissal for Plus tard. Recalculate the forecast in place without independent motion.",
-    "evidence": "Keel K26–K29. Rapports prototype app.js and locked frames, reports-preview and empty-review normal and reduced. planned-web, planned-mobile and planned-e2e. Plus tard dismisses and reopens on the same margin, checked in Chromium. Android runtime recheck and speech pending.",
+    "reason": "Preserve the locked report and native dismissal after a save. Remove stale drafts when a sync makes the action unavailable. Keep monthly averages still.",
+    "evidence": "Keel K26–K32. Locked Rapports, reports-preview, live-red, live-green, live-normal, live-web and live-mobile. Rendered interruption probes on both components. Preceding emulator sweep7 save and undo in both modes. Physical, speech and synchronized native interruption checks pending.",
     "area": "reports",
-    "digest": "cdcc10178e9a3b8fe013eb596a51f9b1b41ba856c0a0439b7ef879882f2aaf33"
+    "digest": "a5d8b76fd746c569e78bfd3a7153194f7cd65551ada45d748d09c49d9a98fe56"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",
-    "ids": ["reports.detail.choose-a-group-bar-or-hors-plan"],
-    "reason": "Keep the approved stationary report opening, one open disclosure, existing tray and snackbar. Reuse its dismissal for Plus tard. Recalculate the forecast in place without independent motion.",
-    "evidence": "Keel K26–K29. Rapports prototype app.js and locked frames, reports-preview and empty-review normal and reduced. planned-web, planned-mobile and planned-e2e. Plus tard dismisses and reopens on the same margin, checked in Chromium. Android runtime recheck and speech pending.",
+    "ids": [
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Preserve the locked report and native dismissal after a save. Remove stale drafts when a sync makes the action unavailable. Keep monthly averages still.",
+    "evidence": "Keel K26–K32. Locked Rapports, reports-preview, live-red, live-green, live-normal, live-web and live-mobile. Rendered interruption probes on both components. Preceding emulator sweep7 save and undo in both modes. Physical, speech and synchronized native interruption checks pending.",
     "area": "reports",
-    "digest": "c437e4b682c363b2673cb5c7020f77ccf260d92c1e1fc2bd6bf447a28f4dea08"
+    "digest": "09aed456f7b40dce5cf75b78a46623a3023107d366bd9c6fa722859dfb7c8d33"
   },
   "apps/mobile/src/app/reports.tsx": {
     "decision": "unchanged",
@@ -5143,16 +5149,16 @@
     "digest": "1f7125f4042644cf26a03207b7b14ea71cd63ef03abe2f73e9b23fdde490d7cb"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Preserve the locked report and native dismissal after a save. Remove stale drafts when a sync makes the action unavailable. Keep monthly averages still.",
+    "evidence": "Keel K26–K32. Locked Rapports, reports-preview, live-red, live-green, live-normal, live-web and live-mobile. Rendered interruption probes on both components. Preceding emulator sweep7 save and undo in both modes. Physical, speech and synchronized native interruption checks pending.",
     "area": "reports",
-    "digest": "fc6f3f5daa090c39d403cdeb5b8476bffacb94ad9e68797eb8e69a1a64405011"
+    "digest": "c3c6c012ee1b812335f2d5e665f4da8e4d6effe24b93c253bf29b67cfee54a68"
   },
   "apps/web/src/ui/reports/prevoir.tsx": {
     "decision": "reuse",

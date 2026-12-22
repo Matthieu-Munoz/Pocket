@@ -241,6 +241,29 @@ describe("Ce qui n’était pas prévu", () => {
   const lock = withPurchases(months);
   const view = rapportsView(lock, null);
 
+  it("rounds only once for whole-euro averages", () => {
+    const source = rapportsView(lock, null);
+    if (!source.unplanned) throw new Error("Missing habits");
+    const habit = source.unplanned.habits[0];
+    if (!habit) throw new Error("Missing one-offs");
+    for (const [total, expected] of [
+      [6999, 17],
+      [7000, 18],
+      [7001, 18],
+    ] as const) {
+      const sample = {
+        ...source,
+        closedCount: 4,
+        unplanned: {
+          ...source.unplanned,
+          habits: [{ ...habit, total, perMonth: Math.round(total / 4) }],
+        },
+      };
+      const row = unplannedRows(sample, data)?.rows[0];
+      expect(row?.amount.replace(/\s/g, " ")).toBe(`${expected} €`);
+    }
+  });
+
   it("the margin's share, _Achats ponctuels_ first, then what comes back", () => {
     const u = unplannedRows(view, data);
     expect(u?.share).toEqual({

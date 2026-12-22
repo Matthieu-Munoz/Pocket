@@ -12,7 +12,6 @@
 // motion: every change at once.
 import {
   REPORTS_COPY as C,
-  type Cents,
   euroAverage,
   formatMoney,
   type IsoDate,
@@ -107,7 +106,6 @@ export function Reports({
   const reading = index === null ? null : (months[index]?.month ?? null);
   const view = useMemo(() => rapportsView(months, reading), [months, reading]);
   const bars = useOneOpen(openBar);
-  const [planned, setPlanned] = useState<Record<string, Cents>>({});
   const [sheet, setSheet] = useState<UnplannedHabit | null>(null);
   const ink = { color: pocket.ink };
 
@@ -127,12 +125,7 @@ export function Reports({
     );
 
   const pocketWords = pocketText(view, current);
-  const unplanned = unplannedText(
-    view,
-    nextMonth.month,
-    planned,
-    read.scheduled,
-  );
+  const unplanned = unplannedText(view, read.scheduled);
   const month = monthUnplannedText(view);
   const closed = months.filter((m) => m.status === "closed");
   const read1 = reading ? months.find((m) => m.month === reading) : undefined;
@@ -213,13 +206,11 @@ export function Reports({
             habit={sheet}
             read={read}
             onClose={() => setSheet(null)}
-            onPlanned={(amount) => {
-              const key = habitKey(sheet);
-              setPlanned((was) => {
-                const { [key]: _, ...rest } = was;
-                return amount === null ? rest : { ...rest, [key]: amount };
-              });
-            }}
+            available={
+              !!unplanned?.habits.some(
+                (h) => h.key === habitKey(sheet) && h.button,
+              )
+            }
           />
         ) : null}
       </ScreenScrollView>

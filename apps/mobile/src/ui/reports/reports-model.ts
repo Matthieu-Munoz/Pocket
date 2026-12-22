@@ -306,9 +306,7 @@ export type HabitText = {
 /** _Ce qui n’était pas prévu_: the share of the margin, then what comes back. */
 export function unplannedText(
   view: RapportsView,
-  nextMonth: MonthKey,
-  planned: Readonly<Record<string, Cents>>,
-  scheduled: NonNullable<ReportsRead>["scheduled"] = {},
+  scheduled: NonNullable<ReportsRead>["scheduled"],
 ): {
   share: { bold: string; rest: string } | null;
   habits: HabitText[];
@@ -316,8 +314,8 @@ export function unplannedText(
   const u = view.unplanned;
   if (!u || u.habits.length === 0) return null;
   const n = view.closedCount;
-  // Already the shared whole-euro average (`euroAverage`).
-  const perMonth = (h: UnplannedHabit) => h.perMonth;
+  // Round the original sum once, not the cent-rounded perMonth.
+  const perMonth = (h: UnplannedHabit) => euroAverage([h.total], n);
   const max = Math.max(1, ...u.habits.map(perMonth));
   return {
     share: u.marginShare === null ? null : C.marginShare(u.marginShare),
@@ -328,7 +326,6 @@ export function unplannedText(
         h.kind === "oneOff"
           ? C.oneOffsMeta(h.count, n)
           : C.habitMeta(h.months, n);
-      const done = planned[key];
       const lookup = h.kind === "oneOff" ? "oneOff" : purchaseKey(h.name ?? "");
       const saved = Object.hasOwn(scheduled, lookup)
         ? scheduled[lookup]
@@ -348,9 +345,7 @@ export function unplannedText(
             : C.planButton(money(h.suggested)),
         inPlan: saved?.from
           ? C.inPlanFrom(money(saved.amount), word(saved.from))
-          : done === undefined
-            ? null
-            : C.inPlanFrom(money(done), word(nextMonth)),
+          : null,
       };
     }),
   };

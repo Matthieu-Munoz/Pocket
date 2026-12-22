@@ -5,7 +5,6 @@ import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { ReportBar, SectionHead } from "./reports-bars";
 import {
-  type HabitRow,
   monthUnplannedRows,
   type ReportsData,
   unplannedRows,
@@ -32,7 +31,15 @@ export function Unplanned({
   open: string | null;
   onToggle: (key: string) => void;
 }) {
-  const [sheet, setSheet] = useState<HabitRow | null>(null);
+  const [selected, setSheet] = useState<string | null>(null);
+  const all = unplannedRows(view, data);
+  // A sync can schedule this habit while its sheet is open. Forget that
+  // selection so a later deletion cannot reopen an obsolete draft.
+  const sheet =
+    selected === null
+      ? null
+      : all?.rows.find((h) => h.key === selected && h.plan);
+  if (selected !== null && !sheet) setSheet(null);
   const month = monthUnplannedRows(view);
   if (month)
     return (
@@ -55,7 +62,6 @@ export function Unplanned({
         ) : null}
       </section>
     );
-  const all = unplannedRows(view, data);
   if (!all) return null;
   return (
     <section aria-label={C.unplannedTitle}>
@@ -103,7 +109,7 @@ export function Unplanned({
                   variant="tonal"
                   size="object"
                   aria-haspopup="dialog"
-                  onClick={() => setSheet(h)}
+                  onClick={() => setSheet(h.key)}
                 >
                   {h.plan}
                 </Button>

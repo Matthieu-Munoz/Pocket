@@ -5,7 +5,6 @@
 // (`FormSheet` `cross`); a habit opens in place as the bars do.
 import {
   REPORTS_COPY as C,
-  type Cents,
   type CommandType,
   formatMoney,
   type MonthKey,
@@ -18,7 +17,7 @@ import {
   type UnplannedHabit,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { localController } from "@/data/local-store/device";
 import { amountTextStyle, sheetAmountStyle, textStyle } from "../fonts";
@@ -168,17 +167,17 @@ export function SectionTitle({
   );
 }
 
-/** _Prévoir_'s tray. Saved: `onPlanned` with the amount, and the snackbar. */
+/** _Prévoir_'s tray. The store supplies the saved row, including after Undo. */
 export function PrevoirSheet({
   habit,
   read,
   onClose,
-  onPlanned,
+  available,
 }: {
   habit: UnplannedHabit;
   read: NonNullable<ReportsRead>;
   onClose: () => void;
-  onPlanned: (amount: Cents | null) => void;
+  available: boolean;
 }) {
   const { pocket } = useTheme();
   const snackbar = useSnackbar();
@@ -194,13 +193,19 @@ export function PrevoirSheet({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  // A sync can plan this habit elsewhere. Dismiss its stale draft, but
+  // let our own successful save finish the native sheet dismissal.
+  useEffect(() => {
+    if (!available && !busy) onClose();
+  }, [available, busy, onClose]);
+  if (!available && !busy) return null;
   const oneOff = habit.kind === "oneOff";
   const name = oneOff ? C.surprisesLine : (habit.name ?? C.surprisesLine);
   const month = monthWord(nextMonth.month as MonthKey);
   const ink = { color: pocket.ink };
   const figure = sheetAmountStyle("pot", "planned", "bold");
   async function add(done: () => void) {
-    if (locked.current || !read.groupId) return;
+    if (locked.current || !available || !read.groupId) return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -215,14 +220,12 @@ export function PrevoirSheet({
         id: newId(),
       });
       await runOn<CommandType>(store, write);
-      onPlanned(draft.amount);
       done();
       snackbar.show({
         message: C.plannedSnack(name, formatMoney(draft.amount), month),
         action: {
           label: C.undo,
           onPress: () => {
-            onPlanned(null);
             void runOn<CommandType>(store, undo).catch((e: unknown) =>
               snackbar.show({
                 message: e instanceof Error ? e.message : String(e),
@@ -233,7 +236,6 @@ export function PrevoirSheet({
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-    } finally {
       locked.current = false;
       setBusy(false);
     }

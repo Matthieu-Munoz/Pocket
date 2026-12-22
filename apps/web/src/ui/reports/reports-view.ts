@@ -392,7 +392,8 @@ export function unplannedRows(
 } | null {
   const u = view.unplanned;
   if (!u || u.habits.length === 0) return null;
-  const perMonth = (h: UnplannedHabit) => Math.round(h.perMonth / 100) * 100;
+  const perMonth = (h: UnplannedHabit) =>
+    euroAverage([h.total], view.closedCount);
   const max = Math.max(1, ...u.habits.map(perMonth));
   return {
     share: u.marginShare === null ? null : C.marginShare(u.marginShare),
