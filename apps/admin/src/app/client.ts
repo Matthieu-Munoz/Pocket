@@ -123,3 +123,11 @@ export function usePage<T>(
   }, [path, key]);
   return result?.key === key ? result : {};
 }
+
+export function failureSummary(failures: number, attempts: number) {
+  if (!attempts) return "Aucune mesure";
+  const percent = (100 * failures) / attempts;
+  if (percent > 0 && percent < 0.1) return "< 0,1 % des requêtes";
+  if (percent > 99.9 && percent < 100) return "> 99,9 % des requêtes";
+  return `${number(percent)} % des requêtes`;
+}
