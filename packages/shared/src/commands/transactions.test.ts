@@ -1223,3 +1223,22 @@ it.each([true, false])(
     );
   },
 );
+
+it.each([0, -1])(
+  "a causally later deposit with %i ms wall skew cannot cover a posted shortfall",
+  (skew) => {
+    const { secondId, deposit } = concurrentPurchases(7000, true);
+    const id = ledger.pending(secondId).transferTransactionId;
+    const movement = id && ledger.state.get("transaction", id);
+    if (!movement) throw new Error("Missing repayment");
+    const added = deposit().transaction;
+    const record = ledger.state.record("transaction", added.id);
+    if (!record?.data) throw new Error("Missing deposit");
+    const when = new Date(Date.parse(movement.createdAt) + skew).toISOString();
+    ledger.put({
+      ...record,
+      data: { ...record.data, createdAt: when, updatedAt: when },
+    });
+    expect(ledger.potBalance(P.provision).balance).toBe(3000);
+  },
+);

@@ -268,33 +268,42 @@ export function storedPendingTransfers(state: LocalState): PendingTransfer[] {
  * only the funded share to the pot when those payments meet. Replay by
  * entry time, so tomorrow's deposit cannot pay for yesterday's shortfall.
  */
-function assignSettlements(
+function potReservations(
   state: LocalState,
   rows: PendingTransfer[],
-  transactions: Transaction[],
+  clipped?: Map<Id, Cents>,
 ) {
-  const settlements = new Map(
-    rows.flatMap((p) =>
-      p.kind === "potRepay" &&
-      p.doneAt &&
-      !p.deletedAt &&
-      p.transferTransactionId
-        ? [[p.transferTransactionId, p] as const]
-        : [],
-    ),
+  const available = new Map(
+    state.all("pot").map((p) => [p.id, p.startingBalance]),
   );
-  if (!settlements.size) return rows;
+  const settled = new Map<Id, PendingTransfer>();
+  for (const p of rows) {
+    if (!p.fromPotId || p.deletedAt) continue;
+    if (p.kind === "potRepay" && p.doneAt && p.transferTransactionId)
+      settled.set(p.transferTransactionId, p);
+  }
+  // The initial record clock orders a deposit written after a merge even
+  // if wall time stood still. An edit's revision isn't its creation time.
+  const movements = state
+    .records("transaction")
+    .flatMap(({ data: t, deletedAt, hlc }) => {
+      if (
+        !t ||
+        deletedAt ||
+        t.deletedAt ||
+        t.beforePocket ||
+        !(t.potId || t.toPotId)
+      )
+        return [];
+      const key =
+        t.createdAt === t.updatedAt && !hlc.startsWith("0000000000000")
+          ? hlc
+          : String(Date.parse(t.createdAt));
+      return [{ t, key }];
+    })
+    .sort((a, b) => cmp(a.key, b.key) || cmp(a.t.id, b.t.id));
   const assigned = new Map<Id, Cents>();
-  const balances = new Map<Id, Cents>();
-  const ordered = transactions
-    .filter((t) => !t.deletedAt && !t.beforePocket && (t.potId || t.toPotId))
-    .sort(
-      (a, b) =>
-        cmp(a.createdAt, b.createdAt) ||
-        Number(settlements.has(a.id)) - Number(settlements.has(b.id)) ||
-        cmp(a.id, b.id),
-    );
-  for (const t of ordered) {
+  for (const { t } of movements) {
     for (const id of new Set([t.potId, t.toPotId])) {
       const pot = id && state.get("pot", id);
       if (
@@ -304,12 +313,12 @@ function assignSettlements(
           (state.record("account", pot.accountId)?.data?.startingDate ?? "")
       )
         continue;
-      let amount = balances.get(id) ?? pot.startingBalance;
+      let amount = available.get(id) ?? 0;
       if (t.type === "adjustment" && t.potId === id) amount += t.amount;
       if (t.type === "transfer") {
         if (t.toPotId === id) amount += t.amount;
         if (t.potId === id) {
-          const slip = settlements.get(t.id);
+          const slip = settled.get(t.id);
           if (slip?.fromPotId === id && amount < t.amount) {
             const share = Math.max(0, amount);
             assigned.set(slip.id, share);
@@ -317,12 +326,35 @@ function assignSettlements(
           } else amount -= t.amount;
         }
       }
-      balances.set(id, amount);
+      available.set(id, amount);
     }
   }
-  return rows.map((p) =>
-    assigned.has(p.id) ? { ...p, potContribution: assigned.get(p.id) } : p,
-  );
+  // Close commitments take priority, then outstanding purchases in stable
+  // creation order. Skip unfunded instructions: no zero transfer to make.
+  for (const p of rows) {
+    const id = p.fromPotId;
+    if (id && p.kind === "coverFromPot" && !p.deletedAt && !p.doneAt)
+      available.set(id, (available.get(id) ?? 0) - p.amount);
+  }
+  const effective: PendingTransfer[] = [];
+  for (const row of rows) {
+    const id = row.fromPotId;
+    if (row.kind !== "potRepay" || !id || row.deletedAt || row.doneAt) {
+      effective.push(
+        assigned.has(row.id)
+          ? { ...row, potContribution: assigned.get(row.id) }
+          : row,
+      );
+      continue;
+    }
+    const left = Math.max(0, available.get(id) ?? 0);
+    const amount = Math.min(row.amount, left);
+    available.set(id, left - amount);
+    if (amount < row.amount) clipped?.set(row.id, amount);
+    if (amount > 0)
+      effective.push(amount === row.amount ? row : { ...row, amount });
+  }
+  return effective;
 }
 
 /**
@@ -331,8 +363,6 @@ function assignSettlements(
  * Use the confirmation's identity, never an amount/date coincidence.
  */
 function confirmedRepayments(state: LocalState, rows: PendingTransfer[]) {
-  if (!rows.some((p) => p.kind === "potRepay" && !p.doneAt && !p.deletedAt))
-    return rows;
   const byOperation = new Map(
     state
       .all("transaction")
@@ -391,6 +421,7 @@ export function ledgerPendingTransfers(
       p.sourceMonth === null ||
       !kept.has(p.sourceMonth),
   );
+  if (!rows.some((p) => p.kind === "potRepay" && !p.deletedAt)) return rows;
   const confirmed = confirmedRepayments(state, rows);
   const winners = new Map<Id, PendingTransfer>();
   for (const p of confirmed) {
@@ -433,46 +464,7 @@ export function ledgerPendingTransfers(
       p.deletedAt !== null ||
       winners.get(p.sourceTransactionId) === p,
   );
-  // Two offline purchases can each reserve the last cents of the same pot.
-  // Keep the original instructions for sync/export. Posted transfers already
-  // move the balance, and a close already promised its cover. Allocate what
-  // remains to outstanding purchases in stable creation order (id breaks ties).
-  // Confirmation freezes the effective amount, not the original request.
-  const available = new Map<Id, Cents>();
-  if (!selected.some((p) => p.kind === "potRepay" && !p.deletedAt))
-    return selected;
-  const transactions = ledgerTransactions(state);
-  const assigned = assignSettlements(state, selected, transactions);
-  const cover = assigned.filter(
-    (p) => p.kind === "coverFromPot" || p.potContribution !== undefined,
-  );
-  const effective: PendingTransfer[] = [];
-  for (const row of assigned) {
-    const id = row.fromPotId;
-    if (row.kind !== "potRepay" || id === null || row.doneAt || row.deletedAt) {
-      effective.push(row);
-      continue;
-    }
-    let left = available.get(id);
-    if (left === undefined) {
-      const pot = state.get("pot", id);
-      if (!pot) continue;
-      const account = state.record("account", pot.accountId)?.data;
-      const { balance, owedBack } = potBalance(
-        pot,
-        transactions,
-        cover,
-        account?.startingDate ?? ("0000-01-01" as IsoDate),
-      );
-      left = Math.max(0, balance - owedBack);
-    }
-    const amount = Math.min(row.amount, left);
-    available.set(id, left - amount);
-    if (amount < row.amount) clipped?.set(row.id, amount);
-    if (amount > 0)
-      effective.push(amount === row.amount ? row : { ...row, amount });
-  }
-  return effective;
+  return potReservations(state, selected, clipped);
 }
 
 /** The closes, live and reopened, by month. */

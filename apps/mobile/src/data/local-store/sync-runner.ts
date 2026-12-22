@@ -493,6 +493,9 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       }
       return err;
     } finally {
+      // The response Date can arrive just before a disconnect. The body
+      // and the page then get discarded, but not the time already known.
+      if (!stopped && !online) await checkClock().catch(() => undefined);
       syncing = false;
       await recount();
       emit();
