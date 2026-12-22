@@ -227,3 +227,40 @@ it("keeps origin health and release data when the public probe is challenged", a
     vi.unstubAllGlobals();
   }
 });
+
+it.each([
+  [503, "ok", "ok"],
+  [503, "degraded", "down"],
+  [200, "ok", "down"],
+] as const)(
+  "keeps HTTP %i with status %s and db %s out of healthy services",
+  async (code, status, dbState) => {
+    const mock = vi.fn(async (url: string) => {
+      if (url.endsWith("/app/release"))
+        return Response.json(
+          {
+            versionName: "1.0",
+            versionCode: 3,
+            commit: "stale",
+            publishedAt: "2026-12-15",
+          },
+          { status: 503 },
+        );
+      return Response.json(
+        { status, db: dbState, version: "release" },
+        { status: code },
+      );
+    });
+    vi.stubGlobal("fetch", mock);
+    try {
+      const report = await system(db);
+      expect
+        .soft(report.health)
+        .toEqual({ status: "degraded", db: dbState, version: "release" });
+      expect.soft(report.publicStatus).toBe("degraded");
+      expect.soft(report.release).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);

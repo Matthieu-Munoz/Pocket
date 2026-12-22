@@ -204,6 +204,7 @@ export function renewals(state: LocalState, today: IsoDate) {
       // unpaid debits in this column are still due, even after a stop, but
       // they can no longer be changed by stopping or repricing the line.
       const earlier: NonNullable<typeof next>[] = [];
+      const additional: NonNullable<typeof next>[] = [];
       for (let i = -1; i <= 12; i++) {
         const m = addMonths(month, i);
         if (stopped && m >= now) break;
@@ -218,6 +219,8 @@ export function renewals(state: LocalState, today: IsoDate) {
         if (m < now) {
           if (activeClose(input.closes, m)) continue;
           earlier.push({ month: m, date, amount });
+        } else if (index === 0 && next && m > next.month) {
+          additional.push({ month: m, date, amount });
         }
         column.unpaid += amount;
         column.dueCount++;
@@ -240,6 +243,7 @@ export function renewals(state: LocalState, today: IsoDate) {
         frequency,
         columns,
         earlier,
+        additional,
         barCost: final && next ? next.amount : perYear,
         stopped,
         next,
@@ -294,6 +298,59 @@ export function renewals(state: LocalState, today: IsoDate) {
 }
 export type Renewals = NonNullable<ReturnType<typeof renewals>>;
 export type Renewal = Renewals["rows"][number];
+export type RenewalPayment = Renewal & {
+  key: string;
+  readOnly: boolean;
+  // The list can lead with an earlier debit. Only this occurrence can
+  // be changed by stopping the subscription.
+  stopNext: Renewal["next"];
+};
+
+function paymentRows(view: Renewals, tried: Renewal[]) {
+  const list: RenewalPayment[] = [];
+  for (const row of [...view.rows, ...view.stopped]) {
+    const trying = tried.includes(row);
+    // Ordinarily one line leads with the earliest unpaid date. A trial or
+    // scheduled stop must also show the occurrence it actually affects.
+    const showNext =
+      !row.stopped &&
+      (!row.earlier.length ||
+        trying ||
+        row.final ||
+        (row.next && row.next.date <= view.end));
+    function add(next: Renewal["next"], readOnly: boolean, final: boolean) {
+      list.push({
+        ...row,
+        key: readOnly ? `${row.line.id}:${next?.month}` : row.line.id,
+        readOnly,
+        stopNext: row.next,
+        next,
+        nextBudget: next === row.next ? row.nextBudget : view.month,
+        final,
+        barCost: readOnly && next ? next.amount : row.barCost,
+        date: next
+          ? (final ? "dernier paiement, " : "") +
+            dueWords(next.date, view.today)
+          : row.date,
+      });
+    }
+    if (showNext) add(row.next, false, row.final);
+    row.earlier.forEach((debit, i) => {
+      add(
+        debit,
+        row.stopped || !!showNext || i > 0,
+        row.stopped && i === row.earlier.length - 1,
+      );
+    });
+    // A long budget month may contain another upcoming debit. Both
+    // stop choices remove all occurrences after the next one.
+    if (!trying) {
+      for (const debit of row.additional) add(debit, true, false);
+    }
+  }
+  return list;
+}
+
 export function trial(
   view: Renewals,
   ids: Id[],
@@ -369,28 +426,7 @@ export function trial(
               .replace(".", ",") +
             " % de tes revenus"
           : "");
-  // Show the earliest unpaid date in the list. The tray and save command
-  // still use the next debit that a stop can actually affect.
-  const list = view.rows.map((row) => {
-    const next = row.earlier[0];
-    return next && !tried.includes(row) && !row.final
-      ? { ...row, next, date: dueWords(next.date, view.today) }
-      : row;
-  });
-  // A stopped subscription can still owe its last debit in this budget
-  // month. List it without putting it back in the annual cost or stop tray.
-  for (const row of view.stopped) {
-    const next = row.earlier[0];
-    if (!next) continue;
-    list.push({
-      ...row,
-      next,
-      nextBudget: view.month,
-      final: true,
-      barCost: next.amount,
-      date: `dernier paiement, ${dueWords(next.date, view.today)}`,
-    });
-  }
+  const list = paymentRows(view, tried);
   const soon = list
     .filter((r) => r.next && r.next.date <= view.end)
     .sort((a, b) => (a.next?.date ?? "").localeCompare(b.next?.date ?? ""));
