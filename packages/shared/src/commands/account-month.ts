@@ -629,8 +629,12 @@ function placeOverrides(
     if (row === undefined) {
       return old ? [{ kind: "lineOverride", id: old.id, data: null }] : [];
     }
-    const { amount, instalmentIndex } = row;
-    if (old?.amount === amount && old.instalmentIndex === instalmentIndex)
+    const { amount, instalmentIndex, instalmentEdited } = row;
+    if (
+      old?.amount === amount &&
+      old.instalmentIndex === instalmentIndex &&
+      old.instalmentEdited === instalmentEdited
+    )
       return [];
     const id = old?.id ?? idFor("lineOverride", [lineId, month]);
     const data: DataOf<"lineOverride"> = {
@@ -641,6 +645,7 @@ function placeOverrides(
       month,
       amount,
       ...(instalmentIndex === undefined ? {} : { instalmentIndex }),
+      ...(instalmentEdited ? { instalmentEdited } : {}),
     };
     return [{ kind: "lineOverride", id, data }];
   });

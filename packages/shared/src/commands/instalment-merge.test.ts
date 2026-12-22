@@ -873,3 +873,60 @@ describe.each(["merge AB", "merge BA"])(
     );
   },
 );
+
+describe.each(["merge AB", "merge BA"])(
+  "imported month-only exception %s",
+  (order) => {
+    it.each(["edit", "skip"])(
+      "keeps a later %s of May 3 visible after day reversal",
+      (action) => {
+        const merged = aprilEdit(order, true);
+        const { book, line } = merged;
+        if (!line.defaultAccountId) throw new Error("Missing account");
+        const key = { lineId: line.id, month: "2028-05" as MonthKey };
+        if (action === "edit")
+          book.ok({
+            type: "lineOverride.put",
+            ...key,
+            body: { amount: 16489 },
+            expected: null,
+            requireOpen: true,
+          });
+        else
+          expect(
+            book.ok({ type: "due.skip", body: key, pendingOnly: true })
+              .previous,
+          ).toBeNull();
+        const may = action === "edit" ? 16489 : 0;
+        expect(planned(merged)[3]).toBe(may);
+        book.ok({
+          type: "account.monthStart",
+          id: line.defaultAccountId,
+          body: { startDay: 5 },
+        });
+        const expected = [10000, 20000, 30000, may, 10000, 10000];
+        expect.soft(planned(merged)).toEqual(expected);
+        const copy = new Ledger([]);
+        copy.at("2028-10-04" as IsoDate);
+        copy.ok({
+          type: "legacy.import",
+          body: exportJsonSchema.parse(
+            JSON.parse(JSON.stringify(exportDataFrom(book.state))),
+          ),
+        });
+        expect.soft(planned({ book: copy, line })).toEqual(expected);
+        copy.ok({ type: "automatic.materialize" });
+        expect(
+          copy.state
+            .all("transaction")
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map((t) => [t.date, t.amount]),
+        ).toEqual(
+          expected
+            .map((x, i) => [`2028-0${i + 2}-03`, x])
+            .filter(([, x]) => x !== 0),
+        );
+      },
+    );
+  },
+);

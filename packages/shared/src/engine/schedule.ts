@@ -280,6 +280,11 @@ export function paymentOverrides(
 ): Map<MonthKey, LineOverride> {
   const months = instalmentMonths(line, ctx);
   const placed = new Map<MonthKey, LineOverride>();
+  // An explicit choice for a known payment, including zero, takes
+  // precedence over a competing month-only import. The latter still
+  // overrides an original generated amount. Keep both records intact.
+  const priority = (row: LineOverride) =>
+    row.instalmentIndex === undefined ? 1 : row.instalmentEdited ? 2 : 0;
   for (const row of stored) {
     const target =
       row.instalmentIndex === undefined
@@ -291,8 +296,10 @@ export function paymentOverrides(
     const existing = placed.get(month);
     if (
       !existing ||
-      row.month === month ||
-      (existing.month !== month && row.id < existing.id)
+      priority(row) > priority(existing) ||
+      (priority(row) === priority(existing) &&
+        (row.month === month ||
+          (existing.month !== month && row.id < existing.id)))
     ) {
       placed.set(month, row);
     }

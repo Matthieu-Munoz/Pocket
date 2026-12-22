@@ -56,7 +56,10 @@ export function overrideRow(
         rules,
         accounts: state.all("account"),
       }).indexOf(change.month);
-      if (index >= 0) row.instalmentIndex = index;
+      if (index >= 0) {
+        row.instalmentIndex = index;
+        row.instalmentEdited = true;
+      }
     }
   }
   return row;

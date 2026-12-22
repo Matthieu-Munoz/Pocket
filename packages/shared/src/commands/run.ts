@@ -185,7 +185,8 @@ export function runCommand<T extends CommandType>(
             current?.id !== expected.id ||
             current.amount !== expected.amount ||
             current.updatedAt !== expected.updatedAt ||
-            current.instalmentIndex !== expected.instalmentIndex
+            current.instalmentIndex !== expected.instalmentIndex ||
+            current.instalmentEdited !== expected.instalmentEdited
       )
         return { error: "conflict", message: CONFLICT_MESSAGES.changedRecord };
     }
