@@ -4,6 +4,7 @@
 // on every change of the records (a write here, another tab's, a pull).
 import type { IsoDateTime } from "@pocket/shared";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "@/lib/route";
 import { StoreGated, storeGate } from "@/local/gate";
 import {
   useBundle,
@@ -20,6 +21,12 @@ import { watchHomeDay } from "./home-clock";
 import { homeData, homeMonthParam } from "./home-data";
 import { HomeBeforeSetup, HomeScreen } from "./home-screen";
 import { HomeFailed, HomeSkeleton } from "./home-skeleton";
+
+/** Read the month locally so returning Home needs no per-request payload. */
+export function HomeQuery() {
+  const values = useSearchParams().getAll("month");
+  return <HomeRoute month={values.length > 1 ? values : values[0]} />;
+}
 
 export function HomeRoute({ month }: { month: string | string[] | undefined }) {
   // This browser holds nothing yet and the server doesn't answer: Home has

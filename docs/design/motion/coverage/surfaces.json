@@ -2124,9 +2124,19 @@
     "digest": "617154de492718c980081a79c5a2a08999b1feaa779d7d7ab2928f3e12b3a8a4"
   },
   "apps/web/src/app/(app)/page.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "home.arrival",
+      "home.pocket.turn-the-page",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "home.lines.open",
+      "home.objects.press"
+    ],
+    "reason": "Read the month from the browser query. Retain the same arrival, month-scoped fades, pocket, lines and slip handling, with no change to the resting layout.",
+    "evidence": "Keel offlineadd/homes.jpg normal and reduced library, offlineadd/home-static.log Settings return, month and rendering controls in home.spec.ts. Native and physical checks remain separate.",
     "area": "controls",
-    "digest": "94c5d4815f5716cc671ebdf23022a113646206118446e473f69d009f9f5543db",
-    "baseline": true
+    "digest": "0ac52b075823a6ca387c1124e07844081303b478938c5d1549fd2bce266bd567"
   },
   "apps/web/src/app/(app)/phrase/kit/page.tsx": {
     "area": "recovery",
@@ -3077,7 +3087,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/home/home-route.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.arrival",
       "home.pocket.turn-the-page",
@@ -3086,10 +3096,10 @@
       "home.lines.open",
       "home.objects.press"
     ],
-    "reason": "Places the approved parts; adds no motion of its own",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "Read the month from the browser query. Retain the same arrival, month-scoped fades, pocket, lines and slip handling, with no change to the resting layout.",
+    "evidence": "Keel offlineadd/homes.jpg normal and reduced library, offlineadd/home-static.log Settings return, month and rendering controls in home.spec.ts. Native and physical checks remain separate.",
     "area": "home",
-    "digest": "1be78237bd1eb92dab15dd71ded730bce1515b259caf12392e8b7dc8832e98af"
+    "digest": "f3efaf7c4780c7f8263e263f8547200dd9dd23e17f67ed85da86c8fbbb5007a1"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
     "decision": "unchanged",
@@ -3488,16 +3498,18 @@
     "digest": "3f0c9e1536d7bc9c0d4e10f873dedbf6f5502bf5b2b8b4e120ad245834a6d290"
   },
   "apps/web/src/ui/system/add-button.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "add.open",
       "navigation.add.second-action",
-      "controls.disabled.try-an-unavailable-action"
+      "controls.disabled.try-an-unavailable-action",
+      "add.sidebar.open",
+      "add.dialog.close-a-draft-with-an-amount"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Use the same Add dialog, amount focus, Back, hold and pressed states when no server navigation can complete. The trigger retains its normal link online.",
+    "evidence": "Offline previews captured in /private/tmp/pocket-keel/offlineadd. home.spec.ts opens Add twice, switches the default, checks the local return and counts both relay writes. See Keel records for outstanding platform evidence.",
     "area": "controls",
-    "digest": "cad8dd7053de241e8dabcbdd0b8a66238ccd5186db9863e2e1fff215f885f9df"
+    "digest": "393fa2ae7cd488a813ebbd8e8c286d813cd556092a0fe51734389b3d4cc8cd85"
   },
   "apps/web/src/ui/system/app-bar-flag.tsx": {
     "decision": "reuse",
@@ -4462,12 +4474,18 @@
     "digest": "d094cfaaa9ab519f8c42a498161e6deec543b12504064f5c7b87f949f52bf6ab"
   },
   "apps/web/src/ui/home/app-navigation.tsx": {
-    "decision": "extend",
-    "ids": ["add.open", "navigation.add.second-action"],
-    "reason": "Add keeps its press; holding it shows the second action over a faded page",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "decision": "reuse",
+    "ids": [
+      "add.open",
+      "navigation.add.second-action",
+      "add.sidebar.open",
+      "add.dialog.close-a-draft-with-an-amount",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "Use the same Add dialog, amount focus, Back, hold and pressed states when no server navigation can complete. The trigger retains its normal link online.",
+    "evidence": "Offline previews captured in /private/tmp/pocket-keel/offlineadd. home.spec.ts opens Add twice, switches the default, checks the local return and counts both relay writes. See Keel records for outstanding platform evidence.",
     "area": "controls",
-    "digest": "1a9cfa87a7a593cd959c6f4ac1a59891651668acb7a2b5b6699660357f0e8fc0"
+    "digest": "1f1848c4321ead4f467ba5255b92de1126720e40318c6b5ac18f0e461ef54ac0"
   },
   "apps/web/src/ui/home/bill-sheet.tsx": {
     "decision": "reuse",
