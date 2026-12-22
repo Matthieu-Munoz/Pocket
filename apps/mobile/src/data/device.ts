@@ -1,7 +1,7 @@
 // The old cache's store (Phase 6), wired to the device: SQLite (`pocket.db`),
 // the network (expo-network) and the app coming back to the foreground
 // (AppState). Only the owner's first-run migration reads it (keys/services.ts,
-// sync.ts); the screens read the local store. The launch deletes `pocket.db`
+// via syncNow); the screens read the local store. Launch deletes `pocket.db`
 // once the migration no longer needs it (local-store/startup.ts).
 import {
   createApiClient,
@@ -18,13 +18,13 @@ import {
 } from "./local-store/old-store-release";
 import { isOnline } from "./network";
 import { createSqliteStorage } from "./sqlite-storage";
-import { createMemoryStorage, deferredStorage, type Storage } from "./storage";
+import { deferredStorage, type Storage } from "./storage";
 import { createDataStore, type DataStore, type StoreApi } from "./store";
 
 /** A sync or bootstrap with no answer after this counts as a network failure (the batch is resent). */
 const REQUEST_TIMEOUT_MS = 30_000;
 
-/** SQLite once it opens; memory if it can't (the app still works, the queue just isn't kept). */
+/** Migration needs the stored queue. A failed open must never look empty. */
 function deviceStorage() {
   // Keep the connection owned by withOldCache until the last operation
   // settles, including a load that quarantines unreadable rows.
@@ -33,13 +33,15 @@ function deviceStorage() {
     finish = resolve;
   });
   let opened!: (storage: Storage) => void;
-  const ready = new Promise<Storage>((resolve) => {
+  let failed!: (error: unknown) => void;
+  const ready = new Promise<Storage>((resolve, reject) => {
     opened = resolve;
+    failed = reject;
   });
   const closed = withOldCache(async (db) => {
     opened(createSqliteStorage(db));
     await finished;
-  }).catch(() => opened(createMemoryStorage()));
+  }).catch(failed);
   return {
     storage: deferredStorage(ready),
     close() {

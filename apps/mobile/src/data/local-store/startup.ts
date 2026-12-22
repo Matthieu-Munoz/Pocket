@@ -66,6 +66,7 @@ export const oldCacheRetired = retireOldCache({
     return saved === "done" ? "done" : saved === null ? null : "begun";
   },
   holds: () => withOldCache(oldCacheHolds),
+  unsent: () => withOldCache(oldCacheUnsent),
   remove: async () => {
     if (oldStoreInUse()) throw new Error("old cache in use");
     await releaseOldStore(() => deleteDatabaseAsync(OLD_CACHE_DB_NAME));

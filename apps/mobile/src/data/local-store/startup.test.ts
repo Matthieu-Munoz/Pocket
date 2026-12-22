@@ -114,6 +114,16 @@ vi.mock("expo-sqlite", async () => {
         db.exec(sql);
       },
       getAllAsync: async (sql: string) => db.prepare(sql).all(),
+      withTransactionAsync: async (task: () => Promise<void>) => {
+        db.exec("BEGIN");
+        try {
+          await task();
+          db.exec("COMMIT");
+        } catch (error) {
+          db.exec("ROLLBACK");
+          throw error;
+        }
+      },
       closeAsync: async () => {},
     }),
   };
@@ -249,6 +259,18 @@ describe("startup binds the local store and the session", () => {
     );
     expect(controller.getPhase().phase).toBe("ready");
 
+    const old = oldRaw.db as DatabaseSync;
+    old.exec("PRAGMA query_only=ON");
+    await expect(auth.signOut({ confirm: "SUPPRIMER" })).rejects.toThrow(
+      /readonly/,
+    );
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    expect(secureItems.has("pocket.session-user")).toBe(true);
+    expect(await localDataPort().unsent()).toBe(1);
+    old.exec("PRAGMA query_only=OFF");
+    await expect(auth.signOut()).rejects.toBeInstanceOf(
+      SignOutNeedsConfirmation,
+    );
     await auth.signOut({ confirm: "SUPPRIMER" });
     expect(auth.getState()).toEqual({ status: "signedOut" });
     expect(controller.getPhase()).toEqual({ phase: "noKey" });
@@ -261,7 +283,6 @@ describe("startup binds the local store and the session", () => {
     }
     // The old cache goes with the store: its store in memory first.
     expect(released).toEqual([1]);
-    const old = oldRaw.db as DatabaseSync;
     for (const table of ["cache", "ops"]) {
       const { n: rows } = old
         .prepare(`SELECT COUNT(*) AS n FROM ${table}`)
