@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 /** A phone; `ids` keeps two phones' new ids apart. */
-function phone(ids = 0) {
+function phone(ids = 0, calls: string[] = []) {
   const secure = memorySecure();
   const keys = createKeyStore(secure);
   let n = 0;
@@ -60,8 +60,14 @@ function phone(ids = 0) {
     keys,
     provider,
     relay: {
-      pull: async (after) => new FakeRelay().pull(after),
-      push: async (rows) => new FakeRelay().push(rows),
+      pull: async (after) => {
+        calls.push("pull");
+        return new FakeRelay().pull(after);
+      },
+      push: async (rows) => {
+        calls.push("push");
+        return new FakeRelay().push(rows);
+      },
     },
     wallMs: () => Date.parse("2026-12-13T10:00:00.000Z") + n,
     today: () => "2026-12-13" as IsoDate,
@@ -128,9 +134,8 @@ function depsFor(
       deviceId: OTHER_DEVICE_ID,
       syncMode: "local",
     }),
-    startWithKey: (e) => p.c.startWithKey(e),
+    startWithKey: (e, mode) => p.c.startWithKey(e, mode),
     makeHome: async () => {},
-    keepOnPhone: () => p.c.setSyncMode("local"),
     work: (fn) => fn(),
     ...over,
   };
@@ -157,6 +162,17 @@ describe("restoring a backup", () => {
     expect([...progress].sort((a, b) => a - b)).toEqual(progress);
   });
 
+  it("never contacts the relay while opening a local-only backup on a new phone", async () => {
+    const { file } = await backupOfAPhone();
+    const calls: string[] = [];
+    const p = phone(0, calls);
+    await restoreBackup(depsFor(p), file, WORDS, () => {});
+    await p.c.sync()?.settled();
+    expect(p.c.getPhase().phase).toBe("ready");
+    expect(await p.c.syncMode()).toBe("local");
+    expect(calls).toEqual([]);
+  });
+
   it("an account with sync off: this phone becomes the Pocket's home, then keeps it, before any key or row", async () => {
     const { file } = await backupOfAPhone();
     const p = phone();
@@ -166,13 +182,11 @@ describe("restoring a backup", () => {
         makeHome: async () => {
           order.push("home");
         },
-        startWithKey: async (e) => {
+        startWithKey: async (e, mode) => {
           order.push("key");
-          return p.c.startWithKey(e);
-        },
-        keepOnPhone: async () => {
-          order.push("local");
-          await p.c.setSyncMode("local");
+          const store = await p.c.startWithKey(e, mode);
+          order.push(await p.c.syncMode());
+          return store;
         },
       }),
       file,
@@ -303,8 +317,9 @@ describe("restoring a backup", () => {
     let kept = false;
     await restoreBackup(
       depsFor(p, {
-        keepOnPhone: async () => {
+        startWithKey: async (e, mode) => {
           kept = true;
+          return p.c.startWithKey(e, mode);
         },
       }),
       file,
@@ -312,6 +327,7 @@ describe("restoring a backup", () => {
       () => {},
     );
     expect(kept).toBe(false);
+    expect(await p.c.syncMode()).toBe("cloud");
   });
 
   it("a store already open on this Pocket's key takes the file's records in, keeping its own", async () => {

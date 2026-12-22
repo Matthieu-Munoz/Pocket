@@ -163,23 +163,32 @@ function sumOf(payments: readonly (Cents | null)[]): Cents | null {
 }
 
 /** The preview under the fields (pencil), or null while it can't be saved as typed. */
-export function instalmentFormPreview(form: InstalmentForm): string | null {
+export function instalmentFormPreview(
+  form: InstalmentForm,
+  months?: readonly MonthKey[],
+): string | null {
   const count = paymentCount(form.count);
   if (form.total === null || count === null) return null;
   if (form.mode === "payments") {
     if (count !== form.payments.length || form.payments.some((p) => p === null))
       return null;
-    return instalmentPreview({
-      total: form.total,
-      payments: form.payments as Cents[],
-      firstMonth: form.firstMonth,
-    });
+    return instalmentPreview(
+      {
+        total: form.total,
+        payments: form.payments as Cents[],
+        firstMonth: form.firstMonth,
+      },
+      months,
+    );
   }
-  return instalmentPreview({
-    total: form.total,
-    count,
-    firstMonth: form.firstMonth,
-  });
+  return instalmentPreview(
+    {
+      total: form.total,
+      count,
+      firstMonth: form.firstMonth,
+    },
+    months,
+  );
 }
 
 export type InstalmentValidation =

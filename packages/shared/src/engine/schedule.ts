@@ -17,7 +17,7 @@ import {
   startDayFor,
 } from "./calendar";
 import { dayIn, dueDate, isDated } from "./due-date";
-import { countedRange, ignoredIn } from "./first-month";
+import { countedRange, firstMonthOf, ignoredIn } from "./first-month";
 import { parisDayOf } from "./paris-day";
 
 export { dueDate };
@@ -28,6 +28,18 @@ import type {
   PlannedLine,
   PlanSummary,
 } from "./types";
+
+type Schedule = Pick<
+  Line,
+  | "defaultAccountId"
+  | "kind"
+  | "dueDay"
+  | "frequency"
+  | "archivedAt"
+  | "startMonth"
+  | "endMonth"
+  | "anchorMonth"
+>;
 
 /** Months between two occurrences, by frequency (`once` is handled apart). */
 const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
@@ -45,7 +57,7 @@ const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
  * `plannedIn`: a change of the account's start day can leave a month without
  * the line's day, and move its end.
  */
-export function occursIn(line: Line, month: MonthKey): boolean {
+export function occursIn(line: Schedule, month: MonthKey): boolean {
   if (month < line.startMonth) return false;
   if (line.endMonth !== null && month > line.endMonth) return false;
   if (line.frequency === "once") return month === line.anchorMonth;
@@ -150,7 +162,10 @@ function amountIn(
  * Fewer than the count when the end month cuts the schedule short; empty for
  * a line without a count.
  */
-export function instalmentMonths(line: Line, ctx: CalendarContext): MonthKey[] {
+export function instalmentMonths(
+  line: Schedule & Pick<Line, "instalmentCount">,
+  ctx: CalendarContext,
+): MonthKey[] {
   const count = line.instalmentCount;
   if (count === null || count < 1) return [];
   const last = lastMonthOf(line, ctx);
@@ -164,6 +179,54 @@ export function instalmentMonths(line: Line, ctx: CalendarContext): MonthKey[] {
     if (scheduledIn(line, month, ctx)) months.push(month);
   }
   return months;
+}
+
+/** The payment fields follow the new bill's actual occurrences. A shortened
+ * account month can have no debit. An opening balance can also already
+ * include the first payment, leaving the selected month's margin unchanged.
+ * While the day is incomplete the hosts retain their provisional split. */
+export function instalmentDraftCalendar(
+  form: {
+    firstMonth: MonthKey;
+    accountId: string | null;
+    dueDay: string;
+    count: string;
+  },
+  ctx: CalendarContext | null,
+): { months: MonthKey[]; firstCounts: boolean } {
+  const count = Number(form.count);
+  const dueDay = Number(form.dueDay);
+  if (
+    !ctx ||
+    !Number.isInteger(count) ||
+    count < 2 ||
+    count > 120 ||
+    !Number.isInteger(dueDay) ||
+    dueDay < 1 ||
+    dueDay > 31
+  )
+    return { months: [], firstCounts: true };
+  const draft: Schedule & Pick<Line, "instalmentCount"> = {
+    startMonth: form.firstMonth,
+    endMonth: addMonths(form.firstMonth, count - 1),
+    anchorMonth: form.firstMonth,
+    frequency: "monthly",
+    instalmentCount: count,
+    defaultAccountId:
+      ctx.accounts.find((a) => a.id === form.accountId)?.id ?? null,
+    kind: "bill",
+    archivedAt: null,
+    dueDay,
+  };
+  const months = instalmentMonths(draft, ctx);
+  const opening = firstMonthOf(ctx.rules);
+  const date = dueDate(draft, form.firstMonth, ctx);
+  return {
+    months,
+    firstCounts:
+      months[0] === form.firstMonth &&
+      (!opening || !date || date >= opening.start.day),
+  };
 }
 
 /** Whether the month is an instalment line's last payment (its count-th occurrence). */
@@ -219,7 +282,7 @@ function overrideFor(
  * schedule is untouched, so unarchiving brings the later months back.
  */
 function archivedBefore(
-  line: Line,
+  line: Schedule,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {
@@ -276,7 +339,7 @@ export function plannedIn(
  * setting it is `occursIn`.
  */
 export function scheduledIn(
-  line: Line,
+  line: Schedule,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {
@@ -294,7 +357,10 @@ export function scheduledIn(
  * a month). Worked out here, never stored: back on the budget's month, the
  * line has its first months again.
  */
-export function lastMonthOf(line: Line, ctx: CalendarContext): MonthKey | null {
+export function lastMonthOf(
+  line: Schedule,
+  ctx: CalendarContext,
+): MonthKey | null {
   const rules = lineRules(line, ctx);
   if (line.endMonth === null || rules === ctx.rules) return line.endMonth;
   let last = line.endMonth;
@@ -352,7 +418,7 @@ export function dayLeftOut(
  * - the line wasn't archived before the next month began.
  */
 function nextHasDay(
-  line: Line,
+  line: Schedule,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {

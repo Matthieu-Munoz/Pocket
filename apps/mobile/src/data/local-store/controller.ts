@@ -28,7 +28,13 @@ import {
   storeRevision,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
-import { type LocalOpen, openLocal, openWithKey } from "./open-local";
+import {
+  checkSwitchTarget,
+  type LocalOpen,
+  openLocal,
+  openWithKey,
+  switchTarget,
+} from "./open-local";
 import type { SqliteAdapter } from "./sqlite-adapter";
 import {
   createSyncRunner,
@@ -119,7 +125,7 @@ export type LocalController = {
   /** Opens the store (once; again after `failed`). */
   open(): Promise<LocalPhase>;
   /** Saves a new key (first run, pairing, the migration) and opens its store. */
-  startWithKey(entry: DataKeyEntry): Promise<LocalStore>;
+  startWithKey(entry: DataKeyEntry, initialMode?: "local"): Promise<LocalStore>;
   /**
    * A stopped copy (sync went off with another home) when the phone pairs
    * anew: the store moves aside as `stopped` (never resumed; its unsent
@@ -406,7 +412,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
             keyRead,
           });
           if (opened.status === "ready") return await ready(opened, a);
-          if (opened.status === "keyMissing") {
+          if (opened.status === "keyMissing" && opened.aside) {
             deps.log?.(`POCKET_STORE key missing ${opened.aside}`);
           }
           const next: LocalPhase = { phase: opened.status };
@@ -423,9 +429,15 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return opening;
     },
 
-    startWithKey(entry) {
+    startWithKey(entry, initialMode) {
       return serial(async () => {
         adapter ??= await deps.adapter();
+        await checkSwitchTarget(adapter, entry);
+        // A newly restored local Pocket must remain local on the first open,
+        // even after a crash between the key save and the first imported row.
+        // Never use this path to turn cloud sync on.
+        if (initialMode === "local")
+          await adapter.writePref(syncModePref(entry.pocketId), initialMode);
         await deps.keys.save(entry);
         const closed = phase.phase === "ready";
         if (phase.phase === "ready") {
@@ -460,15 +472,18 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       const expected = storeRevision(source?.state ?? null);
       return serial(async () => {
         const a = await getAdapter();
+        const pending = await checkSwitchTarget(a, entry);
         if (!source) {
           if (phase.phase === "ready" || (await a.hasData()))
             throw new Error("rotation: unavailable store");
-          return switchKeyNow(entry);
+          return switchKeyNow(entry, Boolean(pending));
         }
         return source.withWritesPaused(async () => {
           if (
             phase.phase !== "ready" ||
             phase.store !== source ||
+            source.meta.pocketId !== entry.pocketId ||
+            source.meta.epoch > entry.epoch ||
             storeRevision(source.state) !== expected
           ) {
             throw new Error("rotation: store changed before switch");
@@ -615,18 +630,16 @@ export function createLocalController(deps: ControllerDeps): LocalController {
    * sealed again under `entry`'s key (`switchKey`); the rest kept as they
    * were.
    */
-  async function resealAsides(
-    a: SqliteAdapter,
-    entry: DataKeyEntry,
-  ): Promise<void> {
+  async function resealAsides(a: SqliteAdapter, entry: DataKeyEntry) {
+    const outboxes = new Map<string, SealedRow[]>();
     // Stopped copies only: never resumed, their outbox is all that is read
     // (the export). A `key_missing` copy waits whole for its own key's
     // restore: its outbox under another key than its journal would open half.
     const waiting = (await a.asides()).filter(
       (x) => x.reason === "stopped" && x.restoredAt === null && x.outbox > 0,
     );
-    if (waiting.length === 0) return;
-    const old = await deps.keys.read().catch(() => null);
+    if (waiting.length === 0) return outboxes;
+    const old = await deps.keys.read();
     const next = await deriveKeys(deps.provider, entry.dataKey, entry.epoch);
     const before = old
       ? {
@@ -635,31 +648,25 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         }
       : null;
     for (const aside of waiting) {
-      try {
-        const rows: SealedRow[] = [];
-        let kept = 0;
-        for (const row of await a.readAsideOutbox(aside.name)) {
-          const r = before
-            ? await openFor(before.keys, before.pocketId, row)
-            : null;
-          if (r) {
-            rows.push(await sealFor(next, entry.pocketId, r));
-          } else {
-            rows.push(row);
-            kept += 1;
-          }
+      const rows: SealedRow[] = [];
+      let kept = 0;
+      for (const row of await a.readAsideOutbox(aside.name)) {
+        const r = before
+          ? await openFor(before.keys, before.pocketId, row)
+          : null;
+        if (r) {
+          rows.push(await sealFor(next, entry.pocketId, r));
+        } else {
+          rows.push(row);
+          kept += 1;
         }
-        await a.replaceAsideOutbox(aside.name, rows);
-        if (kept > 0) {
-          deps.log?.(
-            `POCKET_STORE aside ${aside.name} ${kept} not sealed again`,
-          );
-        }
-      } catch {
-        // Kept as they were: still counted, not exportable.
-        deps.log?.(`POCKET_STORE aside ${aside.name} not sealed again`);
+      }
+      outboxes.set(aside.name, rows);
+      if (kept > 0) {
+        deps.log?.(`POCKET_STORE aside ${aside.name} ${kept} not sealed again`);
       }
     }
+    return outboxes;
   }
 
   /**
@@ -679,6 +686,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   /** `setAside`'s work, in its turn (`serial`). */
   async function setAsideNow(entry: DataKeyEntry): Promise<LocalStore> {
     const a = await getAdapter();
+    await checkSwitchTarget(a, entry);
     let unsent: LocalRecord[] = [];
     runner?.stop();
     runner = null;
@@ -730,10 +738,14 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   /**
    * `switchKey`'s work, in its turn (`serial`). Failing once the old store
    * closed, the store opens again as `wipe` does (`open()`, the listeners
-   * told): nothing removed, the old store as it was; removed, whatever key
-   * is saved by then opens its store, or `failed`.
+   * told). Until removal commits the old store is intact. After commit,
+   * only the target opens. Otherwise the phone waits for the saved switch
+   * step or an explicit handover to supply it.
    */
-  async function switchKeyNow(entry: DataKeyEntry): Promise<LocalStore> {
+  async function switchKeyNow(
+    entry: DataKeyEntry,
+    alreadyRemoved = false,
+  ): Promise<LocalStore> {
     const a = await getAdapter();
     runner?.stop();
     runner = null;
@@ -741,12 +753,19 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       const store = phase.store;
       // The writes already queued land first, then nothing more.
       store.close();
-      phase = { phase: "opening" };
+      setPhase({ phase: "opening" });
       await store.settled();
     }
     try {
-      await resealAsides(a, entry);
-      await a.removeStore();
+      if (!alreadyRemoved) {
+        const outboxes = await resealAsides(a, entry);
+        const target = switchTarget(entry);
+        const refused = firstEnvelopes.get(entry.pocketId) === "refused";
+        await a.removeStore({
+          target: refused ? `confirm:${target}` : target,
+          outboxes,
+        });
+      }
       mode = "cloud";
       firstEnvelopes.clear();
       await deps.keys.save(entry);

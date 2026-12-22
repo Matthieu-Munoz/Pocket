@@ -229,6 +229,33 @@ describe("the sync runner", () => {
     expect(r.getStatus().state).toBe("idle");
   });
 
+  it("keeps retrying server errors every two minutes while the server is reachable", async () => {
+    const { api, calls, hooks } = relayApi(new FakeRelay());
+    hooks.beforePush = () => {
+      throw new ApiError(503, "server", "Pocket ne répond pas.");
+    };
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api));
+    await r.syncNow();
+    for (const wait of [5000, 30000, 120000]) {
+      await vi.advanceTimersByTimeAsync(wait);
+      await r.settled();
+    }
+    expect(calls.push).toBe(4);
+    expect(r.getStatus().state).toBe("failed");
+    expect(r.getStatus().outbox).toBeGreaterThan(0);
+    hooks.beforePush = undefined;
+    await vi.advanceTimersByTimeAsync(119999);
+    expect(calls.push).toBe(4);
+    await vi.advanceTimersByTimeAsync(1);
+    await r.settled();
+    expect(calls.push).toBe(5);
+    expect(r.getStatus()).toMatchObject({ state: "idle", outbox: 0 });
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(calls.push).toBe(5);
+  });
+
   it("a server error shows failed and backs off; Réessayer sends again", async () => {
     const relay = new FakeRelay();
     const { api, calls, hooks } = relayApi(relay);

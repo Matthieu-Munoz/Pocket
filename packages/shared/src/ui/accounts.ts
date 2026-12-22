@@ -503,6 +503,7 @@ export type InstalmentPreviewRequest = {
  */
 export function instalmentPreview(
   request: InstalmentPreviewRequest,
+  months?: readonly MonthKey[],
 ): string | null {
   let payments: Cents[];
   if (request.payments !== undefined) {
@@ -521,8 +522,8 @@ export function instalmentPreview(
   const lastAmount = payments[n - 1];
   if (n < 2 || first === undefined || lastAmount === undefined) return null;
   const range = monthRange(
-    request.firstMonth,
-    addMonths(request.firstMonth, n - 1),
+    months?.[0] ?? request.firstMonth,
+    months?.at(-1) ?? addMonths(request.firstMonth, n - 1),
   );
   const head = payments.slice(0, -1);
   if (payments.every((p) => p === first)) {

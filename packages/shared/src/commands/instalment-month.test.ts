@@ -8,6 +8,7 @@ import { addMonths } from "../engine/calendar";
 import { instalmentProgress } from "../engine/pots";
 import {
   dueDate,
+  instalmentDraftCalendar,
   instalmentMonths,
   lastMonthOf,
   plannedAmount,
@@ -123,6 +124,34 @@ describe("month.close archives an instalment with its last payment's month", () 
       month,
       body: { leftoverChoice: { kind: "carry" } },
     }).close.effects.archivedLineIds;
+
+  it("labels the draft by occurrence, with and without a shortened month", () => {
+    const s = new TestStore(exampleWorld, d("2026-12-15"));
+    const card = s.get("account", CARD);
+    const draft = { accountId: CARD, count: "4", firstMonth: DEC, dueDay: "3" };
+    const read = () =>
+      instalmentDraftCalendar(draft, monthInputFor(s.state, DEC));
+    expect(read()).toEqual({
+      months: [DEC, JAN, FEB, "2027-03"],
+      firstCounts: true,
+    });
+    s.put("account", {
+      ...card,
+      monthStart: [{ fromMonth: FEB, startDay: 2 }],
+    });
+    expect(read()).toEqual({
+      months: [DEC, FEB, "2027-03", "2027-04"],
+      firstCounts: true,
+    });
+    s.put("account", {
+      ...card,
+      monthStart: [{ fromMonth: JAN, startDay: 2 }],
+    });
+    expect(read()).toEqual({
+      months: [JAN, FEB, "2027-03", "2027-04"],
+      firstCounts: false,
+    });
+  });
 
   it("the last payment moved one month past the stored end: the line waits for it", () => {
     const { s, id } = purchase({ total: 60000, count: 2 });
