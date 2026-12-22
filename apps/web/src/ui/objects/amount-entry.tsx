@@ -1,7 +1,12 @@
 "use client";
 
 import { HOME_COPY } from "@pocket/shared";
-import { type CSSProperties, useId, useRef } from "react";
+import {
+  type ChangeEventHandler,
+  type CSSProperties,
+  useId,
+  useState,
+} from "react";
 import {
   displayAmount,
   editedAmount,
@@ -35,16 +40,70 @@ export function AmountEntry({
   /** The id of what says it is wrong. */
   error?: string;
 }) {
-  const id = useId();
-  const keys = useSheetKeys();
   // A typed dot is displayed as a comma. Remember it until the group
   // is complete so 1.234,56 and 1.234.56 stay distinguishable.
-  const typedDot = useRef(false);
+  const [typedDot, setTypedDot] = useState(false);
+  // Pocket's keys can remove the decimal separator without a DOM change.
+  if (typedDot && !raw.includes(",")) setTypedDot(false);
   const shown = refused ?? displayAmount(raw);
   const reason = refused !== null ? readAddAmount(refused) : null;
   const refusal =
     reason && ("error" in reason ? reason.error : "Indique un montant");
   const refuse = (input: string) => onRaw("", input);
+  return (
+    <SheetAmountField
+      shown={shown}
+      readOnly={readOnly}
+      ink={ink}
+      error={error}
+      refusal={refusal}
+      onJoined={() => refuse("")}
+      onChange={(event) => {
+        const input = event.nativeEvent as InputEvent;
+        // Rejected text is verbatim. It contains no generated groups.
+        const text = refusal
+          ? event.currentTarget.value
+          : editedAmount(event.currentTarget, input, raw);
+        const dot =
+          !raw.includes(",") ||
+          !text.includes(",") ||
+          input.inputType === "insertFromPaste" ||
+          input.inputType === "insertFromDrop" ||
+          input.data === ","
+            ? input.inputType === "insertText" &&
+              input.data === "." &&
+              text.endsWith(".")
+            : typedDot;
+        setTypedDot(dot);
+        const step = typeAmount(text);
+        if ("raw" in step) {
+          onRaw(step.raw);
+        } else refuse(dot && !refusal ? text.replace(",", ".") : text);
+      }}
+    />
+  );
+}
+
+/** Shared appearance and native editing for purchases and signed bank balances. */
+export function SheetAmountField({
+  shown,
+  ink,
+  readOnly = false,
+  error,
+  refusal,
+  onJoined,
+  onChange,
+}: {
+  shown: string;
+  ink: boolean;
+  readOnly?: boolean;
+  error?: string;
+  refusal: string | null;
+  onJoined: () => void;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+}) {
+  const id = useId();
+  const keys = useSheetKeys();
   const chars = Math.max(1, shown.length);
   return (
     <>
@@ -61,7 +120,7 @@ export function AmountEntry({
         <input
           id={id}
           data-sheet-focus=""
-          {...preventJoinedAmounts(() => refuse(""))}
+          {...preventJoinedAmounts(onJoined)}
           inputMode={keys ? "none" : "decimal"}
           autoComplete="off"
           placeholder="0"
@@ -72,30 +131,7 @@ export function AmountEntry({
           aria-describedby={refusal ? `${id}-refusal` : error}
           className="obj-entry max-w-full min-w-[1ch] bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
           onFocus={(event) => event.currentTarget.select()}
-          onChange={(event) => {
-            const input = event.nativeEvent as InputEvent;
-            // Rejected text is verbatim. It contains no generated groups.
-            const text = refusal
-              ? event.currentTarget.value
-              : editedAmount(event.currentTarget, input, raw);
-            if (
-              !raw.includes(",") ||
-              !text.includes(",") ||
-              input.inputType === "insertFromPaste"
-            ) {
-              typedDot.current =
-                input.inputType === "insertText" &&
-                input.data === "." &&
-                text.endsWith(".");
-            }
-            const step = typeAmount(text);
-            if ("raw" in step) {
-              onRaw(step.raw);
-            } else
-              refuse(
-                typedDot.current && !refusal ? text.replace(",", ".") : text,
-              );
-          }}
+          onChange={onChange}
         />
         {/* _0 €_: the money format's no-break space, no box (D16.9). */}
         <span aria-hidden className="obj-entry">

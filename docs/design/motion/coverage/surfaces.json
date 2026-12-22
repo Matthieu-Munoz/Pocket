@@ -2871,12 +2871,14 @@
       "controls.snack.undo-a-recent-change",
       "controls.button.press",
       "controls.pending.submit-a-slow-request",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "check-in.amount.corriger-the-bank-balance",
+      "check-in.tick.confirm-the-same-balance"
     ],
-    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
-    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
+    "reason": "Use the locked empty correction form and existing native input, signed account control and sheet dismissal. Keep focus and validation stable. Recompute the amount in place. Do not animate a rejected write.",
+    "evidence": "Keel K38, K39. Point and Comptes locks. Patterns signed bank balance. week-motion inspected full and reduced, week-red and week-green reproduced and prevented a default-account switch and incorrect zero prefill. Physical devices and speech outstanding.",
     "area": "check-in",
-    "digest": "64184163f02f9932b480869a2e64f395c34b5919a7c187b8996ed1d72c071231"
+    "digest": "32b891a67b3293327d21b10a15f8b287f4b1f32aba0cd775853e1e59c30b45dc"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -4399,10 +4401,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
-    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
+    "reason": "Keep the same native single-line editing and sheet focus for signed and unsigned amounts. Forget the typed dot once the keypad removes it. No independent transition.",
+    "evidence": "Keel K37–K40. Compact-keyboard and correction probes. Full and reduced reference checks, rejected value and exact corrected amount in Chromium. Physical IME and TalkBack pending.",
     "area": "controls",
-    "digest": "ba1446456e35c62ce39157f9416450597fddd1b86b045cc2152406e7ee7dfe51"
+    "digest": "5da0f49e038af53d38b87ae497600bd8d694dcee0f7a35ef8270bf14e2398785"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",

@@ -116,6 +116,17 @@ test("the compact keypad corrects refused input without accepting a suffix", asy
   const field = sheet.locator("input").first();
   const submit = sheet.getByRole("button", { name: "Ajouter au plan" });
   const back = sheet.getByRole("button", { name: "Effacer", exact: true });
+  // Delete a physically typed dot using Pocket's keypad. The new
+  // separator is a comma, so a second comma can never finish a group.
+  await field.pressSequentially("1.2");
+  await back.click();
+  await back.click();
+  await sheet.getByRole("button", { name: "Virgule", exact: true }).click();
+  await field.press("End");
+  await field.pressSequentially("234,56");
+  await expect(field).toHaveValue("1,234,56");
+  await expect(submit).toBeDisabled();
+  await field.fill("");
   await field.pressSequentially("12,345");
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await sheet.getByRole("button", { name: "6", exact: true }).click();
