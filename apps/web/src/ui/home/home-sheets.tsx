@@ -193,6 +193,7 @@ export function HomeSheets({
           <BillSheet
             key={ask.round}
             item={asking.item}
+            current={data.currentDue(asking.item)}
             line={line}
             destinationError={dueDestinationError(
               line,

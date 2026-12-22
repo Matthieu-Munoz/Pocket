@@ -7,7 +7,9 @@ import {
   budgetMonthOf,
   type Cents,
   type DueItem,
+  dueConfirmationError,
   dueDestinationError,
+  dueItems,
   duePayer,
   type Group,
   HOME_COPY,
@@ -28,6 +30,7 @@ import {
   type UpcomingView,
   upcomingView,
 } from "@pocket/shared";
+import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
 import { potChipLabel } from "../add/pot-payment";
 import { resumeTarget, setupStateOf } from "../setup/route";
@@ -50,6 +53,7 @@ export type HomeContext = {
   lines: Line[];
   groups: Group[];
   pots: LocalData["pots"];
+  currentDue: (item: DueItem) => DueItem | undefined;
   defaultAccountId: Id | null;
 };
 
@@ -62,6 +66,12 @@ export function homeContext(data: LocalData, today: IsoDate): HomeContext {
     lines: data.lines,
     groups: data.groups,
     pots: data.pots,
+    currentDue: ({ lineId, month }) => {
+      const input = monthInputFor(data, month, today);
+      return input
+        ? dueItems(input, today).find((d) => d.lineId === lineId)
+        : undefined;
+    },
     defaultAccountId: data.settings.defaultAccountId,
   };
 }
@@ -149,7 +159,8 @@ export function setupPrompt(
 // ---- the Valider sheet ----
 
 export type ValidateDefaults = {
-  destinationError: string | null;
+  current: DueItem | undefined;
+  blocked: string | null;
   amount: Cents;
   /** The due date if it's today or past, today when validating early. */
   date: IsoDate;
@@ -173,10 +184,12 @@ export function validateDefaults(
     line?.kind === "bill" && line.paidFromPotId !== null
       ? ctx.pots.find((p) => p.id === line.paidFromPotId)
       : undefined;
+  const current = ctx.currentDue(item);
   return {
-    destinationError: line
-      ? dueDestinationError(line, ctx.pots, ctx.accounts)
-      : null,
+    current,
+    blocked:
+      dueConfirmationError(current) ??
+      (line ? dueDestinationError(line, ctx.pots, ctx.accounts) : null),
     amount: item.planned,
     // biome-ignore lint/complexity/useMathMinMax: ISO dates, compared as strings
     date: item.dueDate <= ctx.today ? item.dueDate : ctx.today,
