@@ -446,3 +446,92 @@ test.describe("a payment changes while the stop tray is open", () => {
     });
   }
 });
+
+test.describe("an earlier account debit remains due in this budget month", () => {
+  const seed = structuredClone(exampleWorld);
+  const account = seed.accounts.find((a) => a.name === "Compte courant");
+  if (!account) throw Error("missing account");
+  Object.assign(account, {
+    monthStart: [{ fromMonth: "2026-09", startDay: 9 }],
+  });
+  for (const line of seed.lines.filter((l) => l.subscription)) {
+    if (line.name === "Netflix")
+      Object.assign(line, {
+        automatic: false,
+        amount: 1357,
+        dueDay: 7,
+        startMonth: "2026-11",
+        anchorMonth: "2026-11",
+      });
+    else if (line.name === "Téléphone")
+      Object.assign(line, {
+        automatic: false,
+        amount: 500,
+        dueDay: 23,
+        startMonth: "2026-12",
+        anchorMonth: "2026-12",
+      });
+    else line.subscription = false;
+  }
+  test.use({
+    seed: exampleWorldSchema.parse({
+      ...seed,
+      transactions: [],
+      closes: [],
+      carried: [],
+      pendingTransfers: [],
+    }),
+  });
+
+  for (const after of [false, true]) {
+    test(`keep December 7 visible when stopping ${after ? "after January 7" : "now"}`, async ({
+      app: page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({
+        reducedMotion: after ? "reduce" : "no-preference",
+      });
+      await page.goto("/subscriptions");
+      const december = page.getByRole("button", { name: /^Netflix.*7 déc\./ });
+      const january = page.getByRole("button", { name: /^Netflix.*7 janv\./ });
+      const section = page.locator("section").filter({
+        has: page.getByRole("heading", { name: "D’ici au 4 janvier" }),
+      });
+      async function checkDue() {
+        await expect(section).toContainText("18,57");
+        await expect(december).toContainText("13,57");
+        await expect(
+          section.getByRole("button", { name: /^Téléphone/ }),
+        ).toContainText(/5\s*€/);
+      }
+      await checkDue();
+      await december.click();
+      await page.getByRole("button", { name: "Tester sans" }).click();
+      if (after)
+        await page.getByRole("radio", { name: /Après le 7 janv/ }).click();
+      await checkDue();
+      await december.click();
+      await expect(december).toHaveAttribute("aria-expanded", "true");
+      await expect(january).toHaveAttribute("aria-expanded", "false");
+      await expect(
+        section.getByRole("button", { name: "Modifier" }),
+      ).toHaveCount(0);
+      await january.click();
+      await expect(december).toHaveAttribute("aria-expanded", "false");
+      await expect(january).toHaveAttribute("aria-expanded", "true");
+      await page.getByRole("button", { name: "Arrêter Netflix" }).click();
+      await expect(
+        page.getByText("Arrêt enregistré dans le plan"),
+      ).toBeVisible();
+      await page.reload();
+      await checkDue();
+      if (after) await expect(january).toContainText("dernier paiement");
+      else {
+        await expect(january).toHaveCount(0);
+        await expect(
+          page.getByRole("button", { name: "Reprendre" }),
+        ).toBeVisible();
+      }
+    });
+  }
+});

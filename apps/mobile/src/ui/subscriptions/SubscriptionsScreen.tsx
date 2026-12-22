@@ -9,7 +9,7 @@ import {
   matchingBills,
   monthName,
   monthOf,
-  type Renewal,
+  type RenewalPayment,
   type Renewals,
   renewalChoices,
   renewals,
@@ -72,7 +72,7 @@ function List({ view: v }: { view: Renewals }) {
   const [stop, setStop] = useState<SubscriptionStop | null>(null);
   const ids = stop?.items.map((item) => item.id) ?? [];
   const after = stop?.after ?? false;
-  const [open, expand] = useState<Id | null>(null);
+  const [open, expand] = useState<string | null>(null);
   const [sheet, edit] = useState<"new" | Id | null>(null);
   const { save, busy, error } = useFutureSave();
   const chart = trial(v, ids, after, selected);
@@ -105,7 +105,7 @@ function List({ view: v }: { view: Renewals }) {
   function openLine(id: Id) {
     router.push({ pathname: "/plan/line/[id]", params: { id } });
   }
-  function section(title: string, rows: Renewal[], total?: number) {
+  function section(title: string, rows: RenewalPayment[], total?: number) {
     return rows.length ? (
       <View style={{ marginTop: space[5] }}>
         <View
@@ -125,11 +125,11 @@ function List({ view: v }: { view: Renewals }) {
         </View>
         {rows.map((r) => {
           const { line: l } = r;
-          const testing = !r.stopped && ids.includes(l.id);
+          const testing = !r.readOnly && ids.includes(l.id);
           const yearly = l.frequency === "yearly";
           return (
             <ForecastBar
-              key={l.id}
+              key={r.key}
               name={l.name}
               hint={r.date}
               icon={r.icon}
@@ -138,8 +138,8 @@ function List({ view: v }: { view: Renewals }) {
               spokenSuffix={spokenFrequency(l.frequency)}
               ratio={r.barCost / max}
               outline={testing}
-              open={open === l.id}
-              onPress={() => expand(open === l.id ? null : l.id)}
+              open={open === r.key}
+              onPress={() => expand(open === r.key ? null : r.key)}
             >
               <Text style={[textStyle("bodyLarge"), ink]}>
                 <MoneyInText style={textStyle("titleLarge")}>
@@ -161,7 +161,7 @@ function List({ view: v }: { view: Renewals }) {
                   {C.was(formatMoney(r.previous), formatMoney(l.amount))}
                 </MoneyInText>
               ) : null}
-              {yearly && !r.stopped ? (
+              {yearly && !r.readOnly ? (
                 <SelectField
                   label={C.warn}
                   disabled={busy}
@@ -182,7 +182,7 @@ function List({ view: v }: { view: Renewals }) {
                 />
               ) : null}
               <View style={[style.row, { flexWrap: "wrap" }]}>
-                {r.stopped ? null : r.final ? (
+                {r.readOnly ? null : r.final ? (
                   <Button
                     object
                     variant="tonal"
@@ -209,7 +209,7 @@ function List({ view: v }: { view: Renewals }) {
                     />
                   </>
                 )}
-                {!r.stopped ? (
+                {!r.readOnly ? (
                   <Button
                     object
                     variant="text"

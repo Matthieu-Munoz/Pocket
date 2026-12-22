@@ -1575,10 +1575,10 @@
       "ahead.subscription.trial",
       "ahead.subscription.save"
     ],
-    "reason": "Keep the user's selected payment identity across sync. Show each unpaid final debit with existing read-only details and keep resume in Arrêtés. Wrap unbroken names beside resume. Reuse existing controls, stale alert, labels and still cases.",
-    "evidence": "Keel local Chromium calendar and two-tab checks, mounted React Native cases and approved offline previews in both preferences. Screen readers, physical cues and native peer replay still open.",
+    "reason": "Keep outstanding debits visible as independently expandable payment rows. Only the actionable occurrence owns trial and save.",
+    "evidence": "CM-11 and CM-12 shared renewal tests, subscriptions.spec.ts normal and reduced, Chromium before and after plus five mobile React host recordings in /private/tmp/pocket-keel/payablefix. Physical Android and TalkBack pending.",
     "area": "ahead",
-    "digest": "82a3031675139d00c796c5c4af40dd62940728b408a2a863a222a207cd9a16a6"
+    "digest": "e96b0a80321ebe306c943bbf9e56e8b2d4901894c3087725c4851e0bdc259e23"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -3401,10 +3401,10 @@
       "ahead.subscription.save",
       "ahead.detail.open-a-subscription"
     ],
-    "reason": "Keep the user's selected payment identity across sync. Show each unpaid final debit with existing read-only details and keep resume in Arrêtés. Wrap unbroken names beside resume. Reuse existing controls, stale alert, labels and still cases.",
-    "evidence": "Keel local Chromium calendar and two-tab checks, mounted React Native cases and approved offline previews in both preferences. Screen readers, physical cues and native peer replay still open.",
+    "reason": "Keep outstanding debits visible as independently expandable payment rows. Only the actionable occurrence owns trial and save.",
+    "evidence": "CM-11 and CM-12 shared renewal tests, subscriptions.spec.ts normal and reduced, Chromium before and after plus five mobile React host recordings in /private/tmp/pocket-keel/payablefix. Physical Android and TalkBack pending.",
     "area": "ahead",
-    "digest": "8fcdf8e65a07ad48178d7fd9625a678fec948d56dc0d831619d1e5f53a3109a7"
+    "digest": "8ba5421be8878d9e457d13156a6ac4718a22ca1445cbcd3c52d3655759a1fbce"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",

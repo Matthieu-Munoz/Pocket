@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IsoDate } from "../domain/primitives";
+import { toggleSubscriptionTrial } from "../ui/subscriptions";
 import { currentPlan } from "./outlook";
 import { renewalSlips, renewals, trial } from "./renewals";
 import { monthRowsOf } from "./services";
@@ -219,6 +220,9 @@ describe("subscription debits across account and budget calendars", () => {
     s.ok({ type: "settings.startDay", body: { startDay: 22 } });
     const view = read();
     expect(view.end).toBe("2028-03-21");
+    const listed = trial(view, [], false, 0).soon;
+    expect(listed.map((r) => r.next?.date)).toEqual([due, "2028-03-10"]);
+    expect(new Set(listed.map((r) => r.key)).size).toBe(2);
     expect(trial(view, [], false, 0)).toMatchObject({
       amount: 2468,
       due: 2468,
@@ -267,6 +271,70 @@ describe("subscription debits across account and budget calendars", () => {
       expect(trial(saved, [], false, 0)).toMatchObject({ amount, due: amount });
     },
   );
+
+  it.each([false, true])(
+    "stops at the mutable debit while keeping an older one visible (after = %s)",
+    (after) => {
+      const { s, id, accountId, read } = subscription();
+      s.ok({
+        type: "account.monthStart",
+        id: accountId,
+        body: { startDay: 22 },
+      });
+      const day = "2028-03-23" as IsoDate;
+      const view = read(day);
+      const row = trial(view, [], false, null).soon[0];
+      if (!row) throw Error("missing subscription");
+      expect(row.next?.date).toBe("2028-03-10");
+      const stop = toggleSubscriptionTrial(null, row);
+      if (!stop) throw Error("missing stop");
+      expect(stop.items[0]?.next?.date).toBe("2028-04-10");
+      const preview = trial(view, [id], after, 0);
+      expect(preview.stop.items).toEqual(stop.items);
+      expect(preview.soon).toMatchObject([
+        { next: { date: "2028-03-10" }, readOnly: true },
+      ]);
+      expect(preview.later).toMatchObject([
+        { next: { date: "2028-04-10" }, readOnly: false },
+      ]);
+      expect(preview.soon[0]?.key).not.toBe(preview.later[0]?.key);
+      expect(preview).toMatchObject({ amount: 1234, due: 1234 });
+      s.ok({ type: "future.save", action: { ...stop, after } });
+      const saved = trial(read(day), [], false, 0);
+      expect(saved.soon).toMatchObject([
+        { next: { date: "2028-03-10" }, readOnly: true },
+      ]);
+      expect(saved).toMatchObject({ amount: 1234, due: 1234 });
+      if (after) {
+        expect(saved.later).toMatchObject([
+          { next: { date: "2028-04-10" }, final: true },
+        ]);
+        expect(s.get("line", id)?.endMonth).toBe("2028-03");
+      } else {
+        expect(saved.later).toEqual([]);
+        expect(s.get("line", id)?.archivedAt).toBeTruthy();
+      }
+    },
+  );
+
+  it("rejects a changed mutable debit even when the earlier displayed payment stays the same", () => {
+    const { s, id, accountId, read } = subscription();
+    s.ok({ type: "account.monthStart", id: accountId, body: { startDay: 22 } });
+    const day = "2028-03-23" as IsoDate;
+    const row = trial(read(day), [], false, null).soon[0];
+    if (!row) throw Error();
+    const action = toggleSubscriptionTrial(null, row);
+    if (!action) throw Error();
+    s.ok({
+      type: "lineOverride.put",
+      lineId: id,
+      month: "2028-03",
+      body: { amount: 1500 },
+    });
+    expect(trial(read(day), [], false, null).soon[0]?.next).toEqual(row.next);
+    expect(s.run({ type: "future.save", action })).toHaveProperty("error");
+    expect(s.get("line", id)?.archivedAt).toBeNull();
+  });
 
   it("keeps the previous account month in the list until the outstanding debit is settled", () => {
     const { s, id, accountId, read } = subscription();
