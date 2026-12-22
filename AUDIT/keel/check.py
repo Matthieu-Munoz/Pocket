@@ -3,6 +3,7 @@ import collections
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -18,6 +19,21 @@ def lines(path):
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def ancestor(before, after):
+    return all(isinstance(s, str) and re.fullmatch("[0-9a-f]{40}", s)
+               for s in (before, after)) and subprocess.call(
+        ["git", "merge-base", "--is-ancestor", before, after], cwd=REPO) == 0
+
+
+def covers_fix(fix, retest):
+    if not ancestor(fix, retest.get("revision")):
+        return False
+    changed_paths = subprocess.check_output(
+        ["git", "diff", "--name-only", "-z", fix + "^", fix],
+        cwd=REPO, text=True).split("\0")
+    return bool(set(changed_paths).intersection(retest.get("inputs", [])))
 
 
 def validate(manifests, cases, findings, folder, changed):
@@ -89,8 +105,15 @@ def validate(manifests, cases, findings, folder, changed):
             errors.append(f"{ref} lacks owner or case")
         if row.get("status") == "closed":
             retest = by_id.get(row.get("retest"), {})
-            if (retest.get("status") != "passed" or ref not in retest.get("findings", [])
-                    or retest.get("reviewer") == row.get("author") or not row.get("fix")):
+            original = by_id.get(row.get("case"), {})
+            same_target = all(original.get(k) == retest.get(k)
+                              for k in ("requirement", "surface", "entry", "platform", "variant",
+                                        "state", "action", "expected", "fixture"))
+            if (not same_target or ref not in original.get("findings", [])
+                    or retest.get("status") != "passed" or ref not in retest.get("findings", [])
+                    or row.get("case") == row.get("retest") or not row.get("author")
+                    or retest.get("reviewer") == row["author"]
+                    or not covers_fix(row.get("fix"), retest)):
                 errors.append(f"{ref} missing independent retest")
     if not any(row.get("status") in ("exercised", "passed", "failed") for row in cases):
         errors.append("no observations")
@@ -99,10 +122,12 @@ def validate(manifests, cases, findings, folder, changed):
 
 def changed(case):
     revision = case.get("revision") or ""
-    if len(revision) != 40 or any(c not in "abcdef0123456789" for c in revision):
+    if not ancestor(revision, subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()):
         return True
     paths = case.get("inputs", [])
-    if not paths or any(not (REPO / p).is_file() for p in paths):
+    if not paths or any(not (REPO / p).is_file() or not (REPO / p).resolve().is_relative_to(REPO)
+                        for p in paths):
         return True
     return subprocess.call(["git", "diff", "--quiet", revision, "--", *paths], cwd=REPO) != 0
 
