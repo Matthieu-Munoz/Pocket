@@ -318,15 +318,12 @@ function searchTerms(query: string) {
   // Capture an optional currency symbol with the complete value. Removing
   // it first could join "2 € 400" or split a group next to a year.
   const folded = foldOnce(query.trim());
+  // Keep the symbol so €2026 cannot match every date in 2026. A
+  // standalone year before a spaced prefix ("2026 € 2 400") is separate.
   return (
     folded.match(
-      /(?:€\s*)?[-−]?(?:\d{1,3}(?:[ .\u00a0\u202f,]\d{3})+|\d+)(?:[.,]\d{1,2})?(?:\s*€)?(?=\s|$)|\S+/gu,
+      /(?:19|20)\d{2}(?=\s+€\s+\d)|(?:€\s*)?[-−]?(?:\d{1,3}(?:[ .\u00a0\u202f,]\d{3})+|\d+)(?:[.,]\d{1,2})?(?:\s*€)?(?=\s|$)|\S+/gu,
     ) ?? []
-  ).map((term) =>
-    // Keep a neighbouring year usable as a date term too.
-    term.includes("€") && amountQuery(term)
-      ? term.replace("€", "").trim()
-      : term,
   );
 }
 
