@@ -304,3 +304,41 @@ it("provides Home’s row icons and pot levels without Home’s second figure or
     expect(pot?.tile).not.toHaveProperty("laterLevel");
   }
 });
+
+it("keeps an open overdue deposit on both accounts when only the payer rolls over", () => {
+  const world = { ...W, accounts: W.accounts.map((a) => ({ ...a })) };
+  const payer = world.accounts.find((a) => a.id === main);
+  const receiver = world.accounts.find((a) => a.id === bank);
+  const line = world.lines.find((l) => l.id === X.lines.provision);
+  if (!payer || !receiver || !line) throw Error("missing account or line");
+  payer.startingBalance = 120000;
+  receiver.startingBalance = 300000;
+  receiver.monthStart = [{ fromMonth: input.month, startDay: 15 }];
+  world.lines = [{ ...line, amount: 10000, startMonth: input.month }];
+  world.transactions = [];
+  world.pendingTransfers = [];
+  const state = stateFromWorld(world);
+  for (const day of ["2027-01-04", "2027-01-05", "2027-01-14"]) {
+    const today = day as IsoDate;
+    const bundle = accountsBundle(state, { today });
+    const paths = comptesPaths(monthInputFor(state, bundle.current), bundle);
+    const home = homeBundle(state, { today });
+    if (home.kind !== "month") throw Error("missing Home");
+    const { slips } = homeObjects(state, home, home.summary.figures.forecast);
+    expect(
+      slips.due.filter(
+        (d) =>
+          d.lineId === line.id && d.month === input.month && d.status === "due",
+      ),
+    ).toHaveLength(1);
+    // One December occurrence on each side through the 14th.
+    expect(paths.get(bank)?.points.at(-1)).toMatchObject({
+      day: "2027-01-14",
+      balance: 310000,
+    });
+    // The payer also owes January once its cycle extends through February 4.
+    expect(paths.get(main)?.points.at(-1)?.balance).toBe(
+      day === "2027-01-04" ? 110000 : 100000,
+    );
+  }
+});
