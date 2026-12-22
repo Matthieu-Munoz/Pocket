@@ -1238,18 +1238,23 @@
     "digest": "a8046085ce5b89d8394d7f7cf4d88dcb1de05aa0e67fab73051c51199f71b013"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.save.save-a-line-or-group",
       "plan.tray.reveal",
       "controls.dialog.close-an-edited-form",
       "controls.pending.submit-a-slow-request",
-      "plan.detail.select-a-line-or-single-line-group"
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.instalment.check-a-multi-payment-purchase",
+      "plan.radio.change-this-month-or-all-months",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.insert.add-a-month-specific-amount",
+      "plan.remove.remove-an-override"
     ],
-    "reason": "Keep the pending save on its editor and the tray still until the local write settles. Restore normal Back and native discard on rejection.",
-    "evidence": "Keel PlanFormScreen and LineEditorScreen host tests pass. Held local commit probes cover Back, rejection and success. Device Back, TalkBack and haptics remain unverified.",
+    "reason": "Keep pending saves on the editor until the write settles. Restore normal Back and native discard on rejection. Split payments show the regular rate and the effective monthly amount separately with unchanged focus, timing and still tray.",
+    "evidence": "LineEditorScreen and PlanFormScreen host tests, held commit probes, full and reduced library previews in /private/tmp/pocket-keel/batches. TalkBack, haptics and Back during device storage failure remain open.",
     "area": "plan",
-    "digest": "d8d8c986714d5d9f65a7459998840ad10328aa7d8d2d400e6c97133a999270a0"
+    "digest": "82dcb06609f12be2d384bc0ab0008d9bfe6a5b04e4618306e31dcbbc765c4ce8"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "unchanged",
@@ -4722,11 +4727,14 @@
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "plan.instalment.check-a-multi-payment-purchase"
+    ],
+    "reason": "Use the existing static schedule sentence to distinguish a specific payment from the editable rate. Field, progress, tray and native input keep their owners and motion.",
+    "evidence": "PlanEditorParts.test.tsx checks the actual words with and without a different payment, plus focus and amount edits. Offline previews inspected in both modes. Device visuals, reduced motion and TalkBack unverified.",
     "area": "plan",
-    "digest": "1ec6be319d79985c398091e654eb7395024bf225c45e07faf2cad34252f42573"
+    "digest": "590c9678ba57e1cd001c07b416ec77f69ecb14fb0156e62652e08a10ea163874"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "unchanged",
