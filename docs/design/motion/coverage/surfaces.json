@@ -2506,12 +2506,13 @@
     "decision": "unchanged",
     "ids": [
       "home.balance.local",
-      "sync.quiet.receive-an-automatic-date-or-list-change"
+      "sync.quiet.receive-an-automatic-date-or-list-change",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Check pending keep work before sign-out and wipe. Preserve the existing confirmation, focus and feedback.",
+    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
     "area": "controls",
-    "digest": "676549d746dedd66debbbb4e3e7611634a0f84db6df3bc1ab61ad0ff4d25ace5"
+    "digest": "9f286c132ec9b218d44a322db7c6ca66dae2aafa0faab5d46606e265abe80412"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",
@@ -2529,22 +2530,34 @@
     "baseline": true
   },
   "apps/web/src/sync-mode/data-home.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request",
+      "controls.button.press",
+      "sync.dialog.delete-data-remaining-on-the-old-device"
+    ],
+    "reason": "Reuse the still disabled state while the local identity is unknown. Check the outbox before re-adding the browser and preserve the typed confirmation.",
+    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
     "area": "sync",
-    "digest": "195772fb902f1ac0ff2be0a5bc9286f3800d77109d3f6ae20b00befeab6f348d"
+    "digest": "a602c5f8e5f7027fa9371fba55c949300dc87770bb1d4b831a737f0c116c6735"
   },
   "apps/web/src/sync-mode/gate.tsx": {
+    "decision": "unchanged",
+    "ids": ["sync.dialog.confirm-turning-sync-off"],
+    "reason": "Recover a missing response using the existing mode check. No change to dialog presentation, focus or step transitions.",
+    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
     "area": "sync",
-    "digest": "c47cf89b78750c29119d0e0d121cb9b59219e8fdd28cd091f435e812b264b6d9",
-    "baseline": true
+    "digest": "0dd57deb0a47bc3758bd278703b98e1ffe7102b88d62fa087a324e4504199453"
   },
   "apps/web/src/sync-mode/turn-off.tsx": {
+    "decision": "unchanged",
+    "ids": ["sync.dialog.confirm-turning-sync-off"],
+    "reason": "Recover a missing response using the existing mode check. No change to dialog presentation, focus or step transitions.",
+    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
     "area": "sync",
-    "digest": "3524668bc94c33286b864dd438406b937967e8d5e41dee6e4ec43f02c6fd1098",
-    "baseline": true
+    "digest": "1fb4f00aae042b052d88ff71e7ea93936653e75592595a6ca494001472488d0c"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
