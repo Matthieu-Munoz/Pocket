@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld as W } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
-import { DEC, inputOf, NOV, worldWithNovembre } from "./close.testkit";
+import { DEC, inputOf, NOV, tx, worldWithNovembre } from "./close.testkit";
 import { type ReportPurchase, reportMonths, unplannedHabits } from "./rapports";
 import { monthlyTotals } from "./reports";
 
@@ -143,5 +143,45 @@ describe("unplannedHabits (the prototype's July → November)", () => {
     }));
     expect(unplannedHabits(two)).toEqual([]);
     expect(unplannedHabits([])).toEqual([]);
+  });
+});
+
+it("classifies corrections made offline before another device closes, even at zero net", () => {
+  const ctx = inputOf(worldWithNovembre(), NOV);
+  const old = reportMonths(ctx, NOV, NOV, today)[0];
+  const income = ctx.transactions.find(
+    (t) => t.amount === 240000 && t.date.startsWith("2026-11"),
+  );
+  const spending = ctx.transactions.find(
+    (t) =>
+      t.type === "expense" &&
+      t.lineId &&
+      ctx.lines.find((l) => l.id === t.lineId)?.kind === "spending" &&
+      t.date.startsWith("2026-11"),
+  );
+  if (!old || !income || !spending)
+    throw new Error("Missing November fixtures");
+  const transactions = ctx.transactions.map((t) =>
+    t === income
+      ? { ...t, amount: t.amount + 1000 }
+      : t === spending
+        ? { ...t, amount: t.amount + 500 }
+        : t,
+  );
+  const updated = {
+    ...ctx,
+    transactions: [...transactions, tx({ amount: 500 })],
+  };
+  const [report] = reportMonths(updated, NOV, NOV, today);
+  expect(report).toMatchObject({
+    income: old.income + 1000,
+    everyday: old.everyday + 500,
+    unplanned: old.unplanned + 500,
+    planned: old.planned,
+  });
+  const [total] = monthlyTotals(updated, NOV, NOV);
+  expect(total).toMatchObject({
+    income: old.income + 1000,
+    spending: old.spent + 1000,
   });
 });
