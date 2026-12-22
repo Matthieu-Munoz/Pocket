@@ -188,9 +188,20 @@ describe("the last loan payment at close", () => {
     },
   );
 
-  it("keeps automatic entries off the paid-off loan only", () => {
+  it("keeps the planned amount for review when it exceeds the debt", () => {
+    const { s, debt, input, close } = paid(508, true);
+    close();
+    expect(debt()).toBe(1);
+    expect(dueItems(input(), today)).toMatchObject([
+      { planned: 509, automatic: false, status: "due" },
+    ]);
+    expect(materializeAutomatic(s.state, today)).toEqual([]);
+    expect(debt()).toBe(1);
+  });
+
+  it("keeps automatic entries when the outstanding debt covers a full payment", () => {
     const full = paid(509, true);
-    const partial = paid(508, true);
+    const partial = paid(508, true, 1017);
     full.close();
     partial.close();
     expect(materializeAutomatic(full.s.state, today)).toEqual([]);
@@ -332,6 +343,34 @@ describe("automatic loan payments", () => {
       s.all("transaction").find((t) => t.source === "automatic")?.lineId,
     ).toBe(second.id);
     expect(debt()).toBe(0);
+  });
+
+  it("does not automatically overdraw a shared loan with two bills", () => {
+    const { s, line, loan, debt, input } = paid(509, true, 1018);
+    const second = s.ok({
+      type: "line.create",
+      body: {
+        name: "Solde",
+        kind: "bill",
+        groupId: line.groupId,
+        amount: 107,
+        frequency: "monthly",
+        dueDay: 2,
+        startMonth: NOV,
+        defaultAccountId: line.defaultAccountId,
+        loanAccountId: loan.id,
+        automatic: true,
+      },
+    });
+    expect(log(s)).toBe(1);
+    expect(
+      s.all("transaction").find((t) => t.source === "automatic"),
+    ).toMatchObject({ lineId: second.id, amount: 107 });
+    expect(debt()).toBe(402);
+    expect(
+      dueItems(input(), today).find((t) => t.lineId === line.id),
+    ).toMatchObject({ planned: 509, automatic: false });
+    expect(log(s)).toBe(0);
   });
 
   it("honors a restored payment and never regenerates a deleted automatic entry", () => {

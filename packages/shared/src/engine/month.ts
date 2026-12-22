@@ -489,8 +489,8 @@ function weekProgress(
  *
  * `automatic` is the line's flag, except for an unsettled occurrence that
  * will never log itself: any row on the line for the month, live or deleted
- * (a deleted automatic entry), an archived line or a paid-off loan. It then
- * shows _À valider_.
+ * (a deleted automatic entry), an archived line or a loan with less owed than planned.
+ * It then shows _À valider_.
  */
 export function dueItems(input: MonthInput, today: IsoDate): DueItem[] {
   const lines = linesById(input);
@@ -524,7 +524,7 @@ export function dueItems(input: MonthInput, today: IsoDate): DueItem[] {
       ...base,
       actual: null,
       status: unsettledStatus(planned, dueDate, today),
-      automatic: logsItself(line, touched, dueDate, input),
+      automatic: logsItself(line, touched, dueDate, planned, input),
       transactionId: null,
     };
   });
@@ -637,7 +637,7 @@ export function automaticToLog(
       ({ line, planned, dueDate }) =>
         planned > 0 &&
         dueDate <= today &&
-        logsItself(line, touched, dueDate, input),
+        logsItself(line, touched, dueDate, planned, input),
     )
     .map(({ line, planned, dueDate }) => ({
       lineId: line.id,
@@ -702,25 +702,27 @@ function touchedLines(input: MonthInput): Set<string> {
 }
 
 /**
- * Never add a debit after payoff, even before close or after reopening.
+ * A standing order is for the planned amount. If less is owed, leave it
+ * for review instead of inventing a smaller payment or an overpayment.
  * Check both today's debt and the debt on the due date: a later refund
  * must not backfill the months when nothing was owed.
  */
-export function loanNeedsPayment(
+export function loanCoversPayment(
   input: Pick<PlanContext, "accounts" | "lines" | "transactions" | "history">,
   loanId: Id,
   dueDate: IsoDate,
+  planned: number,
 ): boolean {
   const loan = input.accounts.find((a) => a.id === loanId && a.kind === "loan");
   if (!loan) return true;
   const history = input.history ?? input.transactions;
   return (
-    loanRemaining(loan, history, input.lines) > 0 &&
+    loanRemaining(loan, history, input.lines) >= planned &&
     loanRemaining(
       loan,
       history.filter((tx) => tx.date <= dueDate),
       input.lines,
-    ) > 0
+    ) >= planned
   );
 }
 
@@ -729,6 +731,7 @@ function logsItself(
   line: Line,
   touched: Set<string>,
   dueDate: IsoDate,
+  planned: number,
   input: MonthInput,
 ): boolean {
   return (
@@ -736,7 +739,7 @@ function logsItself(
     line.archivedAt === null &&
     !touched.has(line.id) &&
     (line.loanAccountId === null ||
-      loanNeedsPayment(input, line.loanAccountId, dueDate))
+      loanCoversPayment(input, line.loanAccountId, dueDate, planned))
   );
 }
 

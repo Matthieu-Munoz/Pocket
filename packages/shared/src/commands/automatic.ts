@@ -58,7 +58,7 @@ import {
   type MonthStartRule,
 } from "../engine/calendar";
 import { withoutStart } from "../engine/first-month";
-import { automaticToLog, loanNeedsPayment } from "../engine/month";
+import { automaticToLog, loanCoversPayment } from "../engine/month";
 import { dueDate, plannedIn } from "../engine/schedule";
 import type { AutomaticEntry } from "../engine/types";
 import { idFor } from "../local/ids";
@@ -210,10 +210,11 @@ export function materializeAutomatic(
       if (
         loanId !== null &&
         paidLoans.has(loanId) &&
-        !loanNeedsPayment(
+        !loanCoversPayment(
           { ...calendar, transactions: ledgerTransactions(now) },
           loanId,
           entry.date,
+          entry.amount,
         )
       )
         continue;
