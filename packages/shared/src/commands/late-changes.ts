@@ -263,13 +263,79 @@ export function storedPendingTransfers(state: LocalState): PendingTransfer[] {
 }
 
 /**
+ * A pot's two payers can both have moved the money before syncing. The
+ * accounts and the confirmation keep the full bank movement. Attribute
+ * only the funded share to the pot when those payments meet. Replay by
+ * entry time, so tomorrow's deposit cannot pay for yesterday's shortfall.
+ */
+function assignSettlements(
+  state: LocalState,
+  rows: PendingTransfer[],
+  transactions: Transaction[],
+) {
+  const settlements = new Map(
+    rows.flatMap((p) =>
+      p.kind === "potRepay" &&
+      p.doneAt &&
+      !p.deletedAt &&
+      p.transferTransactionId
+        ? [[p.transferTransactionId, p] as const]
+        : [],
+    ),
+  );
+  if (!settlements.size) return rows;
+  const assigned = new Map<Id, Cents>();
+  const balances = new Map<Id, Cents>();
+  const ordered = transactions
+    .filter((t) => !t.deletedAt && !t.beforePocket && (t.potId || t.toPotId))
+    .sort(
+      (a, b) =>
+        cmp(a.createdAt, b.createdAt) ||
+        Number(settlements.has(a.id)) - Number(settlements.has(b.id)) ||
+        cmp(a.id, b.id),
+    );
+  for (const t of ordered) {
+    for (const id of new Set([t.potId, t.toPotId])) {
+      const pot = id && state.get("pot", id);
+      if (
+        !id ||
+        !pot ||
+        t.date <
+          (state.record("account", pot.accountId)?.data?.startingDate ?? "")
+      )
+        continue;
+      let amount = balances.get(id) ?? pot.startingBalance;
+      if (t.type === "adjustment" && t.potId === id) amount += t.amount;
+      if (t.type === "transfer") {
+        if (t.toPotId === id) amount += t.amount;
+        if (t.potId === id) {
+          const slip = settlements.get(t.id);
+          if (slip?.fromPotId === id && amount < t.amount) {
+            const share = Math.max(0, amount);
+            assigned.set(slip.id, share);
+            amount -= share;
+          } else amount -= t.amount;
+        }
+      }
+      balances.set(id, amount);
+    }
+  }
+  return rows.map((p) =>
+    assigned.has(p.id) ? { ...p, potContribution: assigned.get(p.id) } : p,
+  );
+}
+
+/**
  * Offline edits can independently create different repayment IDs for one
  * purchase. Read at most one outstanding instruction for the winning row.
  * Keep completed transfers (money already moved), tombstones (undo), and
  * the raw export intact. An absent source cannot authorize
  * a payment, even if a purge has removed the tombstone data.
  */
-export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
+export function ledgerPendingTransfers(
+  state: LocalState,
+  clipped?: Map<Id, Cents>,
+): PendingTransfer[] {
   const kept = new Set(
     state
       .all("monthClose")
@@ -331,10 +397,15 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
   // remains to outstanding purchases in stable creation order (id breaks ties).
   // Confirmation freezes the effective amount, not the original request.
   const available = new Map<Id, Cents>();
-  let transactions: Transaction[] | undefined;
-  const cover = selected.filter((p) => p.kind === "coverFromPot");
+  if (!selected.some((p) => p.kind === "potRepay" && !p.deletedAt))
+    return selected;
+  const transactions = ledgerTransactions(state);
+  const assigned = assignSettlements(state, selected, transactions);
+  const cover = assigned.filter(
+    (p) => p.kind === "coverFromPot" || p.potContribution !== undefined,
+  );
   const effective: PendingTransfer[] = [];
-  for (const row of selected) {
+  for (const row of assigned) {
     const id = row.fromPotId;
     if (row.kind !== "potRepay" || id === null || row.doneAt || row.deletedAt) {
       effective.push(row);
@@ -345,7 +416,6 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
       const pot = state.get("pot", id);
       if (!pot) continue;
       const account = state.record("account", pot.accountId)?.data;
-      transactions ??= ledgerTransactions(state);
       const { balance, owedBack } = potBalance(
         pot,
         transactions,
@@ -356,6 +426,7 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
     }
     const amount = Math.min(row.amount, left);
     available.set(id, left - amount);
+    if (amount < row.amount) clipped?.set(row.id, amount);
     if (amount > 0)
       effective.push(amount === row.amount ? row : { ...row, amount });
   }

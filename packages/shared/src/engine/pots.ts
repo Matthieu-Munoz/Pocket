@@ -79,7 +79,7 @@ export function potCovered(tx: Transaction, pending: PendingTransfer[]): Cents {
       p.sourceTransactionId === tx.id &&
       p.deletedAt === null
     ) {
-      repaid += p.amount;
+      repaid += p.potContribution ?? p.amount;
     }
   }
   return Math.min(tx.amount, repaid) as Cents;

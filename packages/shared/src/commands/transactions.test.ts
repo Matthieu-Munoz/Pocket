@@ -1078,3 +1078,86 @@ it.each([7000, 11668])(
     }
   },
 );
+
+function concurrentPurchases(first = 7000, settled = false) {
+  const peer = ledger.fork(DEVICE_B);
+  const a = ledger.newId(),
+    b = peer.newId();
+  const expense = { lineId: null, paidFromPotId: P.provision };
+  const before = ledger.summary(DEC).figures.leftToSpend;
+  put(a, { ...expense, amount: first });
+  peer.at("2026-12-11" as IsoDate);
+  peer.ok({
+    type: "transaction.upsert",
+    id: b,
+    body: body({ ...expense, amount: 5000 }),
+  });
+  const firstId = ledger.repaysOf(a)[0]?.id;
+  const secondId = peer.repaysOf(b)[0]?.id;
+  if (!firstId || !secondId) throw new Error("Missing repayment");
+  if (settled) {
+    ledger.ok({ type: "transfer.done", id: firstId, body: { date: today } });
+    peer.ok({ type: "transfer.done", id: secondId, body: { date: today } });
+  }
+  Ledger.sync(ledger, peer);
+  ledger.at("2026-12-12" as IsoDate);
+  const deposit = () =>
+    put(ledger.newId(), {
+      type: "transfer",
+      lineId: null,
+      amount: 3000,
+      toAccountId: A.livretA,
+      toPotId: P.provision,
+    });
+  return { a, b, firstId, secondId, before, deposit };
+}
+it.each([7000, 11668])(
+  "later deposits must not fund old purchases again (%i)",
+  (first) => {
+    const { b, before, deposit } = concurrentPurchases(first);
+    deposit();
+    expect(
+      ledger
+        .repaysOf(b)
+        .filter((p) => !p.deletedAt)
+        .map((p) => p.amount),
+    ).toEqual(first === 7000 ? [4668] : []);
+    expect(ledger.potBalance(P.provision)).toEqual({
+      balance: 14668,
+      owedBack: 11668,
+    });
+    expect(ledger.summary(DEC).figures.leftToSpend).toBe(
+      before - (first + 5000 - 11668),
+    );
+  },
+);
+it("changing or temporarily deleting one claim does not raise its sibling", () => {
+  const { a, b, firstId } = concurrentPurchases();
+  ledger.ok({ type: "transfer.update", id: firstId, body: { amount: 6000 } });
+  expect(ledger.repaysOf(b).map((p) => p.amount)).toEqual([4668]);
+  ledger.ok({ type: "transfer.update", id: firstId, body: { amount: 7000 } });
+  del(a);
+  expect(ledger.repaysOf(b).map((p) => p.amount)).toEqual([4668]);
+  restore(a);
+  expect(ledger.repaysOf(a).map((p) => p.amount)).toEqual([7000]);
+});
+it("keeps every real bank transfer while counting only the available pot as coverage", () => {
+  const { a, b, before, deposit } = concurrentPurchases(7000, true);
+  for (const [id, amount] of [
+    [a, 7000],
+    [b, 5000],
+  ] as const) {
+    const [p] = ledger.repaysOf(id);
+    if (!p?.transferTransactionId) throw new Error("Missing posted transfer");
+    expect(p.amount).toBe(amount);
+    expect(ledger.tx(p.transferTransactionId)?.amount).toBe(amount);
+  }
+  expect(ledger.potBalance(P.provision)).toEqual({ balance: 0, owedBack: 0 });
+  expect(ledger.summary(DEC).figures.leftToSpend).toBe(before - 332);
+  deposit();
+  expect(ledger.potBalance(P.provision)).toEqual({
+    balance: 3000,
+    owedBack: 0,
+  });
+  expect(ledger.summary(DEC).figures.leftToSpend).toBe(before - 332);
+});

@@ -3,6 +3,7 @@
 // seals and persists them. Every command's rule is registered here, so the
 // lanes only fill their files.
 import { CONFLICT_MESSAGES, ERROR_MESSAGES } from "../api/errors";
+import type { Cents, Id } from "../domain/primitives";
 import type { LocalState } from "../local/types";
 import { accountMonthCommands } from "./account-month";
 import { accountCommands } from "./accounts";
@@ -28,7 +29,11 @@ import { setAsideCommands } from "./set-aside";
 import { settingsCommands } from "./settings";
 import { setupCommands } from "./setup";
 import { startDayCommands } from "./start-day";
-import { transactionCommands } from "./transactions";
+import {
+  ledgerWithWrites,
+  rowWrite,
+  transactionCommands,
+} from "./transactions";
 import { transferCommands } from "./transfers";
 import {
   type CommandContext,
@@ -39,6 +44,7 @@ import {
   type CommandOutcome,
   type CommandType,
   commandSchema,
+  type RecordWrite,
   type ResultOf,
 } from "./types";
 
@@ -118,5 +124,58 @@ export function runCommand<T extends CommandType>(
   const handler = COMMAND_HANDLERS[
     parsed.data.type
   ] as unknown as CommandHandler<T>;
-  return handler(state, parsed.data as CommandOf<T>, ctx);
+  const result = handler(state, parsed.data as CommandOf<T>, ctx);
+  if ("writes" in result) preserveReservations(state, result.writes, ctx);
+  return result;
+}
+
+/**
+ * A later deposit or release of a different reservation must not
+ * retroactively fund an old shortfall. On a funding change freeze the
+ * allocations that would otherwise grow, including a zero share behind
+ * a partial one. Never rewrite a posted transfer or the user's own edit.
+ */
+function preserveReservations(
+  state: LocalState,
+  writes: RecordWrite[],
+  ctx: CommandContext,
+) {
+  if (
+    !writes.some(
+      (w) =>
+        w.kind === "pendingTransfer" ||
+        w.kind === "pot" ||
+        (w.kind === "transaction" && (w.data?.toPotId || w.data?.potId)),
+    )
+  )
+    return;
+  const capped = new Map<Id, Cents>();
+  ledgerPendingTransfers(state, capped);
+  for (const w of writes) if (w.kind === "pendingTransfer") capped.delete(w.id);
+  if (!capped.size) return;
+  const growing = new Set<Id>();
+  const next = ledgerWithWrites(state, writes, ctx);
+  for (const row of ledgerPendingTransfers(next)) {
+    const amount = capped.get(row.id);
+    if (
+      amount !== undefined &&
+      amount < row.amount &&
+      !row.deletedAt &&
+      !row.doneAt &&
+      row.fromPotId
+    )
+      growing.add(row.fromPotId);
+  }
+  for (const [id, amount] of capped) {
+    const row = state.get("pendingTransfer", id);
+    if (!row?.fromPotId || !growing.has(row.fromPotId)) continue;
+    writes.push(
+      rowWrite("pendingTransfer", {
+        ...row,
+        amount: amount || row.amount,
+        deletedAt: amount ? null : ctx.now,
+        updatedAt: ctx.now,
+      }),
+    );
+  }
 }

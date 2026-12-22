@@ -38,7 +38,11 @@ export const pendingTransferSchema = z.object({
    */
   deletedAt: timestampSchema.nullable().default(null),
 });
-export type PendingTransfer = z.infer<typeof pendingTransferSchema>;
+export type PendingTransfer = z.infer<typeof pendingTransferSchema> & {
+  /** Derived for merged confirmations only. A real bank transfer may
+   * exceed what the pot funded. Never stored, exchanged or exported. */
+  potContribution?: number;
+};
 
 /** POST /api/transfers/pending/:id/done: creates the transfer transaction (client id optional). */
 export const pendingTransferDoneSchema = z.object({
