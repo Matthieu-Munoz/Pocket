@@ -264,3 +264,28 @@ it.each([
     }
   },
 );
+
+it("keeps legacy free text out of diagnostic fields and version groups", async () => {
+  const sql = t.db.$client;
+  const [p] = await sql`insert into pockets default values returning id`;
+  for (const [platform, version] of [
+    ["android", "Personal Name 13"],
+    ["android", "1.2.3 (456)"],
+    ["android", null],
+    ["web", "cafed00d"],
+  ] as const) {
+    await sql`insert into devices(pocket_id,user_id,platform,label,public_key,app_version) values(${p.id},${user},${platform},'Pixel',${randomBytes(32)},${version})`;
+  }
+  const info = await profile(db, user, "actor");
+  expect(info.devices.map((d) => d.app_version)).toEqual(
+    expect.arrayContaining([null, null, "1.2.3 (456)", "cafed00d"]),
+  );
+  expect(JSON.stringify(info)).not.toContain("Personal Name 13");
+  const data = await overview(db, { from: "2026-01-01", to: "2026-01-01" });
+  expect(data.versions).toContainEqual({
+    platform: "android",
+    version: "Non renseignée",
+    total: 2,
+  });
+  expect(JSON.stringify(data)).not.toContain("Personal Name 13");
+});

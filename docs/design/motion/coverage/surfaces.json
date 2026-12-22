@@ -1575,10 +1575,10 @@
       "ahead.subscription.trial",
       "ahead.subscription.save"
     ],
-    "reason": "Keep outstanding debits visible as independently expandable payment rows. Only the actionable occurrence owns trial and save.",
-    "evidence": "CM-11 and CM-12 shared renewal tests, subscriptions.spec.ts normal and reduced, Chromium before and after plus five mobile React host recordings in /private/tmp/pocket-keel/payablefix. Physical Android and TalkBack pending.",
+    "reason": "Back clears the chosen month first. Keep the existing trial and stop timing unless Back is pressed again.",
+    "evidence": "Keel API 37 before capture and mounted host test. Reviewed the existing read and trial previews at both preferences. Screen reader and physical haptic checks remain open.",
     "area": "ahead",
-    "digest": "e96b0a80321ebe306c943bbf9e56e8b2d4901894c3087725c4851e0bdc259e23"
+    "digest": "8c44ac5a647a3695fe959a2ec1edee3a39e140f4379a0e6283735acf2a6bb0ca"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
