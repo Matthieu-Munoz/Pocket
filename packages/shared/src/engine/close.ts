@@ -308,7 +308,9 @@ export function closeSpendingRows(
   const unplanned: { tx: Transaction; amount: Cents }[] = [];
   const late: typeof unplanned = [];
   for (const tx of rowsOfMonth(input)) {
-    if (tx.deletedAt !== null || tx.beforePocket) continue;
+    // The month input already excludes purchases held in the opening.
+    // beforePocket affects balances only.
+    if (tx.deletedAt !== null) continue;
     const amount = spendingOf(tx, input.pendingTransfers);
     if (!amount) continue;
     if (closedAt && tx.createdAt > closedAt) {

@@ -629,6 +629,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
     ? closeSpendingRows(input, open ? null : state.close.closedAt, snapshot)
     : { unplanned: [], late: [] };
   const detail = closeDetailView(snapshot, {
+    rules: data.rules,
     lines: data.lines,
     unplanned: rows.unplanned.map(({ tx, amount }) => ({
       id: tx.id,

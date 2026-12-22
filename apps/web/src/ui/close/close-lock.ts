@@ -313,7 +313,7 @@ export function closeDetailView({
     savings: snapshot.savings,
   };
   const groups: CloseDetailGroup[] = [];
-  // A first month's opening and a carry in come before the kinds.
+  // The opening comes first. The carry follows income, even when it is absent.
   const eq = closeEquation(snapshot, month, rules).terms;
   if (snapshot.opening !== undefined && snapshot.opening !== 0) {
     const term = eq[0];
@@ -366,14 +366,14 @@ export function closeDetailView({
             : null,
       });
     }
-    if (total === 0 && rows.length === 0) continue;
-    groups.push({
-      key: kind,
-      label: kind === "income" ? C.incomeRow : C.split[label as "fixed"],
-      amount: signed(total, sign),
-      pencil,
-      rows,
-    });
+    if (total !== 0 || rows.length > 0)
+      groups.push({
+        key: kind,
+        label: kind === "income" ? C.incomeRow : C.split[label as "fixed"],
+        amount: signed(total, sign),
+        pencil,
+        rows,
+      });
     // What the month before carried in, right after the income.
     if (kind === "income" && snapshot.carriedIn !== 0) {
       const term = eq.find(

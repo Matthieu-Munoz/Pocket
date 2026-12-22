@@ -11,6 +11,7 @@ import {
   type ClosePreview,
   type CloseShareView,
   capitalize,
+  closeEquation,
   type DueItem,
   dayOrdinal,
   type FilledPocketView,
@@ -24,6 +25,7 @@ import {
   lateChangeNote,
   type MonthKey,
   type MonthSnapshot,
+  type MonthStartRule,
   monthName,
   parseIsoDate,
   parseMonthKey,
@@ -394,6 +396,7 @@ export function closeDetailView(
   snapshot: MonthSnapshot,
   ctx: {
     lines: readonly { id: Id; name: string; rollover?: boolean }[];
+    rules?: MonthStartRule[];
     /** The month's purchases outside the plan. */
     unplanned: readonly { id: Id; name: string; amount: Cents }[];
     /** Open: the bills still to confirm, counted at their plan. */
@@ -479,13 +482,19 @@ export function closeDetailView(
         spoken: `${nameOf(l.lineId)}, ${spokenMoney(l.rolloverCarry)}`,
       }),
     );
+  const { terms } = closeEquation(snapshot, snapshot.month, ctx.rules);
+  const opening = snapshot.opening ? terms[0] : undefined;
+  const incoming = terms.find(
+    (t) => t.label.startsWith("Reporté ") && !t.label.startsWith("Reporté sur"),
+  );
   const rows = [
-    row(
-      "income",
-      C.incomeRow,
-      snapshot.income + snapshot.carriedIn,
-      lineRows("income"),
-    ),
+    ...(opening
+      ? [row("opening", opening.label, snapshot.opening ?? 0, [])]
+      : []),
+    row("income", C.incomeRow, snapshot.income, lineRows("income")),
+    ...(incoming
+      ? [row("carriedIn", incoming.label, snapshot.carriedIn, [])]
+      : []),
     row(
       "fixed",
       C.split.fixed,
@@ -512,7 +521,7 @@ export function closeDetailView(
     ...(snapshot.rolloverCarried !== 0
       ? [row("carried", C.carriedTo(next), -snapshot.rolloverCarried, carries)]
       : []),
-  ].filter((r) => r.key === "income" || r.text !== signed(0) || r.lines.length);
+  ].filter((r) => r.text !== signed(0) || r.lines.length);
   const value = snapshot.leftover - pending;
   const label = value < 0 ? C.missed : C.remainOf(word);
   return {
