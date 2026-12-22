@@ -20,7 +20,10 @@
 // - A singular count says _1 jour_, _1 dépense_, _1 opération n’a pas pu
 //   être envoyée._: the 09-content pattern in the singular.
 import type { DueItem, LineProgress, MonthStatus } from "../api/months";
+import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
+import { SCHEMA_MESSAGES } from "../domain/messages";
+import type { Pot } from "../domain/pots";
 import {
   addDays,
   type Cents,
@@ -694,4 +697,19 @@ export function duePayer(
   const candidate = preferred ?? fallback;
   if (candidate === null) return accounts[0]?.id ?? null;
   return accounts.some((a) => a.id === candidate) ? candidate : null;
+}
+
+/** A deposit's destination is fixed by the line. Changing the payer cannot restore it. */
+export function dueDestinationError(
+  line: Pick<Line, "kind" | "potId">,
+  pots: readonly Pick<Pot, "id" | "accountId" | "archivedAt">[],
+  accounts: readonly Pick<Account, "id" | "archivedAt">[],
+): string | null {
+  if (line.kind !== "savings") return null;
+  const pot = pots.find((p) => p.id === line.potId);
+  if (!pot) return null;
+  return pot.archivedAt !== null ||
+    accounts.find((a) => a.id === pot.accountId)?.archivedAt !== null
+    ? SCHEMA_MESSAGES.archivedDestination
+    : null;
 }

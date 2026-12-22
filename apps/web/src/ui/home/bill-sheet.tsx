@@ -41,6 +41,7 @@ export function BillSheet({
   item,
   line,
   pot,
+  destinationError,
   today,
   rules,
   accounts,
@@ -51,6 +52,7 @@ export function BillSheet({
   line: { defaultAccountId: Id | null };
   /** A bill its pot pays: what it covers is said. */
   pot: HomePot | null;
+  destinationError: string | null;
   today: IsoDate;
   rules: MonthStartRule[];
   accounts: readonly { id: Id; name: string }[];
@@ -77,7 +79,8 @@ export function BillSheet({
   // Read live: two presses in one task both see `saving` false.
   const busy = useRef(false);
   const amount = rawCents(raw);
-  const ready = amount !== null && amount > 0;
+  const ready = !destinationError && amount !== null && amount > 0;
+  const message = destinationError ?? error;
   const fromPot = validatePotLine(amount, pot);
   const gap = againstPlan(amount as Cents | null, item.planned);
   const counts = countsForNote(date, item.month, rules);
@@ -130,10 +133,9 @@ export function BillSheet({
           {fromPot.text}
         </p>
       ) : null}
-      {error ? (
-        // _Valider_ retries; the amount field names it (`error`).
+      {message ? (
         <div id={`${uid}-error`} className="mt-2">
-          <SheetError message={error} />
+          <SheetError message={message} />
         </div>
       ) : null}
       <details
@@ -180,7 +182,13 @@ export function BillSheet({
         </div>
       </details>
       <SheetActions>
-        <Button type="submit" size="object" disabled={!ready} loading={saving}>
+        <Button
+          type="submit"
+          size="object"
+          disabled={!ready}
+          loading={saving}
+          aria-describedby={destinationError ? `${uid}-error` : undefined}
+        >
           {HOME_COPY.validate}
         </Button>
       </SheetActions>

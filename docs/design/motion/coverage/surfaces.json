@@ -4312,12 +4312,14 @@
     "decision": "reuse",
     "ids": [
       "home.paymentflow.valider-an-upcoming-payment",
-      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.date.open"
     ],
-    "reason": "Offer the active accounts in the existing sheet, including when a preference became stale. Preserve the native dismissal and entry response.",
-    "evidence": "Keel K19. validate.jpg and reports-preview.jpg in both modes. due-mobile-red.log to due-mobile-green.log and due-shared-green.log. Device payer-change, speech and haptics pending.",
+    "reason": "An archived savings destination makes confirmation unavailable. Reuse the still disabled button and existing inline reason. Preserve the native date picker, sheet dismissal and successful payment path.",
+    "evidence": "Vitest bill-sheet.test.ts in Chromium and ValidateSheet.test.tsx with the native host passed for archived pots, accounts and restoration. Compact light and expanded dark browser captures in /private/tmp/pocket-keel/archiveguard use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "controls",
-    "digest": "83400932475bcb846945783c97bb4b67bff9f221890f1b6a2b811d6cb03b6f8a"
+    "digest": "11349d1a2d7ac128929c475ca4f47235138a20274ac98689fcdbfc5ecf95bd90"
   },
   "apps/mobile/src/ui/system/AddButtonSecond.tsx": {
     "decision": "unchanged",
@@ -4347,12 +4349,16 @@
     "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.disabled.try-an-unavailable-action",
+      "home.paymentflow.valider-an-upcoming-payment",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.date.open"
     ],
-    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
-    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
+    "reason": "An archived savings destination makes confirmation unavailable. Reuse the still disabled button and existing inline reason. Preserve the native date picker, sheet dismissal and successful payment path.",
+    "evidence": "Vitest bill-sheet.test.ts in Chromium and ValidateSheet.test.tsx with the native host passed for archived pots, accounts and restoration. Compact light and expanded dark browser captures in /private/tmp/pocket-keel/archiveguard use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "home",
-    "digest": "042eaea028a0b042946f66a5d1710248e5a04cd18c2fa71bdb5df2912ae478d1"
+    "digest": "39d95f328764d0a94669ae3b6b96f48fb2873e12d9a0af7cab70c7e0bfe6360f"
   },
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",
@@ -4368,12 +4374,15 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change",
       "home.balance.local",
-      "home.balance.zero"
+      "home.balance.zero",
+      "controls.disabled.try-an-unavailable-action",
+      "home.paymentflow.valider-an-upcoming-payment",
+      "controls.date.open"
     ],
-    "reason": "Opens the approved sheets and hands their result to the figure and the snackbar",
-    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "reason": "An archived savings destination makes confirmation unavailable. Reuse the still disabled button and existing inline reason. Preserve the native date picker, sheet dismissal and successful payment path.",
+    "evidence": "Vitest bill-sheet.test.ts in Chromium and ValidateSheet.test.tsx with the native host passed for archived pots, accounts and restoration. Compact light and expanded dark browser captures in /private/tmp/pocket-keel/archiveguard use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "home",
-    "digest": "3fa438d78b223a41d503f97b08d536e8dc3da0c18997f1238a03f296c45de63b"
+    "digest": "743eca42da603e80fc06e995012e52a9fa8ce4182957904385f00616baa17d03"
   },
   "apps/web/src/ui/home/purchase-test.tsx": {
     "decision": "reuse",
