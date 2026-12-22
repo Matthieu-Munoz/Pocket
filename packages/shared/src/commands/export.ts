@@ -107,5 +107,11 @@ function carriesOf(state: LocalState): CarriedEntry[] {
     ...storedCarries(state).filter((c) => c.reason !== "lateChange"),
     ...frozenLateChanges(state),
     ...(first ? lateChangeCarries(state, first) : []),
-  ];
+  ].map((carry) =>
+    // Mirror carried_entries ON DELETE SET NULL in the portable file.
+    // Keep the amount and the original local link for a possible restore.
+    carry.lineId !== null && !state.get("line", carry.lineId)
+      ? { ...carry, lineId: null }
+      : carry,
+  );
 }
