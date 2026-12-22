@@ -869,5 +869,61 @@
     "author": "lead",
     "status": "awaiting retest",
     "fix": "dd4b21da"
+  },
+  "K122": {
+    "owner": "lead",
+    "case": "WEB-STALE-RESTORE",
+    "author": "amounteditor",
+    "status": "awaiting retest",
+    "fix": "54a13010"
+  },
+  "K123": {
+    "owner": "lead",
+    "case": "ANDROID-CLOSED-REMOVE",
+    "author": "amounteditor",
+    "status": "awaiting retest",
+    "fix": "54a13010"
+  },
+  "K124": {
+    "owner": "lead",
+    "case": "WEB-LITERAL-DATE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "3380bdd6"
+  },
+  "K125": {
+    "owner": "lead",
+    "case": "ANDROID-HOME-UNDO-SKIP",
+    "author": "amounteditor",
+    "status": "awaiting retest",
+    "fix": "d0fc4a7b"
+  },
+  "K126": {
+    "owner": "lead",
+    "case": "SHARED-MIXED-MOVE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "151a221f"
+  },
+  "K127": {
+    "owner": "lead",
+    "case": "SHARED-MASKED-ADJACENT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "151a221f"
+  },
+  "K129": {
+    "owner": "lead",
+    "case": "SHARED-REVERSE-DAY",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "62229262"
+  },
+  "K128": {
+    "owner": "lead",
+    "case": "WEB-SIGN-OUT-FIRST-COUNT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "d8a51a81"
   }
 }

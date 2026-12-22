@@ -103,6 +103,8 @@ def source_union(baseline):
          "ac2230940c3a4400e01379ee2d07df16dfc13506dcd40b8fdeeb312c91c7566f"),
         ("bay-map", "b75f7841346463d33b9a2aa15c0a0a5899dd50c1546485f6e7187e5697a05715",
          "3c7c9036bb230169585c86e7c6d61596bf7f8c5be87f3621a3deb633b2fc1d73"),
+        ("tidal-map", "a1345bddb0cc5943d269b28414d36802a73a382ecfd23d30fbbe4cc93c541db0",
+         "e5d1b638c020ac41f31fe78859dc17a897f08abf2ccc5225a4f2e2455eb9ad51"),
     ]
     current, unindexed = [], {}
     for folder, files_pin, inventory_pin in freezes:
@@ -184,6 +186,9 @@ def project():
             rows.extend(row for row in added if row["id"] not in known)
             known = {row["id"] for row in rows}
             added = audit("bay-map/audit.md", "c2bbcf5678427b413fabc38183ec9237dc590c324fefbb07cb5e8b4c884c1180")
+            rows.extend(row for row in added if row["id"] not in known)
+            known = {row["id"] for row in rows}
+            added = audit("tidal-map/audit.md", "ede142d01265a967fd3c4f7aae0477640ab52a594c2964990f74cad8a9ded053")
             rows.extend(row for row in added if row["id"] not in known)
         else:
             path = scratch / family / "inventory.jsonl"

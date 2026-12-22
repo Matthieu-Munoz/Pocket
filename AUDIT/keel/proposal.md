@@ -35,3 +35,7 @@ On a cold start with no trusted time, keep editing and manual entry available. S
 ## K54 · Ambiguous loan movements and corrections
 
 Offer review of a possible duplicate for automatic and explicit debits on the same day when source identity is ambiguous. Retain both source records and the person's choice. Include an account with positive principal after a correction to an archived loan. Do not implicitly erase or cap a bank payment.
+
+## K107 · Compatibility of split payments
+
+Require both client versions to understand payment positions before permitting a calendar change on a shared custom split. Offer a review of earlier automatic debits if either client ran an older reader. The simulated older reader posts €300 under the wrong month even when the new client can display the intended plan. Changing a past debit without confirming what actually occurred could duplicate it. This recommendation concerns release sequencing. No deployed reader, real update service or owner authorization was involved.
