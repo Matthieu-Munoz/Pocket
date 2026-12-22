@@ -2,11 +2,18 @@
 // (docs/design/screens/home.md § What waits; pocket-objects.md § Slip).
 import type { DueItem } from "../../api/months";
 import type { Line } from "../../domain/lines";
-import type { Cents, Id, IsoDate, MonthKey } from "../../domain/primitives";
+import {
+  type Cents,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  monthOf,
+} from "../../domain/primitives";
 import type {
   PendingTransfer,
   PendingTransferKind,
 } from "../../domain/transfers";
+import { monthsBetween } from "../../engine/calendar";
 import { parisDayOf } from "../../engine/paris-day";
 import { capitalize } from "../../format/dates";
 import { formatMoney, NARROW_NBSP, spokenMoney } from "../../format/money";
@@ -384,7 +391,11 @@ function dueSlip(
 ): HomeSlip {
   const { lineId, month, planned, dueDate } = item;
   const amount = formatMoney(planned);
-  const day = repeated
+  // A single old bill can outlive every other occurrence. A bare day
+  // would then sound like a bill for this year.
+  const dated =
+    repeated || monthsBetween(monthOf(dueDate), monthOf(today)) >= 12;
+  const day = dated
     ? `${dayWords(dueDate)} ${dueDate.slice(0, 4)}`
     : sameMonth(dueDate, today)
       ? dayNumber(dueDate)
@@ -398,7 +409,7 @@ function dueSlip(
         ? `${amount} aujourd’hui`
         : `${amount} ${agree(planned, "prévu")} le ${day}`,
     button: "Valider",
-    spoken: repeated ? `Valider ${name} le ${day}` : `Valider ${name}`,
+    spoken: dated ? `Valider ${name} le ${day}` : `Valider ${name}`,
     more: {
       text: null,
       choices: [

@@ -331,6 +331,18 @@ describe("the words of each slip", () => {
     ]);
   });
 
+  it("keeps the original year on a lone bill once its month comes round again", () => {
+    const due = [bill({ dueDate: d("2026-12-28") })];
+    expect(only({ due, today: d("2027-11-30") }).detail).toBe(
+      "68 € prévus le 28 décembre",
+    );
+    expect(only({ due, today: d("2027-12-01") })).toMatchObject({
+      detail: "68 € prévus le 28 décembre 2026",
+      spoken: "Valider Électricité le 28 décembre 2026",
+      action: { kind: "validate", lineId: ELEC, month: m("2026-12") },
+    });
+  });
+
   it("numbers namesakes in plan order, even after one is settled", () => {
     const lines = [
       { id: ELEC, name: "Électricité" },
