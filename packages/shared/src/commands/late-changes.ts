@@ -223,14 +223,14 @@ export function ledgerCarries(state: LocalState): CarriedEntry[] {
       .map((c) => [c.month, c]),
   );
   const settled = new Map<MonthKey, number>();
+  const outstanding = new Set<MonthKey>();
   for (const p of storedPendingTransfers(state)) {
-    if (
-      p.doneAt === null ||
-      p.deletedAt !== null ||
-      p.sourceMonth === null ||
-      p.kind === "potRepay"
-    )
+    if (p.deletedAt !== null || p.sourceMonth === null || p.kind === "potRepay")
       continue;
+    if (p.doneAt === null) {
+      outstanding.add(p.sourceMonth);
+      continue;
+    }
     const amount = p.kind === "leftoverToPot" ? p.amount : -p.amount;
     settled.set(p.sourceMonth, (settled.get(p.sourceMonth) ?? 0) + amount);
   }
@@ -241,10 +241,11 @@ export function ledgerCarries(state: LocalState): CarriedEntry[] {
     const split = close.leftoverSplit;
     if (split.nextMonth === 0) return [];
     // A competing transfer may already have settled by the time the
-    // carry-only decision wins. As on reclose, carry only what is left
+    // other decision wins. As on reclose, carry only what is left
     // after *all* completed transfers, including earlier closes exactly once.
     const sent = settled.get(c.fromMonth);
-    if (split.pot !== 0 || sent === undefined) return [c];
+    if (sent === undefined || (split.pot !== 0 && outstanding.has(c.fromMonth)))
+      return [c];
     const amount = close.snapshot.leftover - sent;
     return amount === 0 ? [] : [{ ...c, amount }];
   });
@@ -544,6 +545,7 @@ function inputFrom(
   const { stored: _stored, log: _log, ...plan } = ctx;
   return {
     ...plan,
+    closedMonthEdits: ctx.log.edits,
     month,
     range: budgetMonthRange(month, ctx.rules),
     carried,

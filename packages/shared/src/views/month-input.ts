@@ -128,5 +128,6 @@ export function monthInputWithRules(
     pots: withPotBalances(pots, balanceInputs(state, transactions)),
     accounts,
     closes: closesOf(state),
+    closedMonthEdits: state.all("closedMonthEdit"),
   };
 }

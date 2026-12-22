@@ -58,6 +58,7 @@ import {
   ledgerRules,
   ledgerTransactions,
   sortTagNames,
+  storedPendingTransfers,
   tagNamesById,
   transactionRowOf,
 } from "./late-changes";
@@ -506,7 +507,9 @@ function reopenDoneBy(state: LocalState, id: Id, ctx: CommandContext) {
 
 /** ...and closed again when it comes back. */
 function closeAgainBy(state: LocalState, id: Id, ctx: CommandContext) {
-  return ledgerPendingTransfers(state)
+  // A concurrent close may have hidden the undone instruction. Restoring
+  // its linked transaction still means the money actually moved.
+  return storedPendingTransfers(state)
     .filter(
       (p) =>
         p.transferTransactionId === id &&

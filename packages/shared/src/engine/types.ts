@@ -8,6 +8,7 @@
 import type { PotWithBalance } from "../api/pots";
 import type { Account } from "../domain/accounts";
 import type { Group } from "../domain/groups";
+import type { ClosedMonthEdit } from "../domain/habits";
 import type { Line, LineOverride } from "../domain/lines";
 import type { CarriedEntry, MonthClose } from "../domain/months";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
@@ -75,6 +76,8 @@ export type PlanContext = {
   pots: PotWithBalance[];
   accounts: Account[];
   closes: MonthClose[];
+  /** Local log distinguishes a purged purchase from missing legacy history. */
+  closedMonthEdits?: readonly ClosedMonthEdit[];
   /**
    * The purchases left out of the plan on purpose (D14, `unplannedKept`):
    * `weekReview` doesn't list them. Absent: none (the legacy server).

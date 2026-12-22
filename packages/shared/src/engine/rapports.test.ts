@@ -219,6 +219,42 @@ describe("closed reports reconcile bars, details and recovery", () => {
       ],
     };
   }
+  it("preserves a partial legacy snapshot with an offsetting pair absent", () => {
+    const other = tx({ type: "income", amount: 1500 });
+    const ledger = history([tx({ type: "income" }), tx({}), other]);
+    const [r] = reportMonths(
+      { ...ledger, transactions: [other] },
+      NOV,
+      NOV,
+      today,
+    );
+    expect(r).toMatchObject({
+      income: 2500,
+      unplanned: 1000,
+      lateUnplanned: 0,
+    });
+  });
+  it("honours known deletions even when purged at zero net", () => {
+    const ledger = history([tx({ type: "income" }), tx({})]);
+    const [r] = reportMonths(
+      {
+        ...ledger,
+        transactions: [],
+        closedMonthEdits: ledger.transactions.map((t) => ({
+          id: t.id,
+          transactionId: null,
+          kind: "deleted" as const,
+          month: NOV,
+          createdAt: today,
+          updatedAt: today,
+        })),
+      },
+      NOV,
+      NOV,
+      today,
+    );
+    expect(r).toMatchObject({ income: 0, unplanned: 0 });
+  });
   it("preserves equal income and spending if the legacy rows are absent", () => {
     const ledger = history([tx({ type: "income" }), tx({})]);
     const [r] = reportMonths({ ...ledger, transactions: [] }, NOV, NOV, today);

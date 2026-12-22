@@ -177,12 +177,23 @@ export function lateChangeRows(
   const input = monthInputOf(ctx, close.month);
   const current = closePreview(input, []);
   const frozen = close.snapshot;
+  // Missing legacy purchases may cancel missing income. Require evidence
+  // of a change before replacing a stored breakdown with fewer rows. The
+  // deletion log survives both tombstone cleanup and JSON recovery.
+  const changed =
+    total !== 0 ||
+    ctx.closedMonthEdits?.some(
+      (e) =>
+        e.month === close.month &&
+        (e.kind === "deleted" || e.kind === "movedOut" || e.kind === "edited"),
+    );
+  const present =
+    current.unplannedCount >= frozen.unplannedCount &&
+    rowsOfMonth(input).some((t) => t.deletedAt === null);
   if (
     current.leftToSpend - frozen.leftToSpend === total &&
-    (total !== 0 || rowsOfMonth(input).some((t) => t.deletedAt === null))
+    (changed || present)
   ) {
-    // An empty legacy import can also reconcile by coincidence when
-    // income and spending cancel. Preserve its stored breakdown.
     const actuals = reportActuals(current, input);
     const original = reportActuals(frozen, input, true);
     const onLines = new Map<Id, Cents>();
