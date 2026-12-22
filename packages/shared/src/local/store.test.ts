@@ -421,6 +421,37 @@ describe("LocalStore", () => {
     expect(store.pending(10)).toHaveLength(1);
   });
 
+  it("keeps a pot movement's posting order during undo but wipes it with its data", async () => {
+    const { p, keys, adapter, store } = await setup();
+    const tx = txRecord(TX, 1290, otherHlc(T, 3));
+    if (!tx.data) throw new Error("Missing movement");
+    tx.data = {
+      ...tx.data,
+      type: "transfer",
+      lineId: null,
+      toAccountId: X.accounts.livretA,
+      toPotId: X.pots.provision,
+      updatedAt: tx.data.createdAt,
+    };
+    await store.applyPulled([await sealedRow(env, p, keys, tx)], 1);
+    await store.run({ type: "transaction.delete", id: TX });
+    expect(store.state.record("transaction", TX)?.potOrder).toBe(`${T}-0003`);
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(again.state.record("transaction", TX)?.potOrder).toBe(`${T}-0003`);
+    expect(
+      await again.wipeTombstoneData("2027-01-11" as IsoDate, LOCAL_ONLY),
+    ).toBe(1);
+    expect(again.state.record("transaction", TX)).not.toHaveProperty(
+      "potOrder",
+    );
+    again.close();
+    const reopened = await open(adapter, p, keys);
+    expect(reopened.state.record("transaction", TX)).not.toHaveProperty(
+      "potOrder",
+    );
+  });
+
   it("S2: tombstone data wiped after 30 days, id, hlc and deletedAt kept", async () => {
     const { p, keys, adapter, store } = await setup();
     await store.run(expense(TX, 1290));

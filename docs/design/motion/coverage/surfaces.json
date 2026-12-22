@@ -5179,10 +5179,10 @@
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Use the identical fixed frame around the report. Chart entry and month selection are unchanged.",
-    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
+    "reason": "Keep existing static receipt, chart and legend styles in the component layer. Chart entry and month selection are unchanged.",
+    "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
     "area": "reports",
-    "digest": "10a5bd519001dfc1d781e9078021028052c8ef9d2fb07357442d172c32ab6afa"
+    "digest": "313930103dfe93d725e2fc47dc8619ac6ec162f81f4beb21bd847144f17a4840"
   },
   "apps/web/src/ui/reports/reports-bars.tsx": {
     "decision": "unchanged",
@@ -5190,10 +5190,10 @@
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Consolidate fixed subgrid styles. Preserve bar timing and month selection.",
-    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
+    "reason": "Reuse fixed breakdown heading and row styles in the component layer without changing the open panel, column timing or month gesture.",
+    "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
     "area": "reports",
-    "digest": "78d0c08575d567c87d32273dd635b6c8751ce81e0788dc8a3c9e916f398a08ed"
+    "digest": "39107e7680bf6fcb39e276af4018789f0b9dc6dd8512a0a38633021399d6818f"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
     "decision": "reuse",
@@ -5367,9 +5367,9 @@
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Consolidate fixed subgrid styles. Preserve bar timing and month selection.",
-    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
+    "reason": "Reuse fixed breakdown heading and row styles in the component layer without changing the open panel, column timing or month gesture.",
+    "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
     "area": "reports",
-    "digest": "449a282a82a53fb23ce64bbbb4a8b5159d3133400cab3ca55857804b5d81259f"
+    "digest": "d248f446e1013f93b32599efaaf5fe59e55112d1fda05f1f2f9ab1015266bda0"
   }
 }

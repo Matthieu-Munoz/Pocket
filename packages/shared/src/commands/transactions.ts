@@ -49,7 +49,7 @@ import {
 } from "../engine/first-month";
 import { potAvailable, spendFromPot } from "../engine/pots";
 import { idFor } from "../local/ids";
-import { type DataOf, RECORD_VERSION } from "../local/records";
+import { type DataOf, potOrderOf, RECORD_VERSION } from "../local/records";
 import type { LocalRecord, LocalState, RecordKind } from "../local/types";
 import { closedMonthEditsOf, closedMonthEditWrites } from "./closed-edits";
 import {
@@ -177,6 +177,7 @@ export function ledgerWithWrites(
       kind: w.kind,
       id: w.id,
       v: RECORD_VERSION[w.kind],
+      potOrder: potOrderOf(prev),
       hlc: prev?.hlc ?? `0000000000000-0000-${ctx.deviceId}`,
     };
     over.set(

@@ -183,6 +183,7 @@ export class SyncRunner {
   private failures = 0;
   private retryTimer: unknown = null;
   private stopped = false;
+  private clockWait: { done: Promise<void>; finish: () => void } | null = null;
 
   constructor(store: SyncTarget, options: SyncRunnerOptions) {
     this.store = store;
@@ -240,23 +241,43 @@ export class SyncRunner {
     while (this.running) await this.running;
   }
 
-  /** Before generating dated rows, use the leader's last relay Date even
-   * on a follower's focus-only return. A stalled body must not block
-   * offline logging indefinitely. Headers can already have arrived. */
+  /**
+   * Prefer the current pull. At the offline indicator's deadline a body may
+   * be stalled despite a valid Date. If the first headers are still in
+   * flight, share one timer until a Date, settled pull or actual disconnect.
+   * Only automatic work waits, outside the store write queue.
+   */
+  private waitForClock(running: Promise<void>): Promise<void> {
+    if (this.clockWait) return this.clockWait.done;
+    let timer: unknown;
+    let wake!: () => void;
+    const done = new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    const finish = () => {
+      if (this.clockWait?.done !== done) return;
+      this.timers.clearTimeout(timer);
+      this.clockWait = null;
+      wake();
+    };
+    this.clockWait = { done, finish };
+    const check = () => {
+      if (
+        !this.options.lastServerDate ||
+        this.serverNow() !== null ||
+        globalThis.navigator?.onLine === false
+      )
+        finish();
+      else timer = this.timers.setTimeout(check, 1000);
+    };
+    timer = this.timers.setTimeout(check, 10000);
+    void running.then(finish, finish);
+    return done;
+  }
+
+  /** Recheck even on a follower's focus-only return. */
   async beforeAutomatic(): Promise<void> {
-    if (this.running) {
-      let timer: unknown;
-      try {
-        await Promise.race([
-          this.running,
-          new Promise<void>((resolve) => {
-            timer = this.timers.setTimeout(resolve, 10_000);
-          }),
-        ]);
-      } finally {
-        this.timers.clearTimeout(timer);
-      }
-    }
+    if (this.running && !this.stopped) await this.waitForClock(this.running);
     if (this.stopped) return;
     const before = this.store.meta.clockOffsetMs;
     await this.checkClock();
@@ -270,6 +291,7 @@ export class SyncRunner {
   /** The tab hands over or closes: no more syncs, no retry timer. */
   stop(): void {
     this.stopped = true;
+    this.clockWait?.finish();
     this.wanted = false;
     this.clearRetry();
   }

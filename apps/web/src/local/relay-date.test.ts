@@ -42,5 +42,8 @@ describe("datedFetch", () => {
     date = null;
     await dated.fetch("/b", { method: "GET", headers: {} });
     expect(dated.last()?.date).toBe("Sun, 13 Dec 2026 10:00:00 GMT");
+    date = "invalid";
+    await dated.fetch("/c", { method: "GET", headers: {} });
+    expect(dated.last()?.date).toBe("Sun, 13 Dec 2026 10:00:00 GMT");
   });
 });
