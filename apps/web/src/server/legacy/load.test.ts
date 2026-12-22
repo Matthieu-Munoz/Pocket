@@ -265,3 +265,52 @@ it("keeps a rollover loadable after its line was deleted on the local device", a
   });
   expect(json(after)).toEqual(json(exported));
 });
+
+it.each([3199, -1543])(
+  "accepts a legacy file with a removed rollover target (%i cents)",
+  async (amount) => {
+    const original = await fresh();
+    await insertBaselineWorld(original);
+    const local = new Local();
+    const file = await exportOf(original);
+    local.state = ledgerWithWrites(
+      EMPTY,
+      importLegacy(file, local.ctx()),
+      local.ctx(),
+    );
+    const old = file.carried.find((c) => c.reason === "rollover");
+    if (!old?.lineId) throw new Error("Missing rollover line");
+    local.run({ type: "line.delete", id: old.lineId });
+    const portable = exportDataFrom(local.state, {
+      exportedAt: NOW.toISOString(),
+    });
+    const fromOlderApp = {
+      ...portable,
+      carried: portable.carried.map((c) =>
+        c.id === old.id
+          ? { ...c, amount: amount as typeof old.amount, lineId: old.lineId }
+          : c,
+      ),
+    };
+    const imported = ledgerWithWrites(
+      EMPTY,
+      importLegacy(fromOlderApp, local.ctx()),
+      local.ctx(),
+    );
+    expect(imported.get("carriedEntry", old.id)).toMatchObject({
+      amount,
+      lineId: null,
+    });
+    const restored = await fresh();
+    await loadLegacyExport(restored, fromOlderApp);
+    const after = await exportOf(restored);
+    expect(after.carried.find((c) => c.id === old.id)).toEqual({
+      ...old,
+      amount,
+      lineId: null,
+    });
+    expect(fromOlderApp.carried.find((c) => c.id === old.id)?.lineId).toBe(
+      old.lineId,
+    );
+  },
+);
