@@ -1254,11 +1254,34 @@ dialog::backdrop {
    line, the dock's 64px plus the 12px between them. */
 :root {
   --dock-lift: 0px;
+  --snack-height: 0px;
 }
 @media (width < 284px) {
   :root {
     --dock-lift: calc(var(--spacing-dock) + 0.75rem);
   }
+}
+
+/* Keep the hint on the same axis above the tab or Add, with room for
+   the wrapped Undo action, the return button and the second dock row. */
+.pocket-dock-controls {
+  --hint-gap: 0px;
+}
+:root:has([data-back-to-now]) .pocket-dock-controls {
+  --hint-gap: calc(var(--spacing-month-capsule) + 0.75rem);
+}
+:root:has(.pocket-snackbar) .pocket-dock-controls .pocket-tooltip {
+  margin-bottom: calc(
+    var(--snack-height) +
+    var(--hint-gap) +
+    var(--dock-lift) +
+    1.25rem
+  );
+}
+:root:has([data-back-to-now]):not(:has(.pocket-snackbar))
+  .pocket-dock-controls
+  .pocket-tooltip {
+  margin-bottom: calc(var(--hint-gap) + var(--dock-lift) + 0.75rem);
 }
 
 /* The dock (bars spec § Dock): pocket.object (dark surfaceContainerHigh),

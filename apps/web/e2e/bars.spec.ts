@@ -2,7 +2,7 @@
 // world, the clock pinned to Thursday 10 December 2026 (the seeded
 // project): Home, Activité and Plan at 375 and 1280 px, the dock's
 // reselect, the back-to-now accessory, the spacing against the lab, axe.
-// Read-only, but for the screen arrival's sync: a row from another device.
+// Writes a synced row and exercises a subscription stop followed by Undo.
 
 import type { Page } from "@playwright/test";
 import {
@@ -708,3 +708,42 @@ test.describe("360 px, the header's one row (WT1)", () => {
     });
   }
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`dock hints clear a wrapped Undo message (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/subscriptions");
+    const row = page.getByRole("button", { name: /^Netflix/ });
+    await row.click();
+    await page.getByRole("button", { name: "Tester sans" }).click();
+    await page.getByRole("radio", { name: /Après le 15/ }).click();
+    await page.getByRole("button", { name: "Arrêter Netflix" }).click();
+    await expect(row).toContainText("dernier paiement");
+
+    const snack = page.locator(".pocket-snackbar");
+    const activity = dock(page).getByRole("link", { name: "Activité" });
+    const hint = activity.locator("[data-tooltip]");
+    await activity.hover();
+    await expect(hint).toHaveCSS("opacity", "1");
+    await expect(snack).toBeVisible();
+    const bottom = await hint.evaluate(
+      (el) => el.getBoundingClientRect().bottom,
+    );
+    const top = await snack.evaluate((el) => el.getBoundingClientRect().top);
+    const dir = shotsDir("dock-undo");
+    if (dir)
+      await page.screenshot({ path: `${dir}/hint-${reducedMotion}.png` });
+    expect(bottom).toBeLessThanOrEqual(top);
+    await snack.getByRole("button", { name: "Annuler" }).click();
+    await expect(row).not.toContainText("dernier paiement");
+    await expect(snack).toHaveCount(0);
+    await activity.hover();
+    await expect(hint).toHaveCSS("opacity", "1");
+    expect(
+      await hint.evaluate((el) => el.getBoundingClientRect().bottom),
+    ).toBeGreaterThan(top);
+  });
+}
