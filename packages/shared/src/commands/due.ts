@@ -30,6 +30,7 @@ import type { Id, MonthKey } from "../domain/primitives";
 import type { TransactionType } from "../domain/transactions";
 import type { MonthStartRule } from "../engine/calendar";
 import { dueItems } from "../engine/month";
+import { loanEndedBefore } from "../engine/schedule";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
@@ -53,11 +54,17 @@ import {
 import type { CommandContext, CommandHandlers, Note } from "./types";
 
 /** The dated line a due item is on. */
-function dueLine(state: LocalState, lineId: Id): Line {
+function dueLine(state: LocalState, lineId: Id, month: MonthKey): Line {
   const line = state.get("line", lineId);
   if (!line) throw refuse.notFound();
   // Spending lines have no due date: nothing to validate or skip.
   if (line.kind === "spending") throw refuse.invalid();
+  if (
+    line.archivedAt !== null &&
+    loanEndedBefore(line, month, state.all("monthClose"))
+  ) {
+    throw refuse.conflict(CONFLICT_MESSAGES.changedDue);
+  }
   return line;
 }
 
@@ -151,7 +158,7 @@ export function validateDueIn(
     }
     return { writes: [], result: { transaction }, notes: [] as Note[] };
   }
-  const line = dueLine(state, body.lineId);
+  const line = dueLine(state, body.lineId, body.month);
   if (body.date > ctx.today) {
     throw refuse.invalid(VALIDATION_MESSAGES.futureDate);
   }
@@ -233,7 +240,7 @@ export const dueCommands: CommandHandlers<"due.validate" | "due.skip"> = {
   "due.skip": (state, { body, pendingOnly }, ctx) =>
     ledgerOutcome(() => {
       const rules = ledgerRequireRules(state);
-      dueLine(state, body.lineId);
+      dueLine(state, body.lineId, body.month);
       if (isMonthClosedIn(state, body.month)) {
         throw refuse.conflict(monthClosedMessage(body.month));
       }
