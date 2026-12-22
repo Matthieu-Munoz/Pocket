@@ -18,11 +18,11 @@ pins = {
 }
 
 
-def audit():
-    if digest(scratch / "audit-base.md") != "de33e3e656c6c6a82aa5f88df7ffa2570efb104f052e41602f826cb6987cf2d5":
+def audit(name="audit-base.md", checksum="de33e3e656c6c6a82aa5f88df7ffa2570efb104f052e41602f826cb6987cf2d5"):
+    if digest(scratch / name) != checksum:
         raise ValueError("Script inventory changed")
     section = None
-    for line in (scratch / "audit-base.md").read_text().splitlines():
+    for line in (scratch / name).read_text().splitlines():
         if line.startswith("## "):
             section = line[3:].split(" (")[0]
         if section == "Areas and nearby tests" or not section:
@@ -42,18 +42,81 @@ def evidence(path):
     return {"path": path, "sha256": digest(scratch / path)}
 
 
+def source_union(baseline):
+    """Keep retired candidates visible and include unindexed files explicitly."""
+    freezes = [
+        ("rescan", "255e7380d1d41e779e6b257b36d6ab6d5eed3c2f1264e525131c9c3312e56f8d",
+         "9fb90f3df72d35707c4139b7308351545af0bb0fba6780715ba320694bf1021f"),
+        ("book-map", "ab12447123d6bd6cc930528aae776a793d42cea1c4144aa1fe64320ec1cb630c",
+         "f47cc9b5c62502f3917e22d070a39d70d6455720874a7515f7092746541ab540"),
+        ("signed2-map", "bf91de1da4171622788826d2a74f6772815cc3bfa10dca399a6c7a63547d21ad",
+         "4a963542f242e5c46c52a6dbade99af20c243ef86a3c3abf32c94c3600ebc2ab"),
+        ("latest-map", "99b9a30676e3252294d35da7453ae05dfb3fa7e0a078dfc5aa765d73fdbb1b75",
+         "1d534770eaa311c39c65ce5274ea132b8931675502d58bcbe63a200a418cf8b0"),
+        ("route-map", "967c1aedd82d9738a26d07aae1ddf81f686e15c44ba41862018fd5837d001947",
+         "33a9aee29474975d69b648975016e85bb41247f71f4df7fa3b1a42e50de9e36b"),
+        ("candidate-map", "967c1aedd82d9738a26d07aae1ddf81f686e15c44ba41862018fd5837d001947",
+         "3858a3f604491952d149b14d948e181435c3033566e7d72688c1051d925ca5dd"),
+        ("final-map", "967c1aedd82d9738a26d07aae1ddf81f686e15c44ba41862018fd5837d001947",
+         "7a2d1586283cf74d8a1a5d55ef2ed4a1db8e5840984eb644d4ff945b856c081f"),
+        ("week-map", "d8d4fd2e879237820d98cb1dd723aa41a037b90e2d9e9cd5e2368c81b465b0d7",
+         "0b31e486e5aabe156dc40b888ccfe3786fff7e2dac14efa1a90a900eacdcbbfe"),
+        ("signed-width-map", "d8d4fd2e879237820d98cb1dd723aa41a037b90e2d9e9cd5e2368c81b465b0d7",
+         "8dc415171268997c01e7d7836da039ecbb61ce022f3d66787d08f2ebdd83b65b"),
+        ("release-map", "d8d4fd2e879237820d98cb1dd723aa41a037b90e2d9e9cd5e2368c81b465b0d7",
+         "946befd494512dbdf59363ddcd4b6a15022691ab640474da4fba6601c2650199"),
+        ("zoom-map", "d8d4fd2e879237820d98cb1dd723aa41a037b90e2d9e9cd5e2368c81b465b0d7",
+         "bfe8422dcf81268981d753dcd7fd9fcbede29b7b0cba6a2c68c29bdac52052b0"),
+        ("receipt-map", "d8d4fd2e879237820d98cb1dd723aa41a037b90e2d9e9cd5e2368c81b465b0d7",
+         "035ebb14c8741ced79454f7e18c2e9f32ab5e0442eaddd33f5fb8e81625aa255"),
+        ("keyboard-map", "d8d4fd2e879237820d98cb1dd723aa41a037b90e2d9e9cd5e2368c81b465b0d7",
+         "88bd273d89de56f7439c350e9b5b94fd7da481b405d8aa937d5bfeaa7da31bab"),
+        ("resolved-map", "d8d4fd2e879237820d98cb1dd723aa41a037b90e2d9e9cd5e2368c81b465b0d7",
+         "739403e9ff17474eb2314b04cba23652acedb9a192b0b9c08a899d67d2ec5e06"),
+    ]
+    current, unindexed = [], {}
+    for folder, files_pin, inventory_pin in freezes:
+        root = scratch / folder / "source"
+        paths = root / "files.jsonl"
+        new = root / "inventory.jsonl"
+        if digest(paths) != files_pin or digest(new) != inventory_pin:
+            raise ValueError(f"{folder} freeze changed")
+        scanned = {row["id"] for row in current}
+        current.extend(row for row in lines(new) if row["id"] not in scanned)
+        covered = {row["path"] for row in current}
+        for row in lines(paths):
+            if row["path"] not in covered:
+                unindexed.setdefault(row["path"], row)
+    known = {row["id"] for row in baseline}
+    omitted = [dict(row, id="file-" + hashlib.sha256(row["path"].encode()).hexdigest()[:20])
+               for row in unindexed.values()]
+    with (scratch / "source-unindexed.jsonl").open("w") as out:
+        for row in omitted:
+            write(out, row)
+    print("File-only candidate obligations", len(omitted))
+    return baseline + [row for row in current if row["id"] not in known] + omitted
+
+
 def project():
     output = []
     counts = collections.Counter()
     paths = {}
     for family in SOURCES:
         if family == "audit":
-            rows = list(audit())
+            # Extend the app inventory with the review tool as its own target.
+            if not (ROOT / "check.py").is_file():
+                raise ValueError("Missing Keel checker")
+            rows = list(audit()) + [{"id": "keel-proof", "entry": "AUDIT/keel/check.py"}]
+            known = {row["id"] for row in rows}
+            added = audit("resolved-map/audit.md", "8797637ba187f010f9141546bc6dd292821930dce0bf578c642d86ac34c4a036")
+            rows.extend(row for row in added if row["id"] not in known)
         else:
             path = scratch / family / "inventory.jsonl"
             if family in pins and digest(path) != pins[family]:
                 raise ValueError(f"{family} freeze changed")
             rows = lines(path)
+            if family == "source":
+                rows = source_union(rows)
         with (scratch / f"{family}.jsonl").open("w") as out:
             for row in rows:
                 key = family + "/" + row["id"]

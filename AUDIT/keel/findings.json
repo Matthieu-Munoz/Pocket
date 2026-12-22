@@ -44,29 +44,295 @@
   "K07": {
     "owner": "lead",
     "case": "keel-native-88",
-    "author": "lead",
-    "status": "open",
-    "fix": null
+    "author": "close",
+    "status": "awaiting retest",
+    "fix": "0efccb50"
   },
   "K08": {
     "owner": "lead",
     "case": "keel-native-64",
     "author": "lead",
-    "status": "open",
-    "fix": null
+    "status": "awaiting retest",
+    "fix": "e329854d"
   },
   "K10": {
     "owner": "lead",
     "case": "keel-native-65",
     "author": "lead",
-    "status": "open",
+    "status": "no discrepancy in fixture",
     "fix": null
   },
   "K09": {
     "owner": "lead",
     "case": "WEB-PAGES-LOAD",
+    "author": "screen-probe",
+    "status": "awaiting retest",
+    "fix": "95a89e85"
+  },
+  "K11": {
+    "owner": "lead",
+    "case": "CLOSE-OFFLINE-OFFSETS",
     "author": "lead",
     "status": "open",
     "fix": null
+  },
+  "K12": {
+    "owner": "lead",
+    "case": "SETUP-POSITIVE-WARNING",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K15": {
+    "owner": "lead",
+    "case": "INT-02-store-1",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "08f626e7"
+  },
+  "K14": {
+    "owner": "lead",
+    "case": "INT-01-store-5",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "a64a0b13"
+  },
+  "K16": {
+    "owner": "lead",
+    "case": "INT-04-race-60",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e932bee9"
+  },
+  "K24": {
+    "owner": "lead",
+    "case": "INT-02-archived-1",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c33bb0d1"
+  },
+  "K20": {
+    "owner": "lead",
+    "case": "BLIND-N02",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K18": {
+    "owner": "lead",
+    "case": "BLIND-N04",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K17": {
+    "owner": "lead",
+    "case": "BLIND-N05",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e6b28108"
+  },
+  "K22": {
+    "owner": "lead",
+    "case": "FIELD-001",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "4cd58151"
+  },
+  "K23": {
+    "owner": "lead",
+    "case": "FIELD-028",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "4cd58151"
+  },
+  "K19": {
+    "owner": "lead",
+    "case": "DUE-16",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c754d839"
+  },
+  "K21": {
+    "owner": "lead",
+    "case": "DUE-35",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c0a3f7de"
+  },
+  "K13": {
+    "owner": "lead",
+    "case": "LEDGER-CLOSURE",
+    "author": "ledger",
+    "status": "awaiting retest",
+    "fix": "3a8bc2ae"
+  },
+  "K25": {
+    "owner": "lead",
+    "case": "REPORT-FIRST-LOAD",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5ec6a3cc"
+  },
+  "K26": {
+    "owner": "lead",
+    "case": "WEB-IMPREVUS-RESTART",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "20a62e96"
+  },
+  "K27": {
+    "owner": "lead",
+    "case": "WEB-OPEN-SHEET",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "20a62e96"
+  },
+  "K28": {
+    "owner": "lead",
+    "case": "WEB-HABIT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "20a62e96"
+  },
+  "K29": {
+    "owner": "lead",
+    "case": "WEB-PLUS-TARD",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "20a62e96"
+  },
+  "K32": {
+    "owner": "lead",
+    "case": "WEB-ROUND-AVERAGE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "ed894460"
+  },
+  "K30": {
+    "owner": "lead",
+    "case": "ANDROID-REPORT-LINK",
+    "author": "route",
+    "status": "awaiting retest",
+    "fix": "d49dd4c3"
+  },
+  "K31": {
+    "owner": "lead",
+    "case": "LIVE-reduced-android-liveFuture",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "ed894460"
+  },
+  "K33": {
+    "owner": "lead",
+    "case": "WEB-HINT-OVERLAP",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "f61d5e62"
+  },
+  "K34": {
+    "owner": "lead",
+    "case": "WEB-YEAR-SHOTS",
+    "author": "screen-probe",
+    "status": "awaiting retest",
+    "fix": "95a89e85"
+  },
+  "K35": {
+    "owner": "lead",
+    "case": "ANDROID-PRIMARY-WIDTH",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "3860b21f"
+  },
+  "K36": {
+    "owner": "lead",
+    "case": "PROJECT-ACCOUNT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "4b5f93c5"
+  },
+  "K37": {
+    "owner": "lead",
+    "case": "COMPACT-INVALID",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "cdd3460e"
+  },
+  "K38": {
+    "owner": "lead",
+    "case": "SIGNED-REPLACED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "facd5d97"
+  },
+  "K39": {
+    "owner": "lead",
+    "case": "SIGNED-NEGATIVE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "facd5d97"
+  },
+  "K40": {
+    "owner": "lead",
+    "case": "SEPARATOR-REPLACED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5df02cb9"
+  },
+  "K41": {
+    "owner": "lead",
+    "case": "ZOOMED-SIGN",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "a1ef5d6b"
+  },
+  "K46": {
+    "owner": "lead",
+    "case": "ZOOMED-ACCOUNT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "fc9b387b"
+  },
+  "K42": {
+    "owner": "lead",
+    "case": "VECTOR-recheck-holding-2027-01-05-open",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "fed59bd6"
+  },
+  "K43": {
+    "owner": "lead",
+    "case": "VECTOR-primary-transition-2026-12",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K44": {
+    "owner": "lead",
+    "case": "VECTOR-explore-archive-pot",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K45": {
+    "owner": "lead",
+    "case": "VECTOR-explore-distinguish-years",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "fc9b387b"
+  },
+  "K47": {
+    "owner": "lead",
+    "case": "SUBSCRIPTION-FINAL",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K48": {
+    "owner": "lead",
+    "case": "COMPACT-KEYBOARD",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "d588820f"
   }
 }

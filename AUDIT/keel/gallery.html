@@ -15,9 +15,9 @@ figure{margin:0}img{display:block;width:100%;height:auto;max-height:560px;object
 <p>Start at €42, then replace it with 1.234,56,89. The old parser silently accepted a prefix. A refused replacement must require correction.</p>
 <section>
 <figure><a href="file:///private/tmp/pocket-keel/repro/web-add/malformed-no-preference.png"><img alt="Baseline Add showing €1,234.56" src="file:///private/tmp/pocket-keel/repro/web-add/malformed-no-preference.png"></a><figcaption>e60939a5 with regression harness · ordinary motion</figcaption></figure>
-<figure><a href="file:///private/tmp/pocket-keel/candidate/web-add/malformed-no-preference.png"><img alt="Add retains €42 and requests a valid amount" src="file:///private/tmp/pocket-keel/candidate/web-add/malformed-no-preference.png"></a><figcaption>a3764c66 source before commit · ordinary motion</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/retained/web-add/malformed-no-preference.png"><img alt="Add retains €42 and requests a valid amount" src="file:///private/tmp/pocket-keel/retained/web-add/malformed-no-preference.png"></a><figcaption>Source for ffe2ae78 before commit · ordinary motion</figcaption></figure>
 <figure><a href="file:///private/tmp/pocket-keel/repro/web-add/malformed-reduce.png"><img alt="Baseline Add incorrectly showing €1,234.56" src="file:///private/tmp/pocket-keel/repro/web-add/malformed-reduce.png"></a><figcaption>Baseline · reduced motion</figcaption></figure>
-<figure><a href="file:///private/tmp/pocket-keel/candidate/web-add/malformed-reduce.png"><img alt="Add displays the validation message" src="file:///private/tmp/pocket-keel/candidate/web-add/malformed-reduce.png"></a><figcaption>Corrected · reduced motion</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/retained/web-add/malformed-reduce.png"><img alt="Add displays the validation message" src="file:///private/tmp/pocket-keel/retained/web-add/malformed-reduce.png"></a><figcaption>Corrected · reduced motion</figcaption></figure>
 </section>
 <h2>Android · Backdated expense</h2>
 <p>October 31 is closed. Test the first day of December’s budget too. The current example starts each budget month on day 5.</p>
@@ -31,6 +31,114 @@ figure{margin:0}img{display:block;width:100%;height:auto;max-height:560px;object
 <section>
 <figure><a href="file:///private/tmp/pocket-keel/native/88.png"><img alt="Unplanned expenses in the closed November summary" src="file:///private/tmp/pocket-keel/native/88.png"></a><figcaption>b75b113c · Eight visible amounts under a six-amount subtotal</figcaption></figure>
 <figure><a href="file:///private/tmp/pocket-keel/native/94.png"><img alt="Train ticket in Activity paid from Voyage" src="file:///private/tmp/pocket-keel/native/94.png"></a><figcaption>Activity · Voyage explains €180 of the difference</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/close-check2/05-nov-scroll.png"><img loading="lazy" alt="a65c1506 · Six net purchases total €512.05" src="file:///private/tmp/pocket-keel/close-check2/05-nov-scroll.png"></a><figcaption>a65c1506 · Six net purchases total €512.05</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/close-check2/06-nov-carry.png"><img loading="lazy" alt="a65c1506 · €30 rollover and separate late €12 note" src="file:///private/tmp/pocket-keel/close-check2/06-nov-carry.png"></a><figcaption>a65c1506 · €30 rollover and separate late €12 note</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/close-check2/10-oct-static.png"><img loading="lazy" alt="a65c1506 · October subtotal without item history" src="file:///private/tmp/pocket-keel/close-check2/10-oct-static.png"></a><figcaption>a65c1506 · October subtotal without item history</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/close-check2/16-sept-scroll.png"><img loading="lazy" alt="a65c1506 · €2,580 income and €188 carry" src="file:///private/tmp/pocket-keel/close-check2/16-sept-scroll.png"></a><figcaption>a65c1506 · €2,580 income and €188 carry</figcaption></figure>
 </section>
-<p>Pending fresh integrated Clôture frames. See <a href="evidence.md">evidence notes</a> for coverage limits. No physical device or full timing comparison.</p>
+<h2>Web · Complete and partial history</h2>
+<p>Same €512.05 subtotal, different availability of history. Both captures at f46b44b4 with a local synthetic relay. The partial-history fixture exposed an unsupported assertion in the original browser test.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/close-diagnose/stripped.png"><img loading="lazy" alt="Without the 23 November operations · static subtotal" src="file:///private/tmp/pocket-keel/close-diagnose/stripped.png"></a><figcaption>Without the 23 November operations · static subtotal</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/close-diagnose/full.png"><img loading="lazy" alt="With all 23 operations · six unplanned expenses" src="file:///private/tmp/pocket-keel/close-diagnose/full.png"></a><figcaption>With all 23 operations · six unplanned expenses</figcaption></figure>
+</section>
+<h2>Android · Returning to Plan</h2>
+<p>Starting from the lower links, open Abonnements then press Back. Original and corrected positions were compared on the same emulator. A later check caught a transient return to the top on À venir.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/sweep/08.png"><img loading="lazy" alt="a65c1506 · Lower links" src="file:///private/tmp/pocket-keel/sweep/08.png"></a><figcaption>a65c1506 · Lower links</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep/10b.png"><img loading="lazy" alt="a65c1506 · Position lost" src="file:///private/tmp/pocket-keel/sweep/10b.png"></a><figcaption>a65c1506 · Position lost</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep2/03.png"><img loading="lazy" alt="f46b44b4 · Starting anchor" src="file:///private/tmp/pocket-keel/sweep2/03.png"></a><figcaption>f46b44b4 · Starting anchor</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep2/05.png"><img loading="lazy" alt="f46b44b4 · Same anchor after Back" src="file:///private/tmp/pocket-keel/sweep2/05.png"></a><figcaption>f46b44b4 · Same anchor after Back</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep2/normal.jpg"><img loading="lazy" alt="f46b44b4 · À venir return, normal motion" src="file:///private/tmp/pocket-keel/sweep2/normal.jpg"></a><figcaption>f46b44b4 · À venir return, normal motion</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep2/reduced.jpg"><img loading="lazy" alt="f46b44b4 · À venir return, reduced motion" src="file:///private/tmp/pocket-keel/sweep2/reduced.jpg"></a><figcaption>f46b44b4 · À venir return, reduced motion</figcaption></figure>
+</section>
+<h2>Android · Offline restart</h2>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/sweep/85.png"><img loading="lazy" alt="a65c1506 · After process restart offline" src="file:///private/tmp/pocket-keel/sweep/85.png"></a><figcaption>a65c1506 · After process restart offline</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep/89.png"><img loading="lazy" alt="a65c1506 · After connection restored" src="file:///private/tmp/pocket-keel/sweep/89.png"></a><figcaption>a65c1506 · After connection restored</figcaption></figure>
+</section>
+<h2>Setup · Wording needs a decision</h2>
+<p>Web, a65c1506. Leave all income and spending lines empty with €1,000.01 in checking. The warning contradicts the first month and Home.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/final-review/zero5bottom.png"><img loading="lazy" alt="Step 5 · Explicit negative forecast" src="file:///private/tmp/pocket-keel/final-review/zero5bottom.png"></a><figcaption>Step 5 · Explicit negative forecast</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/final-review/zero6.png"><img loading="lazy" alt="Step 6 · Positive result" src="file:///private/tmp/pocket-keel/final-review/zero6.png"></a><figcaption>Step 6 · Positive result</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/final-review/zeroHome.png"><img loading="lazy" alt="Home · Positive result" src="file:///private/tmp/pocket-keel/final-review/zeroHome.png"></a><figcaption>Home · Positive result</figcaption></figure>
+</section>
+<h2>Android · Plan return</h2>
+<p>Compare intermediate frames with the earlier settled positions. The ordinary transition had exposed a blank or displaced frame. See sweep6 for the interrupted and reduced cases.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/sweep5/compare.png"><img loading="lazy" alt="bee99b71 · Earlier transition and offset" src="file:///private/tmp/pocket-keel/sweep5/compare.png"></a><figcaption>bee99b71 · Earlier transition and offset</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep6/normal-strip.png"><img loading="lazy" alt="f38fdcaa · Compact Plan header and restored list" src="file:///private/tmp/pocket-keel/sweep6/normal-strip.png"></a><figcaption>f38fdcaa · Compact Plan header and restored list</figcaption></figure>
+</section>
+<h2>Web · Prévoir</h2>
+<p>Chromium at 390 px, light appearance. The pointer remains over Moins. The hint obscures the projected amount on both captures. See K33.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/after/x-web-reports/reports-prevoir-390-light.png"><img loading="lazy" alt="e932bee9 · Missing Plus tard" src="file:///private/tmp/pocket-keel/after/x-web-reports/reports-prevoir-390-light.png"></a><figcaption>e932bee9 · Missing Plus tard</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/live-frames/x-web-reports/reports-prevoir-390-light.png"><img loading="lazy" alt="ed894460 source · Plus tard restored" src="file:///private/tmp/pocket-keel/live-frames/x-web-reports/reports-prevoir-390-light.png"></a><figcaption>ed894460 source · Plus tard restored</figcaption></figure>
+</section>
+<h2>Android · January before and after Undo</h2>
+<p>Keel debug emulator, 20a62e96. The snackbar covers the in-plan line temporarily. Compare the actual January plan and the control after Undo. Recheck the subsequent sheet changes on the latest build.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/sweep7/normalSaved.png"><img loading="lazy" alt="€110 confirmation" src="file:///private/tmp/pocket-keel/sweep7/normalSaved.png"></a><figcaption>€110 confirmation</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep7/normalJanSaved.png"><img loading="lazy" alt="After saving · margin €472.35" src="file:///private/tmp/pocket-keel/sweep7/normalJanSaved.png"></a><figcaption>After saving · margin €472.35</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep7/normalJanRestored.png"><img loading="lazy" alt="After Undo · margin €582.35" src="file:///private/tmp/pocket-keel/sweep7/normalJanRestored.png"></a><figcaption>After Undo · margin €582.35</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/sweep7/rmUndo.png"><img loading="lazy" alt="Reduced motion · Prévoir available again" src="file:///private/tmp/pocket-keel/sweep7/rmUndo.png"></a><figcaption>Reduced motion · Prévoir available again</figcaption></figure>
+</section>
+<h2>Web · Archived payer and closed statement</h2>
+<p>Different fixtures and revisions. See due-e2e.log and close-actual.log for the actions behind these frames.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/due-captures/home-web/archived-payer-390-light.png"><img loading="lazy" alt="Explicit payer selection after archiving the default" src="file:///private/tmp/pocket-keel/due-captures/home-web/archived-payer-390-light.png"></a><figcaption>Explicit payer selection after archiving the default</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/final-close/xv-web-close/closed-390-light.png"><img loading="lazy" alt="Complete November ledger" src="file:///private/tmp/pocket-keel/final-close/xv-web-close/closed-390-light.png"></a><figcaption>Complete November ledger</figcaption></figure>
+</section>
+<h2>Web · Year route readiness</h2>
+<p>The redirect alone did not establish that the year was loaded. Check the populated year before capturing.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/screen-probe/before-desktop.png"><img loading="lazy" alt="Earlier skeleton" src="file:///private/tmp/pocket-keel/screen-probe/before-desktop.png"></a><figcaption>Earlier skeleton</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/candidate-shots/web-visual/year-1280-light.png"><img loading="lazy" alt="Populated year · 1280px" src="file:///private/tmp/pocket-keel/candidate-shots/web-visual/year-1280-light.png"></a><figcaption>Populated year · 1280px</figcaption></figure>
+</section>
+<h2>Web · Weekly correction</h2>
+<p>Both drafts represent −€1,234.56. The earlier capture dropped the sign from view and wrapped the euro. Direct input in offline Chromium, 375px.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/counter/retest/normal-typed375.png"><img loading="lazy" alt="Before · sign hidden" src="file:///private/tmp/pocket-keel/counter/retest/normal-typed375.png"></a><figcaption>Before · sign hidden</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/counter/retest3/normal-typed375.png"><img loading="lazy" alt="After · sign and currency visible" src="file:///private/tmp/pocket-keel/counter/retest3/normal-typed375.png"></a><figcaption>After · sign and currency visible</figcaption></figure>
+</section>
+<h2>Web · Confirmation at double text</h2>
+<p>320×480 Chromium with a simulated 32px root. Scroll until the signed action is centered.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/counter/retest3/wheel-320h480r32-submit.png"><img loading="lazy" alt="Before · only a strip is accessible" src="file:///private/tmp/pocket-keel/counter/retest3/wheel-320h480r32-submit.png"></a><figcaption>Before · only a strip is accessible</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/key-zoom/wheel-320h480r32-submit.png"><img loading="lazy" alt="After · Corriger le solde" src="file:///private/tmp/pocket-keel/key-zoom/wheel-320h480r32-submit.png"></a><figcaption>After · Corriger le solde</figcaption></figure>
+</section>
+<h2>Web · Savings destination</h2>
+<p>320×480 with a simulated 32px root. Choose Other explicitly. Name and picker reflow below their labels.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/counter/retest4/choice32-other.png"><img loading="lazy" alt="Before · selected name hidden" src="file:///private/tmp/pocket-keel/counter/retest4/choice32-other.png"></a><figcaption>Before · selected name hidden</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/month-picks/choice32-other.png"><img loading="lazy" alt="After · selected bank" src="file:///private/tmp/pocket-keel/month-picks/choice32-other.png"></a><figcaption>After · selected bank</figcaption></figure>
+</section>
+<h2>Web · Keyboard focus above the keypad</h2>
+<p>320×480. Tab into the picker and type o. Inspect the selected bank before saving. The enlarged caption still partly clips at the top.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/counter/retest5/t320r16-typeahead.png"><img loading="lazy" alt="Before · focused but covered" src="file:///private/tmp/pocket-keel/counter/retest5/t320r16-typeahead.png"></a><figcaption>Before · focused but covered</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/focus-scroll/t320r16-typeahead.png"><img loading="lazy" alt="After · selected bank" src="file:///private/tmp/pocket-keel/focus-scroll/t320r16-typeahead.png"></a><figcaption>After · selected bank</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/focus-scroll/t320r32-typeahead.png"><img loading="lazy" alt="Double text · selected bank" src="file:///private/tmp/pocket-keel/focus-scroll/t320r32-typeahead.png"></a><figcaption>Double text · selected bank</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/focus-scroll/t320r32-tab3.png"><img loading="lazy" alt="Double text · confirmation" src="file:///private/tmp/pocket-keel/focus-scroll/t320r32-tab3.png"></a><figcaption>Double text · confirmation</figcaption></figure>
+</section>
+<h2>Web · Prévoir hint</h2>
+<p>390px light mode. Hover Moins after using the stepper. The margin and tooltip must both stay visible.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/route-final3-frames/x-web-reports/reports-prevoir-390-light.png"><img loading="lazy" alt="Repositioned hint" src="file:///private/tmp/pocket-keel/route-final3-frames/x-web-reports/reports-prevoir-390-light.png"></a><figcaption>Repositioned hint</figcaption></figure>
+</section>
+<h2>Android · Operation scopes</h2>
+<p>API 37. December Hors plan remains filtered when the query clears. Overview spans periods. Earlier stale Metro captures excluded.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/route-device/29.png"><img loading="lazy" alt="December" src="file:///private/tmp/pocket-keel/route-device/29.png"></a><figcaption>December</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/route-device/35.png"><img loading="lazy" alt="After clearing the search" src="file:///private/tmp/pocket-keel/route-device/35.png"></a><figcaption>After clearing the search</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/route-device/37.png"><img loading="lazy" alt="Overview · 11 operations" src="file:///private/tmp/pocket-keel/route-device/37.png"></a><figcaption>Overview · 11 operations</figcaption></figure>
+</section>
+<h2>Android · Prévoir action</h2>
+<p>API 37. The later primary button fills the available width with 16dp margins. See native-fresh/replay.md for touch and keyboard results.</p>
+<section>
+<figure><a href="file:///private/tmp/pocket-keel/route-device/48.png"><img loading="lazy" alt="Before · narrow action" src="file:///private/tmp/pocket-keel/route-device/48.png"></a><figcaption>Before · narrow action</figcaption></figure>
+<figure><a href="file:///private/tmp/pocket-keel/native-fresh/118.png"><img loading="lazy" alt="After · 996px at 420dpi" src="file:///private/tmp/pocket-keel/native-fresh/118.png"></a><figcaption>After · 996px at 420dpi</figcaption></figure>
+</section>
+<p><a href="file:///private/tmp/pocket-keel/sweep7/rmUndo.mp4">Reduced-motion Undo recording</a> · <a href="file:///private/tmp/pocket-keel/sweep6/interrupt.mp4">Interrupted Back</a> · <a href="evidence.md">Evidence notes</a>. No physical device or exhaustive timing comparison.</p>
 </html>
