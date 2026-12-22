@@ -24,6 +24,22 @@ describe("the last backup's date", () => {
     expect(await h.read(TEST_POCKET_ID)).toBeNull();
   });
 
+  it("keeps both Pockets' dates on the same phone, including a previous installation", async () => {
+    const secure = memorySecure();
+    secure.items.set(
+      BACKUP_ITEM,
+      JSON.stringify({ v: 1, pocketId: TEST_POCKET_ID, savedOn: "2026-11-01" }),
+    );
+    const h = createBackupHistory(secure);
+    await h.save(OTHER, date("2026-12-11"));
+    expect(await createBackupHistory(secure).read(TEST_POCKET_ID)).toBe(
+      "2026-11-01",
+    );
+    await h.save(TEST_POCKET_ID, date("2026-12-15"));
+    expect(await createBackupHistory(secure).read(OTHER)).toBe("2026-12-11");
+    expect(await h.read(TEST_POCKET_ID)).toBe("2026-12-15");
+  });
+
   it("an unreadable item reads as none", async () => {
     const secure = memorySecure();
     secure.items.set(BACKUP_ITEM, "{oops");
