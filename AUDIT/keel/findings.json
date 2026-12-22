@@ -519,5 +519,54 @@
     "author": "lead",
     "status": "awaiting retest",
     "fix": "5e493974"
+  },
+  "K72": {
+    "owner": "lead",
+    "case": "WEB-PLAN-GEOMETRY",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "3ef5b9e8"
+  },
+  "K73": {
+    "owner": "lead",
+    "case": "ADMIN-BACKUP-STALE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0f3d14db"
+  },
+  "K74": {
+    "owner": "lead",
+    "case": "ADMIN-FAILURE-PERCENT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "f7c3c257"
+  },
+  "K75": {
+    "owner": "lead",
+    "case": "SERVICE-VERSION-PRIVACY",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5f4aaf5c"
+  },
+  "K76": {
+    "owner": "lead",
+    "case": "ANDROID-SUB-MONTH-BACK",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "bd8da6b1"
+  },
+  "K77": {
+    "owner": "lead",
+    "case": "ANDROID-INSTALMENT-COUNT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "6d01596d"
+  },
+  "K78": {
+    "owner": "lead",
+    "case": "SHARED-INSTALMENT-ORDER",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "196febb5"
   }
 }
