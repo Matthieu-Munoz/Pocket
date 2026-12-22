@@ -137,12 +137,9 @@ export function runCommand<T extends CommandType>(
   if (
     ((action.type === "due.skip" || action.type === "due.validate") &&
       waiting(action.body.lineId)) ||
-    (action.type === "lineOverride.put" && waiting(action.lineId)) ||
-    (action.type === "lineOverride.delete" &&
-      waiting(action.lineId) &&
-      state
-        .all("lineOverride")
-        .some((o) => o.lineId === action.lineId && o.month === action.month)) ||
+    ((action.type === "lineOverride.put" ||
+      action.type === "lineOverride.delete") &&
+      waiting(action.lineId)) ||
     (action.type === "month.close" &&
       state
         .all("line")
@@ -180,16 +177,6 @@ export function runCommand<T extends CommandType>(
           action.body.lineId,
           action.body.month,
         );
-      case "month.close":
-        // Place only splits touching this month, including an override
-        // belonging to the next payment.
-        return state
-          .all("line")
-          .flatMap((line) =>
-            line.instalmentOverrideIds
-              ? settleInstalmentOverrides(state, ctx, line.id, action.month)
-              : [],
-          );
       default:
         return [];
     }
