@@ -123,6 +123,7 @@ export function useAutomaticEntries(today?: IsoDate): void {
   const ready = useStoreSelect(
     (s) => s.phase === "ready" && !s.sync?.pullIncomplete,
   );
+  const received = useStoreSelect((s) => s.sync?.receivedPlanVersion);
   // A line and its custom amounts may arrive in different *completed*
   // pulls. A later one releases only the entries still waiting for keys.
   const waiting = useStoreSelect((s) => {
@@ -137,7 +138,7 @@ export function useAutomaticEntries(today?: IsoDate): void {
       .map((line) => line.id)
       .join(",");
   });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: A new day or a previously missing split needs a fresh pass
+  // biome-ignore lint/correctness/useExhaustiveDependencies: New plans and days can both add due entries
   useEffect(() => {
     if (!ready) return;
     run
@@ -145,5 +146,5 @@ export function useAutomaticEntries(today?: IsoDate): void {
       // Then the icon move (D16.36): nothing to write once it has run.
       .then(() => run.current({ type: "icons.move" }))
       .catch(() => undefined);
-  }, [ready, today, waiting]);
+  }, [ready, today, waiting, received]);
 }

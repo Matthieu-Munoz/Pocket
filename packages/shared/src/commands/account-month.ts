@@ -487,6 +487,14 @@ function overrideWrites(
     .all("lineOverride")
     .filter((o) => o.lineId === after.id && isOpen(o.month));
   if (stored.length === 0) return [];
+  // Ranked payments already follow their due dates. Avoid a second,
+  // non-atomic set of relay writes just to change their storage keys.
+  // Manual exceptions still need the old calendar to follow a payment.
+  if (
+    after.instalmentOverrideIds &&
+    stored.every((o) => o.instalmentIndex !== undefined)
+  )
+    return [];
   const amounts = new Map<MonthKey, LineOverride>();
   for (const o of stored) {
     if (!plans(before, o.month, from)) {
@@ -536,8 +544,18 @@ export function settleInstalmentOverrides(
   if (!calendar.rules.length) return [];
   const transactions = state.all("transaction");
   const placed = paymentOverrides(line, stored, calendar, transactions);
+  // An explicit edit can mask a generated payment after the calendar
+  // shifts. Its physical key must not supply the previous amount or the
+  // rank for a skip on the month it vacated.
+  if (placed.size !== stored.length) {
+    const hidden = stored.find(
+      (o) => o.month === month && o.instalmentIndex !== undefined,
+    );
+    if (hidden && !placed.has(month) && ![...placed.values()].includes(hidden))
+      return [{ kind: "lineOverride", id: hidden.id, data: null }];
+    return [];
+  }
   if (
-    placed.size !== stored.length ||
     ![...placed].some(
       ([m, o]) => m !== o.month && (m === month || o.month === month),
     )

@@ -422,3 +422,13 @@ it("retries automatic payments when a second completed pull supplies missing cus
   t.snapshot = snapshot();
   expect(wouldRender()).toBe(true);
 });
+
+it("retries after a complete plan arrives on a subsequent pull without rerunning for idle sync", () => {
+  const t = tab();
+  syncMoves(t, { receivedPlanVersion: 0 });
+  render(t, () => useAutomaticEntries());
+  syncMoves(t, { receivedPlanVersion: 0, state: "syncing" });
+  expect(wouldRender()).toBe(false);
+  syncMoves(t, { receivedPlanVersion: 1 });
+  expect(wouldRender()).toBe(true);
+});

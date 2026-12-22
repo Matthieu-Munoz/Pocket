@@ -102,6 +102,14 @@ const command = <T extends string, S extends z.ZodRawShape>(
 ) => z.object({ type: z.literal(type), ...shape });
 
 const id = { id: idSchema };
+const overrideTarget = {
+  lineId: idSchema,
+  month: monthKeySchema,
+  // Local editor guards: compare the displayed payment before rekeying.
+  // Undo expects the effective month still to have no exception.
+  expected: lineOverrideSchema.nullable().optional(),
+  requireOpen: z.literal(true).optional(),
+};
 // Optional preconditions for a pending transfer or Undo. These travel with the local command
 // across tabs, never with a stored record or a relay write.
 const conditionalId = {
@@ -219,11 +227,10 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("line.archive", id),
   command("line.unarchive", id),
   command("lineOverride.put", {
-    lineId: idSchema,
-    month: monthKeySchema,
+    ...overrideTarget,
     body: lineOverridePutSchema,
   }),
-  command("lineOverride.delete", { lineId: idSchema, month: monthKeySchema }),
+  command("lineOverride.delete", overrideTarget),
   command("instalment.create", { body: instalmentRequestSchema }),
   command("setAside.create", { body: setAsideRequestSchema }),
 

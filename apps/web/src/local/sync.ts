@@ -64,6 +64,7 @@ export type SyncStatus = {
   lastPulledAt: string | null;
   /** A page arrived without all the following pages, including after a restart. */
   pullIncomplete?: boolean;
+  receivedPlanVersion?: number;
   /**
    * The store has pulled to the end once (`LocalStore.firstPullDone`): kept
    * across launches and across a clock correction, which forgets
@@ -108,7 +109,8 @@ export type SyncTarget = Pick<
   | "outboxCount"
   | "firstPullDone"
   | "meta"
->;
+> &
+  Partial<Pick<LocalStore, "receivedPlanVersion">>;
 
 export type Timers = {
   setTimeout(fn: () => void, ms: number): unknown;
@@ -198,6 +200,7 @@ export class SyncRunner {
       lastPulledAt: store.meta.lastPulledAt,
       pulled: store.firstPullDone,
       pullIncomplete: store.meta.pullIncomplete,
+      receivedPlanVersion: store.receivedPlanVersion,
       quarantine: store.quarantineCount,
       unsent: store.outboxCount,
       progress: null,
@@ -510,6 +513,7 @@ export class SyncRunner {
       unsent: this.store.outboxCount,
       pulled: this.store.firstPullDone,
       pullIncomplete: this.store.meta.pullIncomplete,
+      receivedPlanVersion: this.store.receivedPlanVersion,
     };
     this.options.onStatus?.(this.current);
   }
