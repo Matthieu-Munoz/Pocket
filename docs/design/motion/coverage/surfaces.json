@@ -859,10 +859,10 @@
       "navigation.months.tap-the-month-heading",
       "navigation.months.choose-a-closed-current-or-future-month"
     ],
-    "reason": "Keep the month picker and its focus behaviour while displaying still spending amounts.",
-    "evidence": "docs/design/motion/references/activity-redesign.md · local browser and API 37 review, hardware checks pending",
+    "reason": "Paint the existing compact header immediately on Plan return. All month picker, range and scroll interactions stay as approved.",
+    "evidence": "Keel K08. sweep4 observed 21px drift until header collapsed. Offline plan-header.jpg and header-month.jpg in both modes. header-red.log to header-green.log. Inherit navigation.header.keep-the-page-colour. Physical device pending.",
     "area": "navigation",
-    "digest": "3b1bdb2bcbfdb46477837036037efa746e5d7849febef325da15411787d85e1b"
+    "digest": "10929899b6865a058d4a62e12836e58ed77df8cad8c6a53ed22a1a9eb131f735"
   },
   "apps/mobile/src/ui/bars/MonthCapsule.tsx": {
     "decision": "reuse",
@@ -1299,10 +1299,10 @@
       "controls.arrival.open-a-new-destination",
       "plan.segment.switch-lignes-and-a-venir"
     ],
-    "reason": "Preserve the scroll position and corresponding header state on successive returns, without replay or a new treatment.",
-    "evidence": "Keel K08. Sweep3 showed second return lost the anchor. plan-repeat-red.log and plan-unit3.log. Normal and reduced offline plan-header.jpg (inherited navigation.header.keep-the-page-colour), plandetail.jpg and plan-preview.jpg. Device retest pending.",
+    "reason": "Match Plan header to the saved list offset on the first frame and preserve the existing return treatment.",
+    "evidence": "Keel K08. sweep4 confirmed repeated Back restores position but initial header shifted by 21px. Offline plan-header.jpg, header-month.jpg and plandetail.jpg both modes. header-green.log, 445 cases. Device timing pending.",
     "area": "plan",
-    "digest": "e788ebb6053687430ff5a4cf298dbfc3f669271206778e07250dea973894575f"
+    "digest": "da00cb5921a832e58337d04280e86b49e2ac4bdb1a2f418ae644539636dc7368"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",

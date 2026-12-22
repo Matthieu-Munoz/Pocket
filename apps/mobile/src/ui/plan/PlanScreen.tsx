@@ -83,6 +83,8 @@ const openGroupOrder = () => router.push("/plan/groups");
 
 export function PlanScreen({ position }: { position?: PlanPosition }) {
   const { state } = usePlan();
+  // Match the native scroll view on its first frame, before onScroll.
+  const [initialPosition] = useState(() => position?.current);
   const { top } = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const { data } = usePocketData(deviceToday());
@@ -133,6 +135,9 @@ export function PlanScreen({ position }: { position?: PlanPosition }) {
         header={
           ready && rules && bounds && month ? (
             <HomeHeader
+              initiallyScrolled={
+                initialPosition?.month === month && initialPosition.y > 0
+              }
               actions={actions}
               model={{
                 month,
