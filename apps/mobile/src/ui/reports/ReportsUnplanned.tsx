@@ -92,7 +92,7 @@ export function UnplannedSection({
             <MoneyInText style={[textStyle("bodyMedium"), ink]}>
               {h.inPlan}
             </MoneyInText>
-          ) : (
+          ) : h.button ? (
             <View style={styles.actions}>
               <Button
                 object
@@ -102,7 +102,7 @@ export function UnplannedSection({
                 onPress={() => onPlan(h)}
               />
             </View>
-          )}
+          ) : null}
         </ReportsBar>
       ))}
     </View>
@@ -184,13 +184,12 @@ export function PrevoirSheet({
   const snackbar = useSnackbar();
   const { nextMonth, surprisesLine } = read.bundle;
   const existing = habit.kind === "oneOff" ? surprisesLine : null;
-  const [draft, setDraft] = useState(() =>
-    prevoirDraft(
-      habit,
-      habit.suggested,
-      nextMonth.margin,
-      existing?.override ?? existing?.amount,
-    ),
+  const [amount, setAmount] = useState(habit.suggested);
+  const draft = prevoirDraft(
+    habit,
+    amount,
+    nextMonth.margin,
+    existing?.ended ? 0 : (existing?.override ?? existing?.amount),
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -286,13 +285,13 @@ export function PrevoirSheet({
             icon="remove"
             label={C.less}
             disabled={!draft.canLess}
-            onPress={() => setDraft((d) => prevoirStep(d, "less"))}
+            onPress={() => setAmount(prevoirStep(draft, "less").amount)}
           />
           <IconButton
             icon="add"
             label={C.more}
             disabled={!draft.canMore}
-            onPress={() => setDraft((d) => prevoirStep(d, "more"))}
+            onPress={() => setAmount(prevoirStep(draft, "more").amount)}
           />
         </View>
         <MoneyInText

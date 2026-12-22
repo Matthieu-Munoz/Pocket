@@ -466,6 +466,12 @@ test("Prévoir the one-offs: the margin it leaves, then Annuler", async ({
     await unplanned
       .getByRole("button", { name: /^Prévoir 450\s€ par mois$/ })
       .click();
+  await sheet.getByRole("button", { name: "Plus tard" }).click();
+  await expect(sheet).toBeHidden();
+  await unplanned
+    .getByRole("button", { name: /^Prévoir 450\s€ par mois$/ })
+    .click();
+  await says(sheet, "Ta marge prévue passe de 582,35 € à 132,35 €.");
   await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
   await expect(sheet).toBeHidden();
   const snack = page

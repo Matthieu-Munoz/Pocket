@@ -70,13 +70,12 @@ function PrevoirSheet({
   const snackbar = useSnackbar();
   const existing =
     habit.habit.kind === "oneOff" ? data.bundle.surprisesLine : null;
-  const [draft, setDraft] = useState(() =>
-    prevoirDraft(
-      habit.habit,
-      habit.habit.suggested,
-      margin,
-      existing?.override ?? existing?.amount,
-    ),
+  const [amount, setAmount] = useState(habit.habit.suggested);
+  const draft = prevoirDraft(
+    habit.habit,
+    amount,
+    margin,
+    existing?.ended ? 0 : (existing?.override ?? existing?.amount),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -144,14 +143,14 @@ function PrevoirSheet({
             icon="remove"
             label={C.less}
             disabled={!draft.canLess}
-            onClick={() => setDraft(prevoirStep(draft, "less"))}
+            onClick={() => setAmount(prevoirStep(draft, "less").amount)}
           />
           <IconButton
             variant="tonal"
             icon="add"
             label={C.more}
             disabled={!draft.canMore}
-            onClick={() => setDraft(prevoirStep(draft, "more"))}
+            onClick={() => setAmount(prevoirStep(draft, "more").amount)}
           />
         </div>
         <MarginMoves
@@ -161,6 +160,9 @@ function PrevoirSheet({
         {error ? <SheetError message={error} onRetry={add} /> : null}
         <Button loading={busy} onClick={add}>
           {C.addToPlan}
+        </Button>
+        <Button variant="text" disabled={busy} onClick={close}>
+          {C.later}
         </Button>
       </div>
     </ObjectSheet>

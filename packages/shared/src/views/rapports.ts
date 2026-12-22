@@ -13,6 +13,7 @@ import type { CommandInput } from "../commands/types";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
 import {
+  purchaseKey,
   REPORT_BARS,
   type ReportBar,
   type ReportMonth,
@@ -38,7 +39,14 @@ export type RapportsOverview = {
   months: ReportMonth[];
   nextMonth: { month: MonthKey };
   /** The live surprises line, if any: _Prévoir_ on _Achats ponctuels_ changes its amount. */
-  surprisesLine: { id: Id; amount: Cents; override?: Cents } | null;
+  surprisesLine: {
+    id: Id;
+    amount: Cents;
+    override?: Cents;
+    /** A dated line that ended cannot contribute to next month's margin. */
+    ended?: MonthKey;
+    priorOverrides?: { month: MonthKey; amount: Cents }[];
+  } | null;
 } | null;
 
 export type RapportsBundle =
@@ -87,17 +95,27 @@ function rapportsOverviewOnce(
   const flagged = state
     .all("line")
     .find((l) => l.catchesUnplanned && l.archivedAt === null);
-  const override =
-    flagged &&
-    state
-      .all("lineOverride")
-      .find((o) => o.lineId === flagged.id && o.month === next)?.amount;
+  const exceptions = flagged
+    ? state.all("lineOverride").filter((o) => o.lineId === flagged.id)
+    : [];
+  const override = exceptions.find((o) => o.month === next)?.amount;
+  const prior = exceptions
+    .filter((o) => o.month < next)
+    .map(({ month, amount }) => ({ month, amount }));
   return {
     today,
     months: reportMonths(ctx, from, current, today),
     nextMonth: { month: next },
     surprisesLine: flagged
-      ? { id: flagged.id, amount: flagged.amount, override }
+      ? {
+          id: flagged.id,
+          amount: flagged.amount,
+          override,
+          ...(flagged.endMonth && flagged.endMonth < next
+            ? { ended: flagged.endMonth }
+            : {}),
+          ...(prior.length ? { priorOverrides: prior } : {}),
+        }
       : null,
   };
 }
@@ -481,14 +499,24 @@ export function prevoirCommands(
       write: {
         type: "line.patch",
         id: existing.id,
-        body: { amount: input.amount },
+        body: {
+          amount: input.amount,
+          ...(existing.ended ? { endMonth: null } : {}),
+        },
         scope,
       },
       undo: {
         type: "line.patch",
         id: existing.id,
-        body: { amount: existing.amount },
-        scope: { ...scope, restoreOverride: existing.override },
+        body: {
+          amount: existing.amount,
+          ...(existing.ended ? { endMonth: existing.ended } : {}),
+        },
+        scope: {
+          ...scope,
+          restoreOverride: existing.override,
+          keepEarlier: existing.priorOverrides ?? [],
+        },
       },
     };
   }
@@ -508,4 +536,73 @@ export function prevoirCommands(
     },
     undo: { type: "line.delete", id: input.id },
   };
+}
+
+/** A recurring habit opens on months, not on individual receipts. */
+export function habitMonths(habit: UnplannedHabit) {
+  const sums = new Map<MonthKey, Cents>();
+  for (const p of habit.purchases)
+    sums.set(p.month, (sums.get(p.month) ?? 0) + p.amount);
+  return [...sums].sort(([a], [b]) => (a < b ? 1 : -1));
+}
+
+/** Both clients re-read the plan when reopening a recurring habit. */
+export function plannedHabits(
+  state: LocalState,
+  bundle: NonNullable<RapportsOverview>,
+) {
+  const next = bundle.nextMonth.month;
+  const current = bundle.months.at(-1)?.month ?? next;
+  const overrides = state.all("lineOverride");
+  // What the plan gives the line in a month: its override there, if any.
+  const amountIn = (
+    l: { id: Id; amount: number; frequency: string },
+    m: MonthKey,
+  ) =>
+    (l.frequency === "monthly"
+      ? overrides.find((o) => o.lineId === l.id && o.month === m)?.amount
+      : undefined) ?? l.amount;
+  // The first month from `m` the line's own amount holds again (no
+  // one-month override), within two years.
+  const lastingFrom = (l: Parameters<typeof amountIn>[0], m: MonthKey) => {
+    for (let i = 0, at = m; i < 24; i++, at = addMonths(at, 1))
+      if (amountIn(l, at) === l.amount) return at;
+    return null;
+  };
+  // What the month before this one planned for each line, as Rapports
+  // reads it (a closed month's frozen amount, else the plan's).
+  const before = new Map(
+    bundle.months
+      .find((m) => m.month === addMonths(current, -1))
+      ?.lines.map((r) => [r.lineId, r.planned]) ?? [],
+  );
+  const planned = new Map<string, { amount: Cents; from: MonthKey | null }>();
+  for (const l of state.all("line")) {
+    if (
+      l.archivedAt !== null ||
+      l.kind !== "spending" ||
+      (l.endMonth && l.endMonth < next)
+    )
+      continue;
+    // _dès_ only for a lasting change, at the amount every month gets from
+    // then (D14 XV2): a line new to the plan, from its first month, or one
+    // whose own amount changed from the next month, from the first month it
+    // holds. Such a change (Prévoir raising the surprises line, Plan's
+    // _À partir de janvier_) keeps this month and the month before at the
+    // old amount; a one-month override (_Ce mois-ci seulement_) leaves the
+    // month before at the line's own amount and is not a new monthly amount.
+    // A line the month before didn't plan can't tell them apart: lasting.
+    const wasBefore = before.get(l.id);
+    const from =
+      l.startMonth > current
+        ? l.startMonth
+        : amountIn(l, current) !== l.amount &&
+            (wasBefore === undefined || wasBefore !== l.amount)
+          ? lastingFrom(l, next)
+          : null;
+    const at = { amount: from ? l.amount : amountIn(l, next), from };
+    if (l.catchesUnplanned) planned.set("oneOff", at);
+    else planned.set(purchaseKey(l.name), at);
+  }
+  return planned;
 }

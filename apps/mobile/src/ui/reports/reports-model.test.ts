@@ -206,6 +206,30 @@ describe("unplannedText", () => {
     );
   });
 
+  it("a fresh visit uses scheduled habits instead of creating duplicates", () => {
+    const view = rapportsView(months, null);
+    const u = unplannedText(
+      view,
+      m("2027-01"),
+      {},
+      {
+        pharmacie: { amount: 2500, from: m("2027-01") },
+        oneOff: { amount: 4100, from: m("2027-02") },
+      },
+    );
+    expect(u?.habits.map((h) => h.button)).toEqual([null, null]);
+    expect(u?.habits[0]?.inPlan).toContain("dès février");
+    expect(u?.habits[1]?.inPlan).toContain("dès janvier");
+    const prior = unplannedText(
+      view,
+      m("2027-01"),
+      {},
+      { pharmacie: { amount: 2000, from: null } },
+    );
+    expect(prior?.habits[1]?.button).toBeNull();
+    expect(prior?.habits[1]?.inPlan).toBeNull();
+  });
+
   it("is not there while a month is read", () => {
     expect(
       unplannedText(rapportsView(months, m("2026-10")), m("2027-01"), {}),

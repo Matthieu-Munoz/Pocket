@@ -127,7 +127,12 @@ export function Reports({
     );
 
   const pocketWords = pocketText(view, current);
-  const unplanned = unplannedText(view, nextMonth.month, planned);
+  const unplanned = unplannedText(
+    view,
+    nextMonth.month,
+    planned,
+    read.scheduled,
+  );
   const month = monthUnplannedText(view);
   const closed = months.filter((m) => m.status === "closed");
   const read1 = reading ? months.find((m) => m.month === reading) : undefined;

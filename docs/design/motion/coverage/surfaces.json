@@ -5079,18 +5079,18 @@
       "reports.month.change-the-breakdown-month",
       "reports.detail.choose-a-group-bar-or-hors-plan"
     ],
-    "reason": "XV: the arrow says Retour au plan; Voir les opérations with all months shown opens Activité on the current month; averages through the shared euroAverage; no motion changed",
-    "evidence": "ReportsScreen.test.tsx (8), reports-model.test.ts; device: /private/tmp/pocket-shots/xv-android/reports-light-2x.png, reports-october-light-2x.png, reports-all-fixed-open-dark-1x.png, reports-see-operations-activity-dark-1x.png. A habit opening was not captured: the emulator's data shows no Ce qui n'était pas prévu section.",
+    "reason": "Keep the approved stationary report opening, one open disclosure, existing tray and snackbar. Reuse its dismissal for Plus tard. Recalculate the forecast in place without independent motion.",
+    "evidence": "Keel K26–K29. Rapports prototype app.js and locked frames, reports-preview and empty-review normal and reduced. planned-web, planned-mobile and planned-e2e. Plus tard dismisses and reopens on the same margin, checked in Chromium. Android runtime recheck and speech pending.",
     "area": "reports",
-    "digest": "2ec9dac040bdc7ec9a0b14a0a9c887e995cc55f81af505421d444b46c6573fbd"
+    "digest": "cdcc10178e9a3b8fe013eb596a51f9b1b41ba856c0a0439b7ef879882f2aaf33"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",
     "ids": ["reports.detail.choose-a-group-bar-or-hors-plan"],
-    "reason": "Preserve the disclosure, native sheet and existing controls. The margin now credits only the amount already planned.",
-    "evidence": "Keel K17. docs/design/screens/reports.md Prévoir, reports-preview.jpg both modes. Native sheet and snackbar inherited. prevoir-mobile-red.log to prevoir-mobile-green.log exact amount. Device and speech pending.",
+    "reason": "Keep the approved stationary report opening, one open disclosure, existing tray and snackbar. Reuse its dismissal for Plus tard. Recalculate the forecast in place without independent motion.",
+    "evidence": "Keel K26–K29. Rapports prototype app.js and locked frames, reports-preview and empty-review normal and reduced. planned-web, planned-mobile and planned-e2e. Plus tard dismisses and reopens on the same margin, checked in Chromium. Android runtime recheck and speech pending.",
     "area": "reports",
-    "digest": "e1b0a9d538b1451dafa938841774e1cc0ef3e139a3ca3d30f2a9767608c4d856"
+    "digest": "c437e4b682c363b2673cb5c7020f77ccf260d92c1e1fc2bd6bf447a28f4dea08"
   },
   "apps/mobile/src/app/reports.tsx": {
     "decision": "unchanged",
@@ -5160,10 +5160,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Preserve the existing sheet, step controls and Undo. Only the starting budget and amount being replaced change.",
-    "evidence": "Keel K17. docs/design/screens/reports.md Prévoir, offline reports-preview.jpg both modes. prevoir-red.log to prevoir-green.log and prevoir-web-green.log. Fresh browser frames pending.",
+    "reason": "Keep the approved stationary report opening, one open disclosure, existing tray and snackbar. Reuse its dismissal for Plus tard. Recalculate the forecast in place without independent motion.",
+    "evidence": "Keel K26–K29. Rapports prototype app.js and locked frames, reports-preview and empty-review normal and reduced. planned-web, planned-mobile and planned-e2e. Plus tard dismisses and reopens on the same margin, checked in Chromium. Android runtime recheck and speech pending.",
     "area": "reports",
-    "digest": "ba692619f1efa8161d25804d0c867095c95bbf4a98d217ff98875f17cbac153d"
+    "digest": "e54ffd7459e3b985eb1808f9f2bbfe283a032baeb768d7986cdd8b65e4299352"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
     "decision": "unchanged",

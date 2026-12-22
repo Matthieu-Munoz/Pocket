@@ -257,6 +257,27 @@ describe("Ce qui n’était pas prévu", () => {
     ]);
   });
 
+  it("combines a habit's purchases within a month before listing the months", () => {
+    const base = withPurchases(months);
+    const september = base.find((m) => m.month === "2026-09");
+    const rx = september?.purchases.find((p) => p.name === "Pharmacie");
+    if (!rx || !september) throw new Error("Missing September");
+    september.purchases.push({
+      ...rx,
+      amount: 3000,
+      transactionId: "second" as never,
+    });
+    const row = unplannedRows(rapportsView(base, null), data)?.rows.find(
+      (r) => r.key === "pharmacie",
+    );
+    expect(
+      row?.purchases
+        .filter((p) => p.name === "Septembre")
+        .map((p) => sp(p.amount)),
+    ).toEqual(["61,20 €"]);
+    expect(row?.purchases.at(-1)?.name).toBe("Juillet");
+  });
+
   it("opened: the five largest with their month, or a habit's months; then _Prévoir_", () => {
     const [oneOffs, pharmacie] = unplannedRows(view, data)?.rows ?? [];
     expect(

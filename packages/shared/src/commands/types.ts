@@ -199,6 +199,15 @@ export const commandSchema = z.discriminatedUnion("type", [
       .object({
         month: monthKeySchema,
         only: z.boolean(),
+        /** Earlier exceptions already present before Prévoir. */
+        keepEarlier: z
+          .array(
+            z.object({
+              month: monthKeySchema,
+              amount: lineOverridePutSchema.shape.amount.nonnegative(),
+            }),
+          )
+          .optional(),
         /** Prévoir undo restores the one-month amount alongside the regular one. */
         restoreOverride: lineOverridePutSchema.shape.amount
           .nonnegative()
