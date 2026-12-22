@@ -55,10 +55,32 @@ export type ModeRead = {
   stoppedFrom: "here" | "elsewhere" | null;
 };
 
+class ChangedStore extends Error {}
+
+// A mode response belongs to the exact open store that asked. A sign-out,
+// a restore or a second sign-in can replace it while the network or local
+// preferences are pending, even with the same Pocket id.
+function guardStore() {
+  const c = localController();
+  const phase = c.getPhase();
+  return (pocketId?: Id) => {
+    if (
+      phase !== c.getPhase() ||
+      (pocketId &&
+        phase.phase === "ready" &&
+        phase.store.meta.pocketId !== pocketId)
+    ) {
+      throw new ChangedStore("sync-mode: store changed");
+    }
+  };
+}
+
 /** The Pocket's mode as the server says it, read against this phone's store. */
 export async function readMode(): Promise<ModeRead> {
   const c = localController();
+  const check = guardStore();
   const me = await keysApi.me();
+  check(me.pocket.id);
   const phase = c.getPhase();
   const hasStore = phase.phase === "ready";
   const keptMode = hasStore ? await c.syncMode() : "cloud";
@@ -71,11 +93,13 @@ export async function readMode(): Promise<ModeRead> {
     uploading: await isUploading(me.pocket.id),
     stopped: stoppedBy !== null,
   });
+  check();
   const home = me.pocket.homeDevice;
   if (hasStore && home && home.id !== me.deviceId) {
     await c.setPocketPref(HOME_LABEL_PREF, home.label);
   }
   const remembered = hasStore ? await c.pocketPref(HOME_LABEL_PREF) : null;
+  check();
   const unsent = hasStore ? c.getSyncStatus().outbox : 0;
   return {
     me,
@@ -94,12 +118,17 @@ export async function readMode(): Promise<ModeRead> {
 async function stopHere(label: string, here = false): Promise<void> {
   const c = localController();
   if (c.getPhase().phase !== "ready") return;
+  const check = guardStore();
   if (label) await c.setPocketPref(HOME_LABEL_PREF, label);
   // A stop already marked keeps where it came from.
   if ((await c.pocketPref(SYNC_STOPPED_PREF)) === null) {
+    check();
     await c.setPocketPref(SYNC_STOPPED_PREF, here ? STOPPED_HERE : "1");
   }
-  if ((await c.syncMode()) !== "local") await c.setSyncMode("local");
+  if ((await c.syncMode()) !== "local") {
+    check();
+    await c.setSyncMode("local");
+  }
 }
 
 /**
@@ -110,32 +139,44 @@ async function stopHere(label: string, here = false): Promise<void> {
  */
 export async function followMode(): Promise<string | null> {
   const c = localController();
-  const { me, screen, label } = await readMode();
-  const phase = c.getPhase();
-  const keptMode = phase.phase === "ready" ? await c.syncMode() : "cloud";
-  const { setMode, route, stop } = modeFollowUp(
-    screen,
-    keptMode,
-    await isUploading(me.pocket.id),
-  );
-  if (stop) {
-    await stopHere(label);
+  const check = guardStore();
+  try {
+    const { me, screen, label } = await readMode();
+    check(me.pocket.id);
+    const phase = c.getPhase();
+    const keptMode = phase.phase === "ready" ? await c.syncMode() : "cloud";
+    const { setMode, route, stop } = modeFollowUp(
+      screen,
+      keptMode,
+      await isUploading(me.pocket.id),
+    );
+    check();
+    if (stop) {
+      await stopHere(label);
+      check();
+      return route;
+    }
+    // The home holds the budget: an old stopped mark goes (the screen never
+    // shows it, and it must not come back once another phone is the home).
+    if (screen === "home" && phase.phase === "ready") {
+      if ((await c.pocketPref(SYNC_STOPPED_PREF)) !== null) {
+        check();
+        await c.setPocketPref(SYNC_STOPPED_PREF, null);
+      }
+    }
+    if (setMode && phase.phase === "ready") {
+      // Only when it changes something: `cloud` after a refused push lifts it.
+      if (setMode !== keptMode || c.getSyncStatus().state === "syncOff") {
+        check();
+        await c.setSyncMode(setMode);
+      }
+    }
+    check();
     return route;
+  } catch (error) {
+    if (error instanceof ChangedStore) return null;
+    throw error;
   }
-  // The home holds the budget: an old stopped mark goes (the screen never
-  // shows it, and it must not come back once another phone is the home).
-  if (screen === "home" && phase.phase === "ready") {
-    if ((await c.pocketPref(SYNC_STOPPED_PREF)) !== null) {
-      await c.setPocketPref(SYNC_STOPPED_PREF, null);
-    }
-  }
-  if (setMode && phase.phase === "ready") {
-    // Only when it changes something: `cloud` after a refused push lifts it.
-    if (setMode !== keptMode || c.getSyncStatus().state === "syncOff") {
-      await c.setSyncMode(setMode);
-    }
-  }
-  return route;
 }
 
 /** Every record of the open store, tombstones included. */
@@ -148,7 +189,9 @@ function openRecords(): LocalRecord[] {
 }
 
 async function turnOnDeps(onProgress: (fraction: number) => void) {
+  const check = guardStore();
   const key = await currentKey();
+  check(key?.pocketId);
   if (!key) throw new Error("sync-mode: no key on this phone");
   const c = localController();
   return {
@@ -158,9 +201,15 @@ async function turnOnDeps(onProgress: (fraction: number) => void) {
     key: { dataKey: key.dataKey, epoch: key.epoch },
     words: async () => (await phraseVault.read(key.pocketId))?.words ?? null,
     keepWords: (words: string[]) => phraseVault.keep(key.pocketId, words),
-    records: openRecords,
+    records: () => {
+      check();
+      return openRecords();
+    },
     setUploading: (on: boolean) => setUploading(key.pocketId, on),
-    setSyncMode: (mode: "cloud" | "local") => c.setSyncMode(mode),
+    setSyncMode: (mode: "cloud" | "local") => {
+      check();
+      return c.setSyncMode(mode);
+    },
     onProgress,
   };
 }
@@ -176,7 +225,9 @@ export async function turnOnHere(
 export async function keepThisPhoneData(
   onProgress: (fraction: number) => void,
 ): Promise<{ newWords: string[] | null }> {
+  const check = guardStore();
   const me = await keysApi.me();
+  check(me.pocket.id);
   if (!me.deviceId) throw new Error("sync-mode: this phone isn't registered");
   return keepThisPhone({
     ...(await turnOnDeps(onProgress)),
@@ -211,7 +262,9 @@ async function sentAndCaughtUp(): Promise<boolean> {
 export async function turnOffWith(
   homeId: Id,
 ): Promise<"done" | "notCaughtUp" | "homeNotCaughtUp" | "homeStopped"> {
+  const check = guardStore();
   const me = await keysApi.me();
+  check(me.pocket.id);
   const home = me.devices.find((d) => d.id === homeId);
   if (!me.deviceId || !home) return "notCaughtUp";
   const c = localController();
@@ -219,26 +272,42 @@ export async function turnOffWith(
     api: keysApi,
     home,
     deviceId: me.deviceId,
-    sendFirst: sentAndCaughtUp,
-    setSyncMode: (mode) => c.setSyncMode(mode),
-    stop: () => stopHere(home.label, true),
-    keepOwnUnsent: (home) => c.keepOwnUnsent(home),
+    sendFirst: async () => {
+      const sent = await sentAndCaughtUp();
+      check();
+      return sent;
+    },
+    setSyncMode: (mode) => {
+      check();
+      return c.setSyncMode(mode);
+    },
+    stop: () => {
+      check();
+      return stopHere(home.label, true);
+    },
+    keepOwnUnsent: (home) => {
+      check();
+      return c.keepOwnUnsent(home);
+    },
   });
 }
 
 /** _Recommencer_ (RECOMMENCER typed): this phone the home, an empty budget. */
 export async function startFreshHere(): Promise<void> {
+  const check = guardStore();
   const me = await keysApi.me();
+  check(me.pocket.id);
   if (!me.deviceId) throw new Error("sync-mode: this phone isn't registered");
-  const c = localController();
   await startFresh({
     api: keysApi,
     provider,
     pocketId: me.pocket.id,
     deviceId: me.deviceId,
     epoch: me.pocket.keyEpoch,
-    startWithKey: (entry) => startLocalWithKey(entry),
-    setSyncMode: (mode) => c.setSyncMode(mode),
+    startWithKey: (entry, mode) => {
+      check();
+      return startLocalWithKey(entry, mode);
+    },
   });
 }
 

@@ -104,6 +104,8 @@ export type TurnedOffHere = {
   homeLabel: string;
   pulledSeq: number | null;
   kept: boolean;
+  /** A mode read started before this failure cannot settle its outcome. */
+  interrupted?: true;
 };
 
 export const turnedOffKey = (pocketId: Id): string =>
@@ -113,7 +115,10 @@ export function readTurnedOffHere(
   storage: Pick<Storage, "getItem">,
   pocketId: Id,
 ): TurnedOffHere | null {
-  const raw = storage.getItem(turnedOffKey(pocketId));
+  return parseTurnedOffHere(storage.getItem(turnedOffKey(pocketId)));
+}
+
+function parseTurnedOffHere(raw: string | null): TurnedOffHere | null {
   if (!raw) return null;
   try {
     const mark = JSON.parse(raw) as Partial<TurnedOffHere> | null;
@@ -130,6 +135,7 @@ export function readTurnedOffHere(
       homeLabel: mark.homeLabel,
       pulledSeq: typeof mark.pulledSeq === "number" ? mark.pulledSeq : null,
       kept: mark.kept,
+      ...(mark.interrupted === true && { interrupted: true }),
     };
   } catch {
     return null;
@@ -143,6 +149,39 @@ export function writeTurnedOffHere(
 ): void {
   if (mark) storage.setItem(turnedOffKey(pocketId), JSON.stringify(mark));
   else storage.removeItem(turnedOffKey(pocketId));
+}
+
+/**
+ * A refusal only undoes this request. A retry may cover a lost answer, or a
+ * different tab may already have started or finished keeping its changes.
+ * Even two simultaneous requests for the same phone need distinct marks.
+ */
+export function turnOffWriter(
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
+  pocketId: Id,
+) {
+  const key = turnedOffKey(pocketId);
+  const previous = storage.getItem(key);
+  let written: string | undefined;
+  return (mark: TurnedOffHere | null) => {
+    if (written !== undefined && storage.getItem(key) !== written) return;
+    if (!mark) {
+      if (previous === null) storage.removeItem(key);
+      else storage.setItem(key, previous);
+      return;
+    }
+    written = JSON.stringify(
+      mark.pulledSeq === null ? { ...mark, attempt: Math.random() } : mark,
+    );
+    storage.setItem(key, written);
+  };
+}
+
+/** A zero outbox is conclusive only once the keep has finished. */
+export function requireKept(pocketId: Id): void {
+  const raw = localStorage.getItem(turnedOffKey(pocketId));
+  if (raw !== null && parseTurnedOffHere(raw)?.kept !== true)
+    throw new Error("sync-mode: keep not yet verified");
 }
 
 /**
@@ -164,6 +203,37 @@ export function pendingKeep(
   return {
     pulledSeq: home?.id === mark.homeId ? (home.pulledSeq ?? 0) : 0,
   };
+}
+
+/** Reconcile only the request seen at the start of this keep. */
+export async function recoverTurnOff(
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
+  me: MeResponse,
+  beforeRead: string | null,
+  keepOwnUnsent: (home: { pulledSeq: number }) => Promise<number>,
+): Promise<void> {
+  const key = turnedOffKey(me.pocket.id);
+  const raw = storage.getItem(key);
+  const mark = parseTurnedOffHere(raw);
+  if (!mark || mark.kept) return;
+  const keep = pendingKeep(mark, me);
+  if (!keep) {
+    // A new read confirmed this browser is still syncing normally. A read
+    // racing the POST cannot clear the mark, nor can a different Pocket.
+    if (
+      mark.interrupted &&
+      beforeRead === raw &&
+      me.devices.some(
+        (device) => device.id === me.deviceId && !device.stoppedAt,
+      ) &&
+      storage.getItem(key) === raw
+    )
+      storage.removeItem(key);
+    return;
+  }
+  await keepOwnUnsent(keep);
+  if (storage.getItem(key) === raw)
+    writeTurnedOffHere(storage, me.pocket.id, { ...mark, ...keep, kept: true });
 }
 
 /**
@@ -193,7 +263,12 @@ export async function turnOffFromBrowser(deps: {
     });
     pulledSeq = info?.homeDevice?.pulledSeq ?? 0;
   } catch (error) {
-    deps.mark(null);
+    // A dropped request, gateway failure or unreadable success body can
+    // follow a commit. Only an explicit refusal undoes the provisional mark.
+    if (error instanceof ApiError && error.status >= 400 && error.status < 500)
+      deps.mark(null);
+    else
+      deps.mark({ ...base, pulledSeq: null, kept: false, interrupted: true });
     throw error;
   }
   deps.mark({ ...base, pulledSeq, kept: false });

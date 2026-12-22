@@ -19,11 +19,14 @@ import {
   phoneReady,
   phonesAfterPush,
   readTurnedOffHere,
+  recoverTurnOff,
   stepLabel,
   stillOff,
   type TurnedOffHere,
+  turnedOffKey,
   turnOffFromBrowser,
   turnOffNote,
+  turnOffWriter,
   unsentCard,
   unsentDeleteTitle,
   unsentMayMiss,
@@ -339,7 +342,7 @@ describe("turning sync off from this browser (never the home)", () => {
       turnOffFromBrowser({
         api: {
           pocketSyncMode: async () => {
-            throw new Error("refused");
+            throw new ApiError(409, "home_not_caught_up", "refused");
           },
         },
         phone: { id: PIXEL8, label: "Pixel 8" },
@@ -352,6 +355,157 @@ describe("turning sync off from this browser (never the home)", () => {
     ).rejects.toThrow("refused");
     expect(calls).toEqual([]);
     expect(marks.at(-1)).toBeNull();
+  });
+
+  it.each([
+    new ApiError(0, "network", "lost reply"),
+    new ApiError(200, "bad_response", "truncated"),
+    new ApiError(502, "server", "gateway"),
+    new Error("interrupted"),
+  ])("recovers a committed request after %s", async (error) => {
+    const storage = memory();
+    const local = meWith({
+      syncMode: "local",
+      homeDevice: {
+        id: PIXEL8,
+        platform: "android",
+        label: "Pixel 8",
+        lastSeenAt: "2026-12-11T10:00:00.000Z",
+        pulledSeq: 9,
+      },
+    });
+    let mode = meWith({});
+    const kept: number[] = [];
+    const deps = {
+      phone: { id: PIXEL8, label: "Pixel 8" },
+      keepOwnUnsent: async ({ pulledSeq }: { pulledSeq: number }) =>
+        kept.push(pulledSeq),
+      mark: (m: TurnedOffHere | null) =>
+        writeTurnedOffHere(storage, POCKET_ID, m),
+    };
+    await expect(
+      turnOffFromBrowser({
+        ...deps,
+        api: {
+          pocketSyncMode: async () => {
+            mode = local;
+            throw error;
+          },
+        },
+      }),
+    ).rejects.toBe(error);
+    expect(kept).toEqual([]);
+    const mark = readTurnedOffHere(storage, POCKET_ID);
+    expect(pendingKeep(mark, mode)).toEqual({ pulledSeq: 9 });
+    expect(pendingKeep(mark, meWith({}))).toBeNull();
+    expect(
+      pendingKeep(
+        mark,
+        meWith({}, [
+          device(WEB, "web", "Web", "2026-12-13T10:00:00.000Z", null, {
+            stoppedAt: "2026-12-12T10:00:00.000Z",
+          }),
+        ]),
+      ),
+    ).toEqual({ pulledSeq: 0 });
+    expect(readTurnedOffHere(storage, OLD as Id)).toBeNull();
+    await turnOffFromBrowser({
+      ...deps,
+      api: { pocketSyncMode: async () => local.pocket },
+    });
+    expect(kept).toEqual([9]);
+    expect(pendingKeep(readTurnedOffHere(storage, POCKET_ID), mode)).toBeNull();
+  });
+
+  it("keeps the previous interrupted request through a refused retry and ignores a late refusal", async () => {
+    const storage = memory();
+    const previous: TurnedOffHere = {
+      homeId: PIXEL8,
+      homeLabel: "Phone",
+      pulledSeq: null,
+      kept: false,
+    };
+    writeTurnedOffHere(storage, POCKET_ID, previous);
+    const refused = new ApiError(409, "home_stopped", "refused");
+    const retry = (call: () => Promise<never>) =>
+      turnOffFromBrowser({
+        phone: { id: PIXEL6 as Id, label: "Other" },
+        api: { pocketSyncMode: call },
+        mark: turnOffWriter(storage, POCKET_ID),
+        keepOwnUnsent: async () => 0,
+      });
+    await expect(
+      retry(async () => {
+        throw refused;
+      }),
+    ).rejects.toBe(refused);
+    expect(readTurnedOffHere(storage, POCKET_ID)).toEqual(previous);
+
+    const other = { ...previous, homeId: PIXEL6 as Id, homeLabel: "Other" };
+    await expect(
+      retry(async () => {
+        turnOffWriter(storage, POCKET_ID)(other);
+        throw refused;
+      }),
+    ).rejects.toBe(refused);
+    expect(readTurnedOffHere(storage, POCKET_ID)).toEqual(other);
+  });
+
+  it("only a fresh normal mode read can clear an interrupted request without keeping", async () => {
+    const storage = memory();
+    const cloud = meWith({}, [
+      device(WEB, "web", "Web", "2026-12-13T10:00:00.000Z"),
+    ]);
+    const mark: TurnedOffHere = {
+      homeId: PIXEL8,
+      homeLabel: "Phone",
+      pulledSeq: null,
+      kept: false,
+      interrupted: true,
+    };
+    turnOffWriter(storage, POCKET_ID)(mark);
+    const current = storage.getItem(turnedOffKey(POCKET_ID));
+    const neverKeep = async () => {
+      throw new Error("unexpected keep");
+    };
+    await recoverTurnOff(storage, cloud, null, neverKeep);
+    expect(readTurnedOffHere(storage, POCKET_ID)).toEqual(mark);
+    await recoverTurnOff(storage, cloud, current, neverKeep);
+    expect(readTurnedOffHere(storage, POCKET_ID)).toBeNull();
+  });
+
+  it("a failed keep stays pending and an older completion cannot settle another tab's request", async () => {
+    const storage = memory();
+    const local = meWith({ syncMode: "local" });
+    const mark: TurnedOffHere = {
+      homeId: PIXEL8,
+      homeLabel: "Phone",
+      pulledSeq: 5,
+      kept: false,
+    };
+    writeTurnedOffHere(storage, POCKET_ID, mark);
+    await expect(
+      recoverTurnOff(storage, local, null, async () => {
+        throw new Error("leader left");
+      }),
+    ).rejects.toThrow("leader left");
+    expect(readTurnedOffHere(storage, POCKET_ID)).toEqual(mark);
+    const next = { ...mark, pulledSeq: 2 };
+    const keeps: number[] = [];
+    await recoverTurnOff(storage, local, null, async ({ pulledSeq }) => {
+      writeTurnedOffHere(storage, POCKET_ID, next);
+      return keeps.push(pulledSeq);
+    });
+    expect(readTurnedOffHere(storage, POCKET_ID)).toEqual(next);
+    for (let i = 0; i < 2; i++)
+      await recoverTurnOff(storage, local, null, async ({ pulledSeq }) =>
+        keeps.push(pulledSeq),
+      );
+    expect(keeps).toEqual([5, 2]);
+    expect(readTurnedOffHere(storage, POCKET_ID)).toEqual({
+      ...next,
+      kept: true,
+    });
   });
 
   it("the keep failing after the server said yes: sync is off all the same; the mark stays, not kept, for the gate to run it again", async () => {

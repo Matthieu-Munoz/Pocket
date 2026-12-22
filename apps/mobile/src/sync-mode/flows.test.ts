@@ -355,19 +355,14 @@ describe("startFresh (design §8.4, RECOMMENCER)", () => {
       pocketId: POCKET,
       deviceId: ME,
       epoch: 3,
-      startWithKey: async (entry) => {
-        marks.push("start");
+      startWithKey: async (entry, mode) => {
+        marks.push(`start ${mode}`);
         started = entry;
-      },
-      setSyncMode: async (mode) => {
-        marks.push(`mode ${mode}`);
       },
     });
     expect(r.calls).toEqual(["home"]);
     expect(r.state.home).toBe(ME);
-    // The store opens empty (nothing to send), then keeps `local` for this
-    // Pocket (an open reads the mode it kept, so not before).
-    expect(marks).toEqual(["start", "mode local"]);
+    expect(marks).toEqual(["start local"]);
     expect(started).toMatchObject({ epoch: 3 });
     expect(
       (started as unknown as { dataKey: Uint8Array }).dataKey,

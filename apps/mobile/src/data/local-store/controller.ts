@@ -574,18 +574,33 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return value ? value : null;
     },
 
-    async setPocketPref(name, value) {
-      if (phase.phase !== "ready") return;
-      const a = await getAdapter();
-      await a.writePref(markKey(name, phase.store.meta.pocketId), value ?? "");
+    setPocketPref(name, value) {
+      const expected = phase;
+      return serial(async () => {
+        if (phase !== expected || expected.phase !== "ready") return;
+        const a = await getAdapter();
+        await a.writePref(
+          markKey(name, expected.store.meta.pocketId),
+          value ?? "",
+        );
+      });
     },
 
-    async setSyncMode(next) {
-      if (phase.phase === "ready") {
-        await adapter?.writePref(syncModePref(phase.store.meta.pocketId), next);
-      }
-      mode = next;
-      runner?.setSyncMode(next);
+    setSyncMode(next) {
+      // A late preference write must never change a replacement runner.
+      // Keep the write and runner update together, before or after a wipe.
+      const expected = phase;
+      return serial(async () => {
+        if (phase !== expected) return;
+        if (expected.phase === "ready") {
+          await adapter?.writePref(
+            syncModePref(expected.store.meta.pocketId),
+            next,
+          );
+        }
+        mode = next;
+        runner?.setSyncMode(next);
+      });
     },
 
     async syncMode() {

@@ -29,7 +29,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { apiErrorMessage } from "@/lib/api";
 import { useOptionalStoreActions, useOptionalStoreSelect } from "@/local";
-import { useLocalWipe, useToday } from "@/local/react";
+import {
+  useLocalUnsent,
+  useLocalUnsentKnown,
+  useLocalWipe,
+  useToday,
+} from "@/local/react";
 import { SignOutDialog } from "@/ui/settings/account-section";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -70,7 +75,14 @@ export function DataHomeScreen({
   const seen = home ? seenMeta(home.lastSeenAt, today).spoken : "";
   const pocketId = me.pocket.id;
   // Turned off from this browser: the phone it named (the card's wording).
-  const [turnedOff] = useState(() => readTurnedOffHere(localStorage, pocketId));
+  const [turnedOff] = useState(() => {
+    try {
+      return readTurnedOffHere(localStorage, pocketId);
+    } catch {
+      // The label may be unavailable. A wipe still requires a verified keep.
+      return null;
+    }
+  });
   const stopped = variant === "stopped";
   const cardLine = (n: number): string => {
     if (turnedOff && (stopped || turnedOff.homeId === home?.id)) {
@@ -199,17 +211,33 @@ export function useUnsent(): number {
  */
 function AddThisBrowser({ pocketId }: { pocketId: Id }) {
   const wipe = useLocalWipe();
-  const unsent = useUnsent();
+  const snackbar = useSnackbar();
+  const count = useLocalUnsent();
+  const known = useLocalUnsentKnown();
+  const live = useUnsent();
+  const [counted, setCounted] = useState(0);
+  const unsent = Math.max(live, counted);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const remove = async () => {
-    if (busy) return;
+  const remove = async (confirmed: boolean) => {
+    if (busy || !known) return;
     setBusy(true);
     try {
+      // The store may still be opening, or another tab just finished a keep.
+      // Zero on screen is not permission to delete the browser's copy.
+      const waiting = await count();
+      setCounted(waiting);
+      if (!confirmed && Math.max(live, waiting) > 0) {
+        setAsking(true);
+        return;
+      }
       await wipe();
       writeTurnedOffHere(localStorage, pocketId, null);
-    } finally {
       window.location.reload();
+    } catch (error) {
+      snackbar.show(apiErrorMessage(error));
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -217,9 +245,10 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
       <Button
         variant="primary"
         fullWidth
+        disabled={!known}
         loading={busy && !asking}
         aria-haspopup={unsent > 0 ? "dialog" : undefined}
-        onClick={() => (unsent > 0 ? setAsking(true) : void remove())}
+        onClick={() => void remove(false)}
       >
         {C.addThisBrowser}
       </Button>
@@ -228,7 +257,7 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
         unsent={unsent}
         busy={busy}
         onClose={() => setAsking(false)}
-        onConfirm={() => void remove()}
+        onConfirm={() => void remove(true)}
       />
     </>
   );
@@ -303,9 +332,11 @@ function UnsentChanges({
     try {
       await wipe();
       writeTurnedOffHere(localStorage, pocketId, null);
-    } finally {
       // The browser's copy is gone: the screen opens again without it.
       window.location.reload();
+    } catch (error) {
+      setBusy(false);
+      snackbar.show(apiErrorMessage(error));
     }
   };
 

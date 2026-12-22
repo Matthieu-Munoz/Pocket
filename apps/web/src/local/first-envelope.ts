@@ -22,11 +22,13 @@ export function pushHeld(storage: ReadStorage, pocketId: string): boolean {
   return pending === FIRST_ENVELOPE || pending === REFUSED_ENVELOPE;
 }
 
-/** `pushHeld` on this browser's localStorage (false where there is none). */
+/** `pushHeld` on this browser's localStorage. */
 export function browserPushHeld(pocketId: string): boolean {
   try {
     return pushHeld(globalThis.localStorage, pocketId);
   } catch {
-    return false;
+    // A denied read cannot tell a pending first upload from a ready Pocket.
+    // Pull as usual and check storage again on the next sync.
+    return true;
   }
 }
