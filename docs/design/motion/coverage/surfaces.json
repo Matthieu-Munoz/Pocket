@@ -2266,9 +2266,15 @@
     "baseline": true
   },
   "apps/web/src/app/not-found.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state",
+      "controls.button.press"
+    ],
+    "reason": "Share the public failure screens’ client entry. Keep the 404 server metadata and request hole, same EmptyState, link and Button.",
+    "evidence": "Keel offline empty and button previews in both preferences, rendered error boundaries and production browser checks. Physical screen readers remain open.",
     "area": "controls",
-    "digest": "9e08c60e5c1e671b70afde6af8b63335275268b06446a3659ca91cb77c53f42f",
-    "baseline": true
+    "digest": "294be2a9465168137fb53668083d7e4ba6a55681fc6b508922f63fe7610ca533"
   },
   "apps/web/src/app/setup/accounts/page.tsx": {
     "area": "accounts",
@@ -4775,12 +4781,15 @@
     "digest": "2778dc678c1627f2342ad2fd90d5cba23ce43f551e6f225d6dbd2a4204c67453"
   },
   "apps/web/src/app/error.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
-    "reason": "RC21: every error boundary draws one ServerErrorPage, an EmptyState with Réessayer; the empty state's arrival is reused unchanged",
-    "evidence": "app/error-boundaries.test.tsx, (app)/error.test.tsx; E2E server-error",
+    "decision": "unchanged",
+    "ids": [
+      "controls.empty.use-the-first-action-in-an-empty-state",
+      "controls.button.press"
+    ],
+    "reason": "Share the public failure screens’ client entry. Keep the 404 server metadata and request hole, same EmptyState, link and Button.",
+    "evidence": "Keel offline empty and button previews in both preferences, rendered error boundaries and production browser checks. Physical screen readers remain open.",
     "area": "controls",
-    "digest": "e98e4c549ffdfbddbb1df09763ba017ed528a219e8c1c57a1fe69d1a02ea3026"
+    "digest": "5b4cd5a8a3eb5fefd3a030e7a0fe9cef6d432dbf3ab0ee8a3e127e992dc500e1"
   },
   "apps/web/src/app/global-error.tsx": {
     "decision": "reuse",
