@@ -137,12 +137,14 @@ vi.mock("../system/Button", async () => {
       label,
       onPress,
       disabled,
+      fullWidth,
     }: {
       label: string;
       onPress: () => void;
       disabled?: boolean;
+      fullWidth?: boolean;
     }) => (
-      <Pressable onPress={onPress} disabled={disabled}>
+      <Pressable onPress={onPress} disabled={disabled} fullWidth={fullWidth}>
         <Text>{label}</Text>
       </Pressable>
     ),
@@ -482,6 +484,8 @@ describe("Prévoir", () => {
         true,
       );
     const add = tree.parentOf(tree.text(REPORTS_COPY.addToPlan));
+    expect(add.props.fullWidth).toBe(true);
+    expect(tree.parentOf(add).style).toMatchObject({ width: "100%" });
     await (add.props.onPress as () => Promise<void>)();
     await Promise.resolve();
     const write = local.runs[0] as Extract<

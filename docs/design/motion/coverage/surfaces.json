@@ -5094,12 +5094,13 @@
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "controls.button.press"
     ],
-    "reason": "Preserve the locked report and native dismissal after a save. Remove stale drafts when a sync makes the action unavailable. Keep monthly averages still.",
-    "evidence": "Keel K26–K32. Locked Rapports, reports-preview, live-red, live-green, live-normal, live-web and live-mobile. Rendered interruption probes on both components. Preceding emulator sweep7 save and undo in both modes. Physical, speech and synchronized native interruption checks pending.",
+    "reason": "Apply the report lock's full-width primary above Plus tard in the existing native tray. The same load, press, disabled, dismissal and reduced-motion behavior applies.",
+    "evidence": "Keel K35. Rapports prototype, reports.md, primary-button normal and reduced, route-device 48 and 79 before, width-red and width-retest. Retest the full-width target and the cold-start reduced action on device.",
     "area": "reports",
-    "digest": "09aed456f7b40dce5cf75b78a46623a3023107d366bd9c6fa722859dfb7c8d33"
+    "digest": "d3d85a56e014a6dab093ba7ab184403d4f287018db8f35e8f28f61a196bcc6f2"
   },
   "apps/mobile/src/app/reports.tsx": {
     "decision": "unchanged",

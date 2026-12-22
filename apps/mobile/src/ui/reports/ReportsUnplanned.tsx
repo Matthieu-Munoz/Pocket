@@ -256,13 +256,16 @@ export function PrevoirSheet({
               {error}
             </Text>
           ) : null}
-          <Button
-            variant="primary"
-            label={C.addToPlan}
-            loading={busy}
-            disabled={!read.groupId}
-            onPress={() => void add(done)}
-          />
+          <View style={styles.primary}>
+            <Button
+              variant="primary"
+              fullWidth
+              label={C.addToPlan}
+              loading={busy}
+              disabled={!read.groupId}
+              onPress={() => void add(done)}
+            />
+          </View>
           <Button variant="text" label={C.later} onPress={done} />
         </>
       )}
@@ -332,6 +335,7 @@ const styles = StyleSheet.create({
   rowName: { flex: 1 },
   actions: { flexDirection: "row", flexWrap: "wrap", marginTop: space[2] },
   late: { marginTop: space[2] },
+  primary: { width: "100%" },
   sheet: { paddingHorizontal: space[3], gap: space[3] },
   amountRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
 });
