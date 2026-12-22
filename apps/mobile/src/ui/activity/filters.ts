@@ -22,6 +22,7 @@ import {
   type Id,
   type MonthClose,
   type MonthKey,
+  type ReportBar,
   searchKey,
   type Tag,
   type Transaction,
@@ -42,6 +43,7 @@ export const UNPLANNED = "unplanned" as const;
 export type LineChoice = Id | typeof UNPLANNED;
 
 export type ActivityFilters = {
+  report?: { bar: ReportBar; month: MonthKey | null };
   query: string;
   /** Null: not set (_Tout_ while searching). */
   period: Period | null;
@@ -92,7 +94,7 @@ export function afterCloseFiltersFor(
 export function setFilterCount(f: ActivityFilters): number {
   return [
     f.period !== null,
-    f.lines.length > 0,
+    !!f.report || f.lines.length > 0,
     f.tags.length > 0,
     f.accounts.length + f.pots.length > 0,
     f.types.length > 0,
@@ -173,7 +175,10 @@ function matchesChips(
   f: ActivityFilters,
   ctx: SearchContext,
 ): boolean {
-  if (f.lines.length > 0) {
+  if (f.report?.month && countedMonthOf(tx, ctx.counted) !== f.report.month)
+    return false;
+  // A report bar with no lines has no operations, never the whole ledger.
+  if (f.report || f.lines.length > 0) {
     const unplanned =
       tx.lineId === null && (tx.type === "expense" || tx.type === "refund");
     const hit =

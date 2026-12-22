@@ -647,15 +647,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/SearchView.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "activity.search.suggest",
-      "activity.search.open-search-and-enter-a-query"
+      "activity.search.open-search-and-enter-a-query",
+      "activity.filter.clear-filters-or-a-search",
+      "activity.pocket.filter"
     ],
-    "reason": "AS-12a: strings moved to copy; no motion change",
-    "evidence": "copy-only.test.ts; /private/tmp/pocket-shots/android-today/19-activity-search-results.png",
+    "reason": "The existing search, static scope heading and pocket show the bar and optional month. Query clear keeps its scope and Back leaves history.",
+    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
     "area": "activity",
-    "digest": "f89ab42c66c3e52616940eca8e3e07b334a37053a325a036d0f0234c7c917a30"
+    "digest": "aacf57947d77a97cc7f01bcb92c5aa6e5e49bedc9d03802ec3c5aae8e67602d0"
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
     "decision": "reuse",
@@ -3732,22 +3734,23 @@
   "apps/mobile/src/app/activity/history.tsx": {
     "decision": "native",
     "ids": ["navigation.detail.return"],
-    "reason": "Keep the filtered history in its own native stack entry.",
-    "evidence": "Route tests check returning without replacing an earlier search. Device Back remains open.",
+    "reason": "Reuse the history stack entry and native Back to restore the report.",
+    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
     "area": "navigation",
-    "digest": "aa21bdc97581756601a3632281a3e699eac5821c86943fdb7088eb0708f8e362"
+    "digest": "d938aba522825e2b6c859fc22f023d4257564a9db3ba9733602e71c038b34aa0"
   },
   "apps/mobile/src/ui/activity/HistoryScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "activity.search.open-search-and-enter-a-query",
       "activity.pocket.filter",
-      "controls.skeleton.wait-for-a-list"
+      "controls.skeleton.wait-for-a-list",
+      "activity.filter.clear-filters-or-a-search"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "reason": "The existing search, static scope heading and pocket show the bar and optional month. Query clear keeps its scope and Back leaves history.",
+    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
     "area": "activity",
-    "digest": "ea4c4300048a6e8e9b68a5159fb2800561c4f0feab2d49cdefcffc68706e5af0"
+    "digest": "87c7b27f6701aea4448049645dbf5eb731d6e013a2e37b4b109b1da8d0dc2cff"
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
@@ -5081,10 +5084,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Preserve the locked report and native dismissal after a save. Remove stale drafts when a sync makes the action unavailable. Keep monthly averages still.",
-    "evidence": "Keel K26–K32. Locked Rapports, reports-preview, live-red, live-green, live-normal, live-web and live-mobile. Rendered interruption probes on both components. Preceding emulator sweep7 save and undo in both modes. Physical, speech and synchronized native interruption checks pending.",
+    "reason": "The existing button pushes scoped history and leaves report panels and the tab session intact.",
+    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
     "area": "reports",
-    "digest": "a5d8b76fd746c569e78bfd3a7153194f7cd65551ada45d748d09c49d9a98fe56"
+    "digest": "b721f092f87fb5e3dbcf26fb9fe9b81a82acf26cb14591ed25994d6c65e8a955"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",

@@ -15,7 +15,7 @@ import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { month } from "@/data/test-fixtures";
+import { bootstrapFixture, ids, month } from "@/data/test-fixtures";
 import { render } from "@/test/native-host";
 import { sharedMonth } from "../shared-month";
 
@@ -69,6 +69,8 @@ vi.mock("../system/useReducedMotion", () => ({
 }));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => void) => effect(),
+  useLocalSearchParams: () => nav.push.mock.lastCall?.[0].params,
+
   router: { push: vi.fn(), setParams: vi.fn(), navigate: vi.fn() },
 }));
 const nav = (await import("expo-router")).router as unknown as {
@@ -79,6 +81,7 @@ const nav = (await import("expo-router")).router as unknown as {
 const state = stateFromWorld(exampleWorld);
 const today = "2026-12-10" as IsoDate;
 vi.mock("../home/store-data", () => ({
+  useStoreData: () => ({ data: bootstrapFixture() }),
   useTodayStore: (build: (s: unknown, today: string) => unknown) =>
     local.open
       ? { data: build(state, today), failed: false }
@@ -232,6 +235,26 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
+vi.mock("react-native-gesture-handler", async () => ({
+  GestureHandlerRootView: (await import("@/test/native-host")).View,
+}));
+vi.mock("@/data/today", () => ({ deviceToday: () => today }));
+vi.mock("../activity/ActivitySkeleton", () => ({
+  ActivitySkeleton: () => null,
+}));
+vi.mock("../activity/ActivityChoices", () => ({}));
+vi.mock("../activity/ActivityPocketView", () => ({
+  ActivityPocketView: () => null,
+}));
+vi.mock("../activity/useDelete", () => ({ useDelete: () => null }));
+vi.mock("../activity/ReturnTint", () => ({ useActivityReturn: () => null }));
+vi.mock("../activity/list-items", () => ({ pushMonths: vi.fn() }));
+vi.mock("../system/SearchField", async () => ({
+  SearchField: (await import("@/test/native-host")).View,
+}));
+const { default: HistoryRoute } = await import("@/app/activity/history");
+const { pushMonths } = await import("../activity/list-items");
+
 const { ReportsScreen, Reports } = await import("./ReportsScreen");
 const { PrevoirSheet } = await import("./ReportsUnplanned");
 const { reportsRead } = await import("./reports-model");
@@ -327,18 +350,62 @@ describe("Rapports, opened from Plan", () => {
     ).toBe(false);
   });
 
-  it("_Voir les opérations_ opens Activité on the month read, or the current month with all months shown", () => {
-    sharedMonth.set("2026-08" as never);
-    const all = render(<Reports read={read} initial={null} openBar="fixed" />);
-    pressText(all, REPORTS_COPY.seeOperations);
-    expect(sharedMonth.get()).toBeNull();
-    expect(nav.navigate).toHaveBeenCalledWith("/activity");
-    const october = read.bundle.months.findIndex((m) => m.month === "2026-10");
-    const one = render(
-      <Reports read={read} initial={october} openBar="fixed" />,
+  it.each(["fixed", "everyday", "unplanned", "saved"] as const)(
+    "opens only %s transactions, scoped to the month only while reading it",
+    (bar) => {
+      const months = read.bundle.months;
+      const october = months.findIndex((m) => m.month === "2026-10");
+      const lines = [
+        ...new Set(
+          months.flatMap((m) =>
+            m.lines.filter((l) => l.bar === bar).map((l) => l.lineId),
+          ),
+        ),
+      ];
+      sharedMonth.set(month("2026-08"));
+      for (const initial of [october, null]) {
+        const tree = render(
+          <Reports read={read} initial={initial} openBar={bar} />,
+        );
+        pressText(
+          tree,
+          initial === null
+            ? REPORTS_COPY.seeOperations
+            : REPORTS_COPY.seeMonth("octobre"),
+        );
+        expect(nav.push).toHaveBeenLastCalledWith({
+          pathname: "/activity/history",
+          params: {
+            report: bar,
+            ...(lines.length ? { lines: lines.join(",") } : {}),
+            ...(initial === null ? {} : { month: "2026-10" }),
+          },
+        });
+        expect(sharedMonth.get()).toBe("2026-08");
+      }
+      expect(nav.navigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("renders the selected Hors plan history with its name, month and matching rows only", () => {
+    const november = read.bundle.months.findIndex((m) => m.month === "2026-11");
+    const tree = render(
+      <Reports read={read} initial={november} openBar="unplanned" />,
     );
-    pressText(one, REPORTS_COPY.seeMonth("octobre"));
-    expect(sharedMonth.get()).toBe("2026-10");
+    pressText(tree, REPORTS_COPY.seeMonth("novembre"));
+    const history = render(<HistoryRoute />);
+    expect(history.text("Hors plan · novembre")).toBeDefined();
+    const groups = vi.mocked(pushMonths).mock.lastCall?.[2];
+    expect(groups?.map((g) => g.month)).toEqual(["2026-11"]);
+    const rows = groups?.flatMap((g) => g.days.flatMap((d) => d.transactions));
+    expect(rows?.map((t) => t.id)).toContain(
+      ids.transactions.horsPlanApresCloture,
+    );
+    expect(
+      rows?.every(
+        (t) => t.lineId === null && ["expense", "refund"].includes(t.type),
+      ),
+    ).toBe(true);
   });
 
   it("an opened bar's amount column grows for a month's cents, never wraps them", async () => {

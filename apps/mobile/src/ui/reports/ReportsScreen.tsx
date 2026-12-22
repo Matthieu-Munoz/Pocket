@@ -18,6 +18,7 @@ import {
   type LocalState,
   monthWord,
   type ReportBar,
+  rapportsBarLines,
   rapportsView,
   type UnplannedHabit,
 } from "@pocket/shared";
@@ -29,7 +30,6 @@ import { textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyInText } from "../pocket/MoneyInText";
-import { sharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
@@ -135,10 +135,21 @@ export function Reports({
         closed.map((m) => m.income),
         closed.length,
       );
-  // Activité on the month read; with all months shown, the current one.
-  const seeOperations = () => {
-    sharedMonth.set(reading);
-    router.navigate("/activity");
+  // Keep the tab's own search and month intact. A panel's synthetic
+  // Restes du mois row isn't a line.
+  const seeOperations = (report: ReportBar) => {
+    const lines =
+      report === "unplanned"
+        ? []
+        : rapportsBarLines(months, report, reading).map((l) => l.lineId);
+    router.push({
+      pathname: "/activity/history",
+      params: {
+        report,
+        ...(lines.length ? { lines: lines.join(",") } : {}),
+        ...(reading ? { month: reading } : {}),
+      },
+    });
   };
   return (
     <Refreshable>
@@ -185,7 +196,7 @@ export function Reports({
                   label={
                     reading ? C.seeMonth(monthWord(reading)) : C.seeOperations
                   }
-                  onPress={seeOperations}
+                  onPress={() => seeOperations(b.bar)}
                 />
               </View>
             </ReportsBar>
