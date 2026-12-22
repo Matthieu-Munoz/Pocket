@@ -132,7 +132,7 @@ describe("validateDefaults (patterns § À valider)", () => {
         { defaultAccountId: DEFAULT },
         payers,
       ).accountId,
-    ).toBe(DEFAULT);
+    ).toBeNull();
     expect(
       validateDefaults(
         item(),

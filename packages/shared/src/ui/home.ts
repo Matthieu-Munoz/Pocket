@@ -691,8 +691,7 @@ export function duePayer(
   preferred: Id | null,
   fallback: Id | null,
 ): Id | null {
-  for (const candidate of [preferred, fallback]) {
-    if (candidate && accounts.some((a) => a.id === candidate)) return candidate;
-  }
-  return preferred || fallback ? null : (accounts[0]?.id ?? null);
+  const candidate = preferred ?? fallback;
+  if (candidate === null) return accounts[0]?.id ?? null;
+  return accounts.some((a) => a.id === candidate) ? candidate : null;
 }

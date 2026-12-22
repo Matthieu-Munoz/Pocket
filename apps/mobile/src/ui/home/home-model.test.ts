@@ -101,7 +101,7 @@ describe("validateDefaults", () => {
         accounts,
         defaultAccountId: fallback.id,
       }).accountId,
-    ).toBe(fallback.id);
+    ).toBeNull();
   });
   it("dates an early validation today", () => {
     const data = local();
