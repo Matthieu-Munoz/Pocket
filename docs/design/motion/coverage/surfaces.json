@@ -4358,7 +4358,7 @@
     "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
     "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "home",
-    "digest": "a9fa18bcfdbbe18e2d384c83b40af6c8eed358667e3eddd16defd64688118ec7"
+    "digest": "b36ab03f64c89a04eadb8385b9b06235742af0eebd6c13670d0ef1789d85b4fc"
   },
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",

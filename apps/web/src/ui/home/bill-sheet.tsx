@@ -81,14 +81,13 @@ export function BillSheet({
   const [transactionId] = useState<Id>(newId);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<DueFailure | null>(null);
-  const error = dueWriteError(failure, current);
   // Read live: two presses in one task both see `saving` false.
   const busy = useRef(false);
   const amount = rawCents(raw);
   const blocked =
     dueConfirmationError(current, transactionId) ?? destinationError;
   const ready = !blocked && amount !== null && amount > 0;
-  const message = blocked ?? error;
+  const error = blocked ?? dueWriteError(failure, current);
   const fromPot = validatePotLine(amount, pot);
   const gap = againstPlan(amount as Cents | null, item.planned);
   const counts = countsForNote(date, item.month, rules);
@@ -141,9 +140,9 @@ export function BillSheet({
           {fromPot.text}
         </p>
       ) : null}
-      {message ? (
+      {error ? (
         <div id={`${uid}-error`} className="mt-2">
-          <SheetError message={message} />
+          <SheetError message={error} />
         </div>
       ) : null}
       <details
