@@ -138,6 +138,21 @@ test("the compact keypad corrects refused input without accepting a suffix", asy
     await expect(submit).toBeDisabled();
     await field.fill("");
   }
+  // An explicit comma overwrites the dot even though both display as ",".
+  await field.pressSequentially("1.23");
+  for (const key of [
+    "ArrowLeft",
+    "ArrowLeft",
+    "Shift+ArrowLeft",
+    ",",
+    "ArrowRight",
+    "ArrowRight",
+  ])
+    await field.press(key);
+  await field.pressSequentially("4,56");
+  await expect(field).toHaveValue("1,234,56");
+  await expect(submit).toBeDisabled();
+  await field.fill("");
   await field.pressSequentially("12,345");
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await sheet.getByRole("button", { name: "6", exact: true }).click();

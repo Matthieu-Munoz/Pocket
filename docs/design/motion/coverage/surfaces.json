@@ -4402,10 +4402,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
-    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
+    "reason": "Preserve native editing and the existing keypad. Keep confirmation reachable on a short sheet with enlarged text. No timing changes.",
+    "evidence": "Keel K40 and K41, inspect swap2, range and controls. Full and reduced previews, mixed editing and interrupted recovery in compact Chromium. Physical IME and TalkBack pending.",
     "area": "controls",
-    "digest": "ba1c0a2a05229c9ae58eddbcfb8aab57c51a6fa2d9cc2486167c288d64fd9edf"
+    "digest": "49640dac952324b0194b1a07309855f35296a1df45c3b28ca55fba43ff387cb8"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4543,10 +4543,10 @@
       "home.objects.press",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
-    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
+    "reason": "Preserve native editing and the existing keypad. Keep confirmation reachable on a short sheet with enlarged text. No timing changes.",
+    "evidence": "Keel K40 and K41, inspect swap2, range and controls. Full and reduced previews, mixed editing and interrupted recovery in compact Chromium. Physical IME and TalkBack pending.",
     "area": "controls",
-    "digest": "10aeadef15d89bfa093a2a80dd36c627b270bcc79e4afc0241394e113d84d47c"
+    "digest": "fcde417bc577b9829d5108e47881634d519b61619e9cf1b63104985483665526"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "unchanged",
