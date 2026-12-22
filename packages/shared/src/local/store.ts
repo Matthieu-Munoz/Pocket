@@ -26,7 +26,12 @@ import type { CryptoProvider, PocketKeys } from "../crypto/types";
 import { addDays, type Id, type IsoDate } from "../domain/primitives";
 import { compareHlc, hlcNow, hlcReceive, hlcZero } from "./hlc";
 import { compareVersions, mergeRecord } from "./merge";
-import { type DataOf, parseRecord, RECORD_VERSION } from "./records";
+import {
+  type DataOf,
+  parseRecord,
+  potOrderOf,
+  RECORD_VERSION,
+} from "./records";
 import { CAUGHT_UP_MS, MAX_CLOCK_AHEAD_MS } from "./replication";
 
 export { CAUGHT_UP_MS, MAX_CLOCK_AHEAD_MS } from "./replication";
@@ -563,7 +568,8 @@ export class LocalStore {
             r.data !== null &&
             r.deletedAt.slice(0, 10) <= cutoff
           ) {
-            wiped.push({ ...r, data: null } as LocalRecord);
+            const { potOrder: _order, ...record } = r;
+            wiped.push({ ...record, data: null } as LocalRecord);
           }
         }
       }
@@ -1116,6 +1122,7 @@ export class LocalStore {
       kind: w.kind,
       id: w.id,
       v: RECORD_VERSION[w.kind],
+      potOrder: potOrderOf(before),
       hlc: w.zeroClock ? hlcZero(this.ctx.deviceId) : hlc,
       deletedAt,
       data,

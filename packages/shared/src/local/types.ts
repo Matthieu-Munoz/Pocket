@@ -74,6 +74,8 @@ export type LocalRecord<K extends RecordKind = RecordKind> =
         id: Id;
         v: number;
         hlc: Hlc;
+        /** First posting order of an edited pot movement. Legacy records derive it. */
+        potOrder?: string;
         deletedAt: IsoDateTime | null;
         data: DataOf<K> | null;
       }

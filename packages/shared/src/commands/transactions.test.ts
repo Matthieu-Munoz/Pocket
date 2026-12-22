@@ -1240,5 +1240,20 @@ it.each([0, -1])(
       data: { ...record.data, createdAt: when, updatedAt: when },
     });
     expect(ledger.potBalance(P.provision).balance).toBe(3000);
+    const spent = ledger.summary(DEC).figures.leftToSpend;
+    put(added.id, {
+      type: "transfer",
+      lineId: null,
+      amount: 3000,
+      toAccountId: A.livretA,
+      toPotId: P.provision,
+      description: "Après le remboursement",
+    });
+    expect(ledger.potBalance(P.provision).balance).toBe(3000);
+    expect(ledger.summary(DEC).figures.leftToSpend).toBe(spent);
+    ledger.ok({ type: "transaction.delete", id: added.id });
+    ledger.ok({ type: "transaction.restore", id: added.id });
+    expect(ledger.potBalance(P.provision).balance).toBe(3000);
+    expect(ledger.summary(DEC).figures.leftToSpend).toBe(spent);
   },
 );

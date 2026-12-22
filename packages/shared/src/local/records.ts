@@ -161,6 +161,10 @@ export const recordEnvelopeSchema = z.object({
   id: idSchema,
   v: z.int().min(1),
   hlc: hlcSchema,
+  potOrder: z
+    .string()
+    .regex(/^\d{13}-[0-9a-f]{4}$/)
+    .optional(),
   deletedAt: timestampSchema.nullable(),
   data: z.unknown(),
 });
@@ -197,6 +201,38 @@ export function parseRecord(input: unknown): ParsedRecord {
   }
   return {
     ok: true,
-    record: { kind, id, v, hlc, deletedAt, data: parsed.data } as LocalRecord,
+    record: {
+      kind,
+      id,
+      v,
+      hlc,
+      deletedAt,
+      data: parsed.data,
+      ...(kind === "transaction" && envelope.data.potOrder
+        ? { potOrder: envelope.data.potOrder }
+        : {}),
+    } as LocalRecord,
   };
+}
+
+/**
+ * A revision replaces its clock. Keep the original posting order on the
+ * first edit so a renamed deposit cannot fund an earlier shortfall. No
+ * device identity is needed: truly concurrent movements tie by row id.
+ * Older edits without an initial clock retain their creation-time fallback.
+ */
+export function potOrderOf(record?: LocalRecord | null): string | undefined {
+  if (record?.kind !== "transaction" || !record.data) return;
+  const row = record.data;
+  if (!row.potId && !row.toPotId) return;
+  if (record.potOrder) return record.potOrder;
+  if (
+    row.createdAt === row.updatedAt &&
+    !record.hlc.startsWith("0000000000000")
+  )
+    return record.hlc.slice(0, 18);
+  const at = Date.parse(row.createdAt);
+  return at >= 0 && at < 1e13
+    ? `${String(at).padStart(13, "0")}-0000`
+    : undefined;
 }

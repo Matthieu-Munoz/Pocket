@@ -46,6 +46,7 @@
 //   reads as none (_Hors plan_, the legacy `on delete set null`).
 // - pending transfers: live ones and every tombstone that still has its row
 //   (deleted ones), `deletedAt` set from the record when the row lacks it.
+
 import type { Group } from "../domain/groups";
 import type { ClosedMonthEdit } from "../domain/habits";
 import type { CarriedEntry, FirstMonth, MonthClose } from "../domain/months";
@@ -64,6 +65,7 @@ import { countedInput, withPaid } from "../engine/first-month";
 import type { MonthInput, PlanContext } from "../engine/types";
 import { idFor, settlementId } from "../local/ids";
 import type { DataOf } from "../local/records";
+import { potOrderOf } from "../local/records";
 import type { LocalRecord, LocalState } from "../local/types";
 import { scoped } from "../views/read-scope";
 
@@ -286,7 +288,8 @@ function potReservations(
   // if wall time stood still. An edit's revision isn't its creation time.
   const movements = state
     .records("transaction")
-    .flatMap(({ data: t, deletedAt, hlc }) => {
+    .flatMap((record) => {
+      const { data: t, deletedAt } = record;
       if (
         !t ||
         deletedAt ||
@@ -295,10 +298,7 @@ function potReservations(
         !(t.potId || t.toPotId)
       )
         return [];
-      const key =
-        t.createdAt === t.updatedAt && !hlc.startsWith("0000000000000")
-          ? hlc
-          : String(Date.parse(t.createdAt));
+      const key = potOrderOf(record) ?? t.createdAt;
       return [{ t, key }];
     })
     .sort((a, b) => cmp(a.key, b.key) || cmp(a.t.id, b.t.id));
