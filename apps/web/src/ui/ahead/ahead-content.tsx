@@ -14,6 +14,7 @@ import {
   type OutlookRow,
   ofMonth,
   outlook,
+  projectAccount,
   projectionText,
   projectLimit,
   projectOptions,
@@ -578,7 +579,12 @@ function Project({
   const { raw, onRaw, onKey } = useSheetAmount("");
   const [name, setName] = useState("");
   const [target, setTarget] = useState<MonthKey | null>(null);
-  const [account, setAccount] = useState(view.accounts[0]?.id);
+  const [initial] = useState(view.accounts[0]?.id);
+  const [selected, setAccount] = useState(initial);
+  const account = projectAccount(view.accounts, selected);
+  const showPicker =
+    view.accounts.length > 1 ||
+    (view.accounts.length === 1 && (!account || selected !== initial));
   const { save, busy, message } = useFutureSave();
   const amount = proposal?.ticket.amount ?? rawCents(raw) ?? 0;
   const choices = projectOptions(view.months, amount);
@@ -678,7 +684,7 @@ function Project({
         ) : (
           C.howMuch
         )}
-        {!spread || view.accounts.length > 1 ? (
+        {!spread || showPicker ? (
           <PickRows>
             {!spread ? (
               <PickRow label={C.name}>
@@ -691,10 +697,10 @@ function Project({
                 />
               </PickRow>
             ) : null}
-            {view.accounts.length > 1 ? (
+            {showPicker ? (
               <PickRow label={C.savingsAccount}>
                 <select
-                  value={account}
+                  value={account ?? ""}
                   onChange={(e) =>
                     setAccount(
                       view.accounts.find((a) => a.id === e.target.value)?.id ??
@@ -702,6 +708,11 @@ function Project({
                     )
                   }
                 >
+                  {!account ? (
+                    <option value="" disabled>
+                      Choisir
+                    </option>
+                  ) : null}
                   {view.accounts.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}

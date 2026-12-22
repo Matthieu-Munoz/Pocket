@@ -287,6 +287,16 @@ export function outlook(state: LocalState, today: IsoDate) {
   };
 }
 export type Outlook = Extract<ReturnType<typeof outlook>, { kind: "plan" }>;
+
+/** A sync may remove the chosen account while Project or Spread is open.
+ * Keep the draft, but never silently move savings to a different account. */
+export function projectAccount(
+  accounts: Outlook["accounts"],
+  selected: Id | undefined,
+) {
+  return accounts.find((account) => account.id === selected)?.id;
+}
+
 export function lookout(view: Outlook, index: number | null) {
   const c = view.columns[index ?? 12] ?? view.tight;
   return {

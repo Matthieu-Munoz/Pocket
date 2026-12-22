@@ -11,6 +11,7 @@ import {
   endOfMonthText,
   lookout,
   outlook,
+  projectAccount,
   projectionText,
   projectLimit,
   projectOptions,
@@ -35,6 +36,18 @@ function subs(s: TestStore, day = today) {
   return view;
 }
 describe("the year ahead", () => {
+  it("requires a fresh choice if a project's savings account disappears", () => {
+    const { accounts } = read(newStore());
+    const chosen = accounts[0];
+    if (!chosen) throw Error("missing savings account");
+    const replacement = { ...chosen, id: ids.accounts.compteCourant };
+    expect(projectAccount(accounts, chosen.id)).toBe(chosen.id);
+    expect(projectAccount([replacement], chosen.id)).toBeUndefined();
+    expect(projectAccount([], chosen.id)).toBeUndefined();
+    expect(projectAccount([replacement], undefined)).toBeUndefined();
+    expect(projectAccount([replacement], replacement.id)).toBe(replacement.id);
+  });
+
   it("uses cumulative margins alone without pots and does not hide a deficit", () => {
     const v = read(newStore());
     const without = { ...v, hasPots: false };
