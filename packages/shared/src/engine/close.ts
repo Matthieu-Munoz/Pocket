@@ -322,8 +322,13 @@ export function closeSpendingRows(
   if (
     closedAt &&
     snapshot &&
-    (unplanned.reduce((sum, row) => sum + row.amount, 0) !==
-      snapshot.unplanned ||
+    // Opposite corrections can leave both the subtotal and count intact.
+    // A row revised since closing cannot establish the original detail.
+    (unplanned.some(
+      ({ tx }) => Date.parse(tx.updatedAt) > Date.parse(closedAt),
+    ) ||
+      unplanned.reduce((sum, row) => sum + row.amount, 0) !==
+        snapshot.unplanned ||
       unplanned.filter((row) => row.amount > 0).length !==
         snapshot.unplannedCount)
   )

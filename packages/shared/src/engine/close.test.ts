@@ -407,6 +407,29 @@ describe("the rows under the Hors plan subtotal", () => {
     });
   });
 
+  it("withholds revised purchases even when offsetting edits preserve the total and count", () => {
+    const first = tx({ amount: 1043 as Cents });
+    const second = tx({ amount: 667 as Cents });
+    const input = { ...reopened, transactions: [first, second] };
+    const snapshot = closeSnapshot(closePreview(input, []));
+    const updatedAt = "2026-12-08T10:00:00.000Z";
+    const revised = {
+      ...input,
+      transactions: [
+        { ...first, amount: 893 as Cents, updatedAt },
+        { ...second, amount: 817 as Cents, updatedAt },
+      ],
+    };
+    expect(snapshot).toMatchObject({ unplanned: 1710, unplannedCount: 2 });
+    expect(closeSpendingRows(input, cutoff, snapshot).unplanned).toHaveLength(
+      2,
+    );
+    expect(closeSpendingRows(revised, cutoff, snapshot).unplanned).toEqual([]);
+    expect(
+      closeSpendingRows(revised, null).unplanned.map((row) => row.amount),
+    ).toEqual([893, 817]);
+  });
+
   it("keeps the late note but never itemises an incomplete or edited snapshot", () => {
     const input = inputOf(worldWithNovembre(), NOV);
     const purchase = input.transactions.find((t) => t.amount === 3205);
