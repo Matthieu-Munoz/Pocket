@@ -54,6 +54,7 @@ import {
   closesOf,
   firstBudgetMonth,
   pendingTransfersOf,
+  storedTransactionsOf,
   transactionsOf,
   withAccountBalances,
   withPotBalances,
@@ -158,7 +159,7 @@ export function getTransactionOf(
   state: LocalState,
   id: Id,
 ): Transaction | null {
-  return transactionsOf(state).find((t) => t.id === id) ?? null;
+  return storedTransactionsOf(state).find((t) => t.id === id) ?? null;
 }
 
 /** `transactionsForMonths`: every transaction counting for one of `months`, soft-deleted ones included, newest first. */

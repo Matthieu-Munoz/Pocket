@@ -68,6 +68,7 @@ import type { DataOf } from "../local/records";
 import { potOrderOf } from "../local/records";
 import type { LocalRecord, LocalState } from "../local/types";
 import { scoped } from "../views/read-scope";
+import { effectiveLoanTransactions } from "./loan-payments";
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -209,7 +210,7 @@ export function ledgerTransactions(state: LocalState): Transaction[] {
       ),
     });
   }
-  return out;
+  return effectiveLoanTransactions(state, out, ledgerRules(state));
 }
 
 /**

@@ -7,8 +7,10 @@ import { CONFLICT_MESSAGES, monthClosedMessage } from "../api/errors";
 import type { PotWithBalance } from "../api/pots";
 import {
   ledgerPendingTransfers,
+  ledgerRules,
   withoutBaseline,
 } from "../commands/late-changes";
+import { effectiveLoanTransactions } from "../commands/loan-payments";
 import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
 import type { CarriedEntry, MonthClose } from "../domain/months";
@@ -49,7 +51,18 @@ export function newestFirst(
  */
 export function transactionsOf(state: LocalState): Transaction[] {
   // Once per read scope (Phase 7, F1); callers never change the list.
-  return scoped(state, "transactions", () => readTransactions(state));
+  return scoped(state, "transactions", () =>
+    effectiveLoanTransactions(
+      state,
+      storedTransactionsOf(state),
+      ledgerRules(state),
+    ),
+  );
+}
+
+/** Keep all original rows accessible by id and in exports, including displaced automatic bills. */
+export function storedTransactionsOf(state: LocalState): Transaction[] {
+  return scoped(state, "storedTransactions", () => readTransactions(state));
 }
 
 function readTransactions(state: LocalState): Transaction[] {
