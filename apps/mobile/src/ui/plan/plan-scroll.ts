@@ -1,5 +1,5 @@
 import type { MonthKey } from "@pocket/shared";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { ScrollViewInstance } from "react-native";
 
 export type PlanPosition = RefObject<{ month: MonthKey; y: number } | null>;
@@ -11,6 +11,12 @@ export function usePlanScroll(
   offset: { get(): number } | null,
 ) {
   const ref = useRef<ScrollViewInstance>(null);
+  // Give Android the starting position with the first native view. Waiting
+  // for the content-size callback alone flashes the top of the Plan.
+  const [initial] = useState(() => {
+    const saved = position?.current;
+    return saved?.month === month ? { x: 0, y: saved.y } : undefined;
+  });
   const pending = useRef(0);
   useLayoutEffect(() => {
     const saved = position?.current;
@@ -26,5 +32,5 @@ export function usePlanScroll(
     ref.current.scrollTo({ y: pending.current, animated: false });
     pending.current = 0;
   };
-  return { ref, restore };
+  return { ref, restore, initial };
 }

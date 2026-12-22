@@ -426,6 +426,7 @@ function PlanContent({
     <Refreshable>
       <ScreenScrollView
         ref={scroll.ref}
+        contentOffset={scroll.initial}
         onContentSizeChange={scroll.restore}
         nestedScrollEnabled
         contentContainerStyle={{ paddingHorizontal: space[4] }}

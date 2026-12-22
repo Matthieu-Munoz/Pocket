@@ -1299,10 +1299,10 @@
       "controls.arrival.open-a-new-destination",
       "plan.segment.switch-lignes-and-a-venir"
     ],
-    "reason": "Keep the existing Plan transitions and restore only the original month without adding motion.",
-    "evidence": "Keel K08. Lower links lose position in sweep/08–17 and 23–27. Full and reduced offline previews in plandetail.jpg and plan-preview.jpg. Plan and failed-store tests 313 passed. Native retest and TalkBack pending.",
+    "reason": "Restore a saved scroll anchor with the initial native offset before the first frame, preserving the existing switch.",
+    "evidence": "Keel K08. Sweep2 confirmed the correct settled anchor but a transient flash before layout. Offline previews plandetail.jpg and plan-preview.jpg in both modes. Initial position, month reset and recovery checked by 313 focused cases. Device timing and TalkBack pending.",
     "area": "plan",
-    "digest": "9758319fea8d64a9c7cd338733cf464a933c1e153382d22627f93c6c3a6457a8"
+    "digest": "e788ebb6053687430ff5a4cf298dbfc3f669271206778e07250dea973894575f"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",
