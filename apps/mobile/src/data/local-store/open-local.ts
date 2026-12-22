@@ -38,6 +38,7 @@ export type OpenDeps = {
   wallMs: () => number;
   /** The phone's since-boot clock (`StoreContext.bootClock`, G-5). */
   bootClock?: () => BootClock | null;
+  relayNow?: () => number | null;
   /** Today in Paris at the store's corrected clock (`StoreContext.today`, R4). */
   today: (correctedWallMs: number) => IsoDate;
   newId: () => Id;
@@ -144,6 +145,7 @@ export async function openWithKey(
     deviceId: entry.deviceId,
     wallMs: deps.wallMs,
     bootClock: deps.bootClock,
+    relayNow: deps.relayNow,
     today: deps.today,
     newId: deps.newId,
   });

@@ -20,6 +20,7 @@ import {
   openRecord,
   type PocketKeys,
   parseRecord,
+  relayTime,
   type SealedRow,
   type SyncMode,
   sealRecord,
@@ -327,6 +328,8 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       provider: deps.provider,
       wallMs: deps.wallMs,
       bootClock: deps.bootClock,
+      relayNow: () =>
+        relayTime(deps.lastServerDate?.(), deps.monoNow ?? deps.wallMs),
       today: deps.today,
       newId: deps.newId,
       perfNow: deps.perfNow,

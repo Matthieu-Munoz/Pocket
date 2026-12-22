@@ -14,7 +14,7 @@
 import { type ExportJson, exportJsonSchema } from "../api/export";
 import type { CarriedEntry } from "../domain/months";
 import type { LocalState } from "../local/types";
-import { storedCarries, transactionsOf } from "../views/rows";
+import { storedCarries, storedTransactionsOf } from "../views/rows";
 import { inListOrder, rulesOf, settingsOrDefault } from "../views/support";
 import {
   frozenLateChanges,
@@ -62,7 +62,7 @@ export function exportDataFrom(
       ),
     ),
     // Oldest first, soft-deleted ones included, tags by name.
-    transactions: [...transactionsOf(state)].reverse(),
+    transactions: [...storedTransactionsOf(state)].reverse(),
     tags: [...state.all("tag")].sort(
       byKeys(
         (t) => t.name.toLowerCase(),

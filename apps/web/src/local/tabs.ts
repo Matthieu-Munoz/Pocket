@@ -26,6 +26,7 @@ import {
   type PocketKeys,
   RECORD_KINDS,
   type ResultOf,
+  relayTime,
   storeRevision,
   todayIn,
   webCryptoProvider,
@@ -673,6 +674,8 @@ export class TabStore {
         pocketId: this.o.pocketId,
         deviceId: this.o.deviceId,
         wallMs,
+        relayNow: () =>
+          relayTime(this.o.lastServerDate?.(), this.o.monoNow ?? wallMs),
         today,
         newId: () => uuidV7(wallMs()),
       });

@@ -5,7 +5,9 @@
 // on with when it came on a monotonic clock (the phone's since-boot clock):
 // the age of that time can't be hidden by the phone's clock changing or by
 // deep sleep meanwhile.
+
 import type { FetchLike, ResponseLike } from "@pocket/shared";
+import { relayDateMs } from "@pocket/shared";
 
 /** The relay's last `Date` and when it came, on the monotonic clock. */
 export type ServerDate = { date: string; receivedAtMs: number };
@@ -45,7 +47,8 @@ export function timedFetch(options: TimedFetchOptions): FetchLike {
       throw error;
     }
     const date = res.headers.get("date");
-    if (date) options.onDate({ date, receivedAtMs: options.monoNow() });
+    if (date && relayDateMs(date) !== null)
+      options.onDate({ date, receivedAtMs: options.monoNow() });
     return {
       status: res.status,
       ok: res.ok,
