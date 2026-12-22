@@ -134,13 +134,13 @@ export function effectiveLoanTransactions(
     );
     if (!payments.length) return true;
     // A real validation of this exact occurrence already settled it, even
-    // when other payments remain. No matching by amount or proximity.
+    // when other payments remain. A note or restore changes updatedAt,
+    // but neither moves the occurrence nor creates a second payment.
     const confirmations = payments.filter(
       (t) =>
         t.source === "due" &&
         t.countsFor === month &&
-        t.occurrenceMonth === month &&
-        t.createdAt === t.updatedAt,
+        t.occurrenceMonth === month,
     );
     if (confirmations.length > 1) return true;
     const validated = confirmations[0];
