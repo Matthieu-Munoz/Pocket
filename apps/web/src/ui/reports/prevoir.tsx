@@ -126,7 +126,9 @@ function PrevoirSheet({
       title={one ? C.planOneOffsTitle : C.planTitle(habit.name)}
     >
       <div className="grid gap-3">
-        <div className="flex items-center gap-2">
+        {/* Both hints sit before the stepper. The header clips them above
+            and the projected margin is immediately below. */}
+        <div className="flex items-center gap-2 [&_.pocket-tooltip]:top-auto [&_.pocket-tooltip]:bottom-0 [&_.pocket-tooltip]:start-auto [&_.pocket-tooltip]:end-full [&_.pocket-tooltip]:origin-right">
           <span className="me-auto">
             <small className="block text-object-detail text-pencil">
               {C.perMonthFrom(next)}
@@ -141,6 +143,7 @@ function PrevoirSheet({
           <IconButton
             variant="tonal"
             icon="remove"
+            className="[&_.pocket-tooltip]:me-1"
             label={C.less}
             disabled={!draft.canLess}
             onClick={() => setAmount(prevoirStep(draft, "less").amount)}
@@ -148,6 +151,7 @@ function PrevoirSheet({
           <IconButton
             variant="tonal"
             icon="add"
+            className="[&_.pocket-tooltip]:me-[calc(var(--spacing-button)+var(--spacing)*3)]"
             label={C.more}
             disabled={!draft.canMore}
             onClick={() => setAmount(prevoirStep(draft, "more").amount)}

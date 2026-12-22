@@ -96,6 +96,35 @@ describe("Où sont passés tes 2 580 €", () => {
     );
   });
 
+  it("overview links have no implicit monthly scope", () => {
+    const html = where(rapportsView(months, null), "everyday");
+    expect(html).toContain("/activity?unplanned=1");
+    expect(html).toContain("/activity?line=");
+    expect(html).not.toContain("period=counted");
+  });
+
+  it("a bar with no associated lines never links to the whole ledger", () => {
+    const blank = {
+      ...data,
+      bundle: {
+        ...data.bundle,
+        months: months.map((m) => ({ ...m, lines: [] })),
+      },
+    };
+    for (const month of [null, "2026-10" as MonthKey]) {
+      const html = renderToStaticMarkup(
+        <WhereBars
+          data={blank}
+          view={rapportsView(months, month)}
+          open="everyday"
+          onToggle={none}
+        />,
+      );
+      expect(html).not.toContain('href="/activity"');
+      expect(html).not.toContain('href="/activity?month=2026-10"');
+    }
+  });
+
   it("octobre: _d’habitude_ beside the far bars, _Voir octobre dans Activité_ on its month", () => {
     const html = where(rapportsView(months, "2026-10" as MonthKey));
     expect(html).toContain("d’habitude 484 €");
