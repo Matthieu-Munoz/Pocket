@@ -4375,10 +4375,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Preserve the complete in-progress text in native fields after a refusal. Keep validation still until corrected.",
-    "evidence": "Keel bill-key-verified and sequential-probe. Rejected tails blocked on Enter and correction recovered. Activity host retest pending.",
+    "reason": "Preserve literal rejected text until correction. Keep native input and static validation feedback.",
+    "evidence": "Keel refused-group-green, refused-group-probe and refused-group-variant verify correction and refusal with both mixed formats and narrow spaces. Device input checks open.",
     "area": "controls",
-    "digest": "0348fa2c484023b803d2ad76b3816a71adc51601ac8e9030213357574f57c140"
+    "digest": "fe1ee62b58dc78463fa2e20890cfe6ca0267e98bf700d9af38475cd6d2b16e53"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",

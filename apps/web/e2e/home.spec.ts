@@ -1626,7 +1626,15 @@ test("a rejected key in a bill cannot turn later digits into a new amount", asyn
   const sheet = page.getByRole("dialog", { name: "Montant de la facture" });
   const amount = sheet.getByRole("textbox", { name: "Montant" });
   const button = sheet.getByRole("button", { name: "Valider" });
-  for (const bad of ["100000,01", "12,3456", "12x34"]) {
+  await amount.fill("1\u202f2");
+  await amount.press("3");
+  await expect(button).toBeDisabled();
+  await expect(amount).toHaveValue("1\u202f23");
+  await amount.selectText();
+  await amount.pressSequentially("1.234,56");
+  await expect(amount).toHaveValue("1\u202f234,56");
+  await expect(button).toBeEnabled();
+  for (const bad of ["100000,01", "12,3456", "12x34", "1.234.56"]) {
     await amount.selectText();
     await amount.pressSequentially(bad);
     await expect(button).toBeDisabled();
