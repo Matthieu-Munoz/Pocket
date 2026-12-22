@@ -617,3 +617,54 @@ it("cannot report a successful deletion of the displayed payment while another k
     .toMatchObject({ error: "conflict" });
   expect(book.state.records("lineOverride")).toEqual(prior);
 });
+
+it("conditional removal compares the amount shown in the effective month and Undo cannot replace a newer edit", () => {
+  const merged = purchase("merge AB", false);
+  const { book, line } = merged;
+  const key = { lineId: line.id, month: march, requireOpen: true as const };
+  const original = book.state
+    .all("lineOverride")
+    .find((o) => o.month === february);
+  if (!original) throw new Error("Missing payment");
+  const expected = { ...original, month: march };
+  const remove = { type: "lineOverride.delete" as const, ...key, expected };
+  expect
+    .soft(book.run({ ...remove, expected: { ...expected, amount: 14236 } }))
+    .toMatchObject({ error: "conflict" });
+  book.ok(remove);
+  expect(planned(merged)[1]).toBe(10000);
+  const undo = {
+    type: "lineOverride.put" as const,
+    ...key,
+    expected: null,
+    body: { amount: 30000 },
+  };
+  book.ok(undo);
+  expect(planned(merged)[1]).toBe(30000);
+  book.ok({ type: "lineOverride.put", ...key, body: { amount: 14236 } });
+  expect.soft(book.run(remove)).toMatchObject({ error: "conflict" });
+  expect.soft(book.run(undo)).toMatchObject({ error: "conflict" });
+  expect(planned(merged)[1]).toBe(14236);
+});
+
+it("guards an edit or Undo queued into a month which has since closed", () => {
+  const { book, line } = purchase("merge AB", false);
+  book.at("2028-04-11" as IsoDate);
+  for (const month of [january, february, march])
+    book.ok({
+      type: "month.close",
+      month,
+      body: { leftoverChoice: { kind: "carry" } },
+    });
+  const before = book.state.records("lineOverride");
+  const key = { lineId: line.id, month: march, requireOpen: true as const };
+  expect
+    .soft(book.run({ type: "lineOverride.delete", ...key }))
+    .toMatchObject({ error: "conflict" });
+  expect
+    .soft(
+      book.run({ type: "lineOverride.put", ...key, body: { amount: 9999 } }),
+    )
+    .toMatchObject({ error: "conflict" });
+  expect(book.state.records("lineOverride")).toEqual(before);
+});

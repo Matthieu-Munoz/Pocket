@@ -2,9 +2,13 @@
 // type. Pure: what it returns is the records to write; the store stamps,
 // seals and persists them. Every command's rule is registered here, so the
 // lanes only fill their files.
-import { CONFLICT_MESSAGES, ERROR_MESSAGES } from "../api/errors";
+import {
+  CONFLICT_MESSAGES,
+  ERROR_MESSAGES,
+  monthClosedMessage,
+} from "../api/errors";
 import type { Cents, Id } from "../domain/primitives";
-import { instalmentMonths } from "../engine/schedule";
+import { effectiveOverrides, instalmentMonths } from "../engine/schedule";
 import type { LocalState } from "../local/types";
 import {
   accountMonthCommands,
@@ -24,7 +28,11 @@ import { groupCommands } from "./groups";
 import { iconCommands } from "./icons";
 import { importCommands } from "./import";
 import { instalmentCommands } from "./instalment";
-import { ledgerCalendar, ledgerPendingTransfers } from "./late-changes";
+import {
+  isMonthClosedIn,
+  ledgerCalendar,
+  ledgerPendingTransfers,
+} from "./late-changes";
 import { lineCommands } from "./lines";
 import { moveCommands } from "./move";
 import { overrideCommands } from "./overrides";
@@ -153,6 +161,35 @@ export function runCommand<T extends CommandType>(
         ))
   )
     return { error: "conflict", message: CONFLICT_MESSAGES.changedRecord };
+  if (
+    action.type === "lineOverride.put" ||
+    action.type === "lineOverride.delete"
+  ) {
+    const { lineId, month, expected, requireOpen } = action;
+    if (requireOpen && isMonthClosedIn(state, month))
+      return { error: "conflict", message: monthClosedMessage(month) };
+    const line = state.get("line", lineId);
+    if (expected !== undefined && line) {
+      // Settlement may change both the key and its timestamp. Compare
+      // against the row the editor saw before making any local writes.
+      const current = effectiveOverrides(line, {
+        ...ledgerCalendar(state),
+        overrides: state.all("lineOverride"),
+        transactions: state.all("transaction"),
+      }).find((row) => row.month === month);
+      if (
+        expected === null
+          ? !!current
+          : expected.lineId !== lineId ||
+            expected.month !== month ||
+            current?.id !== expected.id ||
+            current.amount !== expected.amount ||
+            current.updatedAt !== expected.updatedAt ||
+            current.instalmentIndex !== expected.instalmentIndex
+      )
+        return { error: "conflict", message: CONFLICT_MESSAGES.changedRecord };
+    }
+  }
   // The parsed type is T: the schema keeps the discriminant as given.
   const handler = COMMAND_HANDLERS[
     parsed.data.type
