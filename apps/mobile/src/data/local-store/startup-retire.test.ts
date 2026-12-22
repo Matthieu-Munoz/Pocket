@@ -66,3 +66,20 @@ describe("the launch after the migration", () => {
     expect(old.opened).toBe(0);
   });
 });
+
+it("defers background removal if a migration opened the file during launch", async () => {
+  vi.resetModules();
+  old.exists = true;
+  old.removed = [];
+  const { onOldStoreRelease, releaseOldStore } = await import(
+    "./old-store-release"
+  );
+  const release = vi.fn(async () => {});
+  onOldStoreRelease(release);
+  const launch = await import("./startup");
+  expect(await launch.oldCacheRetired).toBe("kept");
+  expect(old.removed).toEqual([]);
+  expect(release).not.toHaveBeenCalled();
+  await releaseOldStore();
+  expect(release).toHaveBeenCalledTimes(1);
+});

@@ -357,7 +357,8 @@ export type DataStore = {
   refresh(): Promise<void>;
   /** App back in the foreground: refresh if the cache is old and the phone online, else sync. */
   onForeground(): Promise<void>;
-  dispose(): void;
+  /** Stops immediately. Resolves once outstanding local storage operations settle. */
+  dispose(): Promise<void>;
 };
 
 const noop = () => {};
@@ -501,6 +502,18 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       clearTimeout(handle as ReturnType<typeof setTimeout>),
   };
 
+  // Once disposed, no continuation can start more local work. Wait for
+  // storage already handed off (reads can write quarantine rows too), never
+  // for a network response.
+  let disposed = false;
+  const pending = new Set<Promise<unknown>>();
+  function track<T>(operation: Promise<T>): Promise<T> {
+    pending.add(operation);
+    const settled = () => pending.delete(operation);
+    void operation.then(settled, settled);
+    return operation;
+  }
+
   let cache: BootstrapResponse | null = null;
   let queue: QueueState = emptyQueue();
   let loaded = false;
@@ -551,6 +564,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
    * error is only logged.
    */
   function changed(cause: DataChangeCause) {
+    if (disposed) return;
     for (const listener of changeListeners) {
       try {
         listener(cause);
@@ -603,6 +617,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   }
 
   function emit() {
+    if (disposed) return;
     const nextLocal = computeLocal();
     if (
       nextLocal.data !== local.data ||
@@ -635,11 +650,12 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   /** Reads the stored queue if it hasn't been yet; the ops made meanwhile go after it. */
   function ensureQueue(): Promise<boolean> {
+    if (disposed) return Promise.resolve(false);
     if (queueLoaded) return Promise.resolve(true);
-    loadingQueue ??= storage
-      .loadQueue()
+    loadingQueue ??= track(storage.loadQueue())
       .then(
         async (stored) => {
+          if (disposed) return false;
           const known = new Set(
             [...stored.pending, ...stored.sent].map((o) => o.op.opId),
           );
@@ -654,7 +670,8 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
             parked: queue.parked ?? stored.parked,
           };
           queueLoaded = true;
-          unreadable = (await storage.unreadableCount?.().catch(() => 0)) ?? 0;
+          if (storage.unreadableCount)
+            unreadable = await track(storage.unreadableCount()).catch(() => 0);
           return true;
         },
         () => {
@@ -675,17 +692,18 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
    * and goes again by itself once a save works.
    */
   async function persistQueue(): Promise<boolean> {
-    if (!(await ensureQueue())) return false;
+    if (!(await ensureQueue()) || disposed) return false;
     // The ops failed by storage are stored as they were, in the same save.
     const unfail = new Set(storageFailed);
-    const saved = await storage
-      .saveQueue(
+    const saved = await track(
+      storage.saveQueue(
         unfail.size > 0 ? unfailOps(queue, unfail, STORAGE_FAILURE) : queue,
-      )
-      .then(
-        () => true,
-        () => false,
-      );
+      ),
+    ).then(
+      () => true,
+      () => false,
+    );
+    if (disposed) return false;
     if (!saved) {
       markStorageFailures();
       emit();
@@ -717,6 +735,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   }
 
   function scheduleRetry() {
+    if (disposed) return;
     cancelRetry();
     const delay = nextRetryDelay(attempt);
     attempt++;
@@ -736,6 +755,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       scheduleRetry();
       return;
     }
+    if (disposed) return;
     if (bootstrapping) {
       sendAfterBootstrap = true;
       return;
@@ -754,7 +774,9 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
         scheduleRetry();
         return;
       }
+      if (disposed) return;
       const { results } = await api.sync({ body: { ops } });
+      if (disposed) return;
       queue = applyResults(queue, results.map(settledResult));
       unreachable = false;
       serverErrors = 0;
@@ -771,6 +793,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       )
         again = true;
     } catch (caught) {
+      if (disposed) return;
       const err = toApiError(caught);
       if (err.status === 400 || err.code === "invalid") {
         // Find the ops that break the contract (written by an older app):
@@ -821,7 +844,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   /** Runs syncs until nothing new was asked for meanwhile; one at a time. */
   function runSync(): Promise<void> {
-    if (!loaded) return Promise.resolve();
+    if (disposed || !loaded) return Promise.resolve();
     if (inFlight) {
       again = true;
       return inFlight;
@@ -852,11 +875,13 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   }
 
   function start(): Promise<void> {
+    if (disposed) return Promise.resolve();
     starting ??= (async () => {
       const [storedCache] = await Promise.all([
-        storage.loadCache().catch(() => null),
+        track(storage.loadCache()).catch(() => null),
         ensureQueue(),
       ]);
+      if (disposed) return;
       cache = storedCache;
       loaded = true;
       emit();
@@ -868,6 +893,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     change: (q: QueueState, ctx: QueueContext) => QueueState,
   ): Promise<void> {
     await start();
+    if (disposed) return;
     queue = change(queue, context());
     emit();
     changed("save");
@@ -876,6 +902,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   }
 
   function refresh(): Promise<void> {
+    if (disposed) return Promise.resolve();
     if (refreshing) return refreshing;
     const run = (async () => {
       await start();
@@ -883,9 +910,11 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       bootstrapping = true;
       // A send that started meanwhile ends before the bootstrap is asked for.
       while (inFlight) await inFlight;
+      if (disposed) return;
       const inCacheSoon = new Set(queue.sent.map((o) => o.op.opId));
       try {
         const bootstrap = await api.bootstrap();
+        if (disposed) return;
         cache = bootstrap;
         fetchedThisSession = true;
         queue = forgetSent(queue, inCacheSoon);
@@ -893,11 +922,9 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
         lastBootstrapAt = now().getTime();
         emit();
         changed("sync");
-        await Promise.all([
-          storage.saveCache(bootstrap).catch(noop),
-          persistQueue(),
-        ]);
+        await Promise.all([saveCache(bootstrap).catch(noop), persistQueue()]);
       } catch (caught) {
+        if (disposed) return;
         const err = toApiError(caught);
         error = err;
         emit();
@@ -917,6 +944,10 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
 
   const isOnline = () => online && !unreachable;
 
+  function saveCache(value: BootstrapResponse) {
+    return disposed ? Promise.resolve() : track(storage.saveCache(value));
+  }
+
   /**
    * After an online plan write: shows its overrides at once by patching the
    * cache (kept for the next launch), then fetches a bootstrap. One already
@@ -926,11 +957,12 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   async function patchCache(
     change: (cached: BootstrapResponse) => BootstrapResponse,
   ): Promise<void> {
+    if (disposed) return;
     if (cache) {
       cache = change(cache);
       emit();
       changed("save");
-      await storage.saveCache(cache).catch(noop);
+      await saveCache(cache).catch(noop);
     }
     const running = refreshing;
     void (running ? running.catch(noop).then(refresh) : refresh()).catch(noop);
@@ -966,7 +998,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       deviceToday(now()),
     );
     cache = folded;
-    const saved = await storage.saveCache(folded).then(
+    const saved = await saveCache(folded).then(
       () => true,
       () => false,
     );
@@ -990,6 +1022,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     if (!isOnline()) throw offlineError();
     await syncNow();
     const landed = new Set(queue.sent.map((o) => o.op.opId));
+    if (disposed) throw offlineError();
     const { pendingTransfer } = await call();
     await foldSent(landed);
     await patchCache((c) => withPending(c, pendingTransfer, engine ?? ENGINE));
@@ -1077,6 +1110,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
   async function restoreOverrides(previous: PreviousOverride[]) {
     const done: Parameters<typeof withOverrides>[1] = [];
     for (const p of previous) {
+      if (disposed) throw offlineError();
       const params = { id: p.lineId, month: p.month };
       if (p.amount === null) {
         await api.lineOverridesDelete({ params }).catch((error: unknown) => {
@@ -1109,6 +1143,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
     },
 
     setOnline(next) {
+      if (disposed) return;
       const was = online;
       online = next;
       emit();
@@ -1236,6 +1271,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
         // this balance that may have reached it (no answer, a 5xx) leaves the
         // server's balance unknown: refused, nothing written.
         await syncNow();
+        if (disposed) throw offlineError();
         const shift = queuedShift(accountId, potId ?? null);
         if (shift === null)
           throw new ApiError(0, "server", ERROR_MESSAGES.server);
@@ -1390,10 +1426,18 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       return stale && online ? refresh().catch(noop) : syncNow();
     },
 
-    dispose() {
+    async dispose() {
+      disposed = true;
+      online = false;
+      cache = null;
+      memo = null;
+      queue = emptyQueue();
+      local = { data: null, loading: false, error: null };
+      status = { state: "offline", queued: 0, failed: 0 };
       cancelRetry();
       listeners.clear();
       changeListeners.clear();
+      await Promise.allSettled(pending);
     },
   };
 }

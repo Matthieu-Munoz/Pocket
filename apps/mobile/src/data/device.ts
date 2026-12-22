@@ -9,26 +9,44 @@ import {
   type ResponseLike,
 } from "@pocket/shared";
 import * as Network from "expo-network";
-import { openDatabaseAsync } from "expo-sqlite";
 import { AppState } from "react-native";
 import { API_URL } from "./api";
-import { onOldStoreRelease } from "./local-store/old-store-release";
+import { withOldCache } from "./local-store/old-cache-file";
+import {
+  oldStoreInUse,
+  onOldStoreRelease,
+} from "./local-store/old-store-release";
 import { isOnline } from "./network";
 import { createSqliteStorage } from "./sqlite-storage";
 import { createMemoryStorage, deferredStorage, type Storage } from "./storage";
 import { createDataStore, type DataStore, type StoreApi } from "./store";
 
-const DB_NAME = "pocket.db";
 /** A sync or bootstrap with no answer after this counts as a network failure (the batch is resent). */
 const REQUEST_TIMEOUT_MS = 30_000;
 
 /** SQLite once it opens; memory if it can't (the app still works, the queue just isn't kept). */
-function deviceStorage(): Storage {
-  const ready: Promise<Storage> = openDatabaseAsync(DB_NAME).then(
-    (db) => createSqliteStorage(db),
-    () => createMemoryStorage(),
-  );
-  return deferredStorage(ready);
+function deviceStorage() {
+  // Keep the connection owned by withOldCache until the last operation
+  // settles, including a load that quarantines unreadable rows.
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  let opened!: (storage: Storage) => void;
+  const ready = new Promise<Storage>((resolve) => {
+    opened = resolve;
+  });
+  const closed = withOldCache(async (db) => {
+    opened(createSqliteStorage(db));
+    await finished;
+  }).catch(() => opened(createMemoryStorage()));
+  return {
+    storage: deferredStorage(ready),
+    close() {
+      finish();
+      return closed;
+    },
+  };
 }
 
 const fetchWithTimeout: FetchLike = async (url, init) => {
@@ -52,14 +70,14 @@ const syncApi: StoreApi = createApiClient({
 });
 
 let store: DataStore | null = null;
-/** Unhooks the store made by `dataStore()` from the network and the app's state. */
-let unhook: (() => void) | null = null;
 
 /** The store, created and wired on first use. */
 export function dataStore(): DataStore {
   if (store) return store;
+  if (oldStoreInUse()) throw new Error("old cache being released");
+  const file = deviceStorage();
   const created = createDataStore({
-    storage: deviceStorage(),
+    storage: file.storage,
     api: syncApi,
   });
   store = created;
@@ -75,28 +93,20 @@ export function dataStore(): DataStore {
   const foreground = AppState.addEventListener("change", (state) => {
     if (state === "active") void created.onForeground();
   });
-  unhook = () => {
-    network.remove();
-    foreground.remove();
-  };
-  onOldStoreRelease(releaseDataStore);
+  onOldStoreRelease(async () => {
+    store = null;
+    const drained = created.dispose();
+    try {
+      network.remove();
+      foreground.remove();
+    } finally {
+      await drained;
+      await file.close();
+    }
+  });
   created.refresh().catch(() => {});
 
   return created;
 }
 
-/**
- * The sign-out's wipe (local-store/startup.ts, through
- * `releaseOldStore`), before it empties `pocket.db`: the store a migration
- * opened in memory this session lets go now, not at the next launch. Offline from here (it sends nothing more),
- * unhooked from the network and the foreground, its timers stopped; the
- * next `dataStore()` would read the emptied file afresh.
- */
-export function releaseDataStore(): void {
-  if (!store) return;
-  store.setOnline(false);
-  store.dispose();
-  unhook?.();
-  unhook = null;
-  store = null;
-}
+export { releaseOldStore as releaseDataStore } from "./local-store/old-store-release";
