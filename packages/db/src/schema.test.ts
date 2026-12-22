@@ -93,9 +93,16 @@ describe("row types match the domain schemas field for field", () => {
       >
     >();
     expectTypeOf<typeof s.lineOverrides.$inferSelect>().toEqualTypeOf<
-      Omit<LineOverride, "instalmentIndex">
+      Omit<LineOverride, "instalmentIndex" | "instalmentEdited">
     >();
-    // Legacy responses must remain assignable without either new field.
+    // A manual edit and its rank live only in a sealed record. Responses
+    // without either field must still validate on the legacy route.
+    expectTypeOf<
+      Pick<LineOverride, "instalmentEdited" | "instalmentIndex">
+    >().toEqualTypeOf<{
+      instalmentEdited?: true | undefined;
+      instalmentIndex?: number | undefined;
+    }>();
     expectTypeOf<typeof s.lines.$inferSelect>().toExtend<Line>();
     expectTypeOf<
       typeof s.lineOverrides.$inferSelect
