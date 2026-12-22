@@ -363,6 +363,7 @@ describe("turning sync off from this browser (never the home)", () => {
     new ApiError(0, "network", "lost reply"),
     new ApiError(200, "bad_response", "truncated"),
     new ApiError(502, "server", "gateway"),
+    new ApiError(408, "timeout", "timeout"),
     new Error("interrupted"),
   ])("recovers a committed request after %s", async (error) => {
     const storage = memory();

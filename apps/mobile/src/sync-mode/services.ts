@@ -14,6 +14,7 @@ import { localDataPort } from "@/data/auth";
 import { startLocalWithKey } from "@/data/local-store";
 import {
   HOME_LABEL_PREF,
+  SYNC_OFF_PENDING_PREF,
   SYNC_STOPPED_PREF,
 } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
@@ -92,13 +93,57 @@ function guardStore(watch?: number) {
   };
 }
 
+/**
+ * A local preference alone cannot distinguish a former home from an
+ * interrupted turn-off. A fresh server read after the request ended can
+ * reconcile only the copy that requested it, never another Pocket's key.
+ */
+async function finishTurnOff(me: MeResponse, check: () => void) {
+  const c = localController();
+  const raw = await c.pocketPref(SYNC_OFF_PENDING_PREF);
+  if (!raw) return;
+  check();
+  const mark = JSON.parse(raw) as {
+    epoch: number;
+    device: Id;
+    home: Id;
+    previous: "cloud" | "local";
+  };
+  if (mark.device !== me.deviceId) return;
+  const self = me.devices.find((d) => d.id === me.deviceId);
+  const home = me.pocket.homeDevice;
+  if (me.pocket.syncMode === "local" || self?.stoppedAt) {
+    if (home?.id !== me.deviceId) {
+      // The relay can already be back on by the time this phone opens.
+      // No matching home position means keeping every own change.
+      await c.keepOwnUnsent({
+        pulledSeq: home?.id === mark.home ? (home.pulledSeq ?? 0) : 0,
+      });
+      check();
+      await stopHere(home?.label ?? "", true, check);
+    }
+  } else {
+    if (!self || self.revokedAt || mark.epoch !== me.pocket.keyEpoch) return;
+    if (mark.previous === "cloud") await c.setSyncMode("cloud");
+  }
+  check();
+  await c.setPocketPref(SYNC_OFF_PENDING_PREF, null);
+}
+
 /** The Pocket's mode as the server says it, read against this phone's store. */
-export async function readMode(check = guardStore()): Promise<ModeRead> {
+export async function readMode(
+  check = guardStore(watchVersion),
+): Promise<ModeRead> {
+  const canRecover = !changing;
   const c = localController();
   const me = await keysApi.me();
   check(me.pocket.id);
   const phase = c.getPhase();
   const hasStore = phase.phase === "ready";
+  if (canRecover && !changing && hasStore) {
+    await finishTurnOff(me, check);
+    check();
+  }
   const keptMode = hasStore ? await c.syncMode() : "cloud";
   const stoppedBy = hasStore ? await c.pocketPref(SYNC_STOPPED_PREF) : null;
   const screen = phoneModeScreen({
@@ -284,6 +329,7 @@ async function sentAndCaughtUp(): Promise<boolean> {
 export async function turnOffWith(
   homeId: Id,
 ): Promise<"done" | "notCaughtUp" | "homeNotCaughtUp" | "homeStopped"> {
+  if (changing) return "notCaughtUp";
   return changeMode(async () => {
     const check = guardStore();
     const me = await keysApi.me();
@@ -291,7 +337,16 @@ export async function turnOffWith(
     const home = me.devices.find((d) => d.id === homeId);
     if (!me.deviceId || !home) return "notCaughtUp";
     const c = localController();
-    return turnSyncOff({
+    const pending = await c.pocketPref(SYNC_OFF_PENDING_PREF);
+    check();
+    if (pending) {
+      await finishTurnOff(me, check);
+      check();
+      if (await c.pocketPref(SYNC_OFF_PENDING_PREF)) return "notCaughtUp";
+      check();
+      if (me.pocket.syncMode === "local") return "done";
+    }
+    const result = await turnSyncOff({
       api: {
         async pocketSyncMode(request) {
           // Only reached after the home has sent its pending rows. Do not
@@ -300,20 +355,31 @@ export async function turnOffWith(
           // explicit refusal lets a previously cloud-backed phone resume.
           const previous = await c.syncMode();
           check();
+          await c.setPocketPref(
+            SYNC_OFF_PENDING_PREF,
+            JSON.stringify({
+              epoch: me.pocket.keyEpoch,
+              device: me.deviceId,
+              home: home.id,
+              previous,
+            }),
+          );
+          check();
           await c.setSyncMode("local");
           check();
           try {
             return await keysApi.pocketSyncMode(request);
           } catch (error) {
             if (
-              previous === "cloud" &&
               error instanceof ApiError &&
               error.status >= 400 &&
               error.status < 500 &&
               error.status !== 408
             ) {
               check();
-              await c.setSyncMode(previous);
+              if (previous === "cloud") await c.setSyncMode(previous);
+              check();
+              await c.setPocketPref(SYNC_OFF_PENDING_PREF, null);
             }
             throw error;
           }
@@ -333,15 +399,21 @@ export async function turnOffWith(
           await c.setSyncMode(mode);
         }
       },
-      stop: () => {
-        check();
-        return stopHere(home.label, true);
-      },
+      // The local-mode sign-out guard stays in place until the keep
+      // finishes. A failed keep is retried by the next mode read.
+      stop: async () => check(),
       keepOwnUnsent: (home) => {
         check();
         return c.keepOwnUnsent(home);
       },
     });
+    if (result === "done") {
+      check();
+      if (home.id !== me.deviceId) await stopHere(home.label, true, check);
+      check();
+      await c.setPocketPref(SYNC_OFF_PENDING_PREF, null);
+    }
+    return result;
   });
 }
 
