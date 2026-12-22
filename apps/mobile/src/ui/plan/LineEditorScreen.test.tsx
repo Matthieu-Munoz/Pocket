@@ -2,16 +2,22 @@
 // line was saved for, not the one the form opened on.
 import {
   type Cents,
+  dueDate,
+  exportDataFrom,
   type IsoDate,
   type MonthKey,
   monthInputFor,
+  plannedAmount,
   planPocket,
 } from "@pocket/shared";
+import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import type { ReactElement, ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { type WorldStore, worldStore } from "../home/test-store";
+import { emptyStore, type WorldStore, worldStore } from "../home/test-store";
+import { sharedMonth } from "../shared-month";
 import type { LineForm } from "./line-form";
+import { localApi } from "./pocket-store";
 
 type Props = Record<string, unknown>;
 const at = vi.hoisted(() => ({
@@ -19,6 +25,7 @@ const at = vi.hoisted(() => ({
   fields: {} as Props,
   save: {} as Props,
   said: [] as string[],
+  remove: [] as (() => void)[],
   back: vi.fn(),
   onBack: () => {},
   prompt: vi.fn(),
@@ -53,7 +60,12 @@ vi.mock("../system/Button", () => ({
   },
 }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
-vi.mock("../system/IconButton", () => ({ IconButton: nothing }));
+vi.mock("../system/IconButton", () => ({
+  IconButton: (p: Props) => {
+    if (p.icon === "delete") at.remove.push(p.onPress as () => void);
+    return null;
+  },
+}));
 vi.mock("../system/FieldFrame", () => ({
   InlineFields: (p: { children: ReactNode }) => p.children,
 }));
@@ -224,5 +236,158 @@ it("an accepted line update cannot be abandoned while it is being written", asyn
   } finally {
     save.mockRestore();
     await root.unmount();
+  }
+});
+
+// A second device changed the account calendar without seeing the split.
+// The 3 February debit used to belong to January. Now each debit belongs
+// to its civil month, while the stored exceptions still have the old keys.
+const feb = "2027-02" as MonthKey;
+const mar = "2027-03" as MonthKey;
+async function splitEditor(month: MonthKey) {
+  const creator = await worldStore();
+  at.world = creator;
+  const accountId = X.accounts.compteCourant;
+  const { line } = await localApi.linesInstalment({
+    body: {
+      accountId,
+      groupId: X.groups.logement,
+      name: "Canapé",
+      firstMonth: "2027-01" as MonthKey,
+      dueDay: 3,
+      total: 60000,
+      payments: [10000, 30000, 10000, 10000],
+    },
+  });
+  const body = exportDataFrom(creator.store.state);
+  const account = body.accounts.find((a) => a.id === accountId);
+  if (!account) throw new Error("Missing account");
+  account.monthStart = [{ fromMonth: feb, startDay: 1 }];
+  const world = await emptyStore();
+  at.world = world;
+  await world.store.run({ type: "legacy.import", body });
+  const state = () => world.store.state;
+  const saved = () => state().get("line", line.id);
+  const payments = () =>
+    [feb, mar, "2027-04" as MonthKey, "2027-05" as MonthKey].map((m) => {
+      const current = saved();
+      if (!current) throw new Error("Missing purchase");
+      const input = monthInputFor(state(), m);
+      return [dueDate(current, m, input), plannedAmount(current, m, input)];
+    });
+  expect(payments()).toEqual([
+    ["2027-02-03", 10000],
+    ["2027-03-03", 30000],
+    ["2027-04-03", 10000],
+    ["2027-05-03", 10000],
+  ]);
+  sharedMonth.set(month);
+  const root = await mount(<LineEditorScreen id={line.id} />);
+  return {
+    id: line.id,
+    payments,
+    saved,
+    update: (patch: Partial<LineForm>) =>
+      live(() =>
+        (at.fields.update as (patch: Partial<LineForm>) => void)(patch),
+      ),
+    base: () => (at.fields.form as LineForm).amount,
+    planned: () =>
+      (
+        at.fields.afterAmount as ReactElement<{
+          children: ReactElement<{ planned: number }>[];
+        }>
+      ).props.children[0]?.props.planned,
+    close: async () => {
+      await root.unmount();
+      sharedMonth.set(null);
+    },
+  };
+}
+
+it("edits the split base in February without moving the March payment", async () => {
+  const editor = await splitEditor(feb);
+  try {
+    expect(editor.base()).toBe(10000);
+    expect(editor.planned()).toBe(10000);
+    await editor.update({ amount: 11000 });
+    expect(editor.planned()).toBe(11000);
+    expect(at.save.scope).toBeNull();
+    await live(() => (at.save.onCancel as () => void)());
+    expect(editor.base()).toBe(10000);
+    expect(editor.saved()?.amount).toBe(10000);
+    await editor.update({ amount: 12000 });
+    await live(() => (at.save.onSave as () => void)());
+    await live(() =>
+      vi.waitFor(() => expect(editor.saved()?.amount).toBe(12000)),
+    );
+    expect(editor.payments()).toEqual([
+      ["2027-02-03", 12000],
+      ["2027-03-03", 30000],
+      ["2027-04-03", 12000],
+      ["2027-05-03", 10000],
+    ]);
+  } finally {
+    await editor.close();
+  }
+});
+
+it("keeps the March exception separate on rename and addresses it by effective month", async () => {
+  const editor = await splitEditor(mar);
+  const remove = vi
+    .spyOn(localApi, "lineOverridesDelete")
+    .mockRejectedValue(new Error("offline"));
+  try {
+    expect(editor.base()).toBe(10000);
+    expect(editor.planned()).toBe(30000);
+    const before = editor.payments();
+    await editor.update({ name: "Fauteuil" });
+    await live(() => (at.fields.onMoreOpen as (open: boolean) => void)(true));
+    const [march, may] = at.remove.slice(-2);
+    if (!march || !may) throw new Error("Missing overrides");
+    await live(march);
+    expect(remove).toHaveBeenCalledWith({
+      params: { id: editor.id, month: "2027-03" },
+    });
+    await live(may);
+    expect(remove).toHaveBeenCalledWith({
+      params: { id: editor.id, month: "2027-05" },
+    });
+    await live(() => (at.save.onSave as () => void)());
+    await live(() =>
+      vi.waitFor(() => expect(editor.saved()?.name).toBe("Fauteuil")),
+    );
+    expect(editor.payments()).toEqual(before);
+  } finally {
+    remove.mockRestore();
+    await editor.close();
+  }
+});
+
+it("keeps a manual month amount in the preview when editing the regular split rate", async () => {
+  const editor = await splitEditor(mar);
+  try {
+    await live(() =>
+      localApi.lineOverridesPut({
+        params: { id: editor.id, month: mar },
+        body: { amount: 27500 },
+      }),
+    );
+    expect(editor.planned()).toBe(27500);
+    expect(editor.base()).toBe(10000);
+    await editor.update({ amount: 11500 });
+    expect(editor.planned()).toBe(27500);
+    await live(() => (at.save.onSave as () => void)());
+    await live(() =>
+      vi.waitFor(() => expect(editor.saved()?.amount).toBe(11500)),
+    );
+    expect(editor.payments()).toEqual([
+      ["2027-02-03", 11500],
+      ["2027-03-03", 27500],
+      ["2027-04-03", 11500],
+      ["2027-05-03", 10000],
+    ]);
+  } finally {
+    await editor.close();
   }
 });
