@@ -1575,7 +1575,7 @@
       "ahead.subscription.trial",
       "ahead.subscription.save"
     ],
-    "reason": "Keep the user's selected payment identity across sync. Show each unpaid final debit with existing read-only details and keep resume in Arrêtés. Reuse existing controls, stale alert, labels and still cases.",
+    "reason": "Keep the user's selected payment identity across sync. Show each unpaid final debit with existing read-only details and keep resume in Arrêtés. Wrap unbroken names beside resume. Reuse existing controls, stale alert, labels and still cases.",
     "evidence": "Keel local Chromium calendar and two-tab checks, mounted React Native cases and approved offline previews in both preferences. Screen readers, physical cues and native peer replay still open.",
     "area": "ahead",
     "digest": "82a3031675139d00c796c5c4af40dd62940728b408a2a863a222a207cd9a16a6"
@@ -3398,10 +3398,10 @@
       "ahead.subscription.save",
       "ahead.detail.open-a-subscription"
     ],
-    "reason": "Keep the user's selected payment identity across sync. Show each unpaid final debit with existing read-only details and keep resume in Arrêtés. Reuse existing controls, stale alert, labels and still cases.",
+    "reason": "Keep the user's selected payment identity across sync. Show each unpaid final debit with existing read-only details and keep resume in Arrêtés. Wrap unbroken names beside resume. Reuse existing controls, stale alert, labels and still cases.",
     "evidence": "Keel local Chromium calendar and two-tab checks, mounted React Native cases and approved offline previews in both preferences. Screen readers, physical cues and native peer replay still open.",
     "area": "ahead",
-    "digest": "ee55c959d6fb177834a4536e54e53ea0f555ea9ad391006c2bf379bb9d4212e6"
+    "digest": "8fcdf8e65a07ad48178d7fd9625a678fec948d56dc0d831619d1e5f53a3109a7"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",

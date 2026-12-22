@@ -311,7 +311,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
           key={r.line.id}
         >
           <div>
-            <strong>{r.line.name}</strong>
+            <strong className="wrap-anywhere">{r.line.name}</strong>
             <p className="text-body-medium text-pencil">
               {C.perYear(formatMoney(r.perYear))}
             </p>
