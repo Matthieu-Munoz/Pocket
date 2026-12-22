@@ -1,7 +1,12 @@
 "use client";
 
 import { HOME_COPY } from "@pocket/shared";
-import { type ChangeEventHandler, type CSSProperties, useId } from "react";
+import {
+  type ChangeEventHandler,
+  type ComponentProps,
+  type CSSProperties,
+  useId,
+} from "react";
 import {
   displayAmount,
   editedAmount,
@@ -50,6 +55,19 @@ export function AmountEntry({
       error={error}
       refusal={refusal}
       onJoined={() => refuse("")}
+      onInput={(event) => {
+        // Replacing a displayed comma with a comma keeps the DOM value
+        // unchanged. React skips onChange, but the explicit edit counts.
+        const input = event.nativeEvent as InputEvent;
+        if (
+          typedDot &&
+          event.currentTarget.value === shown &&
+          (input.data === "," ||
+            input.inputType === "insertFromPaste" ||
+            input.inputType === "insertFromDrop")
+        )
+          onRaw(raw);
+      }}
       onChange={(event) => {
         const input = event.nativeEvent as InputEvent;
         // Rejected text is verbatim. It contains no generated groups.
@@ -83,6 +101,7 @@ export function SheetAmountField({
   error,
   refusal,
   onJoined,
+  onInput,
   onChange,
 }: {
   shown: string;
@@ -91,6 +110,7 @@ export function SheetAmountField({
   error?: string;
   refusal: string | null;
   onJoined: () => void;
+  onInput?: ComponentProps<"input">["onInput"];
   onChange: ChangeEventHandler<HTMLInputElement>;
 }) {
   const id = useId();
@@ -122,6 +142,7 @@ export function SheetAmountField({
           aria-describedby={refusal ? `${id}-refusal` : error}
           className="obj-entry max-w-full min-w-[1ch] bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
           onFocus={(event) => event.currentTarget.select()}
+          onInput={onInput}
           onChange={onChange}
         />
         {/* _0 €_: the money format's no-break space, no box (D16.9). */}
