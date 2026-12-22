@@ -117,7 +117,12 @@ export function useAutomaticEntries(today?: IsoDate): void {
   const actions = useStoreActions();
   const run = useRef(actions.run);
   run.current = actions.run;
-  const ready = useStoreSelect((s) => s.phase === "ready");
+  // A partial pull can withhold an automatic payment even after this copy
+  // has been ready for days. Resume when the missing rows arrive, without
+  // making every routine sync trigger another pass.
+  const ready = useStoreSelect(
+    (s) => s.phase === "ready" && !s.sync?.pullIncomplete,
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: Home stays open across midnight
   useEffect(() => {
     if (!ready) return;

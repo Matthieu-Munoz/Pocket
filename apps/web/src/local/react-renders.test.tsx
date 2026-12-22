@@ -224,6 +224,21 @@ describe("a sync status change doesn't re-render the screens (web)", () => {
     expect(wouldRender()).toBe(true);
   });
 
+  it("resumes a held automatic pass once the incomplete pull finishes", () => {
+    const t = tab();
+    render(t, () => useAutomaticEntries());
+    syncMoves(t, { state: "failed", pullIncomplete: true });
+    expect(wouldRender()).toBe(true);
+    render(t, () => useAutomaticEntries());
+    syncMoves(t, { state: "syncing", pullIncomplete: true });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { state: "idle", pullIncomplete: false });
+    expect(wouldRender()).toBe(true);
+    render(t, () => useAutomaticEntries());
+    syncMoves(t, { state: "idle", lastSyncedAt: "2026-12-15T10:01:00.000Z" });
+    expect(wouldRender()).toBe(false);
+  });
+
   it("useAutomaticEntries: not on a status change", () => {
     const t = tab();
     render(t, () => useAutomaticEntries());
