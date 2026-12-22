@@ -250,6 +250,54 @@ describe("TabStore", () => {
     expect(b.snapshot.sync?.state).toBe("idle");
   });
 
+  it("waits for the pending time correction before posting automatic bills on reload", async () => {
+    const { tab, relay } = await browser();
+    const first = tab();
+    await until(
+      () => txCount(first) > 0 && first.snapshot.sync?.state === "idle",
+      "loaded",
+    );
+    const existing = new Set(
+      first.snapshot.state?.all("transaction").map((t) => t.id),
+    );
+    await first.close();
+    const pull = relay.syncPull.bind(relay);
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let pulling = false;
+    relay.syncPull = async (args) => {
+      pulling = true;
+      await pending;
+      return pull(args);
+    };
+    const a = tab({
+      pinnedToday: null,
+      wallMs: () => Date.parse("2027-03-15T11:00:00Z"),
+      lastServerDate: () => ({
+        date: "Thu, 10 Dec 2026 18:00:00 GMT",
+        receivedAtMs: 0,
+      }),
+      monoNow: () => 0,
+    });
+    try {
+      await until(() => ready(a) && pulling, "sync pending");
+      const log = a.run({ type: "automatic.materialize" });
+      // A regular command still completes immediately while offline or waiting.
+      await a.run({ type: "icons.move" });
+      release();
+      expect(await log).not.toHaveProperty("error");
+      const future = a.snapshot.state
+        ?.all("transaction")
+        .filter((t) => !existing.has(t.id) && t.date > TODAY);
+      expect(future?.map((t) => t.date)).toEqual([]);
+      expect(a.snapshot.clockOffsetMs).toBeLessThan(0);
+    } finally {
+      release();
+    }
+  });
+
   it("a browser set to 2030: once the relay's Date is known, the store's today is the relay's and an expense dated 2030 is refused (R4, R5)", async () => {
     const { tab } = await browser();
     const at2030 = Date.parse("2030-06-15T10:00:00.000Z");
