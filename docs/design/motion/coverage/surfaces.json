@@ -3562,9 +3562,15 @@
     "baseline": true
   },
   "apps/web/src/ui/system/screen-arrival.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.arrival.open-a-new-destination",
+      "recovery.skeleton.open-tes-12-mots"
+    ],
+    "reason": "The device-only recovery screen arrives when it first appears. Keep the existing grid skeleton swap and never replay the entrance on a later sync.",
+    "evidence": "Keel delayed-first-pull production browser tests and approved offline previews in both preferences. Screen reader timing still open.",
     "area": "controls",
-    "digest": "6d1c8d8c8981589ea0a6a8a9f6cfb415eb423537baafc55096443bd5b089e86b",
-    "baseline": true
+    "digest": "93057855395d154e006d6ec86e41b963c94675b8b7f1b3cb501bcad644580772"
   },
   "apps/web/src/ui/system/scroll-row.tsx": {
     "decision": "unchanged",
