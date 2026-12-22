@@ -259,6 +259,10 @@ export function createSqliteAdapter(
         "PRAGMA user_version",
       );
       if (row?.user_version === STORE_SCHEMA_VERSION) return;
+      // A downgrade cannot interpret a future schema. In particular,
+      // never stamp it as current or open it as a new, empty store.
+      if (row && row.user_version > STORE_SCHEMA_VERSION)
+        throw new Error("sqlite: unsupported store version");
       // One transaction: a kill leaves the old version, whole.
       await db.withTransactionAsync(async () => {
         await db.execAsync(SCHEMA);
