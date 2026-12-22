@@ -392,7 +392,6 @@ describe("the rows under the Hors plan subtotal", () => {
         tx({ date: "2026-11-09" }),
         late,
         tx({ date: "2026-12-10" }),
-        tx({ beforePocket: true }),
       ],
     };
     const frozen = closeSpendingRows(input, cutoff, {
@@ -434,4 +433,13 @@ describe("the rows under the Hors plan subtotal", () => {
       expect(rows.late.map((r) => r.amount)).toEqual([1200]);
     }
   });
+});
+
+it("itemises before-Pocket rows when the budget input counts them", () => {
+  const entry = tx({ beforePocket: true });
+  const input = { ...reopened, transactions: [entry] };
+  expect(closePreview(input, []).unplanned).toBe(1000);
+  expect(closeSpendingRows(input, null).unplanned).toEqual([
+    { tx: entry, amount: 1000 },
+  ]);
 });

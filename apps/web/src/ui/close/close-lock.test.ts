@@ -473,3 +473,24 @@ it("opens only the six net Hors plan expenses in the frozen November sum", () =>
     close.snapshot.unplanned,
   );
 });
+
+it("keeps a negative carry after the opening even when there is no income group", () => {
+  const { groups } = closeDetailView({
+    snapshot: {
+      ...closeSnapshot(ready),
+      income: 0,
+      opening: 7500,
+      carriedIn: -1234,
+      lines: [],
+    },
+    lines: [],
+    month: NOV,
+    unresolved: [],
+    skipped: [],
+    unplanned: [],
+  });
+  expect(s(groups.slice(0, 2).map((g) => [g.label, g.amount]))).toEqual([
+    ["Sur tes comptes", "+ 75 €"],
+    ["Reporté d’octobre", "− 12,34 €"],
+  ]);
+});

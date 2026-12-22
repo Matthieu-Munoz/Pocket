@@ -567,46 +567,61 @@ export function CloseDetail({
         {view.title}
       </Text>
       {view.rows.map((row) => {
-        const expanded = open.has(row.key);
+        const expandable = row.lines.length > 0;
+        const expanded = expandable && open.has(row.key);
+        const summary = (
+          <>
+            <Text style={[label, styles.grow, { color: colors.onSurface }]}>
+              {row.label}
+            </Text>
+            <MoneyInText
+              style={[
+                row.pencil ? pencilMoney : money,
+                { color: colors.onSurface },
+              ]}
+            >
+              {row.text}
+            </MoneyInText>
+          </>
+        );
         return (
           <View
             key={row.key}
             style={[styles.detailRow, { borderBottomColor: pocket.divider }]}
           >
-            <RingPressable
-              ring={{ radius: corner.small, inside: true }}
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
-              accessibilityLabel={row.spoken}
-              disabled={row.lines.length === 0}
-              onPress={() =>
-                setOpen((s) => {
-                  const next = new Set(s);
-                  if (next.has(row.key)) next.delete(row.key);
-                  else next.add(row.key);
-                  return next;
-                })
-              }
-              style={styles.sum}
-              testID="close-detail-row"
-            >
-              <Icon
-                name={expanded ? "expand_less" : "expand_more"}
-                size={size.iconInline}
-                color={pocket.pencil}
-              />
-              <Text style={[label, styles.grow, { color: colors.onSurface }]}>
-                {row.label}
-              </Text>
-              <MoneyInText
-                style={[
-                  row.pencil ? pencilMoney : money,
-                  { color: colors.onSurface },
-                ]}
+            {expandable ? (
+              <RingPressable
+                ring={{ radius: corner.small, inside: true }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded }}
+                accessibilityLabel={row.spoken}
+                onPress={() =>
+                  setOpen((s) => {
+                    const next = new Set(s);
+                    if (next.has(row.key)) next.delete(row.key);
+                    else next.add(row.key);
+                    return next;
+                  })
+                }
+                style={styles.sum}
+                testID="close-detail-row"
               >
-                {row.text}
-              </MoneyInText>
-            </RingPressable>
+                <Icon
+                  name={expanded ? "expand_less" : "expand_more"}
+                  size={size.iconInline}
+                  color={pocket.pencil}
+                />
+                {summary}
+              </RingPressable>
+            ) : (
+              <View
+                accessible
+                accessibilityLabel={row.spoken}
+                style={[styles.sum, styles.staticSum]}
+              >
+                {summary}
+              </View>
+            )}
             {expanded
               ? row.lines.map((l) => (
                   <View
@@ -785,6 +800,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space[2],
   },
+  staticSum: { paddingLeft: size.iconInline + space[2] },
   grow: { flex: 1 },
   line: {
     flexDirection: "row",

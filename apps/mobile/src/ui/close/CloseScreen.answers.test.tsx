@@ -120,7 +120,10 @@ vi.mock("../system/OverflowMenu", () => ({
 vi.mock("../system/PocketHost", () => ({
   PocketHost: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/Icon", async () => {
+  const { reactNative: RN } = await import("../objects/testing");
+  return { Icon: ({ name }: { name: string }) => <RN.View testID={name} /> };
+});
 vi.mock("../system/IconButton", async () => {
   const { reactNative: RN } = await import("../objects/testing");
   return {
@@ -853,4 +856,96 @@ it("reports the net late change when an edit prevents reconstructing the purchas
     "moins 13 euros",
   );
   await p.unmount();
+});
+
+describe("closed months with only part of their history", () => {
+  const data = bootstrapFixture() as LocalData;
+  async function summary(key: string) {
+    const close = data.closes.find((c) => c.month === key);
+    if (!close) throw new Error("no close");
+    return page({ ...closed(), close }, data);
+  }
+
+  it("October has a static Hors plan total and chevrons only on the four expandable rows", async () => {
+    const p = await summary("2026-10");
+    const nodes = await p.look();
+    const total = nodes.find(
+      (n) => n.props.accessibilityLabel === "Hors plan, moins 351 euros 35",
+    );
+    expect(total?.type).toBe("View");
+    expect(total?.props.accessible).toBe(true);
+    expect(total?.props.onPress).toBeUndefined();
+    expect(total?.props.accessibilityRole).toBeUndefined();
+    expect(total?.props.accessibilityState).toBeUndefined();
+    expect(nodes.filter((n) => n.props.testID === "expand_more")).toHaveLength(
+      4,
+    );
+    expect(await p.text()).toContain("− 351,35 €");
+    await p.unmount();
+  });
+
+  it("September opens its 2580 € income without counting the separate 188 € carry twice", async () => {
+    const p = await summary("2026-09");
+    await p.press("close-detail-row", 0);
+    expect(await p.text()).toEqual(
+      expect.arrayContaining([
+        "+ 2 580 €",
+        "Salaire",
+        "2 400 €",
+        "Titres-restaurant",
+        "180 €",
+        "Reporté d’août",
+        "+ 188 €",
+      ]),
+    );
+    expect(
+      (await p.look()).some(
+        (n) =>
+          n.props.accessibilityLabel === "Reporté d’août, plus 188 euros" &&
+          !n.props.onPress,
+      ),
+    ).toBe(true);
+    await p.press("close-detail-row", 0);
+    expect(await p.text()).not.toContain("Salaire");
+    await p.unmount();
+  });
+
+  it("shows a first month's dated opening and a negative carry even without income", async () => {
+    const first = {
+      ...open().preview,
+      income: 0,
+      carriedIn: -1234,
+      opening: 7500,
+    };
+    const p = await page(
+      { ...open(), preview: first },
+      {
+        ...data,
+        rules: [
+          {
+            fromMonth: NOV,
+            startDay: 5,
+            start: {
+              day: date("2026-11-17"),
+              at: "2026-11-17T10:00:00.000Z",
+              opening: 7500,
+              passed: [],
+              later: [],
+              held: [],
+            },
+          },
+        ],
+      },
+    );
+    expect(await p.text()).toEqual(
+      expect.arrayContaining([
+        "Sur tes comptes au 17 novembre",
+        "+ 75 €",
+        "Reporté d’octobre",
+        "− 12,34 €",
+      ]),
+    );
+    expect(await p.text()).not.toContain("Revenus");
+    await p.unmount();
+  });
 });
