@@ -90,11 +90,17 @@ async function originProbe<T>(
 ) {
   try {
     const response = await fetch(`http://web:3000/api/${path}`, options());
-    return schema.parse(await response.json());
+    return { ok: response.ok, value: schema.parse(await response.json()) };
   } catch {
     return null;
   }
 }
+// Retain the origin's diagnostic values on a 503 without reporting
+// availability when the HTTP response and the JSON disagree.
+function serviceStatus(ok: boolean, health: z.infer<typeof healthSchema>) {
+  return ok && health.status === "ok" && health.db === "ok" ? "ok" : "degraded";
+}
+
 async function publicProbe() {
   try {
     const response = await fetch("https://pocket-app.fr/api/health", options());
@@ -103,7 +109,7 @@ async function publicProbe() {
       return "challenge";
     }
     const health = healthSchema.parse(await response.json());
-    return response.ok && health.status === "ok" ? "ok" : "degraded";
+    return serviceStatus(response.ok, health);
   } catch {
     return "unknown";
   }
@@ -111,8 +117,13 @@ async function publicProbe() {
 export async function system(db: DB) {
   const start = performance.now();
   const [h, publicStatus, release, [size], history] = await Promise.all([
-    originProbe("health", healthSchema).then((health) => ({
-      health,
+    originProbe("health", healthSchema).then((response) => ({
+      health: response
+        ? {
+            ...response.value,
+            status: serviceStatus(response.ok, response.value),
+          }
+        : null,
       latency: Math.round(performance.now() - start),
     })),
     publicProbe(),
@@ -128,5 +139,11 @@ export async function system(db: DB) {
     db`select pg_database_size(current_database())::float8 as bytes`,
     db`select id,name,completed_at,ok from admin.job_history order by id desc limit 28`,
   ]);
-  return { ...h, publicStatus, release, size: size.bytes, history };
+  return {
+    ...h,
+    publicStatus,
+    release: release?.ok ? release.value : null,
+    size: size.bytes,
+    history,
+  };
 }
