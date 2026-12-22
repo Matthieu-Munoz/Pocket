@@ -1218,12 +1218,13 @@
     "ids": [
       "plan.instalment.check-a-multi-payment-purchase",
       "plan.segment.split-the-total-or-enter-each-installment",
-      "controls.result.update"
+      "controls.result.update",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Tokens, words from copy modules and inline-row spacing only; no motion changed",
-    "evidence": "Vitest: plan, ahead, subscriptions, setup and guard suites pass (2435 tests in src/ui); emulator screenshots in /private/tmp/pocket-shots/android-plan. TalkBack and a physical phone not checked.",
+    "reason": "Correct schedule dates and margin using the existing plan calendar. No trigger or timing changes.",
+    "evidence": "Keel local calendar and host checks in instpreview, including a shortened first month and custom payments. Native TalkBack and physical haptics remain open.",
     "area": "plan",
-    "digest": "638eddd335c99abb338a55ba6c2ab24c02d468d6805be6700ecbf70df7c72332"
+    "digest": "a0929849fc56dd052201e77967cd9bc905704969d324f7578e3a3999933a9ffd"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
     "decision": "unchanged",
@@ -3132,12 +3133,16 @@
     "digest": "6ac06b84b6f4bae4987701733ae4552c985ca20899aa49c0547f8b13dc6344b2"
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Callers of the one locked editor and instalment pane; props removed only, resting UI and focus order unchanged",
-    "evidence": "vitest form-strips.test.tsx; e2e plan.spec.ts, plan-instalments.spec.ts passed",
+    "decision": "unchanged",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.result.update",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Correct schedule dates and margin using the existing plan calendar. No trigger or timing changes.",
+    "evidence": "Keel local calendar and host checks in instpreview, including a shortened first month and custom payments. Native TalkBack and physical haptics remain open.",
     "area": "plan",
-    "digest": "3ec3a252775f69b7fd034543d1f9ad7383894ecbdf11bad7e48871c64e00477b"
+    "digest": "ed9b22663aec0bac2485566906778f7167fe27bdc64b5d6743df3e2d4f0c127b"
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "decision": "unchanged",
