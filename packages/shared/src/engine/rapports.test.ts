@@ -2,9 +2,17 @@
 // the plan, and the habits the prototype finds in them (rapports/app.js).
 import { describe, expect, it } from "vitest";
 import type { IsoDate, MonthKey } from "../domain/primitives";
-import { exampleWorld as W } from "../fixtures/example-world";
+import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
-import { DEC, inputOf, NOV, tx, worldWithNovembre } from "./close.testkit";
+import { closePreview, closeSnapshot } from "./close";
+import {
+  DEC,
+  inputOf,
+  NOV,
+  potRepay,
+  tx,
+  worldWithNovembre,
+} from "./close.testkit";
 import { type ReportPurchase, reportMonths, unplannedHabits } from "./rapports";
 import { monthlyTotals } from "./reports";
 
@@ -183,5 +191,88 @@ it("classifies corrections made offline before another device closes, even at ze
   expect(total).toMatchObject({
     income: old.income + 1000,
     spending: old.spent + 1000,
+  });
+});
+
+describe("closed reports reconcile bars, details and recovery", () => {
+  const base = inputOf(worldWithNovembre(), NOV);
+  function history(rows: typeof base.transactions) {
+    const original = base.closes.find((c) => c.month === NOV);
+    if (!original) throw new Error("Missing November close");
+    const ctx = {
+      ...base,
+      carried: [],
+      pendingTransfers: [],
+      transactions: rows,
+      closes: [],
+    };
+    const snapshot = closeSnapshot(closePreview(ctx, []));
+    return {
+      ...ctx,
+      closes: [
+        {
+          ...original,
+          snapshot,
+          leftoverSplit: { pot: 0, nextMonth: snapshot.leftover },
+          leftoverChoice: { kind: "carry" as const },
+        },
+      ],
+    };
+  }
+  it("preserves equal income and spending if the legacy rows are absent", () => {
+    const ledger = history([tx({ type: "income" }), tx({})]);
+    const [r] = reportMonths({ ...ledger, transactions: [] }, NOV, NOV, today);
+    expect(r).toMatchObject({
+      income: 1000,
+      unplanned: 1000,
+      lateUnplanned: 0,
+    });
+  });
+  const change = (amount: number) => [
+    {
+      id: X.lines.loyer,
+      intoMonth: DEC,
+      amount,
+      reason: "lateChange" as const,
+      fromMonth: NOV,
+      lineId: null,
+      createdAt: today,
+      updatedAt: today,
+    },
+  ];
+  it("moving a bill to the pot changes fixed costs only", () => {
+    const bill = tx({ lineId: X.lines.loyer });
+    const covered = { ...bill, paidFromPotId: X.pots.voyage };
+    const ctx = {
+      ...history([bill]),
+      transactions: [covered],
+      pendingTransfers: [potRepay(covered, 1000, X.pots.voyage)],
+      carried: change(1000),
+    };
+    for (const closes of [ctx.closes, []]) {
+      const [r] = reportMonths({ ...ctx, closes }, NOV, NOV, today);
+      expect(r).toMatchObject({ fixed: 0, unplanned: 0, lateUnplanned: 0 });
+      expect(r?.lines.find((l) => l.lineId === X.lines.loyer)?.real).toBe(0);
+    }
+  });
+  it("a corrected savings line agrees with its aggregate", () => {
+    const saving = tx({
+      type: "transfer",
+      lineId: X.lines.voyage,
+      toPotId: X.pots.voyage,
+      toAccountId: X.accounts.livretA,
+    });
+    const [r] = reportMonths(
+      {
+        ...history([saving]),
+        transactions: [{ ...saving, amount: 1300 }],
+        carried: change(-300),
+      },
+      NOV,
+      NOV,
+      today,
+    );
+    expect(r?.savings).toBe(1300);
+    expect(r?.lines.find((l) => l.lineId === X.lines.voyage)?.real).toBe(1300);
   });
 });
