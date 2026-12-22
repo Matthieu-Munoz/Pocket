@@ -1,7 +1,7 @@
 "use client";
 
 import { HOME_COPY } from "@pocket/shared";
-import { type CSSProperties, useId, useRef, useState } from "react";
+import { type CSSProperties, useId, useRef } from "react";
 import {
   displayAmount,
   editedAmount,
@@ -22,12 +22,14 @@ import { useSheetKeys } from "./sheet-keypad";
 export function AmountEntry({
   raw,
   onRaw,
+  refused,
   ink = false,
   readOnly = false,
   error,
 }: {
   raw: string;
-  onRaw: (raw: string) => void;
+  onRaw: (raw: string, rejection?: string) => void;
+  refused: string | null;
   ink?: boolean;
   readOnly?: boolean;
   /** The id of what says it is wrong. */
@@ -38,23 +40,11 @@ export function AmountEntry({
   // A typed dot is displayed as a comma. Remember it until the group
   // is complete so 1.234,56 and 1.234.56 stay distinguishable.
   const typedDot = useRef(false);
-  // Keep the entire rejected input visible until corrected. Its host
-  // sees no amount, so neither the old value nor a trailing digit can
-  // be submitted as a payment.
-  const [refusal, setRefusal] = useState<{
-    text: string;
-    message: string;
-  } | null>(null);
-  if (refusal && raw !== "") setRefusal(null); // Sheet keypad corrected it.
-  const shown = refusal?.text ?? displayAmount(raw);
-  const refuse = (input: string) => {
-    const reason = readAddAmount(input);
-    setRefusal({
-      text: input,
-      message: "error" in reason ? reason.error : "Indique un montant",
-    });
-    onRaw("");
-  };
+  const shown = refused ?? displayAmount(raw);
+  const reason = refused !== null ? readAddAmount(refused) : null;
+  const refusal =
+    reason && ("error" in reason ? reason.error : "Indique un montant");
+  const refuse = (input: string) => onRaw("", input);
   const chars = Math.max(1, shown.length);
   return (
     <>
@@ -100,7 +90,6 @@ export function AmountEntry({
             }
             const step = typeAmount(text);
             if ("raw" in step) {
-              setRefusal(null);
               onRaw(step.raw);
             } else
               refuse(
@@ -119,7 +108,7 @@ export function AmountEntry({
           id={`${id}-refusal`}
           className="text-center text-body-small text-error"
         >
-          {refusal.message}
+          {refusal}
         </p>
       ) : null}
     </>

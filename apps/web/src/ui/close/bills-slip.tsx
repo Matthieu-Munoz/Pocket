@@ -215,7 +215,7 @@ function PaidForm({
   target: { planned: Cents; amount: Cents };
   onPaid: (amount: Cents) => void;
 }) {
-  const { raw, onRaw, onKey } = useSheetAmount(rawFromCents(target.amount));
+  const { raw, entry, onKey } = useSheetAmount(rawFromCents(target.amount));
   const cents = rawCents(raw);
   const diff = cents ? cents - target.planned : 0;
   const hint = useId();
@@ -231,7 +231,7 @@ function PaidForm({
         onPaid(cents);
       }}
     >
-      <AmountEntry raw={raw} onRaw={onRaw} ink />
+      <AmountEntry {...entry} ink />
       <p
         id={hint}
         aria-live="polite"

@@ -2,7 +2,7 @@
 
 import { pressLook } from "@pocket/shared";
 import { useState, useSyncExternalStore } from "react";
-import { type Key, pressKey } from "@/ui/add/amount";
+import { type Key, pressKey, typeAmount } from "@/ui/add/amount";
 import { KeyButton, LABELS } from "@/ui/add/keypad";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -38,16 +38,30 @@ export function useSheetKeys(): boolean {
 export function useSheetAmount(start: string) {
   const [raw, setRaw] = useState(start);
   const [fresh, setFresh] = useState(start !== "");
-  const onRaw = (next: string) => {
+  // Keep the text rejected by the field visible to the keypad too. Only
+  // a corrected value may reach the sheet's preview or submit action.
+  const [refused, setRefused] = useState<string | null>(null);
+  const onRaw = (next: string, rejection: string | null = null) => {
+    setRefused(rejection);
     setFresh(false);
     setRaw(next);
   };
   const onKey = (key: Key) => {
+    if (refused !== null) {
+      if (key === "clear") onRaw("");
+      else if (key === "back") {
+        const text = refused.slice(0, -1);
+        const step = typeAmount(text);
+        if ("raw" in step) onRaw(step.raw);
+        else onRaw("", text);
+      }
+      return;
+    }
     const step = pressKey(fresh ? "" : raw, key);
     if ("raw" in step) onRaw(step.raw);
     else if (fresh && key === "back") onRaw("");
   };
-  return { raw, onRaw, onKey };
+  return { raw, onRaw, onKey, entry: { raw, onRaw, refused } };
 }
 
 /**

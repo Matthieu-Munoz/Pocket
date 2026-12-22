@@ -66,7 +66,7 @@ export function BillSheet({
     { defaultAccountId },
     accounts,
   );
-  const { raw, onRaw, onKey } = useSheetAmount(rawFromCents(start.amount));
+  const { raw, entry, onKey } = useSheetAmount(rawFromCents(start.amount));
   const [date, setDate] = useState<IsoDate>(start.date);
   const [selected, setAccountId] = useState<Id | null>(start.accountId);
   const accountId = accounts.find((a) => a.id === selected)?.id ?? null;
@@ -112,8 +112,7 @@ export function BillSheet({
     >
       <AmountEntry
         ink
-        raw={raw}
-        onRaw={onRaw}
+        {...entry}
         readOnly={saving}
         error={error ? `${uid}-error` : undefined}
       />

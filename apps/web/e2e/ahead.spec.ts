@@ -105,6 +105,36 @@ test("Comptes projections keep the selected pot or loan across months", async ({
   await page.goto(`/ahead#loan-${exampleIds.accounts.pretAuto}`);
   await expect(page.getByText(/Prêt auto\s:\s3.024/)).toBeVisible();
 });
+test("the compact keypad corrects refused input without accepting a suffix", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/ahead");
+  await page.getByRole("button", { name: "Projet" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Nom").fill("Train");
+  const field = sheet.locator("input").first();
+  const submit = sheet.getByRole("button", { name: "Ajouter au plan" });
+  const back = sheet.getByRole("button", { name: "Effacer", exact: true });
+  await field.pressSequentially("12,345");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await sheet.getByRole("button", { name: "6", exact: true }).click();
+  await expect(field).toHaveValue("12,345");
+  await expect(submit).toBeDisabled();
+  await back.click();
+  await expect(field).toHaveValue("12,34");
+  await expect(submit).toBeEnabled();
+  await field.fill("100000,01");
+  await expect(submit).toBeDisabled();
+  await back.click({ delay: 1000 });
+  await expect(field).toHaveValue("");
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
+  await expect(submit).toBeDisabled();
+  await sheet.getByRole("button", { name: "6", exact: true }).click();
+  await expect(field).toHaveValue("6");
+  await expect(submit).toBeEnabled();
+});
+
 test("project preview and write", async ({ page }) => {
   await page.goto("/ahead");
   await page.getByRole("button", { name: "Projet" }).click();

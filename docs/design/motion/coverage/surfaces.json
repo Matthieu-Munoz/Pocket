@@ -788,17 +788,19 @@
     "digest": "5b3c6fb91cfe9771b9680d186c9336600ddd3d7666e5716b23e3fab7dd9b563a"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "ahead.project.preview",
       "ahead.lines.read",
       "ahead.pocket.read",
-      "ahead.detail.open-a-coming-month"
+      "ahead.detail.open-a-coming-month",
+      "ahead.project.open",
+      "ahead.project.save"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Reuse the Project and Spread sheet, native selection and existing save controls. Validate against current choices in place, keeping keypad rejection still.",
+    "evidence": "Keel K36 and K37. Locked À venir, future-motion and future-key-motion previews both modes. future-stale-red and green show the retained draft and explicit replacement, shared account test and compact-green. Android account interruption and speech pending.",
     "area": "ahead",
-    "digest": "12761460294b30503b4b38330cecb34065f297a3cbd330bafb65cfb4885595c5"
+    "digest": "edbcfa8c88ccd796b0a7541493bdbdaeb5d7a863320ea57b958725ac6db166e2"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -2731,16 +2733,19 @@
     "digest": "f46285916335c765260872d8094e97e238b2dfb0a9956b68f94844b7c9a93bf1"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "ahead.lines.read",
       "ahead.lines.expand",
-      "ahead.detail.open-a-coming-month"
+      "ahead.detail.open-a-coming-month",
+      "ahead.project.open",
+      "ahead.project.preview",
+      "ahead.project.save"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Reuse the Project and Spread sheet, native selection and existing save controls. Validate against current choices in place, keeping keypad rejection still.",
+    "evidence": "Keel K36 and K37. Locked À venir, future-motion and future-key-motion previews both modes. future-stale-red and green show the retained draft and explicit replacement, shared account test and compact-green. Android account interruption and speech pending.",
     "area": "ahead",
-    "digest": "0394d33441a0f9f3e844b9fca120d041e0b35882837ff626a2d65c7b22dabc3e"
+    "digest": "d377ab09f9a4d9147724e2d759a61440b0f264f5682b245bd4cbbc8a02eb9e5b"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -2859,18 +2864,19 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "check-in.finish.terminer-the-weekly-review",
       "check-in.chip.assign-a-line-to-an-unplanned-transaction",
       "controls.snack.undo-a-recent-change",
       "controls.button.press",
-      "controls.pending.submit-a-slow-request"
+      "controls.pending.submit-a-slow-request",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "check-in",
-    "digest": "4f8fd81aef70db38ccae78c909319a865e86cf57e51a127606169e4731638b66"
+    "digest": "64184163f02f9932b480869a2e64f395c34b5919a7c187b8996ed1d72c071231"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -3732,12 +3738,12 @@
     "digest": "fc2f217c4927f140f613ae6b0671be3071257fb9abe3cfcdc3c0318dc4e95225"
   },
   "apps/mobile/src/app/activity/history.tsx": {
-    "decision": "native",
+    "decision": "reuse",
     "ids": ["navigation.detail.return"],
-    "reason": "Reuse the history stack entry and native Back to restore the report.",
-    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
+    "reason": "Only the internal history subject name changes. Keep the approved Rapports and Activité stack, search and return handling.",
+    "evidence": "Keel K30. Route native and fresh normal and cold reduced captures before internal rename, then symbol-green. No timing or TalkBack claim.",
     "area": "navigation",
-    "digest": "d938aba522825e2b6c859fc22f023d4257564a9db3ba9733602e71c038b34aa0"
+    "digest": "5542ceb9b66a07c3b6dfad63f5ec9ee28f73e9e873aca9e060878efa82b26614"
   },
   "apps/mobile/src/ui/activity/HistoryScreen.tsx": {
     "decision": "reuse",
@@ -3747,10 +3753,10 @@
       "controls.skeleton.wait-for-a-list",
       "activity.filter.clear-filters-or-a-search"
     ],
-    "reason": "The existing search, static scope heading and pocket show the bar and optional month. Query clear keeps its scope and Back leaves history.",
-    "evidence": "Android ReportsScreen, HistoryScreen and filters focused Vitest tests passed. Native Back, TalkBack and device movement in full and reduced modes pending.",
+    "reason": "Only the internal history subject name changes. Keep the approved Rapports and Activité stack, search and return handling.",
+    "evidence": "Keel K30. Route native and fresh normal and cold reduced captures before internal rename, then symbol-green. No timing or TalkBack claim.",
     "area": "activity",
-    "digest": "87c7b27f6701aea4448049645dbf5eb731d6e013a2e37b4b109b1da8d0dc2cff"
+    "digest": "07dbb2063b41c14121d2a6d793f5c78a3b2e85e93b4dc4978d0b446849145296"
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
@@ -4336,11 +4342,14 @@
   },
   "apps/web/src/ui/home/bill-sheet.tsx": {
     "decision": "reuse",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Keep native payment account selection and focus in the existing form. Show the chooser when its saved payer is unavailable.",
-    "evidence": "Keel K19. Inherit home.paymentflow.valider-an-upcoming-payment, native controls.select.choose-an-item-from-a-picker and existing inline error. validate.jpg normal and reduced. due-e2e.log checks rejection, exactly one active payment and undo. due-captures/home-web at 390 and 1440. Speech pending.",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "home",
-    "digest": "b36f39ad73288c745c7c7c3e572cd23fb0247da741488bc54749cfd40dfc8896"
+    "digest": "042eaea028a0b042946f66a5d1710248e5a04cd18c2fa71bdb5df2912ae478d1"
   },
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",
@@ -4390,10 +4399,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
-    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "controls",
-    "digest": "6936dc0a0de5b04cd39187b46814732f6e0c599e3cc3261c1dbe1fbee9e20785"
+    "digest": "ba1446456e35c62ce39157f9416450597fddd1b86b045cc2152406e7ee7dfe51"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4428,12 +4437,15 @@
     "digest": "f587680e5b97a1832fccbda42d6a5544807eba9dfa32c2bb7cc1cebbd2d689d8"
   },
   "apps/web/src/ui/objects/purchase-sheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "WS-07: width steps by name (slim breakpoint; object-sm/object-md/dock-sm/dock-md/segment-icon container sizes); layout only, no motion change",
-    "evidence": "vitest tokens-usage RC5 + objects/literals pass; container widths measured at 195/320/360/390/600-1440 (/private/tmp/pocket-shots/w-web-system/containers-*.json): only the slip row at an ~840px window moves",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "controls",
-    "digest": "55cc67dd4208287d10bfc0cd0776e55cc0341a9512dbf1cd0234db3459a344e0"
+    "digest": "baa9e19cc1463fa86068a5438a14640d4f866da270b90d7a689169bcc15151bb"
   },
   "apps/web/src/ui/objects/sheet-rows.tsx": {
     "decision": "unchanged",
@@ -4523,12 +4535,15 @@
     "digest": "a1bd27005c5025b0f4855c30c64c13e30aaccdbb3f63672b9dafd3a86d301571"
   },
   "apps/web/src/ui/objects/sheet-keypad.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Text sizes become object/M3 roles (WS-04a), stroke and focus ring from tokens (WA1), pot amount wraps only when narrow (RW13); resting sizes kept, no motion touched",
-    "evidence": "vitest ui/objects ui/bars ui/pocket app/kit: 271 passed; literals.test.ts compiles all 129 role classes",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "controls",
-    "digest": "97402cc90992e97fba2536297d9a8e6b0732cf67d2516876b6b3f3210268a9af"
+    "digest": "f3e665d4e885ddec812bd77ca6a6dc4842cb5e1dc05d78194795ff1a1adf8025"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "unchanged",
@@ -4663,10 +4678,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "activity.transaction.preview"
     ],
-    "reason": "Keep native text entry, field feedback and existing controls. The multiline rejection happens before browser normalization. Caret restoration has no independent motion.",
-    "evidence": "Keel K22 K23. Patterns French numbers, field and validation offline full and reduced previews in drop-review. Chromium drop-red and caret-drop-red reproduced joined rows and misplaced insertion. drop-green covered Add, correction and bill. Other hosts, screen readers and IMEs unverified.",
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "activity",
-    "digest": "5e250241d53aa738ee9574953136aa12d58e67af442a6ee3510106cd7627bc34"
+    "digest": "4a01ae9a69d3096ca43e220211f087561105021f7d533f910f8fd49e2da8aca1"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",
@@ -5005,12 +5020,15 @@
     "digest": "c31716b2368cf19c38b49351206e0ebaf00fddeeca3887003d63adf02a16bb61"
   },
   "apps/web/src/ui/subscriptions/subscription-form.tsx": {
-    "decision": "unchanged",
-    "ids": ["ahead.subscription.form"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "ahead.subscription.form",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "ahead",
-    "digest": "c57e35451eed064b3f08c22ba5261facef403e514bea9b0c4ce7609d9e0f9f2f"
+    "digest": "6d3c797c536d76bf08dba541ebcda30a3ae59da81f0ac3d9220d9cb326b72e6b"
   },
   "apps/mobile/src/ui/system/EntryAmountField.tsx": {
     "decision": "reuse",
@@ -5177,15 +5195,16 @@
     "digest": "57df0e5b51cdeec66a135c5cc2a07fe66f1ce9eba226b1a8bafbecbaf18ebd6b"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
-      "controls.button.press"
+      "controls.button.press",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep the existing sheet, keypad press, native editing and inline refusal. Backspace corrects the visible number. Holding it clears the field. No new movement, reward or timing.",
+    "evidence": "Keel K37. Keypad and field previews full and reduced. compact-red stuck, compact-green corrected, cleared and rejected a suffix in Project. Other host interruptions, touch devices and speech outstanding.",
     "area": "close",
-    "digest": "d74c4206a6e7f9919b042094ecd5b790bc8fd0d0b0aa5732b79286b191915bcc"
+    "digest": "31e37705b19faebc7197ec6fcd0847bfbcbc54476c896cfb9c487e684affcda9"
   },
   "apps/web/src/ui/close/close-parts.tsx": {
     "decision": "unchanged",

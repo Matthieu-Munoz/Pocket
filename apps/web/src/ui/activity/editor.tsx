@@ -153,7 +153,7 @@ export function Editor({
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
   const [split, setSplit] = useState(false);
-  const { raw: part, onRaw: setPart, onKey } = useSheetAmount("");
+  const { raw: part, onRaw: setPart, entry, onKey } = useSheetAmount("");
   const changed = draftChanged(start, draft);
   useLeaveGuard(changed && !busy);
   const update = (patch: Partial<AddDraft>) => setDraft({ ...draft, ...patch });
@@ -732,7 +732,7 @@ export function Editor({
         onClose={() => setSplit(false)}
         title="Séparer une partie"
       >
-        <AmountEntry raw={part} onRaw={setPart} ink />
+        <AmountEntry {...entry} ink />
         <p className="my-3">
           {ready
             ? `${formatMoney(tx.amount - cents)} restent ${originalLine ? `dans ${originalLine.name}` : "hors plan"}.`

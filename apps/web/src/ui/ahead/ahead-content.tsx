@@ -576,7 +576,7 @@ function Project({
   close: () => void;
 }) {
   const proposal = spread ? view.spread : null;
-  const { raw, onRaw, onKey } = useSheetAmount("");
+  const { raw, entry, onKey } = useSheetAmount("");
   const [name, setName] = useState("");
   const [target, setTarget] = useState<MonthKey | null>(null);
   const [initial] = useState(view.accounts[0]?.id);
@@ -625,7 +625,7 @@ function Project({
       title={spread ? C.prepareTitle(title) : C.projectTitle}
     >
       <div className="grid gap-3">
-        {!spread ? <AmountEntry raw={raw} onRaw={onRaw} /> : null}
+        {!spread ? <AmountEntry {...entry} /> : null}
         {option ? (
           <div aria-live="polite">
             {!spread ? (
@@ -704,7 +704,7 @@ function Project({
                   onChange={(e) =>
                     setAccount(
                       view.accounts.find((a) => a.id === e.target.value)?.id ??
-                        account,
+                        selected,
                     )
                   }
                 >

@@ -496,7 +496,7 @@ function FixForm({
   balance: Cents;
   onFix: (balance: Cents) => void;
 }) {
-  const { raw, onRaw, onKey } = useSheetAmount(
+  const { raw, entry, onKey } = useSheetAmount(
     rawFromCents(Math.max(0, balance) as Cents),
   );
   const typed = rawCents(raw);
@@ -514,7 +514,7 @@ function FixForm({
       <p className="text-center text-body-medium text-on-surface-variant">
         {P.inPocket(formatMoney(balance))}
       </p>
-      <AmountEntry raw={raw} onRaw={onRaw} ink />
+      <AmountEntry {...entry} ink />
       <p
         aria-live="polite"
         className="min-h-5 text-center text-body-medium text-pencil"
