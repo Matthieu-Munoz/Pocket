@@ -2218,17 +2218,23 @@
     "baseline": true
   },
   "apps/web/src/app/connexion/google-button.tsx": {
+    "decision": "unchanged",
+    "ids": ["sign-in.press.continuer-avec-google"],
+    "reason": "Keep the provider control whole when the available width changes. No change to its native press, activation, or reduced motion.",
+    "evidence": "Keel local fixed-width substitute, 195 and 320 px loads and live resize to 195 and 390. Provider interaction and assistive technology still open.",
     "area": "sign-in",
-    "digest": "c6dbe80ba2d5c1e1dea3475889ee6648b0b33814f6e8a21ea3b0a32086ca35fa",
-    "baseline": true
+    "digest": "36ad9cc432ac8cde32acb9745ac1abdc6677205cd51392ce66548ffcd951eacf"
   },
   "apps/web/src/app/connexion/page.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "sign-in.press.continuer-avec-google"
+    ],
+    "reason": "Keep the provider control whole when the available width changes. No change to its native press, activation, or reduced motion.",
+    "evidence": "Keel local fixed-width substitute, 195 and 320 px loads and live resize to 195 and 390. Provider interaction and assistive technology still open.",
     "area": "sign-in",
-    "digest": "439822124ecb703bd996906c62e6ead7c6a1996ef9a6acda2008ba95028cb2d2"
+    "digest": "343102a9fd7ae230b053eec8b036218202134b5290b00da559017a8e1f48d5ff"
   },
   "apps/web/src/app/connexion/sign-in-form.tsx": {
     "area": "sign-in",
