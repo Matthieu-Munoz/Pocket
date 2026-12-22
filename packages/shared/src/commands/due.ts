@@ -31,13 +31,13 @@ import type { TransactionType } from "../domain/transactions";
 import type { MonthStartRule } from "../engine/calendar";
 import { dueItems } from "../engine/month";
 import { loanEndedBefore } from "../engine/schedule";
-import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "../views/month-input";
 import { closedMonthEditWrites } from "./closed-edits";
 import { validateCorrection } from "./due-correction";
 import { isMonthClosedIn, ledgerCalendar } from "./late-changes";
+import { overrideOf, overrideRow } from "./overrides";
 import {
   isLate,
   LedgerWrites,
@@ -222,15 +222,6 @@ export function validateDueIn(
   };
 }
 
-/** The month's override for a line, live, whatever its id. */
-function overrideOf(state: LocalState, lineId: Id, month: MonthKey) {
-  return (
-    state
-      .all("lineOverride")
-      .find((o) => o.lineId === lineId && o.month === month) ?? null
-  );
-}
-
 export const dueCommands: CommandHandlers<"due.validate" | "due.skip"> = {
   "due.validate": (state, command, ctx) =>
     ledgerOutcome(() =>
@@ -246,19 +237,13 @@ export const dueCommands: CommandHandlers<"due.validate" | "due.skip"> = {
       }
       if (pendingOnly) requirePending(state, rules, body, ctx);
       const before = overrideOf(state, body.lineId, body.month);
-      const id = before?.id ?? idFor("lineOverride", [body.lineId, body.month]);
-      const override: DataOf<"lineOverride"> = before
-        ? { ...before, amount: 0, updatedAt: ctx.now }
-        : {
-            id,
-            createdAt: ctx.now,
-            updatedAt: ctx.now,
-            lineId: body.lineId,
-            month: body.month,
-            amount: 0,
-          };
+      const override = overrideRow(
+        state,
+        { lineId: body.lineId, month: body.month, amount: 0 },
+        ctx.now,
+      );
       return {
-        writes: [{ kind: "lineOverride", id, data: override }],
+        writes: [{ kind: "lineOverride", id: override.id, data: override }],
         result: { override, previous: before?.amount ?? null },
         notes: [],
       };
