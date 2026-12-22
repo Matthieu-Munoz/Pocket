@@ -26,6 +26,7 @@ const at = vi.hoisted(() => ({
   save: {} as Props,
   said: [] as string[],
   remove: [] as (() => void)[],
+  undo: undefined as (() => void) | undefined,
   back: vi.fn(),
   onBack: () => {},
   prompt: vi.fn(),
@@ -62,7 +63,8 @@ vi.mock("../system/Button", () => ({
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/IconButton", () => ({
   IconButton: (p: Props) => {
-    if (p.icon === "delete") at.remove.push(p.onPress as () => void);
+    if (p.icon === "delete" && !p.disabled)
+      at.remove.push(p.onPress as () => void);
     return null;
   },
 }));
@@ -92,7 +94,10 @@ vi.mock("../system/Screen", () => {
 });
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({
-    show: (s: { message: string }) => at.said.push(s.message),
+    show: (s: { message: string; action?: { onPress: () => void } }) => {
+      at.said.push(s.message);
+      at.undo = s.action?.onPress;
+    },
   }),
 }));
 vi.mock("../theme", async () => {
@@ -109,6 +114,7 @@ vi.mock("./InstalmentProgress", () => ({ InstalmentProgress: nothing }));
 vi.mock("./LineFields", () => ({
   LineFields: (p: Props) => {
     at.fields = p;
+    at.remove = [];
     return null;
   },
 }));
@@ -348,10 +354,14 @@ it("keeps the March exception separate on rename and addresses it by effective m
     await live(march);
     expect(remove).toHaveBeenCalledWith({
       params: { id: editor.id, month: "2027-03" },
+      requireOpen: true,
+      expected: expect.objectContaining({ month: mar, amount: 30000 }),
     });
     await live(may);
     expect(remove).toHaveBeenCalledWith({
       params: { id: editor.id, month: "2027-05" },
+      requireOpen: true,
+      expected: expect.objectContaining({ month: "2027-05", amount: 10000 }),
     });
     await live(() => (at.save.onSave as () => void)());
     await live(() =>
@@ -389,5 +399,111 @@ it("keeps a manual month amount in the preview when editing the regular split ra
     ]);
   } finally {
     await editor.close();
+  }
+});
+
+async function expandOverrides() {
+  at.remove = [];
+  at.said = [];
+  at.undo = undefined;
+  await live(() => (at.fields.onMoreOpen as (open: boolean) => void)(true));
+  return [...at.remove];
+}
+async function pressRemoval(press: () => void) {
+  await live(press);
+  await live(() => vi.waitFor(() => expect(at.said.length).toBeGreaterThan(0)));
+  return at.undo;
+}
+
+it.each(["undo", "new amount", "stale delete"])(
+  "protects the displaced payment on %s",
+  async (scenario) => {
+    const editor = await splitEditor(mar);
+    try {
+      const [remove] = await expandOverrides();
+      if (!remove) throw new Error("Missing March");
+      const replace = () =>
+        live(() =>
+          localApi.lineOverridesPut({
+            params: { id: editor.id, month: mar },
+            body: { amount: 14236 },
+          }),
+        );
+      if (scenario === "stale delete") await replace();
+      const undo = await pressRemoval(remove);
+      if (scenario === "stale delete") {
+        expect(editor.planned()).toBe(14236);
+        expect(undo).toBeUndefined();
+        return;
+      }
+      expect(editor.planned()).toBe(10000);
+      if (!undo) throw new Error("Missing Undo");
+      if (scenario === "new amount") {
+        await replace();
+        expect(editor.planned()).toBe(14236);
+      }
+      await live(undo);
+      if (scenario === "new amount") {
+        await live(() => vi.waitFor(() => expect(at.said).toHaveLength(2)));
+        expect(editor.planned()).toBe(14236);
+      } else {
+        await live(() =>
+          vi.waitFor(() => expect(editor.planned()).toBe(30000)),
+        );
+      }
+      expect(editor.payments()[0]).toEqual(["2027-02-03", 10000]);
+    } finally {
+      await editor.close();
+    }
+  },
+);
+
+it("keeps a closed override read-only beside an open one", async () => {
+  const world = await worldStore();
+  at.world = world;
+  const line = world.store.state.all("line").find((l) => l.name === "Loyer");
+  if (!line) throw new Error("Missing Loyer");
+  const nov = "2026-11" as MonthKey;
+  expect(
+    world.store.state
+      .all("monthClose")
+      .some((c) => c.month === nov && !c.reopenedAt),
+  ).toBe(true);
+  for (const month of [nov, mar])
+    await localApi.lineOverridesPut({
+      params: { id: line.id, month },
+      body: { amount: 30000 },
+    });
+  const root = await mount(<LineEditorScreen id={line.id} />);
+  try {
+    const buttons = await expandOverrides();
+    expect(buttons).toHaveLength(1);
+    const remove = buttons[0];
+    if (!remove) throw new Error("Missing open payment");
+    const undo = await pressRemoval(remove);
+    if (!undo) throw new Error("Missing Undo");
+    const rows = () =>
+      world.store.state
+        .all("lineOverride")
+        .filter((o) => o.lineId === line.id)
+        .map((o) => [o.month, o.amount])
+        .sort();
+    expect(rows()).toEqual([[nov, 30000]]);
+    await live(() =>
+      localApi.lineOverridesPut({
+        params: { id: line.id, month: mar },
+        body: { amount: 14236 },
+      }),
+    );
+    // A cached deletion must not hide a new value for this same month.
+    expect(at.remove).toHaveLength(1);
+    await live(undo);
+    await live(() => vi.waitFor(() => expect(at.said).toHaveLength(2)));
+    expect(rows()).toEqual([
+      [nov, 30000],
+      [mar, 14236],
+    ]);
+  } finally {
+    await root.unmount();
   }
 });

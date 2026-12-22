@@ -1238,7 +1238,7 @@
     "digest": "a8046085ce5b89d8394d7f7cf4d88dcb1de05aa0e67fab73051c51199f71b013"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.save.save-a-line-or-group",
       "plan.tray.reveal",
@@ -1249,12 +1249,14 @@
       "plan.radio.change-this-month-or-all-months",
       "plan.expand.reveal-plus-doptions-or-montants-differents",
       "plan.insert.add-a-month-specific-amount",
-      "plan.remove.remove-an-override"
+      "plan.remove.remove-an-override",
+      "controls.snack.undo-a-recent-change",
+      "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "Keep pending saves on the editor until the write settles. Restore normal Back and native discard on rejection. Split payments show the regular rate and the effective monthly amount separately with unchanged focus, timing and still tray.",
-    "evidence": "LineEditorScreen and PlanFormScreen host tests, held commit probes, full and reduced library previews in /private/tmp/pocket-keel/batches. TalkBack, haptics and Back during device storage failure remain open.",
+    "reason": "Use the existing removal and Undo controls only for accepted changes. Preserve closed rows, rejected-write feedback, native inputs and timing in both motion settings.",
+    "evidence": "LineEditorScreen.test.tsx and overrides-section.undo.test.tsx exercise direct and displaced rows, Undo and conflicts. Offline previews inspected in both modes. Physical Android, TalkBack, browser keyboard and production movement unverified.",
     "area": "plan",
-    "digest": "82dcb06609f12be2d384bc0ab0008d9bfe6a5b04e4618306e31dcbbc765c4ce8"
+    "digest": "86459ed0ca29cfb3bf1dde7143f80e0f4c4e7d67730f1f2afdb05c7cb20443e0"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "unchanged",
@@ -3228,17 +3230,19 @@
     "digest": "55e2c2d202bae9d5cdea3405193a38c53f37d6c892732f15684226a9699fb0d5"
   },
   "apps/web/src/ui/plan/overrides-section.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.expand.reveal-plus-doptions-or-montants-differents",
       "plan.insert.add-a-month-specific-amount",
-      "plan.remove.remove-an-override"
+      "plan.remove.remove-an-override",
+      "controls.snack.undo-a-recent-change",
+      "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "Use the effective payment month for the existing amount, removal and undo. The list, edit sheet and focus behavior keep their existing transitions.",
-    "evidence": "overrides-section.due.test.tsx covers March after February closes. Offline full and reduced previews in /private/tmp/pocket-keel/batches/previews.jpg. Real sync changes during an open dialog unverified.",
+    "reason": "Use the existing removal and Undo controls only for accepted changes. Preserve closed rows, rejected-write feedback, native inputs and timing in both motion settings.",
+    "evidence": "LineEditorScreen.test.tsx and overrides-section.undo.test.tsx exercise direct and displaced rows, Undo and conflicts. Offline previews inspected in both modes. Physical Android, TalkBack, browser keyboard and production movement unverified.",
     "area": "plan",
-    "digest": "22b2608854e0f93d7d8473dde8948d3bbbb97c5daade04ef8d40ab399e041369"
+    "digest": "8ed90116947f37ecf03e7a97bc0836a4e5e7aadfe659f57730afaafb4d2b9c64"
   },
   "apps/web/src/ui/plan/plan-band.tsx": {
     "decision": "unchanged",
