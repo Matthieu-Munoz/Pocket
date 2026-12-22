@@ -115,46 +115,94 @@ async function confirmBills(page: Page) {
   ).toBeVisible();
 }
 
-test("novembre closed by the seed: the pocket shut, Voyage, the detail as one sum", async ({
+test.describe("complete November ledger", () => {
+  const full = {
+    ...exampleWorld,
+    transactions: [
+      ...exampleWorld.transactions.filter((t) => !novembre.has(t.id)),
+      ...exampleNovembreTransactions,
+    ],
+  };
+  test.use({ pocket: "test", storeWorld: full, seed: full });
+  test("novembre closed by the seed: the pocket shut, Voyage, the detail as one sum", async ({
+    page,
+  }) => {
+    await page.goto(NOV);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Novembre" }),
+    ).toBeVisible();
+    await expect(lock(page).getByText(/^Clôturé le 5 décembre$/)).toBeVisible();
+    await expect(pocket(page)).toHaveAttribute("data-shut", "done");
+    await expect(pocket(page)).toContainText("Reste de novembre");
+    await expect(pocket(page)).toContainText("126,40 €");
+    await expect(pocket(page)).toContainText("Mis dans ta poche Voyage");
+    // Plan's bar with what really happened, said once.
+    await expect(
+      pocket(page).getByRole("img", { name: /, sur 2 580 € de revenus$/ }),
+    ).toBeAttached();
+    const detail = page.locator("details");
+    await expect(lock(page).getByText("Novembre en détail")).toBeVisible();
+    await expect(detail.filter({ hasText: "Revenus" })).toContainText(
+      "2 580 €",
+    );
+    await expect(detail.filter({ hasText: "Hors plan" })).toContainText(
+      "512,05 €",
+    );
+    const purchases = detail.filter({ hasText: "Hors plan" });
+    await purchases.locator("summary").click();
+    const items = purchases.getByRole("listitem");
+    await expect(items).toHaveCount(6);
+    for (const [i, amount] of [
+      "200 €",
+      "120 €",
+      "90 €",
+      "50 €",
+      "32,05 €",
+      "20 €",
+    ].entries()) {
+      await expect(items.nth(i).locator("span").last()).toHaveText(amount);
+    }
+    await purchases.locator("summary").click();
+    // No links to Activité from the month's lines.
+    await expect(
+      page.locator('[data-plan-detail] a[href^="/activity"]'),
+    ).toHaveCount(0);
+    // The seed's 12 € dated 3 décembre, added on 8 décembre: one line.
+    await expect(
+      lock(page).getByText(
+        /12\s€, ajoutée le 8 décembre\s:\scomptée en décembre\.$/,
+      ),
+    ).toBeVisible();
+    await expectAccessible(page, "Close, novembre's summary");
+    await expectNoSidewaysScroll(page);
+    await shoot(page, "summary-seed");
+
+    // Home on novembre: its figure leads here.
+    await page.goto("/?month=2026-11");
+    await homePocket(page, "Il restait").getByRole("button").first().click();
+    await expect(page).toHaveURL(new RegExp(`${NOV}$`));
+  });
+});
+
+test("a snapshot without its original purchases has a static subtotal", async ({
   page,
 }) => {
   await page.goto(NOV);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Novembre" }),
-  ).toBeVisible();
-  await expect(lock(page).getByText(/^Clôturé le 5 décembre$/)).toBeVisible();
-  await expect(pocket(page)).toHaveAttribute("data-shut", "done");
-  await expect(pocket(page)).toContainText("Reste de novembre");
-  await expect(pocket(page)).toContainText("126,40 €");
-  await expect(pocket(page)).toContainText("Mis dans ta poche Voyage");
-  // Plan's bar with what really happened, said once.
-  await expect(
-    pocket(page).getByRole("img", { name: /, sur 2 580 € de revenus$/ }),
-  ).toBeAttached();
-  const detail = page.locator("details");
   await expect(lock(page).getByText("Novembre en détail")).toBeVisible();
-  await expect(detail.filter({ hasText: "Revenus" })).toContainText("2 580 €");
-  await expect(detail.filter({ hasText: "Hors plan" })).toContainText(
-    "512,05 €",
-  );
-  // No links to Activité from the month's lines.
   await expect(
-    page.locator('[data-plan-detail] a[href^="/activity"]'),
+    lock(page)
+      .locator(".cl-calc > div")
+      .filter({ hasText: "Hors plan" })
+      .locator("b"),
+  ).toHaveText("− 512,05 €");
+  await expect(
+    lock(page).locator("details").filter({ hasText: "Hors plan" }),
   ).toHaveCount(0);
-  // The seed's 12 € dated 3 décembre, added on 8 décembre: one line.
   await expect(
     lock(page).getByText(
       /12\s€, ajoutée le 8 décembre\s:\scomptée en décembre\.$/,
     ),
   ).toBeVisible();
-  await expectAccessible(page, "Close, novembre's summary");
-  await expectNoSidewaysScroll(page);
-  await shoot(page, "summary-seed");
-
-  // Home on novembre: its figure leads here.
-  await page.goto("/?month=2026-11");
-  await homePocket(page, "Il restait").getByRole("button").first().click();
-  await expect(page).toHaveURL(new RegExp(`${NOV}$`));
 });
 
 test("reopen novembre: the slips, and Home's slip on décembre", async ({
