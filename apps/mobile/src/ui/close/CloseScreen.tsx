@@ -32,6 +32,7 @@ import {
   type Id,
   type IsoDate,
   type LocalState,
+  lateCarryDestination,
   type MonthKey,
   potColor,
   reopenFirstText,
@@ -650,7 +651,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
       amount,
       createdOn: dayOf(tx.createdAt),
     })),
-    addMonths(month, 1),
+    input ? lateCarryDestination(input, rows.late) : null,
     open ? undefined : state.lateChange,
   );
 

@@ -470,7 +470,7 @@ export function closeDetailView(
     lines,
   });
   const carries = snapshot.lines
-    .filter((l) => l.rolloverCarry > 0)
+    .filter((l) => l.rolloverCarry !== 0)
     .map(
       (l): DetailLine => ({
         key: l.lineId,
@@ -539,16 +539,17 @@ export function closeDetailView(
 /** The month's late purchases: _Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre._ */
 export function lateLines(
   late: readonly { id: Id; name: string; amount: Cents; createdOn: IsoDate }[],
-  into: MonthKey,
+  into: MonthKey | null,
   net?: Cents | null,
 ): { key: string; text: string; spoken: string }[] {
   // A correction or deletion may also have changed the carry. The store's
   // net amount then explains it more accurately than the new purchases.
   if (
-    net !== undefined &&
-    late.reduce((sum, t) => sum - t.amount, 0) !== (net ?? 0)
+    !into ||
+    (net !== undefined &&
+      late.reduce((sum, t) => sum - t.amount, 0) !== (net ?? 0))
   ) {
-    const text = lateChangeNote(net);
+    const text = lateChangeNote(net ?? null);
     if (!text || !net) return [];
     const sign = { sign: "ledger" } as const;
     return [

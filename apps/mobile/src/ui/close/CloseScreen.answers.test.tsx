@@ -797,6 +797,7 @@ describe("a purchase added after the close", () => {
     };
     const p = await page(closed(), {
       ...DATA,
+      carried: bootstrapFixture().carried,
       transactions: [late],
     } as LocalData);
     expect(await p.text()).toContain(
@@ -948,4 +949,67 @@ describe("closed months with only part of their history", () => {
     expect(await p.text()).not.toContain("Revenus");
     await p.unmount();
   });
+});
+
+it("reads the late purchase destination from its carry, falling back to the net for split carries", async () => {
+  const data = bootstrapFixture() as LocalData;
+  const close = data.closes.find((c) => c.month === "2026-10");
+  const change = data.carried.find((c) => c.reason === "lateChange");
+  const expense = data.transactions.find(
+    (t) => t.amount === 1200 && t.date === "2026-12-03",
+  );
+  if (!close || !change || !expense)
+    throw new Error("missing October test data");
+  data.transactions.push({
+    ...expense,
+    id: "tx-october" as Id,
+    date: date("2026-10-19"),
+    amount: 750,
+    name: "Musée",
+    createdAt: "2026-12-11T12:23:00.000Z",
+  });
+  const state = { ...closed(), close, lateChange: -750 };
+  const item = { ...change, fromMonth: close.month, amount: -750 };
+  const p = await page(state, { ...data, carried: [item] });
+  expect(await p.text()).toContain(
+    "Musée, 7,50 €, ajoutée le 11 décembre : comptée en décembre.",
+  );
+  await p.unmount();
+  const split = await page(state, {
+    ...data,
+    carried: [
+      { ...item, amount: -500, intoMonth: NOV },
+      { ...item, amount: -250 },
+    ],
+  });
+  expect(await split.text()).toContain("Modifié après clôture : −7,50 €");
+  await split.unmount();
+  const missing = await page(state, { ...data, carried: [] });
+  expect(await missing.text()).toContain("Modifié après clôture : −7,50 €");
+  await missing.unmount();
+});
+
+it("opens a negative outgoing rollover to show its signed line", async () => {
+  const data = bootstrapFixture() as LocalData;
+  const close = data.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  close.snapshot.rolloverCarried = -3000;
+  close.snapshot.spending += 6000;
+  for (const line of close.snapshot.lines)
+    if (line.rolloverCarry === 3000) {
+      line.actual += 6000;
+      line.rolloverCarry = -3000;
+    }
+  const p = await page({ ...closed(), close }, data);
+  const index = (await p.look())
+    .filter((n) => n.props.testID === "close-detail-row")
+    .findIndex((n) =>
+      String(n.props.accessibilityLabel).startsWith(
+        "Reporté sur décembre, plus 30 euros",
+      ),
+    );
+  expect(index).toBeGreaterThanOrEqual(0);
+  await p.press("close-detail-row", index);
+  expect(await p.text()).toEqual(expect.arrayContaining(["Cadeaux", "−30 €"]));
+  await p.unmount();
 });

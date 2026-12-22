@@ -331,6 +331,23 @@ export function closeSpendingRows(
   return { unplanned, late };
 }
 
+/** Late changes go to the first open month. Several later closes may
+ * have absorbed parts of a change, in which case only the net is known. */
+export function lateCarryDestination(
+  input: Pick<MonthInput, "month" | "carried">,
+  purchases: readonly { amount: Cents }[],
+): MonthKey | null {
+  const carries = input.carried.filter(
+    (c) => c.reason === "lateChange" && c.fromMonth === input.month,
+  );
+  const only = carries.length === 1 ? carries[0] : undefined;
+  return only &&
+    only.intoMonth > input.month &&
+    only.amount === purchases.reduce((sum, p) => sum - p.amount, 0)
+    ? only.intoMonth
+    : null;
+}
+
 // ---- helpers ----
 
 /** Expenses less what a pot pays, refunds back out; nothing for the other types. */
