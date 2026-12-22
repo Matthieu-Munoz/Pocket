@@ -231,8 +231,14 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("transaction.upsert", { ...id, body: transactionUpsertSchema }),
   command("transaction.delete", conditionalId),
   command("transaction.restore", id),
-  command("due.validate", { body: dueValidateRequestSchema }),
-  command("due.skip", { body: dueSkipRequestSchema }),
+  command("due.validate", {
+    pendingOnly: z.literal(true).optional(),
+    body: dueValidateRequestSchema,
+  }),
+  command("due.skip", {
+    pendingOnly: z.literal(true).optional(),
+    body: dueSkipRequestSchema,
+  }),
   command("plan.move", { body: planMoveRequestSchema }),
 
   // pending transfers (transfers.ts)

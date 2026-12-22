@@ -90,6 +90,14 @@ describe("localApi", () => {
       body: { amount: 0 },
     });
     await api.lineOverridesDelete({ params: { id: ID, month: "2026-12" } });
+    const payment = {
+      lineId: ID,
+      month: "2026-12",
+      amount: 6800,
+      accountId: ID,
+      date: body.date,
+    };
+    await api.dueValidate({ body: payment });
     await api.dueSkip({ body: { lineId: ID, month: "2026-12" } });
     expect(store.calls.mock.calls.map(([c]) => c)).toEqual([
       { type: "transaction.upsert", id: ID, body },
@@ -102,7 +110,12 @@ describe("localApi", () => {
         body: { amount: 0 },
       },
       { type: "lineOverride.delete", lineId: ID, month: "2026-12" },
-      { type: "due.skip", body: { lineId: ID, month: "2026-12" } },
+      { type: "due.validate", pendingOnly: true, body: payment },
+      {
+        type: "due.skip",
+        pendingOnly: true,
+        body: { lineId: ID, month: "2026-12" },
+      },
     ]);
   });
 });

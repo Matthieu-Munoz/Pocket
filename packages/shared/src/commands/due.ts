@@ -18,15 +18,22 @@
 //   month (409, _Novembre est clôturé : ses montants ne changeront pas._).
 // - Both refuse a spending line (400) and, before setup's start day, 409
 //   `setupNotStarted`.
-import { monthClosedMessage, VALIDATION_MESSAGES } from "../api/errors";
+import {
+  CONFLICT_MESSAGES,
+  monthClosedMessage,
+  VALIDATION_MESSAGES,
+} from "../api/errors";
 import type { DueValidateRequest } from "../api/months";
 import type { Line } from "../domain/lines";
 import { SCHEMA_MESSAGES } from "../domain/messages";
 import type { Id, MonthKey } from "../domain/primitives";
 import type { TransactionType } from "../domain/transactions";
+import type { MonthStartRule } from "../engine/calendar";
+import { dueItems } from "../engine/month";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
+import { monthInputWithRules } from "../views/month-input";
 import { closedMonthEditWrites } from "./closed-edits";
 import { isMonthClosedIn, ledgerCalendar } from "./late-changes";
 import {
@@ -81,11 +88,34 @@ function destination(
   return { toAccountId: pot.accountId, toPotId: line.potId };
 }
 
+/**
+ * A confirmation from a pending item is conditional. Re-read it at the
+ * serialized write, even if a stale screen or another tab initiated it.
+ * A separate recorded payment or a replay with the same id is not a new
+ * confirmation. Never merge existing transactions by amount or date.
+ */
+function requirePending(
+  state: LocalState,
+  rules: MonthStartRule[],
+  body: Pick<DueValidateRequest, "lineId" | "month">,
+  ctx: CommandContext,
+) {
+  const input = monthInputWithRules(state, rules, body.month);
+  const item = dueItems(input, ctx.today).find((d) => d.lineId === body.lineId);
+  if (item?.status === "settled") {
+    throw refuse.conflict(CONFLICT_MESSAGES.automaticEntryExists);
+  }
+  if (!item || item.status === "skipped") {
+    throw refuse.conflict(CONFLICT_MESSAGES.changedDue);
+  }
+}
+
 /** The write rule of `due.validate`, for the command and Plan's own callers. */
 export function validateDueIn(
   state: LocalState,
   body: DueValidateRequest,
   ctx: CommandContext,
+  pendingOnly = false,
 ) {
   const rules = ledgerRequireRules(state);
   const id = body.transactionId ?? ctx.newId();
@@ -106,6 +136,7 @@ export function validateDueIn(
   if (!account) throw refuse.notFound();
   if (account.archivedAt !== null)
     throw refuse.invalid(SCHEMA_MESSAGES.archivedPayer);
+  if (pendingOnly) requirePending(state, rules, body, ctx);
   const late = isLate(body.date, null, ledgerCalendar(state, rules)) === true;
   const payment = planBillFromPot(
     state,
@@ -171,15 +202,18 @@ function overrideOf(state: LocalState, lineId: Id, month: MonthKey) {
 
 export const dueCommands: CommandHandlers<"due.validate" | "due.skip"> = {
   "due.validate": (state, command, ctx) =>
-    ledgerOutcome(() => validateDueIn(state, command.body, ctx)),
+    ledgerOutcome(() =>
+      validateDueIn(state, command.body, ctx, command.pendingOnly),
+    ),
 
-  "due.skip": (state, { body }, ctx) =>
+  "due.skip": (state, { body, pendingOnly }, ctx) =>
     ledgerOutcome(() => {
-      ledgerRequireRules(state);
+      const rules = ledgerRequireRules(state);
       dueLine(state, body.lineId);
       if (isMonthClosedIn(state, body.month)) {
         throw refuse.conflict(monthClosedMessage(body.month));
       }
+      if (pendingOnly) requirePending(state, rules, body, ctx);
       const before = overrideOf(state, body.lineId, body.month);
       const id = before?.id ?? idFor("lineOverride", [body.lineId, body.month]);
       const override: DataOf<"lineOverride"> = before

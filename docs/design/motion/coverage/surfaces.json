@@ -2890,16 +2890,16 @@
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month",
       "close.detail.inspect-a-line-or-hors-plan"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep the current submit, failure and undo treatments. Require an unanswered item at the local write before confirming or skipping.",
+    "evidence": "Keel K50. Command probes for an intervening payment or skip, repeat with the original ID, deletion and fresh settlement. See AUDIT/keel/evidence.md. Native haptics and cross-device proof open.",
     "area": "close",
-    "digest": "1e057548394180c2325017e3fafb7ea406e9bebd112c3955c803e785e5ab62e9"
+    "digest": "3076fc74248c3d8bb5dd770700c4c05968f55a16bc267957167274ae2b0afeae"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",

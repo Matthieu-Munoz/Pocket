@@ -146,6 +146,32 @@ describe("today's writes on the local store", () => {
     expect(store.state.get("transaction", transactionId)).toBeNull();
   });
 
+  it("rechecks the occurrence on a second tap from a stale screen", async () => {
+    const body = {
+      lineId: X.lines.netflix,
+      month: DEC,
+      amount: 1799,
+      accountId: X.accounts.compteCourant,
+      date: today,
+    };
+    const { transactionId } = await writes.validateDue(body);
+    await expect(writes.validateDue(body)).rejects.toThrow("déjà enregistrée");
+    await expect(
+      writes.skipDue({ lineId: body.lineId, month: DEC }),
+    ).rejects.toThrow("déjà enregistrée");
+    expect(
+      store.state
+        .all("transaction")
+        .filter(
+          (tx) =>
+            tx.lineId === body.lineId &&
+            tx.occurrenceMonth === DEC &&
+            !tx.deletedAt,
+        )
+        .map((tx) => tx.id),
+    ).toEqual([transactionId]);
+  });
+
   it("a skip and its undo put the month's override back as it was", async () => {
     const before = store.state
       .all("lineOverride")
