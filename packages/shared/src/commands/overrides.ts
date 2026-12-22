@@ -54,7 +54,11 @@ export const overrideCommands: CommandHandlers<
    * On a weekly line the amount is an extra, any sign; on any other line it
    * replaces the planned amount, so it is 0 (skip) or more.
    */
-  "lineOverride.put": (state, { lineId, month, body }, ctx) => {
+  "lineOverride.put": (
+    state,
+    { lineId, month, body, expected, restoreSkip },
+    ctx,
+  ) => {
     const line = state.get("line", lineId);
     if (!line) return notFound();
     if (body.amount < 0 && line.frequency !== "weekly") {
@@ -65,6 +69,13 @@ export const overrideCommands: CommandHandlers<
       { lineId, month, amount: body.amount },
       ctx.now,
     );
+    if (restoreSkip) {
+      // Only a matching skip can restore its original schedule position.
+      // runCommand compares the full displayed row before placement.
+      if (expected?.amount !== 0) return invalid();
+      if (expected.instalmentIndex !== undefined)
+        row.instalmentIndex = expected.instalmentIndex;
+    }
     return done([{ kind: "lineOverride", id: row.id, data: row }], row);
   },
 

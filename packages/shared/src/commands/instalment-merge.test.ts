@@ -668,3 +668,24 @@ it("guards an edit or Undo queued into a month which has since closed", () => {
     .toMatchObject({ error: "conflict" });
   expect(book.state.records("lineOverride")).toEqual(before);
 });
+
+it("Undo of a confirmed skip restores the payment rank and refuses a stale second undo", () => {
+  const merged = purchase("merge AB", false);
+  const { book, line } = merged;
+  const key = { lineId: line.id, month: march };
+  const skip = book.ok({ type: "due.skip", body: key });
+  expect(skip.previous).toBe(30000);
+  expect(skip.override.instalmentIndex).toBe(1);
+  const undo = {
+    type: "lineOverride.put" as const,
+    ...key,
+    expected: skip.override,
+    requireOpen: true as const,
+    restoreSkip: true as const,
+    body: { amount: 30000 },
+  };
+  const restored = book.ok(undo);
+  expect.soft(restored.instalmentIndex).toBe(1);
+  expect(planned(merged)).toEqual(split);
+  expect(book.run(undo)).toMatchObject({ error: "conflict" });
+});

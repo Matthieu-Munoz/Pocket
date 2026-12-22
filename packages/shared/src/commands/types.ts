@@ -228,6 +228,7 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("line.unarchive", id),
   command("lineOverride.put", {
     ...overrideTarget,
+    restoreSkip: z.literal(true).optional(),
     body: lineOverridePutSchema,
   }),
   command("lineOverride.delete", overrideTarget),
