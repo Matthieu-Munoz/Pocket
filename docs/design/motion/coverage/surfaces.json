@@ -5087,10 +5087,10 @@
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "reuse",
     "ids": ["reports.detail.choose-a-group-bar-or-hors-plan"],
-    "reason": "A habit opens in place like the bars; Prévoir's tray is FormSheet's own object sheet and the snackbar's Annuler, no new motion",
-    "evidence": "vitest src/ui/reports (19 tests); emulator Medium_Phone_API_37: the Hors plan bar and a habit opening have no device capture yet (tests only); group bars open in /private/tmp/pocket-shots/x-android-reports/*-open-bar.png",
+    "reason": "Preserve the disclosure, native sheet and existing controls. The margin now credits only the amount already planned.",
+    "evidence": "Keel K17. docs/design/screens/reports.md Prévoir, reports-preview.jpg both modes. Native sheet and snackbar inherited. prevoir-mobile-red.log to prevoir-mobile-green.log exact amount. Device and speech pending.",
     "area": "reports",
-    "digest": "7d0bd0709232ad04c0e565dfb04a5a2d11cbf3a1553e01bf788cfccd736b465f"
+    "digest": "e1b0a9d538b1451dafa938841774e1cc0ef3e139a3ca3d30f2a9767608c4d856"
   },
   "apps/mobile/src/app/reports.tsx": {
     "decision": "unchanged",
@@ -5155,15 +5155,15 @@
     "digest": "fc6f3f5daa090c39d403cdeb5b8476bffacb94ad9e68797eb8e69a1a64405011"
   },
   "apps/web/src/ui/reports/prevoir.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Preserve the existing sheet, step controls and Undo. Only the starting budget and amount being replaced change.",
+    "evidence": "Keel K17. docs/design/screens/reports.md Prévoir, offline reports-preview.jpg both modes. prevoir-red.log to prevoir-green.log and prevoir-web-green.log. Fresh browser frames pending.",
     "area": "reports",
-    "digest": "8228bf0a280af69e2237d1ced2db3832820169d641d2348107f03427f3b29c38"
+    "digest": "ba692619f1efa8161d25804d0c867095c95bbf4a98d217ff98875f17cbac153d"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
     "decision": "unchanged",

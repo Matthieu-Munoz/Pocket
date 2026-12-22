@@ -182,9 +182,15 @@ export function PrevoirSheet({
 }) {
   const { pocket } = useTheme();
   const snackbar = useSnackbar();
-  const { nextMonth } = read.bundle;
+  const { nextMonth, surprisesLine } = read.bundle;
+  const existing = habit.kind === "oneOff" ? surprisesLine : null;
   const [draft, setDraft] = useState(() =>
-    prevoirDraft(habit, habit.suggested, nextMonth.margin),
+    prevoirDraft(
+      habit,
+      habit.suggested,
+      nextMonth.margin,
+      existing?.override ?? existing?.amount,
+    ),
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

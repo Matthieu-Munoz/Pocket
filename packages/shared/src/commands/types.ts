@@ -195,7 +195,16 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("line.patch", {
     ...conditionalId,
     body: linePatchSchema,
-    scope: z.object({ month: monthKeySchema, only: z.boolean() }).optional(),
+    scope: z
+      .object({
+        month: monthKeySchema,
+        only: z.boolean(),
+        /** Prévoir undo restores the one-month amount alongside the regular one. */
+        restoreOverride: lineOverridePutSchema.shape.amount
+          .nonnegative()
+          .optional(),
+      })
+      .optional(),
   }),
   command("line.delete", id),
   command("line.archive", id),

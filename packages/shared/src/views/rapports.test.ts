@@ -59,6 +59,7 @@ describe("rapportsBundle", () => {
       status: "current",
     });
     expect(b.nextMonth.month).toBe("2027-01");
+    expect(b.nextMonth.margin).toBe(58235);
     expect(b.surprisesLine).toBeNull();
     const view = rapportsView(b.months, null);
     expect(view.closedCount).toBe(5);
@@ -278,6 +279,57 @@ describe("Prévoir", () => {
     expect(s.get("line", id)?.amount).toBe(44000);
     s.ok(undo as never);
     expect(s.get("line", id)?.amount).toBe(30000);
+    const draft = prevoirDraft({ step: 1000 }, 44000, 28235, 30000);
+    expect(draft).toMatchObject({
+      marginBefore: 28235,
+      marginAfter: 14235,
+      canMore: true,
+    });
+    expect(prevoirStep(draft, "more").marginAfter).toBe(13235);
+  });
+
+  it("uses the actual next-month exception and restores it on undo", () => {
+    const s = new TestStore(W, today);
+    const id = "01939a00-0000-7000-8000-0000000007ab" as Id;
+    const next = m("2027-01");
+    s.ok({
+      type: "line.create",
+      body: {
+        id,
+        groupId: X.groups.courses,
+        name: "Imprévus",
+        kind: "spending",
+        amount: 30000,
+        frequency: "monthly",
+        startMonth: m("2026-12"),
+        catchesUnplanned: true,
+      },
+    });
+    s.ok({
+      type: "lineOverride.put",
+      lineId: id,
+      month: next,
+      body: { amount: 6000 },
+    });
+    const b = rapportsBundle(s.state, { today });
+    if (!b) throw new Error("Missing bundle");
+    const { write, undo } = prevoirCommands(b, {
+      habit: { kind: "oneOff", name: null },
+      name: "Imprévus",
+      amount: 44000,
+      groupId: X.groups.courses,
+      id,
+    });
+    s.ok(write as never);
+    s.ok(undo as never);
+    expect(
+      s.state
+        .all("lineOverride")
+        .find((o) => o.lineId === id && o.month === next)?.amount,
+    ).toBe(6000);
+    expect(b.nextMonth.margin).toBe(52235);
+    expect(b.surprisesLine?.override).toBe(6000);
+    expect(rapportsBundle(s.state, { today })?.nextMonth.margin).toBe(52235);
   });
 
   it("a habit: an ordinary spending line named after it", () => {

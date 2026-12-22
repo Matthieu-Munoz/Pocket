@@ -388,6 +388,13 @@ describe("Prévoir", () => {
       />,
     );
     expect(tree.text(REPORTS_COPY.planOneOffsTitle)).toBeDefined();
+    expect(
+      tree.nodes
+        .find(
+          (n) => n.type === "Text" && /^Ta marge prévue passe de /.test(n.text),
+        )
+        ?.text.replace(/\s/g, " "),
+    ).toBe("Ta marge prévue passe de 582,35 € à 142,35 €.");
     expect(tree.text(REPORTS_COPY.perMonthFrom("janvier"))).toBeDefined();
     expect(
       tree.nodes.some(

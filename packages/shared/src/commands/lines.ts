@@ -174,10 +174,15 @@ function scopedAmount(
   state: LocalState,
   stored: Line,
   draft: Line,
-  scope: { month: MonthKey; only: boolean },
+  scope: { month: MonthKey; only: boolean; restoreOverride?: number },
   now: string,
 ): RecordWrite[] | Refusal {
-  const { month, only } = scope;
+  const { month, only, restoreOverride } = scope;
+  if (
+    restoreOverride !== undefined &&
+    (only || !stored.catchesUnplanned || !draft.catchesUnplanned)
+  )
+    return invalid();
   const rules = rulesOf(state);
   const first = rules[0]?.fromMonth;
   if (
@@ -213,7 +218,7 @@ function scopedAmount(
     set(month, planOverrideAmount(input, draft));
     return writes;
   }
-  set(month, null);
+  set(month, restoreOverride ?? null);
   if (stored.amount === draft.amount) return writes;
   for (
     // biome-ignore lint/complexity/useMathMinMax: ISO month keys compare as strings.

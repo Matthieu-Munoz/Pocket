@@ -27,9 +27,7 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { type HabitRow, monthWord, type ReportsData } from "./reports-view";
 
 /**
- * _Marge prévue_ of `month` as Plan says it: what _Prévoir_ draws on. (The
- * shared bundle's `nextMonth.margin` is the close preview's, which plans
- * no income or bill before their entries exist.)
+ * _Marge prévue_ of `month` as Plan says it: what _Prévoir_ draws on.
  */
 export function plannedMargin(state: LocalState, month: MonthKey): number {
   return planPocket(monthInputFor(state, month)).margin;
@@ -70,8 +68,15 @@ function PrevoirSheet({
 }) {
   const run = useRun();
   const snackbar = useSnackbar();
+  const existing =
+    habit.habit.kind === "oneOff" ? data.bundle.surprisesLine : null;
   const [draft, setDraft] = useState(() =>
-    prevoirDraft(habit.habit, habit.habit.suggested, margin),
+    prevoirDraft(
+      habit.habit,
+      habit.habit.suggested,
+      margin,
+      existing?.override ?? existing?.amount,
+    ),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

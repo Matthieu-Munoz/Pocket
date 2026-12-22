@@ -12,7 +12,6 @@
 import type { CommandInput } from "../commands/types";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
-import { closePreview } from "../engine/close";
 import {
   REPORT_BARS,
   type ReportBar,
@@ -25,6 +24,7 @@ import {
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "./month-input";
+import { planPocket } from "./plan-board";
 import { inReadScope } from "./read-scope";
 import { firstBudgetMonth } from "./rows";
 import { rulesOf } from "./support";
@@ -39,7 +39,7 @@ export type RapportsBundle = {
   /** _Marge prévue_ of the next month: what _Prévoir_ draws on. */
   nextMonth: { month: MonthKey; margin: Cents };
   /** The live surprises line, if any: _Prévoir_ on _Achats ponctuels_ changes its amount. */
-  surprisesLine: { id: Id; amount: Cents } | null;
+  surprisesLine: { id: Id; amount: Cents; override?: Cents } | null;
 } | null;
 
 /** Rapports' data; null before setup's start day. */
@@ -63,18 +63,25 @@ function rapportsBundleOnce(
   const from = earliest < first ? first : earliest;
   const ctx = monthInputWithRules(state, rules, current);
   const next = addMonths(current, 1);
-  const p = closePreview(monthInputWithRules(state, rules, next), []).planned;
+  const input = monthInputWithRules(state, rules, next);
+  const { margin } = planPocket(input);
   const flagged = state
     .all("line")
     .find((l) => l.catchesUnplanned && l.archivedAt === null);
+  const override =
+    flagged &&
+    input.overrides.find((o) => o.lineId === flagged.id && o.month === next)
+      ?.amount;
   return {
     today,
     months: reportMonths(ctx, from, current, today),
     nextMonth: {
       month: next,
-      margin: p.income - p.bills - p.spending - p.savings,
+      margin,
     },
-    surprisesLine: flagged ? { id: flagged.id, amount: flagged.amount } : null,
+    surprisesLine: flagged
+      ? { id: flagged.id, amount: flagged.amount, override }
+      : null,
   };
 }
 
@@ -396,21 +403,25 @@ export type PrevoirDraft = {
   /** _Ta marge prévue passe de 582 € à 142 €._ */
   marginBefore: Cents;
   marginAfter: Cents;
+  /** Already budgeted on the line this change replaces. */
+  replacing: Cents;
 };
 
 export function prevoirDraft(
   habit: Pick<UnplannedHabit, "step">,
   amount: Cents,
   margin: Cents,
+  replacing: Cents = 0,
 ): PrevoirDraft {
   const { step } = habit;
   return {
     amount,
     step,
     canLess: amount > step,
-    canMore: amount + step <= margin,
+    replacing,
+    canMore: amount + step <= margin + replacing,
     marginBefore: margin,
-    marginAfter: margin - amount,
+    marginAfter: margin + replacing - amount,
   };
 }
 
@@ -423,7 +434,7 @@ export function prevoirStep(
     direction === "less"
       ? Math.max(draft.step, draft.amount - draft.step)
       : draft.amount + draft.step;
-  return prevoirDraft(draft, amount, draft.marginBefore);
+  return prevoirDraft(draft, amount, draft.marginBefore, draft.replacing);
 }
 
 /**
@@ -460,7 +471,7 @@ export function prevoirCommands(
         type: "line.patch",
         id: existing.id,
         body: { amount: existing.amount },
-        scope,
+        scope: { ...scope, restoreOverride: existing.override },
       },
     };
   }
