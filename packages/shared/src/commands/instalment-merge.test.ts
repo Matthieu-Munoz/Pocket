@@ -726,24 +726,59 @@ it("a calendar change with a manual exception keeps all custom amounts at identi
   ).toEqual([10000, 30000, 10000, 9000]);
 });
 
+function maskedApril(order: string) {
+  return purchase(
+    order,
+    false,
+    [10000, 20000, 30000, 10000, 10000, 10000],
+    (creator) => {
+      const target = creator.state.all("line")[0];
+      if (!target) throw new Error("Missing purchase");
+      creator.ok({
+        type: "lineOverride.put",
+        lineId: target.id,
+        month: "2028-04" as MonthKey,
+        body: { amount: 9000 },
+      });
+    },
+  );
+}
+
+it.each(["merge AB", "merge BA"])(
+  "restores the manual April exception when reverting a competing change (%s)",
+  (order) => {
+    const merged = maskedApril(order);
+    const { book, line } = merged;
+    if (!line.defaultAccountId) throw new Error("Missing account");
+    expect(planned(merged)).toEqual([10000, 20000, 9000, 10000, 10000, 10000]);
+    book.ok({
+      type: "account.monthStart",
+      id: line.defaultAccountId,
+      body: { startDay: 5 },
+    });
+    const original = [10000, 20000, 30000, 9000, 10000, 10000];
+    expect.soft(planned(merged)).toEqual(original);
+    const indices = book.state
+      .all("lineOverride")
+      .flatMap((o) =>
+        o.instalmentIndex === undefined ? [] : [o.instalmentIndex],
+      );
+    expect.soft(new Set(indices).size).toBe(indices.length);
+    book.at("2028-07-04" as IsoDate);
+    book.ok({ type: "automatic.materialize" });
+    expect(
+      book.state
+        .all("transaction")
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((t) => t.amount),
+    ).toEqual(original);
+  },
+);
+
 it.each(["skip", "remove"])(
   "a March %s targets the visible amount when April masks an adjacent displaced key",
   (action) => {
-    const merged = purchase(
-      "merge AB",
-      false,
-      [10000, 20000, 30000, 10000, 10000, 10000],
-      (creator) => {
-        const target = creator.state.all("line")[0];
-        if (!target) throw new Error("Missing purchase");
-        creator.ok({
-          type: "lineOverride.put",
-          lineId: target.id,
-          month: "2028-04" as MonthKey,
-          body: { amount: 9000 },
-        });
-      },
-    );
+    const merged = maskedApril("merge AB");
     const { book, line } = merged;
     book.ok({ type: "automatic.materialize" });
     expect(planned(merged).slice(0, 3)).toEqual([10000, 20000, 9000]);

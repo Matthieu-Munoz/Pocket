@@ -498,12 +498,17 @@ function overrideWrites(
   if (after.instalmentOverrideIds && after.instalmentCount) {
     const original = instalmentMonths(before, from);
     const shifted = instalmentMonths(after, to);
+    // A competing day change can slide a ranked payment under a manual
+    // month. Returning to the original calendar must reveal both amounts.
+    // Never assign the displaced payment's rank to the manual month too.
+    const occupied = new Set(stored.map((o) => o.instalmentIndex));
     return stored.flatMap((o): RecordWrite[] => {
       if (o.instalmentIndex !== undefined) return [];
       const index = original.indexOf(o.month);
       const target = shifted[index];
       if (
         !target ||
+        occupied.has(index) ||
         target === o.month ||
         !isOpen(target) ||
         keepsArchived(after, o.month, target, to)
