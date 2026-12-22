@@ -124,4 +124,36 @@ test("a line's link from Home is the pocket's one-line state: its name, what's l
   await page.getByRole("button", { name: "Tout afficher" }).click();
   await expect(page).toHaveURL("/activity?month=2026-12");
   await expect(pocket).toContainText("Dépensé au fil du mois");
+  // This world has no Courses segment. The new label precedes the bar.
+  await expect(
+    pocket.locator("p").filter({ hasText: /^Dépensé au fil du mois$/ }),
+  ).toBeFocused();
+});
+
+test.describe("activity pocket at doubled text size", () => {
+  test.use({
+    seed: quietWorld([
+      worldTransaction({
+        id: "0000e2e2-0000-4000-8000-000000000111",
+        lineId: exampleIds.lines.courses,
+        amount: 156250,
+      }),
+    ]),
+    viewport: { width: 320, height: 680 },
+  });
+
+  test("the overage keeps its euro sign with the amount", async ({ page }) => {
+    await page.goto(`/activity?focus=${exampleIds.lines.courses}`);
+    await page.addStyleTag({ content: "html { font-size: 32px !important; }" });
+    const hint = page.locator(".obj-pocket span.obj-note");
+    await expect(hint).toHaveText(/1\s?407,50\s€ de trop/);
+    const lines = await hint.evaluate((element) => {
+      const node = element.firstChild as Text;
+      const amount = new Range();
+      amount.setStart(node, 0);
+      amount.setEnd(node, node.data.indexOf("€") + 1);
+      return new Set([...amount.getClientRects()].map((rect) => rect.y)).size;
+    });
+    expect(lines).toBe(1);
+  });
 });

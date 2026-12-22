@@ -4666,12 +4666,17 @@
     "digest": "d7d52859dec77e48bc68cd9dbb047befada0432362109511e7bf03e6f1cfd166"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
-    "decision": "unchanged",
-    "ids": ["activity.pocket.filter", "controls.state.layer"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "activity.pocket.filter",
+      "activity.pocket.page",
+      "controls.state.layer",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Return focus before removing Tout afficher, preserve the current segment and the pager, and allow the amount note the second row in narrow pockets. Keep approved durations and state layers.",
+    "evidence": "Keel K49. See AUDIT/keel/evidence.md. Chromium route probes activity.spec.ts and activity-pages.spec.ts check filter dismissal with and without a segment and the wrapped hint at 320px with doubled text. Normal and reduced library previews. TalkBack unverified.",
     "area": "activity",
-    "digest": "5556d88b7f89bc8693d0e7b7004b5e5ce65342e43902bb95fe466f0b7fbb9a97"
+    "digest": "505db184c49e6ca5e09558dd92ae998d204927e74d0339b31db509286b516968"
   },
   "apps/mobile/src/ui/activity/TransactionEditor.tsx": {
     "decision": "unchanged",

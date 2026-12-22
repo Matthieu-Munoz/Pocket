@@ -9,7 +9,13 @@ import {
   type Group,
   type Transaction,
 } from "@pocket/shared";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
@@ -174,7 +180,8 @@ export function SegmentBar({
   query,
   filter,
   animate,
-}: Props & { animate: boolean }) {
+  selected,
+}: Props & { animate: boolean; selected?: Ref<HTMLButtonElement> }) {
   const parts = barParts(data.pocket.segments);
   // Nothing spent yet: the bar's slot holds its empty track (FV-04).
   if (!parts.length)
@@ -201,6 +208,7 @@ export function SegmentBar({
           <button
             type="button"
             key={key}
+            ref={query.focus === key ? selected : undefined}
             data-cut={`${cut.start} ${cut.end}`}
             style={{
               ...vars(group),
@@ -267,6 +275,14 @@ export function SpendingPocket({
     oldData.current = data;
     animating.current = animate;
   }, [scope, data, animate]);
+  const selected = useRef<HTMLButtonElement>(null);
+  const title = useRef<HTMLParagraphElement>(null);
+  function showAll() {
+    // The close button will disappear. A deep link can name a line
+    // without spending in this month, so there may be no segment.
+    (selected.current ?? title.current)?.focus({ preventScroll: true });
+    filter();
+  }
   const legacy = [
     ...data.lines.filter((l) => query.lines.includes(l.id)),
     ...data.accounts.filter((a) => query.accounts.includes(a.id)),
@@ -281,22 +297,26 @@ export function SpendingPocket({
   const pager = !data.searching && !focused;
   const ahead = !data.searching && data.month > data.current;
   const content = (
-    <div className="relative min-h-43.75 px-pocket-inset pt-3 pb-3.5">
+    <div className="@container relative min-h-43.75 px-pocket-inset pt-3 pb-3.5">
       <p
+        ref={title}
+        tabIndex={-1}
         className={cx(
           "flex flex-wrap items-baseline gap-x-2 text-object-name wrap-anywhere",
-          close && "pe-9",
+          close && "pe-9 @max-object-sm:pe-0",
         )}
       >
-        {legacy.length && !focused ? `${legacy.join(", ")} · ` : ""}
-        {label}
+        <span className={close ? "@max-object-sm:pe-9" : undefined}>
+          {legacy.length && !focused ? `${legacy.join(", ")} · ` : ""}
+          {label}
+        </span>
         {hint && !flow ? (
-          <span className="obj-note font-normal">{hint}</span>
+          <span className="obj-note font-normal @max-object-sm:basis-full">
+            {hint}
+          </span>
         ) : null}
       </p>
-      {close ? (
-        <PocketClose label="Tout afficher" onClick={() => filter()} />
-      ) : null}
+      {close ? <PocketClose label="Tout afficher" onClick={showAll} /> : null}
       {ahead ? (
         // A month to come is in pencil, as its title (FV-04).
         <div className="obj-note">
@@ -309,6 +329,7 @@ export function SpendingPocket({
         <p className="obj-note">{hint}</p>
       ) : (
         <SegmentBar
+          selected={selected}
           data={data}
           query={query}
           filter={filter}
