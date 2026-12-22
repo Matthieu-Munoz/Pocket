@@ -1,4 +1,9 @@
-import { type IsoDate, type MonthKey, SCHEMA_MESSAGES } from "@pocket/shared";
+import {
+  CONFLICT_MESSAGES,
+  type IsoDate,
+  type MonthKey,
+  SCHEMA_MESSAGES,
+} from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
@@ -41,23 +46,45 @@ beforeAll(async () => {
     entry: `
       import { createElement as h } from "react";
       import { createRoot } from "react-dom/client";
+      import { ApiError, SCHEMA_MESSAGES, idFor } from "@pocket/shared";
+      import { exampleWorld, exampleIds } from "@pocket/shared/fixtures/example-world";
+      import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
+      import { homeData } from "@/ui/home/home-data";
       import { HomeSheets } from "@/ui/home/home-sheets";
 
       const root = createRoot(document.getElementById("root"));
       const item = ${JSON.stringify(item)};
-      const base = ${JSON.stringify(data)};
-      const writes = { validate: async (item, real) => window.saved.push(real) };
+      const writes = { validate: async (item, real) => {
+        window.saved.push(real);
+        if (window.refuse === "late") await new Promise((_,reject) => {
+          window.finish = () => reject(new ApiError(400,"invalid",SCHEMA_MESSAGES.archivedDestination));
+        });
+        if (window.refuse === "archive") throw new ApiError(400,"invalid",SCHEMA_MESSAGES.archivedDestination);
+        if (window.refuse === "lost") throw new Error("no reply");
+      }};
       window.saved = [];
-      window.renderSheet = (archived) => {
-        const data = structuredClone(base);
+      window.renderSheet = (change) => {
+        const world = structuredClone(exampleWorld);
         const when = "${today}T10:00:00.000Z";
-        const pot = data.pots.find(p => p.id === "${X.pots.epargneGenerale}");
-        if (archived === "pot") pot.archivedAt = when;
-        if (archived === "account" || archived === "payer") {
-          const id = archived === "payer" ? "${X.accounts.compteCourant}" : pot.accountId;
-          data.allAccounts.find(a => a.id === id).archivedAt = when;
-          data.payers = data.payers.filter(a => a.id !== id);
+        const pot = world.pots.find(p => p.id === exampleIds.pots.epargneGenerale);
+        const tx = world.transactions.find(t => t.id === exampleIds.transactions.virementEpargneGenerale);
+        if (change === "january") {
+          tx.date = "2027-01-05";
+          tx.countsFor = tx.occurrenceMonth = "2027-01";
+          tx.createdAt = tx.updatedAt = when;
         }
+        if (change === "own") tx.id = window.saved[0].transactionId;
+        if (!["paid","own","january"].includes(change)) world.transactions = world.transactions.filter(t => t !== tx);
+        if (change === "skipped") world.overrides.push({
+          id: idFor("lineOverride", [item.lineId,item.month]), lineId: item.lineId, month: item.month,
+          amount: 0, createdAt: when, updatedAt: when,
+        });
+        if (change === "pot") pot.archivedAt = when;
+        if (change === "account" || change === "payer") {
+          const id = change === "payer" ? exampleIds.accounts.compteCourant : pot.accountId;
+          world.accounts.find(a => a.id === id).archivedAt = when;
+        }
+        const data = homeData(stateFromWorld(world), {today:"${today}"});
         root.render(h(HomeSheets, {
           data, writes, read: { open: false },
           ask: { open: true, round: 1, shown: { kind: "bill", item }, isOpen: () => true },
@@ -129,6 +156,89 @@ it("an archived payer can be replaced without changing the deposit destination",
     expect(await page.evaluate("window.saved")).toEqual([
       expect.objectContaining({ accountId: X.accounts.especes, amount: 10000 }),
     ]);
+  } finally {
+    await page.close();
+  }
+});
+
+it.each(["paid", "skipped"])(
+  "blocks a stale December form after that occurrence was %s",
+  async (change) => {
+    const page = await harness.open("");
+    try {
+      const button = page.getByRole("button", { name: "Valider", exact: true });
+      await button.waitFor();
+      const amount = page.locator("[data-sheet-focus]");
+      await amount.fill("125");
+      await page.evaluate(`window.renderSheet('${change}')`);
+      await expect.poll(() => button.isDisabled()).toBe(true);
+      expect(await page.getByRole("alert").textContent()).toContain(
+        change === "paid"
+          ? CONFLICT_MESSAGES.automaticEntryExists
+          : CONFLICT_MESSAGES.changedDue,
+      );
+      await page
+        .locator("form")
+        .evaluate((f) => (f as HTMLFormElement).requestSubmit());
+      expect(await page.evaluate("window.saved")).toEqual([]);
+      // January can be settled while the selected December occurrence waits.
+      await page.evaluate("window.renderSheet('january')");
+      await expect.poll(() => button.isEnabled()).toBe(true);
+      expect(await amount.inputValue()).toBe("125");
+      await button.click();
+      expect(await page.evaluate("window.saved")).toEqual([
+        expect.objectContaining({ amount: 12500 }),
+      ]);
+    } finally {
+      await page.close();
+    }
+  },
+);
+
+it.each(["archive", "lost"])(
+  "preserves the form's transaction ID after a racing %s response",
+  async (failure) => {
+    const page = await harness.open("");
+    try {
+      const button = page.getByRole("button", { name: "Valider", exact: true });
+      await page.evaluate(`window.refuse='${failure}'`);
+      await button.click();
+      await page.getByRole("alert").waitFor();
+      if (failure === "archive") {
+        await page.evaluate("window.renderSheet('pot')");
+        await expect.poll(() => button.isDisabled()).toBe(true);
+        await page.evaluate("window.renderSheet(null)");
+        await expect.poll(() => page.getByRole("alert").count()).toBe(0);
+      } else {
+        await page.evaluate("window.renderSheet('own')");
+      }
+      await page.evaluate("window.refuse=null");
+      await button.click({ timeout: 2000 });
+      const saved = (await page.evaluate("window.saved")) as {
+        transactionId: string;
+      }[];
+      expect(saved).toHaveLength(2);
+      expect(saved[0]?.transactionId).toBeTruthy();
+      expect(saved[1]?.transactionId).toBe(saved[0]?.transactionId);
+    } finally {
+      await page.close();
+    }
+  },
+);
+
+it("discards an archive refusal delivered after restoration", async () => {
+  const page = await harness.open("");
+  try {
+    const button = page.getByRole("button", { name: "Valider", exact: true });
+    await page.evaluate("window.refuse='late'");
+    await button.click();
+    await page.evaluate("window.renderSheet('pot')");
+    await page.getByRole("alert").waitFor();
+    await page.evaluate("window.renderSheet(null)");
+    await expect.poll(() => page.getByRole("alert").count()).toBe(0);
+    await page.evaluate("window.finish()");
+    await expect.poll(() => button.isEnabled()).toBe(true);
+    expect(await page.getByRole("alert").count()).toBe(0);
   } finally {
     await page.close();
   }

@@ -3,7 +3,10 @@
 import {
   againstPlan,
   type Cents,
+  type DueFailure,
   type DueItem,
+  dueConfirmationError,
+  dueWriteError,
   HOME_COPY,
   type Id,
   type IsoDate,
@@ -39,6 +42,7 @@ import type { RealAmount } from "./use-home-writes";
  */
 export function BillSheet({
   item,
+  current,
   line,
   pot,
   destinationError,
@@ -49,6 +53,7 @@ export function BillSheet({
   onSave,
 }: {
   item: DueItem;
+  current: DueItem | undefined;
   line: { defaultAccountId: Id | null };
   /** A bill its pot pays: what it covers is said. */
   pot: HomePot | null;
@@ -75,12 +80,15 @@ export function BillSheet({
   const [missing, setMissing] = useState(false);
   const [transactionId] = useState<Id>(newId);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<DueFailure | null>(null);
+  const error = dueWriteError(failure, current);
   // Read live: two presses in one task both see `saving` false.
   const busy = useRef(false);
   const amount = rawCents(raw);
-  const ready = !destinationError && amount !== null && amount > 0;
-  const message = destinationError ?? error;
+  const blocked =
+    dueConfirmationError(current, transactionId) ?? destinationError;
+  const ready = !blocked && amount !== null && amount > 0;
+  const message = blocked ?? error;
   const fromPot = validatePotLine(amount, pot);
   const gap = againstPlan(amount as Cents | null, item.planned);
   const counts = countsForNote(date, item.month, rules);
@@ -93,13 +101,13 @@ export function BillSheet({
     }
     busy.current = true;
     setSaving(true);
-    setError(null);
+    setFailure(null);
     try {
       await onSave({ amount, date, accountId, transactionId });
     } catch (cause) {
       // Saved, it stays busy: a press while the sheet leaves does nothing.
       busy.current = false;
-      setError(apiErrorMessage(cause));
+      setFailure({ message: apiErrorMessage(cause), current });
     }
     setSaving(false);
   };
@@ -117,7 +125,7 @@ export function BillSheet({
         ink
         {...entry}
         readOnly={saving}
-        error={error ? `${uid}-error` : undefined}
+        error={!blocked && error ? `${uid}-error` : undefined}
       />
       <p
         aria-live="polite"
@@ -187,7 +195,7 @@ export function BillSheet({
           size="object"
           disabled={!ready}
           loading={saving}
-          aria-describedby={destinationError ? `${uid}-error` : undefined}
+          aria-describedby={blocked ? `${uid}-error` : undefined}
         >
           {HOME_COPY.validate}
         </Button>
