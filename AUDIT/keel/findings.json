@@ -568,5 +568,54 @@
     "author": "lead",
     "status": "awaiting retest",
     "fix": "196febb5"
+  },
+  "K79": {
+    "owner": "lead",
+    "case": "ANDROID-INSTALMENT-PREVIEW",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "1a8729c1"
+  },
+  "K80": {
+    "owner": "lead",
+    "case": "MOBILE-INTERRUPTED-SWITCH",
+    "author": "restoreboundary",
+    "status": "awaiting retest",
+    "fix": "ce48a975"
+  },
+  "K81": {
+    "owner": "lead",
+    "case": "MOBILE-RESTORE-QUIET",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c580535d"
+  },
+  "K82": {
+    "owner": "lead",
+    "case": "MOBILE-DATE-OWNERSHIP",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "eae7060b"
+  },
+  "K83": {
+    "owner": "lead",
+    "case": "WEB-CLOSE-OUTBOX",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "844e688b"
+  },
+  "K84": {
+    "owner": "lead",
+    "case": "MOBILE-RETRY-REACHABLE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "a64ed97b"
+  },
+  "K85": {
+    "owner": "lead",
+    "case": "MOBILE-RETIRED-CACHE",
+    "author": "retirement",
+    "status": "awaiting retest",
+    "fix": "22aa55ef"
   }
 }
