@@ -1,7 +1,8 @@
 // Line schedules and the plan (docs/spec/02-concepts.md#line, #weekly-lines,
 // #instalment-purchase, #plan). Implemented in Phase 1 (engine-schedule).
-import type { Frequency, Line } from "../domain/lines";
+import type { Frequency, Line, LineOverride } from "../domain/lines";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
 import {
   type CalendarContext,
   lineMonthOf,
@@ -257,18 +258,98 @@ function instalmentRemainder(line: Line, ctx: PlanContext): Cents {
 }
 
 /**
- * The month's override amount for the line, or null: always the one stored
- * for that very month, the month a screen shows and _Pas ce mois-ci_ writes.
- * When a change of an account's day moves payments to another month, the
- * command that makes the change moves their stored overrides with them
- * (`placeAgain`). Never map months here too: they would move twice, and a
- * payment skipped after the change would skip another one.
+ * Two devices may create a split and change its account calendar separately.
+ * The day change could not move the other device's overrides. Use their
+ * explicit payment ranks until a calendar or individual edit places them.
+ * Never infer a rank from amounts or timestamps. An explicit month wins over
+ * a payment moving into it, as does a copy already placed for that payment.
  */
+export function paymentOverrides(
+  line: Line,
+  stored: LineOverride[],
+  ctx: CalendarContext,
+  closed: ReadonlySet<MonthKey>,
+  transactions: readonly Pick<
+    Transaction,
+    | "lineId"
+    | "source"
+    | "occurrenceMonth"
+    | "createdAt"
+    | "amount"
+    | "deletedAt"
+  >[],
+): Map<MonthKey, LineOverride> {
+  const months = instalmentMonths(line, ctx);
+  const placed = new Map<MonthKey, LineOverride>();
+  for (const row of stored) {
+    const target =
+      row.instalmentIndex === undefined
+        ? undefined
+        : months[row.instalmentIndex];
+    const month =
+      target && !closed.has(row.month) && !closed.has(target)
+        ? target
+        : row.month;
+    const existing = placed.get(month);
+    if (
+      !existing ||
+      row.month === month ||
+      (existing.month !== month && row.id < existing.id)
+    ) {
+      placed.set(month, row);
+    }
+  }
+  // An older device may already have posted the month-keyed amount under
+  // the new calendar. Keep that whole schedule: moving its override alone
+  // could debit the same large payment again. A payment posted on the old
+  // calendar has a different due date for its occurrence month.
+  if ([...placed].some(([m, row]) => row.month !== m)) {
+    const original = new Map(stored.map((o) => [o.month, o]));
+    for (const tx of transactions) {
+      const m = tx.occurrenceMonth;
+      if (
+        tx.lineId !== line.id ||
+        tx.source !== "automatic" ||
+        tx.deletedAt !== null ||
+        !m ||
+        !months.includes(m)
+      )
+        continue;
+      if (
+        tx.amount !== (placed.get(m)?.amount ?? line.amount) &&
+        (original.get(m)?.amount ?? line.amount) !==
+          (placed.get(m)?.amount ?? line.amount) &&
+        dueDate(line, m, ctx) === tx.createdAt.slice(0, 10)
+      )
+        return original;
+    }
+  }
+  return placed;
+}
+
+/** Ordinary overrides always apply to their stored month. */
 function overrideFor(
   line: Line,
   month: MonthKey,
   ctx: PlanContext,
 ): Cents | null {
+  if (line.instalmentCount && line.frequency === "monthly") {
+    const stored = ctx.overrides.filter((o) => o.lineId === line.id);
+    if (stored.some((o) => o.instalmentIndex !== undefined)) {
+      const closed = new Set(
+        ctx.closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
+      );
+      return (
+        paymentOverrides(
+          line,
+          stored,
+          ctx,
+          closed,
+          ctx.history ?? ctx.transactions,
+        ).get(month)?.amount ?? null
+      );
+    }
+  }
   const found = ctx.overrides.find(
     (o) => o.lineId === line.id && o.month === month,
   );

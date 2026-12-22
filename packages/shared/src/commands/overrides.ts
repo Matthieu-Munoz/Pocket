@@ -32,7 +32,12 @@ export function overrideRow(
   now: string,
 ): LineOverride {
   const stored = overrideOf(state, change.lineId, change.month);
-  if (stored) return { ...stored, amount: change.amount, updatedAt: now };
+  if (stored) {
+    // A one-month edit belongs to its chosen month, even when it replaces
+    // the key of a custom payment received on another account calendar.
+    const { instalmentIndex: _index, ...row } = stored;
+    return { ...row, amount: change.amount, updatedAt: now };
+  }
   return {
     id: idFor("lineOverride", [change.lineId, change.month]),
     ...change,
