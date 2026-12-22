@@ -159,6 +159,44 @@ describe("unpaid subscription debits", () => {
 });
 
 describe("subscription debits across account and budget calendars", () => {
+  it("lists the final debit in the budget month even after the account month ends", () => {
+    const { s, id, accountId, read } = subscription({ final: true });
+    s.ok({ type: "account.monthStart", id: accountId, body: { startDay: 22 } });
+    const day = "2028-03-23" as IsoDate;
+    const view = read(day);
+    expect(view.rows).toHaveLength(0);
+    expect(view.stopped.map((r) => r.line.id)).toEqual([id]);
+    const preview = trial(view, [id], false, null);
+    expect(preview).toMatchObject({
+      amount: 0,
+      due: 1234,
+      tried: [],
+      later: [],
+      stop: { items: [] },
+    });
+    expect(preview.columns[0]).toMatchObject({
+      value: 1234,
+      yellow: 0,
+      count: 1,
+    });
+    expect(preview.soon).toMatchObject([
+      {
+        line: { id },
+        stopped: true,
+        barCost: 1234,
+        next: { month: "2028-02", date: "2028-03-10", amount: 1234 },
+      },
+    ]);
+
+    s.ok({ type: "due.skip", body: { lineId: id, month: "2028-02" } });
+    expect(trial(read(day), [], false, 0)).toMatchObject({
+      amount: 0,
+      due: 0,
+      soon: [],
+      later: [],
+    });
+  });
+
   it("does not shift an outstanding debit into a later budget column", () => {
     const { s, id, accountId, read } = subscription();
     s.ok({ type: "account.monthStart", id: accountId, body: { startDay: 22 } });

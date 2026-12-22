@@ -1575,10 +1575,10 @@
       "ahead.subscription.trial",
       "ahead.subscription.save"
     ],
-    "reason": "Keep the original stop items for validation while the preview follows the live plan. Reuse the existing save alert on rejection and refresh dates on explicit timing changes.",
-    "evidence": "subscriptions.spec.ts in local Chromium passed two-tab single and group cases with normal and reduced motion. Mobile SubscriptionForm.test.tsx passed a mounted rerender, rejected save and explicit timing retry. No Android device, haptic or screen reader observation.",
+    "reason": "Keep the user's selected payment identity across sync. Show each unpaid final debit with existing read-only details and keep resume in Arrêtés. Reuse existing controls, stale alert, labels and still cases.",
+    "evidence": "Keel local Chromium calendar and two-tab checks, mounted React Native cases and approved offline previews in both preferences. Screen readers, physical cues and native peer replay still open.",
     "area": "ahead",
-    "digest": "d4bfdf0958e4ca524445a9e9eb7923f7c5e7f2f36d604f1571d13561b0e44a59"
+    "digest": "82a3031675139d00c796c5c4af40dd62940728b408a2a863a222a207cd9a16a6"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "unchanged",
@@ -3395,12 +3395,13 @@
       "ahead.subscription.trial",
       "controls.button.press",
       "controls.button.cancel",
-      "ahead.subscription.save"
+      "ahead.subscription.save",
+      "ahead.detail.open-a-subscription"
     ],
-    "reason": "Keep the original stop items for validation while the preview follows the live plan. Reuse the existing save alert on rejection and refresh dates on explicit timing changes.",
-    "evidence": "subscriptions.spec.ts in local Chromium passed two-tab single and group cases with normal and reduced motion. Mobile SubscriptionForm.test.tsx passed a mounted rerender, rejected save and explicit timing retry. No Android device, haptic or screen reader observation.",
+    "reason": "Keep the user's selected payment identity across sync. Show each unpaid final debit with existing read-only details and keep resume in Arrêtés. Reuse existing controls, stale alert, labels and still cases.",
+    "evidence": "Keel local Chromium calendar and two-tab checks, mounted React Native cases and approved offline previews in both preferences. Screen readers, physical cues and native peer replay still open.",
     "area": "ahead",
-    "digest": "b7edc6c47695db6aaf79e9f98826b97b003045465929a375da398053d3d294ea"
+    "digest": "ee55c959d6fb177834a4536e54e53ea0f555ea9ad391006c2bf379bb9d4212e6"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",

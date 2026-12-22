@@ -79,7 +79,7 @@ function List({ view: v }: { view: Renewals }) {
   const { tried, soon, later, due } = chart;
   const first = tried[0];
   const one = tried.length === 1;
-  const max = Math.max(1, ...v.rows.map((r) => r.barCost));
+  const max = Math.max(1, ...[...soon, ...later].map((r) => r.barCost));
   const changed = v.rows.find((r) => r.corrected);
   const { pocket } = useTheme();
   const ink = { color: pocket.ink };
@@ -125,7 +125,7 @@ function List({ view: v }: { view: Renewals }) {
         </View>
         {rows.map((r) => {
           const { line: l } = r;
-          const testing = ids.includes(l.id);
+          const testing = !r.stopped && ids.includes(l.id);
           const yearly = l.frequency === "yearly";
           return (
             <ForecastBar
@@ -161,7 +161,7 @@ function List({ view: v }: { view: Renewals }) {
                   {C.was(formatMoney(r.previous), formatMoney(l.amount))}
                 </MoneyInText>
               ) : null}
-              {yearly ? (
+              {yearly && !r.stopped ? (
                 <SelectField
                   label={C.warn}
                   disabled={busy}
@@ -182,7 +182,7 @@ function List({ view: v }: { view: Renewals }) {
                 />
               ) : null}
               <View style={[style.row, { flexWrap: "wrap" }]}>
-                {r.final ? (
+                {r.stopped ? null : r.final ? (
                   <Button
                     object
                     variant="tonal"
@@ -209,12 +209,14 @@ function List({ view: v }: { view: Renewals }) {
                     />
                   </>
                 )}
-                <Button
-                  object
-                  variant="text"
-                  label={C.edit}
-                  onPress={() => openLine(l.id)}
-                />
+                {!r.stopped ? (
+                  <Button
+                    object
+                    variant="text"
+                    label={C.edit}
+                    onPress={() => openLine(l.id)}
+                  />
+                ) : null}
               </View>
             </ForecastBar>
           );
@@ -250,7 +252,7 @@ function List({ view: v }: { view: Renewals }) {
         }}
       >
         {!first && error}
-        {v.rows.length ? (
+        {soon.length || later.length ? (
           <ForecastPocket
             chart={chart}
             index={selected}

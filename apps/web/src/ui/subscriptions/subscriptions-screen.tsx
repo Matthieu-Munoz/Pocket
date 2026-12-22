@@ -65,7 +65,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const { tried, soon, later, due } = chart;
   const first = tried[0];
   const one = tried.length === 1;
-  const max = Math.max(1, ...v.rows.map((r) => r.barCost));
+  const max = Math.max(1, ...[...soon, ...later].map((r) => r.barCost));
   const changed = v.rows.find((r) => r.corrected);
   useEffect(() => {
     void loadForm();
@@ -156,7 +156,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
         {rows.map((r) => {
           const { line: l } = r;
           const active = open === l.id;
-          const testing = ids.includes(l.id);
+          const testing = !r.stopped && ids.includes(l.id);
           const yearly = l.frequency === "yearly";
           return (
             <div
@@ -254,7 +254,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   </PickRows>
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {r.final ? (
+                  {r.stopped ? null : r.final ? (
                     <Button
                       variant="tonal"
                       size="object"
@@ -285,13 +285,15 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                       </Button>
                     </>
                   )}
-                  <Button
-                    variant="text"
-                    size="object"
-                    href={`/plan?line=${l.id}&source=subscriptions`}
-                  >
-                    {C.edit}
-                  </Button>
+                  {!r.stopped ? (
+                    <Button
+                      variant="text"
+                      size="object"
+                      href={`/plan?line=${l.id}&source=subscriptions`}
+                    >
+                      {C.edit}
+                    </Button>
+                  ) : null}
                 </div>
               </Reveal>
             </div>
@@ -338,7 +340,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
       <div className={cx(LIST_DETAIL, "flex flex-col gap-y-7")}>
         <div className="contents large:flex large:min-w-0 large:flex-col large:gap-4">
           <div className="max-large:order-1">
-            {v.rows.length ? (
+            {soon.length || later.length ? (
               <ForecastPocket
                 chart={chart}
                 index={selected}
