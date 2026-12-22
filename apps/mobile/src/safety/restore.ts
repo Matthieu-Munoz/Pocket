@@ -17,7 +17,7 @@
 // A file of another epoch than the phone's key (old words still open the
 // backups made before they changed, backup.md § States) has its rows sealed
 // again under the phone's key first: the store reads only its own epoch.
-// The records go in as pulled pages, so each is checked as the relay's are
+// The file goes in as one transaction, each row checked as the relay's are
 // (schema, version, quarantine). Nothing is saved before the words open the
 // file and the Pocket is this account's.
 import type {
@@ -31,7 +31,7 @@ import type { LocalPhase } from "@/data/local-store/controller";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
 import { BackupError, openBackup, resealRows } from "./backup-file";
 
-/** Rows per page given to the store: the progress moves at each. */
+/** Report progress after each page of checks, before the single commit. */
 export const RESTORE_PAGE = 200;
 
 export type RestoreDeps = {
@@ -66,12 +66,13 @@ async function takeRows(
   rows: readonly SealedRow[],
   onProgress: (fraction: number) => void,
 ): Promise<void> {
-  for (let at = 0; at < rows.length; at += RESTORE_PAGE) {
-    const page = rows.slice(at, at + RESTORE_PAGE);
-    // The relay's cursor stays where it is: these rows aren't the relay's.
-    await store.applyPulled(page, store.cursor);
-    onProgress(Math.min(1, (at + page.length) / rows.length));
-  }
+  if (!rows.length) return;
+  await store.applyBackup(rows, (checked) => {
+    // Even after rounding to whole percentages, completion belongs to the
+    // successful commit, never to the last row checked.
+    if (checked < rows.length && checked % RESTORE_PAGE === 0)
+      onProgress(Math.min(0.99, checked / rows.length));
+  });
 }
 
 /**

@@ -310,6 +310,35 @@ describe("LocalStore", () => {
     expect(notes).toEqual([{ code: "conflict", kind: "transaction", id: TX }]);
   });
 
+  it("keeps a pending slot at the winning version until relay acknowledgement, including across restart", async () => {
+    const { store, adapter, p, keys } = await setup();
+    await store.run(expense(TX, 100));
+    const sent = store.pending(10);
+    const newer = await sealedRow(
+      env,
+      p,
+      keys,
+      txRecord(TX, 999, otherHlc(T + 5000)),
+    );
+    const notes: unknown[] = [];
+    store.subscribe((n) => notes.push(...n));
+    await store.applyBackup([newer]);
+    expect(store.state.get("transaction", TX)?.amount).toBe(999);
+    expect(notes).toEqual([{ code: "conflict", kind: "transaction", id: TX }]);
+    // A reply to a push that started before the import is stale.
+    await store.acknowledge(
+      sent.map((r) => r.slot),
+      [],
+      1,
+    );
+    expect(hexes(store.pending(10))).toEqual(hexes([newer]));
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(hexes(again.pending(10))).toEqual(hexes([newer]));
+    await again.applyPulled([newer], 2);
+    expect(again.outboxCount).toBe(0);
+  });
+
   it("S2: a pulled version beating an unsent write replaces it with a note; an echo of our own clears the outbox", async () => {
     const a = await setup();
     const b = await setup(OTHER);

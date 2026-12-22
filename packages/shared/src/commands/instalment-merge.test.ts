@@ -273,9 +273,7 @@ it("round-trips an unsettled split, with legacy month-only overrides readable af
   const oldSchema = lineOverrideSchema.omit({ instalmentIndex: true });
   const legacy = {
     ...placed,
-    lines: placed.lines.map(
-      ({ instalmentOverrideCount: _count, ...line }) => line,
-    ),
+    lines: placed.lines.map(({ instalmentOverrideIds: _ids, ...line }) => line),
     overrides: placed.overrides.map((o) => oldSchema.parse(o)),
   };
   expect(legacy.overrides.map((o) => [o.month, o.amount])).toEqual([
@@ -287,7 +285,7 @@ it("round-trips an unsettled split, with legacy month-only overrides readable af
   old.ok({ type: "legacy.import", body: legacy });
   const legacyLine = old.state.get("line", line.id);
   if (!legacyLine) throw new Error("Missing legacy line");
-  expect(legacyLine.instalmentOverrideCount).toBeUndefined();
+  expect(legacyLine.instalmentOverrideIds).toBeUndefined();
   expect(planned({ book: old, line: legacyLine })).toEqual(split);
   old.ok({ type: "automatic.materialize" });
   expect(exportDataFrom(old.state).overrides).toEqual(legacy.overrides);
@@ -443,4 +441,113 @@ it("skipping the first occurrence preserves the custom second amount", () => {
   });
   expect.soft(previous).toBeNull();
   expect(planned(merged)).toEqual([0, 30000, 10000, 10000]);
+});
+
+it("waits for all custom rows when a push ends after the line and before its amounts", () => {
+  const { book } = purchase("merge AB", false);
+  const rows = book.state.records("lineOverride");
+  expect(rows).toHaveLength(2);
+  for (const row of rows) book.drop("lineOverride", row.id);
+  book.at("2028-03-11" as IsoDate);
+  book.ok({ type: "automatic.materialize" });
+  expect.soft(book.state.all("transaction")).toEqual([]);
+  for (const row of rows) book.put(row);
+  book.at("2028-05-04" as IsoDate);
+  book.ok({ type: "automatic.materialize" });
+  expect(
+    book.state
+      .all("transaction")
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((t) => t.amount),
+  ).toEqual(split);
+});
+
+it.each(["skip", "put", "delete"])(
+  "places a displaced custom row before a %s even after an unrelated individual edit",
+  (action) => {
+    const payments = [10000, 10000, 30000, 10000, 10000];
+    const merged = purchase("merge AB", false, payments, (creator) => {
+      const line = creator.state.all("line")[0];
+      if (!line) throw new Error("Missing line");
+      creator.ok({
+        type: "lineOverride.put",
+        lineId: line.id,
+        month: "2028-05" as MonthKey,
+        body: { amount: 9000 },
+      });
+    });
+    const { book, line } = merged;
+    book.ok({ type: "automatic.materialize" });
+    const key = { lineId: line.id, month: "2028-03" as MonthKey };
+    if (action === "skip")
+      expect
+        .soft(
+          book.ok({ type: "due.skip", pendingOnly: true, body: key }).previous,
+        )
+        .toBeNull();
+    else if (action === "put")
+      book.ok({ type: "lineOverride.put", ...key, body: { amount: 8100 } });
+    else book.ok({ type: "lineOverride.delete", ...key });
+    const result = planned(merged);
+    expect(result.slice(0, 4)).toEqual([
+      10000,
+      action === "skip" ? 0 : action === "put" ? 8100 : 10000,
+      30000,
+      9000,
+    ]);
+  },
+);
+
+it("a second device closing January and February before the split arrives still posts the open March amount", () => {
+  const merged = purchase("merge AB", false);
+  const { book, line } = merged;
+  const overrides = book.state.records("lineOverride");
+  const lines = book.state.records("line");
+  for (const o of overrides) book.drop("lineOverride", o.id);
+  book.drop("line", line.id);
+  book.at("2028-03-11" as IsoDate);
+  for (const month of [january, february])
+    book.ok({
+      type: "month.close",
+      month,
+      body: { leftoverChoice: { kind: "carry" } },
+    });
+  const snapshots = book.state.records("monthClose");
+  for (const record of lines) book.put(record);
+  for (const o of overrides) book.put(o);
+  expect.soft(planned(merged)).toEqual(split);
+  book.at("2028-05-04" as IsoDate);
+  book.ok({ type: "automatic.materialize" });
+  expect(book.state.records("monthClose")).toEqual(snapshots);
+  expect(
+    book.state
+      .all("transaction")
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((t) => [t.date, t.amount]),
+  ).toEqual([
+    ["2028-03-03", 30000],
+    ["2028-04-03", 10000],
+    ["2028-05-03", 10000],
+  ]);
+});
+
+it("while the custom rows are missing the other device cannot skip, replace or freeze a guessed amount", () => {
+  const { book, line } = purchase("merge AB", false);
+  for (const o of book.state.records("lineOverride"))
+    book.drop("lineOverride", o.id);
+  book.at("2028-03-11" as IsoDate);
+  const key = { lineId: line.id, month: february };
+  expect
+    .soft(book.run({ type: "due.skip", body: key }))
+    .toMatchObject({ error: "conflict" });
+  expect
+    .soft(
+      book.run({ type: "lineOverride.put", ...key, body: { amount: 8100 } }),
+    )
+    .toMatchObject({ error: "conflict" });
+  const body = { leftoverChoice: { kind: "carry" as const } };
+  book.ok({ type: "month.close", month: january, body });
+  expect(
+    book.run({ type: "month.close", month: february, body }),
+  ).toMatchObject({ error: "conflict" });
 });

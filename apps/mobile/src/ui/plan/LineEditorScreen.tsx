@@ -279,7 +279,6 @@ function LineEditor({
   const scrollRef = useRef<ScrollViewInstance>(null);
   const anchors = useFieldAnchors(scrollRef);
   const [submitted, setSubmitted] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -308,8 +307,18 @@ function LineEditor({
     shownScope("all", start, form) !== null &&
     form.amount !== null;
   const monthOnly = scopeShown && (scope === "month" || form.amount === 0);
-  const readOnly = saving;
   const dirty = formChanged(start, form);
+  const {
+    canEdit,
+    saving,
+    startSave,
+    failedSave,
+    leave,
+    close,
+    discard,
+    keep,
+  } = useEditorExit(dirty);
+  const readOnly = saving;
   const overrides = line
     ? overridesWithEdits(line.id, data.overrides, overrideEdits)
     : [];
@@ -319,7 +328,6 @@ function LineEditor({
     ? data.groups.find((g) => g.id === line.groupId)
     : undefined;
 
-  const { active, leave, close, discard, keep } = useEditorExit(dirty);
   const update = (patch: Partial<LineForm>) => {
     if (readOnly) return;
     const next = { ...form, ...patch };
@@ -354,12 +362,11 @@ function LineEditor({
       ? `${group.name}, ${euros(preview.groupTotal)}`
       : group.name;
   };
-  const savingNow = useRef(false);
   const editOverride = (edit: OverrideEdit) =>
     setOverrideEdits((edits) => [...edits, edit]);
 
   const save = async () => {
-    if (!active.current || savingNow.current) return;
+    if (!canEdit()) return;
     setFormError(null);
     const zero = monthOnly && form.amount === 0;
     if (zero && formChanged(start, { ...form, amount: start.amount })) {
@@ -385,8 +392,7 @@ function LineEditor({
       return;
     }
     setErrors({});
-    savingNow.current = true;
-    setSaving(true);
+    startSave();
     const write = async () => {
       if (line) {
         if (zero && input)
@@ -438,8 +444,7 @@ function LineEditor({
         });
     } catch (error) {
       setFormError(writeErrorMessage(error));
-      savingNow.current = false;
-      setSaving(false);
+      failedSave();
     }
   };
 
@@ -750,6 +755,7 @@ function LineEditor({
             saving={saving}
             onSave={() => void save()}
             onCancel={() => {
+              if (!canEdit()) return;
               if (!line) {
                 leave();
                 return;

@@ -14,12 +14,28 @@ vi.mock("./SheetHeader", () => ({
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+type NativeSheet = {
+  onDismissRequest: () => void;
+  properties: {
+    shouldDismissOnBackPress: boolean;
+    shouldDismissOnClickOutside: boolean;
+  };
+  sheetGesturesEnabled: boolean;
+  children?: ReactNode;
+};
+let native: NativeSheet;
 vi.mock("@expo/ui/jetpack-compose", async () => {
   const { View } = await import("@/test/native-host");
   const Pass = ({ children }: { children?: ReactNode }) => (
     <View>{children}</View>
   );
-  return { ModalBottomSheet: Pass, RNHostView: Pass };
+  return {
+    ModalBottomSheet: (p: NativeSheet) => {
+      native = p;
+      return <Pass>{p.children}</Pass>;
+    },
+    RNHostView: Pass,
+  };
 });
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -119,4 +135,32 @@ describe("a form sheet's subtitle", () => {
     expect(subtitle.style.paddingBottom).toBe(space[4]);
     expect(subtitle.style.marginTop).toBeUndefined();
   });
+});
+
+it("opts into holding the native sheet until its write completes", () => {
+  const close = vi.fn();
+  const show = (saving?: boolean) =>
+    render(
+      <FormSheet
+        title="Modifier"
+        onClose={close}
+        dirty={false}
+        saving={saving}
+        action={() => null}
+      >
+        {null}
+      </FormSheet>,
+    );
+  show(true);
+  expect(native.properties.shouldDismissOnBackPress).toBe(false);
+  expect(native.properties.shouldDismissOnClickOutside).toBe(false);
+  expect(native.sheetGesturesEnabled).toBe(false);
+  native.onDismissRequest();
+  expect(close).not.toHaveBeenCalled();
+  show();
+  expect(native.properties.shouldDismissOnBackPress).toBe(true);
+  expect(native.properties.shouldDismissOnClickOutside).toBe(true);
+  expect(native.sheetGesturesEnabled).toBe(true);
+  native.onDismissRequest();
+  expect(close).toHaveBeenCalledOnce();
 });

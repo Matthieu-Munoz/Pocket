@@ -117,8 +117,27 @@ export function useAutomaticEntries(today?: IsoDate): void {
   const actions = useStoreActions();
   const run = useRef(actions.run);
   run.current = actions.run;
-  const ready = useStoreSelect((s) => s.phase === "ready");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Home stays open across midnight
+  // A partial pull can withhold an automatic payment even after this copy
+  // has been ready for days. Resume when the missing rows arrive, without
+  // making every routine sync trigger another pass.
+  const ready = useStoreSelect(
+    (s) => s.phase === "ready" && !s.sync?.pullIncomplete,
+  );
+  // A line and its custom amounts may arrive in different *completed*
+  // pulls. A later one releases only the entries still waiting for keys.
+  const waiting = useStoreSelect((s) => {
+    const state = s.state;
+    return state
+      ?.all("line")
+      .filter((line) =>
+        line.instalmentOverrideIds?.some(
+          (id) => !state.record("lineOverride", id),
+        ),
+      )
+      .map((line) => line.id)
+      .join(",");
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A new day or a previously missing split needs a fresh pass
   useEffect(() => {
     if (!ready) return;
     run
@@ -126,5 +145,5 @@ export function useAutomaticEntries(today?: IsoDate): void {
       // Then the icon move (D16.36): nothing to write once it has run.
       .then(() => run.current({ type: "icons.move" }))
       .catch(() => undefined);
-  }, [ready, today]);
+  }, [ready, today, waiting]);
 }

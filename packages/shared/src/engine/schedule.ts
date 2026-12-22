@@ -268,7 +268,6 @@ export function paymentOverrides(
   line: Line,
   stored: LineOverride[],
   ctx: CalendarContext,
-  closed: ReadonlySet<MonthKey>,
   transactions: readonly Pick<
     Transaction,
     | "lineId"
@@ -286,10 +285,9 @@ export function paymentOverrides(
       row.instalmentIndex === undefined
         ? undefined
         : months[row.instalmentIndex];
-    const month =
-      target && !closed.has(row.month) && !closed.has(target)
-        ? target
-        : row.month;
+    // A close on the other device can predate this purchase. Its frozen
+    // snapshot stays untouched. An open payment still follows its date.
+    const month = target ?? row.month;
     const existing = placed.get(month);
     if (
       !existing ||
@@ -327,6 +325,35 @@ export function paymentOverrides(
   return placed;
 }
 
+/**
+ * Amounts the editor can change, ordered by the month the plan displays.
+ * Keep the stored id for identity. Commands address the displayed month
+ * and settle displaced keys before applying the user's change.
+ */
+export function effectiveOverrides(
+  line: Line,
+  input: Pick<
+    MonthInput,
+    "rules" | "accounts" | "overrides" | "transactions" | "history"
+  >,
+): LineOverride[] {
+  const stored = input.overrides.filter((o) => o.lineId === line.id);
+  const rows =
+    line.instalmentCount &&
+    line.frequency === "monthly" &&
+    stored.some((o) => o.instalmentIndex !== undefined)
+      ? [
+          ...paymentOverrides(
+            line,
+            stored,
+            input,
+            input.history ?? input.transactions,
+          ),
+        ].map(([month, row]) => (month === row.month ? row : { ...row, month }))
+      : stored;
+  return rows.sort((a, b) => a.month.localeCompare(b.month));
+}
+
 /** Ordinary overrides always apply to their stored month. */
 function overrideFor(
   line: Line,
@@ -336,15 +363,11 @@ function overrideFor(
   if (line.instalmentCount && line.frequency === "monthly") {
     const stored = ctx.overrides.filter((o) => o.lineId === line.id);
     if (stored.some((o) => o.instalmentIndex !== undefined)) {
-      const closed = new Set(
-        ctx.closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
-      );
       return (
         paymentOverrides(
           line,
           stored,
           ctx,
-          closed,
           ctx.history ?? ctx.transactions,
         ).get(month)?.amount ?? null
       );

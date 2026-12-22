@@ -77,3 +77,45 @@ describe("the sheet's months: only those the line is planned in", () => {
     expect(html).not.toContain("Changer pour un mois");
   });
 });
+
+it("the second custom payment stays editable in March if February closed before the calendar and split merged", () => {
+  const feb = "2028-02" as MonthKey;
+  const line = {
+    ...loyer,
+    startMonth: feb,
+    endMonth: "2028-05",
+    dueDay: 3,
+    amount: 10000,
+    instalmentCount: 4,
+    instalmentTotal: 60000,
+  } as Line;
+  const html = renderToStaticMarkup(
+    <WithLocalStore>
+      <SnackbarProvider>
+        <OverridesSection
+          line={line}
+          overrides={[
+            {
+              id: line.id,
+              lineId: line.id,
+              month: feb,
+              amount: 30000,
+              instalmentIndex: 1,
+              createdAt: line.createdAt,
+              updatedAt: line.updatedAt,
+            },
+          ]}
+          month={"2028-03" as MonthKey}
+          current={feb}
+          closedMonths={[feb]}
+          today={"2028-03-11" as IsoDate}
+          rules={[{ fromMonth: feb, startDay: 1 }]}
+        />
+      </SnackbarProvider>
+    </WithLocalStore>,
+  );
+  expect.soft(html).toContain("Mars");
+  expect.soft(html).toContain("300");
+  expect.soft(html).toContain("Supprimer");
+  expect(html).not.toContain("Clôturé");
+});

@@ -528,8 +528,6 @@ export class LocalStore {
         meta: {
           lastHlc: plan.lastHlc,
           ...(opts.receipt ? { pullReceipt: opts.receipt } : {}),
-          // Only the relay passes an explicit completion flag. The
-          // backup import also uses this merge path, without a relay.
           ...(opts.complete === false && {
             pullIncomplete: true,
             pulledOnce: this.firstPullDone,
@@ -543,19 +541,34 @@ export class LocalStore {
         },
       });
       this.savedCursor = cursor;
-      if (
-        plan.put.size > 0 ||
-        plan.outboxPut.size > 0 ||
-        plan.notes.length > 0
-      ) {
-        plan.notes.push(
-          ...lineGoneNotes(this.view, [...plan.records.values()]),
-        );
-        this.emit(plan.notes, !opts.complete);
-      }
+      this.notifyMerge(plan, !opts.complete);
       if (opts.complete) await this.snapshotNow();
       else if (plan.put.size > 0) this.scheduleSnapshot();
     });
+  }
+
+  /**
+   * An already opened file is one merge. No prefix may survive a failure
+   * or be visible to automatic entries. A file says nothing about what the
+   * relay has received, or how far an overlapping pull has progressed.
+   */
+  applyBackup(
+    rows: readonly SealedRow[],
+    onChecked?: (count: number) => void,
+  ): Promise<void> {
+    return this.enqueue(async () => {
+      const plan = await this.absorb(rows, "backup", onChecked);
+      await this.commitPlan(plan, { meta: { lastHlc: plan.lastHlc } });
+      this.notifyMerge(plan, false);
+      if (plan.put.size > 0) this.scheduleSnapshot();
+    });
+  }
+
+  private notifyMerge(plan: Plan, more: boolean): void {
+    if (plan.put.size > 0 || plan.outboxPut.size > 0 || plan.notes.length > 0) {
+      plan.notes.push(...lineGoneNotes(this.view, [...plan.records.values()]));
+      this.emit(plan.notes, more);
+    }
   }
 
   subscribe(listener: StoreListener): () => void {
@@ -963,7 +976,7 @@ export class LocalStore {
     const retry = [...this.quarantine.values()].filter(
       (q) => !replacements.has(hex(q.slot)),
     );
-    const plan = await this.absorb(retry, true);
+    const plan = await this.absorb(retry, "quarantine");
     for (const [slot, q] of replacements) plan.quarantinePut.set(slot, q);
 
     const changed =
@@ -1005,14 +1018,15 @@ export class LocalStore {
   }
 
   /**
-   * Merges rows from the relay (or the quarantine, read again) into a plan.
+   * Merges a relay page, a backup or retried quarantine rows into a plan.
    * The winner per record is `mergeRecord`'s. When the winner is older than
    * the version the relay may hold (a purged row beating a later edit), it is
    * stamped again with a new clock and pushed, so the relay keeps it too.
    */
   private async absorb(
     rows: readonly SealedRow[],
-    fromQuarantine = false,
+    source: "relay" | "backup" | "quarantine" = "relay",
+    onChecked?: (count: number) => void,
   ): Promise<Plan> {
     const plan: Plan = {
       records: new Map(),
@@ -1025,13 +1039,18 @@ export class LocalStore {
       lastHlc: this.storeMeta.lastHlc,
     };
     const conflicts = new Set<string>();
+    let checked = 0;
     const wall = this.wallNow();
     for (const row of rows) {
       const h = hex(row.slot);
       const opened = await this.openRow(row);
+      onChecked?.(++checked);
       const held = plan.quarantinePut.get(h) ?? this.quarantine.get(h);
       if (!opened.ok) {
-        if (!fromQuarantine && (!held || compareHlc(row.hlc, held.hlc) >= 0)) {
+        if (
+          source !== "quarantine" &&
+          (!held || compareHlc(row.hlc, held.hlc) >= 0)
+        ) {
           plan.quarantinePut.set(h, { ...row, reason: opened.reason });
         }
         continue;
@@ -1044,7 +1063,9 @@ export class LocalStore {
 
       const incoming = opened.record;
       const key = keyOf(incoming.kind, incoming.id);
-      this.slots.set(key, row.slot);
+      // Avoid retaining a whole failed file in the slot cache. Imported
+      // slots can be derived lazily, as when reopening a snapshot.
+      if (source !== "backup") this.slots.set(key, row.slot);
       plan.lastHlc = hlcReceive(plan.lastHlc, row.hlc, wall);
       const local =
         plan.records.get(key) ?? this.recordOf(incoming.kind, incoming.id);
@@ -1057,17 +1078,22 @@ export class LocalStore {
         plan.records.set(key, winner);
         plan.put.set(h, row);
         if (unsent && compareHlc(unsent.hlc, incoming.hlc) <= 0) {
-          plan.outboxPut.delete(h);
-          plan.outboxDelete.set(h, row.slot);
+          // A newer backup version coalesces into the already pending
+          // slot. Only the relay can acknowledge it.
+          if (source === "backup") plan.outboxPut.set(h, row);
+          else {
+            plan.outboxPut.delete(h);
+            plan.outboxDelete.set(h, row.slot);
+          }
           // The person's unsent edit was replaced by a newer one.
           if (unsent.hlc !== incoming.hlc) conflicts.add(key);
         }
-        const lost = this.superseded.get(h);
+        const lost = source === "backup" ? undefined : this.superseded.get(h);
         if (lost !== undefined && compareHlc(incoming.hlc, lost) >= 0) {
           conflicts.add(key);
           this.superseded.delete(h);
         }
-      } else if (unsent && unsent.hlc === incoming.hlc) {
+      } else if (source !== "backup" && unsent && unsent.hlc === incoming.hlc) {
         // Our own version, back from the relay: it has it.
         plan.outboxDelete.set(h, row.slot);
       }
