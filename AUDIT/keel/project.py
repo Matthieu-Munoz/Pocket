@@ -85,6 +85,8 @@ def source_union(baseline):
          "87bb48f5c2e6e9042a513188ec48ad289cabe91e421bc86679b435fac57ce381"),
         ("stable-map", "49474f46d9953b9eaa31cea31142287212938d36c4c34b6619dcf60f7ba3c0f9",
          "9fccffd05c35816407a3cddc223ec11e0037fc6cbb9fb450485931fa5748daa1"),
+        ("fused-map", "57f78ca1d00758f4fbd7ba59c9ff81e2f1a86986661e4ab264fa831d01dc2415",
+         "c67be3a2ddf8be6a020fca3239de603dedde9e56ac8901507dce3310bb0d3025"),
     ]
     current, unindexed = [], {}
     for folder, files_pin, inventory_pin in freezes:
@@ -139,6 +141,9 @@ def project():
             rows.extend(row for row in added if row["id"] not in known)
             known = {row["id"] for row in rows}
             added = audit("stable-map/audit.md", "093890279e0574ce2463e78e8f5c4f18af4708c0869df0672526d7655d8c5aa5")
+            rows.extend(row for row in added if row["id"] not in known)
+            known = {row["id"] for row in rows}
+            added = audit("fused-map/audit.md", "6d38ce4133071ce3c7aabf7c2679a50142d9d839acfc07fac4b9af030febb1bd")
             rows.extend(row for row in added if row["id"] not in known)
         else:
             path = scratch / family / "inventory.jsonl"
