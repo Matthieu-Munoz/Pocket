@@ -143,6 +143,7 @@ export function createWrites(deps: WritesDeps) {
       const [date = today] = [body.date, today].sort();
       const { result } = await run({
         type: "due.validate",
+        pendingOnly: true,
         body: { ...body, date },
       });
       return {
@@ -160,7 +161,11 @@ export function createWrites(deps: WritesDeps) {
     async skipDue(
       body: DueSkipRequest,
     ): Promise<{ previous: Cents | null; queuedOffline: boolean }> {
-      const { result } = await run({ type: "due.skip", body });
+      const { result } = await run({
+        type: "due.skip",
+        pendingOnly: true,
+        body,
+      });
       return { previous: result.previous, queuedOffline: queuedOffline() };
     },
 

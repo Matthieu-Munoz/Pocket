@@ -331,6 +331,56 @@ describe("the words of each slip", () => {
     ]);
   });
 
+  it("keeps the original year on a lone bill once its month comes round again", () => {
+    const due = [bill({ dueDate: d("2026-12-28") })];
+    expect(only({ due, today: d("2027-11-30") }).detail).toBe(
+      "68 € prévus le 28 décembre",
+    );
+    expect(only({ due, today: d("2027-12-01") })).toMatchObject({
+      detail: "68 € prévus le 28 décembre 2026",
+      spoken: "Valider Électricité le 28 décembre 2026",
+      action: { kind: "validate", lineId: ELEC, month: m("2026-12") },
+    });
+  });
+
+  it("numbers namesakes in plan order, even after one is settled", () => {
+    const lines = [
+      { id: ELEC, name: "Électricité" },
+      { id: GAZ, name: "Électricité" },
+    ];
+    const due = [bill({ lineId: GAZ }), bill({ dueDate: d("2026-12-09") })];
+    const { all } = slips({ lines, due });
+    expect(all.map((item) => item.title)).toEqual([
+      "1 · Électricité",
+      "2 · Électricité",
+    ]);
+    expect(all.map((item) => item.spoken)).toEqual([
+      "Valider 1 · Électricité",
+      "Valider 2 · Électricité",
+    ]);
+    expect(only({ lines, due: [bill({ lineId: GAZ })] })).toMatchObject({
+      title: "2 · Électricité",
+      action: { kind: "validate", lineId: GAZ, month: m("2026-12") },
+    });
+  });
+
+  it("reserves existing names even when they already include a number", () => {
+    const lines = [
+      { id: ELEC, name: "Électricité" },
+      { id: GAZ, name: "ÉLECTRICITÉ" },
+      { id: id(3), name: "1 · Électricité" },
+    ];
+    const { all } = slips({
+      lines,
+      due: lines.map((line) => bill({ lineId: line.id })),
+    });
+    expect(all.map((item) => item.title)).toEqual([
+      "2 · Électricité",
+      "3 · ÉLECTRICITÉ",
+      "1 · Électricité",
+    ]);
+  });
+
   it("the tips, with the mouse's own sentence", () => {
     expect(only({ tipsSeen: [] })).toMatchObject({
       detail: "Tout ce qui est prévu en est déjà retiré.",

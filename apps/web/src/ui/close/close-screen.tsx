@@ -259,6 +259,7 @@ export function CloseScreen({
     if (!accountId) throw new Error(CLOSE_TEXT.noPots);
     const { transaction } = await run({
       type: "due.validate",
+      pendingOnly: true,
       body: {
         lineId: item.lineId,
         month: item.month,
@@ -272,6 +273,7 @@ export function CloseScreen({
   const skip = async (item: DueItem) => {
     const { previous } = await run({
       type: "due.skip",
+      pendingOnly: true,
       body: { lineId: item.lineId, month: item.month },
     });
     return () =>

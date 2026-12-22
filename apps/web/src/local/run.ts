@@ -94,8 +94,9 @@ export function localApi(store: CommandRunner): LocalApi {
         month: params.month as never,
       }),
     dueValidate: ({ body }) =>
-      runOrThrow(store, { type: "due.validate", body }),
-    dueSkip: ({ body }) => runOrThrow(store, { type: "due.skip", body }),
+      runOrThrow(store, { type: "due.validate", pendingOnly: true, body }),
+    dueSkip: ({ body }) =>
+      runOrThrow(store, { type: "due.skip", pendingOnly: true, body }),
     planMove: ({ body }) => runOrThrow(store, { type: "plan.move", body }),
   };
 }

@@ -94,7 +94,7 @@ export function ValidateSheet({
     accountId !== defaults.accountId;
 
   const save = async (close: () => void) => {
-    if (busy.current) return;
+    if (busy.current || defaults.destinationError) return;
     lastClose.current = close;
     setFormError(null);
     if (amount === null || amount <= 0) {
@@ -139,14 +139,19 @@ export function ValidateSheet({
         <SheetButton
           object
           label={row.view.validateLabel}
+          disabled={!!defaults.destinationError}
           loading={saving}
           onPress={() => void save(close)}
         />
       )}
     >
       <FormError
-        message={formError}
-        onRetry={() => void save(lastClose.current)}
+        message={defaults.destinationError ?? formError}
+        onRetry={
+          defaults.destinationError
+            ? undefined
+            : () => void save(lastClose.current)
+        }
       />
       <AmountEntry
         ink

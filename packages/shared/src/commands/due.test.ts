@@ -92,6 +92,71 @@ describe("due.validate", () => {
     });
   });
 
+  it("a pending payment cannot be confirmed or skipped after settlement", () => {
+    const body = electricite({ transactionId: ledger.newId() });
+    const first = ledger.ok({ type: "due.validate", pendingOnly: true, body });
+    const balance = ledger.accountBalance(A.compteCourant);
+    expect(
+      ledger.run({ type: "due.validate", pendingOnly: true, body }),
+    ).toEqual({
+      writes: [],
+      result: first,
+      notes: [],
+    });
+    const refusal = {
+      error: "conflict",
+      message: CONFLICT_MESSAGES.automaticEntryExists,
+    };
+    expect(
+      ledger.refused({
+        type: "due.validate",
+        pendingOnly: true,
+        body: electricite({ transactionId: ledger.newId() }),
+      }),
+    ).toEqual(refusal);
+    expect(
+      ledger.refused({
+        type: "due.skip",
+        pendingOnly: true,
+        body: { lineId: L.electricite, month: DEC },
+      }),
+    ).toEqual(refusal);
+    expect(ledger.accountBalance(A.compteCourant)).toBe(balance);
+    expect(
+      rowsOn(L.electricite).filter((t) => t.countsFor === DEC),
+    ).toHaveLength(1);
+    ledger.ok({ type: "transaction.delete", id: first.transaction.id });
+    const replacement = ledger.ok({
+      type: "due.validate",
+      pendingOnly: true,
+      body: electricite(),
+    });
+    expect(replacement.transaction.id).not.toBe(first.transaction.id);
+    expect(ledger.accountBalance(A.compteCourant)).toBe(balance);
+  });
+
+  it("a stale savings confirmation after a skip cannot move either balance", () => {
+    const body = electricite({ lineId: L.provision, amount: 2917 });
+    const balances = () =>
+      [A.compteCourant, A.livretA].map((id) => ledger.accountBalance(id));
+    const before = balances();
+    const skipCommand = {
+      type: "due.skip",
+      pendingOnly: true,
+      body: { lineId: L.provision, month: DEC },
+    } as const;
+    ledger.ok(skipCommand);
+    const refusal = {
+      error: "conflict",
+      message: CONFLICT_MESSAGES.changedDue,
+    };
+    expect(
+      ledger.refused({ type: "due.validate", pendingOnly: true, body }),
+    ).toEqual(refusal);
+    expect(ledger.refused(skipCommand)).toEqual(refusal);
+    expect(balances()).toEqual(before);
+  });
+
   it("without a client id it makes one", () => {
     const { transaction } = validate(electricite());
     expect(ledger.tx(transaction.id)).toMatchObject({

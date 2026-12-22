@@ -7,6 +7,7 @@ import {
   budgetMonthOf,
   type Cents,
   type DueItem,
+  dueDestinationError,
   duePayer,
   type Group,
   HOME_COPY,
@@ -48,7 +49,7 @@ export type HomeContext = {
   closes: MonthClose[];
   lines: Line[];
   groups: Group[];
-  pots: { id: Id; name: string }[];
+  pots: LocalData["pots"];
   defaultAccountId: Id | null;
 };
 
@@ -60,7 +61,7 @@ export function homeContext(data: LocalData, today: IsoDate): HomeContext {
     closes: data.closes,
     lines: data.lines,
     groups: data.groups,
-    pots: data.pots.map((p) => ({ id: p.id, name: p.name })),
+    pots: data.pots,
     defaultAccountId: data.settings.defaultAccountId,
   };
 }
@@ -148,6 +149,7 @@ export function setupPrompt(
 // ---- the Valider sheet ----
 
 export type ValidateDefaults = {
+  destinationError: string | null;
   amount: Cents;
   /** The due date if it's today or past, today when validating early. */
   date: IsoDate;
@@ -172,6 +174,9 @@ export function validateDefaults(
       ? ctx.pots.find((p) => p.id === line.paidFromPotId)
       : undefined;
   return {
+    destinationError: line
+      ? dueDestinationError(line, ctx.pots, ctx.accounts)
+      : null,
     amount: item.planned,
     // biome-ignore lint/complexity/useMathMinMax: ISO dates, compared as strings
     date: item.dueDate <= ctx.today ? item.dueDate : ctx.today,
