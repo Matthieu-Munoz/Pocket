@@ -14,6 +14,7 @@ import {
   type PendingTransfer,
   pendingGuard,
   transferDoneMessage,
+  undoSkipCommand,
 } from "@pocket/shared";
 import { useRef } from "react";
 import { apiErrorMessage } from "@/lib/api";
@@ -90,9 +91,9 @@ export function useHomeWrites(
 
     skip: ({ lineId, month }: Pick<DueItem, "lineId" | "month">) =>
       write(`due:${lineId}:${month}`, async () => {
-        const { previous } = await api.dueSkip({ body: { lineId, month } });
+        const receipt = await api.dueSkip({ body: { lineId, month } });
         done(dueSkippedMessage(nameOf(lineId)), () =>
-          restoreOverrides(api, [{ lineId, month, amount: previous }]),
+          run(undoSkipCommand(receipt)),
         );
       }),
 

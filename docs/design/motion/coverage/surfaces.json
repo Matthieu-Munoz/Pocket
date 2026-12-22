@@ -964,12 +964,14 @@
       "controls.total.disclose",
       "controls.total.static",
       "close.expand.afficher-toutes-les-lignes",
-      "close.detail.view-changes-after-closing"
+      "close.detail.view-changes-after-closing",
+      "close.menu.skip-the-current-occurrence",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Preserve disclosure, static totals and native receipt. Late change text follows the recorded destination.",
-    "evidence": "Keel mobile-follow-late-green and web-follow-late-green verify a December carry over a closed November. Device and physical timing review pending.",
+    "reason": "Clôture reuses the skip action and snackbar. Undo checks the original skip and reports a refusal through the existing error snackbar. Timing, focus, reduced motion and resting layout stay unchanged.",
+    "evidence": "Inspected the locked Clôture references and both motion library settings. Android answer tests cover the skip receipt and refusal. Home handler tests exercise the common command locally. Physical motion and screen reader evidence remain open.",
     "area": "close",
-    "digest": "04c1e1e801736854a7b83d9a06e8e3d803e4b31c9b0140ce560151267b2c9d36"
+    "digest": "ff93276b4a47b9bbd57410beef5267442f815e4894a3780d715ef7842a4cdb92"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -2979,12 +2981,13 @@
       "close.close.cloturer-the-budget-month",
       "close.detail.inspect-a-line-or-hors-plan",
       "close.dialog.rouvrir-a-closed-month",
-      "controls.snack.undo-a-recent-change"
+      "controls.snack.undo-a-recent-change",
+      "close.menu.skip-the-current-occurrence"
     ],
-    "reason": "Keep the confirmed close and its Undo action, the reopen dialog and the still removal of the stroke. Undo waits for the current sync and stops when the route leaves.",
-    "evidence": "Local Vitest runs passed for tabs.test.ts, close-screen.test.tsx and local-run.test.ts (64 tests), plus Android store-writes and close-actions (45). Tested delayed push, interruption, route departure and refusal. Viewed the locked references and normal and reduced offline previews. Live web, Android device, keyboard, screen reader and haptics remain unverified.",
+    "reason": "Clôture reuses the skip action and snackbar. Undo checks the original skip and reports a refusal through the existing error snackbar. Timing, focus, reduced motion and resting layout stay unchanged.",
+    "evidence": "Inspected the locked Clôture references and both motion library settings. Android answer tests cover the skip receipt and refusal. Home handler tests exercise the common command locally. Physical motion and screen reader evidence remain open.",
     "area": "close",
-    "digest": "e2c22f56f8934bd323d89c67d14b2c0d58ddefecc64758e08472c120716a4738"
+    "digest": "be5fba53bd9939ac5fae0f6980e334013843c24d1a4aee3f4b91056a193fdae9"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
@@ -4269,12 +4272,13 @@
       "controls.snack.undo-a-recent-change",
       "home.balance.local",
       "home.balance.zero",
-      "home.slips.put-away"
+      "home.slips.put-away",
+      "home.remove.choose-pas-ce-mois-ci"
     ],
-    "reason": "Reject a changed repayment before the existing confirmation and Undo. Keep the slip on refusal.",
-    "evidence": "Keel pot-motion2 normal and reduced preview and command amount tests. Physical phone and TalkBack outstanding.",
+    "reason": "Home checks that the original skip can still be undone. The existing removal and snackbar keep their timing, accessibility and reduced motion behavior.",
+    "evidence": "Inspected locked Home references and the motion library in both settings. Android and web hook tests exercise the snackbar action against local stores. Physical device and assistive technology checks remain open.",
     "area": "home",
-    "digest": "043094f30243c700a9ba70a989c3131feec01bec46263c44024fb984e8e25bea"
+    "digest": "7a273c44e5f117bada7a3e075d1373a3389f8cbca0a8de10705edeb515c0545b"
   },
   "apps/mobile/src/ui/objects/AccountPath.tsx": {
     "decision": "unchanged",
