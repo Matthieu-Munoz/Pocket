@@ -124,6 +124,17 @@ test.describe("complete November ledger", () => {
     ],
   };
   test.use({ pocket: "test", storeWorld: full, seed: full });
+  test("a complete reopened month is directly reachable from the Home pocket", async ({
+    page,
+  }) => {
+    await page.goto(NOV);
+    await reopen(page);
+    // Home: the slip _Novembre est terminé_ leads to the close.
+    await page.goto("/");
+    const slip = await slipInFront(page, "Novembre est terminé");
+    await slip.getByRole("button", { name: "Clôturer novembre" }).click();
+    await expect(page).toHaveURL(new RegExp(`${NOV}$`));
+  });
   test("novembre closed by the seed: the pocket shut, Voyage, the detail as one sum", async ({
     page,
   }) => {
@@ -226,10 +237,17 @@ test("reopen novembre: the slips, and Home's slip on décembre", async ({
   await expectNoSidewaysScroll(page);
   await shoot(page, "slips");
 
-  // Home: the slip _Novembre est terminé_ leads to the close.
+  // The missing November rows are still outstanding. They precede
+  // the close in Home, so it is in the complete À faire list.
   await page.goto("/");
-  const slip = await slipInFront(page, "Novembre est terminé");
-  await slip.getByRole("button", { name: "Clôturer novembre" }).click();
+  await homePocket(page)
+    .getByRole("button", { name: "et 7 autres" })
+    .click({ position: { x: 40, y: 12 } });
+  const todo = page.getByRole("dialog", { name: "À faire" });
+  await expect(todo.locator("li")).toHaveCount(9);
+  await expect(todo.getByRole("button", { name: /^Valider/ })).toHaveCount(7);
+  await expect(todo).toContainText("Novembre est terminé");
+  await todo.getByRole("button", { name: "Clôturer novembre" }).click();
   await expect(page).toHaveURL(new RegExp(`${NOV}$`));
 });
 
