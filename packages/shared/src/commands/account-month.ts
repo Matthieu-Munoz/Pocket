@@ -36,7 +36,12 @@ import {
 import { countsForMonth } from "../engine/balances";
 import { addMonths, startDayFor } from "../engine/calendar";
 import { withoutStart } from "../engine/first-month";
-import { occursIn, paymentOverrides, plannedIn } from "../engine/schedule";
+import {
+  instalmentMonths,
+  occursIn,
+  paymentOverrides,
+  plannedIn,
+} from "../engine/schedule";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
@@ -487,14 +492,36 @@ function overrideWrites(
     .all("lineOverride")
     .filter((o) => o.lineId === after.id && isOpen(o.month));
   if (stored.length === 0) return [];
-  // Ranked payments already follow their due dates. Avoid a second,
-  // non-atomic set of relay writes just to change their storage keys.
-  // Manual exceptions still need the old calendar to follow a payment.
-  if (
-    after.instalmentOverrideIds &&
-    stored.every((o) => o.instalmentIndex !== undefined)
-  )
-    return [];
+  // The key stays stable across a calendar move, including a manual
+  // exception made before that move. Otherwise a single push can deliver
+  // only tombstones and a receiver will stamp the base amount too early.
+  if (after.instalmentOverrideIds && after.instalmentCount) {
+    const original = instalmentMonths(before, from);
+    const shifted = instalmentMonths(after, to);
+    return stored.flatMap((o): RecordWrite[] => {
+      if (o.instalmentIndex !== undefined) return [];
+      const index = original.indexOf(o.month);
+      const target = shifted[index];
+      if (
+        !target ||
+        target === o.month ||
+        !isOpen(target) ||
+        keepsArchived(after, o.month, target, to)
+      )
+        return [];
+      return [
+        {
+          kind: "lineOverride",
+          id: o.id,
+          data: {
+            ...o,
+            instalmentIndex: index,
+            updatedAt: ctx.now,
+          },
+        },
+      ];
+    });
+  }
   const amounts = new Map<MonthKey, LineOverride>();
   for (const o of stored) {
     if (!plans(before, o.month, from)) {
@@ -544,23 +571,6 @@ export function settleInstalmentOverrides(
   if (!calendar.rules.length) return [];
   const transactions = state.all("transaction");
   const placed = paymentOverrides(line, stored, calendar, transactions);
-  // An explicit edit can mask a generated payment after the calendar
-  // shifts. Its physical key must not supply the previous amount or the
-  // rank for a skip on the month it vacated.
-  if (placed.size !== stored.length) {
-    const hidden = stored.find(
-      (o) => o.month === month && o.instalmentIndex !== undefined,
-    );
-    if (hidden && !placed.has(month) && ![...placed.values()].includes(hidden))
-      return [{ kind: "lineOverride", id: hidden.id, data: null }];
-    return [];
-  }
-  if (
-    ![...placed].some(
-      ([m, o]) => m !== o.month && (m === month || o.month === month),
-    )
-  )
-    return [];
   const indexed = stored.filter((o) => o.instalmentIndex !== undefined);
   // Check original keys, including tombstones. An individual amount
   // replaces a custom row and legitimately drops its payment index.
@@ -571,7 +581,33 @@ export function settleInstalmentOverrides(
     new Set(indexed.map((o) => o.instalmentIndex)).size !== indexed.length
   )
     return [];
-  return placeOverrides(id, stored, placed, ctx);
+  if (placed.size === stored.length) {
+    if (
+      ![...placed].some(
+        ([m, o]) => m !== o.month && (m === month || o.month === month),
+      )
+    )
+      return [];
+    return placeOverrides(id, stored, placed, ctx);
+  }
+  // With masked payments, move only the chain connected to the edit. A user-set
+  // amount may mask a displaced payment. It must not prevent the visible
+  // payment from moving into the edited key, or supply a stale Undo amount.
+  const affected = new Set([month]);
+  for (let size = 0; size !== affected.size; ) {
+    size = affected.size;
+    for (const [m, o] of placed)
+      if (affected.has(m) || affected.has(o.month)) {
+        affected.add(m);
+        affected.add(o.month);
+      }
+  }
+  return placeOverrides(
+    id,
+    stored.filter((o) => affected.has(o.month)),
+    new Map([...placed].filter(([m]) => affected.has(m))),
+    ctx,
+  );
 }
 
 function placeOverrides(
