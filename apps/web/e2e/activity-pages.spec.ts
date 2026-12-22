@@ -94,9 +94,15 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   await row.scrollIntoViewIfNeeded();
   await row.click();
   await expect(page).toHaveURL(new RegExp(`[?&]tx=${id}`));
+  // History can update while the previous row's editor is still visible.
+  await expect(row).toHaveAttribute("aria-selected", "true");
   const edit = page.locator("article");
   await expect(edit).toBeVisible();
-  await edit.getByRole("textbox", { name: /^Montant/ }).fill("77,77");
+  await expect(edit).toHaveAccessibleName(`${WORD} 0`);
+  const amount = edit.getByRole("textbox", { name: /^Montant/ });
+  await expect(amount).toHaveValue("1");
+  await amount.fill("77,77");
+  await expect(amount).toHaveValue("77,77");
   await edit.getByRole("button", { name: "Enregistrer" }).click();
   await expect(edit).toBeHidden();
   // 100…159 cents, 5 € more, and 1 € become 77,77 €.
