@@ -216,20 +216,38 @@ export function ledgerTransactions(state: LocalState): Transaction[] {
  * zero share without erasing any records or inferring legacy splits.
  */
 export function ledgerCarries(state: LocalState): CarriedEntry[] {
-  const sent = new Set(
+  const closes = new Map(
     state
       .all("monthClose")
-      .filter((c) => c.reopenedAt === null && c.leftoverSplit?.nextMonth === 0)
-      .map((c) => c.month),
+      .filter((c) => c.reopenedAt === null)
+      .map((c) => [c.month, c]),
   );
-  return state
-    .all("carriedEntry")
-    .filter(
-      (c) =>
-        c.reason !== "leftover" ||
-        c.fromMonth === null ||
-        !sent.has(c.fromMonth),
-    );
+  const settled = new Map<MonthKey, number>();
+  for (const p of storedPendingTransfers(state)) {
+    if (
+      p.doneAt === null ||
+      p.deletedAt !== null ||
+      p.sourceMonth === null ||
+      p.kind === "potRepay"
+    )
+      continue;
+    const amount = p.kind === "leftoverToPot" ? p.amount : -p.amount;
+    settled.set(p.sourceMonth, (settled.get(p.sourceMonth) ?? 0) + amount);
+  }
+  return state.all("carriedEntry").flatMap((c) => {
+    if (c.reason !== "leftover" || c.fromMonth === null) return [c];
+    const close = closes.get(c.fromMonth);
+    if (!close?.leftoverSplit) return [c];
+    const split = close.leftoverSplit;
+    if (split.nextMonth === 0) return [];
+    // A competing transfer may already have settled by the time the
+    // carry-only decision wins. As on reclose, carry only what is left
+    // after *all* completed transfers, including earlier closes exactly once.
+    const sent = settled.get(c.fromMonth);
+    if (split.pot !== 0 || sent === undefined) return [c];
+    const amount = close.snapshot.leftover - sent;
+    return amount === 0 ? [] : [{ ...c, amount }];
+  });
 }
 
 /** Every pending transfer with its row, deleted ones included. */

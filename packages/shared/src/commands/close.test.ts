@@ -771,3 +771,39 @@ it("a winning full split excludes the losing device's disjoint leftover instruct
   expect(closeOk(pot, NOV, { kind: "carry" }).carried).toEqual(a.carried);
   expect(closeOk(kept, NOV, { kind: "carry" }).pendingTransfer).toBeNull();
 });
+
+it.each([null, 401])(
+  "an already executed competing pot transfer (%s cents) cannot also be available next month",
+  (amount) => {
+    const pot = worldWithNovembre("beforeClose");
+    const kept = worldWithNovembre("beforeClose");
+    validateElectricite(pot);
+    validateElectricite(kept);
+    const a = closeOk(pot, NOV, {
+      kind: "pot",
+      potId: P.voyage,
+      ...(amount === null ? {} : { amount }),
+    });
+    const b = closeOk(kept, NOV, { kind: "carry" });
+    const pending = a.pendingTransfer;
+    if (!pending) throw new Error("Missing transfer");
+    const done = pot.ok({
+      type: "transfer.done",
+      id: pending.id,
+      body: { date: today },
+    });
+    kept.put("pendingTransfer", done.pendingTransfer);
+    kept.put("transaction", { ...done.transaction, tags: [] });
+    const remaining = b.close.snapshot.leftover - pending.amount;
+    const carried = monthInputFor(kept.state, DEC).carried.filter(
+      (c) => c.fromMonth === NOV && c.reason === "leftover",
+    );
+    expect(carried.map((c) => c.amount)).toEqual(remaining ? [remaining] : []);
+    expect(leftoverTransfers(kept, NOV)).toEqual([done.pendingTransfer]);
+    expect(
+      kept.state
+        .all("carriedEntry")
+        .find((c) => c.fromMonth === NOV && c.reason === "leftover")?.amount,
+    ).toBe(b.close.snapshot.leftover);
+  },
+);
