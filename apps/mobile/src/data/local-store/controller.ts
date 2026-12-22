@@ -90,13 +90,16 @@ export const SYNC_STOPPED_PREF = "syncStopped";
 /** `pocketPref`'s last home elsewhere this phone saw (named once sync is back on). */
 export const HOME_LABEL_PREF = "homeLabel";
 
+/** A requested turn-off waiting for the server or recovery of our own rows. */
+export const SYNC_OFF_PENDING_PREF = "syncOffPending";
+
 /**
  * Local-only's marks belong to the copy they were set on, not to the
  * Pocket: a new store for the Pocket (the phone pairs anew) starts without
  * them, and a stopped copy moved aside is never resumed (`openWithKey`).
  * The wipe removes them with every pref.
  */
-const STORE_MARKS = [SYNC_STOPPED_PREF, HOME_LABEL_PREF];
+const STORE_MARKS = [SYNC_STOPPED_PREF, HOME_LABEL_PREF, SYNC_OFF_PENDING_PREF];
 
 const markKey = (name: string, pocketId: Id): string => `${name}:${pocketId}`;
 
