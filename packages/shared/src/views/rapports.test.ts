@@ -10,6 +10,7 @@ import {
   prevoirStep,
   rapportsBarLines,
   rapportsBundle,
+  rapportsOverview,
   rapportsView,
 } from "./rapports";
 import { TestStore } from "./testing";
@@ -60,6 +61,10 @@ describe("rapportsBundle", () => {
     });
     expect(b.nextMonth.month).toBe("2027-01");
     expect(b.nextMonth.margin).toBe(58235);
+    expect(rapportsOverview(s.state, { today })).toEqual({
+      ...b,
+      nextMonth: { month: "2027-01" },
+    });
     expect(b.surprisesLine).toBeNull();
     const view = rapportsView(b.months, null);
     expect(view.closedCount).toBe(5);

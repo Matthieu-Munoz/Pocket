@@ -23,7 +23,7 @@ import {
 } from "../engine/rapports";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
-import { monthInputWithRules } from "./month-input";
+import { monthInputFor, monthInputWithRules } from "./month-input";
 import { planPocket } from "./plan-board";
 import { inReadScope } from "./read-scope";
 import { firstBudgetMonth } from "./rows";
@@ -32,28 +32,49 @@ import { rulesOf } from "./support";
 /** Up to twelve columns. */
 export const RAPPORTS_MONTHS = 12;
 
-export type RapportsBundle = {
+export type RapportsOverview = {
   today: IsoDate;
   /** Oldest first, the current month last. */
   months: ReportMonth[];
-  /** _Marge prévue_ of the next month: what _Prévoir_ draws on. */
-  nextMonth: { month: MonthKey; margin: Cents };
+  nextMonth: { month: MonthKey };
   /** The live surprises line, if any: _Prévoir_ on _Achats ponctuels_ changes its amount. */
   surprisesLine: { id: Id; amount: Cents; override?: Cents } | null;
 } | null;
+
+export type RapportsBundle =
+  | (NonNullable<RapportsOverview> & {
+      /** _Marge prévue_ of the next month: what _Prévoir_ draws on. */
+      nextMonth: { month: MonthKey; margin: Cents };
+    })
+  | null;
 
 /** Rapports' data; null before setup's start day. */
 export function rapportsBundle(
   state: LocalState,
   options: { today: IsoDate },
 ): RapportsBundle {
-  return inReadScope(state, () => rapportsBundleOnce(state, options));
+  return inReadScope(state, () => {
+    const overview = rapportsOverviewOnce(state, options);
+    if (!overview) return null;
+    const { month } = overview.nextMonth;
+    const { margin } = planPocket(monthInputFor(state, month));
+    return { ...overview, nextMonth: { month, margin } };
+  });
 }
 
-function rapportsBundleOnce(
+/** Web already reads the plan when its lazy _Prévoir_ sheet opens. Leave
+ * that calculation and its dependencies out of the initial page. */
+export function rapportsOverview(
+  state: LocalState,
+  options: { today: IsoDate },
+): RapportsOverview {
+  return inReadScope(state, () => rapportsOverviewOnce(state, options));
+}
+
+function rapportsOverviewOnce(
   state: LocalState,
   { today }: { today: IsoDate },
-): RapportsBundle {
+): RapportsOverview {
   const rules = rulesOf(state);
   if (rules.length === 0) return null;
   const current = budgetMonthOf(today, rules);
@@ -63,22 +84,18 @@ function rapportsBundleOnce(
   const from = earliest < first ? first : earliest;
   const ctx = monthInputWithRules(state, rules, current);
   const next = addMonths(current, 1);
-  const input = monthInputWithRules(state, rules, next);
-  const { margin } = planPocket(input);
   const flagged = state
     .all("line")
     .find((l) => l.catchesUnplanned && l.archivedAt === null);
   const override =
     flagged &&
-    input.overrides.find((o) => o.lineId === flagged.id && o.month === next)
-      ?.amount;
+    state
+      .all("lineOverride")
+      .find((o) => o.lineId === flagged.id && o.month === next)?.amount;
   return {
     today,
     months: reportMonths(ctx, from, current, today),
-    nextMonth: {
-      month: next,
-      margin,
-    },
+    nextMonth: { month: next },
     surprisesLine: flagged
       ? { id: flagged.id, amount: flagged.amount, override }
       : null,
@@ -447,7 +464,7 @@ export function prevoirStep(
  * from the copy object for _Achats ponctuels_.
  */
 export function prevoirCommands(
-  bundle: Pick<NonNullable<RapportsBundle>, "nextMonth" | "surprisesLine">,
+  bundle: Pick<NonNullable<RapportsOverview>, "nextMonth" | "surprisesLine">,
   input: {
     habit: Pick<UnplannedHabit, "kind" | "name">;
     name: string;

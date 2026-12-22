@@ -16,12 +16,12 @@ import {
   monthName,
   parseMonthKey,
   purchaseKey,
-  type RapportsBundle,
   type RapportsColumn,
+  type RapportsOverview,
   type RapportsView,
   type ReportBar,
   rapportsBarLines,
-  rapportsBundle,
+  rapportsOverview,
   type SpentMode,
   type UnplannedHabit,
 } from "@pocket/shared";
@@ -43,7 +43,7 @@ export const monthWord = (month: MonthKey) =>
 export type PlannedHabit = { amount: number; from: MonthKey | null };
 
 export type ReportsData = {
-  bundle: NonNullable<RapportsBundle>;
+  bundle: NonNullable<RapportsOverview>;
   /** Today's budget month. */
   current: MonthKey;
   /** Every line, archived too, by id: its name and its group's colour. */
@@ -59,7 +59,7 @@ export function reportsData(
   state: LocalState,
   today: IsoDate,
 ): ReportsData | null {
-  const bundle = rapportsBundle(state, { today });
+  const bundle = rapportsOverview(state, { today });
   if (!bundle) return null;
   const current = bundle.months.at(-1)?.month ?? bundle.nextMonth.month;
   const next = bundle.nextMonth.month;

@@ -3179,12 +3179,12 @@
     "digest": "19cbbc2a6659acd6c6ebb96cc9151d72c8150aa22ea763d407ebb6b98e77353e"
   },
   "apps/web/src/ui/pocket/empty-state.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
-    "reason": "Props only: the lock variant refuses body, icon and tone by type; resting UI and the still lock unchanged (D4)",
-    "evidence": "apps/web/src/ui/pocket/empty-state.test.tsx (vitest 7 passed, @ts-expect-error checked by tsc)",
+    "reason": "Keep the same lock sentence and optional button in place without importing the illustration. Same CSS and interactions.",
+    "evidence": "Keel K25. RC13 lock, controls.empty and reports.chart.open-the-report normal and reduced offline previews under empty-review. First-load totals size-check, size-try and size-lock. EmptyState and Reports tests under size-web. Current browser capture comparison pending.",
     "area": "controls",
-    "digest": "7277020a35c2c3aab95999e78a927deee2d4fc23f7780d228399d79445c53d6a"
+    "digest": "2244df20e6dcd05f60670db54a8356c9eb588712315aee95c6f8ce342b377652"
   },
   "apps/web/src/ui/pocket/leave-guard.tsx": {
     "area": "controls",
@@ -3277,10 +3277,10 @@
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Rapports lock (D14.9): the pocket arrives at rest; the reader dims the other months over the fast effects duration and the figure changes at once; column heights ease on --budget-plan with the standard spatial curve, motion-safe only. XV2: reports.chart.hover-or-focus-a-month and reports.segment.switch-between-six-and-twelve-months left this file with the old chart and are retired in the catalogue (replacement reports.chart.select-a-month), so they stay out of this receipt.",
-    "evidence": "e2e reports.spec.ts 6/6 (reading by tap, drag, keys, x, Escape; bars ease 450 ms with reduced motion off, none with it on; a bar opens in place; Prevoir and Annuler), vitest reports.test.tsx + reports-view.test.ts, captures /private/tmp/pocket-shots/x-web-reports at 195/320/360/390/1440 light and dark; web only, Android untouched",
+    "reason": "Keep the existing first-month sentence, action and report months unchanged. The page no longer imports the illustrated empty state.",
+    "evidence": "Keel K25. Locked reports prototype and opening at rest in empty-review. size-lock passes the unchanged page budget. Reports action and reduced motion E2E pending.",
     "area": "reports",
-    "digest": "ca11ab46a2f81b95a3abc2782a3aeab2363ee28991e986d6d3a83d0d7b870eac"
+    "digest": "3b22e82b7d826f073cf7f4beeab98f51fedb3be90efb70afdb87f36b6f5d1c3e"
   },
   "apps/web/src/ui/reports/reports.tsx": {
     "decision": "reuse",
@@ -5289,5 +5289,13 @@
     "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
     "area": "plan",
     "digest": "94d84f4db6f5764f27ab336dcfbceb1e0690278d087353e00d4469f67bc9a1be"
+  },
+  "apps/web/src/ui/pocket/empty-lock.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.empty.use-the-first-action-in-an-empty-state"],
+    "reason": "Keep the same lock sentence and optional button in place without importing the illustration. Same CSS and interactions.",
+    "evidence": "Keel K25. RC13 lock, controls.empty and reports.chart.open-the-report normal and reduced offline previews under empty-review. First-load totals size-check, size-try and size-lock. EmptyState and Reports tests under size-web. Current browser capture comparison pending.",
+    "area": "controls",
+    "digest": "758d5bed8c0a1565f16269b7f0a1d2abde91571ee8cf4e18f38344a41b5ae883"
   }
 }
