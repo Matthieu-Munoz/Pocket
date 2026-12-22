@@ -281,10 +281,16 @@ describe("POST /api/auth/google/token", () => {
         throw new TypeError("fetch failed");
       }),
     );
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => {
+      log.mockRestore();
+    });
     const response = await googleToken(tokenRequest());
     expect(response.status).toBe(500);
     expect((await errorOf(response)).code).toBe("server");
+    expect(log).toHaveBeenCalledOnce();
+    expect(typeof log.mock.calls[0]?.[0]).toBe("string");
+    expect(log.mock.calls[0]?.[0]).not.toContain("fetch failed");
   });
 
   it("refuses the 21st attempt from one IP in 15 minutes with 429 and Retry-After", async () => {
@@ -549,6 +555,55 @@ describe("sessions: GET session, logout, logout-all", () => {
 });
 
 describe("POST /api/me/delete", () => {
+  it("rolls back the deletion request if session invalidation fails", async () => {
+    const signIn = async () => {
+      const result = await googleToken(
+        tokenRequest({ sub: "delete-interrupted" }),
+      );
+      expect(result.status).toBe(200);
+      return (await result.json()) as SignInResponse;
+    };
+    const first = await signIn();
+    const second = await signIn();
+    const auth = (body: SignInResponse) => ({
+      Authorization: `Bearer ${body.token}`,
+    });
+    const status = async (body: SignInResponse) =>
+      (
+        await session(
+          new Request(`${BASE}/api/auth/session`, { headers: auth(body) }),
+        )
+      ).status;
+    const request = () =>
+      meDelete(post("/api/me/delete", undefined, auth(first)));
+
+    // A real database constraint interrupts the second write. The session
+    // table stays readable, so the first write cannot fail from our setup.
+    await t.db.execute(
+      sql`CREATE TABLE held_session (session_id uuid REFERENCES sessions(id))`,
+    );
+    try {
+      await t.db.execute(sql`INSERT INTO held_session
+        SELECT id FROM sessions WHERE user_id = ${first.user.id} LIMIT 1`);
+      const failed = await request();
+      expect(failed.status).toBe(500);
+      expect(failed.headers.has("set-cookie")).toBe(false);
+      expect(await status(first)).toBe(200);
+      expect(await status(second)).toBe(200);
+      const [user] = await t.db
+        .select({ deletion: schema.users.deletionRequestedAt })
+        .from(schema.users)
+        .where(sql`${schema.users.id} = ${first.user.id}`);
+      expect(user?.deletion).toBeNull();
+    } finally {
+      await t.db.execute(sql`DROP TABLE held_session`);
+    }
+
+    expect((await request()).status).toBe(200);
+    expect(await status(first)).toBe(401);
+    expect(await status(second)).toBe(401);
+  });
+
   it("marks the deletion, signs every device out, and signing back in cancels it", async () => {
     const first = await googleToken(
       tokenRequest({ sub: "google-sub-leaving" }),
