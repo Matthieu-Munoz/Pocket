@@ -372,6 +372,15 @@ describe("a pot-paid bill validated writes its potRepay (pot-payments)", () => {
     expect(live(ledger.repaysOf(id)).map((r) => r.id)).toEqual([repayId]);
   });
 
+  it("a pot backed by an archived account cannot create a new repayment", () => {
+    ledger.ok({ type: "account.archive", id: A.livretA });
+    const id = ledger.newId();
+    expect(
+      validate(assurance({ transactionId: id })).transaction.paidFromPotId,
+    ).toBeNull();
+    expect(ledger.repaysOf(id)).toEqual([]);
+  });
+
   it("validated from an archived pot: a plain bill", () => {
     ledger.edit("pot", P.provision, { archivedAt: "2026-12-10T10:00:00.000Z" });
     const id = ledger.newId();

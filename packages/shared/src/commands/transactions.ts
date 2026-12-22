@@ -35,6 +35,7 @@ import {
   VALIDATION_MESSAGES,
 } from "../api/errors";
 import type { TransactionNote, TransactionResponse } from "../api/transactions";
+import { SCHEMA_MESSAGES } from "../domain/messages";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction, TransactionUpsert } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
@@ -374,7 +375,11 @@ function planPotPayment(
   const pot = state.get("pot", wanted);
   if (!pot) throw refuse.notFound();
   // An archived pot can't be chosen; an expense already on it stays editable.
-  if (pot.archivedAt !== null && stored?.paidFromPotId !== wanted) {
+  if (
+    stored?.paidFromPotId !== wanted &&
+    (pot.archivedAt !== null ||
+      state.get("account", pot.accountId)?.archivedAt !== null)
+  ) {
     throw refuse.invalid();
   }
   // Paid before the month started: the balances hold it, nothing to repay.
@@ -471,7 +476,11 @@ export function planBillFromPot(
   const potId = bill.paidFromPotId;
   if (potId === null) return { paidFromPotId: null, writes: [] };
   const pot = state.get("pot", potId);
-  if (!pot || pot.archivedAt !== null) {
+  if (
+    !pot ||
+    pot.archivedAt !== null ||
+    state.get("account", pot.accountId)?.archivedAt !== null
+  ) {
     return { paidFromPotId: null, writes: [] };
   }
   return planPotPayment(
@@ -615,15 +624,22 @@ function checkPots(
     TransactionUpsert,
     "accountId" | "potId" | "toAccountId" | "toPotId"
   >,
+  stored: TxRow | null,
 ): void {
-  for (const [potId, accountId] of [
-    [body.potId, body.accountId],
-    [body.toPotId, body.toAccountId],
+  for (const [potId, accountId, prior] of [
+    [body.potId, body.accountId, stored?.potId],
+    [body.toPotId, body.toAccountId, stored?.toPotId],
   ] as const) {
     if (potId === null) continue;
     const pot = state.get("pot", potId);
     if (!pot) throw refuse.notFound();
     if (pot.accountId !== accountId) throw refuse.invalid();
+    if (
+      pot.archivedAt !== null &&
+      (prior !== potId || stored?.deletedAt !== null)
+    ) {
+      throw refuse.invalid(SCHEMA_MESSAGES.archivedTransfer);
+    }
   }
 }
 
@@ -719,7 +735,8 @@ export function upsertTransactionIn(
   repaymentLimit: Cents = body.amount,
 ): TransactionWrite {
   const rules = ledgerRequireRules(state);
-  checkPots(state, body);
+  const stored = storedTransaction(state, id);
+  checkPots(state, body, stored);
   const notes: TransactionNote[] = [];
   const outcome: Note[] = [];
 
@@ -730,7 +747,6 @@ export function upsertTransactionIn(
     outcome.push({ code: "lineGone", transactionId: id });
   }
 
-  const stored = storedTransaction(state, id);
   if (
     stored?.type === "transfer" &&
     body.type !== "transfer" &&
@@ -789,9 +805,18 @@ export function upsertTransactionIn(
   values.paidFromPotId = payment.paidFromPotId;
 
   // The accounts it names exist (the legacy foreign keys: 404).
-  for (const accountId of [values.accountId, values.toAccountId]) {
-    if (accountId !== null && state.get("account", accountId) === null) {
-      throw refuse.notFound();
+  // Historical rows retain their accounts, even after archival. A new
+  // payment or a reassignment must choose a live account on each side.
+  for (const key of ["accountId", "toAccountId"] as const) {
+    const accountId = values[key];
+    if (accountId === null) continue;
+    const account = state.get("account", accountId);
+    if (!account) throw refuse.notFound();
+    if (
+      account.archivedAt !== null &&
+      (stored?.[key] !== accountId || stored.deletedAt !== null)
+    ) {
+      throw refuse.invalid(SCHEMA_MESSAGES.archivedTransfer);
     }
   }
 

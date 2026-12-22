@@ -179,6 +179,24 @@ describe("transaction.upsert: lines", () => {
     expect(out.notes).toEqual([{ code: "lineGone", transactionId: id }]);
   });
 
+  it("an archived payer can keep a saved row but cannot take a new charge", () => {
+    const id = ledger.newId();
+    const saved = put(id);
+    ledger.ok({ type: "account.archive", id: A.compteCourant });
+    expect(refusedPut(ledger.newId()).error).toBe("invalid");
+    expect(put(id)).toEqual(saved);
+    del(id);
+    restore(id);
+    expect(ledger.tx(id)?.deletedAt).toBeNull();
+  });
+
+  it("an archived backing account excludes a new pot payment", () => {
+    ledger.ok({ type: "account.archive", id: A.livretA });
+    expect(refusedPut(ledger.newId(), { paidFromPotId: P.voyage }).error).toBe(
+      "invalid",
+    );
+  });
+
   it("accepts an archived line", () => {
     ledger.edit("line", L.animaux, { archivedAt: "2026-12-09T10:00:00.000Z" });
     const { transaction, notes } = put(ledger.newId());

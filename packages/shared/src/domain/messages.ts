@@ -19,6 +19,7 @@ export const SCHEMA_MESSAGES = {
   lineName: "Donne un nom à cette ligne",
   groupName: "Donne un nom à ce groupe",
   accountName: "Donne un nom à ce compte",
+  archivedTransfer: "Désarchive le compte ou la poche dans Comptes.",
   archivedDestination:
     "Poche indisponible. Vérifie la poche et son compte dans Comptes.",
   archivedPayer: "Ce compte est archivé. Choisis un autre compte.",
