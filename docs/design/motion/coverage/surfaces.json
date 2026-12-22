@@ -3405,11 +3405,16 @@
   },
   "apps/web/src/ui/settings/account-section.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "settings.dialog.sign-out-here-or-everywhere",
+      "controls.pending.submit-a-slow-request",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "Keep the approved sign-out dialog and disabled pending action through the initial outbox check. The submit action stays guarded during handoff. No new animation or Android change.",
+    "evidence": "leave.spec.ts delays the browser lock and monitors submit availability. See /private/tmp/pocket-keel/logout and the Keel motion report for test results and outstanding platform evidence.",
     "area": "settings",
-    "digest": "0eb44d56efb9a9db022440c4adc9d258f916b22a07b6021c549ac8ad84142890"
+    "digest": "a8196c6359203dd8eb52d1868b5af7472b062fc6aa6a3d37a2db39e98167a7d2"
   },
   "apps/web/src/ui/settings/export-section.tsx": {
     "decision": "unchanged",

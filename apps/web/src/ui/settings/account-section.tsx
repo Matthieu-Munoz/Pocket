@@ -205,6 +205,9 @@ export function SignOutDialog({
   // Until the session's Pocket is known here, no count holds (it reads 0):
   // _Se déconnecter_ waits as while sending.
   const known = useLocalUnsentKnown();
+  // A tab waiting for the leader lock has no count or sender yet. Its
+  // first snapshot can still reveal changes left by the preceding tab.
+  const opening = useOptionalStoreSelect((s) => s?.phase === "opening");
   const online = useOnline();
   // The leader keeps the count in every tab's sync status (a change written
   // while the dialog is open brings the question back); `counted` is a
@@ -218,26 +221,32 @@ export function SignOutDialog({
   const today = useToday();
   const fieldId = useId();
   const [busy, setBusy] = useState(false);
-  // Sending the unsent changes first (on opening, online).
-  const [sending, setSending] = useState(false);
+  // Arm the wait while closed, before the next dialog can be painted.
+  // An initially open static render uses its supplied count.
+  const [sending, setSending] = useState(!open);
   const [counted, setCounted] = useState(initialUnsent);
   const [typed, setTyped] = useState("");
   const unsent = signOutUnsent(live, counted);
   const unsentLine = signOutUnsentLine(unsent);
-  const ready = known && (unsent === 0 || deleteConfirmed(typed));
+  const ready = known && !opening && (unsent === 0 || deleteConfirmed(typed));
   const hasLive = live !== null;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: sends and counts once per opening
   useEffect(() => {
-    if (!open) return;
+    if (!open || !known || opening) {
+      setSending(true);
+      return;
+    }
     let alive = true;
     setTyped("");
     setCounted(initialUnsent);
-    if (!known) return;
     // Online, unsent changes go first; the live count follows them out.
     const push = online && (live === null || live > 0);
-    if (hasLive && !push) return;
-    setSending(push);
+    if (hasLive && !push) {
+      setSending(false);
+      return;
+    }
+    setSending(true);
     countUnsent({ push }).then(
       (n) => {
         if (!alive) return;
@@ -251,7 +260,7 @@ export function SignOutDialog({
     return () => {
       alive = false;
     };
-  }, [open, known, countUnsent, hasLive, initialUnsent]);
+  }, [open, known, opening, countUnsent, hasLive, initialUnsent]);
 
   // A new live count replaces a refusal's older one.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the live count moves
@@ -305,7 +314,7 @@ export function SignOutDialog({
             type="submit"
             form={fieldId}
             disabled={!ready}
-            loading={busy || sending || !known}
+            loading={busy || (open && (sending || !known || opening))}
           >
             {C.signOut}
           </Button>
