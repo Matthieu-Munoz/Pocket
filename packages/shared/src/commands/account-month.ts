@@ -576,14 +576,10 @@ export function settleInstalmentOverrides(
   if (!calendar.rules.length) return [];
   const transactions = state.all("transaction");
   const placed = paymentOverrides(line, stored, calendar, transactions);
-  const indexed = stored.filter((o) => o.instalmentIndex !== undefined);
   // Check original keys, including tombstones. An individual amount
-  // replaces a custom row and legitimately drops its payment index.
+  // may replace a custom row in a file predating payment indices.
   if (
-    line.instalmentOverrideIds.some(
-      (key) => !state.record("lineOverride", key),
-    ) ||
-    new Set(indexed.map((o) => o.instalmentIndex)).size !== indexed.length
+    line.instalmentOverrideIds.some((key) => !state.record("lineOverride", key))
   )
     return [];
   if (placed.size === stored.length) {
@@ -599,6 +595,13 @@ export function settleInstalmentOverrides(
   // amount may mask a displaced payment. It must not prevent the visible
   // payment from moving into the edited key, or supply a stale Undo amount.
   const affected = new Set([month]);
+  // A legacy exception has no index. When replacing it, retire the
+  // displaced amount it masks too, or both keys will own the same index
+  // and reversing the calendar can bring the old amount back.
+  const months = instalmentMonths(line, calendar);
+  for (const o of stored)
+    if (o.instalmentIndex !== undefined && months[o.instalmentIndex] === month)
+      affected.add(o.month);
   for (let size = 0; size !== affected.size; ) {
     size = affected.size;
     for (const [m, o] of placed)
