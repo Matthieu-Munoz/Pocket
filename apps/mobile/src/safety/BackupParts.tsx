@@ -7,7 +7,7 @@
 import type { IsoDate } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router, useFocusEffect } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
@@ -32,24 +32,33 @@ export function useSyncOff(): boolean {
 /** The day the last backup was saved (null: never); undefined while read. */
 export function useLastBackup(): IsoDate | null | undefined {
   const [saved, setSaved] = useState<IsoDate | null | undefined>(undefined);
-  const read = useCallback(() => {
-    let live = true;
-    currentKey()
-      .then((key) => (key ? backupHistory.read(key.pocketId) : null))
-      .then(
-        (day) => {
-          if (live) setSaved(day);
-        },
-        () => {
-          if (live) setSaved(null);
-        },
-      );
-    return () => {
-      live = false;
-    };
-  }, []);
-  useFocusEffect(read);
-  useEffect(() => backupHistory.subscribe(() => void read()), [read]);
+  useFocusEffect(
+    useCallback(() => {
+      // A previous Pocket's date or a slower read from before the latest
+      // save must not overwrite the current result.
+      let latest = 0;
+      const read = () => {
+        const request = ++latest;
+        currentKey()
+          .then((key) => (key ? backupHistory.read(key.pocketId) : null))
+          .then(
+            (day) => {
+              if (request === latest) setSaved(day);
+            },
+            () => {
+              if (request === latest) setSaved(null);
+            },
+          );
+      };
+      setSaved(undefined);
+      read();
+      const unsubscribe = backupHistory.subscribe(read);
+      return () => {
+        latest++;
+        unsubscribe();
+      };
+    }, []),
+  );
   return saved;
 }
 

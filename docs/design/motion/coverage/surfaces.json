@@ -399,11 +399,11 @@
   },
   "apps/mobile/src/safety/BackupParts.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.button.press"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "ids": ["controls.button.press", "safety.download.sauvegarder-maintenant"],
+    "reason": "Keep the focused backup date current. The native picker, button, still value and cancellation stay unchanged.",
+    "evidence": "Keel backupui local offline references, focus and delayed notification tests. Native SAF, TalkBack and physical haptics still open.",
     "area": "safety",
-    "digest": "d5e56630b636cbea5e2f7ba6feae5d2fdc7c0bb19aad51400609277e8ee25e29"
+    "digest": "abb77a2051e308dc3d053d9b6f07cbb65bc77d9c50f3fd397d6855020c923f9c"
   },
   "apps/mobile/src/safety/LockParts.tsx": {
     "decision": "unchanged",
