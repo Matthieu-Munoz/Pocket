@@ -358,5 +358,103 @@
     "status": "closed",
     "fix": "e09964b1",
     "retest": "VECTOR-years-different-lines-21-true-2026-12-22-R"
+  },
+  "K56": {
+    "owner": "lead",
+    "case": "BLIND-P05",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "bf86a1e6"
+  },
+  "K55": {
+    "owner": "lead",
+    "case": "BLIND-P17",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "6d4d69c2"
+  },
+  "K49": {
+    "owner": "lead",
+    "case": "WEB-ACTIVITY-FOCUS",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5fefb7e4"
+  },
+  "K50": {
+    "owner": "lead",
+    "case": "SHARED-PENDING-RECEIVED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "cb7a26c0"
+  },
+  "K51": {
+    "owner": "lead",
+    "case": "SHARED-RETRY-AFTER-DELETE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "31dc0565"
+  },
+  "K52": {
+    "owner": "lead",
+    "case": "SHARED-POT-COLLISION",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "2741e913"
+  },
+  "K53": {
+    "owner": "lead",
+    "case": "WEB-CLOCK-QUEUE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c4f9559e"
+  },
+  "K54": {
+    "owner": "lead",
+    "case": "SHARED-LOAN-SUPERSEDED",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "df4862ff"
+  },
+  "K57": {
+    "owner": "lead",
+    "case": "WEB-RECOVERY-PULL",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "62d4170f"
+  },
+  "K58": {
+    "owner": "lead",
+    "case": "WEB-SIGNIN-REFLOW",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "d6153e7c"
+  },
+  "K59": {
+    "owner": "lead",
+    "case": "WEB-SUB-ESCAPE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "1c6b3d6c"
+  },
+  "K60": {
+    "owner": "lead",
+    "case": "WEB-SUB-NAME",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "1c6b3d6c"
+  },
+  "K61": {
+    "owner": "lead",
+    "case": "SUB-OVERDUE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "9438327c"
+  },
+  "K62": {
+    "owner": "lead",
+    "case": "WEB-SHOT-REDACTION",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "7ee60300"
   }
 }
