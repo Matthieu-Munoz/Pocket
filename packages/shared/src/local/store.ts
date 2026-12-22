@@ -171,6 +171,13 @@ export class LocalStore {
   private queue: Promise<unknown> = Promise.resolve();
   private storeMeta: StoreMeta;
   private savedCursor: number;
+  private planVersion = 0;
+
+  /** This launch only. A committed pull or backup can change what is due
+   * without changing the day, the last sync time or the local outbox. */
+  get receivedPlanVersion(): number {
+    return this.planVersion;
+  }
   private journalSeq: number;
   /** The journal seq the snapshot on disk includes (-1: none usable). */
   private snapshotSeq = -1;
@@ -565,6 +572,20 @@ export class LocalStore {
   }
 
   private notifyMerge(plan: Plan, more: boolean): void {
+    for (const { kind } of plan.records.values()) {
+      if (
+        kind === "line" ||
+        kind === "lineOverride" ||
+        kind === "account" ||
+        kind === "monthStartRule" ||
+        kind === "settings" ||
+        kind === "monthClose" ||
+        kind === "firstMonth"
+      ) {
+        this.planVersion++;
+        break;
+      }
+    }
     if (plan.put.size > 0 || plan.outboxPut.size > 0 || plan.notes.length > 0) {
       plan.notes.push(...lineGoneNotes(this.view, [...plan.records.values()]));
       this.emit(plan.notes, more);

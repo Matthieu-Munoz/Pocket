@@ -53,6 +53,8 @@ export type AutomaticSource = {
   syncing(): boolean;
   /** The last complete pull, null before one. */
   lastSyncedAt(): string | null;
+  /** Includes local-only imports with no sync timestamp. */
+  receivedPlanVersion?(): number;
   subscribe(listener: () => void): () => void;
 };
 
@@ -78,7 +80,7 @@ export function watchAutomatic(
     }
     // Keep the last completed key. Do not mark the unchecked day seen.
     if (source.syncing()) return;
-    const key = `${today()}|${source.lastSyncedAt() ?? ""}`;
+    const key = `${today()}|${source.lastSyncedAt() ?? ""}|${source.receivedPlanVersion?.() ?? 0}`;
     if (key === seen) return;
     seen = key;
     if (running) {
