@@ -325,6 +325,35 @@ export function paymentOverrides(
   return placed;
 }
 
+/**
+ * Amounts the editor can change, ordered by the month the plan displays.
+ * Keep the stored id for identity. Commands address the displayed month
+ * and settle displaced keys before applying the user's change.
+ */
+export function effectiveOverrides(
+  line: Line,
+  input: Pick<
+    MonthInput,
+    "rules" | "accounts" | "overrides" | "transactions" | "history"
+  >,
+): LineOverride[] {
+  const stored = input.overrides.filter((o) => o.lineId === line.id);
+  const rows =
+    line.instalmentCount &&
+    line.frequency === "monthly" &&
+    stored.some((o) => o.instalmentIndex !== undefined)
+      ? [
+          ...paymentOverrides(
+            line,
+            stored,
+            input,
+            input.history ?? input.transactions,
+          ),
+        ].map(([month, row]) => (month === row.month ? row : { ...row, month }))
+      : stored;
+  return rows.sort((a, b) => a.month.localeCompare(b.month));
+}
+
 /** Ordinary overrides always apply to their stored month. */
 function overrideFor(
   line: Line,

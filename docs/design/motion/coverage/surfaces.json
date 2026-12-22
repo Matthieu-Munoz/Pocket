@@ -3215,11 +3215,16 @@
   },
   "apps/web/src/ui/plan/overrides-section.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.insert.add-a-month-specific-amount",
+      "plan.remove.remove-an-override"
+    ],
+    "reason": "Use the effective payment month for the existing amount, removal and undo. The list, edit sheet and focus behavior keep their existing transitions.",
+    "evidence": "overrides-section.due.test.tsx covers March after February closes. Offline full and reduced previews in /private/tmp/pocket-keel/batches/previews.jpg. Real sync changes during an open dialog unverified.",
     "area": "plan",
-    "digest": "44206d67ab857612ab5b6a1a8d5ba079434360eb57384c321acfc97a987b1152"
+    "digest": "22b2608854e0f93d7d8473dde8948d3bbbb97c5daade04ef8d40ab399e041369"
   },
   "apps/web/src/ui/plan/plan-band.tsx": {
     "decision": "unchanged",
