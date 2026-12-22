@@ -95,6 +95,10 @@ def source_union(baseline):
          "2ebc3e7da17e8aa928e24c3e9b8e667302579bb6cf669cd0190ac9c7586268d1"),
         ("lifeline-map", "0bce8802d1938824e1b757facbc995a8b56db3de8d5bf29acf787a76f7186284",
          "e361dfeeb98be1d9034849bff7c37f1f38e38767f60074ece5b4a7a8e53faab1"),
+        ("wipe-map", "567c3ebf6ca59b7bc2434c89c4a61b417f689f15432a78852ada1ba1bbf284ad",
+         "3a814a6edddfe3e08587f13af0cc70417345b86c28b725bc1ddc2c2914dd40f6"),
+        ("lens-map", "ed7092f8dc28888209a067106134ae3462a19e3854ce0853f9fd37459dbc4169",
+         "3aa5b4223806c43a2756f6f3ff49bd8249bca2303dfd3f1b5d889574b572bcfd"),
     ]
     current, unindexed = [], {}
     for folder, files_pin, inventory_pin in freezes:
@@ -164,6 +168,12 @@ def project():
             rows.extend(row for row in added if row["id"] not in known)
             known = {row["id"] for row in rows}
             added = audit("lifeline-map/audit.md", "d0a167dfe0cf4366435b96944ececebfcb1fcd601a112d9de8af99ad9f39d5e2")
+            rows.extend(row for row in added if row["id"] not in known)
+            known = {row["id"] for row in rows}
+            added = audit("wipe-map/audit.md", "2d438191f3662411b4cbc243ad519e1cb915e42a64fcad057a79f6c0997c2390")
+            rows.extend(row for row in added if row["id"] not in known)
+            known = {row["id"] for row in rows}
+            added = audit("lens-map/audit.md", "1f66cc14b02bbefe3f0d750deb18b402c3c77683f660dc49b2e6787a4403745a")
             rows.extend(row for row in added if row["id"] not in known)
         else:
             path = scratch / family / "inventory.jsonl"

@@ -617,5 +617,117 @@
     "author": "retirement",
     "status": "awaiting retest",
     "fix": "22aa55ef"
+  },
+  "K86": {
+    "owner": "lead",
+    "case": "WEB-UNREADABLE-FIRST-ENVELOPE",
+    "author": "browserhold",
+    "status": "awaiting retest",
+    "fix": "d727e046"
+  },
+  "K87": {
+    "owner": "lead",
+    "case": "WEB-COMMITTED-WITHOUT-REPLY",
+    "author": "browserhold",
+    "status": "awaiting retest",
+    "fix": "d727e046"
+  },
+  "K88": {
+    "owner": "lead",
+    "case": "ANDROID-REPLACED-STORE-MODE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "84759f36"
+  },
+  "K89": {
+    "owner": "lead",
+    "case": "ANDROID-START-FRESH-MODE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "84759f36"
+  },
+  "K90": {
+    "owner": "lead",
+    "case": "ANDROID-HOME-QUEUE-TEST",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "95407f67"
+  },
+  "K91": {
+    "owner": "lead",
+    "case": "ANDROID-BACKUP-STALE-READ",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "b1d58029"
+  },
+  "K92": {
+    "owner": "lead",
+    "case": "ANDROID-LEGACY-DELETE-FAILURE",
+    "author": "retirement2",
+    "status": "awaiting retest",
+    "fix": "24062d69"
+  },
+  "K93": {
+    "owner": "lead",
+    "case": "ANDROID-LEGACY-UNSENT-MIGRATION",
+    "author": "retirement2",
+    "status": "awaiting retest",
+    "fix": "24062d69"
+  },
+  "K94": {
+    "owner": "lead",
+    "case": "ANDROID-NEWER-MODE-WINS",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "33ee5f01"
+  },
+  "K95": {
+    "owner": "lead",
+    "case": "ANDROID-TURN-OFF-PREFLIGHT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "33ee5f01"
+  },
+  "K96": {
+    "owner": "lead",
+    "case": "WEB-CONCURRENT-TURN-OFF",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "974685ee"
+  },
+  "K97": {
+    "owner": "lead",
+    "case": "WEB-QUEUED-CLOSE",
+    "author": "closeguard",
+    "status": "awaiting retest",
+    "fix": "6a824855"
+  },
+  "K98": {
+    "owner": "lead",
+    "case": "ANDROID-TURN-OFF-RECOVER",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "8ce9797a"
+  },
+  "K99": {
+    "owner": "lead",
+    "case": "ANDROID-TURN-OFF-DOUBLE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "8ce9797a"
+  },
+  "K100": {
+    "owner": "lead",
+    "case": "WEB-TIMEOUT-PENDING",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "092a1495"
+  },
+  "K101": {
+    "owner": "lead",
+    "case": "WEB-LEGACY-CALENDAR-CONTROL",
+    "author": "lead",
+    "status": "no discrepancy in fixture",
+    "fix": null
   }
 }

@@ -62,3 +62,15 @@ The local wrapper records full hashes, command line, UTC and exit status under `
 | 9f99fade | dock/unit3.log, dock/green2.log | Targeted unit suite and three browser checks green. Earlier local checks caught an order-sensitive dock selector and an undeclared CSS variable. |
 
 A selected 206-check opt-in run on bf86a1e6 was incomplete as a screen census. The independent reviewer found 29 opt-in spec files, including the object gallery. The extended selection on 842fc101 also includes three neighboring files and records the output separately in stable-shots. The prior 56 skipped browser tests were opt-in and development gated. The two ordinary mobile skips include a conditional own-month exercise and the separate Y3 peer scenario. The dedicated synthetic device does not establish a second physical peer.
+
+## Later local gates
+
+The logs below use `/private/tmp/pocket-keel`. Each revision is a frozen product checkpoint. Later code changes invalidate affected results.
+
+| Revision | Local evidence | Result |
+| --- | --- | --- |
+| 196febb5 | order-gate.log, order-shots.log, order-swarm.log | Docker gate 940s, 561 passed and 56 skipped. Extended web 548 passed and 1 skipped. Swarm 10,045 passed and 2 skipped. |
+| 7f9c32dc | hold-gate.log, hold-shots.log | Unit gate failed on an unused legacy sync module and a 60ms Home test. A superseded extended web run was stopped when I noticed the next build had begun in its worktree. That run and the overlapping build are excluded from final proof. |
+| 113ecd37 | wipe-unit.log | 10,116 passed and 2 skipped. Independent recovery faults invalidated broader readiness. |
+| b84a30d9 | lens-gate.log, lens-swarm.log, lens-admin-smoke.log | Clean exact Docker gate 826s, 561 passed and 56 skipped. Separate swarm 10,135 passed and 2 skipped. Admin smoke verified repeat provisioning, denials, consumer isolation and offline maintenance using disposable data. The expanded web run is diagnostic only because of the overlap above. |
+| 092a1495 | pending-home, pending2-jz.log, pending-host.log, pending-t.log, pending-replay.log, pending-w.log | 11 interrupted turn-off host cases matched their expected counters and modes. Mobile targeted 356 passed, 1 skipped. Web timeout 33 passed. The initial rerun scripts needed the web path alias for the closure imports and a pinned working directory for the Z replay. The combined host command uses joint-tsconfig.json. |
