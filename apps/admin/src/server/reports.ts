@@ -1,3 +1,4 @@
+import { deviceVersion } from "@pocket/db/device-version";
 import { z } from "zod";
 import { type DB, Rejected } from "./access";
 export const dates = z
@@ -27,6 +28,8 @@ export async function profile(db: DB, id: string, actor: string) {
     if (!user) throw new Rejected(404);
     const devices =
       await tx`select * from admin.devices where user_id=${id} order by last_seen_at desc`;
+    for (const device of devices)
+      device.app_version = deviceVersion(device.platform, device.app_version);
     const connections =
       await tx`select * from admin.connections where user_id=${id} order by last_seen_at desc`;
     const storage =
@@ -62,11 +65,24 @@ export async function overview(db: DB, input: unknown) {
     ],
   );
   if (!policy) throw new Rejected(503);
+  // Group unknown legacy labels together without exposing their text.
+  const groups = new Map<
+    string,
+    { platform: string; version: string; total: number }
+  >();
+  for (const row of versions) {
+    const version =
+      deviceVersion(row.platform, row.version) ?? "Non renseignée";
+    const key = `${row.platform}:${version}`;
+    const group = groups.get(key);
+    if (group) group.total += row.total;
+    else groups.set(key, { platform: row.platform, version, total: row.total });
+  }
   return {
     summary,
     policy,
     days,
-    versions,
+    versions: [...groups.values()].sort((a, b) => b.total - a.total),
     recent,
     jobs,
     updated: new Date().toISOString(),

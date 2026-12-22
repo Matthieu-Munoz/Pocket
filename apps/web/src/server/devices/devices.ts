@@ -1,6 +1,7 @@
 // Devices (local-first design §5.4, §6.6, §9.1): register the session's
 // device, rename one, revoke one. The server keeps metadata only; the roster
 // other devices trust is an encrypted record.
+import { deviceVersion } from "@pocket/db/device-version";
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import {
@@ -37,7 +38,7 @@ export function deviceOut(row: DeviceRow, newestSeq: number | null): Device {
     platform: row.platform,
     label: row.label,
     publicKey: toBase64url(row.publicKey),
-    appVersion: row.appVersion,
+    appVersion: deviceVersion(row.platform, row.appVersion),
     createdAt: row.createdAt.toISOString(),
     lastSeenAt: row.lastSeenAt.toISOString(),
     revokedAt: row.revokedAt?.toISOString() ?? null,
@@ -150,7 +151,7 @@ export async function registerDevice(
         platform: input.platform,
         label: input.label,
         publicKey,
-        appVersion: input.appVersion,
+        appVersion: deviceVersion(input.platform, input.appVersion),
         createdAt: now,
         lastSeenAt: now,
       })
