@@ -43,15 +43,16 @@ import {
   oldCacheMayExist,
   withOldCache,
 } from "./old-cache-file";
-import { releaseOldStore } from "./old-store-release";
+import { oldStoreInUse, releaseOldStore } from "./old-store-release";
 
 const oldCache: OldCachePort = {
   unsent: async () => (oldCacheMayExist() ? withOldCache(oldCacheUnsent) : 0),
   clear: async () => {
     // The Phase 6 store a migration opened in memory goes first: it would
     // write its rows back, or send its queue, after the file is emptied.
-    releaseOldStore();
-    if (oldCacheMayExist()) await withOldCache(clearOldCache);
+    await releaseOldStore(async () => {
+      if (oldCacheMayExist()) await withOldCache(clearOldCache);
+    });
   },
 };
 
@@ -65,7 +66,10 @@ export const oldCacheRetired = retireOldCache({
     return saved === "done" ? "done" : saved === null ? null : "begun";
   },
   holds: () => withOldCache(oldCacheHolds),
-  remove: () => deleteDatabaseAsync(OLD_CACHE_DB_NAME),
+  remove: async () => {
+    if (oldStoreInUse()) throw new Error("old cache in use");
+    await releaseOldStore(() => deleteDatabaseAsync(OLD_CACHE_DB_NAME));
+  },
 }).then((fate) => {
   if (fate === "removed") console.log("POCKET_OLD_CACHE removed");
   return fate;
