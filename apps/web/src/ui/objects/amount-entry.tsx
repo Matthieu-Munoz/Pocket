@@ -2,7 +2,12 @@
 
 import { HOME_COPY } from "@pocket/shared";
 import { type CSSProperties, useId } from "react";
-import { displayAmount, typeAmount } from "@/ui/add/amount";
+import {
+  displayAmount,
+  editedAmount,
+  preventJoinedAmounts,
+  typeAmount,
+} from "@/ui/add/amount";
 import { cx } from "@/ui/system/cx";
 import { useSheetKeys } from "./sheet-keypad";
 
@@ -45,6 +50,7 @@ export function AmountEntry({
       <input
         id={id}
         data-sheet-focus=""
+        onPaste={preventJoinedAmounts}
         inputMode={keys ? "none" : "decimal"}
         autoComplete="off"
         placeholder="0"
@@ -56,7 +62,13 @@ export function AmountEntry({
         className="obj-entry max-w-full min-w-[1ch] bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => {
-          const step = typeAmount(event.target.value);
+          const step = typeAmount(
+            editedAmount(
+              event.currentTarget,
+              event.nativeEvent as InputEvent,
+              raw,
+            ),
+          );
           if ("raw" in step) onRaw(step.raw);
         }}
       />

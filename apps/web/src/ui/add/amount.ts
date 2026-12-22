@@ -104,6 +104,59 @@ export function typeAmount(text: string): AmountStep {
   };
 }
 
+/** Remove only our own live grouping while editing an existing number.
+ * Replacements, including paste, must supply well-formed groups. */
+export function editedAmount(
+  field: HTMLInputElement,
+  input: InputEvent,
+  previous: string,
+) {
+  const { value, selectionStart } = field;
+  const deleting = input.inputType?.startsWith("delete");
+  const editing =
+    deleting ||
+    (input.inputType === "insertText" &&
+      input.data?.length === 1 &&
+      input.data !== NARROW_NBSP);
+  if (!editing || input.isComposing || selectionStart === null) return value;
+  let raw = value.replaceAll(NARROW_NBSP, "");
+  let offset = value
+    .slice(0, selectionStart)
+    .replaceAll(NARROW_NBSP, "").length;
+  // Deleting just a grouping separator would put it straight back.
+  if (
+    deleting &&
+    raw === previous &&
+    displayAmount(previous).length === value.length + 1
+  ) {
+    if (input.inputType === "deleteContentBackward") offset--;
+    raw = raw.slice(0, offset) + raw.slice(offset + 1);
+  }
+  // Controlled inputs otherwise put the cursor at the end on regrouping.
+  // Only restore it on the same focused value, after React has painted it.
+  if (offset < raw.length) {
+    const shown = displayAmount(raw.replace(".", ","));
+    let pos = 0;
+    for (let i = 0; i < offset && pos < shown.length; pos++) {
+      if (shown[pos] !== NARROW_NBSP) i++;
+    }
+    queueMicrotask(() => {
+      if (document.activeElement === field && field.value === shown)
+        field.setSelectionRange(pos, pos);
+    });
+  }
+  return raw;
+}
+
+/** Single-line inputs strip line breaks before onChange, merging amounts. */
+export function preventJoinedAmounts(event: {
+  clipboardData: DataTransfer;
+  preventDefault(): void;
+}) {
+  if (/[\r\n]/.test(event.clipboardData.getData("text").trim()))
+    event.preventDefault();
+}
+
 /** The amount as shown while typing: grouped (`1 250,5`), never padded. */
 export function displayAmount(raw: string): string {
   const { whole, comma, dec } = parts(raw);

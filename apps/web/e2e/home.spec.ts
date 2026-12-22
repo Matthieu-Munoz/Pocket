@@ -1172,6 +1172,20 @@ test.describe("Tester un achat", () => {
     return sheet;
   };
 
+  test("a live grouped sheet permits the fifth digit and backspace", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(homePocket(page)).toBeVisible();
+    const sheet = await tryPrice(page, "12345");
+    const amount = sheet.getByRole("textbox");
+    await expect(amount).toHaveValue("12 345");
+    await amount.press("Backspace");
+    await expect(amount).toHaveValue("1 234");
+    await amount.press("Backspace");
+    await expect(amount).toHaveValue("123");
+  });
+
   test("Ajouter au plan: a line once, for the month tested, its name left to give", async ({
     page,
   }) => {

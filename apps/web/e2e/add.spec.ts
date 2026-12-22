@@ -1169,3 +1169,38 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
     ]);
   });
 }
+
+test("Add keeps the logical caret through regrouping", async ({
+  app: page,
+}) => {
+  const dialog = await openAdd(page);
+  const input = dialog.getByRole("textbox", { name: /^Montant/ });
+  await input.fill("1234");
+  await input.evaluate((field: HTMLInputElement) =>
+    field.setSelectionRange(2, 2),
+  );
+  await input.press("9");
+  await expect(input).toHaveValue("19 234");
+  await input.press("Backspace");
+  await expect(input).toHaveValue("1 234");
+});
+
+test("Add refuses to submit a previous amount after an invalid replacement", async ({
+  app: page,
+  account,
+}) => {
+  const dialog = await openAdd(page);
+  const input = dialog.getByRole("textbox", { name: /^Montant/ });
+  await input.fill("42");
+  await input.fill("1.234");
+  await expect(input).toHaveAccessibleDescription(
+    "Deux chiffres après la virgule au maximum",
+  );
+  await row(dialog, NONE).click();
+  await expect(input).toBeFocused();
+  expect(await transactions(account.pocketId)).toHaveLength(0);
+  await input.fill("21,04");
+  await row(dialog, NONE).click();
+  const saved = await synced(account.pocketId, (txs) => txs.length > 0);
+  expect(saved).toMatchObject([{ amount: 2104 }]);
+});

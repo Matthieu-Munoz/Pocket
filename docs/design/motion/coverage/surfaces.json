@@ -2642,10 +2642,10 @@
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
     ],
-    "reason": "Keep native paste and existing field feedback. Validate the whole replacement and preserve live grouped digit edits.",
-    "evidence": "Keel K1, K2. Web Add and shared formatting tests. Full and reduced library inspection. Device and speech evidence open.",
+    "reason": "Preserve native caret and paste, existing keypad motion and amount validation.",
+    "evidence": "Keel caret-green. Chromium Add rapid correction and malformed replacement in ordinary and reduced motion. Android native evidence separate.",
     "area": "add",
-    "digest": "d04b7bbe721b09c8de4915160cd38d2bd961a2feaa38caf088b676ab5eefbee5"
+    "digest": "197c5c1880b89cd4b39db63d694af9265b6749e63e2fc4e7f79ca3238aa21009"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "decision": "reuse",
@@ -3471,10 +3471,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Guard multiple rows before native paste strips line breaks. No change to field placement, focus, halo or haptics.",
-    "evidence": "Keel K2. Web MoneyField and Android amount reader unit tests. Native device, screen reader and broader host evidence pending.",
+    "reason": "Existing native focus and paste. Guard against merged multiline amounts with no extra motion.",
+    "evidence": "Keel web-review-green and caret-green. Native field semantics unchanged. Individual field device checks open.",
     "area": "controls",
-    "digest": "cc32dca47c1d5a4391004e48ed9c14578d9088719a0a500db2854da04c012ec1"
+    "digest": "12e0a7b293071644fbd0ac10ac5bc918818eda130de6e05299d1ff40933264bf"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
     "decision": "unchanged",
@@ -3744,12 +3744,14 @@
     "decision": "reuse",
     "ids": [
       "accounts.add.start-virement-from-an-account",
-      "controls.select.choose-an-item-from-a-picker"
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer"
     ],
-    "reason": "De and Vers become the kit PickRow (native select, focus underline); the sheet's flow, keypad and saving states are unchanged",
-    "evidence": "vitest ui/ahead, ui/accounts, tokens-usage (pass); E2E ahead.spec (11), accounts.spec + pot-flows (pass); shots /private/tmp/pocket-shots/web-money (1440/1024/375/360/320 light+dark, loan-360 light+dark), reduced motion emulated in the E2E",
+    "reason": "Keep native input and current balance preview. Only reject multiline clipboard values.",
+    "evidence": "Keel web-review-green. Cross-host browser paste evidence open.",
     "area": "accounts",
-    "digest": "7ef7902d196412e47186d71abed89098ce6f87afef659898efc2334839ade44c"
+    "digest": "86538f3e1814694e1a0b788f4764152c660a22f9eafb3cf305da01eabbb7e6d1"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
@@ -4362,12 +4364,16 @@
     "digest": "4a3f0f61f0371d2bb3681bb8349a853c2cf6b4ae7ae3ca9ec0f2a417116b0bab"
   },
   "apps/web/src/ui/objects/amount-entry.tsx": {
-    "decision": "unchanged",
-    "ids": ["home.objects.press"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "add.paste.accept"
+    ],
+    "reason": "Existing native focus and paste. Guard against merged multiline amounts with no extra motion.",
+    "evidence": "Keel web-review-green and caret-green. Native field semantics unchanged. Individual field device checks open.",
     "area": "controls",
-    "digest": "e125394dcdedc0fcf35d6a66ba506d2aa05d70ee72992041276a8651ccbcc1ca"
+    "digest": "950342a24674d1c84054bfdd268966b7e4dd9efe8f66177e386b30069a256cc9"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4631,12 +4637,16 @@
     "digest": "9b323b7dd9fa5436e8498945253095ca53ace8fdb6e5ddc265a9f42ebc9b0b4c"
   },
   "apps/web/src/ui/activity/editor.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "activity.transaction.preview"
+    ],
+    "reason": "Keep native input and current transaction preview. Only reject multiline clipboard values.",
+    "evidence": "Keel web-review-green. Cross-host browser paste evidence open.",
     "area": "activity",
-    "digest": "ec59174e7bd626f94851f53cd466896451571f04e5984186f50fe57213212931"
+    "digest": "a24beb15aab34b2926f706f19de9a1a7ab44e5003210bf9e7a950e29fa519a15"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",

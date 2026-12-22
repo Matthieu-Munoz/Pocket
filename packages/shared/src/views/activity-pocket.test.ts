@@ -184,3 +184,16 @@ it("gives each part its line's icon, as everywhere else (FY-07)", () => {
     segments.find((s) => s.key === "unplanned")?.icon ?? "more_horiz",
   ).toBe("more_horiz");
 });
+
+it.each(["€1 234,56", "courses € 1 234,56", "€1 234.56"])(
+  "keeps a prefixed amount together in %s",
+  (query) => {
+    expect(activityAmountMatches(123456, query)).toBe(true);
+    expect(activityAmountMatches(23456, query)).toBe(false);
+    expect(activityAmountMatches(100, query)).toBe(false);
+  },
+);
+
+it("keeps an interior currency symbol from joining amounts", () => {
+  expect(activityAmountMatches(123456, "1€234,56")).toBe(false);
+});

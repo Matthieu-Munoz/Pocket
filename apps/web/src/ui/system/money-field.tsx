@@ -2,6 +2,7 @@
 
 import { type Cents, MINUS } from "@pocket/shared";
 import { useState } from "react";
+import { preventJoinedAmounts } from "@/ui/add/amount";
 import {
   formatMoneyInput,
   type MoneyInputOptions,
@@ -60,9 +61,7 @@ export function MoneyField({
       errorText={errorText ?? blurError}
       onPaste={(event) => {
         field.onPaste?.(event);
-        // Reject multiple rows before the browser silently removes newlines.
-        if (/[\r\n]/.test(event.clipboardData.getData("text").trim()))
-          event.preventDefault();
+        preventJoinedAmounts(event);
       }}
       onChange={(event) => {
         const next = event.target.value;

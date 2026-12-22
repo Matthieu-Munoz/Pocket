@@ -17,7 +17,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { useBundle, useRecordRevision, useStoreActions } from "@/local/react";
 import { runOrThrow } from "@/local/run";
 import { accountHref } from "@/ui/accounts/accounts-view";
-import { rawCents, typeAmount } from "@/ui/add/amount";
+import { preventJoinedAmounts, rawCents, typeAmount } from "@/ui/add/amount";
 import {
   type AddDraft,
   countsForChoices,
@@ -396,6 +396,7 @@ export function Editor({
           <label className="flex items-baseline gap-2 text-amount-pocket-figure [font-feature-settings:var(--text-amount-pocket-figure--font-feature-settings)] [font-variation-settings:var(--text-amount-pocket-figure--font-variation-settings)]">
             <span className="sr-only">Montant en euros</span>
             <input
+              onPaste={preventJoinedAmounts}
               inputMode="decimal"
               autoComplete="off"
               placeholder="0"

@@ -1048,3 +1048,17 @@ describe("addNeedsSetup (R8: Add before setup has no account to save on)", () =>
     expect(addNeedsSetup({ accounts: onlyLoans })).toBe(true);
   });
 });
+
+it("validates the planned prefill before both steps", () => {
+  const draft = selectLine(fresh({ type: "income" }), L.salaire, ctx, {
+    due: false,
+    planned: 10000000,
+  });
+  expect(buildSave({ ...draft, prefill: 9999999 }, ctx).ok).toBe(true);
+  expect(buildSave(draft, ctx)).toMatchObject({
+    ok: false,
+    field: "amount",
+    message: "Montant trop élevé",
+  });
+  expect(amountError(draft)).toBe("Montant trop élevé");
+});

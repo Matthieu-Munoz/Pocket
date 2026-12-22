@@ -315,7 +315,9 @@ function matchingRows(
 // Keep French thousands groups together, even inside a mixed query.
 // Other words may match different fields of the same operation.
 function searchTerms(query: string) {
-  const folded = foldOnce(query.trim()).replace(/(\d)\s*€/gu, "$1");
+  const folded = foldOnce(query.trim())
+    .replace(/(\d)\s*€(?=\s|$)/gu, "$1")
+    .replace(/(^|\s)€\s*(?=[-−]?\d)/gu, "$1");
   return (
     folded.match(/[-−]?\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?(?=\s|$)|\S+/gu) ?? []
   );
