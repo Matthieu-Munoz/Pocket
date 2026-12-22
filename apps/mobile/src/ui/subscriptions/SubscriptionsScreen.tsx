@@ -89,8 +89,8 @@ function List({ view: v }: { view: Renewals }) {
   }, []);
   useHideBottomChrome("plan", !!first);
   const back = useCallback(() => {
-    if (first) reset();
-    else if (selected !== null) select(null);
+    if (selected !== null) select(null);
+    else if (first) reset();
     else router.setParams({ view: "lines" });
   }, [first, reset, selected]);
   useFocusEffect(

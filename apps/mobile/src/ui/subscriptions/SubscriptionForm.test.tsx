@@ -20,6 +20,10 @@ import { live, mount } from "@/test/live-render";
 const seen = vi.hoisted(() => ({
   keys: { cents: null as number | null, text: "", helper: null },
   save: vi.fn(),
+  amountShown: 0,
+  index: null as number | null,
+  read: (_value: number | null) => {},
+  back: () => {},
   subscriptions: null as Renewals | null,
   presses: new Map<string, () => void>(),
   choose: (_value: string) => {},
@@ -54,7 +58,20 @@ vi.mock("../ahead/Forecast", () => ({
     seen.presses.set(name, onPress);
     return open ? children : null;
   },
-  ForecastPocket: () => null,
+  ForecastPocket: ({
+    chart,
+    index,
+    read,
+  }: {
+    chart: { amount: number };
+    index: number | null;
+    read: (value: number | null) => void;
+  }) => {
+    seen.amountShown = chart.amount;
+    seen.index = index;
+    seen.read = read;
+    return null;
+  },
   style: () => ({}),
   useFutureSave: () => ({ save: seen.save, busy: false, error: null }),
 }));
@@ -106,7 +123,16 @@ vi.mock("../system/TextField", () => ({
 }));
 vi.mock("../system/SelectField", () => ({ SelectField: () => null }));
 vi.mock("../system/Screen", () => ({
-  Screen: ({ children }: { children: ReactNode }) => children,
+  Screen: ({
+    children,
+    onBack,
+  }: {
+    children: ReactNode;
+    onBack: () => void;
+  }) => {
+    seen.back = onBack;
+    return children;
+  },
   ScreenScrollView: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../system/StoreGate", () => ({ StoreGate: () => null }));
@@ -215,4 +241,28 @@ it("submits the chosen payments even if sync moves one before a group stop", asy
     "2026-12",
   );
   await root.unmount();
+});
+
+it("Back leaves the month before discarding the subscription trial", async () => {
+  const today = "2026-12-10" as IsoDate;
+  const store = new TestStore(exampleWorld, today);
+  seen.subscriptions = renewals(store.state, today);
+  const root = await mount(<SubscriptionsScreen />);
+  try {
+    expect(seen.amountShown).toBe(3198);
+    await live(() => seen.presses.get("Netflix")?.());
+    await live(() => seen.presses.get(C.trySkip)?.());
+    await live(() => seen.choose("after"));
+    expect(seen.amountShown).toBe(1849);
+    await live(() => seen.read(11));
+    expect(seen.index).toBe(11);
+    await live(() => seen.back());
+    expect(seen.index).toBeNull();
+    expect(seen.amountShown).toBe(1849);
+    await live(() => seen.back());
+    expect(seen.amountShown).toBe(3198);
+    expect(seen.save).not.toHaveBeenCalled();
+  } finally {
+    await root.unmount();
+  }
 });
