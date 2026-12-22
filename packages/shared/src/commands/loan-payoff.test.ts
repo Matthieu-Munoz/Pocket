@@ -2,18 +2,19 @@ import { describe, expect, it } from "vitest";
 import { CONFLICT_MESSAGES } from "../api/errors";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import { loanRemaining } from "../engine/balances";
-import { dueItems } from "../engine/month";
+import { automaticToLog, dueItems } from "../engine/month";
 import { comingMonths } from "../engine/projection";
 import { planFor } from "../engine/schedule";
 import { monthInputFor } from "../views/month-input";
 import { TestStore } from "../views/testing";
 import { materializeAutomatic } from "./automatic";
+import { DEVICE_B, Ledger } from "./ledger.testkit";
 
 const OCT = "2026-10" as MonthKey;
 const NOV = "2026-11" as MonthKey;
 const today = "2026-11-30" as IsoDate;
 
-function paid(amount: number, automatic = false) {
+function paid(amount: number, automatic = false, principal = 509) {
   const startingDate = "2026-10-01" as IsoDate;
   const s = new TestStore(null, startingDate);
   s.ok({ type: "settings.startDay", body: { startDay: 1 } });
@@ -31,7 +32,7 @@ function paid(amount: number, automatic = false) {
     type: "group.create",
     body: { name: "Prêts", icon: "shopping_cart", color: "menthe" },
   });
-  const loan = account("Auto", "loan", 509);
+  const loan = account("Auto", "loan", principal);
   const old = account("Études", "loan", 219);
   s.ok({ type: "account.archive", id: old.id });
   const line = s.ok({
@@ -199,5 +200,162 @@ describe("the last loan payment at close", () => {
         data: { occurrenceMonth: NOV, lineId: partial.line.id },
       },
     ]);
+  });
+});
+
+describe("automatic loan payments", () => {
+  const later = "2027-11-30" as IsoDate;
+  const log = (s: TestStore, date = today) =>
+    s.at(date).ok({ type: "automatic.materialize" }).logged;
+
+  it("respects a manual payoff before close and after reopen while keeping the schedule", () => {
+    const { s, debt, input, close } = paid(509, true);
+    const payments = s.all("transaction");
+    expect(automaticToLog(input(), today)).toEqual([]);
+    expect(dueItems(input(), today)).toMatchObject([{ automatic: false }]);
+    expect(materializeAutomatic(s.state, today)).toEqual([]);
+    close();
+    s.ok({ type: "month.reopen", month: OCT });
+    expect(planFor(NOV, input())).toMatchObject([{ planned: 509 }]);
+    expect(log(s)).toBe(0);
+    expect(log(s, later)).toBe(0);
+    expect(s.all("transaction")).toEqual(payments);
+    expect(debt()).toBe(0);
+  });
+
+  it("a device with the payment but without the close has no extra debit to send", () => {
+    const { s, loan } = paid(509, true);
+    const a = new Ledger([...s.records.values()]);
+    const b = a.fork(DEVICE_B);
+    a.at(today);
+    a.ok({
+      type: "month.close",
+      month: OCT,
+      body: { leftoverChoice: { kind: "carry" } },
+    });
+    b.at(today);
+    expect(b.state.all("monthClose")).toEqual([]);
+    expect(b.run({ type: "automatic.materialize" })).toMatchObject({
+      writes: [],
+    });
+    Ledger.sync(a, b);
+    for (const device of [a, b]) {
+      const input = device.input(NOV);
+      expect(input.transactions).toMatchObject([
+        { source: "manual", amount: 509 },
+      ]);
+      expect(loanRemaining(loan, input.transactions, input.lines)).toBe(0);
+    }
+  });
+
+  it("pays the one-cent override once and stops, even when catching up a year", () => {
+    const { s, line, debt } = paid(508, true);
+    s.ok({
+      type: "lineOverride.put",
+      lineId: line.id,
+      month: NOV,
+      body: { amount: 1 },
+    });
+    expect(log(s, later)).toBe(1);
+    expect(debt()).toBe(0);
+    expect(log(s, later)).toBe(0);
+  });
+
+  it("preserves an edited entry and a later manual payoff without filling the gap", () => {
+    const { s, debt, due } = paid(509, true, 1018);
+    expect(log(s)).toBe(1);
+    const entry = s.all("transaction").find((t) => t.source === "automatic");
+    if (!entry) throw new Error("Missing automatic entry");
+    const payment = {
+      type: "expense" as const,
+      accountId: due.accountId,
+      lineId: due.lineId,
+    };
+    s.ok({
+      type: "transaction.upsert",
+      id: entry.id,
+      body: { ...payment, date: today, amount: 500 },
+    });
+    expect(debt()).toBe(9);
+    const date = "2027-01-03" as IsoDate;
+    s.at(date).ok({
+      type: "transaction.upsert",
+      id: s.ctx.newId(),
+      body: { ...payment, date, amount: 9 },
+    });
+    const payments = s.all("transaction");
+    expect(log(s, later)).toBe(0);
+    expect(s.all("transaction")).toEqual(payments);
+    expect(debt()).toBe(0);
+  });
+
+  it("does not backfill months paid off before a later refund", () => {
+    const { s, due, debt } = paid(509, true);
+    const date = "2027-01-03" as IsoDate;
+    s.at(date).ok({
+      type: "transaction.upsert",
+      id: s.ctx.newId(),
+      body: {
+        type: "refund",
+        accountId: due.accountId,
+        lineId: due.lineId,
+        date,
+        amount: 509,
+      },
+    });
+    expect(log(s, later)).toBe(1);
+    expect(
+      s.all("transaction").filter((t) => t.source === "automatic"),
+    ).toMatchObject([{ date: "2027-02-28", amount: 509 }]);
+    expect(debt()).toBe(0);
+  });
+
+  it("rechecks the loan after a different bill settles it in the same pass", () => {
+    const { s, line, loan, debt } = paid(509, true, 1018);
+    const second = s.ok({
+      type: "line.create",
+      body: {
+        name: "Solde",
+        kind: "bill",
+        groupId: line.groupId,
+        amount: 509,
+        frequency: "monthly",
+        dueDay: 2,
+        startMonth: NOV,
+        defaultAccountId: line.defaultAccountId,
+        loanAccountId: loan.id,
+        automatic: true,
+      },
+    });
+    expect(log(s)).toBe(1);
+    expect(
+      s.all("transaction").find((t) => t.source === "automatic")?.lineId,
+    ).toBe(second.id);
+    expect(debt()).toBe(0);
+  });
+
+  it("honors a restored payment and never regenerates a deleted automatic entry", () => {
+    const { s, debt } = paid(509, true);
+    const payment = s.all("transaction")[0];
+    if (!payment) throw new Error("Missing payment");
+    s.ok({ type: "transaction.delete", id: payment.id });
+    expect(log(s)).toBe(1);
+    const entry = s.all("transaction")[0];
+    if (!entry) throw new Error("Missing automatic entry");
+    expect(entry.occurrenceMonth).toBe(NOV);
+    s.ok({ type: "transaction.delete", id: entry.id });
+    expect(log(s)).toBe(0);
+    expect(debt()).toBe(509);
+    s.ok({ type: "transaction.restore", id: payment.id });
+    expect(log(s, later)).toBe(0);
+    expect(s.state.record("transaction", entry.id)?.deletedAt).not.toBeNull();
+    expect(debt()).toBe(0);
+  });
+
+  it("keeps the active bill of a manually archived loan with money still owed", () => {
+    const { s, loan, debt } = paid(509, true, 1018);
+    s.ok({ type: "account.archive", id: loan.id });
+    expect(log(s)).toBe(1);
+    expect(debt()).toBe(0);
   });
 });

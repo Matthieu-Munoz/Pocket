@@ -13,6 +13,7 @@ import {
   ownRange,
   rowCalendarKey,
 } from "./account-months";
+import { loanRemaining } from "./balances";
 import {
   addMonths,
   budgetMonthRange,
@@ -488,7 +489,8 @@ function weekProgress(
  *
  * `automatic` is the line's flag, except for an unsettled occurrence that
  * will never log itself: any row on the line for the month, live or deleted
- * (a deleted automatic entry), or an archived line. It then shows _À valider_.
+ * (a deleted automatic entry), an archived line or a paid-off loan. It then
+ * shows _À valider_.
  */
 export function dueItems(input: MonthInput, today: IsoDate): DueItem[] {
   const lines = linesById(input);
@@ -522,7 +524,7 @@ export function dueItems(input: MonthInput, today: IsoDate): DueItem[] {
       ...base,
       actual: null,
       status: unsettledStatus(planned, dueDate, today),
-      automatic: logsItself(line, touched),
+      automatic: logsItself(line, touched, dueDate, input),
       transactionId: null,
     };
   });
@@ -633,7 +635,9 @@ export function automaticToLog(
   return datedPlan(input)
     .filter(
       ({ line, planned, dueDate }) =>
-        logsItself(line, touched) && planned > 0 && dueDate <= today,
+        planned > 0 &&
+        dueDate <= today &&
+        logsItself(line, touched, dueDate, input),
     )
     .map(({ line, planned, dueDate }) => ({
       lineId: line.id,
@@ -697,9 +701,43 @@ function touchedLines(input: MonthInput): Set<string> {
   return ids;
 }
 
-/** Whether the occurrence will log itself: automatic, live line, no row this month. */
-function logsItself(line: Line, touched: Set<string>): boolean {
-  return line.automatic && line.archivedAt === null && !touched.has(line.id);
+/**
+ * Never add a debit after payoff, even before close or after reopening.
+ * Check both today's debt and the debt on the due date: a later refund
+ * must not backfill the months when nothing was owed.
+ */
+export function loanNeedsPayment(
+  input: Pick<PlanContext, "accounts" | "lines" | "transactions" | "history">,
+  loanId: Id,
+  dueDate: IsoDate,
+): boolean {
+  const loan = input.accounts.find((a) => a.id === loanId && a.kind === "loan");
+  if (!loan) return true;
+  const history = input.history ?? input.transactions;
+  return (
+    loanRemaining(loan, history, input.lines) > 0 &&
+    loanRemaining(
+      loan,
+      history.filter((tx) => tx.date <= dueDate),
+      input.lines,
+    ) > 0
+  );
+}
+
+/** Whether an unsettled occurrence will log itself. */
+function logsItself(
+  line: Line,
+  touched: Set<string>,
+  dueDate: IsoDate,
+  input: MonthInput,
+): boolean {
+  return (
+    line.automatic &&
+    line.archivedAt === null &&
+    !touched.has(line.id) &&
+    (line.loanAccountId === null ||
+      loanNeedsPayment(input, line.loanAccountId, dueDate))
+  );
 }
 
 function byDateThenCreation(a: Transaction, b: Transaction): number {
