@@ -29,6 +29,14 @@ const SCREENS: [name: string, url: string][] = [
 
 async function settled(page: Page, url: string) {
   await page.goto(url);
+  // The legacy year link can render an empty main before redirecting.
+  // Wait for the destination and its populated timeline before scanning.
+  if (url === "/ahead/year") {
+    await expect(page).toHaveURL("/ahead#lines");
+    await expect(
+      page.getByRole("heading", { name: "Ligne par ligne", exact: true }),
+    ).toBeInViewport();
+  }
   await expect(page.getByText("Chargement…")).toHaveCount(0);
   await expect(page.locator("main").first()).toBeVisible();
   // The close has its own “Calcul du mois…” loader inside main. Wait for
