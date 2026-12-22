@@ -172,6 +172,39 @@ test("the compact keypad corrects refused input without accepting a suffix", asy
   await expect(submit).toBeEnabled();
 });
 
+test("a compact keyboard user sees the project name and confirmation above the keypad", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/ahead");
+  await page.getByRole("button", { name: "Projet" }).press("Enter");
+  const sheet = page.getByRole("dialog");
+  const field = sheet.locator("input").first();
+  await field.pressSequentially("12,34");
+  const name = sheet.getByLabel("Nom");
+  const submit = sheet.getByRole("button", { name: "Ajouter au plan" });
+  for (const control of [name, submit]) {
+    for (
+      let i = 0;
+      i < 5 && !(await control.evaluate((e) => document.activeElement === e));
+      i++
+    )
+      await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+    await expect
+      .poll(() =>
+        control.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return e.contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+          );
+        }),
+      )
+      .toBe(true);
+    if (control === name) await page.keyboard.type("Train");
+  }
+});
+
 test("project preview and write", async ({ page }) => {
   await page.goto("/ahead");
   await page.getByRole("button", { name: "Projet" }).click();

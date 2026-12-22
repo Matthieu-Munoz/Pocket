@@ -92,7 +92,10 @@ export function SheetKeypad({ onKey }: { onKey: (key: Key) => void }) {
     "h-11.5 rounded-[0.8125rem] bg-slip",
   );
   return (
-    <div className="sticky bottom-[min(calc(-1.25rem-env(safe-area-inset-bottom)),calc(100dvh-28rem-env(safe-area-inset-bottom)))] z-1 -mx-4 mt-3.5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] hidden grid-cols-3 gap-x-1.75 gap-y-1.5 bg-surface-container-low px-3.5 pt-3 pb-[calc(1.1875rem+env(safe-area-inset-bottom))] max-medium:[@media(min-height:480px)]:grid">
+    <div
+      data-sheet-keypad=""
+      className="sticky bottom-[min(calc(-1.25rem-env(safe-area-inset-bottom)),calc(100dvh-28rem-env(safe-area-inset-bottom)))] z-1 -mx-4 mt-3.5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] hidden grid-cols-3 gap-x-1.75 gap-y-1.5 bg-surface-container-low px-3.5 pt-3 pb-[calc(1.1875rem+env(safe-area-inset-bottom))] max-medium:[@media(min-height:480px)]:grid"
+    >
       {KEYS.map((key) => (
         <KeyButton key={key} className={look} onPress={() => onKey(key)}>
           <span
