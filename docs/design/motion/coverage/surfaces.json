@@ -4460,11 +4460,14 @@
   },
   "apps/web/src/ui/objects/sheet.tsx": {
     "decision": "reuse",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "Lifecycle moved to useModalDialog (RC18, WS-16); open and close look unchanged",
-    "evidence": "e2e add.spec.ts emoji picker and sheets, objects.spec.ts, home.spec.ts sheets; unit emoji-picker.test.tsx",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.focus.tab-or-shift-tab-through-actions"
+    ],
+    "reason": "Account for the sticky keypad during browser focus scrolling. Keep native dialog focus, select, dismissal and focus outline unchanged.",
+    "evidence": "Keel K48. Offline normal and reduced focus and sheet previews. counter/retest5/typeahead.json hid focus at 320x480, focus-scroll/keys2 and typeahead check tab, select and submit from root sizes 16 to 32. Screen reader and physical keyboard on phone remain open.",
     "area": "controls",
-    "digest": "b8dacadda465b1313588e82f4e7ce0e19d403972e837bd4bef38c9eb40435506"
+    "digest": "885b65dae3683bb2be577a93ecc1032cd6ad2f7950cd27c8d3b1841f3dd198e2"
   },
   "apps/web/src/ui/objects/spending-bar.tsx": {
     "decision": "unchanged",
@@ -4541,12 +4544,13 @@
     "decision": "reuse",
     "ids": [
       "home.objects.press",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.focus.tab-or-shift-tab-through-actions"
     ],
-    "reason": "Let the compact keypad scroll far enough to read the entire confirmation at 200% text. Native editing behavior and key feedback stay unchanged.",
-    "evidence": "Keel K41, key-zoom reach and touch. Reduced Chromium 320x480 at 16, 24 and 32px root. Normal and reduced library, signed keyboard and touch checks. Native IME and TalkBack pending.",
+    "reason": "Mark the existing keypad for the sheet scroll container. Preserve browser editing and key feedback.",
+    "evidence": "Keel K41 and K48, key-zoom, counter/retest4, focus-scroll keyboard typeahead. Normal and reduced Chromium with touch and keyboard simulation. Native phone hardware and assistive tech open.",
     "area": "controls",
-    "digest": "ac251a95745bf4cce800ef3f9244a755f8a6a5c84d68d09bce84f917a4b06953"
+    "digest": "89cc23b0345d276429ec5faa417fb3f87c0288c67cd53439e2564f98e08d8842"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "unchanged",
