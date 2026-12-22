@@ -251,24 +251,27 @@ export async function startFresh(deps: {
   deviceId: Id;
   /** The Pocket's key epoch (`GET me`). */
   epoch: number;
-  startWithKey(entry: {
-    pocketId: Id;
-    deviceId: Id;
-    dataKey: Uint8Array;
-    epoch: number;
-  }): Promise<unknown>;
-  setSyncMode(mode: SyncMode): Promise<void>;
+  startWithKey(
+    entry: {
+      pocketId: Id;
+      deviceId: Id;
+      dataKey: Uint8Array;
+      epoch: number;
+    },
+    initialMode: "local",
+  ): Promise<unknown>;
 }): Promise<void> {
   await deps.api.pocketHome();
-  // An empty store (nothing to send), then `local` kept for this Pocket: an
-  // open reads the mode its Pocket kept, so it comes after.
-  await deps.startWithKey({
-    pocketId: deps.pocketId,
-    deviceId: deps.deviceId,
-    dataKey: newDataKey(deps.provider),
-    epoch: deps.epoch,
-  });
-  await deps.setSyncMode("local");
+  // Persist local-only mode before the first open can launch a relay pull.
+  await deps.startWithKey(
+    {
+      pocketId: deps.pocketId,
+      deviceId: deps.deviceId,
+      dataKey: newDataKey(deps.provider),
+      epoch: deps.epoch,
+    },
+    "local",
+  );
 }
 
 export async function keepThisPhone(
