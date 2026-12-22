@@ -51,7 +51,7 @@ import type { ClosedMonthEdit } from "../domain/habits";
 import type { CarriedEntry, FirstMonth, MonthClose } from "../domain/months";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import type { PendingTransfer } from "../domain/transfers";
+import type { EffectiveTransfer, PendingTransfer } from "../domain/transfers";
 import type { RowContext } from "../engine/account-months";
 import { potBalance } from "../engine/balances";
 import {
@@ -62,7 +62,7 @@ import {
 import { closePreview } from "../engine/close";
 import { countedInput, withPaid } from "../engine/first-month";
 import type { MonthInput, PlanContext } from "../engine/types";
-import { idFor } from "../local/ids";
+import { idFor, settlementId } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalRecord, LocalState } from "../local/types";
 import { scoped } from "../views/read-scope";
@@ -263,13 +263,150 @@ export function storedPendingTransfers(state: LocalState): PendingTransfer[] {
 }
 
 /**
+ * A pot's two payers can both have moved the money before syncing. The
+ * accounts and the confirmation keep the full bank movement. Attribute
+ * only the funded share to the pot when those payments meet. Replay by
+ * entry time, so tomorrow's deposit cannot pay for yesterday's shortfall.
+ */
+function potReservations(
+  state: LocalState,
+  rows: PendingTransfer[],
+  clipped?: Map<Id, Cents>,
+) {
+  const available = new Map(
+    state.all("pot").map((p) => [p.id, p.startingBalance]),
+  );
+  const settled = new Map<Id, PendingTransfer>();
+  for (const p of rows) {
+    if (!p.fromPotId || p.deletedAt) continue;
+    if (p.kind === "potRepay" && p.doneAt && p.transferTransactionId)
+      settled.set(p.transferTransactionId, p);
+  }
+  // The initial record clock orders a deposit written after a merge even
+  // if wall time stood still. An edit's revision isn't its creation time.
+  const movements = state
+    .records("transaction")
+    .flatMap(({ data: t, deletedAt, hlc }) => {
+      if (
+        !t ||
+        deletedAt ||
+        t.deletedAt ||
+        t.beforePocket ||
+        !(t.potId || t.toPotId)
+      )
+        return [];
+      const key =
+        t.createdAt === t.updatedAt && !hlc.startsWith("0000000000000")
+          ? hlc
+          : String(Date.parse(t.createdAt));
+      return [{ t, key }];
+    })
+    .sort((a, b) => cmp(a.key, b.key) || cmp(a.t.id, b.t.id));
+  const assigned = new Map<Id, Cents>();
+  for (const { t } of movements) {
+    for (const id of new Set([t.potId, t.toPotId])) {
+      const pot = id && state.get("pot", id);
+      if (
+        !id ||
+        !pot ||
+        t.date <
+          (state.record("account", pot.accountId)?.data?.startingDate ?? "")
+      )
+        continue;
+      let amount = available.get(id) ?? 0;
+      if (t.type === "adjustment" && t.potId === id) amount += t.amount;
+      if (t.type === "transfer") {
+        if (t.toPotId === id) amount += t.amount;
+        if (t.potId === id) {
+          const slip = settled.get(t.id);
+          if (slip?.fromPotId === id && amount < t.amount) {
+            const share = Math.max(0, amount);
+            assigned.set(slip.id, share);
+            amount -= share;
+          } else amount -= t.amount;
+        }
+      }
+      available.set(id, amount);
+    }
+  }
+  // Close commitments take priority, then outstanding purchases in stable
+  // creation order. Skip unfunded instructions: no zero transfer to make.
+  for (const p of rows) {
+    const id = p.fromPotId;
+    if (id && p.kind === "coverFromPot" && !p.deletedAt && !p.doneAt)
+      available.set(id, (available.get(id) ?? 0) - p.amount);
+  }
+  const effective: EffectiveTransfer[] = [];
+  for (const row of rows) {
+    const id = row.fromPotId;
+    if (row.kind !== "potRepay" || !id || row.deletedAt || row.doneAt) {
+      effective.push(
+        assigned.has(row.id)
+          ? { ...row, potContribution: assigned.get(row.id) }
+          : row,
+      );
+      continue;
+    }
+    const left = Math.max(0, available.get(id) ?? 0);
+    const amount = Math.min(row.amount, left);
+    available.set(id, left - amount);
+    if (amount < row.amount) clipped?.set(row.id, amount);
+    if (amount > 0)
+      effective.push(amount === row.amount ? row : { ...row, amount });
+  }
+  return effective;
+}
+
+/**
+ * A newer reservation revision can beat a confirmation during a merge.
+ * Its matching bank movement still exists. Do not offer to pay it again.
+ * Use the confirmation's identity, never an amount/date coincidence.
+ */
+function confirmedRepayments(state: LocalState, rows: PendingTransfer[]) {
+  const byOperation = new Map(
+    state
+      .all("transaction")
+      .flatMap((t) =>
+        t.type === "transfer" && t.clientOpId
+          ? [[t.clientOpId, t] as const]
+          : [],
+      ),
+  );
+  return rows.map((p) => {
+    if (p.kind !== "potRepay" || p.doneAt || p.deletedAt) return p;
+    const id = settlementId(p.id, p.transferTransactionId);
+    const tx = state.get("transaction", id) ?? byOperation.get(id);
+    if (
+      !tx ||
+      tx.deletedAt ||
+      tx.beforePocket ||
+      tx.type !== "transfer" ||
+      tx.potId !== p.fromPotId ||
+      tx.accountId !== p.fromAccountId ||
+      tx.toAccountId !== p.toAccountId ||
+      tx.toPotId !== p.toPotId
+    )
+      return p;
+    return {
+      ...p,
+      doneAt: tx.createdAt,
+      amount: tx.amount,
+      transferTransactionId: tx.id,
+    };
+  });
+}
+
+/**
  * Offline edits can independently create different repayment IDs for one
  * purchase. Read at most one outstanding instruction for the winning row.
  * Keep completed transfers (money already moved), tombstones (undo), and
  * the raw export intact. An absent source cannot authorize
  * a payment, even if a purge has removed the tombstone data.
  */
-export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
+export function ledgerPendingTransfers(
+  state: LocalState,
+  clipped?: Map<Id, Cents>,
+): EffectiveTransfer[] {
   const kept = new Set(
     state
       .all("monthClose")
@@ -284,8 +421,10 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
       p.sourceMonth === null ||
       !kept.has(p.sourceMonth),
   );
+  if (!rows.some((p) => p.kind === "potRepay" && !p.deletedAt)) return rows;
+  const confirmed = confirmedRepayments(state, rows);
   const winners = new Map<Id, PendingTransfer>();
-  for (const p of rows) {
+  for (const p of confirmed) {
     const id = p.sourceTransactionId;
     if (p.kind !== "potRepay" || id === null || p.deletedAt !== null) continue;
     const expense = transactionRowOf(state.record("transaction", id));
@@ -317,7 +456,7 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
     )
       winners.set(id, p);
   }
-  return rows.filter(
+  const selected = confirmed.filter(
     (p) =>
       p.kind !== "potRepay" ||
       p.sourceTransactionId === null ||
@@ -325,6 +464,7 @@ export function ledgerPendingTransfers(state: LocalState): PendingTransfer[] {
       p.deletedAt !== null ||
       winners.get(p.sourceTransactionId) === p,
   );
+  return potReservations(state, selected, clipped);
 }
 
 /** The closes, live and reopened, by month. */

@@ -133,8 +133,8 @@ export const transferCommands: CommandHandlers<
       }
       // A client id naming another transaction (not this row's undone
       // transfer) would overwrite it.
-      const transactionId =
-        body.transactionId ?? settlementId(id, row.transferTransactionId);
+      const operationId = settlementId(id, row.transferTransactionId);
+      const transactionId = body.transactionId ?? operationId;
       const existing = transactionRowOf(
         state.record("transaction", transactionId),
       );
@@ -146,6 +146,9 @@ export const transferCommands: CommandHandlers<
         transactionId,
         {
           type: "transfer",
+          // Custom transaction ids still identify the same confirmation
+          // when a different device later resizes the reservation.
+          clientOpId: operationId,
           amount: row.amount,
           date: body.date,
           countsFor: null,

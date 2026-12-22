@@ -317,12 +317,15 @@ export function potAvailableIn(
   state: LocalState,
   pot: PotRow,
   excluding: readonly Id[] = [],
+  reservations: LocalState = state,
 ): Cents {
   const account = state.record("account", pot.accountId)?.data;
   const balance = potBalance(
     pot,
     ledgerTransactions(state),
-    ledgerPendingTransfers(state).filter((p) => !excluding.includes(p.id)),
+    ledgerPendingTransfers(reservations).filter(
+      (p) => !excluding.includes(p.id),
+    ),
     account?.startingDate ?? ("0000-01-01" as IsoDate),
   );
   return potAvailable({ ...pot, ...balance });

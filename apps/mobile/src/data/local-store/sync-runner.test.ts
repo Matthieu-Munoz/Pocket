@@ -405,6 +405,41 @@ describe("the sync runner", () => {
     const wipedOn = (wipe: { mock: { calls: unknown[][] } }) =>
       wipe.mock.calls.map((c) => c[0]);
 
+    it.each([true, false])(
+      "retains a Date received just before disconnect (dropped body: %s)",
+      async (drop) => {
+        const { api, hooks } = relayApi(new FakeRelay());
+        const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+        let date: ReturnType<ReturnType<typeof fresh>> | null = null;
+        const r = runner(a, api, { lastServerDate: () => date });
+        hooks.beforePull = () => {
+          date = fresh(a)();
+          r.setOnline(false);
+          if (drop) throw offline();
+        };
+        started(r);
+        await r.syncNow();
+        expect(r.getStatus().state).toBe("offline");
+        expect(
+          Math.abs(a.store.meta.clockOffsetMs - (SERVER_MS - year2030)),
+        ).toBeLessThan(1000);
+      },
+    );
+
+    it("uses the relay Date before leaving a failed pull", async () => {
+      const { api, hooks } = relayApi(new FakeRelay());
+      const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+      hooks.beforePull = () => {
+        throw offline();
+      };
+      const r = started(runner(a, api, { lastServerDate: fresh(a) }));
+      await r.syncNow();
+      expect(r.getStatus().state).toBe("offline");
+      expect(
+        Math.abs(a.store.meta.clockOffsetMs - (SERVER_MS - year2030)),
+      ).toBeLessThan(1000);
+    });
+
     it("with an outbox: after the skew's correction, tombstones are wiped on the server's today", async () => {
       const relay = new FakeRelay();
       const { api, hooks } = relayApi(relay);

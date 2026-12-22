@@ -244,10 +244,14 @@ export const commandSchema = z.discriminatedUnion("type", [
   // pending transfers (transfers.ts)
   command("transfer.done", {
     ...conditionalId,
+    expectedAmount: positiveCentsSchema.optional(),
     body: pendingTransferDoneSchema,
   }),
   command("transfer.update", { ...id, body: pendingTransferPatchSchema }),
-  command("transfer.delete", conditionalId),
+  command("transfer.delete", {
+    ...conditionalId,
+    expectedAmount: positiveCentsSchema.optional(),
+  }),
   command("transfer.restore", conditionalId),
 
   // close (close.ts)

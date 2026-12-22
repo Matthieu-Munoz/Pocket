@@ -30,11 +30,13 @@ import type { Id, MonthKey } from "../domain/primitives";
 import type { TransactionType } from "../domain/transactions";
 import type { MonthStartRule } from "../engine/calendar";
 import { dueItems } from "../engine/month";
+import { loanEndedBefore } from "../engine/schedule";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "../views/month-input";
 import { closedMonthEditWrites } from "./closed-edits";
+import { validateCorrection } from "./due-correction";
 import { isMonthClosedIn, ledgerCalendar } from "./late-changes";
 import {
   isLate,
@@ -47,15 +49,22 @@ import {
   rowWrite,
   storedTransaction,
   transactionOf,
+  upsertTransactionIn,
 } from "./transactions";
 import type { CommandContext, CommandHandlers, Note } from "./types";
 
 /** The dated line a due item is on. */
-function dueLine(state: LocalState, lineId: Id): Line {
+function dueLine(state: LocalState, lineId: Id, month: MonthKey): Line {
   const line = state.get("line", lineId);
   if (!line) throw refuse.notFound();
   // Spending lines have no due date: nothing to validate or skip.
   if (line.kind === "spending") throw refuse.invalid();
+  if (
+    line.archivedAt !== null &&
+    loanEndedBefore(line, month, state.all("monthClose"))
+  ) {
+    throw refuse.conflict(CONFLICT_MESSAGES.changedDue);
+  }
   return line;
 }
 
@@ -121,13 +130,35 @@ export function validateDueIn(
   const id = body.transactionId ?? ctx.newId();
   const stored = storedTransaction(state, id);
   if (stored) {
-    return {
-      writes: [],
-      result: { transaction: transactionOf(state, stored) },
-      notes: [] as Note[],
-    };
+    const transaction = transactionOf(state, stored);
+    if (pendingOnly) {
+      // A retry can only correct the original, still-live payment. A plain
+      // upsert after returning to the form could undo a concurrent deletion.
+      if (
+        stored.deletedAt !== null ||
+        stored.source !== "due" ||
+        stored.lineId !== body.lineId ||
+        stored.occurrenceMonth !== body.month ||
+        stored.countsFor !== body.month
+      ) {
+        throw refuse.conflict(CONFLICT_MESSAGES.changedDue);
+      }
+      if (stored.accountId !== body.accountId) {
+        throw refuse.conflict(CONFLICT_MESSAGES.automaticEntryExists);
+      }
+      const correction = validateCorrection(transaction, body);
+      if (correction) {
+        const updated = upsertTransactionIn(state, id, correction, ctx);
+        return {
+          writes: updated.writes.list(),
+          result: { transaction: updated.response.transaction },
+          notes: updated.notes,
+        };
+      }
+    }
+    return { writes: [], result: { transaction }, notes: [] as Note[] };
   }
-  const line = dueLine(state, body.lineId);
+  const line = dueLine(state, body.lineId, body.month);
   if (body.date > ctx.today) {
     throw refuse.invalid(VALIDATION_MESSAGES.futureDate);
   }
@@ -209,7 +240,7 @@ export const dueCommands: CommandHandlers<"due.validate" | "due.skip"> = {
   "due.skip": (state, { body, pendingOnly }, ctx) =>
     ledgerOutcome(() => {
       const rules = ledgerRequireRules(state);
-      dueLine(state, body.lineId);
+      dueLine(state, body.lineId, body.month);
       if (isMonthClosedIn(state, body.month)) {
         throw refuse.conflict(monthClosedMessage(body.month));
       }

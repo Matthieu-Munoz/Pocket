@@ -269,9 +269,14 @@ describe("today's writes on the local store", () => {
       .all("pendingTransfer")
       .find((p) => p.doneAt === null);
     if (!pending) throw new Error("the world has a pending transfer");
+    await expect(
+      writes.markTransferDone(pending.id, today, pending.amount + 1),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(store.state.get("pendingTransfer", pending.id)?.doneAt).toBeNull();
     const { transactionId } = await writes.markTransferDone(
       pending.id,
       "2026-12-30" as IsoDate,
+      pending.amount,
     );
     expect(store.state.get("transaction", transactionId)?.date).toBe(today);
     expect(

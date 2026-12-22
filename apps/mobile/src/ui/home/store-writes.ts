@@ -195,10 +195,12 @@ export function createWrites(deps: WritesDeps) {
     async markTransferDone(
       pendingId: Id,
       date: IsoDate,
+      expectedAmount?: Cents,
     ): Promise<{ transactionId: Id; queuedOffline: boolean }> {
       const today = deps.today();
       const { result } = await run({
         type: "transfer.done",
+        expectedAmount,
         id: pendingId,
         body: { date: [date, today].sort()[0] ?? today },
       });

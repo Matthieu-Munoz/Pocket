@@ -742,6 +742,14 @@ export class TabStore {
   ): Promise<CommandOutcome<ResultOf<T>>> {
     const store = this.store;
     if (!store) throw new NoLeaderError();
+    if (command.type === "automatic.materialize") {
+      // A returning tab can be ready just before the leader starts its
+      // launch pull. Give it this turn, then let its Date correct the clock
+      // before generating dated entries. A failed pull still runs offline.
+      await Promise.resolve();
+      await this.runner?.beforeAutomatic();
+      if (this.store !== store) throw new NoLeaderError();
+    }
     const outcome = await store.run(command);
     if (!("error" in outcome)) this.runner?.request();
     return outcome;

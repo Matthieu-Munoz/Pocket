@@ -58,7 +58,7 @@ import {
   type MonthStartRule,
 } from "../engine/calendar";
 import { withoutStart } from "../engine/first-month";
-import { automaticToLog } from "../engine/month";
+import { automaticToLog, loanCoversPayment } from "../engine/month";
 import { dueDate, plannedIn } from "../engine/schedule";
 import type { AutomaticEntry } from "../engine/types";
 import { idFor } from "../local/ids";
@@ -70,6 +70,7 @@ import {
   ledgerCalendar,
   ledgerMonthInput,
   ledgerRules,
+  ledgerTransactions,
   transactionRowOf,
 } from "./late-changes";
 import {
@@ -181,6 +182,7 @@ export function materializeAutomatic(
   const writes: RecordWrite[] = [];
   let now = state;
   for (let month = reach; month <= current; month = addMonths(month, 1)) {
+    const paidLoans = new Set<Id>();
     for (const entry of automaticToLog(ledgerMonthInput(now, month), today)) {
       const accountId = entry.accountId ?? fallbackAccount;
       // Do not redirect a scheduled charge to a different account. A restore
@@ -202,6 +204,20 @@ export function materializeAutomatic(
         continue;
       const line = now.get("line", entry.lineId);
       if (line === null) continue;
+      // This month's candidates were read together. Only a bill actually
+      // posted earlier in this pass can have settled another on the same loan.
+      const loanId = line.loanAccountId;
+      if (
+        loanId !== null &&
+        paidLoans.has(loanId) &&
+        !loanCoversPayment(
+          { ...calendar, transactions: ledgerTransactions(now) },
+          loanId,
+          entry.date,
+          entry.amount,
+        )
+      )
+        continue;
       const id = entryIdOf(now, entry, line, first, calendar);
       if (id === null) continue;
       const at = `${entry.date}T00:00:00.000Z`;
@@ -252,6 +268,7 @@ export function materializeAutomatic(
         (w) => ({ ...w, zeroClock: true as const }),
       );
       writes.push(...these);
+      if (loanId !== null) paidLoans.add(loanId);
       now = ledgerWithWrites(now, these, ctx);
     }
   }

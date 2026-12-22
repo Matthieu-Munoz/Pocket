@@ -229,6 +229,28 @@ function archivedBefore(
 }
 
 /**
+ * A paid-off loan's bill ends in the month being closed, even if the close
+ * ran months later. Match the archive the close wrote so a manual restore
+ * and later archive keep their own schedule.
+ */
+export function loanEndedBefore(
+  line: Line,
+  month: MonthKey,
+  closes: PlanContext["closes"],
+): boolean {
+  const loanId = line.loanAccountId;
+  if (loanId === null || line.archivedAt === null) return false;
+  return closes.some(
+    (close) =>
+      close.reopenedAt === null &&
+      close.month < month &&
+      close.closedAt === line.archivedAt &&
+      close.effects.archivedLineIds.includes(line.id) &&
+      close.effects.archivedAccountIds.includes(loanId),
+  );
+}
+
+/**
  * Whether the line is planned in the month: its schedule plans it there
  * (`scheduledIn`), it wasn't archived in an earlier budget month (as for
  * `planFor`), and the first month's opening doesn't already hold it
@@ -237,11 +259,12 @@ function archivedBefore(
 export function plannedIn(
   line: Line,
   month: MonthKey,
-  ctx: CalendarContext,
+  ctx: CalendarContext & Partial<Pick<PlanContext, "closes">>,
 ): boolean {
   return (
     scheduledIn(line, month, ctx) &&
     !archivedBefore(line, month, ctx) &&
+    !(ctx.closes && loanEndedBefore(line, month, ctx.closes)) &&
     !ignoredIn(line, month, ctx)
   );
 }

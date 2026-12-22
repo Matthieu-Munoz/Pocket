@@ -471,6 +471,10 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       return null;
     } catch (e) {
       if (!canSend()) return null;
+      // Headers can arrive before an HTTP error or a failed body. Apply
+      // their Date before notifying the automatic-entry watcher.
+      await checkClock().catch(() => undefined);
+      if (!canSend()) return null;
       const err = toApiError(e);
       unreachable = err.status === 0;
       if (err.code === "sync_off") {
@@ -489,6 +493,9 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       }
       return err;
     } finally {
+      // The response Date can arrive just before a disconnect. The body
+      // and the page then get discarded, but not the time already known.
+      if (!stopped && !online) await checkClock().catch(() => undefined);
       syncing = false;
       await recount();
       emit();

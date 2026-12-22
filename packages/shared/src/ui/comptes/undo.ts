@@ -1,3 +1,4 @@
+import { ledgerPendingTransfers } from "../../commands/late-changes";
 import type { Id } from "../../domain/primitives";
 import type { LocalState } from "../../local/types";
 import { COMPTES_COPY as copy } from "./copy";
@@ -51,6 +52,8 @@ export function accountUndoCheck(
 /** The confirmation or dismissal must still refer to the displayed slip. */
 export function pendingGuard(state: LocalState, id: Id) {
   return {
+    expectedAmount: ledgerPendingTransfers(state).find((p) => p.id === id)
+      ?.amount,
     ifUnchanged: [
       {
         kind: "pendingTransfer" as const,

@@ -157,6 +157,78 @@ describe("due.validate", () => {
     expect(balances()).toEqual(before);
   });
 
+  it.each(["deleted", "skipped", "replaced"] as const)(
+    "a lost reply cannot revive a %s payment, even with an edited amount",
+    (outcome) => {
+      const body = electricite({
+        transactionId: ledger.newId(),
+        lineId: L.provision,
+        amount: 10000,
+      });
+      const first = ledger.ok({
+        type: "due.validate",
+        pendingOnly: true,
+        body,
+      });
+      ledger.ok({ type: "transaction.delete", id: first.transaction.id });
+      if (outcome === "skipped") skip(L.provision);
+      if (outcome === "replaced")
+        validate({ ...body, transactionId: ledger.newId() });
+      const balances = () =>
+        [A.compteCourant, A.livretA].map((id) => ledger.accountBalance(id));
+      const before = balances();
+      for (const amount of [10000, 12500]) {
+        expect(
+          ledger.refused({
+            type: "due.validate",
+            pendingOnly: true,
+            body: { ...body, amount },
+          }),
+        ).toEqual({ error: "conflict", message: CONFLICT_MESSAGES.changedDue });
+        expect(balances()).toEqual(before);
+        expect(
+          ledger.state.get("transaction", first.transaction.id),
+        ).toBeNull();
+      }
+    },
+  );
+
+  it("corrects an edited retry on the same live payment in a single command", () => {
+    const body = electricite({
+      transactionId: ledger.newId(),
+      lineId: L.provision,
+      amount: 10000,
+    });
+    const first = ledger.ok({ type: "due.validate", pendingOnly: true, body });
+    const before = ledger.accountBalance(A.compteCourant);
+    expect(
+      ledger.refused({
+        type: "due.validate",
+        pendingOnly: true,
+        body: { ...body, accountId: A.especes },
+      }),
+    ).toEqual({
+      error: "conflict",
+      message: CONFLICT_MESSAGES.automaticEntryExists,
+    });
+    const corrected = ledger.ok({
+      type: "due.validate",
+      pendingOnly: true,
+      body: { ...body, amount: 12500 },
+    });
+    expect(corrected.transaction).toMatchObject({
+      id: first.transaction.id,
+      source: "due",
+      occurrenceMonth: DEC,
+      countsFor: DEC,
+      amount: 12500,
+      accountId: A.compteCourant,
+      toAccountId: A.livretA,
+      toPotId: P.provision,
+    });
+    expect(ledger.accountBalance(A.compteCourant)).toBe(before - 2500);
+  });
+
   it("without a client id it makes one", () => {
     const { transaction } = validate(electricite());
     expect(ledger.tx(transaction.id)).toMatchObject({

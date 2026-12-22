@@ -29,6 +29,7 @@ export function startAutomatic(): void {
   stopAutomatic = watchAutomatic(
     {
       ready: () => openStore() !== null,
+      syncing: () => c.getSyncStatus().state === "sending",
       lastSyncedAt: () => c.getSyncStatus().lastSyncedAt,
       subscribe: c.subscribe,
     },

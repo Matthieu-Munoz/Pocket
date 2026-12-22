@@ -17,6 +17,8 @@ import type { transactionUpsertSchema } from "../domain/transactions";
 import { exampleIds as X } from "../fixtures/example-world";
 import { idFor } from "../local/ids";
 import type { LocalRecord } from "../local/types";
+import { accountsBundle } from "../views/accounts";
+import { homeBundle } from "../views/home";
 import { DEC, DEVICE_B, Ledger, NOT_FOUND, NOV } from "./ledger.testkit";
 import { ledgerRefuse, ledgerWithWrites, lineGoneNotes } from "./transactions";
 
@@ -1013,3 +1015,230 @@ it("a late edit to a losing repayment cannot settle more than the winning expens
   ledger.ok({ type: "transfer.update", id: repay.id, body: { amount: 550 } });
   expect(ledger.repaysOf(id).map((p) => p.amount)).toEqual([550]);
 });
+
+it.each([7000, 11668])(
+  "reserves a shared pot only once across distinct offline purchases (first %i)",
+  (first) => {
+    const before = ledger.summary(DEC).figures.leftToSpend;
+    const peer = ledger.fork(DEVICE_B);
+    const a = ledger.newId();
+    const b = peer.newId();
+    const pot = { lineId: null, paidFromPotId: P.provision };
+    put(a, { ...pot, amount: first });
+    peer.at("2026-12-11" as IsoDate);
+    peer.ok({
+      type: "transaction.upsert",
+      id: b,
+      body: body({ ...pot, amount: 5000 }),
+    });
+    const [slip] = peer.repaysOf(b);
+    if (!slip) throw new Error("Missing repayment");
+    Ledger.sync(peer, ledger);
+    const remaining = 11668 - first;
+    for (const copy of [peer, ledger]) {
+      expect(copy.tx(a)?.amount).toBe(first);
+      expect(copy.tx(b)?.amount).toBe(5000);
+      expect(copy.repaysOf(a).map((p) => p.amount)).toEqual([first]);
+      expect(copy.repaysOf(b).map((p) => p.amount)).toEqual(
+        remaining ? [remaining] : [],
+      );
+      expect(copy.state.get("pendingTransfer", slip.id)?.amount).toBe(5000);
+      expect(copy.potBalance(P.provision)).toEqual({
+        balance: 11668,
+        owedBack: 11668,
+      });
+      expect(copy.summary(DEC).figures.leftToSpend).toBe(
+        before - (5000 - remaining),
+      );
+      // The test ledger applies local writes by wall time, so advance
+      // beyond both peers' records before the next confirmation.
+      copy.at("2026-12-12" as IsoDate);
+      const stale = { id: slip.id, expectedAmount: slip.amount };
+      expect(
+        copy.refused({ type: "transfer.done", ...stale, body: { date: today } })
+          .message,
+      ).toBe(CONFLICT_MESSAGES.changedTransfer);
+      expect(copy.refused({ type: "transfer.delete", ...stale }).message).toBe(
+        CONFLICT_MESSAGES.changedTransfer,
+      );
+      if (remaining) {
+        const settled = copy.ok({
+          type: "transfer.done",
+          id: slip.id,
+          expectedAmount: remaining,
+          body: { date: today },
+        });
+        expect(settled.transaction.amount).toBe(remaining);
+        expect(copy.potBalance(P.provision)).toEqual({
+          balance: first,
+          owedBack: first,
+        });
+        expect(copy.summary(DEC).figures.leftToSpend).toBe(
+          before - (5000 - remaining),
+        );
+      }
+    }
+  },
+);
+
+function concurrentPurchases(first = 7000, settled = false) {
+  const peer = ledger.fork(DEVICE_B);
+  const a = ledger.newId(),
+    b = peer.newId();
+  const expense = { lineId: null, paidFromPotId: P.provision };
+  const before = ledger.summary(DEC).figures.leftToSpend;
+  put(a, { ...expense, amount: first });
+  peer.at("2026-12-11" as IsoDate);
+  peer.ok({
+    type: "transaction.upsert",
+    id: b,
+    body: body({ ...expense, amount: 5000 }),
+  });
+  const firstId = ledger.repaysOf(a)[0]?.id;
+  const secondId = peer.repaysOf(b)[0]?.id;
+  if (!firstId || !secondId) throw new Error("Missing repayment");
+  if (settled) {
+    ledger.ok({ type: "transfer.done", id: firstId, body: { date: today } });
+    peer.ok({ type: "transfer.done", id: secondId, body: { date: today } });
+  }
+  Ledger.sync(ledger, peer);
+  ledger.at("2026-12-12" as IsoDate);
+  const deposit = () =>
+    put(ledger.newId(), {
+      type: "transfer",
+      lineId: null,
+      amount: 3000,
+      toAccountId: A.livretA,
+      toPotId: P.provision,
+    });
+  return { a, b, firstId, secondId, before, deposit };
+}
+it.each([7000, 11668])(
+  "later deposits must not fund old purchases again (%i)",
+  (first) => {
+    const { b, before, deposit } = concurrentPurchases(first);
+    deposit();
+    expect(
+      ledger
+        .repaysOf(b)
+        .filter((p) => !p.deletedAt)
+        .map((p) => p.amount),
+    ).toEqual(first === 7000 ? [4668] : []);
+    expect(ledger.potBalance(P.provision)).toEqual({
+      balance: 14668,
+      owedBack: 11668,
+    });
+    expect(ledger.summary(DEC).figures.leftToSpend).toBe(
+      before - (first + 5000 - 11668),
+    );
+  },
+);
+it("changing or temporarily deleting one claim does not raise its sibling", () => {
+  const { a, b, firstId } = concurrentPurchases();
+  ledger.ok({ type: "transfer.update", id: firstId, body: { amount: 6000 } });
+  expect(ledger.repaysOf(b).map((p) => p.amount)).toEqual([4668]);
+  ledger.ok({ type: "transfer.update", id: firstId, body: { amount: 7000 } });
+  del(a);
+  expect(ledger.repaysOf(b).map((p) => p.amount)).toEqual([4668]);
+  restore(a);
+  expect(ledger.repaysOf(a).map((p) => p.amount)).toEqual([7000]);
+});
+it("keeps every real bank transfer while counting only the available pot as coverage", () => {
+  const { a, b, before, deposit } = concurrentPurchases(7000, true);
+  for (const [id, amount] of [
+    [a, 7000],
+    [b, 5000],
+  ] as const) {
+    const [p] = ledger.repaysOf(id);
+    if (!p?.transferTransactionId) throw new Error("Missing posted transfer");
+    expect(p.amount).toBe(amount);
+    expect(ledger.tx(p.transferTransactionId)?.amount).toBe(amount);
+  }
+  expect(ledger.potBalance(P.provision)).toEqual({ balance: 0, owedBack: 0 });
+  expect(ledger.summary(DEC).figures.leftToSpend).toBe(before - 332);
+  deposit();
+  expect(ledger.potBalance(P.provision)).toEqual({
+    balance: 3000,
+    owedBack: 0,
+  });
+  expect(ledger.summary(DEC).figures.leftToSpend).toBe(before - 332);
+});
+
+it("projects real bank debits and partial pot coverage through Home and Comptes", () => {
+  const before = accountsBundle(ledger.state, { today });
+  concurrentPurchases(7000, true);
+  const app = accountsBundle(ledger.state, { today });
+  const home = homeBundle(ledger.state, { today });
+  if (!("potNames" in home)) throw new Error("Missing Home");
+  const account = (b: typeof app, id: Id) =>
+    b.accounts.find((a) => a.id === id)?.balance ?? NaN;
+  expect(account(app, A.compteCourant)).toBe(account(before, A.compteCourant));
+  expect(account(app, A.livretA)).toBe(account(before, A.livretA) - 12000);
+  expect(app.pots.find((p) => p.id === P.provision)?.balance).toBe(0);
+  expect(app.pending.filter((p) => p.fromPotId === P.provision)).toEqual([]);
+  expect(home.potNames.find((p) => p.id === P.provision)?.available).toBe(0);
+});
+
+it.each([true, false])(
+  "a later remote deposit cannot reopen a settled repayment (custom client id %s)",
+  (custom) => {
+    const { secondId, deposit } = concurrentPurchases();
+    const peer = ledger.fork(DEVICE_B);
+    const settled = peer.ok({
+      type: "transfer.done",
+      id: secondId,
+      expectedAmount: 4668,
+      body: { date: today, transactionId: custom ? ledger.newId() : undefined },
+    });
+    ledger.at("2026-12-13" as IsoDate);
+    deposit();
+    Ledger.sync(ledger, peer);
+    for (const copy of [ledger, peer]) {
+      expect(copy.potBalance(P.provision)).toEqual({
+        balance: 10000,
+        owedBack: 7000,
+      });
+      expect(copy.pending(secondId).transferTransactionId).toBe(
+        settled.transaction.id,
+      );
+      expect(copy.listPending().find((p) => p.id === secondId)).toBeUndefined();
+      const repeat = copy.run({
+        type: "transfer.done",
+        id: secondId,
+        expectedAmount: 4668,
+        body: { date: today, transactionId: copy.newId() },
+      });
+      expect(repeat).toMatchObject({
+        writes: [],
+        result: { transaction: { id: settled.transaction.id } },
+      });
+    }
+    del(settled.transaction.id);
+    expect(ledger.potBalance(P.provision)).toEqual({
+      balance: 14668,
+      owedBack: 11668,
+    });
+    expect(ledger.listPending().find((p) => p.id === secondId)?.amount).toBe(
+      4668,
+    );
+  },
+);
+
+it.each([0, -1])(
+  "a causally later deposit with %i ms wall skew cannot cover a posted shortfall",
+  (skew) => {
+    const { secondId, deposit } = concurrentPurchases(7000, true);
+    const id = ledger.pending(secondId).transferTransactionId;
+    const movement = id && ledger.state.get("transaction", id);
+    if (!movement) throw new Error("Missing repayment");
+    const added = deposit().transaction;
+    const record = ledger.state.record("transaction", added.id);
+    if (!record?.data) throw new Error("Missing deposit");
+    const when = new Date(Date.parse(movement.createdAt) + skew).toISOString();
+    ledger.put({
+      ...record,
+      data: { ...record.data, createdAt: when, updatedAt: when },
+    });
+    expect(ledger.potBalance(P.provision).balance).toBe(3000);
+  },
+);
