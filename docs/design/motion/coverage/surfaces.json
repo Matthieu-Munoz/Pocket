@@ -2628,7 +2628,7 @@
     "digest": "a2f6b34d6abc46db60b57890a68074c4f01564bba9ece401e96cfc57f7c0f95b"
   },
   "apps/web/src/ui/add/add-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.dialog.close-an-edited-form",
@@ -2637,12 +2637,15 @@
       "add.select.choose-a-payment-account",
       "add.calendar.choose-aujourdhui-hier-or-autre-date",
       "add.field.write-an-optional-note",
-      "add.expand.open-plus-doptions"
+      "add.expand.open-plus-doptions",
+      "add.paste.accept",
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.validate.enter-a-third-decimal-or-exceed-the-maximum"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep native paste and existing field feedback. Validate the whole replacement and preserve live grouped digit edits.",
+    "evidence": "Keel K1, K2. Web Add and shared formatting tests. Full and reduced library inspection. Device and speech evidence open.",
     "area": "add",
-    "digest": "e9e16342cf688b351cb368288e6a2d072a72757617e32fc4ef9dc12370d94d7a"
+    "digest": "d04b7bbe721b09c8de4915160cd38d2bd961a2feaa38caf088b676ab5eefbee5"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "decision": "reuse",
@@ -3463,12 +3466,15 @@
     "digest": "2ecd75971c200e0caf51941e8fa1a26ae76cb5312ecdde30f8d81c27640eaa2f"
   },
   "apps/web/src/ui/system/money-field.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "AS-25: the amount shows grouped at rest and plain while focused; text swaps on focus and blur with no animation, as before",
-    "evidence": "money-field-logic.test.ts restingMoneyText; field.test.tsx",
+    "decision": "reuse",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "add.paste.accept"
+    ],
+    "reason": "Guard multiple rows before native paste strips line breaks. No change to field placement, focus, halo or haptics.",
+    "evidence": "Keel K2. Web MoneyField and Android amount reader unit tests. Native device, screen reader and broader host evidence pending.",
     "area": "controls",
-    "digest": "c7442f6a01ad0641d61365c51be667a113103c9dbdb343423d55d0cb2d275e5d"
+    "digest": "cc32dca47c1d5a4391004e48ed9c14578d9088719a0a500db2854da04c012ec1"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
     "decision": "unchanged",

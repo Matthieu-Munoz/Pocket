@@ -10,6 +10,7 @@ import {
   type IsoDate,
   type LikelyLine,
   type MonthKey,
+  NARROW_NBSP,
   NBSP,
   newId,
   recentEmojis,
@@ -728,11 +729,23 @@ function AddForm({
           aria-describedby={
             amountError ? `${fieldId("amount")}-error` : undefined
           }
+          onPaste={(event) => {
+            // Single-line inputs silently strip line breaks before onChange.
+            if (/[\r\n]/.test(event.clipboardData.getData("text").trim()))
+              event.preventDefault();
+          }}
           onChange={(event) => {
             const field = event.currentTarget;
             const input = event.nativeEvent as InputEvent;
+            // Editing a live grouped value can temporarily shift its separators.
+            // Never strip grouping from a replacement supplied by the user.
+            const editing =
+              input.inputType?.startsWith("delete") ||
+              (input.inputType === "insertText" &&
+                input.data?.length === 1 &&
+                input.data !== NARROW_NBSP);
             onAmountText(
-              field.value,
+              editing ? field.value.replaceAll(NARROW_NBSP, "") : field.value,
               !input.isComposing && field.selectionStart === field.value.length
                 ? (input.inputType ?? "")
                 : "",

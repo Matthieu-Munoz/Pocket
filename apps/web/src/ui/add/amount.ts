@@ -6,6 +6,7 @@
 import {
   type Cents,
   hasTooManyDecimals,
+  moneyDigits,
   NARROW_NBSP,
   NBSP,
   parseMoney,
@@ -40,8 +41,6 @@ export type Key =
   | "00"
   | "back"
   | "clear";
-
-const RAW = /^(\d*)(?:,(\d*))?$/;
 
 function parts(raw: string): { whole: string; comma: boolean; dec: string } {
   const comma = raw.includes(",");
@@ -94,35 +93,15 @@ export function rawFromCents(cents: Cents): string {
  * (`1.234,56`) goes through the shared parser.
  */
 export function typeAmount(text: string): AmountStep {
-  let cleaned = text.replace(/[\s  ]/g, "").replace(/€$/, "");
-  // Two different separators: the last one is the decimal separator and the
-  // other must group digits by three (`1.234,56`, `1,234.56`).
-  const dot = cleaned.lastIndexOf(".");
-  const comma = cleaned.lastIndexOf(",");
-  if (dot !== -1 && comma !== -1) {
-    const decimal = dot > comma ? "." : ",";
-    const group = decimal === "." ? "," : ".";
-    const [whole = "", dec = ""] = cleaned.split(decimal);
-    if (!/^\d{1,3}(?:[.,]\d{3})*$/.test(whole) || whole.includes(decimal)) {
-      return { reject: "format" };
-    }
-    cleaned = `${whole.split(group).join("")},${dec}`;
-  }
-  cleaned = cleaned.replace(".", ",");
-  const match = RAW.exec(cleaned);
-  if (match) {
-    const whole = (match[1] ?? "").replace(/^0+(?=\d)/, "");
-    const dec = match[2];
-    if (dec !== undefined && dec.length > 2) return { reject: "format" };
-    if (whole.length > MAX_WHOLE_DIGITS) return { reject: "max" };
-    if (dec === undefined) return { raw: whole };
-    return { raw: `${whole === "" ? "0" : whole},${dec}` };
-  }
-  if (hasTooManyDecimals(text)) return { reject: "format" };
-  const cents = parseMoney(text);
-  if (cents === null || cents < 0) return { reject: "format" };
-  if (cents > MAX_ENTRY_CENTS) return { reject: "max" };
-  return { raw: rawFromCents(cents) };
+  if (text === "") return { raw: "" };
+  if (text === "," || text === ".") return { raw: "0," };
+  const digits = moneyDigits(text);
+  if (!digits || digits.negative) return { reject: "format" };
+  const whole = digits.whole.replace(/^0+(?=\d)/, "");
+  if (whole.length > MAX_WHOLE_DIGITS) return { reject: "max" };
+  return {
+    raw: digits.fraction === undefined ? whole : `${whole},${digits.fraction}`,
+  };
 }
 
 /** The amount as shown while typing: grouped (`1 250,5`), never padded. */

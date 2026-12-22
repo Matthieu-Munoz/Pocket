@@ -1120,3 +1120,52 @@ async function animationsDone(page: Page) {
     }
   });
 }
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`Add rejects malformed whole amounts, keeps grouping editable and persists exact cents (${reducedMotion})`, async ({
+    app: page,
+    account,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    const dialog = await openAdd(page);
+    const input = dialog.getByRole("textbox", { name: /^Montant/ });
+    await input.fill("42");
+    await input.fill("1.234,56,89");
+    const dir = shotsDir("web-add");
+    if (dir)
+      await page.screenshot({ path: `${dir}/malformed-${reducedMotion}.png` });
+    await expect(input).toHaveValue("42");
+    await input.fill("12 5");
+    await expect(input).toHaveValue("42");
+    // Exercise the guard before a single-line input strips newlines.
+    // Never read or overwrite the user's clipboard.
+    const allowed = await input.evaluate((field) => {
+      return ["1\n234", "1 234,50"].map((text) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", text);
+        return field.dispatchEvent(
+          new ClipboardEvent("paste", {
+            bubbles: true,
+            cancelable: true,
+            clipboardData,
+          }),
+        );
+      });
+    });
+    expect(allowed).toEqual([false, true]);
+    await expect(input).toBeFocused();
+    await input.fill("");
+    await input.pressSequentially("12345");
+    await expect(input).toHaveValue("12 345");
+    await input.press("Backspace");
+    await expect(input).toHaveValue("1 234");
+    await input.fill("€1.234,50");
+    await expect(input).toHaveValue("1 234,50");
+    await row(dialog, NONE).click();
+    await expect(dialog).toBeHidden();
+    const saved = await synced(account.pocketId, (txs) => txs.length > 0);
+    expect(saved).toMatchObject([
+      { type: "expense", amount: 123450, lineId: null },
+    ]);
+  });
+}

@@ -58,6 +58,12 @@ export function MoneyField({
       autoComplete="off"
       value={(focused ? text : restingMoneyText(text)).replace("-", MINUS)}
       errorText={errorText ?? blurError}
+      onPaste={(event) => {
+        field.onPaste?.(event);
+        // Reject multiple rows before the browser silently removes newlines.
+        if (/[\r\n]/.test(event.clipboardData.getData("text").trim()))
+          event.preventDefault();
+      }}
       onChange={(event) => {
         const next = event.target.value;
         setText(next);

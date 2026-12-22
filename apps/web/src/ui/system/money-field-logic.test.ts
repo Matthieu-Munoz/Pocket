@@ -64,3 +64,8 @@ describe("restingMoneyText (AS-25, RC30: grouped at rest, as read-only amounts)"
     expect(readMoneyInput(restingMoneyText("2400"))).toEqual({ cents: 240000 });
   });
 });
+
+it("reads the complete pasted amount without merging adjacent cells", () => {
+  expect(readMoneyInput("€1,234.56")).toEqual({ cents: 123456 });
+  expect(readMoneyInput("1\t234")).toEqual({ error: "Indique un montant" });
+});
