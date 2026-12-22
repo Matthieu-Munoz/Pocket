@@ -112,6 +112,7 @@ def validate(manifests, cases, findings, folder, changed):
             expected[key] = set(item.get("variants", []))
     if not cases:
         errors.append("empty case ledger")
+    all_ids = {row.get("id") for row in cases}
     by_id = {}
     files = {}
     for case in cases:
@@ -124,6 +125,15 @@ def validate(manifests, cases, findings, folder, changed):
                       "entry", "state", "action", "expected", "next", "variant", "fixture", "links"):
             if not case.get(field):
                 errors.append(f"{key} missing {field}")
+        step = case.get("next")
+        if (not isinstance(step, dict)
+                or "effect" not in step
+                or canonical(step["effect"]) != canonical(case.get("expected"))
+                or not isinstance(step.get("followUp"), str)
+                or not step["followUp"].strip()
+                or ("case" in step and (not isinstance(step["case"], str)
+                    or not step["case"] or step["case"] not in all_ids))):
+            errors.append(f"{key} incomplete or dangling transition")
         state = case.get("status")
         if state not in STATUSES:
             errors.append(f"{key} invalid status")
@@ -138,9 +148,9 @@ def validate(manifests, cases, findings, folder, changed):
                     errors.append(f"{key} unsupported {state}, missing {field}")
             if state == "passed" and (case.get("match") is not True or not case.get("challenge")):
                 errors.append(f"{key} lacks positive assertion and countercheck")
-            if (state == "passed" and not isinstance(value(case.get("expected")), str)
+            if (state == "passed"
                     and canonical(case.get("observed")) != canonical(case.get("expected"))):
-                errors.append(f"{key} observed value contradicts expected JSON")
+                errors.append(f"{key} observed value contradicts expected result")
             if state == "failed" and not case.get("findings"):
                 errors.append(f"{key} lacks a finding")
             if state == "inapplicable" and not (case.get("guard") and case.get("reason")):

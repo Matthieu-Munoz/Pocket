@@ -18,6 +18,7 @@ class Ledger(unittest.TestCase):
             maps = {s: [{"id": "i", "variants": ["v"]}] for s in SOURCES}
             case = {k: k for k in "id owner requirement surface platform area entry state action expected next fixture observed revision reviewer challenge test".split()}
             case.update(variant="v", status="passed", match=True, inputs=["input"],
+                        expected="planned", observed="planned", next={"effect":"planned", "followUp":"repeat"},
                         links=[f"{s}/i" for s in SOURCES], evidence=[{"path":proof.name, "sha256":digest(proof)}])
 
             def errors(rows, refs=maps, findings=None, stale=False):
@@ -55,7 +56,7 @@ class Closure(unittest.TestCase):
             id="FIELD-001", owner="lead", requirement="K22", surface="Amount",
             platform="web", area="Amount", entry="AmountEntry", state="no-preference",
             action='drop "12\\n345"', expected='{"cents": null}', observed='{"cents": 12345}',
-            next="replay", fixture="synthetic Chromium", variant="scope", status="failed",
+            next={"effect": {"cents": None}, "followUp": "replay"}, fixture="synthetic Chromium", variant="scope", status="failed",
             revision="c754d839517ae4357f6c8ef0795aefb77b48245d", reviewer="discovery",
             test="replay.cjs", inputs=["apps/web/src/ui/add/amount.ts"],
             links=[f"{s}/i" for s in SOURCES], findings=["K22"],
@@ -137,11 +138,20 @@ class Closure(unittest.TestCase):
             with self.subTest(key=key), patch.dict(self.red, {key: value}):
                 self.assertTrue(self.errors())
 
-    def test_free_text_requires_review_but_can_differ(self):
-        self.red.update(expected="Reject the drop", observed="accepted 12345")
-        self.green.update(expected=self.red["expected"])
-        self.assertFalse(self.errors(observed="value stayed empty"))
-        self.assertTrue(self.errors(observed="accepted 12345"))
+    def test_conflicting_free_text(self):
+        transition = {"effect": "Reject the drop", "followUp": "repeat"}
+        self.red.update(expected="Reject the drop", next=transition, observed="accepted 12345")
+        self.green.update(expected=self.red["expected"], next=transition)
+        self.assertTrue(self.errors(observed="saved 99999"))
+        self.assertFalse(self.errors(observed="Reject the drop"))
+
+    def test_transition(self):
+        step = self.green["next"]
+        self.assertFalse(self.errors(next={**step, "case": self.red["id"]}))
+        for invalid in ("NO-SUCH-TRANSITION", {}, {**step, "case": "absent"},
+                        {**step, "effect": {"cents": 10}}, {**step, "followUp": " "}):
+            with self.subTest(invalid=invalid):
+                self.assertTrue(self.errors(next=invalid))
 
 
 if __name__ == "__main__":
