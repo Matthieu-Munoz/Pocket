@@ -72,7 +72,11 @@ export function effectiveLoanTransactions(
   for (const edit of state.all("closedMonthEdit"))
     linked.add(edit.transactionId);
 
-  return rows.filter((row) => {
+  // Process in due order. The order records arrived on each device cannot
+  // decide which of two instalments consumes the remaining principal.
+  const posted: Transaction[] = [];
+  const omitted = new Set<Transaction>();
+  const keep = (row: Transaction) => {
     const month = row.occurrenceMonth;
     if (
       row.source !== "automatic" ||
@@ -125,7 +129,7 @@ export function effectiveLoanTransactions(
         t.date >= loan.startingDate &&
         t.date >= payer.startingDate &&
         t.date < row.date &&
-        t.updatedAt < row.createdAt &&
+        t.createdAt < row.createdAt &&
         !linked.has(t.id),
     );
     if (!payments.length) return true;
@@ -146,14 +150,28 @@ export function effectiveLoanTransactions(
     if (actual && actual !== validated?.amount) return true;
     if (validated) return false;
 
-    // Require explicit expenses alone to cover principal. Include increases
-    // through the due day, never a later balance correction or another
-    // generated payment as evidence that the debt was already extinguished.
+    // Project the same whole-instalment rule as loanCoversPayment. Only
+    // include earlier automatic postings for this bill and increases up to
+    // its due date. A later note or restore preserves the payment date.
     const increases = explicit.filter(
       (t) =>
         t.date <= row.date &&
         (t.type === "refund" || (t.type === "adjustment" && t.amount > 0)),
     );
-    return loanRemaining(loan, [...payments, ...increases], lines) > 0;
-  });
+    const previous = posted.filter(
+      (t) =>
+        t.date < row.date && t.lineId === line.id && t.accountId === payer.id,
+    );
+    return (
+      loanRemaining(loan, [...payments, ...increases, ...previous], lines) >=
+      row.amount
+    );
+  };
+  for (const row of rows
+    .filter((t) => t.source === "automatic" && t.lineId && byId.has(t.lineId))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) {
+    if (keep(row)) posted.push(row);
+    else omitted.add(row);
+  }
+  return omitted.size ? rows.filter((row) => !omitted.has(row)) : rows;
 }
