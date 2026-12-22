@@ -6,6 +6,7 @@ import {
   formatMonth,
   type Id,
   instalmentDraftCalendar,
+  liveClose,
   type MonthKey,
   newId,
   planBoard,
@@ -172,9 +173,14 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   const payments = preview ? setMode(form, "payments").payments : [];
   const first = payments[0];
   const last = payments.at(-1);
+  // A scheduled payment still exists in a closed month, but the margin
+  // comes from its snapshot. A reopened month uses the live schedule again.
   const margin =
     input && first != null
-      ? planPocket(input).margin - (firstCounts ? first : 0)
+      ? planPocket(input).margin -
+        (firstCounts && !liveClose(input.closes, input.month)?.snapshot
+          ? first
+          : 0)
       : null;
   const through = monthLabel(
     paymentMonths.at(-1) ?? addMonths(form.firstMonth, payments.length - 1),

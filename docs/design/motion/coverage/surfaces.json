@@ -1190,9 +1190,15 @@
     "digest": "35fe86a8761e5415b204a2814b84416d865f3fd5952c2cc6b2ef765a13327634"
   },
   "apps/mobile/src/ui/plan/GroupSheetRoute.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "plan.save.save-a-line-or-group"
+    ],
+    "reason": "Keep native sheet dismissal. A delayed group save cannot navigate again after dismissal.",
+    "evidence": "Keel Android GroupSheetRoute.test.tsx passes with a deferred update and simulated dismissal. Native gestures and device motion are unverified.",
     "area": "plan",
-    "digest": "b42d21cec57183c33df3309592ca9f999f70874974ab9fef054ecd37e5c45fdf",
-    "baseline": true
+    "digest": "287eb260782c5466d876199dbde1c8463db68ee1c104d05d1c6187b261958138"
   },
   "apps/mobile/src/ui/plan/IconGrid.tsx": {
     "decision": "reuse",
@@ -1219,20 +1225,27 @@
       "plan.instalment.check-a-multi-payment-purchase",
       "plan.segment.split-the-total-or-enter-each-installment",
       "controls.result.update",
-      "controls.field.focus-type-in-or-clear-a-text-field"
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "plan.tray.reveal"
     ],
-    "reason": "Correct schedule dates and margin using the existing plan calendar. No trigger or timing changes.",
-    "evidence": "Keel local calendar and host checks in instpreview, including a shortened first month and custom payments. Native TalkBack and physical haptics remain open.",
+    "reason": "Use the frozen margin while the payment schedule remains visible. Keep the existing still tray and speech pause.",
+    "evidence": "Keel Android host tests in InstalmentScreen.test.tsx pass for closed, open and reopened months. Device rendering, reduced motion and TalkBack are unverified.",
     "area": "plan",
-    "digest": "a0929849fc56dd052201e77967cd9bc905704969d324f7578e3a3999933a9ffd"
+    "digest": "a8046085ce5b89d8394d7f7cf4d88dcb1de05aa0e67fab73051c51199f71b013"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["plan.save.save-a-line-or-group"],
-    "reason": "RC26: Voir tous les abonnements dismisses the editor down to the Plan tab instead of pushing a second tab navigator; no transition, timing or outcome of the editor changed",
-    "evidence": "Vitest row-tap guards (dismissTo, no GO_BACK) and plan suites; dismissTo path to be checked on the emulator in Wave V | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.save.save-a-line-or-group bar with Dès décembre / Décembre seulement: /private/tmp/pocket-shots/x-android-misc/plan-save-outline.mp4, plan-detail-changed.png; line icon picker: line-editor-icon-row.png, icon-sheet-light-1x.png, plan-loyer-own-icon.png. TalkBack and a physical phone not checked.",
+    "decision": "reuse",
+    "ids": [
+      "plan.save.save-a-line-or-group",
+      "plan.tray.reveal",
+      "controls.dialog.close-an-edited-form",
+      "controls.pending.submit-a-slow-request",
+      "plan.detail.select-a-line-or-single-line-group"
+    ],
+    "reason": "The first accepted exit owns navigation. Preserve the native discard dialog, original blocked action and still tray while ignoring obsolete callbacks.",
+    "evidence": "Keel Android host tests in PlanFormScreen.test.tsx and LineEditorScreen.test.tsx exercise late approval, delayed writes, Back, Keep and Retry. Native stack, TalkBack and physical feedback are unverified.",
     "area": "plan",
-    "digest": "a5d26df1be2c4921f4af0b29cfa30d6e1fc0c1a8a079090cd8e7365c71d86d35"
+    "digest": "aaf048644d5bb4507c5f33bbce51cd21bc7fb46b321269c715fc7985a0d504e2"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "unchanged",
@@ -1275,18 +1288,21 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanFormScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "plan.radio.change-this-month-or-all-months",
       "plan.history.read",
       "plan.history.apply",
       "plan.tray.reveal",
-      "plan.save.save-a-line-or-group"
+      "plan.save.save-a-line-or-group",
+      "controls.dialog.close-an-edited-form",
+      "controls.pending.submit-a-slow-request",
+      "plan.detail.select-a-line-or-single-line-group"
     ],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device | Device (D14 x-android-misc, emulator API 37, light/dark, font 1.0/2.0): plan.radio.change-this-month-or-all-months as the two buttons of the save bar: /private/tmp/pocket-shots/x-android-misc/plan-save-outline.mp4, plan-detail-changed.png. TalkBack and a physical phone not checked.",
+    "reason": "The first accepted exit owns navigation. Preserve the native discard dialog, original blocked action and still tray while ignoring obsolete callbacks.",
+    "evidence": "Keel Android host tests in PlanFormScreen.test.tsx and LineEditorScreen.test.tsx exercise late approval, delayed writes, Back, Keep and Retry. Native stack, TalkBack and physical feedback are unverified.",
     "area": "plan",
-    "digest": "e0667b9e0eecfd47c10862888a91450e5ca970a8b1a47bd9c5bb5f7d097b4a68"
+    "digest": "755290f9f82650bca52fafc506491ad9f991c2b960895d28715fbc5fc4263875"
   },
   "apps/mobile/src/ui/plan/PlanLineRow.tsx": {
     "decision": "unchanged",
