@@ -4316,10 +4316,10 @@
       "controls.disabled.try-an-unavailable-action",
       "controls.date.open"
     ],
-    "reason": "An archived savings destination makes confirmation unavailable. Reuse the still disabled button and existing inline reason. Preserve the native date picker, sheet dismissal and successful payment path.",
-    "evidence": "Vitest bill-sheet.test.ts in Chromium and ValidateSheet.test.tsx with the native host passed for archived pots, accounts and restoration. Compact light and expanded dark browser captures in /private/tmp/pocket-keel/archiveguard use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
+    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
+    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "controls",
-    "digest": "11349d1a2d7ac128929c475ca4f47235138a20274ac98689fcdbfc5ecf95bd90"
+    "digest": "dca02a92502a4abfda7b46a541f2f7d7776209c6d223964bee1e3adc73097f1c"
   },
   "apps/mobile/src/ui/system/AddButtonSecond.tsx": {
     "decision": "unchanged",
@@ -4355,10 +4355,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.date.open"
     ],
-    "reason": "An archived savings destination makes confirmation unavailable. Reuse the still disabled button and existing inline reason. Preserve the native date picker, sheet dismissal and successful payment path.",
-    "evidence": "Vitest bill-sheet.test.ts in Chromium and ValidateSheet.test.tsx with the native host passed for archived pots, accounts and restoration. Compact light and expanded dark browser captures in /private/tmp/pocket-keel/archiveguard use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
+    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
+    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "home",
-    "digest": "39d95f328764d0a94669ae3b6b96f48fb2873e12d9a0af7cab70c7e0bfe6360f"
+    "digest": "a9fa18bcfdbbe18e2d384c83b40af6c8eed358667e3eddd16defd64688118ec7"
   },
   "apps/web/src/ui/home/cover-sheet.tsx": {
     "decision": "unchanged",
@@ -4379,10 +4379,10 @@
       "home.paymentflow.valider-an-upcoming-payment",
       "controls.date.open"
     ],
-    "reason": "An archived savings destination makes confirmation unavailable. Reuse the still disabled button and existing inline reason. Preserve the native date picker, sheet dismissal and successful payment path.",
-    "evidence": "Vitest bill-sheet.test.ts in Chromium and ValidateSheet.test.tsx with the native host passed for archived pots, accounts and restoration. Compact light and expanded dark browser captures in /private/tmp/pocket-keel/archiveguard use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
+    "reason": "Keep the draft open when another payment or skip answers the occurrence. The existing disabled action and inline reason stay still. Reuse payment feedback only for a successful save, leaving native date picking and dismissal unchanged.",
+    "evidence": "Vitest bill-sheet.test.ts (Chromium) and ValidateSheet.test.tsx (native host) cover stale settlements, skips and archive responses after restoration. Compact light and expanded dark Chromium captures in /private/tmp/pocket-keel/archiveguard2 use fallback text fonts. Android device, TalkBack, haptics and full motion remain unverified.",
     "area": "home",
-    "digest": "743eca42da603e80fc06e995012e52a9fa8ce4182957904385f00616baa17d03"
+    "digest": "fa5df05339d899f223d9b49c0d87436b6a8d977c1e12bbc7c1806268663267f1"
   },
   "apps/web/src/ui/home/purchase-test.tsx": {
     "decision": "reuse",

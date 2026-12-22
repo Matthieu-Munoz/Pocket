@@ -19,6 +19,7 @@
 //   § States; patterns.md also lists zero, but nothing is short then).
 // - A singular count says _1 jour_, _1 dépense_, _1 opération n’a pas pu
 //   être envoyée._: the 09-content pattern in the singular.
+import { CONFLICT_MESSAGES } from "../api/errors";
 import type { DueItem, LineProgress, MonthStatus } from "../api/months";
 import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
@@ -712,4 +713,37 @@ export function dueDestinationError(
     accounts.find((a) => a.id === pot.accountId)?.archivedAt !== null
     ? SCHEMA_MESSAGES.archivedDestination
     : null;
+}
+
+/** A waiting slip can be answered elsewhere while its form is open. The
+ * browser may retry its own transaction after losing the first response. */
+export function dueConfirmationError(
+  current: DueItem | undefined,
+  transactionId?: Id,
+): string | null {
+  if (!current || current.status === "skipped")
+    return CONFLICT_MESSAGES.changedDue;
+  if (current.status === "settled" && current.transactionId !== transactionId)
+    return CONFLICT_MESSAGES.automaticEntryExists;
+  return null;
+}
+
+/** The live occurrence owns its availability. A command refusal is relevant
+ * only until the next store snapshot, even if its response arrives late.
+ * Other failures (e.g. losing the response) still offer the original retry. */
+export type DueFailure = { message: string; current: DueItem | undefined };
+export function dueWriteError(
+  failure: DueFailure | null,
+  current: DueItem | undefined,
+) {
+  if (!failure) return null;
+  const { message } = failure;
+  if (
+    failure.current !== current &&
+    (message === SCHEMA_MESSAGES.archivedDestination ||
+      message === CONFLICT_MESSAGES.automaticEntryExists ||
+      message === CONFLICT_MESSAGES.changedDue)
+  )
+    return null;
+  return message;
 }

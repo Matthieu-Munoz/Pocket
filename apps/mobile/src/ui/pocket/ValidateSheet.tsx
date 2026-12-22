@@ -8,7 +8,9 @@ import {
   type Account,
   againstPlan,
   type Cents,
+  type DueFailure,
   dateAndAccount,
+  dueWriteError,
   HOME_COPY,
   type Id,
   type IsoDate,
@@ -17,7 +19,7 @@ import {
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PotAvatar } from "../add/PotAvatar";
 import { type PotLookup, potLine, potTone } from "../add/pot-payment";
@@ -65,7 +67,10 @@ export function ValidateSheet({
   onClose: () => void;
   onValidate: (result: ValidateResult) => Promise<void>;
 }) {
-  const defaults = validateDefaults(row.item, ctx);
+  const defaults = useMemo(
+    () => validateDefaults(row.item, ctx),
+    [row.item, ctx],
+  );
   const entry = useKeypadAmount(defaults.amount);
   const amount = entry.cents;
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +81,12 @@ export function ValidateSheet({
   const [selected, setAccountId] = useState<Id | null>(defaults.accountId);
   const accountId = open.find((a) => a.id === selected)?.id ?? null;
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<DueFailure | null>(null);
+  const formError = dueWriteError(failure, defaults.current);
+  const setFormError = (message: string | null) =>
+    setFailure(message ? { message, current: defaults.current } : null);
+  // The store publishes our own payment before the sheet has left.
+  const blocked = saving ? null : defaults.blocked;
   const [details, setDetails] = useState(false);
   // Set before the state is rendered: two fast presses save once.
   const busy = useRef(false);
@@ -94,7 +104,7 @@ export function ValidateSheet({
     accountId !== defaults.accountId;
 
   const save = async (close: () => void) => {
-    if (busy.current || defaults.destinationError) return;
+    if (busy.current || blocked) return;
     lastClose.current = close;
     setFormError(null);
     if (amount === null || amount <= 0) {
@@ -139,19 +149,15 @@ export function ValidateSheet({
         <SheetButton
           object
           label={row.view.validateLabel}
-          disabled={!!defaults.destinationError}
+          disabled={!!blocked}
           loading={saving}
           onPress={() => void save(close)}
         />
       )}
     >
       <FormError
-        message={defaults.destinationError ?? formError}
-        onRetry={
-          defaults.destinationError
-            ? undefined
-            : () => void save(lastClose.current)
-        }
+        message={blocked ?? formError}
+        onRetry={blocked ? undefined : () => void save(lastClose.current)}
       />
       <AmountEntry
         ink
