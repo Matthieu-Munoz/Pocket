@@ -114,8 +114,12 @@ export function ForecastPocket({
   useEffect(() => {
     if (index === null) return;
     function clearReading(e: KeyboardEvent) {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]"))
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        // Focus may have left the reader. Still clear only the month.
+        e.preventDefault();
+        e.stopPropagation();
         onRead(null);
+      }
     }
     document.addEventListener("keydown", clearReading);
     return () => document.removeEventListener("keydown", clearReading);
@@ -138,7 +142,7 @@ export function ForecastPocket({
                 ahead ? "mb-0.5" : "-mb-1.5",
               )}
             >
-              <p className="pe-10 text-object-name">{label}</p>
+              <p className="pe-10 text-object-name wrap-anywhere">{label}</p>
               {index !== null ? (
                 <PocketClose
                   label={OUTLOOK_COPY.backToAll}

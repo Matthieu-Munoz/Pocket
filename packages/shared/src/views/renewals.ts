@@ -328,7 +328,7 @@ export function trial(
     ? `Prélevé en ${formatMonth(selectedColumn.month, "long")}`
     : tried.length
       ? "Par mois, sans " +
-        (tried.length <= 2 && names.length <= 24
+        (tried.length === 1 || (tried.length === 2 && names.length <= 24)
           ? names
           : `ces ${tried.length}`)
       : "Par mois en moyenne";

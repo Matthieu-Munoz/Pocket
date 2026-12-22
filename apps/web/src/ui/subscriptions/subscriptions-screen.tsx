@@ -92,7 +92,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
         <Tray
           // The order on the tray itself: a `contents` box's order is
           // not its children's, which put the tray over the pocket.
-          className="max-large:order-4"
+          className="max-large:order-4 [&_[data-tray-primary]]:max-w-full"
           staticWide
           choice={
             tried.every((r) => r.next)
@@ -116,6 +116,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
           note={C.cancelReminder(tried.length)}
           primary={
             <Button
+              className="h-auto! min-h-button py-2 wrap-anywhere whitespace-normal!"
               loading={busy}
               onClick={() =>
                 save(chart.stop, () => {
@@ -178,7 +179,9 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                 ) : null}
                 <Icon name={iconOf(r.icon)} size={20} />
                 <span className="flex min-w-0 flex-1 basis-22 flex-wrap items-baseline gap-x-2">
-                  <span className="text-object-name font-[550]">{l.name}</span>
+                  <span className="text-object-name font-[550] wrap-anywhere">
+                    {l.name}
+                  </span>
                   <time
                     className="text-body-medium text-pencil"
                     dateTime={r.next?.date}
