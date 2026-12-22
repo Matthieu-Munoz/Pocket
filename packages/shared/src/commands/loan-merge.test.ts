@@ -288,7 +288,7 @@ describe("loan postings generated before a payment synced", () => {
     "dueDay",
     "line amount",
     "account start",
-    "edited due",
+    "reassigned due",
     "override",
     "automatic id",
     "account",
@@ -310,10 +310,11 @@ describe("loan postings generated before a payment synced", () => {
         month: NOV,
         body: { amount: 450 },
       });
-    if (kind === "edited due") {
+    if (kind === "reassigned due") {
       const confirmed = a.transactions().find((t) => t.source === "due");
       if (!confirmed) throw new Error("Missing early payment");
       a.edit("transaction", confirmed.id, {
+        countsFor: DEC,
         updatedAt: "2026-10-12T10:00:00.000Z",
       });
     }
@@ -404,4 +405,76 @@ describe("older payments after the two devices meet", () => {
       }
     },
   );
+});
+
+it.each(["description", "restore"] as const)(
+  "a %s on a confirmed earlier partial payment keeps the occurrence settled",
+  (action) => {
+    const { a, loan, payer, bill } = world(1500);
+    const line = bill(a, 500, 10);
+    const payment = { lineId: line.id, accountId: payer.id };
+    a.at("2026-10-10" as IsoDate);
+    a.ok({
+      type: "transaction.upsert",
+      id: a.newId(),
+      body: { ...payment, type: "expense", amount: 500, date: a.today },
+    });
+    const b = a.fork(DEVICE_B);
+    a.at("2026-11-08" as IsoDate);
+    a.ok({
+      type: "due.validate",
+      body: { ...payment, amount: 200, date: a.today, month: NOV },
+    });
+    const confirmed = a.transactions().find((t) => t.source === "due");
+    if (!confirmed) throw new Error("Missing early payment");
+    b.at("2026-11-11" as IsoDate);
+    expect(b.ok(automatic).logged).toBe(1);
+    Ledger.sync(a, b);
+    expect(a.accountBalance(loan.id)).toBe(800);
+    a.at("2026-11-12" as IsoDate);
+    const id = confirmed.id;
+    if (action === "description") {
+      a.ok({
+        type: "transaction.upsert",
+        id,
+        body: {
+          ...payment,
+          date: confirmed.date,
+          amount: 200,
+          type: "expense",
+          description: "Payé en avance",
+        },
+      });
+    } else {
+      a.ok({ type: "transaction.delete", id });
+      a.ok({ type: "transaction.restore", id });
+    }
+    Ledger.sync(b, a);
+    for (const device of [a, b]) {
+      expect(device.accountBalance(loan.id)).toBe(800);
+      expect(device.accountBalance(payer.id)).toBe(3300);
+      device.at(today);
+      expect(device.ok(automatic).logged).toBe(1);
+      expect(
+        device
+          .transactions()
+          .filter((t) => t.source === "automatic")
+          .map((t) => t.occurrenceMonth),
+      ).toEqual([DEC]);
+      expect(device.accountBalance(loan.id)).toBe(300);
+    }
+  },
+);
+
+it("a timestamp change alone on the exact due cannot undo its settlement", () => {
+  const { a, b, nov } = offline("early");
+  Ledger.sync(a, b);
+  const confirmed = a.transactions().find((t) => t.source === "due");
+  if (!confirmed) throw new Error("Missing early payment");
+  a.edit("transaction", confirmed.id, {
+    updatedAt: "2026-10-12T10:00:00.000Z",
+  });
+  expect(a.transactions().some((t) => t.id === nov.id)).toBe(false);
+  expect(a.transactions().some((t) => t.id === confirmed.id)).toBe(true);
+  expect(getTransactionOf(a.state, nov.id)).toEqual(nov);
 });
