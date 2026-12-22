@@ -927,17 +927,20 @@
     "digest": "714b37595304cf8313c0abdcbfbdf2f00c4f67987ee2a0f27f15939a3bace518"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month",
       "close.radio.choose-what-happens-to-the-leftover",
-      "controls.total.disclose"
+      "controls.total.disclose",
+      "controls.total.static",
+      "close.expand.afficher-toutes-les-lignes",
+      "close.detail.view-changes-after-closing"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Use static totals for empty rows, ordinary disclosure for populated groups and existing native change readout. Preserve label alignment.",
+    "evidence": "Keel close-review/fix mobile-follow tests cover independent carry, static October rows and opening. Device and integrated follow-up pending.",
     "area": "close",
-    "digest": "dc84624feec61e66bf1c44c314bb0a011ad748896c4df04334cc0bce0b8602a4"
+    "digest": "424e75ee2b3fb81f14bcdc39a99842ad0f588033abd25249bf53472519524710"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
     "decision": "reuse",
@@ -952,10 +955,10 @@
       "close.expand.afficher-toutes-les-lignes",
       "close.detail.view-changes-after-closing"
     ],
-    "reason": "Preserve existing disclosures, static totals and late change readout. Use counted spending for children.",
-    "evidence": "Keel close-check November captures 06–08 confirm six rows and a separate late expense on API 37. October snapshot lacked child rows. Reduced and physical timing open.",
+    "reason": "Use static totals for empty rows, ordinary disclosure for populated groups and existing native change readout. Preserve label alignment.",
+    "evidence": "Keel close-review/fix mobile-follow tests cover independent carry, static October rows and opening. Device and integrated follow-up pending.",
     "area": "close",
-    "digest": "6dcf0e8b0a412f014096bdcd0238642d44d3eb5ea4c2ac9fe13b6a58534c0de4"
+    "digest": "e7e6ef3b669c7d1e72e63428b3545e949ffe759f7c5e68c642fb2384f8fca758"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
