@@ -196,6 +196,13 @@ export function AddButton({
         draggable={second ? false : undefined}
         {...hint}
         prefetch={true}
+        onNavigate={(event) => {
+          // A route prefetched for one page need not be available from
+          // the next. The shell can open the same dialog locally.
+          if (!onClick || navigator.onLine) return;
+          event.preventDefault();
+          onClick();
+        }}
         aria-label={ADD_BUTTON_NAME}
         data-add-button=""
         className={classes}

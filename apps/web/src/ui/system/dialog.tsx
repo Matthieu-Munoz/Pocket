@@ -16,6 +16,8 @@ export type DialogProps = {
   open: boolean;
   /** Called when the dialog closes: Escape, a close request, or `close()`. */
   onClose: () => void;
+  /** While a confirmed operation cannot be cancelled, keep the page inert. */
+  dismissible?: boolean;
   /** The question (confirmations) or the form's title. */
   title: string;
   /** The consequence, or the form. */
@@ -94,6 +96,7 @@ export function closedBy(
 }
 
 type DialogCallbacks = {
+  dismissible?: boolean;
   onClose: () => void;
   onOpen?: (dialog: HTMLDialogElement) => void;
 };
@@ -166,8 +169,16 @@ export function showWhileOpen(
     dialog.showModal();
     latest.current.onOpen?.(dialog as HTMLDialogElement);
   }
+  const cancel = (event: Event) => {
+    if (latest.current.dismissible === false) event.preventDefault();
+  };
   const scrim = (event: Event) => {
-    if (scrimCloses && event.target === dialog) dialog.close();
+    if (
+      scrimCloses &&
+      event.target === dialog &&
+      latest.current.dismissible !== false
+    )
+      dialog.close();
   };
   const onEscape = (event: Event) => {
     if (
@@ -181,11 +192,13 @@ export function showWhileOpen(
     const modals = page.querySelectorAll("dialog:modal");
     if ((modals[modals.length - 1] as unknown) !== dialog) return;
     event.preventDefault();
-    dialog.close();
+    if (latest.current.dismissible !== false) dialog.close();
   };
+  dialog.addEventListener("cancel", cancel);
   dialog.addEventListener("click", scrim);
   page.addEventListener("keydown", onEscape);
   return () => {
+    dialog.removeEventListener("cancel", cancel);
     dialog.removeEventListener("click", scrim);
     page.removeEventListener("keydown", onEscape);
     if (dialog.open) dialog.close();
@@ -216,11 +229,12 @@ export function useModalDialog(
   {
     onClose,
     onOpen,
+    dismissible,
     scrimCloses = false,
   }: DialogCallbacks & { scrimCloses?: boolean },
 ): void {
-  const latest = useRef<DialogCallbacks>({ onClose, onOpen });
-  latest.current = { onClose, onOpen };
+  const latest = useRef<DialogCallbacks>({ onClose, onOpen, dismissible });
+  latest.current = { onClose, onOpen, dismissible };
 
   useEffect(() => {
     const dialog = ref.current;
@@ -355,6 +369,7 @@ export function Dialog({
   children,
   actions,
   footer,
+  dismissible,
   alert = false,
   form = false,
   className,
@@ -365,7 +380,7 @@ export function Dialog({
   const pinned = footer !== undefined && footer !== null;
   useKeyboardInset(ref, open && pinned);
 
-  useModalDialog(ref, open, { onClose });
+  useModalDialog(ref, open, { onClose, dismissible });
   const short = useShortDialog(ref, open);
 
   // The title stays pinned and only what is under it scrolls

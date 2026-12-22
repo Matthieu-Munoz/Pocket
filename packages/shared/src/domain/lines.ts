@@ -218,8 +218,10 @@ export const lineOverrideSchema = z.object({
   lineId: idSchema,
   month: monthKeySchema,
   amount: centsSchema,
-  /** Zero-based payment of a custom split. Older and one-month overrides have no index. */
+  /** Zero-based payment of a custom split. Older rows may have no index. */
   instalmentIndex: z.int().min(0).max(119).optional(),
+  /** Explicit edit or skip, as distinct from the original split. */
+  instalmentEdited: z.literal(true).optional(),
 });
 export type LineOverride = z.infer<typeof lineOverrideSchema>;
 

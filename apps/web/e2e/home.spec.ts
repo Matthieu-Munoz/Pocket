@@ -1707,3 +1707,84 @@ test.describe("an archived default payer", () => {
       .toEqual([]);
   });
 });
+
+test("Add reopens offline after a purchase and a switch to settings", async ({
+  page,
+  context,
+  account,
+}) => {
+  await page.setViewportSize({ width: 360, height: 750 });
+  await page.goto("/plan");
+  await page.getByRole("link", { name: "Accueil", exact: true }).click();
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  try {
+    const save = async (value: string) => {
+      await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+      const entry = page.getByRole("dialog", { name: "Nouvelle dépense" });
+      await expect(
+        entry.getByRole("textbox", { name: /^Montant/ }),
+      ).toBeFocused();
+      await page.keyboard.type(value);
+      await page.keyboard.press("Enter");
+      await entry.getByRole("option", { name: /^Carburant/ }).click();
+      await expect(entry).toBeHidden();
+    };
+    await save("47,11");
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("link", { name: "Réglages", exact: true }).click();
+    await page
+      .getByRole("combobox", { name: "Compte par défaut" })
+      .selectOption({ label: "Espèces" });
+    await save("0,09");
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(
+      page.getByRole("combobox", { name: "Compte par défaut" }),
+    ).toHaveValue(exampleIds.accounts.especes);
+    await page.getByRole("link", { name: "Accueil", exact: true }).click();
+    await expect(homeForecast(page)).toBeVisible();
+    await expect(page.locator("header.month-header:visible")).toContainText(
+      "hors ligne",
+    );
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect
+    .poll(
+      async () =>
+        (await relayState(account.pocketId))
+          .all("transaction")
+          .filter((t) => t.amount === 4711 || t.amount === 9)
+          .map((t) => [t.amount, t.accountId])
+          .sort((a, b) => Number(a[0]) - Number(b[0])),
+      { timeout: 15000 },
+    )
+    .toEqual([
+      [9, exampleIds.accounts.especes],
+      [4711, exampleIds.accounts.compteCourant],
+    ]);
+});
+
+test("returning Home from a loaded settings page offline preserves the local budget", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 750 });
+  await page.goto("/settings");
+  await expect(
+    page.getByRole("combobox", { name: "Compte par défaut" }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  try {
+    await expect(page.getByText(/Pas de connexion\./)).toBeVisible();
+    await page.getByRole("link", { name: "Accueil", exact: true }).click();
+    await expect(homeForecast(page)).toContainText("507,85 €");
+    await expect(page.locator("header.month-header:visible")).toContainText(
+      "hors ligne",
+    );
+  } finally {
+    await context.setOffline(false);
+  }
+});

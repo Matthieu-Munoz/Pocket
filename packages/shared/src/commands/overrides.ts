@@ -5,9 +5,10 @@
 import { VALIDATION_MESSAGES } from "../api/errors";
 import type { LineOverride } from "../domain/lines";
 import type { Id, MonthKey } from "../domain/primitives";
+import { instalmentMonths } from "../engine/schedule";
 import { idFor } from "../local/ids";
 import type { LocalState } from "../local/types";
-import { done, invalid, notFound } from "../views/support";
+import { done, invalid, notFound, rulesOf } from "../views/support";
 import type { CommandHandlers, Ok } from "./types";
 
 /** The live override of a line for a month (an imported one may keep its legacy id). */
@@ -32,18 +33,36 @@ export function overrideRow(
   now: string,
 ): LineOverride {
   const stored = overrideOf(state, change.lineId, change.month);
-  if (stored) {
-    // A one-month edit belongs to its chosen month, even when it replaces
-    // the key of a custom payment received on another account calendar.
-    const { instalmentIndex: _index, ...row } = stored;
-    return { ...row, amount: change.amount, updatedAt: now };
+  const row: LineOverride = stored
+    ? { ...stored, amount: change.amount, updatedAt: now }
+    : {
+        id: idFor("lineOverride", [change.lineId, change.month]),
+        ...change,
+        createdAt: now,
+        updatedAt: now,
+      };
+  // Remember which payment the editor saw while its calendar is known.
+  // A peer may already use another account day. Reconstructing the rank
+  // there can overwrite a later edit or revive a skipped payment.
+  const line = state.get("line", change.lineId);
+  if (
+    line?.instalmentOverrideIds &&
+    line.instalmentCount &&
+    line.frequency === "monthly"
+  ) {
+    const rules = rulesOf(state);
+    if (rules.length) {
+      const index = instalmentMonths(line, {
+        rules,
+        accounts: state.all("account"),
+      }).indexOf(change.month);
+      if (index >= 0) {
+        row.instalmentIndex = index;
+        row.instalmentEdited = true;
+      }
+    }
   }
-  return {
-    id: idFor("lineOverride", [change.lineId, change.month]),
-    ...change,
-    createdAt: now,
-    updatedAt: now,
-  };
+  return row;
 }
 
 export const overrideCommands: CommandHandlers<
