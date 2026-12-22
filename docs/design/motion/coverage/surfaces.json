@@ -30,11 +30,15 @@
   },
   "apps/mobile/src/app/(tabs)/plan.tsx": {
     "decision": "reuse",
-    "ids": ["plan.detail.open-abonnements"],
-    "reason": "Rapports opens as a view of the Plan tab like Abonnements (setParams view), same row press, no new motion",
-    "evidence": "vitest src/ui/reports (19 tests: reports-model.test.ts, ReportsScreen.test.tsx); emulator captures in /private/tmp/pocket-shots/x-android-reports (lane report)",
+    "ids": [
+      "plan.detail.open-abonnements",
+      "controls.arrival.open-a-new-destination",
+      "plan.segment.switch-lignes-and-a-venir"
+    ],
+    "reason": "Keep the existing Plan transitions and restore only the original month without adding motion.",
+    "evidence": "Keel K08. Lower links lose position in sweep/08–17 and 23–27. Full and reduced offline previews in plandetail.jpg and plan-preview.jpg. Plan and failed-store tests 313 passed. Native retest and TalkBack pending.",
     "area": "plan",
-    "digest": "4a03dde004c05f6496ccdab82968696541969001efbc350438539a5a93ef32e4"
+    "digest": "1e449edecedacca534f9ff98784f5c706a63b7b389256bf6053f2d266c45ac52"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "area": "controls",
@@ -1288,12 +1292,17 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["plan.months.choose"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "plan.months.choose",
+      "plan.detail.open-abonnements",
+      "controls.arrival.open-a-new-destination",
+      "plan.segment.switch-lignes-and-a-venir"
+    ],
+    "reason": "Keep the existing Plan transitions and restore only the original month without adding motion.",
+    "evidence": "Keel K08. Lower links lose position in sweep/08–17 and 23–27. Full and reduced offline previews in plandetail.jpg and plan-preview.jpg. Plan and failed-store tests 313 passed. Native retest and TalkBack pending.",
     "area": "plan",
-    "digest": "84f970d53def23578aa3f247fef64a9ce70fc0749e54fb2161e4d6d17a54b04b"
+    "digest": "9758319fea8d64a9c7cd338733cf464a933c1e153382d22627f93c6c3a6457a8"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",
