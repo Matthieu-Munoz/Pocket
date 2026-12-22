@@ -22,8 +22,9 @@ import {
   reopenFirstText,
 } from "@pocket/shared";
 import { notFound, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { useLatestStore } from "@/lib/latest-store";
 import { PocketDrawing } from "@/ui/objects/filled-pocket";
 import { MoneyInText, wideSeparators } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
@@ -74,6 +75,7 @@ import {
   titleFocusRequested,
 } from "./close-view";
 import { LeftoverChoice } from "./leftover-choice";
+import { type CatchUpDeps, catchUp } from "./local-run";
 import { useCaughtUp, useMonthsBundle, useRun, useToday } from "./months-store";
 import { SlipPocket, still, useSlipDrop } from "./slip-pocket";
 
@@ -82,6 +84,32 @@ type ClosedData = Extract<CloseData, { kind: "closed" }>;
 
 const C = CLOTURE_COPY;
 const SLIP_TITLE = "close-slip";
+
+/** Undo may arrive before the close has been sent. Stop polling if the route leaves. */
+export async function undoMonthClose(
+  signal: AbortSignal,
+  sync: CatchUpDeps,
+  reopen: () => Promise<unknown>,
+  show: (message: string) => void,
+): Promise<void> {
+  try {
+    if (signal.aborted) return;
+    if (globalThis.navigator?.onLine === false && sync.read()?.state !== "off")
+      return show(CLOSE_SYNC_TEXT.onlineOnly);
+    const ready = await catchUp({
+      ...sync,
+      read: () => {
+        signal.throwIfAborted();
+        return sync.read();
+      },
+    });
+    if (signal.aborted) return;
+    if (!ready) return show(CLOSE_SYNC_TEXT.onlineOnly);
+    await reopen();
+  } catch (failure) {
+    if (!signal.aborted) show(apiErrorMessage(failure));
+  }
+}
 
 /** The reading page for a month that can't be closed yet (month-close.md § States). */
 export function ClosePage({ children }: { children: React.ReactNode }) {
@@ -179,7 +207,7 @@ export function CloseScreen({
 }: {
   data: OpenData;
   extras: CloseExtras;
-  onClosed?: (id: Id) => void;
+  onClosed?: (id: Id, transfer: number | null) => void;
   /**
    * The close's write and the slip's fall are under way (`true`), then over
    * (`false`): the route keeps this page until the slip is in (D15).
@@ -367,15 +395,7 @@ export function CloseScreen({
         got.id = result.close.id as Id;
       });
       if (!done || !got.id) return;
-      onClosed?.(got.id);
-      snackbar.show(
-        C.closedSnack(word, got.transfer ? formatMoney(got.transfer) : null),
-        {
-          label: HOME_COPY.undo,
-          onAction: () =>
-            void run({ type: "month.reopen", month }).catch(failed),
-        },
-      );
+      onClosed?.(got.id, got.transfer);
     } finally {
       onClosing?.(false);
       setClosing(false);
@@ -790,6 +810,35 @@ export function ClosedSummary({
 export function CloseRoute({ month }: { month: MonthKey }) {
   // Only the matching command result draws the stroke in, never a sync or a revisit.
   const [confirmedId, setConfirmedId] = useState<Id>();
+  // The slip unmounts on success. Its last snapshot cannot tell Undo when
+  // the push finishes, so keep the live subscription on the month route.
+  const latest = useLatestStore();
+  const run = useRun();
+  const { show } = useSnackbar();
+  const route = useRef<{ month: MonthKey; signal: AbortSignal } | null>(null);
+  useLayoutEffect(() => {
+    const controller = new AbortController();
+    route.current = { month, signal: controller.signal };
+    return () => controller.abort();
+  }, [month]);
+  const closed = (id: Id, transfer: number | null) => {
+    const current = route.current;
+    if (!current || current.month !== month || current.signal.aborted) return;
+    setConfirmedId(id);
+    show(
+      C.closedSnack(monthWord(month), transfer ? formatMoney(transfer) : null),
+      {
+        label: HOME_COPY.undo,
+        onAction: () =>
+          void undoMonthClose(
+            current.signal,
+            { read: () => latest().sync, syncNow: () => latest().syncNow() },
+            () => run({ type: "month.reopen", month }),
+            show,
+          ),
+      },
+    );
+  };
   // Closing here: the store commits in a few ms, the leftover's slip takes
   // longer to fall. The open month stays on the page until it is in (D15);
   // with reduced motion nothing falls and the swap is immediate (D14 XV2).
@@ -820,7 +869,7 @@ export function CloseRoute({ month }: { month: MonthKey }) {
       <CloseScreen
         data={held.data}
         extras={held.extras}
-        onClosed={setConfirmedId}
+        onClosed={closed}
         onClosing={(on) => setHeld(closeHold(on, held, still()))}
       />
     );
@@ -836,7 +885,7 @@ export function CloseRoute({ month }: { month: MonthKey }) {
         <CloseScreen
           data={data}
           extras={extras}
-          onClosed={setConfirmedId}
+          onClosed={closed}
           onClosing={(on) => setHeld(closeHold(on, { data, extras }, still()))}
         />
       );

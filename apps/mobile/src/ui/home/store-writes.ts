@@ -33,6 +33,7 @@ import {
 } from "@pocket/shared";
 import type { RelaySyncStatus } from "@/data/local-store";
 import { upsertOf } from "@/data/store";
+import { CLOSE_ANDROID_COPY } from "../close/copy";
 
 export type WritesDeps = {
   /** The open store, null while it opens (or has no key). */
@@ -76,13 +77,39 @@ export function createWrites(deps: WritesDeps) {
     },
   };
 
+  function caughtUpNow(store: LocalStore | null, s: RelaySyncStatus): boolean {
+    if (s.state === "local") return true;
+    if (!store || s.state !== "idle" || s.outbox > 0 || s.lastSyncedAt === null)
+      return false;
+    // The store stamps its pulls with the corrected clock.
+    const age =
+      deps.now() + store.meta.clockOffsetMs - Date.parse(s.lastSyncedAt);
+    return age >= 0 && age <= CAUGHT_UP_MS;
+  }
+
   async function run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
   ): Promise<{ result: ResultOf<T>; notes: Note[] }> {
     const store = deps.store();
     // The screens write only once they show the store's data.
     if (!store) throw new ApiError(503, "network", ERROR_MESSAGES.network);
-    const outcome = await store.run<T>(command, counted);
+    const outcome = await store.run<T>(command, {
+      ...counted,
+      beforeRun: () => {
+        if (command.type !== "month.close" && command.type !== "month.reopen")
+          return;
+        // A save ahead of us may have grown the outbox before the runner
+        // publishes its count. Local-only months never depend on a push.
+        const status = deps.status();
+        if (
+          store !== deps.store() ||
+          !caughtUpNow(store, status) ||
+          (status.state !== "local" && store.outboxCount > 0)
+        ) {
+          throw new ApiError(503, "offline", CLOSE_ANDROID_COPY.online);
+        }
+      },
+    });
     if ("error" in outcome) {
       throw new ApiError(STATUS[outcome.error], outcome.error, outcome.message);
     }
@@ -328,15 +355,7 @@ export function createWrites(deps: WritesDeps) {
       ]);
       clearTimeout(timer);
       if (!answered) return false;
-      const s = deps.status();
-      if (s.state !== "idle" || s.outbox > 0 || s.lastSyncedAt === null) {
-        return false;
-      }
-      // The store stamps its pulls with its corrected clock (the relay's
-      // time): read the age on that clock too.
-      const offset = deps.store()?.meta.clockOffsetMs ?? 0;
-      const age = deps.now() + offset - Date.parse(s.lastSyncedAt);
-      return age >= 0 && age <= CAUGHT_UP_MS;
+      return caughtUpNow(deps.store(), deps.status());
     },
   };
 }

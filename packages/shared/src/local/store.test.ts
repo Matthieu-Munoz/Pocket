@@ -186,6 +186,25 @@ describe("LocalStore", () => {
     expect(adapter.commits).toHaveLength(commits);
   });
 
+  it("checks admission after the preceding commit and refuses without writing or notifying", async () => {
+    const { store } = await setup();
+    const emitted = vi.fn();
+    const counted = vi.fn();
+    store.subscribe(emitted);
+    const refusal = { error: "conflict", message: "stale" } as const;
+    const ahead = store.run(expense(TX, 100));
+    const mine = store.run(expense(TX2, 200), {
+      beforeRun: () => (store.outboxCount ? refusal : undefined),
+      beforeEmit: counted,
+    });
+    expect(await ahead).toHaveProperty("result");
+    expect(await mine).toEqual(refusal);
+    expect(store.outboxCount).toBe(1);
+    expect(store.state.get("transaction", TX2)).toBeFalsy();
+    expect(emitted).toHaveBeenCalledTimes(1);
+    expect(counted).not.toHaveBeenCalled();
+  });
+
   it("S2: beforeEmit runs just before its own command's change is told, not before one queued ahead", async () => {
     const { store } = await setup();
     const log: string[] = [];

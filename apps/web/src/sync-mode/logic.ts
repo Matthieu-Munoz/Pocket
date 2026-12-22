@@ -106,6 +106,8 @@ export type TurnedOffHere = {
   kept: boolean;
   /** A mode read started before this failure cannot settle its outcome. */
   interrupted?: true;
+  /** A Web Lock covers the lifetime of this provisional request. */
+  locked?: true;
 };
 
 export const turnedOffKey = (pocketId: Id): string =>
@@ -136,6 +138,7 @@ function parseTurnedOffHere(raw: string | null): TurnedOffHere | null {
       pulledSeq: typeof mark.pulledSeq === "number" ? mark.pulledSeq : null,
       kept: mark.kept,
       ...(mark.interrupted === true && { interrupted: true }),
+      ...(mark.locked === true && { locked: true }),
     };
   } catch {
     return null;
@@ -165,7 +168,12 @@ export function turnOffWriter(
   let written: string | undefined;
   return (mark: TurnedOffHere | null) => {
     if (written !== undefined && storage.getItem(key) !== written) return;
-    if (!mark) {
+    if (
+      !mark ||
+      (mark.interrupted &&
+        previous !== null &&
+        parseTurnedOffHere(previous)?.kept !== true)
+    ) {
       if (previous === null) storage.removeItem(key);
       else storage.setItem(key, previous);
       return;
@@ -175,6 +183,63 @@ export function turnOffWriter(
     );
     storage.setItem(key, written);
   };
+}
+
+type MarkStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** Never allow an overlapping tab to replace a live POST's marker. */
+export async function turnOffFromTab(
+  storage: MarkStorage,
+  pocketId: Id,
+  deps: Omit<Parameters<typeof turnOffFromBrowser>[0], "mark">,
+  locks = globalThis.navigator?.locks,
+): Promise<number | null> {
+  const request = () => {
+    const write = turnOffWriter(storage, pocketId);
+    return turnOffFromBrowser({
+      ...deps,
+      mark: (mark) =>
+        write(
+          locks && mark?.pulledSeq === null && !mark.interrupted
+            ? { ...mark, locked: true }
+            : mark,
+        ),
+    });
+  };
+  if (!locks) return request();
+  return locks.request(
+    turnedOffKey(pocketId),
+    { ifAvailable: true },
+    (lock) => {
+      if (!lock) throw new Error("sync-mode: turn-off already in progress");
+      return request();
+    },
+  );
+}
+
+/**
+ * A tab may have closed before it could record the outcome. Only the next
+ * owner of its lock may pronounce that request interrupted. The fresh mode
+ * read must still agree and find the exact same mark to release a wipe.
+ */
+export async function beforeModeRead(
+  storage: MarkStorage,
+  pocketId: Id,
+  locks = globalThis.navigator?.locks,
+): Promise<string | null> {
+  const key = turnedOffKey(pocketId);
+  const raw = storage.getItem(key);
+  const mark = parseTurnedOffHere(raw);
+  if (!raw || !mark?.locked || mark.pulledSeq !== null || !locks) return raw;
+  return locks.request(key, { ifAvailable: true }, (lock) => {
+    if (!lock || storage.getItem(key) !== raw) return null;
+    const interrupted = JSON.stringify({
+      ...JSON.parse(raw),
+      interrupted: true,
+    });
+    storage.setItem(key, interrupted);
+    return interrupted;
+  });
 }
 
 /** A zero outbox is conclusive only once the keep has finished. */

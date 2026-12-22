@@ -1,5 +1,6 @@
+import { ApiError, type Id } from "@pocket/shared";
 import { beforeEach, expect, it, vi } from "vitest";
-import { followMode } from "./services";
+import { followMode, turnOffWith } from "./services";
 
 const host = vi.hoisted(() => {
   const ready = (pocketId: string) => ({
@@ -21,6 +22,7 @@ const host = vi.hoisted(() => {
       phase = ready(pocketId);
     },
     me: vi.fn(),
+    ask: vi.fn(),
     uploading: vi.fn(),
   };
 });
@@ -33,10 +35,11 @@ vi.mock("@/data/local-store/controller", () => ({
   SYNC_STOPPED_PREF: "stopped",
 }));
 vi.mock("@/data/auth", () => ({}));
-vi.mock("@/keys/services", () => ({ keysApi: { me: host.me } }));
+vi.mock("@/keys/services", () => ({
+  keysApi: { me: host.me, pocketSyncMode: host.ask },
+}));
 vi.mock("expo-secure-store", () => ({ getItemAsync: host.uploading }));
 vi.mock("./export-plain", () => ({}));
-vi.mock("./flows", () => ({}));
 const mode = (syncMode: string) => ({
   pocket: {
     id: "a",
@@ -44,7 +47,7 @@ const mode = (syncMode: string) => ({
     homeDevice: syncMode === "local" ? { id: "phone", label: "phone" } : null,
   },
   deviceId: "phone",
-  devices: [],
+  devices: [{ id: "other", label: "Other" }],
 });
 beforeEach(() => {
   vi.clearAllMocks();
@@ -86,4 +89,36 @@ it("keeps local mode on the intended home", async () => {
   host.me.mockResolvedValue(mode("local"));
   expect(await followMode()).toBeNull();
   expect(host.controller.setSyncMode).toHaveBeenCalledExactlyOnceWith("local");
+});
+
+it("a late cloud response loses to a fresher local read on the same store", async () => {
+  const wait = Promise.withResolvers<null>();
+  const entered = Promise.withResolvers<void>();
+  host.uploading.mockImplementationOnce(() => {
+    entered.resolve();
+    return wait.promise;
+  });
+  const old = followMode();
+  await entered.promise;
+  host.me.mockResolvedValue(mode("local"));
+  await followMode();
+  host.controller.syncMode.mockResolvedValue("local");
+  wait.resolve(null);
+  expect(await old).toBeNull();
+  expect(host.controller.setSyncMode).toHaveBeenCalledExactlyOnceWith("local");
+});
+
+it("does not ask the server to remove its copy if local mode cannot be persisted", async () => {
+  host.controller.setSyncMode.mockRejectedValueOnce(new Error("locked"));
+  await expect(turnOffWith("other" as Id)).rejects.toThrow("locked");
+  expect(host.ask).not.toHaveBeenCalled();
+});
+it("restores the original mode when the server refuses a stopped phone", async () => {
+  host.ask.mockRejectedValueOnce(new ApiError(409, "home_stopped", "refused"));
+  expect(await turnOffWith("other" as Id)).toBe("homeStopped");
+  expect(host.controller.setSyncMode.mock.calls).toEqual([
+    ["local"],
+    ["cloud"],
+  ]);
+  expect(host.controller.setPocketPref).not.toHaveBeenCalled();
 });

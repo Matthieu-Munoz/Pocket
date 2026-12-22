@@ -31,6 +31,7 @@ import {
   CloseRoute,
   CloseScreen,
   closeFirstProps,
+  undoMonthClose,
 } from "./close-screen";
 import type { CloseData, ClosePot } from "./close-view";
 import { MonthsStore } from "./months-store";
@@ -116,6 +117,73 @@ const render = (node: React.ReactNode) =>
       </LocalStoreProvider>,
     ),
   );
+
+describe("Undo while the close is still being sent", () => {
+  const pending = {
+    state: "syncing" as const,
+    unsent: 1,
+    lastSyncedAt: null,
+    pulled: true,
+    quarantine: 0,
+    lastPulledAt: null,
+    progress: null,
+    error: null,
+  };
+  it("waits for the send and pull, then reopens once", async () => {
+    const reopen = vi.fn(async () => {});
+    const show = vi.fn();
+    const syncNow = vi.fn();
+    const read = vi.fn().mockReturnValue(pending);
+    const done = undoMonthClose(
+      new AbortController().signal,
+      { read, syncNow },
+      reopen,
+      show,
+    );
+    expect(syncNow).toHaveBeenCalledOnce();
+    expect(reopen).not.toHaveBeenCalled();
+    read.mockReturnValue({
+      ...pending,
+      state: "idle",
+      unsent: 0,
+      lastSyncedAt: new Date().toISOString(),
+    });
+    await done;
+    expect(reopen).toHaveBeenCalledOnce();
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("neither reopens nor posts feedback after the month route leaves", async () => {
+    const route = new AbortController();
+    const reopen = vi.fn(async () => {});
+    const show = vi.fn();
+    const read = vi.fn().mockReturnValue(pending);
+    const done = undoMonthClose(
+      route.signal,
+      { read, syncNow: vi.fn() },
+      reopen,
+      show,
+    );
+    route.abort();
+    read.mockReturnValue({ ...pending, state: "off" });
+    await done;
+    expect(reopen).not.toHaveBeenCalled();
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("keeps the existing refusal when sync fails", async () => {
+    const reopen = vi.fn(async () => {});
+    const show = vi.fn();
+    await undoMonthClose(
+      new AbortController().signal,
+      { read: () => ({ ...pending, state: "signedOut" }), syncNow: vi.fn() },
+      reopen,
+      show,
+    );
+    expect(reopen).not.toHaveBeenCalled();
+    expect(show).toHaveBeenCalledWith("Disponible en ligne");
+  });
+});
 
 describe("the close on the browser's store (local-first plan, Task WM1)", () => {
   it("shows the loading state until the store is open", () => {

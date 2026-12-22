@@ -2545,19 +2545,25 @@
   },
   "apps/web/src/sync-mode/gate.tsx": {
     "decision": "unchanged",
-    "ids": ["sync.dialog.confirm-turning-sync-off"],
-    "reason": "Recover a missing response using the existing mode check. No change to dialog presentation, focus or step transitions.",
-    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
+    "ids": [
+      "sync.dialog.confirm-turning-sync-off",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Reserve the existing request across browser tabs. Existing dialog timing, triggers, still labels and cancellation stay unchanged.",
+    "evidence": "Keel localoff concurrent turn-off host tests, browserhold full and reduced offline references. Speech and hardware still open.",
     "area": "sync",
-    "digest": "0dd57deb0a47bc3758bd278703b98e1ffe7102b88d62fa087a324e4504199453"
+    "digest": "5a29950f8665591018ba1331c9cb5988e77a604cdffd88fcf553c511268f841a"
   },
   "apps/web/src/sync-mode/turn-off.tsx": {
     "decision": "unchanged",
-    "ids": ["sync.dialog.confirm-turning-sync-off"],
-    "reason": "Recover a missing response using the existing mode check. No change to dialog presentation, focus or step transitions.",
-    "evidence": "Web Vitest local/{first-envelope,react,leave} and sync-mode/{logic,data-home}, 61 passed. Normal and reduced offline library checked. Production visuals, keyboard, screen reader and Android device unverified.",
+    "ids": [
+      "sync.dialog.confirm-turning-sync-off",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
+    ],
+    "reason": "Reserve the existing request across browser tabs. Existing dialog timing, triggers, still labels and cancellation stay unchanged.",
+    "evidence": "Keel localoff concurrent turn-off host tests, browserhold full and reduced offline references. Speech and hardware still open.",
     "area": "sync",
-    "digest": "1fb4f00aae042b052d88ff71e7ea93936653e75592595a6ca494001472488d0c"
+    "digest": "723f53c9e57f683e036311df0861ad2cdb4735d0aaf32cc2c536d6086c9ca66e"
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
@@ -2939,12 +2945,14 @@
     "ids": [
       "close.step.continue-or-return-through-the-review",
       "close.close.cloturer-the-budget-month",
-      "close.detail.inspect-a-line-or-hors-plan"
+      "close.detail.inspect-a-line-or-hors-plan",
+      "close.dialog.rouvrir-a-closed-month",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Keep the current submit, failure and undo treatments. Require an unanswered item at the local write before confirming or skipping.",
-    "evidence": "Keel K50. Command probes for an intervening payment or skip, repeat with the original ID, deletion and fresh settlement. See AUDIT/keel/evidence.md. Native haptics and cross-device proof open.",
+    "reason": "Keep the confirmed close and its Undo action, the reopen dialog and the still removal of the stroke. Undo waits for the current sync and stops when the route leaves.",
+    "evidence": "Local Vitest runs passed for tabs.test.ts, close-screen.test.tsx and local-run.test.ts (64 tests), plus Android store-writes and close-actions (45). Tested delayed push, interruption, route departure and refusal. Viewed the locked references and normal and reduced offline previews. Live web, Android device, keyboard, screen reader and haptics remain unverified.",
     "area": "close",
-    "digest": "3076fc74248c3d8bb5dd770700c4c05968f55a16bc267957167274ae2b0afeae"
+    "digest": "e2c22f56f8934bd323d89c67d14b2c0d58ddefecc64758e08472c120716a4738"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "decision": "unchanged",
