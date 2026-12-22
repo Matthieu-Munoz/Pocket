@@ -289,6 +289,7 @@ describe("a closed month as locked", () => {
           ...extras,
           late: {
             name: "Pharmacie",
+            intoMonth: "2026-12" as MonthKey,
             amount: 1200 as Cents,
             date: "2026-12-08" as IsoDate,
           },

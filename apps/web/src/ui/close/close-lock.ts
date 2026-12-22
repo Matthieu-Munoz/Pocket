@@ -20,6 +20,7 @@ import {
   type LeftoverSlip,
   type Line,
   type LocalState,
+  lateCarryDestination,
   lateChangeNote,
   listGroupsOf,
   listLinesOf,
@@ -510,8 +511,13 @@ export type CloseExtras = {
   pots: ObjectPot[];
   /** The month's purchases outside the plan, the largest first. */
   unplanned: { name: string; amount: Cents }[];
-  /** A purchase added after the close, counted in the next month. */
-  late: { name: string; amount: Cents; date: IsoDate } | null;
+  /** A purchase added after the close and the month that absorbed it. */
+  late: {
+    name: string;
+    amount: Cents;
+    date: IsoDate;
+    intoMonth: MonthKey;
+  } | null;
 };
 
 /**
@@ -545,10 +551,9 @@ export function closeExtrasOf(
     }),
   );
   if (!rules.length) return { pots, unplanned: [], late: null };
-  const { unplanned, late } = closeSpendingRows(
-    monthInputWithRules(state, rules, month),
-    closedAt,
-  );
+  const input = monthInputWithRules(state, rules, month);
+  const { unplanned, late } = closeSpendingRows(input, closedAt);
+  const intoMonth = lateCarryDestination(input, late);
   const named = (t: (typeof unplanned)[number]["tx"]) =>
     t.name?.trim() || t.description?.trim() || C.split.unplanned;
   const after = late.length === 1 ? late[0] : undefined;
@@ -558,8 +563,9 @@ export function closeExtrasOf(
       .map(({ tx, amount }) => ({ name: named(tx), amount }))
       .sort((a, b) => b.amount - a.amount),
     late:
-      after && after.tx.lineId === null
+      after && after.tx.lineId === null && intoMonth
         ? {
+            intoMonth,
             name: named(after.tx),
             amount: after.amount,
             date: todayIn(POCKET_TIME_ZONE, new Date(after.tx.createdAt)),
@@ -569,17 +575,14 @@ export function closeExtrasOf(
 }
 
 /** _Pharmacie, 12 €, ajoutée le 8 décembre : comptée en décembre._ */
-export function lateText(
-  late: CloseExtras["late"],
-  month: MonthKey,
-): string | null {
+export function lateText(late: CloseExtras["late"]): string | null {
   if (!late) return null;
   const [, m, d] = parseIsoDate(late.date);
   return C.late(
     late.name,
     formatMoney(late.amount),
     `${dayOrdinal(d)} ${monthName(m, "long")}`,
-    monthWord(addMonths(month, 1)),
+    monthWord(late.intoMonth),
   );
 }
 
@@ -595,6 +598,7 @@ export function closedLateText(
   month: MonthKey,
 ): string | null {
   if (!lateChange) return null;
-  if (late && late.amount === -lateChange) return lateText(late, month);
+  if (late && late.intoMonth > month && late.amount === -lateChange)
+    return lateText(late);
   return lateChangeNote(lateChange);
 }

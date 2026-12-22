@@ -5,6 +5,7 @@
 // validated), Cadeaux carrying 30 € into décembre.
 import {
   type Cents,
+  carriedOf,
   closePreview,
   closeSnapshot,
   type Id,
@@ -15,11 +16,17 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
-import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
+import {
+  fixtureRecord,
+  recordsFromWorld,
+  stateFromRecords,
+  stateFromWorld,
+} from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import {
   inputOf,
   NOV,
+  tx,
   worldWithNovembre,
 } from "../../../../../packages/shared/src/engine/close.testkit";
 import {
@@ -433,6 +440,7 @@ describe("a closed month changed after its close", () => {
   const nov = "2026-11" as MonthKey;
   const pharmacie = {
     name: "Pharmacie",
+    intoMonth: "2026-12" as MonthKey,
     amount: 1200 as Cents,
     date: "2026-12-08" as IsoDate,
   };
@@ -493,4 +501,29 @@ it("keeps a negative carry after the opening even when there is no income group"
     ["Sur tes comptes", "+ 75 €"],
     ["Reporté d’octobre", "− 12,34 €"],
   ]);
+});
+
+it("an October purchase recorded after November closed counts in December", () => {
+  const world = worldWithNovembre();
+  const close = world.closes.find((c) => c.month === "2026-10");
+  if (!close) throw new Error("no October close");
+  const late = tx({
+    name: "Musée",
+    amount: 750,
+    date: "2026-10-19",
+    createdAt: "2026-12-11T12:23:00.000Z",
+    updatedAt: "2026-12-11T12:23:00.000Z",
+  });
+  const state = stateFromRecords([
+    ...recordsFromWorld(world),
+    fixtureRecord("transaction", late),
+  ]);
+  const carry = carriedOf(state, world.rules).find(
+    (c) => c.fromMonth === close.month && c.reason === "lateChange",
+  );
+  expect(carry).toMatchObject({ intoMonth: "2026-12", amount: -750 });
+  const extras = closeExtrasOf(state, close);
+  expect(
+    s(closedLateText(extras.late, carry?.amount ?? null, close.month)),
+  ).toBe("Musée, 7,50 €, ajoutée le 11 décembre : comptée en décembre.");
 });
