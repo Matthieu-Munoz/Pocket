@@ -14,6 +14,7 @@ import { TotalFigure } from "@/ui/objects/total-figure";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import "./reports.css";
 import { closeUrl, columnLabels, monthWord, pocketWords } from "./reports-view";
 
 /** reports.month.change-the-breakdown-month: a length eases from where it is painted. */
@@ -58,7 +59,7 @@ export function ReportsPocket({
   // At 200 % zoom the short names don't fit side by side: initials.
   const initials = columnLabels(columns, true);
   const slip = view.toClose ? (
-    <div className="obj-slip mx-2 flex items-center justify-between gap-2">
+    <div className="obj-slip report-reminder">
       <div className="min-w-0">
         <strong>{C.toClose(capitalize(monthWord(view.toClose)))}</strong>
         <p>{C.countsAfter}</p>
@@ -77,7 +78,7 @@ export function ReportsPocket({
           <PocketClose label={C.backToAll} onClick={back} />
         ) : null}
         <TotalFigure amount={words.amount} tone="ink" />
-        <p className="min-h-6 text-object-label-loose text-brand-pencil">
+        <p className="report-caption">
           <MoneyInText text={words.sentence} />
         </p>
         {/* À venir's reader (ahead.pocket.read), with all of them past the last. */}
@@ -102,7 +103,7 @@ export function ReportsPocket({
                   index !== null && i !== index && "opacity-50",
                 )}
               >
-                <span className="flex min-h-0 flex-1 flex-col justify-end">
+                <span className="report-stack">
                   <Part
                     height={c.ghost / max}
                     // The month in progress is marked by the lock's thin
@@ -130,7 +131,7 @@ export function ReportsPocket({
               <span
                 key={c.month}
                 className={cx(
-                  "flex-1 text-center text-object-caption whitespace-nowrap",
+                  "report-month",
                   i === index
                     ? "font-semibold text-on-brand"
                     : "text-brand-pencil",
@@ -142,10 +143,10 @@ export function ReportsPocket({
             ))}
           </div>
         </Reader>
-        <p className="flex min-h-6.5 items-center gap-1.75 pt-1.5 text-object-detail text-brand-pencil">
+        <p className="report-legend">
           {words.key ? (
             <>
-              <span className="size-3 flex-none rounded-extra-small bg-hero-swipe" />
+              <span className="report-swatch" />
               <MoneyInText text={words.key} />
             </>
           ) : null}

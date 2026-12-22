@@ -47,7 +47,7 @@ export function SectionHead({
   perMonth: boolean;
 }) {
   return (
-    <header className="mb-3 flex flex-wrap items-baseline gap-x-1">
+    <header className="report-heading">
       <h2
         className={cx(
           HEADING,
@@ -56,11 +56,7 @@ export function SectionHead({
       >
         <MoneyInText text={title} />
       </h2>
-      {perMonth ? (
-        <span className="ms-auto text-object-label-loose whitespace-nowrap text-pencil max-slim:text-object-caption">
-          {C.perMonth}
-        </span>
-      ) : null}
+      {perMonth ? <span className="report-frequency">{C.perMonth}</span> : null}
     </header>
   );
 }
@@ -110,7 +106,7 @@ export function ReportBar({
           aria-expanded={open}
           aria-controls={id}
           data-track=""
-          className="obj-bar flex min-h-11.5 w-full flex-wrap items-center gap-x-2.75 py-1.25 ps-3 pe-3.5 text-start text-on-surface"
+          className="obj-bar report-bar"
           onClick={onToggle}
         >
           <Said name={label}>
@@ -124,19 +120,15 @@ export function ReportBar({
             {icon ? (
               <Icon name={iconOf(icon)} className="[--icon-size:1.375rem]!" />
             ) : null}
-            <span className="flex min-w-0 flex-1 basis-24 flex-wrap items-baseline gap-x-1.5">
-              <span className="min-w-0 text-body-large font-[550] wrap-anywhere">
-                {name}
-              </span>
+            <span className="report-bar-label">
+              <span className="report-bar-title">{name}</span>
               {small ? (
                 <small className="text-object-caption text-pencil">
                   <MoneyInText text={small} />
                 </small>
               ) : null}
             </span>
-            <span className="ms-auto num-ink text-body-large font-semibold whitespace-nowrap">
-              {amount}
-            </span>
+            <span className="report-bar-total">{amount}</span>
           </Said>
         </button>
         <div

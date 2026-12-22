@@ -23,4 +23,40 @@
   .report-planned {
     @apply block text-object-caption num-pencil text-pencil;
   }
+  .report-heading {
+    @apply mb-3 flex flex-wrap items-baseline gap-x-1;
+  }
+  .report-frequency {
+    @apply ms-auto text-object-label-loose whitespace-nowrap text-pencil max-slim:text-object-caption;
+  }
+  .report-bar {
+    @apply flex min-h-11.5 w-full flex-wrap items-center gap-x-2.75 py-1.25 ps-3 pe-3.5 text-start text-on-surface;
+  }
+  .report-bar-label {
+    @apply flex min-w-0 flex-1 basis-24 flex-wrap items-baseline gap-x-1.5;
+  }
+  .report-bar-title {
+    @apply min-w-0 text-body-large font-[550] wrap-anywhere;
+  }
+  .report-bar-total {
+    @apply ms-auto num-ink text-body-large font-semibold whitespace-nowrap;
+  }
+  .report-reminder {
+    @apply mx-2 flex items-center justify-between gap-2;
+  }
+  .report-caption {
+    @apply min-h-6 text-object-label-loose text-brand-pencil;
+  }
+  .report-stack {
+    @apply flex min-h-0 flex-1 flex-col justify-end;
+  }
+  .report-month {
+    @apply flex-1 text-center text-object-caption whitespace-nowrap;
+  }
+  .report-legend {
+    @apply flex min-h-6.5 items-center gap-1.75 pt-1.5 text-object-detail text-brand-pencil;
+  }
+  .report-swatch {
+    @apply size-3 flex-none rounded-extra-small bg-hero-swipe;
+  }
 }
