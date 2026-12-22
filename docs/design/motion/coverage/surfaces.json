@@ -4552,17 +4552,17 @@
     "digest": "8f27b9bb752c191e0799124e5096e41c19f952dee0546710ed8892fd0fd2e2d3"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.detail.open-abonnements",
       "plan.detail.select-a-line-or-single-line-group",
       "plan.save.save-a-line-or-group"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Open Mois après mois as a direct link. It is not a switch of the Lignes segment. Leave no forward animation queued to replay on Back.",
+    "evidence": "Keel K08. sweep5/match.log and compare.png show the stray +48px slide on Back. planedge.jpg and plandetail.jpg offline previews in both modes. Keep all existing line, group and field behavior. Device retest pending.",
     "area": "plan",
-    "digest": "36fb1e808db72e96036471c5928438a90794215a2942446c58178f3391844019"
+    "digest": "c1b78abe68768e973f32fc2a13576d228ee08524fd4958b5ac7aaeba3cc7a0ed"
   },
   "apps/web/src/ui/plan/plan.css": {
     "decision": "unchanged",

@@ -37,7 +37,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { aheadOrigin } from "../ahead/open-month";
-import { noteViewSwitch } from "../ahead/view-switch";
 import { textStyle } from "../fonts";
 import { springLayout } from "../motion";
 import { Pocket } from "../objects/Pocket";
@@ -423,7 +422,6 @@ function Projection({
         ring={ring}
         style={styles.row}
         onPress={() => {
-          noteViewSwitch("lines", "ahead");
           aheadOrigin.set(null);
           router.setParams({ view: "ahead" });
         }}
