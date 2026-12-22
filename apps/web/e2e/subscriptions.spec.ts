@@ -5,7 +5,10 @@
 // Screenshots, with E2E_SHOTS set (fixtures.ts, shotsDir): compact and
 // expanded, light and dark.
 import type { Page } from "@playwright/test";
-import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleWorld,
+  exampleWorldSchema,
+} from "@pocket/shared/fixtures/example-world";
 import {
   expect,
   expectAccessible,
@@ -90,6 +93,87 @@ test("read a month, trial, stop and resume", async ({ app: page }) => {
   await page.getByRole("button", { name: "Reprendre" }).click();
   await expect(row).toBeVisible();
 });
+test("Escape clears the month before the subscription trial", async ({
+  app: page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/subscriptions");
+  const reader = page.getByRole("slider", { name: "Mois par mois" });
+  await page.getByRole("button", { name: /^Netflix/ }).click();
+  await page.getByRole("button", { name: "Tester sans" }).click();
+  const after = page.getByRole("radio", { name: /Après le 15/ });
+  await after.click();
+  await reader.press("Home");
+  for (let i = 0; i < 11; i++) await reader.press("ArrowRight");
+  await expect(reader).toHaveAttribute(
+    "aria-valuetext",
+    /novembre 2027.*15,99/,
+  );
+  await reader.press("Escape");
+  await expect(reader).toBeFocused();
+  await expect(reader).toHaveAttribute("aria-valuetext", /sans Netflix.*18,49/);
+  await expect(after).toHaveAttribute("aria-checked", "true");
+  await reader.press("Home");
+  await expect(reader).toHaveAttribute("aria-valuetext", /décembre.*29,48/);
+  await after.press("Escape");
+  await expect(reader).toHaveAttribute("aria-valuetext", /sans Netflix.*18,49/);
+  await reader.press("Escape");
+  await expect(after).toHaveCount(0);
+  await expect(reader).toHaveAttribute("aria-valuetext", /31,98/);
+});
+
+test.describe("long yearly subscription", () => {
+  const name = "Médiathèque de la communauté de communes";
+  const seed = structuredClone(exampleWorld);
+  const lines = seed.lines.filter((l) => l.subscription);
+  for (const [i, line] of lines.entries()) {
+    Object.assign(line, {
+      amount: i === 2 ? 3000 : 1206,
+      frequency: "yearly",
+      anchorMonth: "2027-03",
+      dueDay: 25 + i,
+    });
+    if (i === 1) line.name = name;
+  }
+  test.use({ seed: exampleWorldSchema.parse(seed) });
+  test("the single name and stop action fit on a small phone", async ({
+    app: page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.goto("/subscriptions");
+    const row = page.getByRole("button", { name: /^Médiathèque/ });
+    await row.click();
+    await page.getByRole("button", { name: "Tester sans" }).click();
+    const stop = page.getByRole("button", {
+      name: `Arrêter ${name}`,
+      exact: true,
+    });
+    await expect(stop).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const label = `Par mois, sans ${name}`;
+    const heading = page.getByText(label, { exact: true });
+    await expect(
+      page.getByRole("slider", { name: "Mois par mois" }),
+    ).toHaveAttribute("aria-valuetext", new RegExp(`${label}.*3,51`));
+    const dir = shotsDir("v-web-plan");
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: width === 320 ? 480 : 900 });
+      await page.keyboard.press("Home");
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(stop).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      if (dir)
+        await page.screenshot({ path: `${dir}/trial-long-${width}-dark.png` });
+    }
+    await page.setViewportSize({ width: 320, height: 480 });
+    await stop.click();
+    await expect(row).toHaveCount(0);
+  });
+});
+
 test("an existing bill can join without a duplicate", async ({ app: page }) => {
   await page.goto("/subscriptions");
   await page.getByRole("button", { name: "Nouveau" }).click();

@@ -231,6 +231,19 @@ describe("projectionText (AP-12)", () => {
 });
 
 describe("subscription trial", () => {
+  it("names a single long subscription and counts a long pair", () => {
+    const s = newStore();
+    const name = "Médiathèque de la communauté de communes";
+    const line = s.all("line").find((l) => l.id === ids.lines.netflix);
+    if (!line) throw Error();
+    s.put("line", { ...line, name });
+    const v = subs(s);
+    expect(trial(v, [line.id], false, null).label).toBe(
+      `Par mois, sans ${name}`,
+    );
+    const pair = [line.id, ids.lines.telephone];
+    expect(trial(v, pair, false, null).label).toBe("Par mois, sans ces 2");
+  });
   it("explains ordinary, yearly and fully removed debits as the month changes", () => {
     const v = subs(newStore());
     expect(trial(v, [], false, 0).note).toBe("2 paiements");

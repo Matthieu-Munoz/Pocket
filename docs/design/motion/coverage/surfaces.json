@@ -3374,15 +3374,19 @@
     "digest": "24a3ab989d0e0760e6b85c249fcde26d5afcaaf4338e9917a51e8d0be23832e0"
   },
   "apps/web/src/ui/subscriptions/subscriptions-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
-      "ahead.amount.change-a-subscription"
+      "ahead.amount.change-a-subscription",
+      "ahead.pocket.read",
+      "ahead.subscription.trial",
+      "controls.button.press",
+      "controls.button.cancel"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Keep the full stop label on its stationary press base and allow long names to wrap. Reuse the trial and month reader.",
+    "evidence": "Local Chromium subscriptions.spec.ts passed full and reduced trials and stop by full label at 320px. Reviewed dark reduced captures at 320 and 1440 and both themes at 390. Android device, haptics and screen reader unverified.",
     "area": "ahead",
-    "digest": "4ec7bed6ba7ddf54160162333518272e226f2db2449a0013812926e08fca73da"
+    "digest": "05a6da2985dc735ad6f4b1bfb54114a6fb50d5bf0da69e87e32e7848ef875e1c"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
@@ -4769,12 +4773,12 @@
     "digest": "04f5b8ebda01bab52797245e9036c3f3a3a38eaf1d86b79d318ce984e3b0abf9"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": ["ahead.pocket.read", "ahead.amount.change-a-subscription"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Outside reader focus, Escape clears the selected month without discarding the trial. Wrap the trial headline without changing motion.",
+    "evidence": "Local Chromium subscriptions.spec.ts passed Escape from a stop date and trial changes under both motion preferences. No device or screen reader observation.",
     "area": "ahead",
-    "digest": "774c5642397b87e0a4c339676ca6f4b65ab2f5f14bdb40f1ff6268948622f6f9"
+    "digest": "cee44c12d7051f8c22b5bc52162dfc7be9351e9c2d6d1ab92502c770994e7c85"
   },
   "apps/web/src/ui/system/discard-dialog.tsx": {
     "decision": "unchanged",
@@ -5310,10 +5314,10 @@
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
     "ids": ["ahead.pocket.read"],
-    "reason": "The reader moved to its own module so Rapports reuses it; À venir and Abonnements keep its keys, tap and drag, a tap on the resting column included (readerPoint); only Rapports (all) skips re-reading the month already read",
-    "evidence": "reader-keys.test.ts (readerPoint: resting-column tap on À venir and Abonnements, clear, Rapports drag); ahead.spec.ts tap on the resting last column (fails before the fix, passes after); reports.spec.ts 24/24 with ahead.spec in the lane run",
+    "reason": "Consume Escape only when the reader clears a selection. Keep the existing host treatment and keyboard focus.",
+    "evidence": "subscriptions.spec.ts in local Chromium passed the selected month Escape test including focus, retained trial and subsequent cancellation. No device or screen reader observation.",
     "area": "ahead",
-    "digest": "f0eb04c37c291c3fd4b9f0d598f20e90e60db4f5bcabf40a9b2dec3c6147ac26"
+    "digest": "57eca14a89e5c625f1792dcc8b5188216377bf5149bfe48c8ec3e25280b18c74"
   },
   "apps/mobile/src/ui/system/ChoiceParts.tsx": {
     "decision": "unchanged",
