@@ -19,7 +19,7 @@ import {
   startingKind,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
-import { router, usePreventRemove } from "expo-router";
+import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -69,7 +69,6 @@ import {
   shownScope,
 } from "./editor-scope";
 import {
-  leaveGate,
   type OverrideEdit,
   overridesWithEdits,
   writeThenLeave,
@@ -123,16 +122,12 @@ import {
 import { localApi as api, usePlanBundle, usePocketData } from "./pocket-store";
 import { onceForm, purchasePrefill } from "./purchase-prefill";
 import { offersSetAside } from "./set-aside-form";
+import { backFromEditor, useEditorExit } from "./use-editor-exit";
 import { writeErrorMessage } from "./useOnline";
 
 /** The store shows a write at once: nothing to fetch once the editor has gone. */
 const refreshBehind = () => Promise.resolve();
 const noop = () => {};
-
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/plan");
-}
 
 /** `/plan/line/[id]`, `/plan/line/new?group=<id>`. */
 export function LineEditorScreen({
@@ -155,10 +150,10 @@ export function LineEditorScreen({
   const line =
     id === "new" || !data ? null : editorLine(id, data.lines, lastSeen);
   if (line && line !== lastSeen) setLastSeen(line);
-  if (!data) return <Screen onBack={goBack} navIcon="close" />;
+  if (!data) return <Screen onBack={backFromEditor} navIcon="close" />;
   if (id !== "new" && !line)
     return (
-      <Screen onBack={goBack} navIcon="close">
+      <Screen onBack={backFromEditor} navIcon="close">
         <EmptyState icon="search_off" title={ERROR_MESSAGES.not_found} />
       </Screen>
     );
@@ -294,18 +289,12 @@ function LineEditor({
     name: string;
     lines: number;
   } | null>(null);
-  // Left (saved, discarded, or closed with no change): the guard stays off.
-  const [left, setLeft] = useState(false);
-  const [discard, setDiscard] = useState<(() => void) | null>(null);
   // A new line's id, chosen once: a second press after a lost answer patches it.
   const [newLineId] = useState(newId);
   // Month overrides written from here, shown before the refresh brings them.
   const [overrideEdits, setOverrideEdits] = useState<OverrideEdit[]>([]);
   // The month whose override is being deleted: its button is off meanwhile.
   const [removing, setRemoving] = useState<MonthKey | null>(null);
-  // The refresh after a write that closes the editor starts once it has gone.
-  const [afterGone] = useState(leaveGate);
-  useEffect(() => () => afterGone.gone(), [afterGone]);
   const recurring =
     line &&
     !line.instalmentCount &&
@@ -330,14 +319,7 @@ function LineEditor({
     ? data.groups.find((g) => g.id === line.groupId)
     : undefined;
 
-  // Leaving with changes asks once (patterns § Leaving unsaved changes).
-  const disablePrevention = usePreventRemove(dirty && !left, ({ repeat }) => {
-    setDiscard(() => () => {
-      setLeft(true);
-      repeat();
-    });
-  });
-
+  const { active, leave, close, discard, keep } = useEditorExit(dirty);
   const update = (patch: Partial<LineForm>) => {
     if (readOnly) return;
     const next = { ...form, ...patch };
@@ -373,19 +355,11 @@ function LineEditor({
       : group.name;
   };
   const savingNow = useRef(false);
-  // Leaves in the same tick: the guard is turned off at once
-  // (`disablePrevention`), not after a re-render of the whole form.
-  const leave = (then?: () => void) => {
-    if (then) afterGone.arm(then);
-    setLeft(true);
-    disablePrevention();
-    goBack();
-  };
   const editOverride = (edit: OverrideEdit) =>
     setOverrideEdits((edits) => [...edits, edit]);
 
   const save = async () => {
-    if (savingNow.current) return;
+    if (!active.current || savingNow.current) return;
     setFormError(null);
     const zero = monthOnly && form.amount === 0;
     if (zero && formChanged(start, { ...form, amount: start.amount })) {
@@ -596,7 +570,7 @@ function LineEditor({
     <View style={styles.screen}>
       <Screen
         title={line?.name ?? KINDS[form.kind].title}
-        onBack={() => (dirty ? setDiscard(() => leave) : leave())}
+        onBack={close}
         navIcon="back"
         actions={
           line ? (
@@ -888,16 +862,7 @@ function LineEditor({
           onClose={() => setGroupAsk(null)}
         />
       ) : null}
-      {discard ? (
-        <DiscardDialog
-          onDiscard={() => {
-            const go = discard;
-            setDiscard(null);
-            go();
-          }}
-          onKeep={() => setDiscard(null)}
-        />
-      ) : null}
+      {discard ? <DiscardDialog onDiscard={discard} onKeep={keep} /> : null}
     </View>
   );
 }
