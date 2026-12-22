@@ -23,3 +23,15 @@ Keep archived payments in the list and preserve the original destination. Offer 
 ## K43 and K47 · Cycle boundaries
 
 Keep the existing global clamp until the owner decides whether consecutive automatic charges are acceptable. A change would affect generated transactions and historical projections. For subscriptions, first establish whether any supported compatibility API still promises the budget-month list. Keep the two current clients on actual renewal dates.
+
+### Update to K44 and K45
+
+The current web and Android sheets preserve the pending item, allow skip, block an unavailable destination and recover after restoration. Same-name actions now use stable plan order. After one year the year is explicit. Remaining review concerns include spoken labels, rear slips and whether a faster route to restore the unavailable payer is appropriate.
+
+## K53 · No trusted clock
+
+On a cold start with no trusted time, keep editing and manual entry available. Show a short explanation before automatic future payments, close-sensitive writes or irreversible tombstone purges are evaluated using a device date far outside its last known period. Resume silently once time is trustworthy. This changes approved offline behavior and needs an owner decision. Include the five-minute tolerance at Paris midnight and Android reboot without a relay in the review.
+
+## K54 · Ambiguous loan movements and corrections
+
+Offer review of a possible duplicate for automatic and explicit debits on the same day when source identity is ambiguous. Retain both source records and the person's choice. Include an account with positive principal after a correction to an archived loan. Do not implicitly erase or cap a bank payment.

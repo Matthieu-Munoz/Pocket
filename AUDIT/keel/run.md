@@ -43,3 +43,22 @@ The local wrapper /private/tmp/pocket-keel/run writes command, UTC, cwd, revisio
 4. compact-gate.log formatting and compact-gate2.log one aborted unlock page with 543 passes and 56 skips preceded week-gate.log on facd5d97. All gate stages passed there, 544 browser passes, 56 skips, 808s. The weekly checks were subsequently extended.
 5. release-gate.log on c39ef1a0 had 2910 web unit passes and a missing signed CSS property proof. release-shots.log exposed a 394.067 kB reports page and the longer reopened Home ledger. fc9b387b corrected all three. receipt-shots.log passed 169 browser cases with screenshots. receipt-swarm.log passed 9,893 with two skips. receipt-gate.log and keyboard-gate.log were stopped after an obsolete close fixture assumed a direct slip. See close-home-red.md. The new full and incomplete paths passed seven cases in keyboard-close.log.
 6. Clean local product 781e1b1b on keel/settle, audit tree 231bd0eb plus records. resolved-gate.log ended abruptly at about 108 E2Es without a Playwright failure report. Unit work stopped. Docker, motion and Android passed. Raw sublogs retained in resolved-interrupted. A repeat with identical input started in resolved-gate2.log. Separate keel/weekly admin tests 6, build, E2Es 2, mobile types, motion, archived admin UI and jobs builds and disposable integration smoke all passed. The smoke checked repeated provisioning, denial, consumer isolation and offline maintenance. See resolved-admin-*.log. Local images tagged keel-781e1b1b before any restoration.
+
+## Later integration attempts
+
+The local wrapper records full hashes, command line, UTC and exit status under `/private/tmp/pocket-keel/`. The checkpoints below are chronological. A later code change requires another gate.
+
+| Product | Evidence | Outcome |
+| --- | --- | --- |
+| d0f422f6 | destination-gate.log | One web assertion still looked for an old direct error prop. 23b0e163 verifies the single displayed error. |
+| 23b0e163 | settlement-gate.log and settlement-swarm.log | Docker gate 749s, 548 E2Es, 56 skipped. 9,916 unit and integration passes, two skipped. |
+| 42b92b1d | sync-gate.log | 547 E2Es and one Reports budget failure at 394.208 kB. A later combined build hit 394.640 kB. No budget increase. |
+| c6e669ed | fresh-gate.log | A derived pot field had leaked into a stored transfer type. 220536a4 separates the types. |
+| 3dbc98c2 | debt-gate.log, debt-swarm.log | Docker gate 748s, 548 E2Es, 56 skipped, 9,955 other passes and two skips. |
+| 0e5e17f5 | clocked-gate.log, clocked-swarm.log | Recovery hint contrast 3.25:1 during a second arrival. 547 E2Es and one failure. 9,994 other passes, two skips. |
+| df4862ff | cleared-gate.log, cleared-swarm.log | Sign-in at 195px clipped two texts. 547 E2Es and one failure. 9,997 other passes, two skips. |
+| bf86a1e6 | restore-gate.log, restore-swarm.log, restore-swarm2.log | Docker gate 883s, 548 E2Es, 56 skipped. A parallel PostgreSQL template copy timed out at 30s. Separate rerun gave 9,999 passes and two skips. |
+| 842fc101 | stable-gate.log, stable-admin-smoke.log | Docker build and both disposable smoke checks passed. The unit gate rejected two literal sign-in breakpoints and stopped E2E early. 9f99fade uses the narrow token. |
+| 9f99fade | dock/unit3.log, dock/green2.log | Targeted unit suite and three browser checks green. Earlier local checks caught an order-sensitive dock selector and an undeclared CSS variable. |
+
+A selected 206-check opt-in run on bf86a1e6 was incomplete as a screen census. The independent reviewer found 29 opt-in spec files, including the object gallery. The extended selection on 842fc101 also includes three neighboring files and records the output separately in stable-shots. The prior 56 skipped browser tests were opt-in and development gated. The two ordinary mobile skips include a conditional own-month exercise and the separate Y3 peer scenario. The dedicated synthetic device does not establish a second physical peer.
