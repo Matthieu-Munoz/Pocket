@@ -8,7 +8,7 @@ export type PlanPosition = RefObject<{ month: MonthKey; y: number } | null>;
 export function usePlanScroll(
   month: MonthKey,
   position: PlanPosition | undefined,
-  offset: { get(): number } | null,
+  offset: { get(): number; set(value: number): void } | null,
 ) {
   const ref = useRef<ScrollViewInstance>(null);
   // Give Android the starting position with the first native view. Waiting
@@ -21,6 +21,9 @@ export function usePlanScroll(
   useLayoutEffect(() => {
     const saved = position?.current;
     pending.current = saved?.month === month ? saved.y : 0;
+    // Setting contentOffset need not emit a scroll event. Seed the
+    // header and the next Back even if the user never drags this view.
+    offset?.set(pending.current);
     if (!pending.current) ref.current?.scrollTo({ y: 0, animated: false });
     // Read before ScreenScrollView clears its shared offset on unmount.
     return () => {

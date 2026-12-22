@@ -10,7 +10,13 @@ const dec = "2026-12" as MonthKey;
 const jan = "2027-01" as MonthKey;
 const scrollTo = vi.fn();
 const initialY = vi.fn();
-const offset = { get: () => 1378 };
+let y = 0;
+const offset = {
+  get: () => y,
+  set: (value: number) => {
+    y = value;
+  },
+};
 function Lines({ month }: { month: MonthKey }) {
   const { ref, restore, initial } = usePlanScroll(month, position, offset);
   useLayoutEffect(() => {
@@ -24,11 +30,20 @@ function Lines({ month }: { month: MonthKey }) {
 
 it("returns to the same month once, without imposing its offset on another month", async () => {
   const route = await mount(<Lines month={dec} />);
+  y = 1378;
   await route.rerender(null);
+  y = 0;
   await route.rerender(<Lines month={dec} />);
   expect(initialY.mock.calls).toEqual([[undefined], [1378]]);
   expect(scrollTo.mock.calls).toEqual([[{ y: 1378, animated: false }]]);
+  // contentOffset need not deliver an onScroll when the list is mounted.
+  expect(offset.get()).toBe(1378);
+  await route.rerender(null);
+  y = 0;
+  await route.rerender(<Lines month={dec} />);
+  expect(initialY).toHaveBeenLastCalledWith(1378);
   await route.rerender(<Lines month={jan} />);
+  expect(offset.get()).toBe(0);
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
   await route.unmount();
 });

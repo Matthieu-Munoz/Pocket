@@ -1299,8 +1299,8 @@
       "controls.arrival.open-a-new-destination",
       "plan.segment.switch-lignes-and-a-venir"
     ],
-    "reason": "Restore a saved scroll anchor with the initial native offset before the first frame, preserving the existing switch.",
-    "evidence": "Keel K08. Sweep2 confirmed the correct settled anchor but a transient flash before layout. Offline previews plandetail.jpg and plan-preview.jpg in both modes. Initial position, month reset and recovery checked by 313 focused cases. Device timing and TalkBack pending.",
+    "reason": "Preserve the scroll position and corresponding header state on successive returns, without replay or a new treatment.",
+    "evidence": "Keel K08. Sweep3 showed second return lost the anchor. plan-repeat-red.log and plan-unit3.log. Normal and reduced offline plan-header.jpg (inherited navigation.header.keep-the-page-colour), plandetail.jpg and plan-preview.jpg. Device retest pending.",
     "area": "plan",
     "digest": "e788ebb6053687430ff5a4cf298dbfc3f669271206778e07250dea973894575f"
   },
