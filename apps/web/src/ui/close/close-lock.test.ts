@@ -15,6 +15,7 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import {
   inputOf,
@@ -25,6 +26,7 @@ import {
   closeDetailView,
   closedLateText,
   closedWhere,
+  closeExtrasOf,
   closeHeader,
   closePocketView,
   closeSlips,
@@ -456,4 +458,18 @@ describe("a closed month changed after its close", () => {
     expect(closedLateText(null, null, nov)).toBeNull();
     expect(closedLateText(pharmacie, null, nov)).toBeNull();
   });
+});
+
+it("opens only the six net Hors plan expenses in the frozen November sum", () => {
+  const world = worldWithNovembre();
+  const close = world.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  const extras = closeExtrasOf(stateFromWorld(world), close);
+  expect(extras.late).toMatchObject({ amount: 1200, date: "2026-12-08" });
+  expect(extras.unplanned.map((t) => t.amount)).toEqual([
+    20000, 12000, 9000, 5000, 3205, 2000,
+  ]);
+  expect(extras.unplanned.reduce((sum, t) => sum + t.amount, 0)).toBe(
+    close.snapshot.unplanned,
+  );
 });

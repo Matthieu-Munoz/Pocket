@@ -3,7 +3,12 @@
 import { describe, expect, it } from "vitest";
 import type { Cents, IsoDate } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
-import { closePreview, closeSnapshot, lateChange } from "./close";
+import {
+  closePreview,
+  closeSnapshot,
+  closeSpendingRows,
+  lateChange,
+} from "./close";
 import {
   DEC,
   inputOf,
@@ -335,5 +340,98 @@ describe("lateChange: novembre closed, recomputed from data", () => {
     expect(s.leftover).toBe(stored.leftover);
     // …but the late change reads left to spend.
     expect(lateChange(stored, s)).toBe(-1000);
+  });
+});
+
+describe("the rows under the Hors plan subtotal", () => {
+  const cutoff = "2026-12-05T09:00:00.000Z";
+
+  it("counts net cents and refunds, at the budget boundaries and overrides", () => {
+    const part = tx({ date: "2026-11-05", paidFromPotId: X.pots.voyage });
+    const refund = tx({
+      type: "refund",
+      amount: 159 as Cents,
+      date: "2026-12-04",
+    });
+    const movedIn = tx({
+      date: "2026-11-04",
+      countsFor: NOV,
+      createdAt: cutoff,
+    });
+    const input = {
+      ...reopened,
+      transactions: [
+        part,
+        refund,
+        movedIn,
+        tx({ date: "2026-12-05" }),
+        tx({ countsFor: DEC }),
+        tx({ lineId: L.courses }),
+        tx({ deletedAt: cutoff }),
+        tx({ type: "income" }),
+      ],
+      pendingTransfers: [potRepay(part, 333, X.pots.voyage)],
+    };
+    const snapshot = closeSnapshot(closePreview(input, []));
+    expect(snapshot).toMatchObject({ unplanned: 1508, unplannedCount: 2 });
+    const rows = closeSpendingRows(input, cutoff, snapshot);
+    expect(rows.unplanned.map((r) => r.amount)).toEqual([667, -159, 1000]);
+    expect(rows.late).toEqual([]);
+  });
+
+  it("follows the paying account calendar and includes late entries only on reopening", () => {
+    const late = tx({ date: "2026-12-09" });
+    const input = {
+      ...reopened,
+      accounts: reopened.accounts.map((a) =>
+        a.id === late.accountId
+          ? { ...a, monthStart: [{ fromMonth: NOV, startDay: 10 }] }
+          : a,
+      ),
+      transactions: [
+        tx({ date: "2026-11-09" }),
+        late,
+        tx({ date: "2026-12-10" }),
+        tx({ beforePocket: true }),
+      ],
+    };
+    const frozen = closeSpendingRows(input, cutoff, {
+      ...stored,
+      unplanned: 0,
+      unplannedCount: 0,
+    });
+    expect(frozen.unplanned).toEqual([]);
+    expect(frozen.late).toEqual([{ tx: late, amount: 1000 }]);
+    expect(closeSpendingRows(input, null)).toEqual({
+      unplanned: frozen.late,
+      late: [],
+    });
+  });
+
+  it("keeps the late note but never itemises an incomplete or edited snapshot", () => {
+    const input = inputOf(worldWithNovembre(), NOV);
+    const purchase = input.transactions.find((t) => t.amount === 3205);
+    if (!purchase) throw new Error("no purchase");
+    for (const transactions of [
+      input.transactions.filter((t) => t !== purchase),
+      input.transactions.map((t) =>
+        t === purchase
+          ? {
+              ...t,
+              amount: 3206 as Cents,
+              updatedAt: "2026-12-08T10:00:00.000Z",
+            }
+          : t,
+      ),
+      [
+        ...input.transactions.filter((t) => t !== purchase),
+        tx({ amount: 2000 as Cents }),
+        tx({ amount: 1205 as Cents }),
+      ],
+    ]) {
+      const rows = closeSpendingRows({ ...input, transactions }, cutoff);
+      expect(rows.unplanned).toEqual([]);
+      expect(rows.late.map((r) => r.amount)).toEqual([1200]);
+    }
   });
 });
