@@ -345,3 +345,63 @@ describe("loan postings generated before a payment synced", () => {
     expect(a.transactions().find((t) => t.id === nov.id)).toBeDefined();
   });
 });
+
+describe("older payments after the two devices meet", () => {
+  it.each(["description", "restore"] as const)(
+    "keeps the original dates when changing the payoff (%s)",
+    (change) => {
+      const { a, b, id, loan, payer, line } = offline("open");
+      Ledger.sync(a, b);
+      expect(a.accountBalance(loan.id)).toBe(0);
+      if (change === "restore") {
+        a.ok({ type: "transaction.delete", id });
+        a.ok({ type: "transaction.restore", id });
+      } else {
+        a.ok({
+          type: "transaction.upsert",
+          id,
+          body: {
+            type: "expense",
+            date: "2026-10-08",
+            accountId: payer.id,
+            lineId: line.id,
+            amount: 1500,
+            description: "Remboursé",
+          },
+        });
+      }
+      Ledger.sync(b, a);
+      for (const device of [a, b]) {
+        expect(device.accountBalance(loan.id)).toBe(0);
+        expect(device.accountBalance(payer.id)).toBe(2500);
+        expect(device.transactions().map((t) => t.id)).toEqual([id]);
+        expect(device.run(automatic)).toMatchObject({ writes: [] });
+      }
+    },
+  );
+  it.each([
+    [999, 1, 1],
+    [1000, 1, 0],
+    [1001, 0, 499],
+    [1499, 0, 1],
+    [500, 2, 0],
+  ])(
+    "retains only the instalments covered after paying %i",
+    (amount, count, remaining) => {
+      const { a, b, loan, payer, correct } = offline("open");
+      correct(amount);
+      Ledger.sync(b, a);
+      for (const device of [a, b]) {
+        expect(
+          device
+            .transactions()
+            .filter((t) => t.source === "automatic")
+            .map((t) => t.date),
+        ).toEqual(["2026-11-08", "2026-12-08"].slice(0, count));
+        expect(device.accountBalance(loan.id)).toBe(remaining);
+        expect(device.accountBalance(payer.id)).toBe(2500 + remaining);
+        expect(device.run(automatic)).toMatchObject({ writes: [] });
+      }
+    },
+  );
+});
