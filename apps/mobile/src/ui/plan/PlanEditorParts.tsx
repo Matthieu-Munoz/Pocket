@@ -1,5 +1,6 @@
 import {
   addMonths,
+  budgetMonthOf,
   type Cents,
   dayOrdinal,
   formatMoney,
@@ -8,8 +9,10 @@ import {
   MAX_CENTS,
   type MonthInput,
   type MonthKey,
+  monthWords,
   planGoal,
   planHistory,
+  plannedIn,
   spokenMoney,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
@@ -242,6 +245,11 @@ export function LineMeaning({
     line.frequency === "once"
       ? EDITOR_COPY.inMonth(monthLabel(line.startMonth))
       : EDITOR_COPY.period[line.frequency];
+  const specificPayment =
+    line.instalmentCount &&
+    line.frequency === "monthly" &&
+    amount !== planned &&
+    plannedIn(line, month, input);
   const history =
     line.kind === "spending" ? planHistory(input, line, today, amount) : null;
   const goal =
@@ -275,7 +283,9 @@ export function LineMeaning({
   return (
     <>
       <Meaning>
-        {period}
+        {specificPayment
+          ? `${period}, ${euros(planned)} ${EDITOR_COPY.inMonth(monthWords(month, budgetMonthOf(today, input.rules)))}`
+          : period}
         {line.frequency === "weekly" && amount
           ? EDITOR_COPY.soit(euros(planned), monthLabel(month))
           : carried

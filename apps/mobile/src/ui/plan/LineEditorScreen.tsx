@@ -10,10 +10,12 @@ import {
   type Line,
   type LineKind,
   type LineOverride,
+  type MonthInput,
   type MonthKey,
   monthClosedMessage,
   monthWords,
   newId,
+  paymentOverrides,
   planOverrideAmount,
   previewPlan,
   startingKind,
@@ -170,6 +172,24 @@ export function LineEditorScreen({
   );
 }
 
+function effectiveOverrides(line: Line, input: MonthInput): LineOverride[] {
+  const stored = input.overrides.filter((o) => o.lineId === line.id);
+  const closed = new Set(
+    input.closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
+  );
+  return [
+    ...paymentOverrides(
+      line,
+      stored,
+      input,
+      closed,
+      input.history ?? input.transactions,
+    ),
+  ]
+    .map(([month, row]) => ({ ...row, month }))
+    .sort((a, b) => a.month.localeCompare(b.month));
+}
+
 function initialForm(
   data: LocalData,
   line: Line | null,
@@ -178,6 +198,9 @@ function initialForm(
   kind?: LineKind,
 ): LineForm {
   if (line) {
+    // A split has no month scope. Its field edits the regular rate, while
+    // the sentence and expanded exceptions show the actual payments.
+    if (line.instalmentCount) return lineFormFromLine(line);
     const override = data.overrides.find(
       (o) => o.lineId === line.id && o.month === month,
     );
@@ -310,9 +333,14 @@ function LineEditor({
   const monthOnly = scopeShown && (scope === "month" || form.amount === 0);
   const readOnly = saving;
   const dirty = formChanged(start, form);
-  const overrides = line
-    ? overridesWithEdits(line.id, data.overrides, overrideEdits)
-    : [];
+  const show = form.frequency === "once" ? form.onceMonth : month;
+  const input = usePlanInput(data.rules, today, show);
+  const overrides =
+    line?.instalmentCount && input
+      ? effectiveOverrides(line, input)
+      : line
+        ? overridesWithEdits(line.id, data.overrides, overrideEdits)
+        : [];
   const shownOverrides = dropsOverrides(start, form) ? [] : overrides;
   const instalment = line ? instalmentViewOf(line, data, today, "full") : null;
   const instalmentGroup = line
@@ -330,8 +358,6 @@ function LineEditor({
     }
   };
 
-  const show = form.frequency === "once" ? form.onceMonth : month;
-  const input = usePlanInput(data.rules, today, show);
   const unchanged = !!line && form.amount === start.amount;
   // An existing override may supply the displayed amount. Editing a name
   // must never copy that override into the base monthly rate.
@@ -344,8 +370,13 @@ function LineEditor({
     ...lineBody({ ...persisted, amount: persisted.amount ?? 0 }),
   } as Line;
   const validDay = !form.dueDay || /^(?:[1-9]|[12]\d|3[01])$/.test(form.dueDay);
+  // A base-rate patch keeps every individual payment, including an
+  // exception whose old storage key happens to be the selected month.
+  const preserveOverride = unchanged || !!line?.instalmentCount;
   const preview =
-    input && validDay ? previewPlan(input, draft, monthOnly, unchanged) : null;
+    input && validDay
+      ? previewPlan(input, draft, monthOnly, preserveOverride)
+      : null;
   const groupLabel = (group: { name: string; id: string }) => {
     const count = data.lines.filter(
       (l) => l.groupId === group.id && !l.archivedAt,

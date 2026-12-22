@@ -1234,18 +1234,23 @@
     "digest": "a8046085ce5b89d8394d7f7cf4d88dcb1de05aa0e67fab73051c51199f71b013"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.save.save-a-line-or-group",
       "plan.tray.reveal",
       "controls.dialog.close-an-edited-form",
       "controls.pending.submit-a-slow-request",
-      "plan.detail.select-a-line-or-single-line-group"
+      "plan.detail.select-a-line-or-single-line-group",
+      "plan.instalment.check-a-multi-payment-purchase",
+      "plan.radio.change-this-month-or-all-months",
+      "plan.expand.reveal-plus-doptions-or-montants-differents",
+      "plan.insert.add-a-month-specific-amount",
+      "plan.remove.remove-an-override"
     ],
-    "reason": "The first accepted exit owns navigation. Preserve the native discard dialog, original blocked action and still tray while ignoring obsolete callbacks.",
-    "evidence": "Keel Android host tests in PlanFormScreen.test.tsx and LineEditorScreen.test.tsx exercise late approval, delayed writes, Back, Keep and Retry. Native stack, TalkBack and physical feedback are unverified.",
+    "reason": "Keep the split rate separate from calendar-specific payments. Existing row actions, scope and still tray keep their triggers, timing, reduced settings and owners.",
+    "evidence": "LineEditorScreen.test.tsx covers calendar shifts, cancel, rename, base and manual edits, and rejected removal targets. Offline previews inspected in both modes. Physical movement, keyboard and TalkBack unverified.",
     "area": "plan",
-    "digest": "aaf048644d5bb4507c5f33bbce51cd21bc7fb46b321269c715fc7985a0d504e2"
+    "digest": "7e7dd4b96e03b21c2c399a842e5e96d339b1c8498b6608445ed32876ff4b02c4"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "unchanged",
@@ -4708,11 +4713,14 @@
   },
   "apps/mobile/src/ui/plan/PlanEditorParts.tsx": {
     "decision": "unchanged",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "plan.instalment.check-a-multi-payment-purchase"
+    ],
+    "reason": "Use the existing static schedule sentence to distinguish a specific payment from the editable rate. Field, progress, tray and native input keep their owners and motion.",
+    "evidence": "PlanEditorParts.test.tsx checks the actual words with and without a different payment, plus focus and amount edits. Offline previews inspected in both modes. Device visuals, reduced motion and TalkBack unverified.",
     "area": "plan",
-    "digest": "1ec6be319d79985c398091e654eb7395024bf225c45e07faf2cad34252f42573"
+    "digest": "590c9678ba57e1cd001c07b416ec77f69ecb14fb0156e62652e08a10ea163874"
   },
   "apps/web/src/ui/plan/editor-parts.tsx": {
     "decision": "unchanged",
