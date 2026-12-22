@@ -315,6 +315,22 @@ describe("the words of each slip", () => {
     expect(on("2026-12-28", "2027-01-02")).toBe("68 € prévus le 28 décembre");
   });
 
+  it("distinguishes unresolved occurrences of the same bill in different years", () => {
+    const { all } = slips({
+      due: [bill(), bill({ dueDate: d("2027-12-10"), month: m("2027-12") })],
+      today: d("2028-01-21"),
+      month: m("2028-01"),
+    });
+    expect(all.map((item) => plain(item.detail))).toEqual([
+      "68 € prévus le 10 décembre 2026",
+      "68 € prévus le 10 décembre 2027",
+    ]);
+    expect(all.map((item) => plain(item.spoken))).toEqual([
+      "Valider Électricité le 10 décembre 2026",
+      "Valider Électricité le 10 décembre 2027",
+    ]);
+  });
+
   it("the tips, with the mouse's own sentence", () => {
     expect(only({ tipsSeen: [] })).toMatchObject({
       detail: "Tout ce qui est prévu en est déjà retiré.",

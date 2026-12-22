@@ -3,6 +3,7 @@ import {
   REPORTS_COPY as C,
   type CommandInput,
   formatMoney,
+  type Id,
   type LocalState,
   type MonthKey,
   monthInputFor,
@@ -27,6 +28,31 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { type HabitRow, monthWord, type ReportsData } from "./reports-view";
 
 /**
+ * Where _Prévoir_ puts a new line (the lock doesn't say): the group that
+ * holds the most live spending lines, the first in plan order on a tie.
+ */
+export function prevoirGroup(state: LocalState): Id | null {
+  const count = new Map<Id, number>();
+  for (const l of state.all("line"))
+    if (l.archivedAt === null && l.kind === "spending")
+      count.set(l.groupId, (count.get(l.groupId) ?? 0) + 1);
+  const groups = state
+    .all("group")
+    .filter((g) => g.archivedAt === null)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  let best: Id | null = groups[0]?.id ?? null;
+  let most = 0;
+  for (const g of groups) {
+    const n = count.get(g.id) ?? 0;
+    if (n > most) {
+      best = g.id;
+      most = n;
+    }
+  }
+  return best;
+}
+
+/**
  * _Marge prévue_ of `month` as Plan says it: what _Prévoir_ draws on.
  */
 export function plannedMargin(state: LocalState, month: MonthKey): number {
@@ -48,22 +74,28 @@ export default function Prevoir({
   close: () => void;
 }) {
   const next = data.bundle.nextMonth.month;
-  const margin = useMonthsBundle((s) => plannedMargin(s, next), [next]);
-  if (margin === null) return null;
-  return (
-    <PrevoirSheet habit={habit} data={data} margin={margin} close={close} />
+  const plan = useMonthsBundle(
+    (state) => ({
+      margin: plannedMargin(state, next),
+      groupId: prevoirGroup(state),
+    }),
+    [next],
   );
+  if (!plan) return null;
+  return <PrevoirSheet habit={habit} data={data} {...plan} close={close} />;
 }
 
 function PrevoirSheet({
   habit,
   data,
   margin,
+  groupId,
   close,
 }: {
   habit: HabitRow;
   data: ReportsData;
   margin: number;
+  groupId: Id | null;
   close: () => void;
 }) {
   const run = useRun();
@@ -86,7 +118,6 @@ function PrevoirSheet({
   const send = (command: CommandInput) =>
     run<CommandInput["type"]>(command as never);
   async function add() {
-    const { groupId } = data;
     if (!groupId || busy) return;
     setBusy(true);
     setError("");

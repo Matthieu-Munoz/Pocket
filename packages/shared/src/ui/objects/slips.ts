@@ -283,7 +283,14 @@ function currentSlips(input: SlipInput): HomeSlip[] {
     );
   for (const item of waiting) {
     const line = input.lines.find((l) => l.id === item.lineId);
-    if (line) slips.push(dueSlip(item, line.name, today));
+    if (line) {
+      // Older open months can leave the same line awaiting confirmation
+      // more than once. Give each action a date, including its year.
+      const repeated = waiting.some(
+        (other) => other !== item && other.lineId === item.lineId,
+      );
+      slips.push(dueSlip(item, line.name, today, repeated));
+    }
   }
   for (const item of input.renewals ?? [])
     slips.push(
@@ -337,12 +344,19 @@ function currentSlips(input: SlipInput): HomeSlip[] {
   return [...slips, ...input.transfers.map(transferSlip)];
 }
 
-function dueSlip(item: DueItem, name: string, today: IsoDate): HomeSlip {
+function dueSlip(
+  item: DueItem,
+  name: string,
+  today: IsoDate,
+  repeated: boolean,
+): HomeSlip {
   const { lineId, month, planned, dueDate } = item;
   const amount = formatMoney(planned);
-  const day = sameMonth(dueDate, today)
-    ? dayNumber(dueDate)
-    : dayWords(dueDate);
+  const day = repeated
+    ? `${dayWords(dueDate)} ${dueDate.slice(0, 4)}`
+    : sameMonth(dueDate, today)
+      ? dayNumber(dueDate)
+      : dayWords(dueDate);
   return slip({
     id: `due:${lineId}:${month}`,
     key: "due",
@@ -352,7 +366,7 @@ function dueSlip(item: DueItem, name: string, today: IsoDate): HomeSlip {
         ? `${amount} aujourd’hui`
         : `${amount} ${agree(planned, "prévu")} le ${day}`,
     button: "Valider",
-    spoken: `Valider ${name}`,
+    spoken: repeated ? `Valider ${name} le ${day}` : `Valider ${name}`,
     more: {
       text: null,
       choices: [

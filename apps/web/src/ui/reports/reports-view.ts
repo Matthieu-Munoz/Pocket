@@ -51,8 +51,6 @@ export type ReportsData = {
   lines: ReadonlyMap<Id, { name: string; color: GroupColor | null }>;
   /** What is in the plan already: `oneOff` (the surprises line), or a habit's key. */
   planned: ReadonlyMap<string, PlannedHabit>;
-  /** Where _Prévoir_ puts a new line (`prevoirGroup`). */
-  groupId: Id | null;
 };
 
 /** Rapports' data; null before setup (no month rules). */
@@ -78,33 +76,7 @@ export function reportsData(
     current,
     lines,
     planned,
-    groupId: prevoirGroup(state),
   };
-}
-
-/**
- * Where _Prévoir_ puts a new line (the lock doesn't say): the group that
- * holds the most live spending lines, the first in plan order on a tie.
- */
-export function prevoirGroup(state: LocalState): Id | null {
-  const count = new Map<Id, number>();
-  for (const l of state.all("line"))
-    if (l.archivedAt === null && l.kind === "spending")
-      count.set(l.groupId, (count.get(l.groupId) ?? 0) + 1);
-  const groups = state
-    .all("group")
-    .filter((g) => g.archivedAt === null)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  let best: Id | null = groups[0]?.id ?? null;
-  let most = 0;
-  for (const g of groups) {
-    const n = count.get(g.id) ?? 0;
-    if (n > most) {
-      best = g.id;
-      most = n;
-    }
-  }
-  return best;
 }
 
 const money = (cents: number) => formatMoney(cents);
