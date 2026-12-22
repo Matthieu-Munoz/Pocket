@@ -6,7 +6,7 @@
 // (`close.close.cloturer-the-budget-month`). A refused write keeps the slip.
 // _Clôturer_ without a choice says why and moves TalkBack to the first pot.
 // Reduced motion: everything in place at once. No _Terminer_.
-import type { Id } from "@pocket/shared";
+import type { DueSkipRequest, Id } from "@pocket/shared";
 import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
 import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
@@ -93,7 +93,10 @@ vi.mock("../home/writes", () => ({
   writes: {
     closeMonth: vi.fn(async () => ({ pendingTransfer: null })),
     reopenMonth: vi.fn(async () => ({})),
-    skipDue: vi.fn(async () => ({ previous: null })),
+    skipDue: vi.fn(async (body: DueSkipRequest) => ({
+      previous: null,
+      override: { ...body, amount: 0 },
+    })),
     undoSkip: vi.fn(async () => ({})),
     validateDue: vi.fn(async () => ({ transactionId: "tx-paid" })),
     undoValidate: vi.fn(async () => ({})),
@@ -444,10 +447,19 @@ describe("one bill", () => {
       month: NOV,
     });
     await live(() => snack()?.action?.onPress());
-    expect(writes.undoSkip).toHaveBeenCalledWith(
-      { lineId: bill.id, month: NOV },
-      null,
-    );
+    expect(writes.undoSkip).toHaveBeenCalledWith({
+      previous: null,
+      override: { lineId: bill.id, month: NOV, amount: 0 },
+    });
+    await p.unmount();
+  });
+
+  it("reports a refused Undo after another change to the skipped bill", async () => {
+    const p = await page(one());
+    await p.press("slip-third");
+    vi.mocked(writes.undoSkip).mockRejectedValueOnce(new Error("refusé"));
+    await live(() => snack()?.action?.onPress());
+    expect(snack()?.message).toBe("Error: refusé");
     await p.unmount();
   });
 
@@ -507,10 +519,10 @@ describe("several bills", () => {
     await live(() => snack()?.action?.onPress());
     await live(() => new Promise((r) => setTimeout(r, 0)));
     expect(writes.undoValidate).toHaveBeenCalledWith("tx-paid");
-    expect(writes.undoSkip).toHaveBeenCalledWith(
-      { lineId: b.id, month: NOV },
-      null,
-    );
+    expect(writes.undoSkip).toHaveBeenCalledWith({
+      previous: null,
+      override: { lineId: b.id, month: NOV, amount: 0 },
+    });
     await p.unmount();
   });
 });

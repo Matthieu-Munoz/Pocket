@@ -184,9 +184,9 @@ describe("today's writes on the local store", () => {
       .all("lineOverride")
       .filter((o) => o.lineId === X.lines.netflix && o.month === DEC);
     const body = { lineId: X.lines.netflix, month: DEC };
-    const { previous } = await writes.skipDue(body);
-    expect(previous).toBe(before[0]?.amount ?? null);
-    await writes.undoSkip(body, previous);
+    const receipt = await writes.skipDue(body);
+    expect(receipt.previous).toBe(before[0]?.amount ?? null);
+    await writes.undoSkip(receipt);
     const after = store.state
       .all("lineOverride")
       .filter((o) => o.lineId === X.lines.netflix && o.month === DEC);

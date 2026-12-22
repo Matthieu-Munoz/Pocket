@@ -361,12 +361,12 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
   const notPaid = (lineId: Id, m: MonthKey) =>
     void answer(async () => {
       const body = { lineId, month: m };
-      const { previous } = await writes.skipDue(body);
+      const receipt = await writes.skipDue(body);
       snackbar.show({
         message: C.notPaidSnack(nameOf(lineId), word),
         action: {
           label: C.cancel,
-          onPress: () => settle(writes.undoSkip(body, previous)),
+          onPress: () => settle(writes.undoSkip(receipt), { failed }),
         },
       });
     }).catch(failed);
@@ -412,7 +412,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
           done.push({
             lineId: body.lineId,
             validated: false,
-            undo: () => writes.undoSkip(body, r.previous),
+            undo: () => writes.undoSkip(r),
           });
         }
       } catch (e) {
@@ -433,7 +433,7 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
         message: C.validateBills(plan.validate.length, items.items.length),
         action: {
           label: C.cancel,
-          onPress: () => settle(undo()),
+          onPress: () => settle(undo(), { failed }),
         },
       });
     }).catch((e) =>
