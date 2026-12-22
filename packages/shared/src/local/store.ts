@@ -67,6 +67,8 @@ export type StoreContext = {
   deviceId: Id;
   /** Wall-clock ms, corrected by `StoreMeta.clockOffsetMs` by the store. */
   wallMs: () => number;
+  /** Clock read from the latest relay response and its monotonic age. */
+  relayNow?: () => number | null;
   /** The since-boot clock, where the platform has one (`anchorClock`); null when it can't be read. */
   bootClock?: () => BootClock | null;
   /**
@@ -1256,7 +1258,14 @@ export class LocalStore {
 
   /** Now on the corrected clock, ms. */
   private wallNow(): number {
-    return this.correctedAt(this.ctx.wallMs(), this.bootNow());
+    const local = this.correctedAt(this.ctx.wallMs(), this.bootNow());
+    // A Date or a clock change may arrive while a command waits behind
+    // storage. Sample again here, inside the serial queue, before dating
+    // writes. The sync runner still persists offset and anchor corrections.
+    const relay = this.ctx.relayNow?.() ?? null;
+    return relay !== null && Math.abs(local - relay) > MAX_CLOCK_AHEAD_MS
+      ? relay
+      : local;
   }
 
   private bootNow(): BootClock | null {

@@ -25,6 +25,7 @@ import {
   PullSession,
   pushBatch,
   pushSealed,
+  relayTime,
   type SealedRecordWire,
   type SealedRow,
   SYNC_BATCH_MAX,
@@ -420,12 +421,10 @@ export class SyncRunner {
 
   /** The server's time now, from its last `Date` and how long ago it came; or null. */
   private serverNow(): number | null {
-    const last = this.options.lastServerDate?.() ?? null;
-    if (last === null) return null;
-    const ms = Date.parse(last.date);
-    if (!Number.isFinite(ms)) return null;
-    const monoNow = this.options.monoNow ?? this.options.wallMs;
-    return ms + Math.max(0, monoNow() - last.receivedAtMs);
+    return relayTime(
+      this.options.lastServerDate?.(),
+      this.options.monoNow ?? this.options.wallMs,
+    );
   }
 
   /** The offset from the relay's last `Date`, when the corrected clock is far off. */

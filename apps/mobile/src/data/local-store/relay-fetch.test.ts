@@ -112,3 +112,18 @@ describe("the relay's fetch", () => {
     expect(seen).toEqual([{ date, receivedAtMs: 4_242 }]);
   });
 });
+
+it.each(["invalid", "Tue, 31 Feb 2027 11:00:00 GMT", "2027-03-15"])(
+  "does not capture an invalid HTTP date (%s)",
+  async (date) => {
+    const seen: ServerDate[] = [];
+    const f = timedFetch({
+      fetch: response(async () => "{}", date),
+      timeoutMs: 30000,
+      monoNow: () => 100,
+      onDate: (d) => seen.push(d),
+    });
+    await (await f("/sync", INIT)).text();
+    expect(seen).toEqual([]);
+  },
+);
