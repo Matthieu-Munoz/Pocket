@@ -26,6 +26,7 @@ import {
   closeShareChoose,
   closeShareStep,
   closeShareView,
+  closeSpendingRows,
   ERROR_MESSAGES,
   formatMoney,
   type Id,
@@ -49,6 +50,7 @@ import {
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { syncLocalNow, useRelaySync } from "@/data/local-store";
+import { monthInputFor } from "@/data/month-input";
 import { dayOf, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
@@ -622,52 +624,34 @@ function ClosePage({ state, data }: { state: PageState; data: LocalData }) {
             },
     },
   );
-  const range = snapshot.range;
-  const inMonth = (date: IsoDate) => date >= range.start && date <= range.end;
-  const unplanned = data.transactions
-    .filter(
-      (t) =>
-        t.deletedAt === null &&
-        t.lineId === null &&
-        t.type === "expense" &&
-        !t.beforePocket &&
-        inMonth(t.countsFor ? range.start : t.date) &&
-        (t.countsFor === null || t.countsFor === month),
-    )
-    .map((t) => ({
-      id: t.id,
-      name: t.name?.trim() || t.description?.trim() || C.split.unplanned,
-      amount: t.amount,
-    }));
+  const input = monthInputFor(data, month, today);
+  const rows = input
+    ? closeSpendingRows(input, open ? null : state.close.closedAt, snapshot)
+    : { unplanned: [], late: [] };
   const detail = closeDetailView(snapshot, {
     lines: data.lines,
-    unplanned,
+    unplanned: rows.unplanned.map(({ tx, amount }) => ({
+      id: tx.id,
+      name: tx.name?.trim() || tx.description?.trim() || C.split.unplanned,
+      amount,
+    })),
     unresolved: open ? state.preview.unresolved : [],
     skipped: open ? [] : state.close.effects.skippedLineIds,
   });
-  const late = open
-    ? []
-    : lateLines(
-        data.transactions
-          .filter(
-            (t) =>
-              t.deletedAt === null &&
-              inMonth(t.date) &&
-              t.createdAt > state.close.closedAt,
-          )
-          .map((t) => ({
-            id: t.id,
-            // Never an empty name: _Hors plan, 12 €, ajoutée le…_, as web.
-            name:
-              t.name?.trim() ||
-              t.description?.trim() ||
-              (t.lineId && nameOf(t.lineId)) ||
-              C.split.unplanned,
-            amount: t.amount,
-            createdOn: dayOf(t.createdAt),
-          })),
-        addMonths(month, 1),
-      );
+  const late = lateLines(
+    rows.late.map(({ tx, amount }) => ({
+      id: tx.id,
+      name:
+        tx.name?.trim() ||
+        tx.description?.trim() ||
+        (tx.lineId && nameOf(tx.lineId)) ||
+        C.split.unplanned,
+      amount,
+      createdOn: dayOf(tx.createdAt),
+    })),
+    addMonths(month, 1),
+    open ? undefined : state.lateChange,
+  );
 
   // The front slip's question and answers.
   const frontBody = (() => {

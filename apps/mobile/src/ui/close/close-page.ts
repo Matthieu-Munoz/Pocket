@@ -21,6 +21,7 @@ import {
   type IsoDate,
   type LeftoverSlip,
   type LeftoverSplit,
+  lateChangeNote,
   type MonthKey,
   type MonthSnapshot,
   monthName,
@@ -530,7 +531,25 @@ export function closeDetailView(
 export function lateLines(
   late: readonly { id: Id; name: string; amount: Cents; createdOn: IsoDate }[],
   into: MonthKey,
+  net?: Cents | null,
 ): { key: string; text: string; spoken: string }[] {
+  // A correction or deletion may also have changed the carry. The store's
+  // net amount then explains it more accurately than the new purchases.
+  if (
+    net !== undefined &&
+    late.reduce((sum, t) => sum - t.amount, 0) !== (net ?? 0)
+  ) {
+    const text = lateChangeNote(net);
+    if (!text || !net) return [];
+    const sign = { sign: "ledger" } as const;
+    return [
+      {
+        key: "net",
+        text,
+        spoken: text.replace(formatMoney(net, sign), spokenMoney(net, sign)),
+      },
+    ];
+  }
   const word = monthWord(into);
   return late.map((t) => {
     const date = `${dayOrdinal(dayOf(t.createdOn))} ${monthOfDate(t.createdOn)}`;

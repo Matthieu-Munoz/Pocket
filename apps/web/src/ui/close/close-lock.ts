@@ -10,6 +10,7 @@ import {
   type ClosePreview,
   type CloseShareInput,
   closeEquation,
+  closeSpendingRows,
   type DueItem,
   dayOrdinal,
   type FilledPocketView,
@@ -26,6 +27,7 @@ import {
   type MonthKey,
   type MonthSnapshot,
   type MonthStartRule,
+  monthInputWithRules,
   monthName,
   NBSP,
   type ObjectPot,
@@ -35,7 +37,6 @@ import {
   settingsResponseOf,
   spokenMoney,
   todayIn,
-  transactionsForMonthsOf,
 } from "@pocket/shared";
 import { monthWord } from "./close-copy";
 
@@ -543,34 +544,27 @@ export function closeExtrasOf(
       goal: p.targetAmount,
     }),
   );
-  const lineIds = new Set<string>(lines.map((l) => l.id));
-  const expenses = rules.length
-    ? transactionsForMonthsOf(state, [month], rules).filter(
-        (t) =>
-          t.deletedAt === null &&
-          t.type === "expense" &&
-          (t.lineId === null || !lineIds.has(t.lineId)),
-      )
-    : [];
-  const named = (t: (typeof expenses)[number]) =>
+  if (!rules.length) return { pots, unplanned: [], late: null };
+  const { unplanned, late } = closeSpendingRows(
+    monthInputWithRules(state, rules, month),
+    closedAt,
+  );
+  const named = (t: (typeof unplanned)[number]["tx"]) =>
     t.name?.trim() || t.description?.trim() || C.split.unplanned;
-  const inMonth = closedAt
-    ? expenses.filter((t) => t.createdAt <= closedAt)
-    : expenses;
-  const after = closedAt ? expenses.filter((t) => t.createdAt > closedAt) : [];
-  const late = after.length === 1 ? after[0] : undefined;
+  const after = late.length === 1 ? late[0] : undefined;
   return {
     pots,
-    unplanned: inMonth
-      .map((t) => ({ name: named(t), amount: t.amount as Cents }))
+    unplanned: unplanned
+      .map(({ tx, amount }) => ({ name: named(tx), amount }))
       .sort((a, b) => b.amount - a.amount),
-    late: late
-      ? {
-          name: named(late),
-          amount: late.amount as Cents,
-          date: todayIn(POCKET_TIME_ZONE, new Date(late.createdAt)),
-        }
-      : null,
+    late:
+      after && after.tx.lineId === null
+        ? {
+            name: named(after.tx),
+            amount: after.amount,
+            date: todayIn(POCKET_TIME_ZONE, new Date(after.tx.createdAt)),
+          }
+        : null,
   };
 }
 

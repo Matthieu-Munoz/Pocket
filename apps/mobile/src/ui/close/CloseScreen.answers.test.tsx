@@ -7,6 +7,7 @@
 // _Clôturer_ without a choice says why and moves TalkBack to the first pot.
 // Reduced motion: everything in place at once. No _Terminer_.
 import type { Id } from "@pocket/shared";
+import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
 import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -800,4 +801,56 @@ describe("a purchase added after the close", () => {
     );
     await p.unmount();
   });
+});
+
+it("opens the frozen Hors plan subtotal without the pot-paid train or the late purchase", async () => {
+  const data = bootstrapFixture() as LocalData;
+  data.transactions.push(...exampleNovembreTransactions);
+  const close = data.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  const p = await page({ ...closed(), close, lateChange: -1200 }, data);
+  const index = (await p.look())
+    .filter((d) => d.props.testID === "close-detail-row")
+    .findIndex((d) =>
+      String(d.props.accessibilityLabel).startsWith("Hors plan,"),
+    );
+  expect(index).toBeGreaterThanOrEqual(0);
+  await p.press("close-detail-row", index);
+  const text = await p.text();
+  expect(text).toContain("− 512,05 €");
+  expect(text).toContain(
+    "Hors plan, 12 €, ajoutée le 8 décembre : comptée en décembre.",
+  );
+  expect(text).not.toContain("Billets de train");
+  expect(text).not.toContain("12 €");
+  expect(text).toEqual(
+    expect.arrayContaining([
+      "200 €",
+      "120 €",
+      "90 €",
+      "50 €",
+      "32,05 €",
+      "20 €",
+    ]),
+  );
+  await p.unmount();
+});
+
+it("reports the net late change when an edit prevents reconstructing the purchases", async () => {
+  const data = bootstrapFixture() as LocalData;
+  const close = data.closes.find((c) => c.month === NOV);
+  if (!close) throw new Error("no November close");
+  data.transactions.push(
+    ...exampleNovembreTransactions.map((t) =>
+      t.amount === 3205
+        ? { ...t, amount: 3305, updatedAt: "2026-12-09T10:00:00.000Z" }
+        : t,
+    ),
+  );
+  const p = await page({ ...closed(), close, lateChange: -1300 }, data);
+  expect(await p.text()).toContain("Modifié après clôture : −13 €");
+  expect((await p.byId("close-late"))?.accessibilityLabel).toContain(
+    "moins 13 euros",
+  );
+  await p.unmount();
 });
