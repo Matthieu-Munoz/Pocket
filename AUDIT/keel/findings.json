@@ -729,5 +729,145 @@
     "author": "lead",
     "status": "no discrepancy in fixture",
     "fix": null
+  },
+  "K102": {
+    "owner": "lead",
+    "case": "ANDROID-CLOSED-SPLIT-MARGIN",
+    "author": "closededitor",
+    "status": "awaiting retest",
+    "fix": "2654cb57"
+  },
+  "K103": {
+    "owner": "lead",
+    "case": "ANDROID-SINGLE-EXIT",
+    "author": "closededitor",
+    "status": "awaiting retest",
+    "fix": "2654cb57"
+  },
+  "K104": {
+    "owner": "lead",
+    "case": "ANDROID-GROUP-DISMISS",
+    "author": "closededitor",
+    "status": "awaiting retest",
+    "fix": "2654cb57"
+  },
+  "K105": {
+    "owner": "lead",
+    "case": "SHARED-PARTIAL-SPLIT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "be53131f"
+  },
+  "K106": {
+    "owner": "lead",
+    "case": "SHARED-OFFLINE-DAY",
+    "author": "mergeorder",
+    "status": "awaiting retest",
+    "fix": "c8557d98"
+  },
+  "K107": {
+    "owner": "lead",
+    "case": "SHARED-OLD-SPLIT-READER",
+    "author": "lead",
+    "status": "open",
+    "fix": null
+  },
+  "K108": {
+    "owner": "lead",
+    "case": "WEB-RETRY-AUTOMATIC",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "85ac0e2d"
+  },
+  "K109": {
+    "owner": "lead",
+    "case": "ANDROID-ATOMIC-BACKUP",
+    "author": "atomicrestore",
+    "status": "awaiting retest",
+    "fix": "5a8ba693"
+  },
+  "K110": {
+    "owner": "lead",
+    "case": "ANDROID-BACKUP-RELAY-CURSOR",
+    "author": "atomicrestore",
+    "status": "awaiting retest",
+    "fix": "5a8ba693"
+  },
+  "K111": {
+    "owner": "lead",
+    "case": "SHARED-SPLIT-PUSH",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e664ba9d"
+  },
+  "K112": {
+    "owner": "lead",
+    "case": "SHARED-EDIT-ANOTHER-PAYMENT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e664ba9d"
+  },
+  "K114": {
+    "owner": "lead",
+    "case": "SHARED-LATE-CLOSE-SPLIT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "e664ba9d"
+  },
+  "K113": {
+    "owner": "lead",
+    "case": "ANDROID-SAVE-BACK",
+    "author": "closededitor",
+    "status": "awaiting retest",
+    "fix": "56622c54"
+  },
+  "K115": {
+    "owner": "lead",
+    "case": "ANDROID-RATE-FIELD",
+    "author": "amounteditor",
+    "status": "awaiting retest",
+    "fix": "633bbc8c"
+  },
+  "K116": {
+    "owner": "lead",
+    "case": "WEB-OVERRIDE-MONTH",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "518c8edb"
+  },
+  "K117": {
+    "owner": "lead",
+    "case": "ANDROID-RESTORE-WATCHER",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0f010d5a"
+  },
+  "K118": {
+    "owner": "lead",
+    "case": "WEB-LATER-PLAN",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0f010d5a"
+  },
+  "K119": {
+    "owner": "lead",
+    "case": "SHARED-ROTATED-PUSH",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "dd4b21da"
+  },
+  "K120": {
+    "owner": "lead",
+    "case": "SHARED-MASKED-ROW",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "dd4b21da"
+  },
+  "K121": {
+    "owner": "lead",
+    "case": "SHARED-DELETE-PARTIAL",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "dd4b21da"
   }
 }
