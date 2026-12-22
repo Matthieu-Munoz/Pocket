@@ -7,7 +7,7 @@ import {
   type Id,
   longDay,
   monthOf,
-  type Renewal,
+  type RenewalPayment,
   type Renewals,
   renewalChoices,
   renewals,
@@ -58,7 +58,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
   const [stop, setStop] = useState<SubscriptionStop | null>(null);
   const ids = stop?.items.map((item) => item.id) ?? [];
   const after = stop?.after ?? false;
-  const [open, expand] = useState<Id | null>(null);
+  const [open, expand] = useState<string | null>(null);
   const [sheet, edit] = useState<"new" | Id | null>(null);
   const { save, busy, error } = useFutureSave();
   const chart = trial(v, ids, after, selected);
@@ -142,7 +142,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
         </Suspense>
       </div>
     ) : null;
-  function section(title: string, rows: Renewal[], total?: number) {
+  function section(title: string, rows: RenewalPayment[], total?: number) {
     return rows.length ? (
       <section className="mb-7">
         <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
@@ -155,12 +155,12 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
         </div>
         {rows.map((r) => {
           const { line: l } = r;
-          const active = open === l.id;
-          const testing = !r.stopped && ids.includes(l.id);
+          const active = open === r.key;
+          const testing = !r.readOnly && ids.includes(l.id);
           const yearly = l.frequency === "yearly";
           return (
             <div
-              key={l.id}
+              key={r.key}
               className={cx("mb-2 rounded-small", active && "bg-slip")}
             >
               <button
@@ -172,7 +172,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                 style={groupVars("lilas")}
                 data-track={!testing || undefined}
                 aria-expanded={active}
-                onClick={() => expand(active ? null : l.id)}
+                onClick={() => expand(active ? null : r.key)}
               >
                 {!testing ? (
                   <span
@@ -227,7 +227,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                     {C.was(formatMoney(r.previous), formatMoney(l.amount))}
                   </p>
                 ) : null}
-                {yearly && !r.final ? (
+                {yearly && !r.readOnly && !r.final ? (
                   <PickRows className="mt-2.5">
                     <PickRow label={C.warn}>
                       <select
@@ -254,7 +254,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                   </PickRows>
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {r.stopped ? null : r.final ? (
+                  {r.readOnly ? null : r.final ? (
                     <Button
                       variant="tonal"
                       size="object"
@@ -285,7 +285,7 @@ export function SubscriptionsScreen({ view: v }: { view: Renewals }) {
                       </Button>
                     </>
                   )}
-                  {!r.stopped ? (
+                  {!r.readOnly ? (
                     <Button
                       variant="text"
                       size="object"
