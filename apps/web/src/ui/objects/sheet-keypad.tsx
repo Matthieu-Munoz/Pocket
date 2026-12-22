@@ -75,7 +75,9 @@ export function useSheetAmount(start: string) {
 /**
  * Pocket's keys at the foot of a sheet that asks for an amount
  * (pocket-objects § Sheet rows): three columns, no validating key, the sheet
- * has its own button. They stay in view while what is above scrolls.
+ * has its own button. Leave 12rem above the roughly 16rem keypad for
+ * the sheet title and action. Where enlarged text needs more room,
+ * the keys scroll into view instead of covering the confirmation.
  */
 export function SheetKeypad({ onKey }: { onKey: (key: Key) => void }) {
   const look = cx(
@@ -90,7 +92,7 @@ export function SheetKeypad({ onKey }: { onKey: (key: Key) => void }) {
     "h-11.5 rounded-[0.8125rem] bg-slip",
   );
   return (
-    <div className="sticky bottom-[min(calc(-1.25rem-env(safe-area-inset-bottom)),calc(50dvh-16rem-env(safe-area-inset-bottom)))] z-1 -mx-4 mt-3.5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] hidden grid-cols-3 gap-x-1.75 gap-y-1.5 bg-surface-container-low px-3.5 pt-3 pb-[calc(1.1875rem+env(safe-area-inset-bottom))] max-medium:[@media(min-height:480px)]:grid">
+    <div className="sticky bottom-[min(calc(-1.25rem-env(safe-area-inset-bottom)),calc(100dvh-28rem-env(safe-area-inset-bottom)))] z-1 -mx-4 mt-3.5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] hidden grid-cols-3 gap-x-1.75 gap-y-1.5 bg-surface-container-low px-3.5 pt-3 pb-[calc(1.1875rem+env(safe-area-inset-bottom))] max-medium:[@media(min-height:480px)]:grid">
       {KEYS.map((key) => (
         <KeyButton key={key} className={look} onPress={() => onKey(key)}>
           <span

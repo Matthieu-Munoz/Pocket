@@ -4543,10 +4543,10 @@
       "home.objects.press",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Preserve native editing and the existing keypad. Keep confirmation reachable on a short sheet with enlarged text. No timing changes.",
-    "evidence": "Keel K40 and K41, inspect swap2, range and controls. Full and reduced previews, mixed editing and interrupted recovery in compact Chromium. Physical IME and TalkBack pending.",
+    "reason": "Let the compact keypad scroll far enough to read the entire confirmation at 200% text. Native editing behavior and key feedback stay unchanged.",
+    "evidence": "Keel K41, key-zoom reach and touch. Reduced Chromium 320x480 at 16, 24 and 32px root. Normal and reduced library, signed keyboard and touch checks. Native IME and TalkBack pending.",
     "area": "controls",
-    "digest": "fcde417bc577b9829d5108e47881634d519b61619e9cf1b63104985483665526"
+    "digest": "ac251a95745bf4cce800ef3f9244a755f8a6a5c84d68d09bce84f917a4b06953"
   },
   "apps/web/src/ui/plan/plan-months.tsx": {
     "decision": "unchanged",
