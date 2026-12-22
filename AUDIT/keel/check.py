@@ -98,6 +98,24 @@ def superseded(case, findings):
                     and findings.get(ref, {}).get("status") == "closed" for ref in refs))
 
 
+def structured_witnesses(path):
+    """Check explicit assertions. Raw traces and mixed, unnamed suites need human review."""
+    try:
+        records = lines(path) if path.suffix == ".jsonl" else [json.loads(path.read_text())]
+    except (ValueError, UnicodeDecodeError):
+        return {}
+    if len(records) == 1 and isinstance(records[0], list):
+        records = records[0]
+    by_case = collections.defaultdict(list)
+    for record in records:
+        if not isinstance(record, dict) or not {"expected", "observed"} <= record.keys():
+            continue
+        key = record.get("id")
+        if isinstance(key, str) or (key is None and len(records) == 1):
+            by_case[key].append(record)
+    return by_case
+
+
 def validate(manifests, cases, findings, folder, changed):
     errors = []
     counts = collections.defaultdict(collections.Counter)
@@ -114,7 +132,7 @@ def validate(manifests, cases, findings, folder, changed):
         errors.append("empty case ledger")
     all_ids = {row.get("id") for row in cases}
     by_id = {}
-    files = {}
+    files, witnesses = {}, {}
     for case in cases:
         key = case.get("id", "")
         if key in ids:
@@ -132,7 +150,7 @@ def validate(manifests, cases, findings, folder, changed):
                 or not isinstance(step.get("followUp"), str)
                 or not step["followUp"].strip()
                 or ("case" in step and (not isinstance(step["case"], str)
-                    or not step["case"] or step["case"] not in all_ids))):
+                    or not step["case"] or step["case"] == key or step["case"] not in all_ids))):
             errors.append(f"{key} incomplete or dangling transition")
         state = case.get("status")
         if state not in STATUSES:
@@ -146,6 +164,10 @@ def validate(manifests, cases, findings, folder, changed):
             for field in ("observed", "revision", "reviewer", "evidence", "inputs", "test"):
                 if not case.get(field):
                     errors.append(f"{key} unsupported {state}, missing {field}")
+            if state == "passed" and not any(
+                    e.get("path") and e["path"] in str(case.get("test", ""))
+                    for e in case.get("evidence", [])):
+                errors.append(f"{key} test names no attached artifact")
             if state == "passed" and (case.get("match") is not True or not case.get("challenge")):
                 errors.append(f"{key} lacks positive assertion and countercheck")
             if (state == "passed"
@@ -168,6 +190,14 @@ def validate(manifests, cases, findings, folder, changed):
                     files[path] = digest(path)
                 if files[path] != evidence.get("sha256"):
                     errors.append(f"{key} stale artifact")
+                if state == "passed" and path.suffix in (".json", ".jsonl"):
+                    if path not in witnesses:
+                        witnesses[path] = structured_witnesses(path)
+                    for result in witnesses[path].get(key, []) + witnesses[path].get(None, []):
+                        if (result.get("status", "passed") != "passed"
+                                or any(canonical(result[field]) != canonical(case.get(field))
+                                       for field in ("observed", "expected"))):
+                            errors.append(f"{key} contradictory structured evidence {path.name}")
         for ref in case.get("findings", []):
             if ref not in findings:
                 errors.append(f"{key} unknown finding {ref}")

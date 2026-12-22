@@ -99,6 +99,8 @@ def source_union(baseline):
          "3a814a6edddfe3e08587f13af0cc70417345b86c28b725bc1ddc2c2914dd40f6"),
         ("lens-map", "ed7092f8dc28888209a067106134ae3462a19e3854ce0853f9fd37459dbc4169",
          "3aa5b4223806c43a2756f6f3ff49bd8249bca2303dfd3f1b5d889574b572bcfd"),
+        ("loft-map", "8ff4cf8fa38dde3ead446f13f568e7903c2cf8e1bca158bf3b1138f933332037",
+         "ac2230940c3a4400e01379ee2d07df16dfc13506dcd40b8fdeeb312c91c7566f"),
     ]
     current, unindexed = [], {}
     for folder, files_pin, inventory_pin in freezes:
@@ -174,6 +176,9 @@ def project():
             rows.extend(row for row in added if row["id"] not in known)
             known = {row["id"] for row in rows}
             added = audit("lens-map/audit.md", "1f66cc14b02bbefe3f0d750deb18b402c3c77683f660dc49b2e6787a4403745a")
+            rows.extend(row for row in added if row["id"] not in known)
+            known = {row["id"] for row in rows}
+            added = audit("loft-map/audit.md", "94a3bf3ebe5d7da2414172c73f598789cb32b70db4d846e99496b0fc21339efb")
             rows.extend(row for row in added if row["id"] not in known)
         else:
             path = scratch / family / "inventory.jsonl"

@@ -17,7 +17,7 @@ class Ledger(unittest.TestCase):
             proof.write_text("synthetic negative controls")
             maps = {s: [{"id": "i", "variants": ["v"]}] for s in SOURCES}
             case = {k: k for k in "id owner requirement surface platform area entry state action expected next fixture observed revision reviewer challenge test".split()}
-            case.update(variant="v", status="passed", match=True, inputs=["input"],
+            case.update(variant="v", status="passed", match=True, inputs=["input"], test=proof.name,
                         expected="planned", observed="planned", next={"effect":"planned", "followUp":"repeat"},
                         links=[f"{s}/i" for s in SOURCES], evidence=[{"path":proof.name, "sha256":digest(proof)}])
 
@@ -62,7 +62,7 @@ class Closure(unittest.TestCase):
             links=[f"{s}/i" for s in SOURCES], findings=["K22"],
             evidence=[self.proof("before.jsonl", '{"cents": 12345}')])
         self.green = dict(self.red, id="FIELD-001-R", revision=self.fix, reviewer="independent",
-                          status="passed", match=True, observed='{"cents":null}',
+                          status="passed", match=True, test="replay.cjs after.jsonl", observed='{"cents":null}',
                           challenge="control with valid digits accepted",
                           evidence=[self.proof("after.jsonl", '{"cents": null}')])
         self.finding = dict(case="FIELD-001", owner="lead", author="lead",
@@ -145,10 +145,22 @@ class Closure(unittest.TestCase):
         self.assertTrue(self.errors(observed="saved 99999"))
         self.assertFalse(self.errors(observed="Reject the drop"))
 
+    def test_named_test_and_structured_witness(self):
+        for suffix in ("json", "jsonl"):
+            path = "result." + suffix
+            record = {"status": "passed", "expected": {"cents": None}, "observed": {"cents": None}}
+            witness = [self.proof(path, json.dumps(record))]
+            self.assertFalse(self.errors(test=path, evidence=witness))
+            self.assertTrue(self.errors(test="missing.ts", evidence=witness))
+            for bad in ({"observed": {"cents": 40000}}, {"status": "failed"},
+                        {"expected": "EUR 600", "observed": "EUR 600"}):
+                witness = [self.proof(path, json.dumps({**record, **bad}))]
+                self.assertTrue(self.errors(test=path, evidence=witness))
+
     def test_transition(self):
         step = self.green["next"]
         self.assertFalse(self.errors(next={**step, "case": self.red["id"]}))
-        for invalid in ("NO-SUCH-TRANSITION", {}, {**step, "case": "absent"},
+        for invalid in ("NO-SUCH-TRANSITION", {**step, "case": self.green["id"]}, {}, {**step, "case": "absent"},
                         {**step, "effect": {"cents": 10}}, {**step, "followUp": " "}):
             with self.subTest(invalid=invalid):
                 self.assertTrue(self.errors(next=invalid))
