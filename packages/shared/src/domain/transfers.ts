@@ -38,7 +38,9 @@ export const pendingTransferSchema = z.object({
    */
   deletedAt: timestampSchema.nullable().default(null),
 });
-export type PendingTransfer = z.infer<typeof pendingTransferSchema> & {
+export type PendingTransfer = z.infer<typeof pendingTransferSchema>;
+
+export type EffectiveTransfer = PendingTransfer & {
   /** Derived for merged confirmations only. A real bank transfer may
    * exceed what the pot funded. Never stored, exchanged or exported. */
   potContribution?: number;

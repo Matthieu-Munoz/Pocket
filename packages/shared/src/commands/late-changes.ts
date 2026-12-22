@@ -51,7 +51,7 @@ import type { ClosedMonthEdit } from "../domain/habits";
 import type { CarriedEntry, FirstMonth, MonthClose } from "../domain/months";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import type { PendingTransfer } from "../domain/transfers";
+import type { EffectiveTransfer, PendingTransfer } from "../domain/transfers";
 import type { RowContext } from "../engine/account-months";
 import { potBalance } from "../engine/balances";
 import {
@@ -336,7 +336,7 @@ function potReservations(
     if (id && p.kind === "coverFromPot" && !p.deletedAt && !p.doneAt)
       available.set(id, (available.get(id) ?? 0) - p.amount);
   }
-  const effective: PendingTransfer[] = [];
+  const effective: EffectiveTransfer[] = [];
   for (const row of rows) {
     const id = row.fromPotId;
     if (row.kind !== "potRepay" || !id || row.deletedAt || row.doneAt) {
@@ -406,7 +406,7 @@ function confirmedRepayments(state: LocalState, rows: PendingTransfer[]) {
 export function ledgerPendingTransfers(
   state: LocalState,
   clipped?: Map<Id, Cents>,
-): PendingTransfer[] {
+): EffectiveTransfer[] {
   const kept = new Set(
     state
       .all("monthClose")

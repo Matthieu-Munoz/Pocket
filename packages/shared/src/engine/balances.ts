@@ -11,7 +11,7 @@ import {
   type MonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import type { PendingTransfer } from "../domain/transfers";
+import type { EffectiveTransfer } from "../domain/transfers";
 import { type CalendarContext, rowRules } from "./account-months";
 import { addMonths, budgetMonthOf } from "./calendar";
 import { withoutStart } from "./first-month";
@@ -76,7 +76,7 @@ export function accountBalance(
 export function potBalance(
   pot: Pot,
   txs: Transaction[],
-  pending: PendingTransfer[],
+  pending: EffectiveTransfer[],
   startingDate: IsoDate,
 ): { balance: Cents; owedBack: Cents } {
   // The actual transfer still moves its full amount between accounts.
