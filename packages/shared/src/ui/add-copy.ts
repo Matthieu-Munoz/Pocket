@@ -4,6 +4,7 @@
 // it is not remembered.
 
 import type { MonthKey } from "../domain/primitives";
+import { addMonths } from "../engine/calendar";
 import { capitalize } from "../format/dates";
 import { monthWords } from "./schedule";
 
@@ -15,15 +16,22 @@ export function addClosedNote(
   current: MonthKey,
   mentionCarry: boolean,
 ): string | null {
-  if (!closes.some((c) => c.month === counted && c.reopenedAt === null))
-    return null;
+  const live = new Set(
+    closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
+  );
+  if (!live.has(counted)) return null;
   const closed = capitalize(monthWords(counted, current)) + " est clôturé.";
-  return mentionCarry && current !== counted
-    ? closed +
-        " La différence sera reportée sur " +
-        monthWords(current, current) +
-        "."
-    : closed;
+  if (!mentionCarry) return closed;
+
+  // Closes are consecutive. The first open month can still be in the past.
+  let into = addMonths(counted, 1);
+  while (live.has(into)) into = addMonths(into, 1);
+  return (
+    closed +
+    " La différence sera reportée sur " +
+    monthWords(into, current) +
+    "."
+  );
 }
 
 export const ADD_NONAME_COPY = {
