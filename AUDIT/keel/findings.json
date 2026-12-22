@@ -456,5 +456,68 @@
     "author": "lead",
     "status": "awaiting retest",
     "fix": "7ee60300"
+  },
+  "K63": {
+    "owner": "lead",
+    "case": "WEB-DOCK-UNDO",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "9f99fade"
+  },
+  "K64": {
+    "owner": "lead",
+    "case": "SUB-STOPPED-ROW",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "fd4f849c"
+  },
+  "K65": {
+    "owner": "lead",
+    "case": "SUB-CHANGED-NEXT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "09b0b5e5"
+  },
+  "K66": {
+    "owner": "lead",
+    "case": "SUB-UNBROKEN-WORD",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c4514173"
+  },
+  "K67": {
+    "owner": "lead",
+    "case": "WEB-DELETE-ROLLBACK",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "b1b61146"
+  },
+  "K68": {
+    "owner": "lead",
+    "case": "WEB-AUTH-CAUSE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "b1b61146"
+  },
+  "K69": {
+    "owner": "lead",
+    "case": "ADMIN-HEALTH-STATUS",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "0ca58b94"
+  },
+  "K70": {
+    "owner": "lead",
+    "case": "SUB-MIXED-IMMEDIATE",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "c6be9507"
+  },
+  "K71": {
+    "owner": "lead",
+    "case": "WEB-ESCAPE-HINT",
+    "author": "lead",
+    "status": "awaiting retest",
+    "fix": "5e493974"
   }
 }
