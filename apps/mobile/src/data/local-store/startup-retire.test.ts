@@ -34,6 +34,8 @@ const old = vi.hoisted(() => ({
   exists: true,
   removed: [] as string[],
   opened: 0,
+  closed: 0,
+  unreadable: 0,
 }));
 vi.mock("expo-file-system", () => ({
   File: class {
@@ -50,7 +52,16 @@ vi.mock("expo-sqlite", () => ({
   },
   openDatabaseAsync: async () => {
     old.opened++;
-    throw new Error("the old cache isn't opened once it is gone");
+    if (!old.exists)
+      throw new Error("the old cache isn't opened once it is gone");
+    return {
+      getAllAsync: async (sql: string) => [
+        { n: sql.includes("ops_unreadable") ? old.unreadable : 0 },
+      ],
+      closeAsync: async () => {
+        old.closed++;
+      },
+    };
   },
 }));
 
@@ -63,7 +74,8 @@ describe("the launch after the migration", () => {
     expect(old.removed).toEqual(["pocket.db"]);
     expect(await localDataPort().unsent()).toBe(0);
     await localDataPort().wipe();
-    expect(old.opened).toBe(0);
+    expect(old.opened).toBe(1);
+    expect(old.closed).toBe(1);
   });
 });
 
@@ -82,4 +94,16 @@ it("defers background removal if a migration opened the file during launch", asy
   expect(release).not.toHaveBeenCalled();
   await releaseOldStore();
   expect(release).toHaveBeenCalledTimes(1);
+});
+
+it("a done marker does not erase unreadable changes, even when the owner migration was skipped", async () => {
+  vi.resetModules();
+  old.exists = true;
+  old.unreadable = 1;
+  old.removed = [];
+  const launch = await import("./startup");
+  expect(await launch.oldCacheRetired).toBe("kept");
+  expect(old.removed).toEqual([]);
+  const { localDataPort: port } = await import("../auth");
+  expect(await port().unsent()).toBe(1);
 });

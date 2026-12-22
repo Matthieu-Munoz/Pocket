@@ -282,3 +282,19 @@ it("still clears on sign-out if a concurrent launch deletion fails", async () =>
   await dataStore().refresh();
   expect(fetchFake).toHaveBeenCalledTimes(1);
 });
+
+it("does not mistake a failed legacy open for an empty queue, and a fresh attempt reads the file", async () => {
+  await seedQueue();
+  hooks.open.mockRejectedValueOnce(new Error("database is locked"));
+  const old = dataStore();
+  await old.refresh();
+  expect(old.getStatus().storageTrouble).toBe(true);
+  await releaseOldStore();
+  fetchFake.mockResolvedValueOnce(
+    answer({ results: [{ opId, status: "ok" }] }),
+  );
+  const fresh = dataStore();
+  await fresh.refresh();
+  expect(fresh.getStatus().storageTrouble).toBeUndefined();
+  expect(await createSqliteStorage(db).loadQueue()).toEqual(emptyQueue());
+});
