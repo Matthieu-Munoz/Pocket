@@ -316,7 +316,10 @@ function matchingRows(
 // Other words may match different fields of the same operation.
 function searchTerms(query: string) {
   const folded = foldOnce(query.trim())
-    .replace(/(\d)\s*€(?=\s|$)/gu, "$1")
+    // A currency sign between digit groups is a boundary, never a
+    // thousands separator (otherwise "2 € 400" becomes 2400 euros).
+    .replace(/(\d)\s*€(?=\s*\d)/gu, "$1€")
+    .replace(/(\d)\s*€(?!\s*\d)(?=\s|$)/gu, "$1")
     .replace(/(^|\s)€\s*(?=[-−]?\d)/gu, "$1");
   return (
     folded.match(/[-−]?\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?(?=\s|$)|\S+/gu) ?? []

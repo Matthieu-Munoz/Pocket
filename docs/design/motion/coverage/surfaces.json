@@ -3472,10 +3472,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Existing native focus and paste. Guard against merged multiline amounts with no extra motion.",
-    "evidence": "Keel web-review-green and caret-green. Native field semantics unchanged. Individual field device checks open.",
+    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
+    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
     "area": "controls",
-    "digest": "12e0a7b293071644fbd0ac10ac5bc918818eda130de6e05299d1ff40933264bf"
+    "digest": "d8fbf4825f2b02b9396bd27a7a71506c96b3366ff4f285bb11738f079faec7ed"
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
     "decision": "unchanged",
@@ -3749,10 +3749,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer"
     ],
-    "reason": "Keep native input and current balance preview. Only reject multiline clipboard values.",
-    "evidence": "Keel web-review-green. Cross-host browser paste evidence open.",
+    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
+    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
     "area": "accounts",
-    "digest": "86538f3e1814694e1a0b788f4764152c660a22f9eafb3cf305da01eabbb7e6d1"
+    "digest": "71aad80fbae25aee535a281a8d8b0dcf6d97d79571cecc7e1f68b8249f1a2387"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "unchanged",
@@ -4371,10 +4371,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "add.paste.accept"
     ],
-    "reason": "Existing native focus and paste. Guard against merged multiline amounts with no extra motion.",
-    "evidence": "Keel web-review-green and caret-green. Native field semantics unchanged. Individual field device checks open.",
+    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
+    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
     "area": "controls",
-    "digest": "950342a24674d1c84054bfdd268966b7e4dd9efe8f66177e386b30069a256cc9"
+    "digest": "3303960e94928db81c0c6c623ba60aa80b53ac0ccde291b7126bec13fbad4d9d"
   },
   "apps/web/src/ui/objects/figure.tsx": {
     "decision": "unchanged",
@@ -4644,10 +4644,10 @@
       "controls.field.focus-type-in-or-clear-a-text-field",
       "activity.transaction.preview"
     ],
-    "reason": "Keep native input and current transaction preview. Only reject multiline clipboard values.",
-    "evidence": "Keel web-review-green. Cross-host browser paste evidence open.",
+    "reason": "Keep existing focus and native typing. Refused paste invalidates an amount without motion or haptics. Reuse static text for form validation.",
+    "evidence": "Keel stale-bill-retry verifies rejected replacement and correction, including multiline paste. Remaining individual hosts need separate interaction retests.",
     "area": "activity",
-    "digest": "a24beb15aab34b2926f706f19de9a1a7ab44e5003210bf9e7a950e29fa519a15"
+    "digest": "d34f465d3cabda13cf820aeb205d04475d6cd35db4fafd66b38cc328ed2f831b"
   },
   "apps/mobile/src/ui/activity/ActivityChoices.tsx": {
     "decision": "unchanged",

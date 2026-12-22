@@ -1,11 +1,12 @@
 "use client";
 
 import { HOME_COPY } from "@pocket/shared";
-import { type CSSProperties, useId } from "react";
+import { type CSSProperties, useId, useState } from "react";
 import {
   displayAmount,
   editedAmount,
   preventJoinedAmounts,
+  readAddAmount,
   typeAmount,
 } from "@/ui/add/amount";
 import { cx } from "@/ui/system/cx";
@@ -34,48 +35,73 @@ export function AmountEntry({
 }) {
   const id = useId();
   const keys = useSheetKeys();
+  // The host and the field must agree after a refused replacement.
+  // Clearing both also lets the user retype the original value.
+  const [refusal, setRefusal] = useState<string | null>(null);
+  if (refusal && raw !== "") setRefusal(null); // Sheet keypad corrected it.
   const shown = displayAmount(raw);
+  const refuse = (input: string) => {
+    const reason = readAddAmount(input);
+    setRefusal("error" in reason ? reason.error : "Indique un montant");
+    onRaw("");
+  };
   const chars = Math.max(1, shown.length);
   return (
-    <label
-      htmlFor={id}
-      data-ink={ink || undefined}
-      className={cx(
-        "group/entry flex items-baseline justify-center",
-        ink ? "text-ink" : "text-pencil",
-      )}
-      style={{ "--chars": chars + 2 } as CSSProperties}
-    >
-      <span className="sr-only">{HOME_COPY.amount}</span>
-      <input
-        id={id}
-        data-sheet-focus=""
-        onPaste={preventJoinedAmounts}
-        inputMode={keys ? "none" : "decimal"}
-        autoComplete="off"
-        placeholder="0"
-        size={chars}
-        value={shown}
-        readOnly={readOnly}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error}
-        className="obj-entry max-w-full min-w-[1ch] bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
-        onFocus={(event) => event.currentTarget.select()}
-        onChange={(event) => {
-          const step = typeAmount(
-            editedAmount(
+    <>
+      <label
+        htmlFor={id}
+        data-ink={ink || undefined}
+        className={cx(
+          "group/entry flex items-baseline justify-center",
+          ink ? "text-ink" : "text-pencil",
+        )}
+        style={{ "--chars": chars + 2 } as CSSProperties}
+      >
+        <span className="sr-only">{HOME_COPY.amount}</span>
+        <input
+          id={id}
+          data-sheet-focus=""
+          onPaste={(event) => {
+            preventJoinedAmounts(event);
+            if (!readOnly && event.defaultPrevented) refuse("");
+          }}
+          inputMode={keys ? "none" : "decimal"}
+          autoComplete="off"
+          placeholder="0"
+          size={chars}
+          value={shown}
+          readOnly={readOnly}
+          aria-invalid={error || refusal ? true : undefined}
+          aria-describedby={refusal ? `${id}-refusal` : error}
+          className="obj-entry max-w-full min-w-[1ch] bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => {
+            const text = editedAmount(
               event.currentTarget,
               event.nativeEvent as InputEvent,
               raw,
-            ),
-          );
-          if ("raw" in step) onRaw(step.raw);
-        }}
-      />
-      {/* _0 €_: the money format's no-break space, no box (D16.9). */}
-      <span aria-hidden className="obj-entry">
-        {"\u00a0€"}
-      </span>
-    </label>
+            );
+            const step = typeAmount(text);
+            if ("raw" in step) {
+              setRefusal(null);
+              onRaw(step.raw);
+            } else refuse(text);
+          }}
+        />
+        {/* _0 €_: the money format's no-break space, no box (D16.9). */}
+        <span aria-hidden className="obj-entry">
+          {"\u00a0€"}
+        </span>
+      </label>
+      {refusal ? (
+        <p
+          role="alert"
+          id={`${id}-refusal`}
+          className="text-center text-body-small text-error"
+        >
+          {refusal}
+        </p>
+      ) : null}
+    </>
   );
 }

@@ -1580,3 +1580,40 @@ test("WT7: at 768 a ticket's focus ring stays inside the strip", async ({
     .poll(() => ticket.evaluate((el) => getComputedStyle(el).outlineOffset))
     .toBe("-2px");
 });
+
+test("a bill never saves the previous amount after an invalid replacement", async ({
+  page,
+  account,
+}) => {
+  await page.goto("/");
+  await slipButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Montant de la facture" });
+  const amount = sheet.getByRole("textbox", { name: "Montant" });
+  const button = sheet.getByRole("button", { name: "Valider" });
+  await expect(amount).toHaveValue("68");
+  for (const bad of ["1.234,56,89", "100000", "12 5"]) {
+    await amount.fill(bad);
+    await expect(button).toBeDisabled();
+    await amount.press("Enter");
+    await expect(sheet).toBeVisible();
+    await amount.fill("70,03");
+    await expect(button).toBeEnabled();
+  }
+  await amount.evaluate((field) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "1\n234");
+    field.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(button).toBeDisabled();
+  await amount.fill("72,05");
+  await button.click();
+  await expect
+    .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
+    .toEqual([7205]);
+});

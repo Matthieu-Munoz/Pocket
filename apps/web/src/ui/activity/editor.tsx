@@ -396,7 +396,10 @@ export function Editor({
           <label className="flex items-baseline gap-2 text-amount-pocket-figure [font-feature-settings:var(--text-amount-pocket-figure--font-feature-settings)] [font-variation-settings:var(--text-amount-pocket-figure--font-variation-settings)]">
             <span className="sr-only">Montant en euros</span>
             <input
-              onPaste={preventJoinedAmounts}
+              onPaste={(event) => {
+                preventJoinedAmounts(event);
+                if (event.defaultPrevented) update({ amountText: "" });
+              }}
               inputMode="decimal"
               autoComplete="off"
               placeholder="0"
@@ -405,7 +408,7 @@ export function Editor({
               className="min-w-0 max-w-[85%] [field-sizing:content]"
               onChange={(e) => {
                 const step = typeAmount(e.target.value);
-                if ("raw" in step) update({ amountText: step.raw });
+                update({ amountText: "raw" in step ? step.raw : "" });
               }}
             />
             <span

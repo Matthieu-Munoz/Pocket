@@ -61,7 +61,14 @@ export function MoneyField({
       errorText={errorText ?? blurError}
       onPaste={(event) => {
         field.onPaste?.(event);
+        if (event.defaultPrevented || field.readOnly || field.disabled) return;
         preventJoinedAmounts(event);
+        if (event.defaultPrevented) {
+          setText("");
+          setLastValue(null);
+          setBlurError("Indique un montant");
+          onValueChange(null, "Indique un montant");
+        }
       }}
       onChange={(event) => {
         const next = event.target.value;

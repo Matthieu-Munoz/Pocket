@@ -195,5 +195,7 @@ it.each(["€1 234,56", "courses € 1 234,56", "€1 234.56"])(
 );
 
 it("keeps an interior currency symbol from joining amounts", () => {
+  expect(activityAmountMatches(123456, "1 € 234,56")).toBe(false);
+  expect(activityAmountMatches(240000, "2 € 400")).toBe(false);
   expect(activityAmountMatches(123456, "1€234,56")).toBe(false);
 });
