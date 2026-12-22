@@ -33,6 +33,9 @@ describe("the pocket", () => {
   it("the columns are one slider named Mois, at all the months, with no ×", () => {
     const html = pocket(rapportsView(months, null));
     expect(html).toContain('role="slider"');
+    expect(html).not.toContain("//");
+    expect(html).not.toContain("data-pocket-pages");
+    expect(html).toContain("data-dots-room");
     expect(html).toContain('aria-label="Mois"');
     expect(html).toContain('aria-valuemax="6"');
     expect(html).toContain('aria-valuenow="6"');

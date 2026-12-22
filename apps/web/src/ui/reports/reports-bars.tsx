@@ -14,6 +14,7 @@ import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import "./reports.css";
 import { GROW } from "./reports-pocket";
 import {
   type BarLineRow,
@@ -163,20 +164,15 @@ function Said({ name, children }: { name?: string; children: ReactNode }) {
 // columns go under them: three tracks would cut the amounts.
 function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
   return (
-    <ul className="grid grid-cols-[7rem_minmax(0,1fr)_5.25rem] max-slim:grid-cols-[5.75rem_minmax(0,1fr)_4.875rem] max-narrow:grid-cols-[minmax(0,1fr)_auto] large:grid-cols-[9.375rem_minmax(0,1fr)_5.75rem]">
+    <ul className="report-rows">
       {rows.map((r) => (
         <li
           key={r.key}
           style={r.key === "leftover" ? LEFTOVER : looks(r.color)}
-          className="col-span-3 grid min-h-11.5 grid-cols-subgrid items-center border-t border-rule first:border-t-0 max-narrow:col-span-2 max-narrow:py-1.5"
+          className="report-line"
         >
-          <span className="pe-2 text-object-label-loose wrap-anywhere max-narrow:hyphens-auto">
-            {r.name}
-          </span>
-          <span
-            aria-hidden
-            className="flex h-7.5 items-end max-narrow:order-last max-narrow:col-span-2"
-          >
+          <span className="report-name">{r.name}</span>
+          <span aria-hidden className="report-columns">
             {r.columns.map((c) => (
               <i
                 key={c.month}
@@ -192,14 +188,10 @@ function LineRows({ rows }: { rows: readonly BarLineRow[] }) {
               />
             ))}
           </span>
-          <span className="text-end whitespace-nowrap">
-            <b className="block num-ink text-object-label-loose font-semibold">
-              {r.amount}
-            </b>
+          <span className="report-numbers">
+            <b className="report-amount">{r.amount}</b>
             {r.planned ? (
-              <small className="block text-object-caption num-pencil text-pencil">
-                {r.planned}
-              </small>
+              <small className="report-planned">{r.planned}</small>
             ) : null}
           </span>
         </li>

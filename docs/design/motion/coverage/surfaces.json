@@ -4447,10 +4447,10 @@
   "apps/web/src/ui/objects/pocket-pager.tsx": {
     "decision": "unchanged",
     "ids": ["home.pocket.turn-the-page"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Extract only the existing front and fixed dots room. Gestures and dynamic pages stay with the pager.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "controls",
-    "digest": "f587680e5b97a1832fccbda42d6a5544807eba9dfa32c2bb7cc1cebbd2d689d8"
+    "digest": "851ba69867744078c77eb8f9a444a7543c5436e631f24a849bc0d919e9ebbaf0"
   },
   "apps/web/src/ui/objects/purchase-sheet.tsx": {
     "decision": "reuse",
@@ -4801,10 +4801,10 @@
   "apps/web/src/ui/objects/pocket-skeleton.tsx": {
     "decision": "reuse",
     "ids": ["controls.skeleton.wait-for-a-list"],
-    "reason": "Skeletons stay still: the real Pocket and month header hold still blocks; the arrival stays the screens' own",
-    "evidence": "vitest parts, skeletons, month-header, objects, home-states: pass; web typecheck clean",
+    "reason": "Keep the same still blocks, loading geometry and hidden semantics.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "controls",
-    "digest": "bf957b24e040f0091f6774474b90916a0afb9ad5db8c095613c5ad0b998b7d82"
+    "digest": "ce04a5884e579a1ceaaacdea6d17163835051d06a248c854f40b6956f5186be7"
   },
   "apps/web/src/ui/objects/tray.tsx": {
     "decision": "reuse",
@@ -5173,27 +5173,27 @@
     "digest": "d0e14a1bb15ba8c9b86538d595d25dddd21010a6903e586c2eace8fddc578a4b"
   },
   "apps/web/src/ui/reports/reports-pocket.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "reports.chart.open-the-report",
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Use the identical fixed frame around the report. Chart entry and month selection are unchanged.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "reports",
-    "digest": "723fe0c758999d14a2ea0de221599303b263a37f609054a8ba88517f8341d95b"
+    "digest": "10a5bd519001dfc1d781e9078021028052c8ef9d2fb07357442d172c32ab6afa"
   },
   "apps/web/src/ui/reports/reports-bars.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "reports.detail.choose-a-group-bar-or-hors-plan",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "The expanded bar keeps focus, disclosure and its label. Only its explicit link passes the visible line IDs and optional counted month. No unrelated operations when a bar has no associated lines.",
-    "evidence": "Keel K30. Rapports prototype, reports-preview in both modes. route-web-red, route-tap-red, route-tap-green, route-empty-red and route-empty-green. Chromium verified October and overview on Hors plan. Other bar destinations and speech need direct checks.",
+    "reason": "Consolidate fixed subgrid styles. Preserve bar timing and month selection.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
     "area": "reports",
-    "digest": "885b4a2f0eb2b0ef884d47d21e7e2f91e52bff1d6d5f3fefee9221c2d3c2acc9"
+    "digest": "78d0c08575d567c87d32273dd635b6c8751ce81e0788dc8a3c9e916f398a08ed"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
     "decision": "reuse",
@@ -5352,5 +5352,24 @@
     "evidence": "Keel K25. RC13 lock, controls.empty and reports.chart.open-the-report normal and reduced offline previews under empty-review. First-load totals size-check, size-try and size-lock. EmptyState and Reports tests under size-web. Current browser capture comparison pending.",
     "area": "controls",
     "digest": "758d5bed8c0a1565f16269b7f0a1d2abde91571ee8cf4e18f38344a41b5ae883"
+  },
+  "apps/web/src/ui/objects/pocket-frame.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.pocket.turn-the-page"],
+    "reason": "Extract only the existing front and fixed dots room. Gestures and dynamic pages stay with the pager.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
+    "area": "controls",
+    "digest": "3f244668e3ffe22e55b2e9e9c97b0e9e38fbcb233c3661288d2e43a63c20793b"
+  },
+  "apps/web/src/ui/reports/reports.css": {
+    "decision": "unchanged",
+    "ids": [
+      "reports.detail.choose-a-group-bar-or-hors-plan",
+      "reports.month.change-the-breakdown-month"
+    ],
+    "reason": "Consolidate fixed subgrid styles. Preserve bar timing and month selection.",
+    "evidence": "Keel frame tests, normal and reduced previews, browser reports and outstanding Safari.",
+    "area": "reports",
+    "digest": "449a282a82a53fb23ce64bbbb4a8b5159d3133400cab3ca55857804b5d81259f"
   }
 }
