@@ -4056,10 +4056,10 @@
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Use the existing field, press, sign and in-place validation. Preserve the separator's origin through rejected edits. Size the signed amount to the space left by its button. No movement or extra feedback.",
-    "evidence": "Keel K38 to K41. Full and reduced amount, check-in, control and keypad previews. Mixed input and actual app font in Chromium. Incorrect repeated punctuation and signed clipping before, recover-green, recover-physical and clip-actual afterward. Real touch, screen readers and Android signed edits open.",
+    "reason": "Preserve native field editing and focus. Reflow the field below its label only where enlarged text would hide the current account. Keep signed width and key treatments.",
+    "evidence": "Keel K41 and K46. Full and reduced previews, 320x480 Chromium 24 and 32px root touch and wheel, month-picks/picker2 and choice32-other. Physical browser and screen reader pending.",
     "area": "controls",
-    "digest": "9a5448fa6e47bedfaa7c74f1fe3145d7c6cbbf6cad1f48c191e3d1d0a27b5c2b"
+    "digest": "7996de44e113b0b70471ebce4a07980f3afe8b6141820ef803921901658065e7"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "unchanged",
@@ -5192,10 +5192,10 @@
       "controls.snack.undo-a-recent-change",
       "controls.tooltip.hover-or-focus-an-icon-button"
     ],
-    "reason": "Use the existing hint before the stepper to leave the margin below and scrolling header above unobstructed. Preserve timing, scale and reduced behavior. Keep the existing Plus tard dismissal and snackbar.",
-    "evidence": "Keel K33 and K26–K29. tooltip2 normal and reduced inspector. Before screenshots after/x-web-reports and live-frames, tooltip-red geometry failure, then tooltip-clip-red caught a clipped hint above the row. route-final3-frames 390 light and dark plus 15 browser tests. Edge anchors with enlarged French text and physical inputs still need review.",
+    "reason": "Compute the group beside the margin on opening the same lazy sheet. Preserve dismissal, Undo, and the unobstructed stepper hint.",
+    "evidence": "Keel K25 K26 K33. Normal and reduced previews, tooltip-clip-red then route-final3. receipt-slim checks the actual purchase, margin, undo and unchanged JS limits. Enlarged hints and physical input remain open.",
     "area": "reports",
-    "digest": "57df0e5b51cdeec66a135c5cc2a07fe66f1ce9eba226b1a8bafbecbaf18ebd6b"
+    "digest": "3ef0eefc7866a111f3a2112e3daa018b949b6c3862fe87680d36e767556d262e"
   },
   "apps/web/src/ui/close/bills-slip.tsx": {
     "decision": "reuse",

@@ -976,9 +976,16 @@ test.describe("four things wait", () => {
     );
     await page.goto("/");
     await homePocket(page)
-      .getByRole("button", { name: "et 3 autres" })
+      .getByRole("button", { name: "et 9 autres" })
       .click({ position: { x: 40, y: 12 } });
     const todo = page.getByRole("dialog", { name: "À faire" });
+    // The fixture reopens a November without its transactions. Six
+    // earlier manual items return alongside December's bill.
+    await expect(todo.locator("li")).toHaveCount(11);
+    await expect(todo.getByRole("button", { name: /^Valider/ })).toHaveCount(7);
+    await expect(todo.getByRole("button", { name: /^C’est fait/ })).toHaveCount(
+      3,
+    );
     await todo.getByRole("button", { name: /^Clôturer/ }).click();
     await expect(page).toHaveURL("/close/2026-11");
     await page

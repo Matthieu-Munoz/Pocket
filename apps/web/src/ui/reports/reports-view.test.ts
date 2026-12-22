@@ -14,7 +14,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
-import { plannedMargin } from "./prevoir";
+import { plannedMargin, prevoirGroup } from "./prevoir";
 import {
   barLineRows,
   barRows,
@@ -22,7 +22,6 @@ import {
   footText,
   monthUnplannedRows,
   pocketWords,
-  prevoirGroup,
   reportsData,
   unplannedRows,
   whereTitle,
