@@ -2231,10 +2231,10 @@
       "controls.focus.tab-or-shift-tab-through-actions",
       "sign-in.press.continuer-avec-google"
     ],
-    "reason": "Keep the provider control whole when the available width changes. No change to its native press, activation, or reduced motion.",
+    "reason": "Use the existing narrow viewport token for the sign-in card gutter. Provider handling, press timing and reduced motion stay unchanged.",
     "evidence": "Keel local fixed-width substitute, 195 and 320 px loads and live resize to 195 and 390. Provider interaction and assistive technology still open.",
     "area": "sign-in",
-    "digest": "343102a9fd7ae230b053eec8b036218202134b5290b00da559017a8e1f48d5ff"
+    "digest": "feb51edd70d3fba6d198fbed42d637cd5bc5ce78c1e7e254b1406daf38fd5a47"
   },
   "apps/web/src/app/connexion/sign-in-form.tsx": {
     "area": "sign-in",
@@ -2242,12 +2242,18 @@
     "baseline": true
   },
   "apps/web/src/app/globals.css": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.tooltip.hover-or-focus-an-icon-button",
+      "controls.snack.undo-a-recent-change",
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "navigation.now.return-to-the-current-month"
+    ],
+    "reason": "Keep the dock hint on its existing axis above a wrapped Undo and back-to-now. No new timeline, lifetime or press behavior.",
+    "evidence": "Keel production browser tests and approved offline previews in both preferences. Hover, Undo and clearance after dismissal at 320 by 480. Edge anchors and speech remain open.",
     "area": "controls",
-    "digest": "410c3eee1e6d503b9091997ba51bedcba8e9d9f2b6e97a44c81c263c10157b3d",
+    "digest": "5968f8e0b4f0ab7a5f0dc14d54dbd19f6bae54b67fc3162c3595d5ee8ec5079a",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -2804,11 +2810,16 @@
   },
   "apps/web/src/ui/bars/dock.tsx": {
     "decision": "reuse",
-    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "/reports keeps Plan selected as /ahead and /subscriptions do; the marker's motion is unchanged",
-    "evidence": "e2e reports.spec.ts (Plan is aria-current on /reports at 390), compact-width.spec.ts",
+    "ids": [
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "controls.tooltip.hover-or-focus-an-icon-button",
+      "controls.snack.undo-a-recent-change",
+      "navigation.now.return-to-the-current-month"
+    ],
+    "reason": "Keep the dock hint on its existing axis above a wrapped Undo and back-to-now. No new timeline, lifetime or press behavior.",
+    "evidence": "Keel production browser tests and approved offline previews in both preferences. Hover, Undo and clearance after dismissal at 320 by 480. Edge anchors and speech remain open.",
     "area": "controls",
-    "digest": "875b195ebec0992f0f9410ef65c4e344a7d6835f8b966888c015e9f57e311789"
+    "digest": "77a7094b4ecb87d1c44efd82957bc118949c873d1337a4114c29b70453d86ea9"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -3617,12 +3628,18 @@
     "baseline": true
   },
   "apps/web/src/ui/system/snackbar.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Polish web-kit class and token sweep (RC1 dead classes, RC2 focus rings back on rows, RC4 type roles, RC5 breakpoints, RC19 flush, RC24 nowrap, WS-18 z layers, WS-19b stroke and colours, form helpers moved, dead modules deleted): no transition, duration, easing, trigger or outcome changed; the focus ring uses the global ring and its existing grow",
-    "evidence": "apps/web vitest (tokens-usage scans, button, field, top-app-bar, error-boundaries); E2E plan.spec focused row outlineStyle solid, keys, compact-width, dialogs, settings, server-error, accounts; shots /private/tmp/pocket-shots/web-kit",
+    "decision": "reuse",
+    "ids": [
+      "controls.focus.tab-or-shift-tab-through-actions",
+      "controls.tooltip.hover-or-focus-an-icon-button",
+      "controls.snack.undo-a-recent-change",
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
+      "navigation.now.return-to-the-current-month"
+    ],
+    "reason": "Keep the dock hint on its existing axis above a wrapped Undo and back-to-now. No new timeline, lifetime or press behavior.",
+    "evidence": "Keel production browser tests and approved offline previews in both preferences. Hover, Undo and clearance after dismissal at 320 by 480. Edge anchors and speech remain open.",
     "area": "controls",
-    "digest": "7d64464a92822279c98edc945aa6ab65a788a1d098987284bdc6baa83ec1e26e"
+    "digest": "4f8922753b9fe8b1c9e8625357bdcb0019fc3d21f04bc56e15ba2fa80ed3a9c0"
   },
   "apps/web/src/ui/system/switch.tsx": {
     "decision": "unchanged",
