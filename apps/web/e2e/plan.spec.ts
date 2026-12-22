@@ -932,13 +932,17 @@ test.describe
       // At rest: no arrival transform in the boxes.
       await page.emulateMedia({ reducedMotion: "reduce" });
       const measure = async () => {
-        const title = page.locator("main h1:visible").first();
         const pocket = page.locator("main .obj-pocket:visible").first();
         await expect(pocket).toBeVisible();
-        await page.waitForTimeout(500);
-        // Where the title's first letter is drawn, not its box: the month
-        // heading's button pads its text.
-        const t = await title.evaluate((h1) => {
+        await page.evaluate(() => document.fonts.ready);
+        // Read a single layout. The scrollbar can appear between separate
+        // measurements, shifting both the page centre and the pocket.
+        return pocket.evaluate((element) => {
+          const h1 = Array.from(document.querySelectorAll("main h1")).find(
+            (heading) => heading.getBoundingClientRect().width > 0,
+          );
+          if (!h1) throw new Error("Missing page title");
+          // Use the first letter. The month button pads its text.
           const walk = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT, {
             acceptNode: (n) =>
               n.textContent?.trim()
@@ -946,26 +950,27 @@ test.describe
                 : NodeFilter.FILTER_SKIP,
           });
           const text = walk.nextNode();
-          if (!text) return -1;
+          if (!text) throw new Error("Empty page title");
           const range = document.createRange();
           range.selectNodeContents(text);
-          return range.getBoundingClientRect().x;
+          const title = range.getBoundingClientRect();
+          const rect = element.getBoundingClientRect();
+          if (!rect.width || !title.width) throw new Error("Undrawn geometry");
+          const centre = document.documentElement.clientWidth / 2;
+          return {
+            title: Math.round(title.x - centre),
+            pocket: Math.round(rect.x - centre),
+            width: Math.round(rect.width),
+          };
         });
-        const p = await pocket.boundingBox();
-        // From the centre of the drawn page: a page long enough to scroll has
-        // a scrollbar, which moves a centred column by half its width.
-        const centre = await page.evaluate(
-          () => document.documentElement.clientWidth / 2,
-        );
-        return {
-          title: Math.round(t - centre),
-          pocket: Math.round((p?.x ?? -1) - centre),
-          width: Math.round(p?.width ?? -1),
-        };
       };
       await page.goto(`/plan?month=${MONTH}`);
+      await expect(page.locator(".plan-pocket")).toContainText("Marge prévue");
       const plan = await measure();
       await page.goto("/subscriptions");
+      await expect(
+        page.getByRole("slider", { name: "Mois par mois" }),
+      ).toBeVisible();
       const subscriptions = await measure();
       // One column: the pocket starts on the same x at the same 430px.
       expect(subscriptions.pocket).toBe(plan.pocket);
