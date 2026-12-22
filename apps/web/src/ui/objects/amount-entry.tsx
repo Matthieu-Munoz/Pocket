@@ -1,7 +1,7 @@
 "use client";
 
 import { HOME_COPY } from "@pocket/shared";
-import { type CSSProperties, useId, useState } from "react";
+import { type CSSProperties, useId, useRef, useState } from "react";
 import {
   displayAmount,
   editedAmount,
@@ -35,6 +35,9 @@ export function AmountEntry({
 }) {
   const id = useId();
   const keys = useSheetKeys();
+  // A typed dot is displayed as a comma. Remember it until the group
+  // is complete so 1.234,56 and 1.234.56 stay distinguishable.
+  const typedDot = useRef(false);
   // Keep the entire rejected input visible until corrected. Its host
   // sees no amount, so neither the old value nor a trailing digit can
   // be submitted as a payment.
@@ -83,16 +86,29 @@ export function AmountEntry({
           className="obj-entry max-w-full min-w-[1ch] bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100"
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => {
-            const text = editedAmount(
-              event.currentTarget,
-              event.nativeEvent as InputEvent,
-              raw,
-            );
+            const input = event.nativeEvent as InputEvent;
+            // Rejected text is verbatim. It contains no generated groups.
+            const text = refusal
+              ? event.currentTarget.value
+              : editedAmount(event.currentTarget, input, raw);
+            if (
+              !raw.includes(",") ||
+              !text.includes(",") ||
+              input.inputType === "insertFromPaste"
+            ) {
+              typedDot.current =
+                input.inputType === "insertText" &&
+                input.data === "." &&
+                text.endsWith(".");
+            }
             const step = typeAmount(text);
             if ("raw" in step) {
               setRefusal(null);
               onRaw(step.raw);
-            } else refuse(text);
+            } else
+              refuse(
+                typedDot.current && !refusal ? text.replace(",", ".") : text,
+              );
           }}
         />
         {/* _0 €_: the money format's no-break space, no box (D16.9). */}
