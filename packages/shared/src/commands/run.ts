@@ -5,7 +5,10 @@
 import { CONFLICT_MESSAGES, ERROR_MESSAGES } from "../api/errors";
 import type { Cents, Id } from "../domain/primitives";
 import type { LocalState } from "../local/types";
-import { accountMonthCommands } from "./account-month";
+import {
+  accountMonthCommands,
+  settleInstalmentOverrides,
+} from "./account-month";
 import { accountCommands } from "./accounts";
 import { activityCommands } from "./activity-edits";
 import { automaticCommands } from "./automatic";
@@ -30,6 +33,7 @@ import { settingsCommands } from "./settings";
 import { setupCommands } from "./setup";
 import { startDayCommands } from "./start-day";
 import {
+  LedgerWrites,
   ledgerWithWrites,
   rowWrite,
   transactionCommands,
@@ -124,7 +128,51 @@ export function runCommand<T extends CommandType>(
   const handler = COMMAND_HANDLERS[
     parsed.data.type
   ] as unknown as CommandHandler<T>;
-  const result = handler(state, parsed.data as CommandOf<T>, ctx);
+  // An explicit edit may reuse a month key vacated by another payment.
+  // Never rewrite these keys on an automatic pass: a concurrent posting
+  // from a pre-index device still needs the original schedule.
+  const placement = () => {
+    switch (action.type) {
+      case "lineOverride.put":
+      case "lineOverride.delete":
+        return settleInstalmentOverrides(
+          state,
+          ctx,
+          action.lineId,
+          action.month,
+        );
+      case "due.skip":
+        return settleInstalmentOverrides(
+          state,
+          ctx,
+          action.body.lineId,
+          action.body.month,
+        );
+      case "month.close":
+        // Once closed, that key cannot move. Place only splits touching
+        // this month, including an override belonging to the next payment.
+        return state
+          .all("line")
+          .flatMap((line) =>
+            line.instalmentOverrideCount
+              ? settleInstalmentOverrides(state, ctx, line.id, action.month)
+              : [],
+          );
+      default:
+        return [];
+    }
+  };
+  const placed = placement();
+  const result = handler(
+    ledgerWithWrites(state, placed, ctx),
+    parsed.data as CommandOf<T>,
+    ctx,
+  );
+  if (placed.length && "writes" in result) {
+    const writes = new LedgerWrites();
+    writes.put(...placed, ...result.writes);
+    result.writes = writes.list();
+  }
   if ("writes" in result) preserveReservations(state, result.writes, ctx);
   return result;
 }

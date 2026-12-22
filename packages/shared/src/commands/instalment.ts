@@ -107,7 +107,10 @@ export const instalmentCommands: CommandHandlers<"instalment.create"> = {
     });
     if (isRefusal(line)) return line;
     const draft = new Draft(state, ctx.now);
-    const stored = insertLine(draft, line, ctx);
+    const split = plan.overrides.length
+      ? { ...line, instalmentOverrideCount: plan.overrides.length }
+      : line;
+    const stored = insertLine(draft, split, ctx);
     if (isRefusal(stored)) return stored;
     // A previous account-day change can shorten a month enough to omit a
     // debit. Match each custom amount to its actual scheduled occurrence.
@@ -120,10 +123,10 @@ export const instalmentCommands: CommandHandlers<"instalment.create"> = {
     for (const { index, amount } of plan.overrides) {
       const month = months[index];
       if (!month) return invalid();
-      draft.put(
-        "lineOverride",
-        overrideRow(draft, { lineId: stored.id, month, amount }, ctx.now),
-      );
+      draft.put("lineOverride", {
+        ...overrideRow(draft, { lineId: stored.id, month, amount }, ctx.now),
+        instalmentIndex: index,
+      });
     }
     return done(draft.writes(), {
       line: stored,
