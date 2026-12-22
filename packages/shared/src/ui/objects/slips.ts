@@ -358,7 +358,8 @@ function currentSlips(input: SlipInput): HomeSlip[] {
  * name like "1 · Électricité" belongs to its owner too.
  */
 function dueNames(lines: SlipFacts["lines"]): Map<Id, string> {
-  const key = (name: string) => name.normalize().trim().toLowerCase();
+  const key = (name: string) =>
+    name.normalize().trim().replace(/\s+/gu, " ").toLowerCase();
   const reserved = new Set<string>();
   const numbers = new Map<string, number>();
   for (const { name } of lines) {
@@ -400,6 +401,9 @@ function dueSlip(
     : sameMonth(dueDate, today)
       ? dayNumber(dueDate)
       : dayWords(dueDate);
+  // A literal name can itself be another action with its date suffix.
+  // Speak the actual date too, even after the other bill is settled.
+  const spokenDate = dated || /\sle\s+\S+\s+\S+\s+\d{4}\s*$/iu.test(name);
   return slip({
     id: `due:${lineId}:${month}`,
     key: "due",
@@ -409,7 +413,9 @@ function dueSlip(
         ? `${amount} aujourd’hui`
         : `${amount} ${agree(planned, "prévu")} le ${day}`,
     button: "Valider",
-    spoken: dated ? `Valider ${name} le ${day}` : `Valider ${name}`,
+    spoken: spokenDate
+      ? `Valider ${name} le ${dayWords(dueDate)} ${dueDate.slice(0, 4)}`
+      : `Valider ${name}`,
     more: {
       text: null,
       choices: [

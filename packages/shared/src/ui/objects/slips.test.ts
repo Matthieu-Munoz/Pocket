@@ -381,6 +381,42 @@ describe("the words of each slip", () => {
     ]);
   });
 
+  it("reserves generated numbers against names with collapsed whitespace", () => {
+    const lines = [
+      { id: ELEC, name: "Tram" },
+      { id: GAZ, name: "Tram" },
+      { id: id(3), name: "1  · Tram" },
+    ];
+    const { all } = slips({
+      lines,
+      due: lines.map(({ id }) => bill({ lineId: id })),
+    });
+    expect(all.map((x) => x.title)).toEqual([
+      "2 · Tram",
+      "3 · Tram",
+      "1  · Tram",
+    ]);
+  });
+
+  it("a literal date in a bill name cannot duplicate a different bill's dated action", () => {
+    const lines = [
+      { id: ELEC, name: "Tram" },
+      { id: GAZ, name: "Tram le 10 décembre 2025" },
+    ];
+    const due = [
+      bill({ month: m("2025-12"), dueDate: d("2025-12-10") }),
+      bill({ lineId: GAZ }),
+    ];
+    const { all } = slips({ lines, due });
+    expect(all.map((x) => plain(x.spoken))).toEqual([
+      "Valider Tram le 10 décembre 2025",
+      "Valider Tram le 10 décembre 2025 le 10 décembre 2026",
+    ]);
+    expect(only({ lines, due: [bill({ lineId: GAZ })] }).spoken).toBe(
+      all[1]?.spoken,
+    );
+  });
+
   it("the tips, with the mouse's own sentence", () => {
     expect(only({ tipsSeen: [] })).toMatchObject({
       detail: "Tout ce qui est prévu en est déjà retiré.",
