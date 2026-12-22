@@ -15,11 +15,15 @@ describe("isoFromPicker", () => {
 });
 
 describe("pickerBound", () => {
-  it("gives the picker the last selectable day at UTC midnight", () => {
-    expect(pickerBound("2026-12-10" as IsoDate).getTime()).toBe(
-      Date.UTC(2026, 11, 10),
-    );
-  });
+  it.each(["2027-01-01", "2028-02-29", "2026-03-08", "2026-10-25"])(
+    "keeps %s selectable when Expo reads the bound as a local day",
+    (iso) => {
+      const end = pickerBound(iso as IsoDate);
+      expect([end.getFullYear(), end.getMonth() + 1, end.getDate()]).toEqual(
+        iso.split("-").map(Number),
+      );
+    },
+  );
 });
 
 describe("dateFieldText (03-typography § Dates and time, forms: R24)", () => {

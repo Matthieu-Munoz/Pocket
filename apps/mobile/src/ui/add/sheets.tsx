@@ -37,7 +37,7 @@ import { MoneyText } from "../pocket/MoneyText";
 import { closeAfter } from "../settle";
 import { Button } from "../system/Button";
 import { Chip } from "../system/Chip";
-import { DateField } from "../system/DateField";
+import { DateDialog } from "../system/DateField";
 import { Icon } from "../system/Icon";
 import { InfoSheet } from "../system/InfoSheet";
 import {
@@ -512,17 +512,16 @@ export function DateSheet({
             onPress={() => setOther(true)}
           />
           {other ? (
-            <View style={styles.field}>
-              <DateField
-                label={ADD_COPY.date}
-                value={value}
-                max={today}
-                onChange={(date) => {
-                  onPick(date);
-                  close();
-                }}
-              />
-            </View>
+            <DateDialog
+              value={value}
+              max={today}
+              onDismiss={() => setOther(false)}
+              onConfirm={(date) => {
+                setOther(false);
+                onPick(date);
+                close();
+              }}
+            />
           ) : null}
         </>
       )}

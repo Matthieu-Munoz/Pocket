@@ -1,5 +1,5 @@
-// The date field's conversions: Compose's date picker works in UTC midnight
-// milliseconds, Pocket in civil dates (`IsoDate`).
+// Compose selections use UTC midnight. Expo UI reads selectableDates in
+// the device time zone before converting those bounds to Compose days.
 import {
   dayOrdinal,
   type IsoDate,
@@ -12,10 +12,10 @@ export function isoFromPicker(date: Date): IsoDate {
   return date.toISOString().slice(0, 10) as IsoDate;
 }
 
-/** A civil date as the picker's UTC-midnight bound. */
+/** Local noon keeps the intended day even across a midnight DST change. */
 export function pickerBound(iso: IsoDate): Date {
   const [y, m, d] = parseIsoDate(iso);
-  return new Date(Date.UTC(y, m - 1, d));
+  return new Date(y, m - 1, d, 12);
 }
 
 /**

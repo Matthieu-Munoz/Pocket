@@ -6,7 +6,10 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 
-const items = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }));
+const items = vi.hoisted(() => ({
+  props: [] as Record<string, unknown>[],
+  popupModifiers: [] as unknown[],
+}));
 vi.mock("../bars/MonthListSheet", () => ({ FormMonthSheet: () => null }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
@@ -32,7 +35,16 @@ vi.mock("@expo/ui/jetpack-compose", () => {
     Icon: Nothing,
     Text: Nothing,
     DropdownMenuGroup: Pass,
-    DropdownMenuPopup: Pass,
+    DropdownMenuPopup: ({
+      children,
+      modifiers,
+    }: {
+      children: ReactNode;
+      modifiers: unknown[];
+    }) => {
+      items.popupModifiers = modifiers;
+      return <>{children}</>;
+    },
     SelectableDropdownMenuItem: Object.assign(
       (p: Record<string, unknown>) => {
         items.props.push(p);
@@ -46,6 +58,7 @@ vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
   fillMaxSize: () => ({ fn: "fillMaxSize" }),
   fillMaxWidth: () => ({ fn: "fillMaxWidth" }),
   width: () => ({ fn: "width" }),
+  verticalScroll: () => ({ fn: "verticalScroll" }),
   selectable: (selected: boolean) => ({ fn: "selectable", selected }),
 }));
 vi.mock("./PocketHost", async () => {
@@ -67,6 +80,28 @@ vi.mock("../theme", async () => {
 const { SelectField } = await import("./SelectField");
 
 describe("the select field's menu (MP-P3)", () => {
+  it("lets a long day list scroll through the 31st without choosing on scroll", () => {
+    items.props = [];
+    items.popupModifiers = [];
+    const change = vi.fn();
+    render(
+      <SelectField
+        label="Prélevé le"
+        value="5"
+        options={Array.from({ length: 31 }, (_, i) => ({
+          value: String(i + 1),
+          label: `le ${i + 1}`,
+        }))}
+        onChange={change}
+      />,
+    );
+    expect(items.popupModifiers).toContainEqual({ fn: "verticalScroll" });
+    expect(change).not.toHaveBeenCalled();
+    expect(items.props).toHaveLength(31);
+    (items.props[30].onClick as () => void)();
+    expect(change.mock.calls).toEqual([["31"]]);
+  });
+
   it("marks the chosen month selected for TalkBack, the others not", () => {
     items.props = [];
     render(

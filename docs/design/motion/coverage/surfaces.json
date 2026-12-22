@@ -768,15 +768,17 @@
     "digest": "c3576ac5b8771983ca6ea430579fd05d883940a769cb5e2fe95b6a86931f1e7e"
   },
   "apps/mobile/src/ui/add/sheets.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.months.choose-a-form-month",
-      "add.select.choose-compte-pour"
+      "add.select.choose-compte-pour",
+      "controls.date.open",
+      "add.calendar.choose-aujourdhui-hier-or-autre-date"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Open the shared native calendar straight from Autre date. Keep the shortcuts, system Back, native feedback and local day limit.",
+    "evidence": "Mobile tests passed. Date helpers passed in Los Angeles, Paris, UTC and Kiritimati. Android API 37 emulator, Add in Los Angeles time with normal and reduced motion, Back, confirm, reopen, today enabled and future disabled. Activity keyboard entry and Home bill date changed in dark mode. Captures under /tmp/pocket-date-qa/ include add-reopen.png, reduced-confirmed.png, editor-typed.png and home-changed.png. Physical device and TalkBack pending. Web unchanged.",
     "area": "add",
-    "digest": "bbeafb50592d0bc140c8716ef50280ae4d3d77cdf25c1f9d9535052c25d352d8"
+    "digest": "5b3c6fb91cfe9771b9680d186c9336600ddd3d7666e5716b23e3fab7dd9b563a"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
     "decision": "unchanged",
@@ -1625,17 +1627,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/DateField.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.date.open",
       "add.calendar.choose-aujourdhui-hier-or-autre-date",
       "plan.calendar.set-frequency-due-day-first-or-last-month",
       "settings.time.open"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Open the shared native calendar straight from Autre date. Keep the shortcuts, system Back, native feedback and local day limit.",
+    "evidence": "Mobile tests passed. Date helpers passed in Los Angeles, Paris, UTC and Kiritimati. Android API 37 emulator, Add in Los Angeles time with normal and reduced motion, Back, confirm, reopen, today enabled and future disabled. Activity keyboard entry and Home bill date changed in dark mode. Captures under /tmp/pocket-date-qa/ include add-reopen.png, reduced-confirmed.png, editor-typed.png and home-changed.png. Physical device and TalkBack pending. Web unchanged.",
     "area": "controls",
-    "digest": "f4b7168474488901b90555136f00eb61e686a86006148c7a8dadddc5dfe6a377"
+    "digest": "5720a682b7a1796aeb729ef249b30b25e19bd02c494f9d0cf9030342e6886fcd"
   },
   "apps/mobile/src/ui/system/FieldFrame.tsx": {
     "decision": "unchanged",
@@ -4802,12 +4804,16 @@
     "digest": "1c840374091f17c909ed14c5117b9e731781e192f2bffdae9649540db485778e"
   },
   "apps/mobile/src/ui/system/SelectMenu.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.menu.open-more-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "decision": "reuse",
+    "ids": [
+      "controls.menu.open-more-actions",
+      "controls.select.choose-an-item-from-a-picker",
+      "plan.calendar.set-frequency-due-day-first-or-last-month"
+    ],
+    "reason": "Let the native Compose popup scroll when rows exceed the viewport. Keep selection, cancellation, haptic and month sheets unchanged.",
+    "evidence": "SelectField and SettingsScreen tests passed. API 37 emulator, Plan: before, days stopped at 18. After, scrolled to 31 and selected it in reduced motion, reopened in dark mode at 150% with normal motion, verified the selected check, Back and Annuler. Captures /tmp/pocket-date-qa/day31.png, day-selected.png, day-large.png. Physical device and TalkBack pending.",
     "area": "controls",
-    "digest": "805de1130bdfe071fca09d528f9fa08e8382c140ef5ffc42ce9579e39a6ad953"
+    "digest": "7a12ad842d3810fb798a2dd96437a2428e6c2127d30ae4558d311603a1ccdb11"
   },
   "apps/mobile/src/ui/activity/EmptyMonth.tsx": {
     "decision": "reuse",

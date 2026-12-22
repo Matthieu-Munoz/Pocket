@@ -6,8 +6,8 @@
 import { DatePickerDialog } from "@expo/ui/jetpack-compose";
 import type { IsoDate } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
-import { useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { useRef, useState } from "react";
+import { Keyboard, StyleSheet, Text } from "react-native";
 import { COPY } from "../copy";
 import { fieldValueStyle } from "../fonts";
 import { useTheme } from "../theme";
@@ -56,7 +56,10 @@ export function DateField({
     <>
       <Pressable
         {...focusProps}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          Keyboard.dismiss();
+          setOpen(true);
+        }}
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -90,23 +93,55 @@ export function DateField({
         </FieldFrame>
       </Pressable>
       {open ? (
-        <PocketHost style={styles.dialogHost}>
-          <DatePickerDialog
-            initialDate={value}
-            selectableDates={max ? { end: pickerBound(max) } : undefined}
-            confirmButtonLabel={COPY.field.confirmDate}
-            dismissButtonLabel={COPY.field.cancel}
-            color={theme.colors.primary}
-            onDateSelected={(date) => {
-              setOpen(false);
-              const iso = isoFromPicker(date);
-              if (iso !== value) onChange(iso);
-            }}
-            onDismissRequest={() => setOpen(false)}
-          />
-        </PocketHost>
+        <DateDialog
+          value={value}
+          max={max}
+          onConfirm={(date) => {
+            setOpen(false);
+            if (date !== value) onChange(date);
+          }}
+          onDismiss={() => setOpen(false)}
+        />
       ) : null}
     </>
+  );
+}
+
+/** Both the field and the quick choices can open the same native dialog.
+ * Confirming the current day is an explicit choice on Add, even at midnight. */
+export function DateDialog({
+  value,
+  max,
+  onConfirm,
+  onDismiss,
+}: Pick<DateFieldProps, "value" | "max"> & {
+  onConfirm: (date: IsoDate) => void;
+  onDismiss: () => void;
+}) {
+  const { colors } = useTheme();
+  const settled = useRef(false);
+  return (
+    <PocketHost style={styles.dialogHost}>
+      <DatePickerDialog
+        initialDate={value}
+        selectableDates={max ? { end: pickerBound(max) } : undefined}
+        confirmButtonLabel={COPY.field.confirmDate}
+        dismissButtonLabel={COPY.field.cancel}
+        color={colors.primary}
+        onDateSelected={(date) => {
+          if (settled.current || !Number.isFinite(date.getTime())) return;
+          const iso = isoFromPicker(date);
+          if (max && iso > max) return;
+          settled.current = true;
+          onConfirm(iso);
+        }}
+        onDismissRequest={() => {
+          if (settled.current) return;
+          settled.current = true;
+          onDismiss();
+        }}
+      />
+    </PocketHost>
   );
 }
 

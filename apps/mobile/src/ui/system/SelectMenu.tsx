@@ -15,6 +15,7 @@ import {
   fillMaxSize,
   fillMaxWidth,
   selectable,
+  verticalScroll,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { elevation, size } from "@pocket/tokens";
@@ -49,7 +50,13 @@ export function SelectMenu<V extends string>({
   return (
     <PocketHost style={StyleSheet.absoluteFill} pointerEvents="none">
       <Box modifiers={[fillMaxSize()]}>
-        <DropdownMenuPopup expanded={open} onDismissRequest={onClose}>
+        {/* Compose clips a tall popup unless its content can scroll. A
+            due-day list must reach the 31st even with enlarged text. */}
+        <DropdownMenuPopup
+          expanded={open}
+          onDismissRequest={onClose}
+          modifiers={[verticalScroll()]}
+        >
           <DropdownMenuGroup
             containerColor={theme.colors.surfaceContainer}
             // The standard menu elevation, said, not left to the default (FP-11).

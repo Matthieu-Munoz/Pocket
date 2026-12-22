@@ -3,7 +3,8 @@
 // content and its width from the sheet. Matching both axes sized the sheet's
 // content to its own widest child, so _Plus d’options_ showed narrower than
 // the screen with a wider margin on the end side.
-import type { Cents, Id, MonthKey } from "@pocket/shared";
+import type { DatePickerDialogProps } from "@expo/ui/jetpack-compose";
+import type { Cents, Id, IsoDate, MonthKey } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -15,11 +16,21 @@ const drawn = vi.hoisted(() => ({
   measured: [] as ((e: unknown) => void)[],
   caps: [] as number[],
   keyboard: 0,
+  choices: [] as (() => void)[],
+  dialog: vi.fn((_props: DatePickerDialogProps) => null),
 }));
 vi.mock("react-native", async () => {
   const { flatten, reactNative, View } = await import("@/test/native-host");
   return {
     ...reactNative,
+    Pressable: (props: Record<string, unknown>) => {
+      if (
+        props.accessibilityState &&
+        "selected" in Object(props.accessibilityState)
+      )
+        drawn.choices.push(props.onPress as () => void);
+      return <reactNative.Pressable {...props} />;
+    },
     TextInput: { State: { currentlyFocusedInput: () => null } },
     View: (props: Record<string, unknown>) => {
       if (props.onLayout) drawn.measured.push(props.onLayout as () => void);
@@ -41,6 +52,7 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
   );
   return {
     AlertDialog: Pass,
+    DatePickerDialog: drawn.dialog,
     Text: Pass,
     ModalBottomSheet: Pass,
     TextButton: Pass,
@@ -97,7 +109,7 @@ vi.mock("../system/Button", async () => {
   };
 });
 vi.mock("../system/Chip", () => ({ Chip: nothing }));
-vi.mock("../system/DateField", () => ({ DateField: nothing }));
+vi.mock("../system/FieldFrame", () => ({ FieldFrame: nothing }));
 vi.mock("../system/Icon", () => ({ Icon: nothing }));
 vi.mock("../system/SearchField", () => ({ SearchField: nothing }));
 vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
@@ -132,11 +144,85 @@ vi.mock("../theme", async () => {
 const {
   AddSheet,
   AccountPickerSheet,
+  DateSheet,
   LinePickerSheet,
   OptionsSheet,
   raiseUntilUp,
   refocusInPlace,
 } = await import("./sheets");
+
+describe("Date quick choices on Add and Activity", () => {
+  const today = "2027-01-01" as IsoDate;
+  const yesterday = "2026-12-31" as IsoDate;
+  async function show(value = today) {
+    drawn.choices = [];
+    drawn.dialog.mockClear();
+    const pick = vi.fn();
+    const close = vi.fn();
+    const root = await mount(
+      <DateSheet
+        value={value}
+        today={today}
+        yesterday={yesterday}
+        onPick={pick}
+        onClose={close}
+      />,
+    );
+    const [now, previous, other] = drawn.choices;
+    return { root, pick, close, now, previous, other };
+  }
+
+  it("opens the native picker directly, cancels and reopens on the original day", async () => {
+    const { root, pick, close, other } = await show(yesterday);
+    expect(drawn.dialog).not.toHaveBeenCalled();
+    await live(other);
+    const first = drawn.dialog.mock.lastCall?.[0];
+    expect(first?.initialDate).toBe(yesterday);
+    expect(first?.selectableDates?.end?.getDate()).toBe(1);
+    await live(() => first?.onDismissRequest());
+    await live(() => first?.onDateSelected?.(new Date(today)));
+    expect(pick).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    await live(other);
+    const next = drawn.dialog.mock.lastCall?.[0];
+    expect(next?.initialDate).toBe(yesterday);
+    await live(() => next?.onDateSelected?.(new Date("2027-01-02")));
+    expect(pick).not.toHaveBeenCalled();
+    await live(() => {
+      next?.onDateSelected?.(new Date("2026-12-15"));
+      next?.onDateSelected?.(new Date(today));
+    });
+    expect(pick.mock.calls).toEqual([["2026-12-15"]]);
+    expect(close).toHaveBeenCalledTimes(1);
+    await root.unmount();
+  });
+
+  it("counts confirming today as an explicit choice even when it was the default", async () => {
+    const { root, pick, close, other } = await show();
+    await live(other);
+    await live(() =>
+      drawn.dialog.mock.lastCall?.[0].onDateSelected?.(new Date(today)),
+    );
+    expect(pick.mock.calls).toEqual([[today]]);
+    expect(close).toHaveBeenCalledTimes(1);
+    await root.unmount();
+  });
+
+  it.each([
+    ["now", today],
+    ["previous", yesterday],
+  ] as const)(
+    "keeps the %s shortcut independent of the calendar",
+    async (key, date) => {
+      const sheet = await show();
+      await live(sheet[key]);
+      expect(sheet.pick.mock.calls).toEqual([[date]]);
+      expect(sheet.close).toHaveBeenCalledTimes(1);
+      expect(drawn.dialog).not.toHaveBeenCalled();
+      await sheet.root.unmount();
+    },
+  );
+});
 
 // _Description_ and _Étiquettes_ open _Plus d’options_ with their field
 // focused (`autoFocus`), but the field focused before the sheet's window had

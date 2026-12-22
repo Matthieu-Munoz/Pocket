@@ -73,6 +73,7 @@ vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
   fillMaxSize: () => ({}),
   fillMaxWidth: () => ({}),
   selectable: () => ({}),
+  verticalScroll: () => ({}),
   size: () => ({}),
   width: () => ({}),
 }));
