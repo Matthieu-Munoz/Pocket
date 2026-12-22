@@ -875,7 +875,11 @@ dialog::backdrop {
     display: none;
   }
 
-  :where(.group\/tooltip):is(:hover, :focus-visible) .pocket-tooltip {
+  :where(.group\/tooltip:not([data-tooltip-dismissed])):is(
+      :hover,
+      :focus-visible
+    )
+    .pocket-tooltip {
     display: block;
   }
 }
@@ -892,12 +896,13 @@ dialog::backdrop {
   }
 }
 
-:where(.group\/tooltip):hover .pocket-tooltip {
+:where(.group\/tooltip:not([data-tooltip-dismissed])):hover .pocket-tooltip {
   opacity: 1;
   transition-delay: 500ms;
 }
 
-:where(.group\/tooltip):focus-visible .pocket-tooltip {
+:where(.group\/tooltip:not([data-tooltip-dismissed])):focus-visible
+  .pocket-tooltip {
   opacity: 1;
   transition-delay: 0s;
 }
@@ -1139,8 +1144,9 @@ dialog::backdrop {
     }
   }
 
-  :where(.group\/tooltip):hover .pocket-tooltip,
-  :where(.group\/tooltip):focus-visible .pocket-tooltip {
+  :where(.group\/tooltip:not([data-tooltip-dismissed])):hover .pocket-tooltip,
+  :where(.group\/tooltip:not([data-tooltip-dismissed])):focus-visible
+    .pocket-tooltip {
     scale: 1;
     transition-duration:
       var(--duration-effects-fast), var(--duration-spatial-fast),

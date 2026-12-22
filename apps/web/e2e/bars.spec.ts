@@ -747,3 +747,35 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     ).toBeGreaterThan(top);
   });
 }
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`Escape dismisses a focused or hovered dock hint without moving focus (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(COMPACT);
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    const activity = dock(page).getByRole("link", { name: "Activité" });
+    const hint = activity.locator("[data-tooltip]");
+    await activity.focus();
+    await expect(hint).toHaveCSS("opacity", "1");
+    await page.keyboard.press("Escape");
+    await expect(activity).toBeFocused();
+    await expect(hint).toBeHidden();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(activity).toBeFocused();
+    await expect(hint).toHaveCSS("opacity", "1");
+
+    await page.keyboard.press("Tab");
+    await activity.hover();
+    await expect(hint).toHaveCSS("opacity", "1");
+    await page.keyboard.press("Escape");
+    await expect(hint).toBeHidden();
+    await page.mouse.move(0, 0);
+    await activity.hover();
+    await expect(hint).toHaveCSS("opacity", "1");
+    await activity.click();
+    await expect(page).toHaveURL(/\/activity$/);
+  });
+}

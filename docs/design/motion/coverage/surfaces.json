@@ -2252,10 +2252,10 @@
       "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
       "navigation.now.return-to-the-current-month"
     ],
-    "reason": "Keep the dock hint on its existing axis above a wrapped Undo and back-to-now. No new timeline, lifetime or press behavior.",
-    "evidence": "Keel production browser tests and approved offline previews in both preferences. Hover, Undo and clearance after dismissal at 320 by 480. Edge anchors and speech remain open.",
+    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
+    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
     "area": "controls",
-    "digest": "5968f8e0b4f0ab7a5f0dc14d54dbd19f6bae54b67fc3162c3595d5ee8ec5079a",
+    "digest": "f7a52fa6e6916a9afcad65985e5a11e760a60781493a7924c0cdbad2e4999ebf",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -2275,9 +2275,12 @@
     "digest": "7e96315cb2ee3d6631fdf9ef4f11aa11fc48437b5d5bb004d547c56b57041007"
   },
   "apps/web/src/app/layout.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
+    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
+    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
     "area": "navigation",
-    "digest": "d829650ab68d39f66a3de1f3bf159c75ded0c7c22f9243ab4258e07995446ec6",
-    "baseline": true
+    "digest": "ac8d1fbba34a1e10235bced07ab48fc66bd2f3e88c3fcd1e61c05d53150312dc"
   },
   "apps/web/src/app/not-found.tsx": {
     "decision": "unchanged",
@@ -5417,5 +5420,13 @@
     "evidence": "Keel Reports unit and route checks, chart and breakdown previews in normal and reduced motion. Safari still open.",
     "area": "reports",
     "digest": "d248f446e1013f93b32599efaaf5fe59e55112d1fda05f1f2f9ab1015266bda0"
+  },
+  "apps/web/src/ui/system/tooltip-dismissal.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
+    "reason": "Apply the approved Escape dismissal to plain hints using the existing exit, without moving focus or swallowing keys. Restore the normal entrance on a new hover or focus.",
+    "evidence": "Keel local Chromium hover and keyboard checks and approved offline previews in both preferences. Other engines and screen readers unverified.",
+    "area": "controls",
+    "digest": "628273865102a6fe123a018c136faa5f06debe6ec89fdd610f4c859307fead65"
   }
 }

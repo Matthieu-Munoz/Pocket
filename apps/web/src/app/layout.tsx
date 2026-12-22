@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { LocalStoreHost } from "@/local/react";
+import { TooltipDismissal } from "@/ui/system/tooltip-dismissal";
 import { FONT_VARIABLES } from "./fonts";
 import "./globals.css";
 
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh">
         {/* The tab's one local store, above the app, Add's dialog and
           Premiers pas: a navigation between them never reopens it. */}
+        <TooltipDismissal />
         <LocalStoreHost>{children}</LocalStoreHost>
       </body>
     </html>
