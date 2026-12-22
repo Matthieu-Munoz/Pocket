@@ -234,6 +234,40 @@ describe("closed reports reconcile bars, details and recovery", () => {
       lateUnplanned: 0,
     });
   });
+  it.each([null, X.lines.courses])(
+    "editing a retained income does not erase absent purchases on %s",
+    (lineId) => {
+      const other = tx({ type: "income", amount: 1500 });
+      const ledger = history([tx({ type: "income" }), tx({ lineId }), other]);
+      const deletedAt = "2026-12-10T18:00:00.000Z";
+      const removed = { ...other, deletedAt, updatedAt: deletedAt };
+      const closedMonthEdits = [
+        {
+          id: other.id,
+          transactionId: other.id,
+          kind: "deleted" as const,
+          month: NOV,
+          createdAt: deletedAt,
+          updatedAt: deletedAt,
+        },
+      ];
+      for (const deleted of [false, true]) {
+        const ctx = {
+          ...ledger,
+          transactions: [deleted ? removed : other],
+          closedMonthEdits,
+          carried: deleted ? change(-1500) : [],
+        };
+        const [r] = reportMonths(ctx, NOV, NOV, today);
+        expect(r).toMatchObject({
+          income: deleted ? 1000 : 2500,
+          spent: 1000,
+          unplanned: lineId === null ? 1000 : 0,
+          lateUnplanned: 0,
+        });
+      }
+    },
+  );
   it("honours known deletions even when purged at zero net", () => {
     const ledger = history([tx({ type: "income" }), tx({})]);
     const [r] = reportMonths(

@@ -157,6 +157,35 @@ export function reportActuals(
   return actuals;
 }
 
+/** Each non-zero line needs a row, and each unplanned purchase a witness.
+ * Soft-deleted rows still explain their own category. An unknown deletion
+ * after purge, a move or a reclassification can explain one missing row.
+ */
+function accountsForSnapshot(
+  input: MonthInput,
+  frozen: MonthClose["snapshot"],
+): boolean {
+  const rows = rowsOfMonth(input);
+  const present = new Set(rows.map((t) => t.id));
+  const lines = new Set(rows.map((t) => t.lineId));
+  const unplanned = rows.filter(
+    (t) => t.type === "expense" && t.lineId === null,
+  ).length;
+  const missing =
+    Math.max(0, frozen.unplannedCount - unplanned) +
+    frozen.lines.filter((l) => l.actual !== 0 && !lines.has(l.lineId)).length;
+  const removals =
+    input.closedMonthEdits?.filter(
+      (e) =>
+        e.month === input.month &&
+        (e.kind === "movedOut" ||
+          e.kind === "edited" ||
+          (e.kind === "deleted" &&
+            (!e.transactionId || !present.has(e.transactionId)))),
+    ).length ?? 0;
+  return missing <= removals && (rows.length > 0 || removals > 0);
+}
+
 /**
  * A closed month's late change by what it is (wave 5d): its rows added
  * after the close (live) count as they would have, its rows from before the
@@ -177,22 +206,11 @@ export function lateChangeRows(
   const input = monthInputOf(ctx, close.month);
   const current = closePreview(input, []);
   const frozen = close.snapshot;
-  // Missing legacy purchases may cancel missing income. Require evidence
-  // of a change before replacing a stored breakdown with fewer rows. The
-  // deletion log survives both tombstone cleanup and JSON recovery.
-  const changed =
-    total !== 0 ||
-    ctx.closedMonthEdits?.some(
-      (e) =>
-        e.month === close.month &&
-        (e.kind === "deleted" || e.kind === "movedOut" || e.kind === "edited"),
-    );
-  const present =
-    current.unplannedCount >= frozen.unplannedCount &&
-    rowsOfMonth(input).some((t) => t.deletedAt === null);
+  // A partial import can lose both an expense and an offsetting income.
+  // An unrelated edit is not evidence that those rows ever arrived.
   if (
     current.leftToSpend - frozen.leftToSpend === total &&
-    (changed || present)
+    accountsForSnapshot(input, frozen)
   ) {
     const actuals = reportActuals(current, input);
     const original = reportActuals(frozen, input, true);
