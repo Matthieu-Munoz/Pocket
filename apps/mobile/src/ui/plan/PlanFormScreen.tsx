@@ -6,14 +6,7 @@
 // changes); a save leaves as soon as the store has it (as the line editor
 // does).
 import { space } from "@pocket/tokens";
-import { router, usePreventRemove } from "expo-router";
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
@@ -21,16 +14,12 @@ import { DiscardDialog } from "../system/ConfirmDialog";
 import { FormError } from "../system/FormError";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { PLAN_COPY as C } from "./copy";
-import { leaveGate, writeThenLeave } from "./editor-writes";
+import { writeThenLeave } from "./editor-writes";
+import { useEditorExit } from "./use-editor-exit";
 import { writeErrorMessage } from "./useOnline";
 
 /** The store shows a write at once: nothing to fetch once the screen has gone. */
 const refreshBehind = () => Promise.resolve();
-
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/plan");
-}
 
 /**
  * The screen's save: `write` sends it; a failure shows at the top with
@@ -39,25 +28,10 @@ function goBack() {
 export function usePlanFormSave(dirty: boolean) {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [left, setLeft] = useState(false);
-  const [discard, setDiscard] = useState<(() => void) | null>(null);
-  const [afterGone] = useState(leaveGate);
-  useEffect(() => () => afterGone.gone(), [afterGone]);
-  const disablePrevention = usePreventRemove(dirty && !left, ({ repeat }) => {
-    setDiscard(() => () => {
-      setLeft(true);
-      repeat();
-    });
-  });
-  const leave = (then?: () => void) => {
-    if (then) afterGone.arm(then);
-    setLeft(true);
-    disablePrevention();
-    goBack();
-  };
+  const { active, leave, close, discard, keep } = useEditorExit(dirty);
   const pending = useRef(false);
   const run = async (write: () => Promise<unknown>) => {
-    if (pending.current) return;
+    if (!active.current || pending.current) return;
     pending.current = true;
     setFormError(null);
     setSaving(true);
@@ -69,14 +43,13 @@ export function usePlanFormSave(dirty: boolean) {
       setSaving(false);
     }
   };
-  const close = () => (dirty ? setDiscard(() => leave) : leave());
   return {
     saving,
     formError,
     run,
     close,
     discard,
-    setDiscard,
+    keep,
     cancel: () => leave(),
   };
 }
@@ -138,14 +111,7 @@ export function PlanFormScreen({
         )}
       </Screen>
       {form.discard ? (
-        <DiscardDialog
-          onDiscard={() => {
-            const go = form.discard;
-            form.setDiscard(null);
-            go?.();
-          }}
-          onKeep={() => form.setDiscard(null)}
-        />
+        <DiscardDialog onDiscard={form.discard} onKeep={form.keep} />
       ) : null}
     </View>
   );

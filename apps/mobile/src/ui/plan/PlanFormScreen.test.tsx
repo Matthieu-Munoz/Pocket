@@ -3,19 +3,29 @@
 // bottom bar, just above _Enregistrer_, while the fields scroll under it.
 
 import { describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
 import { render, View } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+const nav = vi.hoisted(() => ({
+  back: vi.fn(),
+  repeat: vi.fn(),
+  disable: vi.fn(),
+  prevent: null as null | ((event: { repeat: () => void }) => void),
+}));
 vi.mock("expo-router", () => ({
-  router: { back() {}, canGoBack: () => true, replace() {} },
-  usePreventRemove: () => () => {},
+  router: { back: nav.back, canGoBack: () => true, replace() {} },
+  usePreventRemove: (enabled: boolean, handler: typeof nav.prevent) => {
+    nav.prevent = enabled ? handler : null;
+    return nav.disable;
+  },
 }));
 vi.mock("@/data/sync", () => ({ refresh: async () => {} }));
 vi.mock("../system/ConfirmDialog", () => ({ DiscardDialog: () => null }));
 vi.mock("../system/FormError", () => ({ FormError: () => null }));
-vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
+vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 vi.mock("../system/Screen", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -44,7 +54,7 @@ vi.mock("../system/Button", async () => {
   };
 });
 
-const { PlanFormScreen } = await import("./PlanFormScreen");
+const { PlanFormScreen, usePlanFormSave } = await import("./PlanFormScreen");
 
 function screen(stripScrolls?: boolean) {
   return render(
@@ -56,7 +66,7 @@ function screen(stripScrolls?: boolean) {
         run: async () => {},
         close: () => {},
         discard: null,
-        setDiscard: () => {},
+        keep: () => {},
       }}
       scrollRef={{ current: null }}
       onScrollY={() => {}}
@@ -99,7 +109,7 @@ describe("PlanFormScreen's result strip (P12)", () => {
           run: async () => {},
           close: () => {},
           discard: null,
-          setDiscard: () => {},
+          keep: () => {},
         }}
         scrollRef={{ current: null }}
         onScrollY={() => {}}
@@ -119,5 +129,171 @@ describe("PlanFormScreen's result strip (P12)", () => {
     expect(tree.nodes.indexOf(strip as never)).toBeLessThan(
       tree.nodes.indexOf(save as never),
     );
+  });
+});
+
+type Form = ReturnType<typeof usePlanFormSave>;
+function Host({
+  capture,
+  dirty,
+}: {
+  capture: (f: Form) => void;
+  dirty: boolean;
+}) {
+  capture(usePlanFormSave(dirty));
+  return null;
+}
+
+describe("instalment and set-aside navigation", () => {
+  async function editor(dirty = true) {
+    vi.clearAllMocks();
+    let form!: Form;
+    const root = await mount(
+      <Host
+        dirty={dirty}
+        capture={(current) => {
+          form = current;
+        }}
+      />,
+    );
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const write = vi.fn(() => wait);
+    let done!: Promise<void>;
+    const save = () =>
+      live(() => {
+        done = form.run(write);
+        void form.run(write);
+      });
+    const finish = () =>
+      live(() => {
+        release();
+        return done;
+      });
+    const ask = async (via: string) => {
+      await live(() =>
+        via === "header" ? form.close() : nav.prevent?.({ repeat: nav.repeat }),
+      );
+      const approve = form.discard;
+      if (!approve) throw new Error("Missing discard action");
+      return approve;
+    };
+    return {
+      root,
+      save,
+      finish,
+      ask,
+      write,
+      get form() {
+        return form;
+      },
+    };
+  }
+  it.each(["header", "system"])(
+    "does not pop again when a write completes after %s discard",
+    async (via) => {
+      const h = await editor();
+      await h.save();
+      expect(h.form.saving).toBe(true);
+      const approve = await h.ask(via);
+      await live(approve);
+      expect(nav.back).toHaveBeenCalledTimes(via === "header" ? 1 : 0);
+      expect(nav.repeat).toHaveBeenCalledTimes(via === "system" ? 1 : 0);
+      await h.root.unmount();
+      await h.finish();
+      expect(h.write).toHaveBeenCalledOnce();
+      expect(nav.back).toHaveBeenCalledTimes(via === "header" ? 1 : 0);
+      expect(nav.repeat).toHaveBeenCalledTimes(via === "system" ? 1 : 0);
+    },
+  );
+  it("invalidates a pending discard approval when Save wins", async () => {
+    const h = await editor();
+    try {
+      await h.save();
+      const approve = await h.ask("system");
+      await h.finish();
+      await live(approve);
+      expect(nav.back).toHaveBeenCalledOnce();
+      expect(nav.repeat).not.toHaveBeenCalled();
+      expect(h.form.discard).toBeNull();
+    } finally {
+      await h.root.unmount();
+    }
+  });
+  it("keeps the editor after failure, then leaves once on retry", async () => {
+    const h = await editor();
+    try {
+      await live(() =>
+        h.form.run(async () => {
+          throw new Error("retry");
+        }),
+      );
+      expect(h.form.saving).toBe(false);
+      expect(h.form.formError).toContain("retry");
+      expect(nav.back).not.toHaveBeenCalled();
+      await h.save();
+      await h.finish();
+      expect(nav.back).toHaveBeenCalledOnce();
+      expect(nav.disable).toHaveBeenCalledOnce();
+      expect(h.write).toHaveBeenCalledOnce();
+    } finally {
+      await h.root.unmount();
+    }
+  });
+  it("ignores an obsolete discard after Keep and replays only the newly approved action", async () => {
+    const h = await editor();
+    try {
+      const first = await h.ask("header");
+      await live(h.form.keep);
+      const second = await h.ask("system");
+      await live(first);
+      expect(nav.back).not.toHaveBeenCalled();
+      expect(nav.repeat).not.toHaveBeenCalled();
+      await live(() => {
+        second();
+        second();
+      });
+      expect(nav.repeat).toHaveBeenCalledOnce();
+      expect(nav.disable).not.toHaveBeenCalled();
+    } finally {
+      await h.root.unmount();
+    }
+  });
+  it("leaves an unchanged form immediately without prompting", async () => {
+    const h = await editor(false);
+    try {
+      expect(nav.prevent).toBeNull();
+      await live(h.form.close);
+      expect(h.form.discard).toBeNull();
+      expect(nav.back).toHaveBeenCalledOnce();
+    } finally {
+      await h.root.unmount();
+    }
+  });
+  it("ignores header and Save callbacks that arrive while the editor is leaving", async () => {
+    const h = await editor();
+    try {
+      const before = h.form;
+      const approve = await h.ask("header");
+      await live(approve);
+      await live(before.close);
+      await live(() => {
+        void before.run(h.write);
+      });
+      expect(h.form.discard).toBeNull();
+      expect(h.write).not.toHaveBeenCalled();
+      expect(nav.back).toHaveBeenCalledOnce();
+    } finally {
+      await h.root.unmount();
+    }
+  });
+  it("does not navigate on a delayed Save after external removal", async () => {
+    const h = await editor();
+    await h.save();
+    await h.root.unmount();
+    await h.finish();
+    expect(nav.back).not.toHaveBeenCalled();
   });
 });

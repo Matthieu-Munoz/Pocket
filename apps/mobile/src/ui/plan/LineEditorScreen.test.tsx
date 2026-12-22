@@ -19,6 +19,9 @@ const at = vi.hoisted(() => ({
   fields: {} as Props,
   save: {} as Props,
   said: [] as string[],
+  back: vi.fn(),
+  onBack: () => {},
+  onDiscard: () => {},
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -27,7 +30,7 @@ vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
 vi.mock("expo-router", () => ({
-  router: { push() {}, back() {}, canGoBack: () => true },
+  router: { push() {}, back: at.back, canGoBack: () => true },
   usePreventRemove: () => () => {},
 }));
 vi.mock("@/data/local-store/device", () => ({
@@ -39,7 +42,6 @@ vi.mock("@/data/today", async (real) => ({
   deviceToday: () => "2026-12-10",
 }));
 const nothing = () => null;
-vi.mock("../system/ConfirmDialog", () => ({ DiscardDialog: nothing }));
 vi.mock("../pocket/EmptyState", () => ({ EmptyState: nothing }));
 vi.mock("../system/BottomBar", () => ({
   BottomBar: (p: { children: ReactNode }) => p.children,
@@ -68,7 +70,13 @@ vi.mock("./PlanEditorParts", () => ({
 }));
 vi.mock("../system/Screen", () => {
   const Pass = (p: { children?: ReactNode }) => p.children;
-  return { Screen: Pass, ScreenScrollView: Pass };
+  return {
+    Screen: (p: { onBack: () => void; children: ReactNode }) => {
+      at.onBack = p.onBack;
+      return p.children;
+    },
+    ScreenScrollView: Pass,
+  };
 });
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({
@@ -97,7 +105,13 @@ vi.mock("../system/OverflowMenu", () => ({
   OverflowMenu: nothing,
 }));
 vi.mock("./OverrideSheet", () => ({ OverrideSheet: nothing }));
-vi.mock("../system/ConfirmDialog", () => ({ ConfirmDialog: nothing }));
+vi.mock("../system/ConfirmDialog", () => ({
+  ConfirmDialog: nothing,
+  DiscardDialog: (p: { onDiscard: () => void }) => {
+    at.onDiscard = p.onDiscard;
+    return null;
+  },
+}));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
 
 const { LineEditorScreen } = await import("./LineEditorScreen");
@@ -169,4 +183,45 @@ it("previews a monthly change, cancels and then saves the selected month exactly
     world.store.state.all("line").find((l) => l.id === line.id)?.amount,
   ).toBe(line.amount);
   await root.unmount();
+});
+
+it("a late line update cannot pop the route behind a discarded editor", async () => {
+  at.back.mockClear();
+  const { localApi } = await import("./pocket-store");
+  const world = await worldStore("2026-12-10" as IsoDate);
+  at.world = world;
+  const line = world.store.state
+    .all("line")
+    .find((l) => l.name === "Carburant");
+  if (!line) throw new Error("Missing Carburant");
+  const root = await mount(<LineEditorScreen id={line.id} />);
+  const patch = localApi.linesPatch;
+  let release!: () => void;
+  const wait = new Promise<void>((res) => {
+    release = res;
+  });
+  const save = vi
+    .spyOn(localApi, "linesPatch")
+    .mockImplementationOnce(async (a) => {
+      await wait;
+      return patch(a);
+    });
+  try {
+    await live(() =>
+      (at.fields.update as (p: Partial<LineForm>) => void)({ name: "Essence" }),
+    );
+    await live(() => (at.save.onSave as () => void)());
+    expect(save).toHaveBeenCalledOnce();
+    await live(at.onBack);
+    await live(at.onDiscard);
+    expect(at.back).toHaveBeenCalledOnce();
+    await live(async () => {
+      release();
+      await save.mock.results[0]?.value;
+    });
+    expect(at.back).toHaveBeenCalledOnce();
+  } finally {
+    save.mockRestore();
+    await root.unmount();
+  }
 });

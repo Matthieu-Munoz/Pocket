@@ -4,7 +4,6 @@
 // edits that group. Its writes are commands on the local store (Task RMP1).
 // A sync while it is open keeps it as it opened (ledger Y11, `groupSheetStart`).
 import { type Id, newId } from "@pocket/shared";
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { createOrPatch } from "./create-or-patch";
@@ -12,13 +11,10 @@ import { GroupEditorSheet } from "./GroupEditorSheet";
 import type { GroupLook } from "./group-style";
 import { groupSheetStart, groupWriteBody } from "./plan-actions";
 import { localApi as api, usePocketData } from "./pocket-store";
-
-function close() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/plan");
-}
+import { backFromEditor, usePlanExit } from "./use-editor-exit";
 
 export function GroupSheetRoute({ id }: { id: string }) {
+  const { exit } = usePlanExit();
   const { data } = usePocketData(deviceToday());
   const [groupId] = useState<Id>(newId);
   const [opened, setOpened] = useState<GroupLook | null>(null);
@@ -26,8 +22,8 @@ export function GroupSheetRoute({ id }: { id: string }) {
     id === "new" ? null : (data?.groups.find((g) => g.id === id) ?? null);
   const missing = data !== null && id !== "new" && group === null;
   useEffect(() => {
-    if (missing) close();
-  }, [missing]);
+    if (missing) exit(backFromEditor);
+  }, [missing, exit]);
   if (!data || missing) return null;
   const initial = groupSheetStart(opened, group, data.groups);
   if (opened === null) setOpened(initial);
@@ -35,7 +31,7 @@ export function GroupSheetRoute({ id }: { id: string }) {
     <GroupEditorSheet
       isNew={group == null}
       initial={initial}
-      onClose={close}
+      onClose={() => exit(backFromEditor)}
       onSave={async (look) => {
         if (group) {
           await api.groupsPatch({
