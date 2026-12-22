@@ -306,11 +306,15 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     retryTimer = null;
   }
 
-  function scheduleRetry() {
+  function scheduleRetry(serverError = false) {
     cancelRetry();
-    const delay = RETRY_DELAYS[attempt] ?? null;
+    // After 5 s, 30 s and 2 min an unreachable host waits for a new
+    // trigger. A reachable server returning 5xx keeps the two-minute
+    // cadence (states.md, sync runners). Client refusals stay bounded.
+    const delay =
+      RETRY_DELAYS[attempt] ?? (serverError ? RETRY_DELAYS.at(-1) : null);
     attempt++;
-    if (delay === null || stopped) return;
+    if (delay == null || stopped) return;
     retryTimer = timers.setTimeout(() => {
       retryTimer = null;
       void track(run());
@@ -485,7 +489,8 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       } else {
         failure = err;
         // A stale epoch waits for the new key (keys-ux), not for a timer.
-        if (err.code !== "epoch_stale") scheduleRetry();
+        if (err.code !== "epoch_stale")
+          scheduleRetry(err.status >= 500 && err.status < 600);
       }
       return err;
     } finally {
