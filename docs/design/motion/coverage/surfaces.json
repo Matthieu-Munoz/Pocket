@@ -1160,12 +1160,16 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/GroupEditorSheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "FormSheet moved to ui/system with a token padding; BalanceSheet renamed from AccountSheet; GroupEditorSheet imports the moved FormSheet; no motion change",
-    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.pending.submit-a-slow-request",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Keep native sheet ownership during non-cancellable Plan saves. Only the successful write may close the pending sheet. Failure restores the existing draft and discard guard.",
+    "evidence": "Keel FormSheet and GroupSheetRoute host tests pass. Held group and override commits verified one exit on success and a retained draft on failure with simulated native events. Device gestures and TalkBack remain unverified.",
     "area": "plan",
-    "digest": "b376d509383e26328b46a48fb41f51582dd1274a128784158337d1ae97e57f7b"
+    "digest": "fd3e2eebc8ec4d138d4643433ebd49b59acef5188a0cbab18207617c88ac3365"
   },
   "apps/mobile/src/ui/plan/GroupHeader.tsx": {
     "decision": "unchanged",
@@ -1242,10 +1246,10 @@
       "controls.pending.submit-a-slow-request",
       "plan.detail.select-a-line-or-single-line-group"
     ],
-    "reason": "The first accepted exit owns navigation. Preserve the native discard dialog, original blocked action and still tray while ignoring obsolete callbacks.",
-    "evidence": "Keel Android host tests in PlanFormScreen.test.tsx and LineEditorScreen.test.tsx exercise late approval, delayed writes, Back, Keep and Retry. Native stack, TalkBack and physical feedback are unverified.",
+    "reason": "Keep the pending save on its editor and the tray still until the local write settles. Restore normal Back and native discard on rejection.",
+    "evidence": "Keel PlanFormScreen and LineEditorScreen host tests pass. Held local commit probes cover Back, rejection and success. Device Back, TalkBack and haptics remain unverified.",
     "area": "plan",
-    "digest": "aaf048644d5bb4507c5f33bbce51cd21bc7fb46b321269c715fc7985a0d504e2"
+    "digest": "d8d8c986714d5d9f65a7459998840ad10328aa7d8d2d400e6c97133a999270a0"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "unchanged",
@@ -1272,12 +1276,17 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/OverrideSheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.months.choose-a-form-month"],
-    "reason": "Refactor only: kit homes and imports (ConfirmDialog, OverflowMenu, FormSheet, StoreGate moved or adopted), MoneyInText widening, token literals and font helpers; no trigger, timing or outcome changed",
-    "evidence": "pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0); logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.months.choose-a-form-month",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.pending.submit-a-slow-request",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Keep native sheet ownership during non-cancellable Plan saves. Only the successful write may close the pending sheet. Failure restores the existing draft and discard guard.",
+    "evidence": "Keel FormSheet and GroupSheetRoute host tests pass. Held group and override commits verified one exit on success and a retained draft on failure with simulated native events. Device gestures and TalkBack remain unverified.",
     "area": "plan",
-    "digest": "54c77d5d1fbe3e7aff8682ecab0d38ceb03c19cffccc4413ac9dceb592c1f2cb"
+    "digest": "66f9ae3f115d34dcf6fc6f0dcf14a9a692eb10938c2f8517512ddd8ac09e02d2"
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
     "decision": "unchanged",
@@ -1299,10 +1308,10 @@
       "controls.pending.submit-a-slow-request",
       "plan.detail.select-a-line-or-single-line-group"
     ],
-    "reason": "The first accepted exit owns navigation. Preserve the native discard dialog, original blocked action and still tray while ignoring obsolete callbacks.",
-    "evidence": "Keel Android host tests in PlanFormScreen.test.tsx and LineEditorScreen.test.tsx exercise late approval, delayed writes, Back, Keep and Retry. Native stack, TalkBack and physical feedback are unverified.",
+    "reason": "Keep the pending save on its editor and the tray still until the local write settles. Restore normal Back and native discard on rejection.",
+    "evidence": "Keel PlanFormScreen and LineEditorScreen host tests pass. Held local commit probes cover Back, rejection and success. Device Back, TalkBack and haptics remain unverified.",
     "area": "plan",
-    "digest": "755290f9f82650bca52fafc506491ad9f991c2b960895d28715fbc5fc4263875"
+    "digest": "98ec357ec3f7a9d9245f8b9534d3238846fa2c90157ce09ee8a6d4b31af30c2d"
   },
   "apps/mobile/src/ui/plan/PlanLineRow.tsx": {
     "decision": "unchanged",
@@ -5023,12 +5032,16 @@
     "digest": "477ea869c57f01be7ec33d41744a39478a767e2e9d5179c93732bc5a437f48e9"
   },
   "apps/mobile/src/ui/system/FormSheet.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
-    "reason": "FormSheet moved to ui/system with a token padding; BalanceSheet renamed from AccountSheet; GroupEditorSheet imports the moved FormSheet; no motion change",
-    "evidence": "FormSheet.test.tsx, BalanceSheet.test.tsx; pnpm --filter @pocket/mobile test (3610 passed); emulator shots /private/tmp/pocket-shots/android-kit (light, dark, font 2.0), logcat clean; reduced motion not re-checked on device",
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.pending.submit-a-slow-request",
+      "controls.dialog.close-an-edited-form"
+    ],
+    "reason": "Keep native sheet ownership during non-cancellable Plan saves. Only the successful write may close the pending sheet. Failure restores the existing draft and discard guard.",
+    "evidence": "Keel FormSheet and GroupSheetRoute host tests pass. Held group and override commits verified one exit on success and a retained draft on failure with simulated native events. Device gestures and TalkBack remain unverified.",
     "area": "controls",
-    "digest": "00b8eb2c69f9237c713a88df6286dad95ed4035caf10349e7eff532b959ea687"
+    "digest": "af37ce7750d3bbedb8f97f457d8892f5c346ea65660203e595763be32dddccca"
   },
   "apps/mobile/src/ui/system/FormError.tsx": {
     "decision": "unchanged",

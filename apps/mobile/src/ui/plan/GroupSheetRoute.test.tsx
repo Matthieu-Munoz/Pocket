@@ -9,6 +9,7 @@ const at = vi.hoisted(() => ({
   close: () => {},
   submit: () => {},
   dirty: false,
+  saving: false,
 }));
 vi.mock("expo-router", () => ({
   router: { back: at.back, canGoBack: () => true },
@@ -42,10 +43,12 @@ vi.mock("../system/FormSheet", () => ({
   FormSheet: (props: {
     onClose: () => void;
     dirty: boolean;
+    saving?: boolean;
     action: (close: () => void) => ReactElement<{ onPress: () => void }>;
   }) => {
     at.close = props.onClose;
     at.dirty = props.dirty;
+    at.saving = !!props.saving;
     at.submit = props.action(props.onClose).props.onPress;
     return null;
   },
@@ -64,6 +67,7 @@ it("a group Save finishing after sheet dismissal does not pop Plan", async () =>
   await live(at.submit);
   expect(at.save).toHaveBeenCalledOnce();
   expect(at.dirty).toBe(false);
+  expect(at.saving).toBe(true);
   await live(at.close);
   expect(at.back).toHaveBeenCalledOnce();
   await root.unmount();

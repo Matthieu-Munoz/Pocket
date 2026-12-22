@@ -192,32 +192,80 @@ describe("instalment and set-aside navigation", () => {
     };
   }
   it.each(["header", "system"])(
-    "does not pop again when a write completes after %s discard",
+    "keeps the host during a write despite repeated %s Back, then exits once",
     async (via) => {
       const h = await editor();
-      await h.save();
-      expect(h.form.saving).toBe(true);
-      const approve = await h.ask(via);
-      await live(approve);
-      expect(nav.back).toHaveBeenCalledTimes(via === "header" ? 1 : 0);
-      expect(nav.repeat).toHaveBeenCalledTimes(via === "system" ? 1 : 0);
-      await h.root.unmount();
-      await h.finish();
-      expect(h.write).toHaveBeenCalledOnce();
-      expect(nav.back).toHaveBeenCalledTimes(via === "header" ? 1 : 0);
-      expect(nav.repeat).toHaveBeenCalledTimes(via === "system" ? 1 : 0);
+      try {
+        const before = h.form;
+        await h.save();
+        expect(h.form.saving).toBe(true);
+        expect(nav.prevent).not.toBeNull();
+        await live(() => {
+          for (let i = 0; i < 2; i++) {
+            if (via === "header") before.close();
+            else nav.prevent?.({ repeat: nav.repeat });
+          }
+        });
+        expect(h.form.discard).toBeNull();
+        expect(nav.back).not.toHaveBeenCalled();
+        expect(nav.repeat).not.toHaveBeenCalled();
+        await h.finish();
+        expect(h.write).toHaveBeenCalledOnce();
+        expect(nav.back).toHaveBeenCalledOnce();
+        expect(nav.repeat).not.toHaveBeenCalled();
+      } finally {
+        await h.root.unmount();
+      }
     },
   );
-  it("invalidates a pending discard approval when Save wins", async () => {
+  it("a pending save takes precedence over an earlier discard request", async () => {
     const h = await editor();
     try {
-      await h.save();
       const approve = await h.ask("system");
+      await h.save();
+      await live(approve);
+      expect(h.form.discard).toBeNull();
+      expect(nav.repeat).not.toHaveBeenCalled();
       await h.finish();
       await live(approve);
       expect(nav.back).toHaveBeenCalledOnce();
       expect(nav.repeat).not.toHaveBeenCalled();
+    } finally {
+      await h.root.unmount();
+    }
+  });
+  it("holds the guard for a prefilled unchanged draft during Save", async () => {
+    const h = await editor(false);
+    try {
+      await h.save();
+      expect(nav.prevent).not.toBeNull();
+      await live(h.form.close);
+      await live(h.form.cancel);
+      expect(nav.back).not.toHaveBeenCalled();
       expect(h.form.discard).toBeNull();
+      await h.finish();
+      expect(nav.back).toHaveBeenCalledOnce();
+    } finally {
+      await h.root.unmount();
+    }
+  });
+  it("restores normal dirty Back after an interrupted write fails", async () => {
+    const h = await editor();
+    try {
+      await live(() =>
+        h.form.run(async () => {
+          h.form.close();
+          nav.prevent?.({ repeat: nav.repeat });
+          throw new Error("disk");
+        }),
+      );
+      expect(h.form.formError).toContain("disk");
+      expect(h.form.saving).toBe(false);
+      expect(h.form.discard).toBeNull();
+      expect(nav.back).not.toHaveBeenCalled();
+      const approve = await h.ask("system");
+      await live(approve);
+      expect(nav.repeat).toHaveBeenCalledOnce();
     } finally {
       await h.root.unmount();
     }

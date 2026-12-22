@@ -21,7 +21,7 @@ const at = vi.hoisted(() => ({
   said: [] as string[],
   back: vi.fn(),
   onBack: () => {},
-  onDiscard: () => {},
+  prompt: vi.fn(),
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -108,7 +108,7 @@ vi.mock("./OverrideSheet", () => ({ OverrideSheet: nothing }));
 vi.mock("../system/ConfirmDialog", () => ({
   ConfirmDialog: nothing,
   DiscardDialog: (p: { onDiscard: () => void }) => {
-    at.onDiscard = p.onDiscard;
+    at.prompt(p.onDiscard);
     return null;
   },
 }));
@@ -185,8 +185,9 @@ it("previews a monthly change, cancels and then saves the selected month exactly
   await root.unmount();
 });
 
-it("a late line update cannot pop the route behind a discarded editor", async () => {
+it("an accepted line update cannot be abandoned while it is being written", async () => {
   at.back.mockClear();
+  at.prompt.mockClear();
   const { localApi } = await import("./pocket-store");
   const world = await worldStore("2026-12-10" as IsoDate);
   at.world = world;
@@ -213,8 +214,8 @@ it("a late line update cannot pop the route behind a discarded editor", async ()
     await live(() => (at.save.onSave as () => void)());
     expect(save).toHaveBeenCalledOnce();
     await live(at.onBack);
-    await live(at.onDiscard);
-    expect(at.back).toHaveBeenCalledOnce();
+    expect(at.prompt).not.toHaveBeenCalled();
+    expect(at.back).not.toHaveBeenCalled();
     await live(async () => {
       release();
       await save.mock.results[0]?.value;
