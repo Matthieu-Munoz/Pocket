@@ -940,18 +940,22 @@
     "digest": "dc84624feec61e66bf1c44c314bb0a011ad748896c4df04334cc0bce0b8602a4"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "close.detail.inspect-a-line-or-hors-plan",
       "close.close.cloturer-the-budget-month",
       "close.step.continue-or-return-through-the-review",
       "close.radio.choose-what-happens-to-the-leftover",
-      "close.dialog.rouvrir-a-closed-month"
+      "close.dialog.rouvrir-a-closed-month",
+      "controls.total.disclose",
+      "controls.total.static",
+      "close.expand.afficher-toutes-les-lignes",
+      "close.detail.view-changes-after-closing"
     ],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "Preserve existing disclosures, static totals and late change readout. Use counted spending for children.",
+    "evidence": "Keel close-check November captures 06–08 confirm six rows and a separate late expense on API 37. October snapshot lacked child rows. Reduced and physical timing open.",
     "area": "close",
-    "digest": "5251993d340dd9965967369d00d4a13d47e5758b1186fcaf1b04d22b58af5f29"
+    "digest": "6dcf0e8b0a412f014096bdcd0238642d44d3eb5ea4c2ac9fe13b6a58534c0de4"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
